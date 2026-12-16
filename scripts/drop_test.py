@@ -1,0 +1,62 @@
+"""Exercise manual placement with a separate accessory app."""
+from collections import Counter
+import signal
+
+
+def check_drops(fixture, command, mcp, status, wait_for):
+    def tiles():
+        return {w["id"]: w["frame"] for w in status()["windows"] if w["atTarget"]}
+
+    def center(frame):
+        x, y, width, height = frame
+        return x + width / 2, y + height / 2
+
+    def matches(frame, other):
+        return all(abs(a - b) <= 1 for a, b in zip(frame, other))
+
+    def arranged(as_expected):
+        current = tiles()
+        return (set(current) == set(as_expected)
+                and all(matches(current[k], f) for k, f in as_expected.items()))
+
+    count = len(status()["displays"])
+    assert count > 0
+    wait_for(lambda: len(tiles()) == count * 2)
+    original = tiles()
+    fixture.send_signal(signal.SIGALRM)
+
+    def swapped():
+        current = tiles()
+        return (set(current) == set(original)
+                and sum(not matches(current[k], f) for k, f in original.items()) == 2
+                and all(any(matches(f, a) for a in original.values()) for f in current.values()))
+
+    wait_for(swapped)
+    after = tiles()
+    events = command("events", "since", "0")["events"]
+    moved, = [e["arguments"][0] for e in events if e["name"] == "window.drop"]
+    x, y = center(original[moved])
+    assert mcp("window_drop", window=moved, x=x, y=y)["accepted"]
+    wait_for(lambda: arranged(original))
+    x, y = center(after[moved])
+    assert command("window", "drop", moved, str(x), str(y))["accepted"]
+    wait_for(lambda: arranged(after))
+    print("External move, MCP and CLI swapped the same two tiles")
+    if count < 2:
+        return
+
+    before = {w["id"]: w["workspace"] for w in status()["windows"]}
+    fixture.send_signal(signal.SIGUSR1)
+
+    def crossed():
+        windows = status()["windows"]
+        return (len(windows) == count * 2 and all(w["atTarget"] for w in windows)
+                and any(w["id"] == moved and w["workspace"] != before[moved] for w in windows))
+
+    wait_for(crossed)
+    windows = status()["windows"]
+    groups = Counter(w["workspace"] for w in windows)
+    assert sorted(groups.values()) == [1] + [2] * (count - 2) + [3]
+    assert all(matches(w["frame"], after[w["id"]]) for w in windows if groups[w["workspace"]] == 2)
+    assert not status()["error"]
+    print(f"Moving a fixture window across displays reflowed just two of {count} groups")
