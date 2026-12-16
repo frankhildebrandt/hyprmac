@@ -4,7 +4,12 @@ import ScreenCaptureKit
 final class WindowStreams {
   private var sources: [String: WindowStream] = [:]
   private var permission = "idle"
+  private let preflight: () -> Bool
   let previews = StreamPreviews()
+
+  init(preflight: @escaping () -> Bool = CGPreflightScreenCaptureAccess) {
+    self.preflight = preflight
+  }
 
   func present(_ window: NativeWindow, to target: CGRect, animation: Animation) async
     -> StreamPreview?
@@ -35,12 +40,14 @@ final class WindowStreams {
 
   func update(_ windows: [String: NativeWindow]) {
     guard !windows.isEmpty else { return stop() }
-    guard CGPreflightScreenCaptureAccess() else {
+    guard preflight() else {
       stop()
       permission = "denied"
       return
     }
     permission = "granted"
+    let scene = StreamScene.current
+    let windows = windows.filter { scene.frame(number: $0.value.number, pid: $0.value.pid) != nil }
     for id in sources.keys where windows[id] == nil {
       previews.cancel(id)
       sources.removeValue(forKey: id)?.stop()

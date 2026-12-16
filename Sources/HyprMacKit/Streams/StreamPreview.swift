@@ -3,6 +3,7 @@ import AppKit
 @MainActor
 final class StreamPreview {
   let number: CGWindowID
+  let pid: pid_t
   let panel: StreamPanel
   let handoff: StreamHandoff
   var completed = false
@@ -10,8 +11,9 @@ final class StreamPreview {
   private let cover = CAShapeLayer()
   private let motion: StreamMotion
 
-  init(number: CGWindowID, panel: StreamPanel, motion: StreamMotion, target: CGRect) {
-    self.number = number
+  init(window: NativeWindow, panel: StreamPanel, motion: StreamMotion, target: CGRect) {
+    number = window.number
+    pid = window.pid
     self.panel = panel
     self.motion = motion
     handoff = StreamHandoff(end: motion.start + motion.duration, target: target)

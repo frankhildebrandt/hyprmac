@@ -25,7 +25,9 @@ final class StreamPreviews {
     _ snapshot: CGImage, window: NativeWindow, target: CGRect, animation: Animation
   ) async -> StreamPreview? {
     guard let top = NSScreen.screens.first?.frame.maxY,
-      let from = Self.frame(window.number, pid: window.pid),
+      let from = StreamScene.current.uncoveredFrame(
+        number: window.number, pid: window.pid,
+        titleBarHeight: NSWindow.frameRect(forContentRect: .zero, styleMask: .titled).height),
       let screen = NSScreen.screens.first(where: {
         $0.visibleFrame.topLeftCoordinates(top: top).contains(from)
       })
@@ -39,7 +41,7 @@ final class StreamPreviews {
     else { return nil }
 
     let preview = StreamPreview(
-      number: window.number, panel: panel, motion: motion, target: target)
+      window: window, panel: panel, motion: motion, target: target)
     active[window.id] = preview
     preview.show(snapshot, from: from, curve: animation.curve)
     schedule()
@@ -62,7 +64,9 @@ final class StreamPreviews {
     guard active[id] === preview else { return }
     guard actual?.matches(preview.handoff.target) == true else { return cancel(id) }
     preview.completed = true
-    if let frame = Self.frame(preview.number) { preview.maskWindow(at: frame) }
+    if let frame = StreamScene.current.frame(number: preview.number, pid: preview.pid) {
+      preview.maskWindow(at: frame)
+    }
     schedule()
   }
 
@@ -73,8 +77,9 @@ final class StreamPreviews {
     var next: Double?
     var frames: [CGWindowID: CGRect] = [:]
     if active.values.contains(where: { $0.handoff.end <= now }) {
+      let scene = StreamScene.current
       for preview in active.values {
-        if let frame = Self.frame(preview.number) {
+        if let frame = scene.frame(number: preview.number, pid: preview.pid) {
           frames[preview.number] = frame
           preview.maskWindow(at: frame)
         }
@@ -106,12 +111,4 @@ final class StreamPreviews {
     self.timer = timer
   }
 
-  private static func frame(_ number: CGWindowID, pid: pid_t? = nil) -> CGRect? {
-    guard let list = CGWindowListCopyWindowInfo(.optionIncludingWindow, number) as? [[String: Any]],
-      let info = list.first, info[kCGWindowIsOnscreen as String] as? Bool == true,
-      pid == nil || info[kCGWindowOwnerPID as String] as? pid_t == pid,
-      let bounds = info[kCGWindowBounds as String] as? NSDictionary
-    else { return nil }
-    return CGRect(dictionaryRepresentation: bounds)
-  }
 }
