@@ -1,5 +1,16 @@
 import CoreGraphics
 
+struct StreamSchedule {
+  let interval: Double
+  let start: Double
+
+  init(frameRates: [Int], now: Double) {
+    let fps = frameRates.min() ?? 0
+    interval = fps > 0 ? 1 / Double(fps) : 0.033
+    start = now + interval
+  }
+}
+
 struct StreamMotion {
   enum Readiness: Equatable {
     case wait(Double)
@@ -11,11 +22,11 @@ struct StreamMotion {
   let start: Double
   let duration: Double
 
-  init?(from: CGRect, to: CGRect, in area: CGRect, animation: Animation, fps: Int, now: Double) {
+  init?(from: CGRect, to: CGRect, in area: CGRect, animation: Animation, schedule: StreamSchedule) {
     guard !from.matches(to), area.contains(from), area.contains(to) else { return nil }
     self.area = area
-    interval = fps > 0 ? 1 / Double(fps) : 0.033
-    start = now + interval
+    interval = schedule.interval
+    start = schedule.start
     duration = Double(animation.duration(from, to)) / 1000
     guard duration > 0 else { return nil }
   }

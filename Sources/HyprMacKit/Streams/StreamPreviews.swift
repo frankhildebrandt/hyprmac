@@ -24,54 +24,62 @@ final class StreamPreviews {
     }
   }
 
-  /// Never wait for a capture. Give a prepared panel one refresh before the first AX write.
-  func present(
-    _ snapshot: CGImage, window: NativeWindow, target: CGRect, animation: Animation
-  ) async -> StreamPreview? {
-    guard let top = NSScreen.screens.first?.frame.maxY,
-      let actual = StreamScene.current.uncoveredFrame(
-        number: window.number, pid: window.pid,
-        titleBarHeight: NSWindow.frameRect(forContentRect: .zero, styleMask: .titled).height),
-      let screen = NSScreen.screens.first(where: {
-        $0.visibleFrame.topLeftCoordinates(top: top).contains(actual)
-      })
-    else {
-      cancel(window.id)
-      return nil
+  func begin(
+    _ changes: [String: CGRect], windows: [String: NativeWindow], scene: StreamScene,
+    animation: Animation, image: (String) -> CGImage?
+  ) -> [String: StreamPreview] {
+    let batch = StreamBatch(
+      changes: changes, windows: windows, scene: scene, animation: animation,
+      active: active, image: image)
+    let timing = StreamSchedule(
+      frameRates: batch.tiles.values.map { $0.panel.fps }, now: CACurrentMediaTime())
+    var prepared: [String: StreamPreview] = [:]
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    for id in changes.keys {
+      guard let tile = batch.tiles[id] else {
+        cancel(id)
+        continue
+      }
+      let from = frame(id) ?? tile.actual
+      guard
+        let motion = StreamMotion(
+          from: from, to: tile.target, in: tile.panel.area, animation: animation, schedule: timing)
+      else {
+        cancel(id)
+        continue
+      }
+      let preview = StreamPreview(
+        window: tile.window, panel: tile.panel, motion: motion, target: tile.target)
+      let previous = active.updateValue(preview, forKey: id)
+      preview.show(
+        tile.image, from: from, covering: tile.actual, curve: animation.curve, replacing: previous)
+      prepared[id] = preview
     }
-    let area = screen.visibleFrame.topLeftCoordinates(top: top)
-    let from = frame(window.id) ?? actual
-    let existing = active.values.first { $0.panel.area == area }?.panel
-    guard let panel = existing ?? StreamPanel(screen: screen, area: area),
-      let motion = StreamMotion(
-        from: from, to: target, in: area, animation: animation,
-        fps: screen.maximumFramesPerSecond, now: CACurrentMediaTime())
-    else {
-      cancel(window.id)
-      return nil
-    }
-
-    let preview = StreamPreview(
-      window: window, panel: panel, motion: motion, target: target)
-    let previous = active.updateValue(preview, forKey: window.id)
-    preview.show(
-      snapshot, from: from, covering: actual, curve: animation.curve, replacing: previous)
+    CATransaction.commit()
+    CATransaction.flush()
     schedule()
+    return prepared
+  }
+
+  func ready(_ id: String, _ prepared: StreamPreview?) async -> StreamPreview? {
+    guard let preview = prepared else { return nil }
+    let motion = preview.motion
     var misses = 0
-    while active[window.id] === preview {
+    while active[id] === preview {
       if Task.isCancelled { break }
       let now = CACurrentMediaTime()
       switch motion.readiness(at: now, visible: preview.visible, misses: misses) {
       case .ready: return preview
       case .fallback:
-        cancel(window.id)
+        cancel(id)
         return nil
       case .wait(let delay):
         if now >= motion.start { misses += 1 }
         try? await Task.sleep(for: .seconds(delay))
       }
     }
-    if active[window.id] === preview { cancel(window.id) }
+    if active[id] === preview { cancel(id) }
     return nil
   }
 

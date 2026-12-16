@@ -9,7 +9,7 @@ final class StreamPreview {
   var completed = false
   private let image = CALayer()
   private let cover = CAShapeLayer()
-  private let motion: StreamMotion
+  let motion: StreamMotion
 
   init(window: NativeWindow, panel: StreamPanel, motion: StreamMotion, target: CGRect) {
     number = window.number
@@ -23,8 +23,6 @@ final class StreamPreview {
     _ snapshot: CGImage, from: CGRect, covering actual: CGRect, curve: [Double],
     replacing previous: StreamPreview?
   ) {
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
     cover.frame = CGRect(origin: .zero, size: motion.area.size)
     cover.fillColor = NSColor.black.cgColor
     maskWindow(at: actual)
@@ -47,8 +45,6 @@ final class StreamPreview {
     }
     panel.show(image: image, cover: cover)
     previous?.hide()
-    CATransaction.commit()
-    CATransaction.flush()
   }
 
   /// Keep gaps and unrelated regions of the display transparent.

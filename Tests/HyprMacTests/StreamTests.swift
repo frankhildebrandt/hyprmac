@@ -34,7 +34,7 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
   let motion = try #require(
     StreamMotion(
       from: target.offsetBy(dx: 10, dy: -40), to: target, in: screen,
-      animation: Animation(move: 450), fps: 120, now: 1))
+      animation: Animation(move: 450), schedule: StreamSchedule(frameRates: [120], now: 1)))
   #expect(abs(motion.start - 1.0083333333) < 0.000001)
   #expect(motion.duration == 0.45)
   #expect(motion.local(target) == CGRect(x: 0, y: 1082, width: 712, height: 1100))
@@ -42,7 +42,9 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
 
 @Test func noPreviewForCorrectionsUnchangedGeometryOrDisplayCrossings() {
   func motion(from: CGRect, animation: Animation = Animation()) -> StreamMotion? {
-    StreamMotion(from: from, to: target, in: screen, animation: animation, fps: 60, now: 0)
+    StreamMotion(
+      from: from, to: target, in: screen, animation: animation,
+      schedule: StreamSchedule(frameRates: [60], now: 0))
   }
   #expect(motion(from: target, animation: Animation()) == nil)
   #expect(motion(from: target.offsetBy(dx: 10, dy: 0), animation: .correction) == nil)
@@ -67,7 +69,7 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
   let motion = try #require(
     StreamMotion(
       from: target.offsetBy(dx: 10, dy: 0), to: target, in: screen,
-      animation: Animation(), fps: 100, now: 0))
+      animation: Animation(), schedule: StreamSchedule(frameRates: [100], now: 0)))
   #expect(motion.readiness(at: 0, visible: true) == .wait(0.01))
   #expect(motion.readiness(at: 0.01, visible: false) == .wait(0.01))
   #expect(motion.readiness(at: 0.02, visible: true) == .ready)
@@ -79,7 +81,7 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
   let motion = try #require(
     StreamMotion(
       from: target.offsetBy(dx: 160, dy: 80), to: target, in: screen,
-      animation: Animation(), fps: 60, now: 0))
+      animation: Animation(), schedule: StreamSchedule(frameRates: [60], now: 0)))
   let layer = CGRect(x: 96, y: 920, width: 635, height: 1100)
   #expect(motion.global(layer) == CGRect(x: -1344, y: 220, width: 635, height: 1100))
 }
@@ -88,7 +90,13 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
   let motion = try #require(
     StreamMotion(
       from: target.offsetBy(dx: 10, dy: 0), to: target, in: screen,
-      animation: Animation(), fps: 100, now: 0))
+      animation: Animation(), schedule: StreamSchedule(frameRates: [100], now: 0)))
   #expect(motion.readiness(at: 0.052, visible: false) == .wait(0.01))
   #expect(motion.readiness(at: 0.062, visible: true) == .ready)
+}
+
+@Test func oneLayoutStartsTogetherOneRefreshAfterTheLastDisplayIsPrepared() {
+  let schedule = StreamSchedule(frameRates: [120, 60, 120], now: 22)
+  #expect(abs(schedule.start - 22.0166667) < 0.000001)
+  #expect(StreamSchedule(frameRates: [60, 0], now: 0).start == 0.033)
 }

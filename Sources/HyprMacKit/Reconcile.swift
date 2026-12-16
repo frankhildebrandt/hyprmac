@@ -7,11 +7,12 @@ extension Host {
     defer { scheduleSave() }
     let excluded = Set(native.values.filter(\.minimized).map(\.id)).subtracting(owned)
     let frames = desktop.frames(gap: settings.gap, excluding: excluded, minimums: minimums)
-    streams.update(
+    let animation = override ?? settings.animation
+    let previews = streams.prepare(
       native.filter { id, window in
         frames[id] != nil && !pending.contains(id) && !window.minimized
           && settings.streams(id, bundle: window.bundle, in: desktop)
-      })
+      }, changes: frames.filter { targets[$0.key] != $0.value }, animation: animation)
     for (id, window) in native {
       guard !pending.contains(id) else { continue }
       guard let workspace = desktop.owner(of: id) else { continue }
@@ -62,11 +63,11 @@ extension Host {
       targets[id] = target
       let previous = jobs[id]
       previous?.cancel()
-      let animation = override ?? settings.animation
+      let prepared = previews[id]
       jobs[id] = Task {
         await previous?.value
         guard !Task.isCancelled else { return }
-        let preview = await streams.present(window, to: target, animation: animation)
+        let preview = await streams.previews.ready(id, prepared)
         guard !Task.isCancelled else { return }
         let placement = preview == nil ? animation : .correction
         let worker = Task.detached { await window.move(to: target, animation: placement) }

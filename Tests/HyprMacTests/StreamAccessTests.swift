@@ -9,20 +9,19 @@ import Testing
     checks += 1
     return false
   })
-  streams.update([:])
+  #expect(streams.prepare([:], changes: [:], animation: Animation()).isEmpty)
   #expect(checks == 0)
   let window = NativeWindow(
     element: AXUIElementCreateApplication(getpid()), pid: getpid(), number: 42, id: "example",
     bundle: "org.example.chat", title: "", frame: .zero, minimized: false)
-  streams.update([window.id: window])
+  let prepared = streams.prepare(
+    [window.id: window], changes: [window.id: CGRect(x: 0, y: 0, width: 400, height: 300)],
+    animation: Animation())
   let status = streams.status(apps: [window.bundle])
   #expect(checks == 1)
   #expect(status["permission"] as? String == "denied")
   #expect(status["active"] as? Int == 0)
-  #expect(
-    await streams.present(
-      window, to: CGRect(x: 0, y: 0, width: 400, height: 300),
-      animation: Animation()) == nil)
+  #expect(await streams.previews.ready(window.id, prepared[window.id]) == nil)
 }
 
 @Test func anOverlayCannotExposeAnObscuredWindowOrAReusedWindowNumber() {

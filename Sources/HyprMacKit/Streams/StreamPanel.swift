@@ -7,9 +7,11 @@ final class StreamPanel {
   private let covers = CALayer()
   private let images = CALayer()
   let area: CGRect
+  let fps: Int
 
   init?(screen: NSScreen, area: CGRect) {
     self.area = area
+    fps = screen.maximumFramesPerSecond
     let frame = screen.visibleFrame
     window = NSPanel(
       contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],

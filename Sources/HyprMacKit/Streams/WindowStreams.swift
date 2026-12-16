@@ -11,16 +11,27 @@ final class WindowStreams {
     self.preflight = preflight
   }
 
-  func present(_ window: NativeWindow, to target: CGRect, animation: Animation) async
-    -> StreamPreview?
-  {
-    guard let source = sources[window.id],
-      animation.duration(window.frame, target) > 0, let image = source.frame.image
-    else {
-      previews.cancel(window.id)
-      return nil
+  /// Select sources once for the whole layout and submit all previews before starting AX jobs.
+  func prepare(
+    _ windows: [String: NativeWindow], changes: [String: CGRect], animation: Animation
+  ) -> [String: StreamPreview] {
+    guard !windows.isEmpty else {
+      stop()
+      return [:]
     }
-    return await previews.present(image, window: window, target: target, animation: animation)
+    guard preflight() else {
+      stop()
+      permission = "denied"
+      return [:]
+    }
+    permission = "granted"
+    let scene = StreamScene.current
+    let visible = windows.filter { scene.frame(number: $0.value.number, pid: $0.value.pid) != nil }
+    update(visible)
+    guard !changes.isEmpty else { return [:] }
+    return previews.begin(
+      changes, windows: visible, scene: scene, animation: animation,
+      image: { sources[$0]?.frame.image })
   }
 
   func status(apps: Set<String>) -> Object {
@@ -40,16 +51,7 @@ final class WindowStreams {
     permission = "idle"
   }
 
-  func update(_ windows: [String: NativeWindow]) {
-    guard !windows.isEmpty else { return stop() }
-    guard preflight() else {
-      stop()
-      permission = "denied"
-      return
-    }
-    permission = "granted"
-    let scene = StreamScene.current
-    let windows = windows.filter { scene.frame(number: $0.value.number, pid: $0.value.pid) != nil }
+  private func update(_ windows: [String: NativeWindow]) {
     for id in sources.keys where windows[id] == nil {
       previews.cancel(id)
       sources.removeValue(forKey: id)?.stop()
