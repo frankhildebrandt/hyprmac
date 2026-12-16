@@ -69,7 +69,7 @@ extension Host {
         }
         guard !Task.isCancelled else { return }
         jobs[id] = nil
-        if let result { native[id]?.frame = result.frame }
+        if let actual = result?.frame { native[id]?.frame = actual }
         if let size = result?.newMinimum(after: minimums[id] ?? .zero),
           desktop.spaces[workspace]?.order.contains(id) == true
         {

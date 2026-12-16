@@ -19,22 +19,51 @@ private let tile = CGRect(x: -1024, y: 318, width: 1016, height: 1274)
 @Test func twoMatchingOversizedReadingsConfirmOnlyTheConstrainedAxis() {
   let target = CGRect(x: 3848, y: 771, width: 708, height: 1253)
   let clamped = CGRect(x: 3848, y: 771, width: 800, height: 1253)
-  let result = Placement(target: target, first: clamped, retry: clamped)
+  var result = Placement(target: target)
+  result.observe(clamped, resized: true)
+  result.observe(clamped, resized: true)
   #expect(result.minimum == CGSize(width: 800, height: 0))
 }
 
 @Test func anUnfinishedResizeIsNotAMinimumSize() {
   let partial = CGRect(x: -1024, y: 318, width: 1431, height: 1281)
-  let result = Placement(target: tile, first: full, retry: partial)
+  var result = Placement(target: tile)
+  result.observe(full, resized: true)
+  result.observe(partial, resized: true)
   #expect(result.minimum == nil)
 }
 
 @Test func aLaterHeightLimitKeepsTheKnownWidthAndDoesNotTriggerRepeatedReflow() {
   let target = CGRect(x: 0, y: 0, width: 900, height: 310)
   let clamped = CGRect(x: 0, y: 0, width: 900, height: 410)
-  let result = Placement(target: target, first: clamped, retry: clamped)
+  var result = Placement(target: target)
+  result.observe(clamped, resized: true)
+  result.observe(clamped, resized: true)
   let old = CGSize(width: 800, height: 0)
   let both = CGSize(width: 800, height: 410)
   #expect(result.newMinimum(after: old) == both)
   #expect(result.newMinimum(after: both) == nil)
+}
+
+@Test func anUnconfirmedResizeNeedsTwoSubsequentSuccessesToLearnTheLimit() {
+  let target = CGRect(x: 3848, y: -490, width: 616, height: 2514)
+  let clamped = CGRect(x: 3848, y: -490, width: 700, height: 2514)
+  var result = Placement(target: target)
+  result.observe(clamped, resized: false)
+  result.observe(clamped, resized: true)
+  #expect(result.needsRetry)
+  #expect(result.minimum == nil)
+  result.observe(clamped, resized: true)
+  #expect(result.minimum == CGSize(width: 700, height: 0))
+  #expect(!result.needsRetry)
+}
+
+@Test func missingOrUnconfirmedRepliesCannotCauseAnEndlessResizeLoop() {
+  var result = Placement(target: tile)
+  result.observe(nil, resized: false)
+  result.observe(full, resized: false)
+  #expect(result.needsRetry)
+  result.observe(full, resized: false)
+  #expect(!result.needsRetry)
+  #expect(result.minimum == nil)
 }

@@ -17,16 +17,28 @@ struct WindowTransition {
 
 struct Placement {
   let target: CGRect
-  let first: CGRect
-  var retry: CGRect?
-  var frame: CGRect { retry ?? first }
+  private(set) var frame: CGRect?
+  private(set) var minimum: CGSize?
+  private var previous: CGSize?
+  private var readings = 0
 
-  var minimum: CGSize? {
-    guard let retry, first.size == retry.size else { return nil }
-    let size = CGSize(
-      width: retry.width > target.width + 1 ? retry.width : 0,
-      height: retry.height > target.height + 1 ? retry.height : 0)
-    return size == .zero ? nil : size
+  init(target: CGRect) {
+    self.target = target
+  }
+
+  var needsRetry: Bool {
+    readings < 3 && frame?.matches(target) != true && minimum == nil
+  }
+
+  mutating func observe(_ actual: CGRect?, resized: Bool) {
+    readings += 1
+    frame = actual
+    defer { previous = resized ? actual?.size : nil }
+    guard resized, let size = actual?.size, size == previous else { return }
+    let limit = CGSize(
+      width: size.width > target.width + 1 ? size.width : 0,
+      height: size.height > target.height + 1 ? size.height : 0)
+    if limit != .zero { minimum = limit }
   }
 
   /// Learn each dimension once until a refresh, even if a layout is infeasible.

@@ -3,24 +3,36 @@ import AppKit
 extension NativeWindow {
   func move(to target: CGRect, animation: Animation) async -> Placement? {
     guard !Task.isCancelled, let from = element.axFrame else { return nil }
-    if from.matches(target) { return Placement(target: target, first: from) }
+    var result = Placement(target: target)
+    if from.matches(target) {
+      result.observe(from, resized: false)
+      return result
+    }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.2)
     let system = app.attribute("AXEnhancedUserInterface") as? Bool == true
     let accepted = await apply(
       WindowTransition(from: from, to: target), system: system, animation: animation)
-    guard !Task.isCancelled, let actual = element.axFrame else { return nil }
-    if actual.matches(target) { return Placement(target: target, first: actual) }
-
+    guard !Task.isCancelled else { return nil }
+    let actual = element.axFrame
+    if actual?.matches(target) == true {
+      result.observe(actual, resized: accepted)
+      return result
+    }
     try? await Task.sleep(for: .milliseconds(80))
-    guard !Task.isCancelled, let first = element.axFrame else { return nil }
-    if first.matches(target) { return Placement(target: target, first: first) }
-    let retried = await apply(
-      WindowTransition(from: first, to: target), system: system, animation: nil)
-    try? await Task.sleep(for: .milliseconds(80))
-    guard !Task.isCancelled, let final = element.axFrame else { return nil }
-    guard accepted && retried else { return Placement(target: target, first: final) }
-    return Placement(target: target, first: first, retry: final)
+    guard !Task.isCancelled else { return nil }
+    result.observe(element.axFrame, resized: accepted)
+    AXUIElementSetMessagingTimeout(element, 0.6)
+    defer { AXUIElementSetMessagingTimeout(element, 0.2) }
+    while result.needsRetry && !Task.isCancelled {
+      guard let start = result.frame ?? element.axFrame else { return nil }
+      let resized = await apply(
+        WindowTransition(from: start, to: target), system: system, animation: nil)
+      try? await Task.sleep(for: .milliseconds(80))
+      guard !Task.isCancelled else { return nil }
+      result.observe(element.axFrame, resized: resized)
+    }
+    return result
   }
 
   /// Only successful size writes can be evidence for a minimum size.
