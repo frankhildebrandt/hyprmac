@@ -23,7 +23,13 @@ struct Snapshot: Codable {
   static func read(_ data: Data, session: String) throws -> Snapshot {
     var state = try JSONDecoder().decode(Self.self, from: data)
     var seen = Set<String>()
+    var selected = Set<NativeDesktop>()
     for space in state.spaces.values {
+      if let location = space.location, location.selected,
+        !selected.insert(location.screen).inserted
+      {
+        throw CommandError("Multiple selected workspaces on the same macOS desktop")
+      }
       let ids = space.order + space.floating.keys
       guard (0.1...0.9).contains(space.masterRatio), space.tree?.valid ?? true,
         (space.tree?.ids.sorted() ?? []) == space.order.sorted(),
@@ -40,7 +46,7 @@ struct Snapshot: Codable {
     if session.isEmpty || state.session != session {
       state.minimized = []
       state.spaces = state.spaces.mapValues {
-        Workspace(layout: $0.layout, masterRatio: $0.masterRatio)
+        Workspace(location: $0.location, layout: $0.layout, masterRatio: $0.masterRatio)
       }
       state.session = session
     }

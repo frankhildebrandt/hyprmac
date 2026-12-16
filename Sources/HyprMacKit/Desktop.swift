@@ -26,30 +26,22 @@ struct Desktop {
     set { spaces[name] = newValue }
   }
 
-  mutating func connect(_ screens: [String: CGRect]) {
-    areas = screens
-    let ids = screens.keys.sorted { screens[$0]!.minX < screens[$1]!.minX }
-    if screens[active] == nil { active = ids.first ?? "" }
-    for id in ids where visible[id] == nil {
-      var index = 1
-      while spaces[String(index)] != nil { index += 1 }
-      visible[id] = String(index)
-      spaces[String(index)] = Workspace()
-    }
-  }
-
   func owner(of id: String) -> String? {
     spaces.first { $0.value.order.contains(id) || $0.value.floating[id] != nil }?.key
   }
 
   mutating func discover(
-    _ id: String, on display: String, bundle: String, title: String, frame: CGRect, rules: [Rule]
+    _ id: String, on display: String, bundle: String, title: String, frame: CGRect, rules: [Rule],
+    native: NativeDesktop? = nil
   ) {
     guard owner(of: id) == nil else { return }
     let rule = rules.first { $0.bundle == bundle && ($0.title.map { title.contains($0) } ?? true) }
-    guard let target = rule?.workspace ?? visible[display], let area = areas[display] else {
-      return
-    }
+    guard let area = areas[display],
+      let front = native.map({ workspace(on: $0) }) ?? visible[display]
+    else { return }
+    let target =
+      rule?.workspace.flatMap { isAvailable(front) && isAvailable($0) ? $0 : nil } ?? front
+    bind(target, like: front)
     if rule?.floating == true {
       spaces[target, default: Workspace()].setFloating(id, frame: frame)
     } else {
@@ -114,16 +106,13 @@ struct Desktop {
       guard let source = owner(of: id), var space = spaces[source] else {
         throw CommandError("Unknown window")
       }
+      try requireAvailable(source)
       let target = args[2]
       if args[0] == "window.move", !target.isEmpty {
+        try requireAvailable(target)
         guard target != source else { return }
-        let floating = space.floating[id]
-        spaces[source]?.remove(id)
-        if let floating {
-          spaces[target, default: Workspace()].setFloating(id, frame: floating)
-        } else {
-          spaces[target, default: Workspace()].insert(id, in: area)
-        }
+        bind(target, like: source)
+        transfer(id, from: source, to: target, in: area)
         return
       }
       if args[0] == "window.set_floating", let flag = Bool(target) {
@@ -143,12 +132,16 @@ struct Desktop {
       throw CommandError("Invalid command")
     }
     let next = args[1]
+    try requireAvailable(next)
     if let display = visible.first(where: { $0.value == next && areas[$0.key] != nil })?.key {
       active = display
     } else {
+      if let screen = spaces[next]?.location?.screen { active = screen.display }
+      let location = current.location
+      spaces[name]?.location?.selected = false
       visible = visible.filter { $0.value != next }
       visible[active] = next
-      if spaces[next] == nil { spaces[next] = Workspace() }
+      spaces[next, default: Workspace()].location = location
     }
   }
 }

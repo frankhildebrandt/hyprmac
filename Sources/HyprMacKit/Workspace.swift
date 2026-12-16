@@ -4,6 +4,7 @@ import Foundation
 enum Layout: String, Codable { case dwindle, master }
 
 struct Workspace: Codable, Equatable {
+  var location: WorkspaceLocation?
   var layout = Layout.dwindle
   var masterRatio = 0.55
   var focus: String?

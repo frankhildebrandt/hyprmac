@@ -28,7 +28,8 @@ struct MenuActions {
             title: floating ? "Fenster kacheln" : "Fenster frei bewegen",
             args: ["window.set_floating", id, String(!floating)]))
       }
-      for name in Set(desktop.spaces.keys).union(["1", "2", "3", "4"]).sorted() {
+      for name in Set(desktop.spaces.keys).union(["1", "2", "3", "4"]).sorted()
+      where desktop.isAvailable(name) {
         items.append(MenuActions(title: "Workspace " + name, args: ["workspace.focus", name]))
       }
       items.append(MenuActions(title: "Fenster neu erfassen", args: ["desktop.refresh"]))
