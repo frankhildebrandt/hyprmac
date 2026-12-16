@@ -39,7 +39,19 @@ Fenstergrößen und Positionen bleiben bestehen.
 Die IDs der ersten Workspaces folgen den Monitoren von links nach rechts.
 Ein bereits sichtbarer Workspace bleibt auf seinem Monitor. Ein neuer Name
 öffnet einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten vier
-Nummern und alle vorhandenen Workspaces erreichbar.
+Nummern und die vorhandenen Workspaces der aktiven Schreibtische erreichbar.
+
+## Mission Control
+
+Wechsle die macOS-Schreibtische wie gewohnt mit Mission Control. HyprMac
+behält auf jedem Monitor für jeden Schreibtisch einen eigenen Layoutzustand.
+Ein Wechsel zwischen HyprMac-Workspaces betrifft nur den aktuellen
+macOS-Schreibtisch des jeweiligen Monitors. Die [Zuordnung](Workspaces.md#schreibtische-in-mission-control)
+steht in `hyprmacctl desktop status` unter `nativeSpaces`. Bei einem
+sichtbaren Schreibtisch ist `active` wahr. Pro Fenster zeigt `onActiveSpace`,
+ob es einem der aktiven Schreibtische zugeordnet ist.
+
+## Layouts
 
 Dwindle und Master passen die Aufteilung an bestätigte Mindestgrößen der
 Fenster an. Passen die Master-Spalten selbst dann nicht nebeneinander, steht
@@ -187,9 +199,13 @@ zuletzt beobachteten Rahmen des echten Fensters.
   bleiben. Nach einem Absturz sind minimierte Fenster über das Dock erreichbar.
 - Die Zuordnung verwendet Display-UUID, Boot-Sitzung, Prozess, Startzeit soweit
   verfügbar und die private Funktion `_AXUIElementGetWindow`. Fenster ohne
-  verlässliche Nummer werden übersprungen. Für Vollbildfenster, Dialoge,
-  Programme mit unvollständiger AX-Unterstützung und mehrere native Spaces
-  ist keine lückenlose Verwaltung zugesichert.
+  verlässliche Nummer werden übersprungen. Die App verwendet zusätzlich
+  private, rein lesende SkyLight-Funktionen. Diese können sich bei macOS-Updates
+  ändern. Ist die Zuordnung unklar, wartet HyprMac mit dem Platzieren. Mit
+  `hyprmacctl desktop refresh` lässt sie sich neu einlesen.
+- Vollbild-Spaces, Dialoge und Fenster auf mehreren Schreibtischen werden
+  nicht gekachelt. Programme mit unvollständiger AX-Unterstützung können
+  sich der Anordnung entziehen.
 - `~/.hyprmac/state.json` enthält den versionierten Desktopzustand. Beim
   Systemneustart bleiben Layoutpräferenzen erhalten. Fenster werden neu
   zugeordnet. Unlesbare Zustände werden unter einem separaten Namen aufbewahrt.
@@ -199,8 +215,7 @@ zuletzt beobachteten Rahmen des echten Fensters.
   Größenänderung und Bewegung nacheinander ablaufen.
 - Die [adaptive Maske](../Experiments/WindowAnimation/AdaptiveParking.md)
   für geparkte Fenster bleibt ein Experiment. Spezial-Workspaces,
-  eigene Lua-Plugins
-  und programmierbare Event-Handler sind spätere Ausbaustufen.
+  eigene Lua-Plugins und programmierbare Event-Handler sind spätere Ausbaustufen.
 
 ## Prüfen
 
@@ -222,7 +237,9 @@ Für Master verwendet er Fenster mit Mindestbreiten von 35 und 75 Prozent
 der Arbeitsfläche und prüft den Wechsel zwischen Stapel und Spalten.
 
 Mit `python3 scripts/test-app.py --drops` lässt sich das Verschieben mit
-zwei eigenen Testfenstern pro Monitor prüfen.
+zwei eigenen Testfenstern pro Monitor prüfen. Der Test vergleicht auch die
+nativen Schreibtische mit der MCP-Ausgabe. Bei mehreren Schreibtischen
+auf dem Hauptmonitor prüft er das Anheften und Lösen eines Testfensters.
 
 Zwei separate Aufrufe testen die Vorschau ausschließlich mit den Fenstern
 des Hilfsprozesses. `python3 scripts/test-app.py --stream` prüft die Übergabe,

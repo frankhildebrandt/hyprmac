@@ -9,8 +9,9 @@ eine vollständige Steuerung über Tastatur, CLI und MCP. SIP bleibt aktiviert.
 **[Basis-App starten](Docs/GettingStarted.md)** · [Lua-Beispiel](Examples/config.lua)
 
 Die Menüleisten-App für Apple Silicon ab macOS 26 startet pausiert. Sie bietet
-Dwindle und Master, virtuelle Workspaces pro Monitor, Floating, Regeln,
-Tastenkürzel, Mausfokus und konfigurierbare Animationen. CLI und MCP steuern
+Dwindle und Master, getrennte [Workspaces je Monitor und macOS-Schreibtisch](Docs/Workspaces.md#schreibtische-in-mission-control),
+[Anordnen per Drag-and-drop](Docs/GettingStarted.md#fenster-mit-der-maus-verschieben),
+Floating, Regeln, Tastenkürzel, Mausfokus und Animationen. CLI und MCP steuern
 dieselben Aktionen. Die App benötigt Zugriff auf Bedienungshilfen.
 Für einzelne Apps lassen sich [SCStream-Vorschauen](Docs/GettingStarted.md#scstream-pro-app)
 per Lua, CLI oder MCP aktivieren. Nur dafür braucht HyprMac die Freigabe zur Bildschirmaufnahme.

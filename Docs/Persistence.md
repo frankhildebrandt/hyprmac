@@ -42,6 +42,20 @@ vor dem Standardwert.
 Nur HyprMac schreibt diese Datei. Accessibility-Objekte, Socket-Verbindungen,
 Terminalausgaben, Webseiten und Animationsframes bleiben außen vor.
 
+### Zuordnung zu Mission Control
+
+Das optionale Feld `location` eines Workspaces enthält die Monitor- und
+Schreibtisch-UUID sowie `selected`. Pro Kombination darf höchstens ein Workspace
+ausgewählt sein. Ein Neustart von macOS behält die Zuordnung, das Layout
+und den Master-Anteil. Numerische Space-IDs dienen nur dem aktuellen
+Abgleich mit dem WindowServer.
+
+Zustände aus Version 1 ohne `location` bleiben lesbar. Die bisher sichtbaren
+Workspaces werden den aktiven Schreibtischen zugeordnet. HyprMac sortiert
+bekannte Fenster anhand der tatsächlichen Space-Zugehörigkeit ein. Ein
+bisher versteckter Workspace wird anhand seiner Fenster zugeordnet und
+bleibt zunächst im Hintergrund.
+
 ### Wann schreiben?
 
 Nach logischen Änderungen einen konsistenten Stand zum Schreiben übergeben.

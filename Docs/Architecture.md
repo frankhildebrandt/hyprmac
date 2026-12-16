@@ -29,6 +29,28 @@ macOS-Rahmen reichen für den Einstieg. HyprMac kann auch fremde Anwendungen
 verwalten. Welche Effekte dabei möglich sind, hängt von der jeweiligen
 [Fensterintegration](Animations.md) ab.
 
+## Native Schreibtische
+
+AppKit meldet [Space-Wechsel](https://developer.apple.com/documentation/appkit/nsworkspace/activespacedidchangenotification)
+und ob die [Monitore eigene Spaces](https://developer.apple.com/documentation/appkit/nsscreen/screenshaveseparatespaces)
+verwenden. [SkyLightSpaces](../Sources/HyprMacKit/SkyLightSpaces.swift)
+lädt die privaten Funktionen zur Laufzeit. `SLSCopyManagedDisplaySpaces`
+liefert die Schreibtische und `SLSCopySpacesForWindows` die Zugehörigkeit
+einer Fensternummer. Als Referenzen dienen die [Deklarationen](https://github.com/asmvik/yabai/blob/master/src/misc/extern.h)
+und die [Fensterabfragen in yabai](https://github.com/asmvik/yabai/blob/master/src/window.c).
+
+Die Integration liest ausschließlich. Ein Test mit aktivem SIP auf
+macOS 26.6.2 lieferte pro Monitor die aktuelle und die geordnete Liste der
+verfügbaren Schreibtische. Ein minimiertes AppKit-Fenster behielt seine
+Space-ID. Ein an alle Schreibtische angeheftetes Fenster meldete mehrere IDs.
+Diese Beobachtungen sind keine API-Garantie.
+
+[MissionControl](../Sources/HyprMacKit/MissionControl.swift) prüft die
+Antworten. Der Layoutkern erhält Monitor- und Schreibtisch-UUID als Werte.
+Eine neue Bildschirmkonfiguration verwirft laufende AX-Abfragen der alten
+Konfiguration und stoppt die Platzierung auf den betroffenen Monitoren.
+Bei unvollständigen Daten wartet HyprMac auf einen neuen Abgleich.
+
 ## Weg einer Änderung
 
 1. Ein Shortcut, Lua, die CLI oder MCP fordert einen Workspace-Wechsel an.

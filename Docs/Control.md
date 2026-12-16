@@ -50,6 +50,16 @@ Das Ziel folgt denselben [Regeln](Workspaces.md#direkte-manipulation)
 wie das Loslassen der Maus. Ein frei platziertes Fenster wird bei einem
 Befehl am Zielpunkt zentriert.
 
+Bei aktivem Tiling liefert `desktop.status` (MCP `desktop_status`) unter
+`nativeSpaces` je Monitor eine Liste regulärer Mission-Control-Schreibtische.
+Jeder Eintrag enthält `id`, `uuid`, `active`, `workspace` und `layout`.
+`displays` ordnet den aktuell nutzbaren Monitoren ihre sichtbaren Workspaces zu.
+`windows[].nativeSpace` bezeichnet den zugeordneten Schreibtisch,
+`onActiveSpace` dessen Aktivität. Ein auf dem aktiven Schreibtisch minimiertes
+Fenster kann daher `onActiveSpace: true` melden. Ist die Zuordnung eines
+bekannten Fensters uneindeutig, fehlt `nativeSpace` und `onActiveSpace` ist
+`false`. Der Befehl `desktop.refresh` liest die Zuordnungen erneut ein.
+
 Für die [SCStream-Auswahl](GettingStarted.md#scstream-pro-app) setzt
 `animation.stream` mit `bundle` und `enabled` den gewünschten Zustand einer
 App. Wiederholungen sind idempotent. CLI, MCP und Tastenbelegungen ändern
