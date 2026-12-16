@@ -67,3 +67,12 @@ private let tile = CGRect(x: -1024, y: 318, width: 1016, height: 1274)
   #expect(!result.needsRetry)
   #expect(result.minimum == nil)
 }
+
+@Test func adjustingNeighborsForANewMinimumDoesNotReplayTheLayoutAnimation() {
+  let resized = CGRect(origin: tile.origin, size: full.size)
+  let moved = full.offsetBy(dx: 120, dy: 0)
+  #expect(Animation.correction.duration(full, tile) == 0)
+  #expect(Animation.correction.duration(tile, resized) == 0)
+  #expect(Animation.correction.duration(full, moved) == 0)
+  #expect(Animation().duration(full, tile) == 300)
+}

@@ -1,7 +1,7 @@
 import AppKit
 
 extension Host {
-  func apply() {
+  func apply(animation override: Animation? = nil) {
     guard enabled else { return }
     updateIcon()
     defer { scheduleSave() }
@@ -57,7 +57,7 @@ extension Host {
       targets[id] = target
       let previous = jobs[id]
       previous?.cancel()
-      let animation = settings.animation
+      let animation = override ?? settings.animation
       jobs[id] = Task {
         await previous?.value
         guard !Task.isCancelled else { return }
@@ -74,7 +74,7 @@ extension Host {
           desktop.spaces[workspace]?.order.contains(id) == true
         {
           minimums[id] = size
-          apply()
+          apply(animation: .correction)
         }
       }
     }

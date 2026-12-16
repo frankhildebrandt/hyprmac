@@ -27,7 +27,7 @@ extension NativeWindow {
     while result.needsRetry && !Task.isCancelled {
       guard let start = result.frame ?? element.axFrame else { return nil }
       let resized = await apply(
-        WindowTransition(from: start, to: target), system: system, animation: nil)
+        WindowTransition(from: start, to: target), system: system, animation: .correction)
       try? await Task.sleep(for: .milliseconds(80))
       guard !Task.isCancelled else { return nil }
       result.observe(element.axFrame, resized: resized)
@@ -36,7 +36,7 @@ extension NativeWindow {
   }
 
   /// Only successful size writes can be evidence for a minimum size.
-  private func apply(_ transition: WindowTransition, system: Bool, animation: Animation?) async
+  private func apply(_ transition: WindowTransition, system: Bool, animation: Animation) async
     -> Bool
   {
     var previous = transition.from
@@ -60,11 +60,11 @@ extension NativeWindow {
     } else {
       let from = transition.from
       let to = transition.to
-      let duration = Double(animation?.duration(from, to) ?? 0) / 1000
+      let duration = Double(animation.duration(from, to)) / 1000
       let start = CACurrentMediaTime()
       while !Task.isCancelled {
         let progress = duration == 0 ? 1 : (CACurrentMediaTime() - start) / duration
-        write(animation?.frame(from, to, progress: progress) ?? to)
+        write(animation.frame(from, to, progress: progress))
         if progress >= 1 { break }
         try? await Task.sleep(for: .milliseconds(15))
       }
