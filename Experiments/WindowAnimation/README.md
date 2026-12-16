@@ -21,6 +21,8 @@ Monitorecken vor dem Parken, mit abgedecktem Fensterrest und nach einem
 Wechsel des Hintergrunds.
 Der [SCStream-Versuch](ParkingStream.md) misst den Versatz bei bewegtem
 Hintergrund sowie die Last bei Bewegung und Stillstand.
+Der [adaptive Versuch](AdaptiveParking.md) prüft Abschalten und Wiederanlauf
+im direkten Vergleich mit einem dauerhaft laufenden Stream.
 
 ## Ausführen
 

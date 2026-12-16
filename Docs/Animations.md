@@ -70,7 +70,10 @@ folgte die Maske bewegten Streifen in zwei Messläufen mit bis zu einem Punkt
 Versatz. Ein Vergleich der verdeckten Pixel verhinderte fortlaufende
 Aktualisierungen im Stillstand. Die systemweite GPU-Last blieb erhöht.
 Vor einem Dauereinsatz sind längere Vergleichsmessungen und Tests mit
-Mauseingaben nötig.
+Mauseingaben nötig. Beim [adaptiven Versuch](../Experiments/WindowAnimation/AdaptiveParking.md)
+sank die systemweite GPU-Last im Stillstand. Das erste geänderte Bild kam
+nach 86–210 ms, im Dauerbetrieb nach 11–36 ms. Die adaptive Maske bleibt
+deshalb vorerst ein Experiment.
 
 ## Grenzen und Alternativen
 
