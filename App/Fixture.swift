@@ -14,6 +14,7 @@ import AppKit
         contentRect: frame, styleMask: [.titled, .miniaturizable, .resizable, .closable],
         backing: .buffered, defer: false)
       window.title = "HyprMac Test " + String(index)
+      window.minSize.width = (screen.visibleFrame.width * 0.35).rounded()
       window.orderFrontRegardless()
       return window
     }
@@ -21,6 +22,7 @@ import AppKit
       contentRect: windows[0].frame, styleMask: [.titled, .miniaturizable, .resizable, .closable],
       backing: .buffered, defer: false)
     extra.title = "HyprMac Test Extra"
+    extra.minSize.width = (screen.visibleFrame.width * 0.75).rounded()
     extra.isReleasedWhenClosed = false
     signal(SIGUSR1, SIG_IGN)
     let toggle = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
