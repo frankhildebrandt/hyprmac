@@ -2,8 +2,15 @@ import Foundation
 
 enum Paths {
   static let home = FileManager.default.homeDirectoryForCurrentUser
-  static let directory = home.appendingPathComponent(".hyprmac")
-  static let config = home.appendingPathComponent(".config/hyprmac/config.lua")
+  static let test = ProcessInfo.processInfo.environment["HYPRMAC_TEST_SESSION"].flatMap(
+    UUID.init(uuidString:))
+  static let directory =
+    test.map { URL(fileURLWithPath: "/private/tmp/hyprmac-" + $0.uuidString) }
+    ?? home.appendingPathComponent(".hyprmac")
+  static let config =
+    test == nil
+    ? home.appendingPathComponent(".config/hyprmac/config.lua")
+    : directory.appendingPathComponent("config.lua")
 }
 
 public enum Client {

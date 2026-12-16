@@ -1,0 +1,28 @@
+name: HyprMac
+options:
+  deploymentTarget:
+    macOS: "26.0"
+packages:
+  HyprMacPackage:
+    path: .
+targets:
+  HyprMac:
+    type: application
+    platform: macOS
+    sources: [App]
+    dependencies:
+      - package: HyprMacPackage
+        product: HyprMacKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.frankhildebrandt.HyprMac
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        ENABLE_APP_SANDBOX: NO
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ARCHS: arm64
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1

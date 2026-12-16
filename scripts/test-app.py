@@ -1,0 +1,122 @@
+"""Run only against a private instance and the windows of its own helper."""
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import time
+import uuid
+
+root = Path(__file__).resolve().parents[1]
+app = root / ".build/xcode/Build/Products/Release/HyprMac.app/Contents/MacOS/HyprMac"
+cli = root / ".build/release/hyprmacctl"
+token = str(uuid.uuid4()).upper()
+env = dict(os.environ, HYPRMAC_TEST_SESSION=token)
+directory = Path("/private/tmp") / ("hyprmac-" + token)
+directory.mkdir(mode=0o700)
+
+
+def command(*args):
+    return json.loads(subprocess.check_output([cli, *args], env=env, text=True))
+
+
+def wait_for(predicate):
+    for _ in range(60):
+        if server.poll() is not None:
+            raise RuntimeError("HyprMac exited before the test completed")
+        if predicate():
+            return
+        time.sleep(0.1)
+    raise AssertionError("Timed out with " + str(command("desktop", "status")))
+
+
+fixture = subprocess.Popen([app, "--fixture"], env=env)
+server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
+try:
+    wait_for(lambda: (directory / "control.sock").is_socket())
+    status = command("desktop", "status")
+    assert status["enabled"] is False
+    assert status["trusted"], "Accessibility permission required"
+    print("Private app session ready")
+    command("desktop", "enable", "true")
+
+    def status():
+        return command("desktop", "status")
+
+    def minimized():
+        windows = status()["windows"]
+        return len(windows) == 2 and all(w["minimized"] for w in windows)
+
+    def tiled():
+        windows = status()["windows"]
+        return len(windows) == 2 and all(w["atTarget"] and not w["minimized"] for w in windows)
+
+    wait_for(tiled)
+    windows = status()["windows"]
+    assert windows[0]["frame"] != windows[1]["frame"]
+    print("Both AX windows reached separate tiles")
+    command("window", "focus", windows[0]["id"])
+    initial = status()["active"]
+    command("workspace", "focus", "empty")
+    wait_for(minimized)
+    command("workspace", "focus", initial)
+    wait_for(tiled)
+    print("Both windows returned from an inactive workspace")
+    config = directory / "config.lua"
+    config.write_text("option('gap', 25) option('layout_ms', 0)")
+    wait_for(lambda: status()["gap"] == 25 and tiled())
+    config.write_text("option('gap', -1)")
+    wait_for(lambda: status()["configError"] != "")
+    assert status()["gap"] == 25
+    print("Live reload applied and rejected invalid changes atomically")
+    config.write_text("option('gap', 10)")
+    command("config", "reload")
+    command("layout", "set", "master")
+    command("window", "set_floating", windows[0]["id"], "true")
+    command("workspace", "focus", "empty")
+    wait_for(minimized)
+    command("app", "quit")
+    assert server.wait(timeout=5) == 0
+    (directory / "control.sock").unlink(missing_ok=True)
+    assert fixture.poll() is None
+    server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
+    wait_for(lambda: (directory / "control.sock").is_socket() and server.poll() is None)
+    command("desktop", "enable", "true")
+    wait_for(minimized)
+    assert status()["active"] == "empty"
+    command("workspace", "focus", initial)
+    wait_for(tiled)
+    assert status()["layout"] == "master"
+    assert status()["windows"][0]["floating"]
+    print("Session restored the layout, floating window and active workspace")
+    fixture.send_signal(signal.SIGUSR1)
+    wait_for(lambda: len(status()["windows"]) == 3)
+    fixture.send_signal(signal.SIGUSR1)
+    wait_for(tiled)
+    print("New windows and closures were detected automatically")
+    request = {"jsonrpc": "2.0", "id": 11, "method": "tools/call",
+               "params": {"name": "layout_set", "arguments": {"layout": "dwindle"}}}
+    reply = subprocess.check_output([cli, "mcp"], input=json.dumps(request) + "\n",
+                                    env=env, text=True)
+    assert json.loads(reply)["result"]["content"][0]["type"] == "text"
+    assert status()["layout"] == "dwindle"
+    print("MCP changed the running app and CLI read the result")
+    fixture.send_signal(signal.SIGUSR2)
+    wait_for(lambda: sum(w["minimized"] for w in status()["windows"]) == 1)
+    manual = next(w["id"] for w in status()["windows"] if w["minimized"])
+    command("workspace", "focus", "empty")
+    wait_for(minimized)
+    command("workspace", "focus", initial)
+    wait_for(lambda: [w["id"] for w in status()["windows"] if w["minimized"]] == [manual])
+    command("desktop", "enable", "false")
+    assert [w["id"] for w in status()["windows"] if w["minimized"]] == [manual]
+    print("A window minimized outside HyprMac stayed minimized")
+    command("app", "quit")
+    assert server.wait(timeout=5) == 0
+finally:
+    for child in (server, fixture):
+        if child.poll() is None:
+            child.terminate()
+            child.wait(timeout=5)
+    shutil.rmtree(directory)

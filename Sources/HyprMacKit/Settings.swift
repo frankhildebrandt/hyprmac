@@ -2,6 +2,8 @@ import Foundation
 
 struct Settings: Codable {
   var gap = 8.0
+  var animation = Animation()
+  var focusMouse = false
   var bindings: [String: [String]] = [
     "ctrl+alt+1": ["workspace.focus", "1"], "ctrl+alt+2": ["workspace.focus", "2"],
     "ctrl+alt+m": ["layout.set", "master"], "ctrl+alt+d": ["layout.set", "dwindle"],
@@ -25,10 +27,30 @@ struct Settings: Codable {
         throw CommandError("Invalid gap")
       }
       gap = value
+    case ("bezier", 5):
+      let points = fields.dropFirst().compactMap { Double($0) }
+      guard points.count == 4, points.allSatisfy({ (0...1).contains($0) }) else {
+        throw CommandError("Invalid curve")
+      }
+      animation.curve = points
+    case ("option", 3) where fields[1] == "focus_mouse":
+      guard let flag = Bool(fields[2]) else { throw CommandError("Expected boolean") }
+      focusMouse = flag
+    case ("option", 3):
+      guard let ms = Int(fields[2]), (0...2000).contains(ms) else {
+        throw CommandError("Invalid duration")
+      }
+      switch fields[1] {
+      case "layout_ms": animation.layout = ms
+      case "move_ms": animation.move = ms
+      case "resize_ms": animation.resize = ms
+      default: throw CommandError("Unknown option " + fields[1])
+      }
     case ("bind", 3...):
       let command = Array(fields.dropFirst(2))
       _ = try Command.parse(command)
       let key = fields[1].lowercased()
+      _ = try Shortcut(key)
       guard bindings[key] == nil else { throw CommandError("Duplicate key binding") }
       bindings[key] = command
     case ("rule", 4...5):

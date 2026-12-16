@@ -22,6 +22,7 @@ struct Command: Sendable {
     Command("layout.set", ["layout"], "Choose master or dwindle"),
     Command("layout.ratio", ["ratio"], "Set the root or master share from 0.1 to 0.9"),
     Command("config.reload", [], "Reload local Lua configuration"),
+    Command("app.permissions", [], "Open macOS Accessibility settings"),
     Command("app.quit", [], "Restore managed minimized windows and quit HyprMac"),
   ]
 

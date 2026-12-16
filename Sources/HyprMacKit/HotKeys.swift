@@ -1,0 +1,70 @@
+import AppKit
+import Carbon
+
+@MainActor final class HotKeys {
+  private struct Registration {
+    let number: UInt32
+    let ref: EventHotKeyRef
+  }
+  private var registrations: [Shortcut: Registration] = [:]
+  private var counter: UInt32 = 0
+  private var commands: [UInt32: [String]] = [:]
+  private var handler: EventHandlerRef?
+
+  func install() throws {
+    var event = EventTypeSpec(
+      eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+    let status = InstallEventHandler(
+      GetApplicationEventTarget(),
+      { _, event, _ in
+        var id = EventHotKeyID()
+        guard
+          GetEventParameter(
+            event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+            MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr, id.signature == 0x4859_5052
+        else { return OSStatus(eventNotHandledErr) }
+        let number = id.id
+        MainActor.assumeIsolated {
+          guard let host = NSApp.delegate as? Host, let args = host.keys.commands[number] else {
+            return
+          }
+          host.performCommand(args)
+        }
+        return noErr
+      }, 1, &event, nil, &handler)
+    guard status == noErr else { throw CommandError("Cannot install hotkeys") }
+  }
+
+  /// Keep old registrations alive until every new shortcut succeeds.
+  func replace(_ bindings: [String: [String]]) throws {
+    var next: [Shortcut: Registration] = [:]
+    var actions: [UInt32: [String]] = [:]
+    do {
+      for (key, args) in bindings {
+        let shortcut = try Shortcut(key)
+        guard next[shortcut] == nil else { throw CommandError("Duplicate shortcut " + key) }
+        if let existing = registrations[shortcut] {
+          next[shortcut] = existing
+          actions[existing.number] = args
+          continue
+        }
+        counter += 1
+        var ref: EventHotKeyRef?
+        let id = EventHotKeyID(signature: 0x4859_5052, id: counter)
+        guard
+          RegisterEventHotKey(
+            shortcut.key, shortcut.modifiers, id, GetApplicationEventTarget(), 0, &ref) == noErr,
+          let ref
+        else { throw CommandError("Shortcut unavailable: " + key) }
+        next[shortcut] = Registration(number: counter, ref: ref)
+        actions[counter] = args
+      }
+    } catch {
+      for (key, entry) in next where registrations[key] == nil { UnregisterEventHotKey(entry.ref) }
+      throw error
+    }
+    for (key, entry) in registrations where next[key] == nil { UnregisterEventHotKey(entry.ref) }
+    registrations = next
+    commands = actions
+  }
+}
