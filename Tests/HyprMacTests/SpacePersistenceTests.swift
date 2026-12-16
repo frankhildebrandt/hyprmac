@@ -70,8 +70,9 @@ extension NativeDesktopTests {
     d.add("42-10-94", on: "left")
     d.add("81-20-32", on: "right")
     d.connect(screens, native: second)
-    #expect(d.missingWindows(seen: [], running: [42, 81], unreadable: []) == ["81-20-32"])
-    #expect(d.missingWindows(seen: [], running: [81], unreadable: [81]) == ["42-10-94"])
+    #expect(
+      d.resolveMissingWindows(seen: [], running: [42: 10, 81: 20], unreadable: []) == ["81-20-32"])
+    #expect(d.resolveMissingWindows(seen: [], running: [81: 20], unreadable: [81]) == ["42-10-94"])
   }
 
   @Test func anUnboundBackgroundWorkspaceFromALegacySnapshotRemainsHiddenDuringMigration() throws {
@@ -98,5 +99,32 @@ extension NativeDesktopTests {
     #expect(d.spaces["2"]?.location?.screen.uuid == "chat")
     try d.execute(["workspace.focus", "editor"])
     #expect(d.current.location?.screen.uuid == "mail")
+  }
+
+  @Test func aWindowOmittedByAXDuringMigrationKeepsItsPlaceOnItsActualDesktop() throws {
+    var d = Desktop()
+    d.connect(screens)
+    d.add("42-10-94", on: "left")
+    d.add("42-10-95", on: "left")
+    try d.execute(["window.set_floating", "42-10-95", "true"])
+    let frame = d.current.floating["42-10-95"]
+    d.connect(screens, native: first)
+    let hidden = NativeDesktop(display: "left", uuid: "mail")
+    let missing = d.resolveMissingWindows(seen: ["42-10-94"], running: [42: 10], unreadable: []) {
+      id, display in
+      id == 95 && display == "left" ? hidden : nil
+    }
+    #expect(missing.isEmpty)
+    #expect(d.frames(gap: 0) == ["42-10-94": monitor])
+    d.connect(screens, native: second)
+    #expect(d.current.floating["42-10-95"] == frame)
+  }
+
+  @Test func aReusedProcessIDCannotKeepAClosedWindowOnAnInactiveDesktop() {
+    var d = Desktop()
+    d.connect(screens, native: first)
+    d.add("42-10-94", on: "left")
+    d.connect(screens, native: second)
+    #expect(d.resolveMissingWindows(seen: [], running: [42: 13], unreadable: []) == ["42-10-94"])
   }
 }

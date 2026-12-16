@@ -59,7 +59,7 @@ extension Host {
         startupAttempts = 0
       }
       if transitioning.isEmpty && pending.isEmpty {
-        accept(windows, running: Set(apps.keys), unknown: unknown, stable: stable)
+        accept(windows, running: apps.mapValues(\.1), unknown: unknown, stable: stable)
       } else {
         events.changed()
       }
@@ -71,10 +71,12 @@ extension Host {
   }
 
   func accept(
-    _ windows: [NativeWindow], running: Set<pid_t>, unknown: Set<pid_t>, stable: [String: CGRect]
+    _ windows: [NativeWindow], running: [pid_t: Int], unknown: Set<pid_t>, stable: [String: CGRect]
   ) {
     let ids = Set(windows.map(\.id))
-    for id in desktop.missingWindows(seen: ids, running: running, unreadable: unknown) {
+    let missing = desktop.resolveMissingWindows(
+      seen: ids, running: running, unreadable: unknown, locate: screen(for:near:))
+    for id in missing {
       guard let name = desktop.owner(of: id) else { continue }
       desktop.spaces[name]?.remove(id)
       history.record("window.removed", arguments: [id])

@@ -56,6 +56,12 @@ bekannte Fenster anhand der tatsächlichen Space-Zugehörigkeit ein. Ein
 bisher versteckter Workspace wird anhand seiner Fenster zugeordnet und
 bleibt zunächst im Hintergrund.
 
+Liefert Accessibility für einen anderen Schreibtisch keine Fenster, prüft
+HyprMac die gespeicherte Prozess-ID und Startzeit. Meldet der WindowServer
+die bekannte Fensternummer auf einem inaktiven Schreibtisch, bleibt sie
+dort im Layout erhalten. Erst wenn Accessibility das Fenster liefert,
+kann HyprMac es wieder bewegen.
+
 ### Wann schreiben?
 
 Nach logischen Änderungen einen konsistenten Stand zum Schreiben übergeben.
