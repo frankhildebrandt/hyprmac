@@ -55,3 +55,29 @@ func invalidStreamSelectionCannotWidenOrReplaceTheCurrentSelection(_ bundle: Str
     try Client.request(["animation.stream", "com.example", "on"])
   }
 }
+
+@Test func streamingIsLimitedToSelectedVisibleTiles() throws {
+  var desktop = Desktop()
+  desktop.connect(["display": CGRect(x: 0, y: 0, width: 1200, height: 900)])
+  desktop.add("tile", on: "display")
+  desktop.add("free", on: "display")
+  desktop.add("hidden", on: "display")
+  try desktop.execute(["window.set_floating", "free", "true"])
+  try desktop.execute(["window.move", "hidden", "away"])
+  var config = Settings()
+  config.streamApps = ["com.example.chat"]
+  #expect(config.streams("tile", bundle: "com.example.chat", in: desktop))
+  #expect(!config.streams("tile", bundle: "com.example.chat.beta", in: desktop))
+  #expect(!config.streams("free", bundle: "com.example.chat", in: desktop))
+  #expect(!config.streams("hidden", bundle: "com.example.chat", in: desktop))
+}
+
+@Test func disabledAnimationsDoNotKeepAStreamWarm() {
+  var desktop = Desktop()
+  desktop.connect(["display": CGRect(x: 0, y: 0, width: 1200, height: 900)])
+  desktop.add("tile", on: "display")
+  var config = Settings()
+  config.streamApps = ["com.example.chat"]
+  config.animation = .correction
+  #expect(!config.streams("tile", bundle: "com.example.chat", in: desktop))
+}

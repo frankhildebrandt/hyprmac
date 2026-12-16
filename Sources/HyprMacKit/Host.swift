@@ -9,6 +9,7 @@ import AppKit
   var settings = Settings()
   let keys = HotKeys()
   let events = WindowEvents()
+  let streams = WindowStreams()
   var history = EventLog()
   var loaded = false
   let watcher = ConfigWatch()
@@ -131,6 +132,7 @@ import AppKit
       history.record(command.name, arguments: [args[1]])
       return ["enabled": enabled]
     case "desktop.refresh":
+      streams.stop()
       targets.removeAll()
       minimums.removeAll()
       refresh()

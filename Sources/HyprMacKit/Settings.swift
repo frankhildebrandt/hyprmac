@@ -12,6 +12,15 @@ struct Settings: Codable {
   ]
   var rules: [Rule] = []
 
+  func streams(_ id: String, bundle: String, in desktop: Desktop) -> Bool {
+    guard streamApps.contains(bundle), max(animation.layout, animation.move, animation.resize) > 0
+    else { return false }
+    return desktop.areas.keys.contains { display in
+      guard let name = desktop.visible[display] else { return false }
+      return desktop.spaces[name]?.order.contains(id) == true
+    }
+  }
+
   mutating func reload(_ url: URL) throws {
     var next = Settings()
     if FileManager.default.fileExists(atPath: url.path) {

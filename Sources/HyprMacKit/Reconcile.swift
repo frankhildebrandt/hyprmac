@@ -7,6 +7,11 @@ extension Host {
     defer { scheduleSave() }
     let excluded = Set(native.values.filter(\.minimized).map(\.id)).subtracting(owned)
     let frames = desktop.frames(gap: settings.gap, excluding: excluded, minimums: minimums)
+    streams.update(
+      native.filter { id, window in
+        frames[id] != nil && !pending.contains(id) && !window.minimized
+          && settings.streams(id, bundle: window.bundle, in: desktop)
+      })
     for (id, window) in native {
       guard !pending.contains(id) else { continue }
       guard let workspace = desktop.owner(of: id) else { continue }
@@ -82,6 +87,7 @@ extension Host {
 
   func restore() {
     defer { scheduleSave() }
+    streams.stop()
     for job in jobs.values { job.cancel() }
     jobs = [:]
     targets = [:]
@@ -112,7 +118,7 @@ extension Host {
       "active": desktop.name, "displays": desktop.visible,
       "layout": desktop.current.layout.rawValue,
       "gap": settings.gap, "configError": configError,
-      "stream": ["apps": settings.streamApps.sorted()],
+      "stream": streams.status(apps: settings.streamApps),
       "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
     ]
   }
