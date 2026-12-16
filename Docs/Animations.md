@@ -7,6 +7,25 @@ Größenänderungen mit konfigurierbaren Bézier-Kurven. Die Qualität auf echte
 Hardware ist noch offen. Native macOS-Fensterrahmen genügen für die erste
 Version. Eigene Gradient-Borders haben geringere Priorität.
 
+## Animationsdauer
+
+| Animation | Standarddauer |
+| --- | ---: |
+| Layoutänderung | 300 ms |
+| Reines Verschieben | 180 ms |
+| Reine Größenänderung | 250 ms |
+
+Die Dauer gilt jeweils vom geplanten Animationsstart bis zum Ziel.
+Alle drei Werte sollen sich über die [Lua-Konfiguration](Control.md#lua-und-live-reload)
+einzeln anpassen lassen. Bei
+[manueller Maussteuerung](Synchronization.md#entscheidungsfolge-pro-fenster)
+folgt das Fenster unmittelbar der Eingabe.
+
+Im [Vergleich von 250 und 300 ms](../Experiments/WindowAnimation/LiveTest.md#vergleich-von-250-und-300-ms)
+erreichten Teams, Grok Bot und vzctl bei 300 ms in beiden Läufen ihre Ziele
+bis zur ersten Prüfung. Bei 250 ms gab der Prototyp das Fenster von vzctl
+erst 77 bis 81 ms nach Animationsende frei.
+
 ## Zwei Wege zum selben Layoutziel
 
 **HyprTerm und HyprBrowser** besitzen ihre Fenster. HyprMac übermittelt Ziel,
@@ -40,14 +59,34 @@ fremden Fenster unbeabsichtigt auf dem zweiten Display zeigen.
   meldet unter macOS 27.2 erfolgreiche Aufrufe ohne sichtbare Wirkung auf
   fremde Fenster. Das Ergebnis ist für andere Systemversionen zu überprüfen.
 - Animierte Abbilder über [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit)
-  sind eine mögliche Alternative. Berechtigungen, Eingaben und die Übergabe
-  zwischen Abbild und echtem Fenster sind ungeklärt.
+  benötigen Zugriff auf die Bildschirmaufnahme. Im
+  [Snapshot-Test](../Experiments/WindowAnimation/LiveTest.md#snapshot-test)
+  bewegten sich die drei Abbilder unabhängig von der Dauer der AX-Aufträge.
+  Die Aufnahme bei Bedarf kostete allein 119 bis 176 ms. Im
+  [SCStream-Test](../Experiments/WindowAnimation/LiveTest.md#scstream-test)
+  brauchten drei Streams einmalig rund 390 ms bis zu den ersten Bildern.
+  Mit [einem Bildintervall für das Panel](../Experiments/WindowAnimation/LiveTest.md#kürzerer-vorlauf)
+  lag der geplante Vorlauf bei laufenden Streams auf dem 60-Hz-Monitor
+  bei 19 bis 38 ms. Bei der [Übergabe pro Fenster](../Experiments/WindowAnimation/LiveTest.md#übergabe-pro-fenster)
+  gibt eine Maske fertige, nicht überlappende Fenster einzeln frei. So konnten
+  Teams und Grok Bot beim kurzen Anordnen nach rund 1 ms übernehmen, während
+  vzctl noch 124 ms benötigte. Die Messung erfasst die Freigabe im Prototyp.
+  Für interaktives Tiling bleiben der Ressourcenbedarf
+  vieler laufender Streams, die Eingabe während der Bewegung und der Wechsel
+  vom skalierten Standbild zum frisch gezeichneten Fenster offene Fragen.
 - Für eigene Terminals wollen wir Ghosttys [Metal-Renderer](https://ghostty.org/docs/features)
   nutzen. Die dafür betrachtete [Einbettungsschnittstelle](https://github.com/ghostty-org/ghostty/blob/main/include/ghostty.h)
   ist intern. Eine festgelegte Ghostty-Version und ein schmaler Adapter sollen
   Änderungen abfangen. Der Integrationsaufwand ist zu prüfen.
 
 ## Erste Versuche
+
+Der [Animationsprototyp](../Experiments/WindowAnimation/README.md) prüft
+Bewegung, Größenänderung und Umkehr mit AppKit und Accessibility. Im
+[Live-Test mit drei Apps](../Experiments/WindowAnimation/LiveTest.md) blockierten
+synchrone AX-Aufrufe auf dem Hauptthread die anderen Fenster. Das Experiment
+begrenzt deshalb die Zahl laufender Aufträge auf einen pro Fenster und
+überspringt überholte Zwischenziele.
 
 | Versuch | Worauf wir achten |
 | --- | --- |
