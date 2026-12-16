@@ -1,0 +1,49 @@
+# HyprMac
+
+## Zielplattform und Architektur
+
+- Entwickle zunächst für **Apple Silicon (arm64) und macOS 26 oder neuer**.
+  SIP bleibt vollständig aktiviert. Kapsle private APIs in der macOS-Integration.
+- Lies vor Änderungen die relevanten [Architekturdokumente](README.md#architektur).
+  Halte den Layoutkern unabhängig von AppKit, Accessibility, IPC und Dateizugriffen.
+- HyprMac, HyprTerm und HyprBrowser laufen unabhängig voneinander. Jede App
+  hat einen eigenen IPC-Server. Mache jede Benutzeraktion über die gemeinsame
+  [Command API](Docs/Control.md) für CLI und MCP zugänglich.
+
+## Testgetriebene Entwicklung
+
+**TDD ist für Features und Fehlerkorrekturen verbindlich.** Nutze Swift Testing
+und prüfe beobachtbares Verhalten über öffentliche Schnittstellen.
+
+1. Schreibe einen Test für genau ein Verhalten. Führe ihn aus und prüfe,
+   dass er aus dem erwarteten Grund fehlschlägt.
+2. Implementiere die einfachste Lösung, die den Test bestehen lässt.
+3. Vereinfache den Code bei grünen Tests. Wiederhole den Ablauf für das
+   nächste Verhalten.
+
+Die Ausnahme gilt nur für experimentelle Prototypen, solange sie unbekanntes
+Verhalten von macOS-APIs untersuchen. Halte die Beobachtungen fest. Für die
+Übernahme des Verhaltens in den Produktivcode gilt wieder TDD.
+
+## Umsetzung und Prüfung
+
+- Verwende idiomatisches Swift 6 mit strikter Concurrency-Prüfung. Halte
+  Dateien klein, trenne Verantwortlichkeiten und führe Abstraktionen erst
+  bei konkretem Bedarf ein.
+- Schreibe Code und Funktionskommentare auf Englisch, Projektdokumentation
+  auf Deutsch. Aktualisiere Kommentare und Dokumentation bei Verhaltensänderungen.
+- Nutze Swift Package Manager für Pakete und Xcode für native App-Bundles.
+  Führe `swift build` und `swift test` im jeweiligen Paketverzeichnis aus.
+  Prüfe die Formatierung geänderter Swift-Dateien mit `swift-format lint`.
+- Starte Systemtests mit echten Fenstern separat. Ein normales `swift test`
+  darf den Desktop des Benutzers nicht verändern.
+
+## Git und gemeinsames Review
+
+- Verwende für jedes Feature einen eigenen Branch und erstelle nach Abschluss
+  einen eigenen Pull Request zum gemeinsamen Review.
+- Halte Commits klein und fachlich zusammenhängend. Nutze Conventional Commits.
+  Prüfe vor dem PR Build, Tests, Formatierung und relevante Dokumentation.
+- Weise bei PRs und Issues am Ende darauf hin, dass du als Agent im Namen
+  von Frank handelst. Bei Kommentaren gehört der Hinweis an den Anfang,
+  möglichst in eine Infobox.

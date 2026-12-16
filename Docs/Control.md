@@ -1,0 +1,80 @@
+# Command API, IPC und Lua
+
+[Übersicht](../README.md) · [Systemaufbau](Architecture.md) · [Animationen](Animations.md)
+
+Jede Benutzeraktion soll über CLI und MCP steuerbar sein. Der zuständige
+Prozess implementiert eine Aktion einmal mit typisierten Parametern, Ergebnis
+und Fehlern. Lokale Keybindings und Lua können sie direkt aufrufen.
+
+## Drei unabhängige IPC-Server
+
+| Ziel | Domains | Beispiel |
+| --- | --- | --- |
+| HyprMac | `window`, `workspace`, `monitor`, `layout` | `workspace.focus` |
+| HyprTerm | `terminal` | `terminal.read` |
+| HyprBrowser | `browser` | `browser.navigate` |
+
+CLI und MCP wählen den Server anhand der Domain. Für gemeinsame Funktionen
+wie Konfiguration, Versionsabfrage und Event-Abonnements muss die Ziel-App
+eindeutig sein. HyprMac spricht die beiden anderen Apps bei Bedarf direkt an.
+
+Während HyprMac neu startet, kann ein Agent weiterhin ein bestimmtes Terminal
+auslesen. Ein Workspace-Wechsel ist
+in dieser Zeit nicht verfügbar. Ein Befehl für einen Hintergrund-Workspace
+darf in diesem Fall kein Fenster im gerade aktiven Workspace öffnen.
+
+## Ein Befehl auf vier Wegen
+
+| Zugang | Beispiel für denselben Auftrag |
+| --- | --- |
+| Lua | `hypr.workspace.focus("development")` |
+| CLI | `hyprmacctl workspace focus development` |
+| MCP | Tool `workspace_focus` mit Argument `workspace` |
+| IPC | Methode `workspace.focus` mit Parameter `workspace` |
+
+Die CLI bietet strukturierte JSON-Ausgabe. Für Agenten sind explizite IDs und
+Zielwerte wichtig. `window.set_floating` mit Fenster-ID und gewünschtem Wert
+bleibt bei Wiederholung eindeutig. Ein Toggle für das gerade fokussierte
+Fenster ist nur als interaktive Abkürzung sinnvoll.
+
+## Transport und Ergebnisse
+
+Vorgesehen sind [JSON-RPC 2.0](https://www.jsonrpc.org/specification) über
+benutzerbezogene Unix Domain Sockets und ein kompaktes JSON-Objekt pro Zeile.
+Jeder Server verarbeitet Requests und meldet abonnierte Ereignisse als
+Notifications auf derselben Verbindung. Eine Notification hat keine Antwort.
+
+Der MCP-Adapter spricht über [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports)
+mit dem Agenten und übersetzt [MCP-Tools](https://modelcontextprotocol.io/specification/latest/server/tools)
+in die jeweilige Command API. Ein offener Netzwerkport ist nicht erforderlich.
+
+Bei länger laufenden Aktionen unterscheiden wir Annahme und Abschluss. Als
+Vorschlag für `--wait` beantwortet der Server den Request erst, wenn das Ziel
+erreicht, der Auftrag ersetzt oder ein Fehler festgestellt wurde. Ohne Warten
+bestätigt er die Annahme. Spätere Änderungen können abonnierte Clients als
+Events verfolgen. Die Request-ID ordnet die Antwort zu. Die [Fensterrevision](Synchronization.md)
+ordnet die Wirkung einer Aktion dem aktuellen Layoutziel zu.
+
+## Berechtigungen
+
+Zugriff auf Terminaleingaben und Browserinhalte erfordert bewusst vergebene
+Rechte. Vorgesehen sind lokale Sockets mit restriktiven Dateirechten und
+konfigurierbare MCP-Berechtigungen. Die genaue Prüfung aufrufender Prozesse
+und die Absicherung direkter Socket-Zugriffe sind noch zu entwerfen.
+Ein Filter im MCP-Adapter allein schützt die IPC-Server nicht.
+
+## Lua und Live Reload
+
+Die erste Stufe umfasst Konfiguration, Keybindings, Regeln, Workspace-Vorlagen,
+Events und benannte eigene Commands. Zeitkritische Animationen bleiben in Swift.
+Ein Plugin-System und eigene Layouts in Lua sind spätere Themen.
+
+1. Geänderte Konfiguration in einer neuen Lua-Umgebung auswerten. Währenddessen
+   nur Definitionen sammeln und keine Aktionen der Command API ausführen.
+2. Referenzen und Parameter validieren. Bei Fehlern den bisherigen Stand
+   beibehalten und die Ursache melden.
+3. Einstellungen, Bindings und registrierte Handler gemeinsam ersetzen.
+   Ein Reload dupliziert weder Event-Handler noch laufende Anwendungen.
+
+Benannte Commands können für CLI und MCP freigegeben werden. Ein allgemeiner
+IPC-Befehl zur Ausführung beliebigen Lua-Codes ist nicht vorgesehen.

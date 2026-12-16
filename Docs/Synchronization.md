@@ -1,0 +1,63 @@
+# Fenstersynchronisation
+
+[Übersicht](../README.md) · [Layoutzustand](Workspaces.md) · [Animationen](Animations.md)
+
+HyprMac gleicht Soll und Ist ereignisgesteuert ab. Ein Fenster, das gerade
+animiert oder mit der Maus verschoben wird, darf vom Layoutziel abweichen.
+
+| Information | Bedeutung | Quelle |
+| --- | --- | --- |
+| Soll | Gewünschte Geometrie, Sichtbarkeit und Fokus | Layout, Regeln oder expliziter Befehl |
+| Ist | Zuletzt beobachtete Geometrie, Sichtbarkeit und Fokus | macOS oder die besitzende App |
+| Übergang | Aktueller Auftrag mit Ziel und Revision oder manueller Eingriff | HyprMac |
+
+Die Existenz eines Fensters entscheidet die laufende Anwendung. Ein
+gespeicherter Layoutbaum darf ein geschlossenes Fenster nicht wiederbeleben.
+Bei einem Lesefehler ist der Zustand unbekannt. Das ist kein Schließereignis.
+
+## Entscheidungsfolge pro Fenster
+
+1. Bei bestätigter Schließung den laufenden Auftrag beenden und das Fenster
+   aus dem aktiven Layout entfernen.
+2. Bei manueller Manipulation automatische Korrekturen aussetzen. Die Maus
+   steuert das Fenster unmittelbar, ohne zusätzliche Animation.
+3. Bei erreichtem Ziel den Auftrag abschließen. Für Geometrien eine kleine
+   Rundungstoleranz berücksichtigen.
+4. Bei unverändertem Ziel und laufendem Auftrag keine zweite Änderung senden.
+5. Bei neuem Ziel die Revision erhöhen, überholte Zwischenziele verwerfen und
+   die Bewegung an der aktuellen Position fortsetzen.
+6. Nach Timeout oder widersprüchlicher Rückmeldung den Istzustand neu lesen.
+   Wiederholungen begrenzen und eine verbleibende Abweichung melden.
+
+Der Vergleich lässt sich mit reinen Daten testen. Erst die Ausführung der
+resultierenden Aktionen braucht IPC oder macOS. Rückmeldungen derselben App
+werden geordnet verarbeitet. Eine blockierte App darf andere Apps nicht
+aufhalten.
+
+## Wenn zwei Änderungen kollidieren
+
+HyprMac sendet Revision 41 für eine Bewegung nach rechts. Noch während der
+Animation zieht der Benutzer das Fenster nach links. HyprMac verwirft den
+Auftrag und überlässt die Bewegung dem Benutzer. Eine verspätete IPC-Bestätigung
+für 41 kann die neue Position nicht überschreiben.
+
+Bei fremden Fenstern liefert der übliche [Accessibility-Callback](https://developer.apple.com/documentation/applicationservices/axobservercallback)
+keine Auftragsrevision von HyprMac. Ein Ereignis ist ein Anlass, den aktuellen
+Zustand abzufragen. Es belegt für sich allein weder eine Benutzerabsicht noch
+die erfolgreiche Ausführung eines bestimmten Auftrags.
+
+Nach dem Loslassen übernimmt HyprMac das neue Floating-Rechteck, verändert
+das Split-Verhältnis oder führt den gewählten Drop aus. Danach berechnet
+es die betroffenen Nachbarfenster neu und [sichert die Anordnung](Persistence.md).
+
+## Abweichungen und vollständiger Abgleich
+
+Bleibt ein Fenster nach überprüften Versuchen 550 Punkte breit, obwohl nur
+400 vorgesehen sind, soll das Layout die erkannte Grenze berücksichtigen.
+Ein einzelner Timeout belegt keine Mindestgröße. Für unlösbare Layouts ist
+automatisches Floating eine mögliche, noch offene Ausweichstrategie.
+
+Beim Start, nach dem Aufwachen, bei Monitorwechseln und nach einer
+IPC-Unterbrechung wird der Bestand neu erfasst. Nach fehlgeschlagenen
+Operationen zuerst das betroffene Fenster prüfen, bei unklarem Bestand den
+Abgleich erweitern. Regelmäßiges Polling ist zunächst nicht vorgesehen.
