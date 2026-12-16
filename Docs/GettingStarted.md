@@ -41,6 +41,22 @@ Ein bereits sichtbarer Workspace bleibt auf seinem Monitor. Ein neuer Name
 öffnet einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten vier
 Nummern und die vorhandenen Workspaces der aktiven Schreibtische erreichbar.
 
+### Bedienungshilfen nach einem lokalen Update
+
+Zeigt `hyprmacctl desktop status` trotz eingeschaltetem Zugriff weiterhin
+`"trusted": false`, kann macOS noch die alte lokale Signatur erwarten.
+Entferne den bisherigen Eintrag in **Datenschutz & Sicherheit → Bedienungshilfen**
+und füge die tatsächlich gestartete App erneut hinzu. Bleibt der alte
+Eintrag bestehen, lässt sich die [Entscheidung für HyprMac zurücksetzen](https://developer.apple.com/documentation/xcode/resetting-access-to-protected-resources-in-macos).
+
+```sh
+tccutil reset Accessibility de.frankhildebrandt.HyprMac
+```
+
+Danach braucht HyprMac eine neue Freigabe. Füge die installierte App in
+den Bedienungshilfen hinzu, schalte sie ein und prüfe `trusted` erneut.
+Mit `hyprmacctl desktop enable true` aktivierst du das Tiling.
+
 ## Mission Control
 
 Wechsle die macOS-Schreibtische wie gewohnt mit Mission Control. HyprMac
