@@ -67,6 +67,10 @@ final class WindowStream: NSObject, @preconcurrency SCStreamOutput, SCStreamDele
 
   func image() throws -> CGImage {
     guard !failed, let buffer = frame.buffer else { throw Failure.unavailable }
+    return try Self.image(from: buffer)
+  }
+
+  static func image(from buffer: CVPixelBuffer) throws -> CGImage {
     var image: CGImage?
     guard VTCreateCGImageFromCVPixelBuffer(buffer, options: nil, imageOut: &image) == noErr,
       let image

@@ -2,7 +2,13 @@ import AppKit
 
 @MainActor
 enum ParkingOverlayExperiment {
-  static func run(streaming: Bool) async {
+  enum Mode: String {
+    case snapshot = "--park-overlay"
+    case stream = "--park-stream"
+    case adaptive = "--park-adaptive"
+  }
+
+  static func run(mode: Mode) async {
     let screens = NSScreen.screens
     guard let primary = screens.first, CGPreflightScreenCaptureAccess(), AXIsProcessTrusted()
     else { fail("A display, Screen Recording and Accessibility are required.") }
@@ -22,7 +28,14 @@ enum ParkingOverlayExperiment {
             "display=\(index + 1) side=\(left ? "left" : "right") scale=\(screen.backingScaleFactor)"
           )
           let capture = CornerCapture(screen: screen, region: region)
-          try await probe(capture, target: target, primary: primary, streaming: streaming)
+          if mode == .adaptive {
+            for adaptive in [count.isMultiple(of: 2), !count.isMultiple(of: 2)] {
+              try await probe(
+                capture, target: target, primary: primary, mode: mode, adaptive: adaptive)
+            }
+          } else {
+            try await probe(capture, target: target, primary: primary, mode: mode)
+          }
           count += 1
         }
       }
@@ -35,7 +48,7 @@ enum ParkingOverlayExperiment {
   }
 
   private static func probe(
-    _ capture: CornerCapture, target: CGRect, primary: NSScreen, streaming: Bool
+    _ capture: CornerCapture, target: CGRect, primary: NSScreen, mode: Mode, adaptive: Bool = false
   )
     async throws
   {
@@ -62,10 +75,14 @@ enum ParkingOverlayExperiment {
     capture.report("frame_only", try await capture.image(), against: reference)
 
     var checks: [(String, CGImage)] = []
-    if streaming {
+    switch mode {
+    case .adaptive:
+      let trial = AdaptiveCorner(capture: capture, overlay: overlay, overlap: overlap)
+      try await trial.run(helper: helper.processID, reference: reference, adaptive: adaptive)
+    case .stream:
       let experiment = CornerStream(capture: capture, overlay: overlay, overlap: overlap)
       try await experiment.run(helper: helper.processID, reference: reference)
-    } else {
+    case .snapshot:
       overlay.background.backgroundColor = .systemBlue
       checks.append(("stale", try await capture.image()))
       let start = CACurrentMediaTime()
@@ -77,7 +94,7 @@ enum ParkingOverlayExperiment {
     }
     guard helper.frame() == frame else { fail("Parked window moved.") }
     overlay.cover.orderOut(nil)
-    if !streaming { checks.append(("uncovered", try await capture.image())) }
+    if mode == .snapshot { checks.append(("uncovered", try await capture.image())) }
     helper.apply(original, resize: false)
     let clean = try await capture.image()
     for (label, image) in checks { capture.report(label, image, against: clean) }

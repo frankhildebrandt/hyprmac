@@ -79,3 +79,4 @@ Die kurzen Messungen erlauben keine Zuordnung des GPU-Anteils zu HyprMac
 oder eine Aussage über den Energieverbrauch im Dauerbetrieb. Vor einer
 Entscheidung über dauerhaft aktive Streams sollten wir eine längere Ruhephase
 mit und ohne Stream bei identischem ruhendem Hintergrund vergleichen.
+Der [adaptive Versuch](AdaptiveParking.md) untersucht diesen Vergleich.
