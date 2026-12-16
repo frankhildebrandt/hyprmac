@@ -5,6 +5,9 @@ Hauptbildschirm für wenige Sekunden eigene Testfenster, meldet die Messwerte
 im Terminal und beendet sich. Die Fenster ignorieren Mausklicks. Das Punktraster
 und die Größenangabe machen Änderungen der Inhaltsfläche sichtbar.
 
+Der [Parkversuch](Parking.md) prüft mit einem eigenen Hilfsprozess, wie viel
+von einem Fenster am Bildschirmrand auf den angeschlossenen Monitoren bleibt.
+
 Der separate [Live-Test](LiveTest.md) verändert vorübergehend drei ausdrücklich
 ausgewählte Fenster laufender Anwendungen. `--live` bewegt sie direkt per
 Accessibility. `--snapshot` nimmt bei Bedarf Bilder auf, `--stream` hält sie
