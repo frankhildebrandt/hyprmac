@@ -18,6 +18,7 @@ import AppKit
   var startupAttempts = 0
   var native: [String: NativeWindow] = [:]
   var targets: [String: CGRect] = [:]
+  var minimums: [String: CGSize] = [:]
   var jobs: [String: Task<Void, Never>] = [:]
   var owned = Set<String>()
   let state = StateStore(url: Paths.directory.appendingPathComponent("state.json"))
@@ -124,6 +125,7 @@ import AppKit
       return ["enabled": enabled]
     case "desktop.refresh":
       targets.removeAll()
+      minimums.removeAll()
       refresh()
     default:
       guard enabled else { throw CommandError("Tiling is paused") }

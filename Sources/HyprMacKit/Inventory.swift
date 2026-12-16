@@ -91,6 +91,7 @@ extension Host {
         jobs[id]?.cancel()
         jobs[id] = nil
         targets[id] = nil
+        minimums[id] = nil
       }
     }
     for window in windows.sorted(by: { $0.id < $1.id }) {

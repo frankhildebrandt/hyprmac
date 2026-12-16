@@ -66,28 +66,4 @@ struct NativeWindow: @unchecked Sendable {
     AXUIElementPerformAction(element, kAXRaiseAction as CFString)
     AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
   }
-
-  func move(to target: CGRect, animation: Animation) async -> CGRect? {
-    guard var actual = element.axFrame else { return nil }
-    let from = actual
-    let duration = Double(animation.duration(from, target)) / 1000
-    let start = CACurrentMediaTime()
-    while !Task.isCancelled {
-      let progress = duration == 0 ? 1 : (CACurrentMediaTime() - start) / duration
-      let frame = animation.frame(from, target, progress: progress)
-      if actual.origin != frame.origin { _ = element.setPosition(frame.origin) }
-      if actual.size != frame.size { _ = element.setSize(frame.size) }
-      if progress >= 1 { break }
-      actual = frame
-      try? await Task.sleep(for: .milliseconds(15))
-    }
-    guard !Task.isCancelled else { return nil }
-    var result = element.axFrame
-    if result?.matches(target) != true {
-      _ = element.setSize(target.size)
-      _ = element.setPosition(target.origin)
-      result = element.axFrame
-    }
-    return result
-  }
 }

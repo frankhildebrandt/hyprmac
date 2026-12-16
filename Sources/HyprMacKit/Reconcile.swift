@@ -6,7 +6,7 @@ extension Host {
     updateIcon()
     defer { scheduleSave() }
     let excluded = Set(native.values.filter(\.minimized).map(\.id)).subtracting(owned)
-    let frames = desktop.frames(gap: settings.gap, excluding: excluded)
+    let frames = desktop.frames(gap: settings.gap, excluding: excluded, minimums: minimums)
     for (id, window) in native {
       guard !pending.contains(id) else { continue }
       guard let workspace = desktop.owner(of: id) else { continue }
@@ -69,8 +69,13 @@ extension Host {
         }
         guard !Task.isCancelled else { return }
         jobs[id] = nil
-        if let result { native[id]?.frame = result }
-        if result?.matches(target) != true { failure = "Window refused target: " + id }
+        if let result { native[id]?.frame = result.frame }
+        if let size = result?.newMinimum(after: minimums[id] ?? .zero),
+          desktop.spaces[workspace]?.order.contains(id) == true
+        {
+          minimums[id] = size
+          apply()
+        }
       }
     }
   }
@@ -80,6 +85,7 @@ extension Host {
     for job in jobs.values { job.cancel() }
     jobs = [:]
     targets = [:]
+    minimums = [:]
     for id in owned where native[id]?.setMinimized(false) == true {
       owned.remove(id)
       native[id]?.minimized = false
@@ -87,6 +93,10 @@ extension Host {
   }
 
   func status() -> Object {
+    let refused = targets.keys.sorted().first { id in
+      guard let target = targets[id], let window = native[id], jobs[id] == nil else { return false }
+      return !window.frame.matches(target)
+    }
     let windows: [Object] = native.values.sorted { $0.id < $1.id }.map { window in
       let id = window.id
       let owner = desktop.owner(of: id) ?? ""
@@ -101,7 +111,8 @@ extension Host {
       "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
       "active": desktop.name, "displays": desktop.visible,
       "layout": desktop.current.layout.rawValue,
-      "gap": settings.gap, "configError": configError, "error": failure ?? "",
+      "gap": settings.gap, "configError": configError,
+      "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
     ]
   }
 }
