@@ -58,7 +58,7 @@ final class StreamPreviews {
     }
     CATransaction.commit()
     CATransaction.flush()
-    schedule()
+    checkHandoffs()
     return prepared
   }
 
@@ -87,19 +87,15 @@ final class StreamPreviews {
     guard active[id] === preview else { return }
     guard actual?.matches(preview.handoff.target) == true else { return cancel(id) }
     preview.completed = true
-    if let frame = StreamScene.current.frame(number: preview.number, pid: preview.pid) {
-      preview.maskWindow(at: frame)
-    }
-    schedule()
+    scheduleCheck(after: 0)
   }
 
   /// A completed AX write may precede the last visible WindowServer update.
-  private func schedule() {
+  private func checkHandoffs() {
     timer?.cancel()
-    let now = CACurrentMediaTime()
     var next: Double?
     var frames: [CGWindowID: CGRect] = [:]
-    if active.values.contains(where: { $0.handoff.end <= now }) {
+    if active.values.contains(where: \.completed) {
       let scene = StreamScene.current
       for preview in active.values {
         if let frame = scene.frame(number: preview.number, pid: preview.pid) {
@@ -108,6 +104,7 @@ final class StreamPreviews {
         }
       }
     }
+    let now = CACurrentMediaTime()
     for (id, preview) in active {
       let neighbors = active.values.filter { $0 !== preview && $0.panel === preview.panel }
       let paths = neighbors.map { other in
@@ -126,12 +123,16 @@ final class StreamPreviews {
         next = min(next ?? delay, delay)
       }
     }
-    guard let next else { return }
+    if let next { scheduleCheck(after: max(0, now + next - CACurrentMediaTime())) }
+  }
+
+  /// Collect AX confirmations from the same run loop turn in a single WindowServer query.
+  private func scheduleCheck(after delay: Double) {
+    timer?.cancel()
     let timer = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
-    timer.schedule(deadline: .now() + max(0, now + next - CACurrentMediaTime()))
-    timer.setEventHandler { [weak self] in self?.schedule() }
+    timer.schedule(deadline: .now() + delay)
+    timer.setEventHandler { [weak self] in self?.checkHandoffs() }
     timer.activate()
     self.timer = timer
   }
-
 }
