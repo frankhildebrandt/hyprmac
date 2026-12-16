@@ -1,0 +1,27 @@
+import Carbon
+import Foundation
+
+struct Shortcut: Hashable {
+  let key: UInt32
+  let modifiers: UInt32
+
+  init(_ value: String) throws {
+    let keys: [Character: UInt32] = Dictionary(
+      uniqueKeysWithValues:
+        zip(
+          "abcdefghijklmnopqrstuvwxyz0123456789",
+          [
+            0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32, 9, 13, 7,
+            16, 6, 29, 18, 19, 20, 21, 23, 22, 26, 28, 25,
+          ]))
+    let flags = ["ctrl": controlKey, "alt": optionKey, "cmd": cmdKey, "shift": shiftKey]
+    var parts = value.lowercased().components(separatedBy: "+")
+    let last = parts.removeLast()
+    guard let code = last == "space" ? UInt32(49) : (last.count == 1 ? keys[last.first!] : nil),
+      Set(parts).count == parts.count, parts.allSatisfy({ flags[$0] != nil }),
+      parts.contains(where: { ["ctrl", "alt", "cmd"].contains($0) })
+    else { throw CommandError("Invalid shortcut " + value) }
+    key = code
+    modifiers = parts.reduce(0) { $0 | UInt32(flags[$1]!) }
+  }
+}

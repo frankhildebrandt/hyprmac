@@ -2,6 +2,11 @@
 
 [Übersicht](../README.md) · [Systemaufbau](Architecture.md) · [Animationen](Animations.md)
 
+Die [Basisversion](GettingStarted.md#cli-und-mcp) bietet eine lokale
+JSON-RPC-Anfrage pro Socket-Verbindung und einen speicherbegrenzten
+Ereignisverlauf. Abonnements, Vorlagen und Lua-Erweiterungen im folgenden
+Zielbild sind noch offen.
+
 Jede Benutzeraktion soll über CLI und MCP steuerbar sein. Der zuständige
 Prozess implementiert eine Aktion einmal mit typisierten Parametern, Ergebnis
 und Fehlern. Lokale Keybindings und Lua können sie direkt aufrufen.

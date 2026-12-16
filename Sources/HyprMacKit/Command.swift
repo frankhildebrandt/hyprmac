@@ -1,0 +1,54 @@
+import Foundation
+
+struct Command: Sendable {
+  let name: String
+  let fields: [String]
+  let description: String
+
+  init(_ name: String, _ fields: [String], _ description: String) {
+    self.name = name
+    self.fields = fields
+    self.description = description
+  }
+
+  static let all = [
+    Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
+    Command("desktop.enable", ["enabled"], "Enable or pause automatic tiling"),
+    Command("desktop.refresh", [], "Rescan application windows and apply layouts"),
+    Command("workspace.focus", ["workspace"], "Show a workspace, creating it if needed"),
+    Command("window.focus", ["window"], "Focus a managed window by ID or next"),
+    Command("window.move", ["window", "workspace"], "Send a window to another workspace"),
+    Command("window.set_floating", ["window", "floating"], "Set floating by ID or focused"),
+    Command("layout.set", ["layout"], "Choose master or dwindle"),
+    Command("layout.ratio", ["ratio"], "Set the root or master share from 0.1 to 0.9"),
+    Command("events.since", ["cursor"], "Read recent session events after a cursor, starting at 0"),
+    Command("config.reload", [], "Reload local Lua configuration"),
+    Command("app.permissions", [], "Open macOS Accessibility settings"),
+    Command("app.quit", [], "Restore managed minimized windows and quit HyprMac"),
+  ]
+
+  static func parse(_ args: [String]) throws -> Command {
+    guard let command = all.first(where: { $0.name == args.first }),
+      args.count == command.fields.count + 1,
+      args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 })
+    else {
+      throw CommandError("Unknown command or invalid arguments")
+    }
+    for (field, value) in zip(command.fields, args.dropFirst()) {
+      switch field {
+      case "enabled", "floating":
+        guard Bool(value) != nil else { throw CommandError("Expected true or false") }
+      case "layout":
+        guard Layout(rawValue: value) != nil else {
+          throw CommandError("Expected dwindle or master")
+        }
+      case "ratio":
+        guard let ratio = Double(value), (0.1...0.9).contains(ratio) else {
+          throw CommandError("Invalid ratio")
+        }
+      default: break
+      }
+    }
+    return command
+  }
+}

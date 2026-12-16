@@ -1,0 +1,44 @@
+import AppKit
+
+@MainActor enum Fixture {
+  static func run() {
+    guard ProcessInfo.processInfo.environment["HYPRMAC_TEST_SESSION"] != nil,
+      let screen = NSScreen.screens.first
+    else { exit(1) }
+    NSApp.setActivationPolicy(.regular)
+    let windows = (0..<2).map { index in
+      let frame = CGRect(
+        x: screen.visibleFrame.minX + 80 + CGFloat(index * 280), y: screen.visibleFrame.minY + 120,
+        width: 360, height: 300)
+      let window = NSWindow(
+        contentRect: frame, styleMask: [.titled, .miniaturizable, .resizable, .closable],
+        backing: .buffered, defer: false)
+      window.title = "HyprMac Test " + String(index)
+      window.orderFrontRegardless()
+      return window
+    }
+    let extra = NSWindow(
+      contentRect: windows[0].frame, styleMask: [.titled, .miniaturizable, .resizable, .closable],
+      backing: .buffered, defer: false)
+    extra.title = "HyprMac Test Extra"
+    extra.isReleasedWhenClosed = false
+    signal(SIGUSR1, SIG_IGN)
+    let toggle = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
+    toggle.setEventHandler {
+      if extra.isVisible { extra.close() } else { extra.orderFrontRegardless() }
+    }
+    toggle.resume()
+    signal(SIGUSR2, SIG_IGN)
+    let minimize = DispatchSource.makeSignalSource(signal: SIGUSR2, queue: .main)
+    minimize.setEventHandler {
+      windows[0].miniaturize(nil)
+    }
+    minimize.resume()
+    let parent = getppid()
+    Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
+      if getppid() != parent || parent == 1 { exit(0) }
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 90) { exit(1) }
+    withExtendedLifetime((windows, toggle, minimize)) { NSApp.run() }
+  }
+}

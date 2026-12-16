@@ -1,0 +1,83 @@
+import AppKit
+
+@MainActor final class WindowEvents {
+  private var observers: [pid_t: AXObserver] = [:]
+  private var delayed: Task<Void, Never>?
+  private var mouse: Any?
+  private var lastHover: String?
+
+  func start(_ host: Host) {
+    for name in [
+      NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
+      NSWorkspace.didActivateApplicationNotification, NSWorkspace.didWakeNotification,
+      NSWorkspace.activeSpaceDidChangeNotification,
+    ] {
+      NSWorkspace.shared.notificationCenter.addObserver(
+        self, selector: #selector(changed), name: name, object: nil)
+    }
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(changed), name: NSApplication.didChangeScreenParametersNotification,
+      object: nil)
+    if host.testPID == nil {
+      mouse = NSEvent.addGlobalMonitorForEvents(matching: [
+        .mouseMoved, .leftMouseUp, .leftMouseDragged,
+      ]) { [weak self, weak host] event in
+        guard let self, let host, host.enabled else { return }
+        if event.type == .leftMouseDragged {
+          host.cancelMotion()
+          return
+        }
+        if event.type == .leftMouseUp {
+          self.changed()
+          return
+        }
+        guard host.settings.focusMouse, let top = NSScreen.screens.first?.frame.maxY else { return }
+        let p = NSEvent.mouseLocation
+        let hit = host.window(at: CGPoint(x: p.x, y: top - p.y))
+        if lastHover != hit {
+          lastHover = hit
+          if let hit, host.desktop.current.focus != hit {
+            host.performCommand(["window.focus", hit])
+          }
+        }
+      }
+    }
+  }
+
+  @objc func changed() {
+    delayed?.cancel()
+    delayed = Task {
+      do { try await Task.sleep(for: .milliseconds(140)) } catch { return }
+      (NSApp.delegate as? Host)?.refresh()
+    }
+  }
+
+  func watch(_ pids: Set<pid_t>) {
+    for (pid, observer) in observers where !pids.contains(pid) {
+      CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
+      observers[pid] = nil
+    }
+    for pid in pids where observers[pid] == nil {
+      var observer: AXObserver?
+      guard
+        AXObserverCreate(
+          pid,
+          { _, _, _, _ in
+            MainActor.assumeIsolated { (NSApp.delegate as? Host)?.events.changed() }
+          }, &observer) == .success, let observer
+      else { continue }
+      let app = AXUIElementCreateApplication(pid)
+      AXUIElementSetMessagingTimeout(app, 0.12)
+      for event in [
+        kAXWindowCreatedNotification, kAXUIElementDestroyedNotification,
+        kAXFocusedWindowChangedNotification, kAXWindowMiniaturizedNotification,
+        kAXWindowDeminiaturizedNotification,
+        kAXWindowMovedNotification, kAXWindowResizedNotification,
+      ] {
+        AXObserverAddNotification(observer, app, event as CFString, nil)
+      }
+      CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
+      observers[pid] = observer
+    }
+  }
+}

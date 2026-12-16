@@ -1,0 +1,141 @@
+import AppKit
+
+@MainActor public final class Host: NSObject, NSApplicationDelegate {
+  var server: LocalServer?
+  var enabled = false
+  var testPID: pid_t?
+  var failure: String?
+  var desktop = Desktop()
+  var settings = Settings()
+  let keys = HotKeys()
+  let events = WindowEvents()
+  var history = EventLog()
+  var loaded = false
+  let watcher = ConfigWatch()
+  var configError = ""
+  var scanning = false
+  var rescan = false
+  var startupAttempts = 0
+  var native: [String: NativeWindow] = [:]
+  var targets: [String: CGRect] = [:]
+  var jobs: [String: Task<Void, Never>] = [:]
+  var owned = Set<String>()
+  let state = StateStore(url: Paths.directory.appendingPathComponent("state.json"))
+  var saveTask: Task<Void, Never>?
+  var pending = Set<String>()
+  let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+
+  public func applicationDidFinishLaunching(_ notification: Notification) {
+    if Paths.test != nil {
+      let args = Array(CommandLine.arguments.dropFirst())
+      guard args.count == 2, args[0] == "--test", let pid = pid_t(args[1]), pid > 1 else { exit(1) }
+      testPID = pid
+    }
+    do {
+      server = try LocalServer(directory: Paths.directory) { [weak self] line in
+        DispatchQueue.main.sync {
+          RPC.reply(line, mcp: false) { args in
+            guard let self else { throw CommandError("Server stopping") }
+            return try self.execute(args)
+          }
+        }
+      }
+      installMenu()
+      if let saved = try state.load() {
+        desktop = saved.desktop
+        owned = saved.minimized
+      }
+      loaded = true
+      events.start(self)
+      if testPID == nil { try keys.install() }
+      try? reload()
+      try watcher.start(Paths.config) { [weak self] in try? self?.reload() }
+    } catch {
+      NSLog("%@", error.localizedDescription)
+      NSApp.terminate(nil)
+    }
+  }
+
+  public func applicationWillTerminate(_ notification: Notification) {
+    guard loaded else { return }
+    enabled = false
+    restore()
+    saveTask?.cancel()
+    save()
+    server?.stop()
+  }
+
+  func quit() {
+    enabled = false
+    Task {
+      for _ in 0..<30 where !pending.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+      let restoring = owned.compactMap { native[$0] }
+      restore()
+      for window in restoring {
+        if !(await window.awaitVisibility(minimized: false)) { owned.insert(window.id) }
+      }
+      NSApp.terminate(nil)
+    }
+  }
+
+  func save() {
+    do { try state.save(desktop, minimized: owned) } catch { failure = error.localizedDescription }
+  }
+
+  func scheduleSave() {
+    saveTask?.cancel()
+    saveTask = Task {
+      do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
+      save()
+    }
+  }
+
+  func execute(_ args: [String]) throws -> Object {
+    let command = try Command.parse(args)
+    switch command.name {
+    case "desktop.status": return status()
+    case "events.since": return try history.since(args[1])
+    case "app.permissions":
+      guard
+        let url = URL(
+          string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
+        NSWorkspace.shared.open(url)
+      else {
+        throw CommandError("Cannot open Accessibility settings")
+      }
+    case "app.quit":
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
+    case "config.reload": try reload()
+    case "desktop.enable":
+      if args[1] == "true", !AXIsProcessTrusted() {
+        throw CommandError("Accessibility permission required")
+      }
+      if testPID == nil { try keys.replace(args[1] == "true" ? settings.bindings : [:]) }
+      enabled = args[1] == "true"
+      updateIcon()
+      startupAttempts = enabled ? 3 : 0
+      if enabled {
+        refresh()
+      } else {
+        events.watch([])
+        restore()
+      }
+      history.record(command.name, arguments: [args[1]])
+      return ["enabled": enabled]
+    case "desktop.refresh":
+      targets.removeAll()
+      refresh()
+    default:
+      guard enabled else { throw CommandError("Tiling is paused") }
+      try desktop.execute(args)
+      apply()
+      if command.name.hasSuffix(".focus"), let id = desktop.current.focus, let window = native[id],
+        !window.minimized
+      {
+        window.raise()
+      }
+    }
+    history.record(command.name, arguments: Array(args.dropFirst()))
+    return ["accepted": true]
+  }
+}

@@ -2,6 +2,10 @@
 
 [Übersicht](../README.md) · [Synchronisation](Synchronization.md) · [Persistenz](Persistence.md)
 
+Die [Basisversion](GettingStarted.md) minimiert Fenster inaktiver Workspaces.
+Sie behält auch leere Workspaces. Die folgenden Abschnitte beschreiben das
+Zielbild einschließlich dynamischer und spezieller Workspaces.
+
 HyprMac verwaltet virtuelle Workspaces unabhängig von den nativen macOS Spaces.
 Ein Workspace hat eine globale ID, optional einen Namen und eine Zuordnung zu
 einem Monitor. Jeder Monitor zeigt genau einen regulären Workspace.

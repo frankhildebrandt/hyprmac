@@ -1,0 +1,107 @@
+import AppKit
+
+extension Host {
+  func apply() {
+    guard enabled else { return }
+    updateIcon()
+    defer { scheduleSave() }
+    let excluded = Set(native.values.filter(\.minimized).map(\.id)).subtracting(owned)
+    let frames = desktop.frames(gap: settings.gap, excluding: excluded)
+    for (id, window) in native {
+      guard !pending.contains(id) else { continue }
+      guard let workspace = desktop.owner(of: id) else { continue }
+      let visible = desktop.areas.keys.contains { desktop.visible[$0] == workspace }
+      let visibility = Visibility(
+        visible: visible, minimized: window.minimized, owned: owned.contains(id))
+      if visibility.action != .leave {
+        jobs[id]?.cancel()
+        jobs[id] = nil
+        targets[id] = nil
+        let hide = visibility.action == .minimize
+        guard window.setMinimized(hide) else {
+          failure = "Window refused visibility change: " + id
+          continue
+        }
+        if hide { owned.insert(id) }
+        pending.insert(id)
+        Task {
+          let confirmed = await window.awaitVisibility(minimized: hide)
+          pending.remove(id)
+          guard native[id] != nil else { return }
+          guard confirmed else {
+            failure = "Visibility not confirmed: " + id
+            if hide { owned.remove(id) }
+            if enabled
+              && visible != desktop.areas.keys.contains(where: { desktop.visible[$0] == workspace })
+            {
+              refresh()
+            }
+            return
+          }
+          native[id]?.minimized = hide
+          if !hide {
+            owned.remove(id)
+            if enabled && desktop.current.focus == id { window.raise() }
+          }
+          if enabled { apply() } else { restore() }
+        }
+        continue
+      }
+      guard let target = frames[id] else {
+        jobs[id]?.cancel()
+        jobs[id] = nil
+        targets[id] = nil
+        continue
+      }
+      if targets[id] == target { continue }
+      targets[id] = target
+      let previous = jobs[id]
+      previous?.cancel()
+      let animation = settings.animation
+      jobs[id] = Task {
+        await previous?.value
+        guard !Task.isCancelled else { return }
+        let worker = Task.detached { await window.move(to: target, animation: animation) }
+        let result = await withTaskCancellationHandler {
+          await worker.value
+        } onCancel: {
+          worker.cancel()
+        }
+        guard !Task.isCancelled else { return }
+        jobs[id] = nil
+        if let result { native[id]?.frame = result }
+        if result?.matches(target) != true { failure = "Window refused target: " + id }
+      }
+    }
+  }
+
+  func restore() {
+    defer { scheduleSave() }
+    for job in jobs.values { job.cancel() }
+    jobs = [:]
+    targets = [:]
+    for id in owned where native[id]?.setMinimized(false) == true {
+      owned.remove(id)
+      native[id]?.minimized = false
+    }
+  }
+
+  func status() -> Object {
+    let windows: [Object] = native.values.sorted { $0.id < $1.id }.map { window in
+      let id = window.id
+      let owner = desktop.owner(of: id) ?? ""
+      return [
+        "id": id, "app": window.bundle, "workspace": owner,
+        "floating": desktop.spaces[owner]?.floating[id] != nil,
+        "frame": window.frame.coordinates, "minimized": window.minimized,
+        "atTarget": targets[id].map { window.frame.matches($0) } ?? false,
+      ]
+    }
+    return [
+      "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
+      "active": desktop.name, "displays": desktop.visible,
+      "layout": desktop.current.layout.rawValue,
+      "gap": settings.gap, "configError": configError, "error": failure ?? "",
+    ]
+  }
+}
