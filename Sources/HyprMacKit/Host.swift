@@ -139,7 +139,7 @@ import AppKit
       refresh()
     default:
       guard enabled else { throw CommandError("Tiling is paused") }
-      try desktop.execute(args)
+      try desktop.execute(args, frames: targets)
       apply()
       if command.name.hasSuffix(".focus"), let id = desktop.current.focus, let window = native[id],
         !window.minimized

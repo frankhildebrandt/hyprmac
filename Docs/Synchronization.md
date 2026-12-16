@@ -52,9 +52,19 @@ keine Auftragsrevision von HyprMac. Ein Ereignis ist ein Anlass, den aktuellen
 Zustand abzufragen. Es belegt für sich allein weder eine Benutzerabsicht noch
 die erfolgreiche Ausführung eines bestimmten Auftrags.
 
-Nach dem Loslassen übernimmt HyprMac das neue Floating-Rechteck, verändert
-das Split-Verhältnis oder führt den gewählten Drop aus. Danach berechnet
-es die betroffenen Nachbarfenster neu und [sichert die Anordnung](Persistence.md).
+HyprMac merkt sich beim Greifen das Fenster und seinen Rahmen. Beim Ziehen
+unterbricht es den Auftrag und die Vorschau dieses Fensters. Ein Abgleich,
+der vor dem Loslassen begonnen hat, darf die neue Position nicht überschreiben.
+Erst wenn sich der Rahmen tatsächlich bewegt hat, bestimmt der Mauszeiger
+den [Drop](Workspaces.md#direkte-manipulation). Ohne Mausereignis dient die
+neue Fenstermitte als Ziel, sofern der vorige Rahmen das letzte Ziel erreicht
+hatte und kein Auftrag lief. Eine reine Größenänderung an einer Kante löst
+keinen Tausch aus. Danach berechnet HyprMac die betroffenen Nachbarfenster
+neu und [sichert die Anordnung](Persistence.md).
+
+Lehnt die App beim Start die Anmeldung für einzelne AX-Ereignisse vorübergehend
+mit `cannotComplete` ab, versucht HyprMac diese bis zu drei weitere Male
+im Abstand von 300 ms anzumelden.
 
 ## Abweichungen und vollständiger Abgleich
 

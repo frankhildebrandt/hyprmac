@@ -1,11 +1,11 @@
 import AppKit
 
 @MainActor enum Fixture {
+  /// Stay an accessory so a production manager ignores the fixture's windows.
   static func run(allDisplays: Bool) {
     guard ProcessInfo.processInfo.environment["HYPRMAC_TEST_SESSION"] != nil,
       let screen = NSScreen.screens.first
     else { exit(1) }
-    NSApp.setActivationPolicy(.regular)
     let screens = allDisplays ? NSScreen.screens : [screen]
     let windows = screens.flatMap { screen in
       (0..<2).map { index in
@@ -32,9 +32,19 @@ import AppKit
     extra.title = "HyprMac Test Extra"
     extra.minSize.width = (screen.visibleFrame.width * 0.75).rounded()
     extra.isReleasedWhenClosed = false
+    signal(SIGALRM, SIG_IGN)
+    let move = DispatchSource.makeSignalSource(signal: SIGALRM, queue: .main)
+    move.setEventHandler {
+      windows[0].setFrameOrigin(windows[1].frame.origin)
+    }
+    move.resume()
     signal(SIGUSR1, SIG_IGN)
     let toggle = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
     toggle.setEventHandler {
+      if allDisplays, windows.count >= 4 {
+        windows[0].setFrame(windows[2].frame, display: true)
+        return
+      }
       if extra.isVisible { extra.close() } else { extra.orderFrontRegardless() }
     }
     toggle.resume()
@@ -55,6 +65,6 @@ import AppKit
       if getppid() != parent || parent == 1 { exit(0) }
     }
     DispatchQueue.main.asyncAfter(deadline: .now() + 90) { exit(1) }
-    withExtendedLifetime((windows, toggle, minimize, visibility)) { NSApp.run() }
+    withExtendedLifetime((windows, toggle, minimize, visibility, move)) { NSApp.run() }
   }
 }

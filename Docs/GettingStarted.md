@@ -47,6 +47,14 @@ das Hauptfenster über dem Stapel, bis wieder genug Platz ist. Mit
 `hyprmacctl desktop refresh` lässt sich die Messung neu starten. Abweichungen
 zeigt `hyprmacctl desktop status` pro Fenster unter `atTarget` an.
 
+## Fenster mit der Maus verschieben
+
+Ziehe ein Fenster an der Titelleiste. Beim Loslassen in der Mitte einer
+anderen Kachel tauschen beide die Plätze. Am Rand wird das Fenster
+[eingefügt](Workspaces.md#direkte-manipulation). Auf einem anderen Monitor
+erweitert es den dort sichtbaren Workspace. Ein frei platziertes Fenster
+bleibt frei.
+
 ## CLI und MCP
 
 Alle Menüaktionen, die Tastenbelegungen und beide externen Zugänge
@@ -60,6 +68,7 @@ ctl=.build/release/hyprmacctl
 "$ctl" desktop status
 "$ctl" layout set master
 "$ctl" layout ratio 0.6
+"$ctl" window drop focused 300 200
 "$ctl" window set_floating focused true
 "$ctl" window move focused code
 "$ctl" workspace focus code
@@ -190,7 +199,7 @@ zuletzt beobachteten Rahmen des echten Fensters.
   Größenänderung und Bewegung nacheinander ablaufen.
 - Die [adaptive Maske](../Experiments/WindowAnimation/AdaptiveParking.md)
   für geparkte Fenster bleibt ein Experiment. Spezial-Workspaces,
-  Drag-to-Swap, eigene Lua-Plugins
+  eigene Lua-Plugins
   und programmierbare Event-Handler sind spätere Ausbaustufen.
 
 ## Prüfen
@@ -211,6 +220,9 @@ Er prüft Tiling, Workspace-Wechsel, Live Reload, den Neustart bei offenen
 Fenstern, Ereignisse, MCP und den Erhalt extern minimierter Fenster.
 Für Master verwendet er Fenster mit Mindestbreiten von 35 und 75 Prozent
 der Arbeitsfläche und prüft den Wechsel zwischen Stapel und Spalten.
+
+Mit `python3 scripts/test-app.py --drops` lässt sich das Verschieben mit
+zwei eigenen Testfenstern pro Monitor prüfen.
 
 Zwei separate Aufrufe testen die Vorschau ausschließlich mit den Fenstern
 des Hilfsprozesses. `python3 scripts/test-app.py --stream` prüft die Übergabe,

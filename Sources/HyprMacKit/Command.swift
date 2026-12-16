@@ -17,6 +17,9 @@ struct Command: Sendable {
     Command("desktop.refresh", [], "Rescan application windows and apply layouts"),
     Command("workspace.focus", ["workspace"], "Show a workspace, creating it if needed"),
     Command("window.focus", ["window"], "Focus a managed window by ID or next"),
+    Command(
+      "window.drop", ["window", "x", "y"],
+      "Drop a window by ID or focused at a global screen point (top-left origin)"),
     Command("window.move", ["window", "workspace"], "Send a window to another workspace"),
     Command("window.set_floating", ["window", "floating"], "Set floating by ID or focused"),
     Command("layout.set", ["layout"], "Choose master or dwindle"),
@@ -49,6 +52,10 @@ struct Command: Sendable {
       case "bundle": try validateBundle(value)
       case "enabled", "floating":
         guard Bool(value) != nil else { throw CommandError("Expected true or false") }
+      case "x", "y":
+        guard Double(value)?.isFinite == true else {
+          throw CommandError("Invalid screen coordinate")
+        }
       case "layout":
         guard Layout(rawValue: value) != nil else {
           throw CommandError("Expected dwindle or master")

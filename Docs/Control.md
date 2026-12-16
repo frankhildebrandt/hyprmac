@@ -42,6 +42,14 @@ Zielwerte wichtig. `window.set_floating` mit Fenster-ID und gewünschtem Wert
 bleibt bei Wiederholung eindeutig. Ein Toggle für das gerade fokussierte
 Fenster ist nur als interaktive Abkürzung sinnvoll.
 
+`window.drop` erwartet `window` (ID oder `focused`), `x` und `y`. Die Zahlen
+bezeichnen globale Punkte ab der linken oberen Ecke des Hauptmonitors,
+wie in `windows[].frame`. Negative Werte sind erlaubt. CLI und MCP
+verwenden `hyprmacctl window drop focused -200 400` bzw. `window_drop`.
+Das Ziel folgt denselben [Regeln](Workspaces.md#direkte-manipulation)
+wie das Loslassen der Maus. Ein frei platziertes Fenster wird bei einem
+Befehl am Zielpunkt zentriert.
+
 Für die [SCStream-Auswahl](GettingStarted.md#scstream-pro-app) setzt
 `animation.stream` mit `bundle` und `enabled` den gewünschten Zustand einer
 App. Wiederholungen sind idempotent. CLI, MCP und Tastenbelegungen ändern

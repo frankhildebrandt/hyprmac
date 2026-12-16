@@ -3,6 +3,7 @@ import AppKit
 extension Host {
   func apply(animation override: Animation? = nil) {
     guard enabled else { return }
+    if mouseDown { return events.changed() }
     updateIcon()
     defer { scheduleSave() }
     let excluded = Set(native.values.filter(\.minimized).map(\.id)).subtracting(owned)
@@ -92,6 +93,8 @@ extension Host {
 
   func restore() {
     defer { scheduleSave() }
+    events.drag = nil
+    events.press(nil)
     streams.stop()
     for job in jobs.values { job.cancel() }
     jobs = [:]

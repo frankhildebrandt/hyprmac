@@ -74,7 +74,7 @@ struct Desktop {
     return result
   }
 
-  mutating func execute(_ args: [String]) throws {
+  mutating func execute(_ args: [String], frames: [String: CGRect] = [:]) throws {
     guard let area = areas[active] else { throw CommandError("No display") }
     if args.count == 2, args[0] == "layout.set", let layout = Layout(rawValue: args[1]) {
       current.layout = layout
@@ -102,6 +102,11 @@ struct Desktop {
       guard let target = owner(of: id) else { throw CommandError("Unknown window") }
       try execute(["workspace.focus", target])
       current.focus = id
+      return
+    }
+    if args.count == 4, args[0] == "window.drop", let x = Double(args[2]), let y = Double(args[3]) {
+      let id = args[1] == "focused" ? current.focus ?? "" : args[1]
+      try drop(id, at: CGPoint(x: x, y: y), frames: frames)
       return
     }
     if args.count == 3, args[0].hasPrefix("window.") {

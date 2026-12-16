@@ -77,13 +77,25 @@ belegen. Braucht es selbst mindestens 700, wird von oben nach unten geteilt.
 
 Dwindle teilt beim Öffnen den Bereich des fokussierten Fensters. Die automatische
 Achse richtet sich nach dem Seitenverhältnis und lässt sich manuell ändern.
-Ein Resize verschiebt die betroffene Trennlinie. Master passt entsprechend den
-Anteil des Hauptbereichs an. Diese Änderungen bleiben im jeweiligen Layout.
+Die Anordnung im jeweils anderen Layout bleibt bei einem Tausch oder
+beim Umordnen im selben Workspace erhalten.
 
-Beim Ziehen eines Fensters soll die Mitte eines Ziels einen Tausch auslösen.
-Die Kanten stehen für das Einfügen auf der jeweiligen Seite, soweit das Layout
-es unterstützt. Live Resize ist das Ziel. Bei langsamen Apps prüfen wir eine
-Vorschau bis zum Loslassen.
+Beim Loslassen entscheidet der Mauszeiger über das Ziel. Liegt er in einer
+Lücke, zählt die nächste sichtbare Kachel. Das äußere Viertel je Seite ist
+die Randzone. In Ecken entscheidet die relativ nähere Kante.
+
+- In der Mitte tauschen zwei Fenster im aktiven Layout ihre Plätze.
+- Am Rand teilt Dwindle die Zielkachel links, rechts, oben oder unten.
+  Master fügt das Fenster links oder oben vor dem Ziel, rechts oder unten
+  dahinter in die Reihenfolge ein.
+- Auf einem anderen Monitor schließt sich die Lücke im Quell-Workspace.
+  Im Ziel kommt das Fenster hinzu. In der Mitte teilt Dwindle die
+  getroffene Kachel entlang ihrer längeren Seite, Master erweitert den Stapel.
+- Frei platzierte Fenster behalten ihre Größe und werden auf die verfügbare
+  Arbeitsfläche begrenzt. Sie nehmen keinen Platz im Kachelraster ein.
+
+Eine Größenänderung am Fensterrand löst keinen Tausch aus. Das Anpassen
+der Trennlinien während des Ziehens ist noch offen.
 
 ## Vorlagen
 

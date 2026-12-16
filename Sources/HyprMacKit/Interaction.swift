@@ -18,13 +18,35 @@ extension Host {
     return nil
   }
 
-  func cancelMotion() {
-    streams.previews.cancelAll()
-    for (id, job) in jobs where !job.isCancelled {
-      job.cancel()
+  func observeMovement(_ window: NativeWindow, target: CGRect) {
+    let id = window.id
+    guard !window.minimized, !owned.contains(id), let previous = native[id],
+      !previous.minimized, let source = desktop.owner(of: id)
+    else { return }
+    let drag = events.drag.flatMap { $0.id == id ? $0 : nil }
+    guard !previous.frame.matches(window.frame) else {
+      if drag != nil && !target.matches(window.frame) { targets[id] = nil }
+      return
+    }
+    let move = drag ?? WindowDrag(id: id, start: previous.frame)
+    if let point = move.dropPoint(after: window.frame, target: target) {
+      if (try? desktop.drop(id, at: point, frames: targets, observedFrame: window.frame)) != nil {
+        history.record("window.drop", arguments: [id])
+      }
       targets[id] = nil
+      return
+    }
+    if desktop.spaces[source]?.floating[id] != nil {
+      desktop.spaces[source]?.floating[id] = window.frame
     }
   }
+
+  func interruptMotion(_ id: String) {
+    streams.previews.cancel(id)
+    jobs.removeValue(forKey: id)?.cancel()
+  }
+
+  var mouseDown: Bool { testPID == nil && NSEvent.pressedMouseButtons & 1 != 0 }
 
   func rememberFocus() {
     guard let app = NSWorkspace.shared.frontmostApplication, testPID == nil else { return }
