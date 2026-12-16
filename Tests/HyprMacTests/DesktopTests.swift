@@ -143,3 +143,12 @@ private let area = CGRect(x: -800, y: 30, width: 800, height: 600)
   #expect(frames["b"]?.height == 184)
   #expect(frames["d"]?.height == 184)
 }
+
+@Test func invalidOrRepeatedWindowIDsCannotBeRestoredFromDisk() throws {
+  var d = Desktop()
+  d.connect(["left": area])
+  d.add("a", on: "left")
+  d.spaces["duplicate"] = d.current
+  let bytes = try Snapshot(desktop: d, session: "boot", minimized: []).data()
+  #expect(throws: CommandError.self) { try Snapshot.read(bytes, session: "boot") }
+}

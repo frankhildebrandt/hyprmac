@@ -77,3 +77,14 @@ import Testing
   #expect(data["method"] as? String == "workspace.focus")
   #expect((data["params"] as? [String: String]) == ["workspace": "work"])
 }
+
+@Test func invalidModifierAliasesCannotReplaceTheLastWorkingBindings() throws {
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: url) }
+  var settings = Settings()
+  let previous = settings.bindings
+  try "bind('alt+ctrl+x','layout.set','master') bind('ctrl+alt+x','layout.set','dwindle')".write(
+    to: url, atomically: true, encoding: .utf8)
+  #expect(throws: CommandError.self) { try settings.reload(url) }
+  #expect(settings.bindings == previous)
+}

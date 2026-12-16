@@ -22,6 +22,16 @@ struct Snapshot: Codable {
 
   static func read(_ data: Data, session: String) throws -> Snapshot {
     var state = try JSONDecoder().decode(Self.self, from: data)
+    var seen = Set<String>()
+    for space in state.spaces.values {
+      let ids = space.order + space.floating.keys
+      guard (0.1...0.9).contains(space.masterRatio), space.tree?.valid ?? true,
+        (space.tree?.ids.sorted() ?? []) == space.order.sorted(),
+        space.focus.map({ ids.contains($0) }) ?? true,
+        ids.allSatisfy({ !$0.isEmpty && seen.insert($0).inserted })
+      else { throw CommandError("Inconsistent layout state") }
+    }
+    guard state.minimized.isSubset(of: seen) else { throw CommandError("Unassigned window") }
     guard state.version == 1, Set(state.visible.values).count == state.visible.count,
       state.visible.values.allSatisfy({ state.spaces[$0] != nil })
     else {

@@ -5,6 +5,20 @@ indirect enum Split: Codable, Equatable {
   case leaf(String)
   case branch(horizontal: Bool, ratio: Double, Split, Split)
 
+  var ids: [String] {
+    switch self {
+    case .leaf(let id): [id]
+    case .branch(_, _, let a, let b): a.ids + b.ids
+    }
+  }
+
+  var valid: Bool {
+    switch self {
+    case .leaf: true
+    case .branch(_, let ratio, let a, let b): (0.1...0.9).contains(ratio) && a.valid && b.valid
+    }
+  }
+
   func inserting(_ id: String, beside target: String, in area: CGRect) -> Split {
     switch self {
     case .leaf(let existing):

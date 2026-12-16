@@ -50,8 +50,10 @@ struct Settings: Codable {
       let command = Array(fields.dropFirst(2))
       _ = try Command.parse(command)
       let key = fields[1].lowercased()
-      _ = try Shortcut(key)
-      guard bindings[key] == nil else { throw CommandError("Duplicate key binding") }
+      let shortcut = try Shortcut(key)
+      guard try !bindings.keys.contains(where: { try Shortcut($0) == shortcut }) else {
+        throw CommandError("Duplicate key binding")
+      }
       bindings[key] = command
     case ("rule", 4...5):
       guard !fields[1].isEmpty, let floating = Bool(fields[3]) else {
