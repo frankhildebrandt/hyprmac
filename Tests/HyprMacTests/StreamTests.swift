@@ -74,3 +74,12 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
   #expect(motion.readiness(at: 0.04, visible: false) == .fallback)
   #expect(motion.readiness(at: 0.2, visible: true) == .fallback)
 }
+
+@Test func retargetingUsesTheVisiblePositionOnAnOffsetDisplay() throws {
+  let motion = try #require(
+    StreamMotion(
+      from: target.offsetBy(dx: 160, dy: 80), to: target, in: screen,
+      animation: Animation(), fps: 60, now: 0))
+  let layer = CGRect(x: 96, y: 920, width: 635, height: 1100)
+  #expect(motion.global(layer) == CGRect(x: -1344, y: 220, width: 635, height: 1100))
+}

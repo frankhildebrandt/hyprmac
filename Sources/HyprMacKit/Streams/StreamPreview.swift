@@ -19,13 +19,16 @@ final class StreamPreview {
     handoff = StreamHandoff(end: motion.start + motion.duration, target: target)
   }
 
-  func show(_ snapshot: CGImage, from: CGRect, curve: [Double]) {
+  func show(
+    _ snapshot: CGImage, from: CGRect, covering actual: CGRect, curve: [Double],
+    replacing previous: StreamPreview?
+  ) {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     cover.frame = CGRect(origin: .zero, size: motion.area.size)
     cover.fillColor = NSColor.black.cgColor
-    maskWindow(at: from)
-    image.contents = snapshot
+    maskWindow(at: actual)
+    image.contents = previous?.image.contents ?? snapshot
     image.frame = motion.local(from)
     let bounds = image.bounds
     let position = image.position
@@ -43,6 +46,7 @@ final class StreamPreview {
       image.add(animation, forKey: key)
     }
     panel.show(image: image, cover: cover)
+    previous?.hide()
     CATransaction.commit()
     CATransaction.flush()
   }
@@ -58,7 +62,8 @@ final class StreamPreview {
     CATransaction.commit()
   }
 
-  var visible: Bool { panel.visible && image.presentation() != nil }
+  var presentationFrame: CGRect? { image.presentation().map { motion.global($0.frame) } }
+  var visible: Bool { panel.visible && presentationFrame != nil }
 
   func hide() {
     image.removeFromSuperlayer()

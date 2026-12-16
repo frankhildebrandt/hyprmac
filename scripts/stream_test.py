@@ -38,5 +38,29 @@ def check_capture(command, status, wait_for, config):
         assert streams()["presenting"] == 0 and streams()["timeouts"] == 0
         assert all(w["atTarget"] for w in status()["windows"])
         print("Both previews handed off to the real windows")
+        check_reversal(command, status, wait_for, config, app)
     command("animation", "stream", app, "false")
     assert streams()["active"] == 0
+
+
+def check_reversal(command, status, wait_for, config, app):
+    config.write_text(f'stream("{app}") option("layout_ms", 1200) '
+                      'option("resize_ms", 1200) bezier(0, 0, 1, 1)')
+    command("config", "reload")
+
+    def left():
+        return min(status()["windows"], key=lambda window: window["frame"][0])
+
+    initial = left()["frame"][2]
+    command("layout", "ratio", "0.40")
+    wait_for(lambda: left()["frame"][2] < initial * 0.8 and left()["atTarget"])
+    wait_for(lambda: "previewFrame" in left())
+    wait_for(lambda: left()["previewFrame"][2] < initial * 0.89)
+    before = left()["previewFrame"][2]
+    command("layout", "ratio", "0.60")
+    wait_for(lambda: left()["frame"][2] == initial and left()["atTarget"])
+    after = left()["previewFrame"][2]
+    assert abs(before - after) < initial * 0.08, (initial, before, after)
+    wait_for(lambda: status()["stream"]["presenting"] == 0)
+    assert status()["stream"]["revealed"] == 4
+    print("Reversal continued from the presentation layer")

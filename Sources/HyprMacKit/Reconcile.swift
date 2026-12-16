@@ -110,12 +110,14 @@ extension Host {
     let windows: [Object] = native.values.sorted { $0.id < $1.id }.map { window in
       let id = window.id
       let owner = desktop.owner(of: id) ?? ""
-      return [
+      var info: Object = [
         "id": id, "app": window.bundle, "workspace": owner,
         "floating": desktop.spaces[owner]?.floating[id] != nil,
         "frame": window.frame.coordinates, "minimized": window.minimized,
         "atTarget": targets[id].map { window.frame.matches($0) } ?? false,
       ]
+      info["previewFrame"] = streams.previews.frame(id)?.coordinates
+      return info
     }
     return [
       "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,

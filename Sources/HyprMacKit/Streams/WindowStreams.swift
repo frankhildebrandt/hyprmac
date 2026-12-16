@@ -14,10 +14,12 @@ final class WindowStreams {
   func present(_ window: NativeWindow, to target: CGRect, animation: Animation) async
     -> StreamPreview?
   {
-    previews.cancel(window.id)
     guard let source = sources[window.id],
       animation.duration(window.frame, target) > 0, let image = source.frame.image
-    else { return nil }
+    else {
+      previews.cancel(window.id)
+      return nil
+    }
     return await previews.present(image, window: window, target: target, animation: animation)
   }
 

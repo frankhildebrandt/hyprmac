@@ -8,6 +8,10 @@ final class StreamPreviews {
   private(set) var timeouts = 0
   var count: Int { active.count }
 
+  func frame(_ id: String) -> CGRect? {
+    active[id]?.presentationFrame
+  }
+
   func cancelAll() {
     for id in active.keys { cancel(id) }
   }
@@ -25,25 +29,33 @@ final class StreamPreviews {
     _ snapshot: CGImage, window: NativeWindow, target: CGRect, animation: Animation
   ) async -> StreamPreview? {
     guard let top = NSScreen.screens.first?.frame.maxY,
-      let from = StreamScene.current.uncoveredFrame(
+      let actual = StreamScene.current.uncoveredFrame(
         number: window.number, pid: window.pid,
         titleBarHeight: NSWindow.frameRect(forContentRect: .zero, styleMask: .titled).height),
       let screen = NSScreen.screens.first(where: {
-        $0.visibleFrame.topLeftCoordinates(top: top).contains(from)
+        $0.visibleFrame.topLeftCoordinates(top: top).contains(actual)
       })
-    else { return nil }
+    else {
+      cancel(window.id)
+      return nil
+    }
     let area = screen.visibleFrame.topLeftCoordinates(top: top)
+    let from = frame(window.id) ?? actual
     let existing = active.values.first { $0.panel.area == area }?.panel
     guard let panel = existing ?? StreamPanel(screen: screen, area: area),
       let motion = StreamMotion(
         from: from, to: target, in: area, animation: animation,
         fps: screen.maximumFramesPerSecond, now: CACurrentMediaTime())
-    else { return nil }
+    else {
+      cancel(window.id)
+      return nil
+    }
 
     let preview = StreamPreview(
       window: window, panel: panel, motion: motion, target: target)
-    active[window.id] = preview
-    preview.show(snapshot, from: from, curve: animation.curve)
+    let previous = active.updateValue(preview, forKey: window.id)
+    preview.show(
+      snapshot, from: from, covering: actual, curve: animation.curve, replacing: previous)
     schedule()
     while active[window.id] === preview {
       if Task.isCancelled { break }

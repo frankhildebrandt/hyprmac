@@ -33,4 +33,8 @@ struct StreamMotion {
   func local(_ frame: CGRect) -> CGRect {
     frame.topLeftCoordinates(top: area.maxY).offsetBy(dx: -area.minX, dy: 0)
   }
+
+  func global(_ frame: CGRect) -> CGRect {
+    frame.topLeftCoordinates(top: area.maxY).offsetBy(dx: area.minX, dy: 0)
+  }
 }
