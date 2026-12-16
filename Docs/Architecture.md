@@ -1,0 +1,59 @@
+# Systemaufbau
+
+[Übersicht](../README.md) · [Persistenz](Persistence.md) · [Steuerung](Control.md)
+
+Das Swift-Monorepo umfasst drei eigenständige native Anwendungen. Jede soll
+sich separat starten, bedienen und über ihren eigenen IPC-Server steuern lassen.
+HyprTerm und HyprBrowser sind die Arbeitstitel für Terminal und Browser.
+Sie behalten ihre Fenster und Sitzungen, wenn nur der Window Manager neu startet.
+
+## Zuständigkeiten
+
+| Prozess | Eigener Zustand | Schnittstelle zu macOS |
+| --- | --- | --- |
+| HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
+| HyprTerm | Terminalsitzungen, Prozesse, Ein- und Ausgabe | Eigene AppKit-Fenster mit eingebettetem Ghostty |
+| HyprBrowser | Webseiten, Navigation und Browserzustand | Eigene AppKit-Fenster, bevorzugt mit WebKit |
+
+Terminal und Browser verwenden eigenständige native Fenster. Die normalen
+macOS-Rahmen reichen für den Einstieg. HyprMac kann auch fremde Anwendungen
+verwalten. Welche Effekte dabei möglich sind, hängt von der jeweiligen
+[Fensterintegration](Animations.md) ab.
+
+## Weg einer Änderung
+
+1. Ein Shortcut, Lua, die CLI oder MCP fordert einen Workspace-Wechsel an.
+   Alle verwenden dieselbe [Command API](Control.md).
+2. HyprMac aktualisiert den Desktopzustand in einem serialisierten Schritt.
+   Der Layoutkern berechnet die Zielrechtecke für die verfügbare Fläche.
+3. Der [Reconciler](Synchronization.md) vergleicht Ziele, Beobachtungen und
+   laufende Aufträge. Er liefert nur die erforderlichen Änderungen.
+4. Die macOS-Integration führt sie über IPC oder Accessibility aus. Rückmeldungen
+   erreichen HyprMac als neue Ereignisse. Eine langsame App darf die Verarbeitung
+   weiterer Eingaben nicht blockieren.
+5. Die [Persistenz](Persistence.md) sichert den logischen Zustand. Ein
+   Zwischenbild der Animation verändert den gespeicherten Layoutbaum nicht.
+
+## Grenzen im Code
+
+Der Layoutkern kennt Fenster-IDs, Geometrien, Regeln und Layoutzustände.
+Er lässt sich ohne laufenden WindowServer testen. AppKit, Accessibility,
+IPC-Verbindungen und Dateizugriffe bleiben außerhalb dieses Kerns.
+
+Als Umsetzung schlagen wir einen Swift-Actor für den Desktopzustand vor.
+Eine einzelne Zustandsänderung enthält kein `await`. Externe Arbeit läuft
+getrennt und liefert ihr Ergebnis zurück. Ein globaler Event-Bus ist dafür
+nicht erforderlich.
+
+Gemeinsame Swift-Packages entstehen bei konkretem Bedarf. Naheliegende Grenzen
+sind `HyprCore` für die Desktoplogik, `HyprIPC` für die Kommunikation und
+`HyprAnimation` für Zeit und Interpolation. Die Apps teilen sich Code, ihre
+laufenden Zustände bleiben getrennt.
+
+## Reihenfolge
+
+Die erste Ausbaustufe umfasst Dwindle und Master, eigene virtuelle Workspaces,
+Persistenz, Floating Windows, Regeln, Gaps, Keybindings, optionalen Mausfokus
+und Lua mit Live Reload. CLI und MCP gehören von Anfang an zur API.
+Scrolling-Layout und Plugin-System folgen später. Vor der Festlegung des
+Animationsverfahrens stehen [Messungen auf echter Hardware](Animations.md) an.

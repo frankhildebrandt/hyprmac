@@ -1,0 +1,91 @@
+# Persistenz und Wiederherstellung
+
+[Übersicht](../README.md) · [Workspaces](Workspaces.md) · [Synchronisation](Synchronization.md)
+
+Persistenz gehört zur ersten Version. HyprMac speichert die Organisation des
+Desktops. HyprTerm und HyprBrowser besitzen ihre Sitzungen selbst. Ein Neustart
+des Window Managers darf laufende Shells und Browserfenster nicht beenden.
+
+## Zwei Neustartfälle
+
+| Zustand | Nur HyprMac startet neu | macOS startet neu |
+| --- | --- | --- |
+| Workspaces | Vorhandene Workspaces mit laufenden Fenstern abgleichen | Workspace-Definitionen und dauerhafte Workspaces wiederherstellen |
+| Monitore | Bevorzugte Zuordnung und sichtbare Workspaces übernehmen, soweit möglich | Zuordnung mit den angeschlossenen Displays abgleichen |
+| Layouts | Aktives Layout und alle bereits verwendeten Layoutzustände pro Workspace laden | Aktives Layout und Präferenzen behalten, Fensterbezüge neu aufbauen |
+| Fenster | Offene Fenster zuordnen, Floating-Geometrien auf Sichtbarkeit prüfen | Fenster neu erkennen und Regeln anwenden |
+| Fokus | Zuletzt fokussiertes Fenster als Hinweis verwenden | Aktuellen Systemfokus berücksichtigen |
+| Laufende Aktionen | Animationen, Mausinteraktionen und offene Aufträge verwerfen | Ebenfalls verwerfen |
+
+Eine exakte Wiederherstellung fremder Fenster über einen Systemneustart hinweg
+ist kein Versprechen der ersten Version. Ein Titel wie „README.md“ identifiziert
+kein Fenster eindeutig. Ein Workspace mit einer Vorlage lässt sich gezielt
+öffnen. Die Wiederherstellung führt keine Startbefehle der Vorlage aus.
+
+## Vorschlag für den gespeicherten Zustand
+
+HyprMac schreibt eine versionierte JSON-Datei mit Swift `Codable`. Der
+Speicherzustand ist eine eigene Datenstruktur. Die Lua-Konfiguration beschreibt
+Vorgaben und Regeln, der gespeicherte Zustand enthält die zuletzt gewählte
+Anordnung. Ein manuell angepasster Split hat beim nächsten Start Vorrang
+vor dem Standardwert.
+
+- **Desktop** enthält Formatversion, Kennung der laufenden Systemsitzung und
+  die Zuordnung sichtbarer Workspaces zu Monitoren.
+- **Workspace** enthält ID, Namen, Art, Persistenz bei Leerstand, bevorzugten
+  Monitor, aktives Layout, zuletzt fokussierte Fenster-ID und Fensterbestand.
+- **Layout** enthält nur den Zustand der bereits verwendeten Layouts, etwa den
+  Dwindle-Baum oder die Master-Reihenfolge samt Verhältnissen.
+- **Fenster** enthält einen Verweis auf die laufende Fensterinstanz, den
+  Floating-Status und gegebenenfalls das zuletzt manuell gesetzte Rechteck.
+
+Nur HyprMac schreibt diese Datei. Accessibility-Objekte, Socket-Verbindungen,
+Terminalausgaben, Webseiten und Animationsframes bleiben außen vor.
+
+### Wann schreiben?
+
+Nach logischen Änderungen einen konsistenten Stand zum Schreiben übergeben.
+Rasch aufeinanderfolgende Änderungen zusammenfassen und die Datei außerhalb
+der Zustandsverwaltung seriell und atomar ersetzen. Nach einer manuellen
+Größenänderung und beim regulären Beenden den letzten Stand sichern. Ein Absturz kann
+die jüngsten noch ungesicherten Änderungen kosten.
+
+## Reihenfolge beim Start
+
+1. Konfiguration und gespeicherten Zustand laden. Formatversion und Referenzen
+   prüfen. Eine unlesbare oder neuere unbekannte Version für die Diagnose
+   erhalten und den Desktop aus der aktuellen Umgebung aufbauen.
+2. Monitore, laufende Fenster und erreichbare Anwendungen erfassen. Vor diesem
+   Abgleich keine Fenster verschieben oder leere Workspaces verwerfen.
+3. Die Systemsitzung prüfen. Bei unklarer Identität nur die sicheren
+   Präferenzen übernehmen. HyprTerm und HyprBrowser sollen über IPC stabile IDs
+   ihrer offenen Fenster liefern. Fremde Fenster nur eindeutig innerhalb
+   derselben Sitzung zuordnen. Mehrdeutige Kandidaten wie neue Fenster behandeln.
+4. Veraltete Verweise entfernen, neue Fenster über Regeln zuordnen und das
+   aktive Layout je Workspace abgleichen. Inaktive Layouts beim nächsten
+   Aktivieren bereinigen. Ein verschwundenes Fenster nie allein aufgrund der
+   gespeicherten ID neu öffnen.
+5. Ziele aus den aktuellen Arbeitsflächen berechnen und über den normalen
+   [Zustandsabgleich](Synchronization.md) anwenden. Erst danach den
+   abgeglichenen Stand sichern.
+
+## Monitorwechsel und Verbindungsabbruch
+
+Wird ein Monitor abgezogen, wechseln seine Workspaces vorübergehend auf ein
+verfügbares Display. Die bevorzugte Zuordnung bleibt auch beim Speichern
+erhalten. Beim Wiederanschließen kehren sie zurück, sofern der Benutzer sie
+inzwischen nicht bewusst neu zugeordnet hat.
+
+Verlieren HyprTerm oder HyprBrowser die Verbindung zum Window Manager, müssen
+sie von HyprMac ausgeblendete Fenster selbst wieder zugänglich machen können.
+Vom Benutzer minimierte Fenster bleiben minimiert. Nach Wiederverbindung
+melden die Apps ihren aktuellen Bestand. Für geparkte Fremdfenster brauchen
+wir einen eigenen Wiederherstellungstest.
+
+## Noch zu prüfen
+
+- Wie erkennen wir dieselbe Systemsitzung und dieselbe fremde Fensterinstanz
+  zuverlässig, auch wenn eine numerische ID erneut vergeben wurde?
+- Wie erkennen wir zwei gleichartige Monitore nach einem Dock-Wechsel?
+- Wie verhalten sich Kaltstart, verspätete IPC-Anmeldung, beschädigte Datei
+  und ein Absturz während des Speicherns? Diese Fälle gehören in die Tests.
