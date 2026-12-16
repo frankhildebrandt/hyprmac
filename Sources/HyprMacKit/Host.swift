@@ -107,6 +107,13 @@ import AppKit
     case "app.quit":
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
     case "config.reload": try reload()
+    case "animation.stream":
+      if args[2] == "true" {
+        settings.streamApps.insert(args[1])
+      } else {
+        settings.streamApps.remove(args[1])
+      }
+      apply()
     case "desktop.enable":
       if args[1] == "true", !AXIsProcessTrusted() {
         throw CommandError("Accessibility permission required")

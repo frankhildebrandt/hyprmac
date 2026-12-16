@@ -4,6 +4,7 @@ struct Settings: Codable {
   var gap = 8.0
   var animation = Animation()
   var focusMouse = false
+  var streamApps = Set<String>()
   var bindings: [String: [String]] = [
     "ctrl+alt+1": ["workspace.focus", "1"], "ctrl+alt+2": ["workspace.focus", "2"],
     "ctrl+alt+m": ["layout.set", "master"], "ctrl+alt+d": ["layout.set", "dwindle"],
@@ -22,6 +23,9 @@ struct Settings: Codable {
 
   private mutating func apply(_ fields: [String]) throws {
     switch (fields[0], fields.count) {
+    case ("stream", 2):
+      try Command.validateBundle(fields[1])
+      streamApps.insert(fields[1])
     case ("option", 3) where fields[1] == "gap":
       guard let value = Double(fields[2]), (0...128).contains(value) else {
         throw CommandError("Invalid gap")

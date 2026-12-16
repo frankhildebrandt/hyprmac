@@ -22,7 +22,8 @@ enum Lua {
     assert(#source <= 262144 and source:byte(1) ~= 27, "Expected Lua source up to 256 KiB")
     local config = assert(loadstring(source,"@config.lua"))
     setfenv(config, {option=record("option"),bind=record("bind"),rule=record("rule"),
-      bezier=record("bezier"),pairs=pairs,ipairs=ipairs,tostring=tostring,tonumber=tonumber,
+      stream=record("stream"),bezier=record("bezier"),
+      pairs=pairs,ipairs=ipairs,tostring=tostring,tonumber=tonumber,
       math=math,string=string,table=table})
     debug.sethook(function() error("Instruction budget exceeded") end,"",1000000)
     config()

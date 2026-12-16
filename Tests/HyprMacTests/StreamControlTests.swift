@@ -1,0 +1,57 @@
+import Foundation
+import Testing
+
+@testable import HyprMacKit
+
+@Test func streamCaptureRequiresAnExplicitBundleAndResetsOnReload() throws {
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: url) }
+  var config = Settings()
+  #expect(config.streamApps.isEmpty)
+  try """
+  stream("com.example.editor")
+  stream("com.example.chat")
+  stream("com.example.editor")
+  """.write(to: url, atomically: true, encoding: .utf8)
+  try config.reload(url)
+  #expect(config.streamApps == ["com.example.chat", "com.example.editor"])
+  try "option('gap', 6)".write(to: url, atomically: true, encoding: .utf8)
+  try config.reload(url)
+  #expect(config.streamApps.isEmpty)
+}
+
+@Test(arguments: ["", "*", "com.example.*", " "])
+func invalidStreamSelectionCannotWidenOrReplaceTheCurrentSelection(_ bundle: String) throws {
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: url) }
+  var config = Settings()
+  config.streamApps = ["com.example.only"]
+  try "stream('\(bundle)')".write(to: url, atomically: true, encoding: .utf8)
+  #expect(throws: CommandError.self) { try config.reload(url) }
+  #expect(config.streamApps == ["com.example.only"])
+}
+
+@Test func clientsCanToggleOneStreamUsingTheSameValidatedCommand() throws {
+  let cli = try Client.request(["animation", "stream", "com.example.chat", "true"])
+  let mcp = """
+    {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{
+      "name":"animation_stream","arguments":{"bundle":"com.example.chat","enabled":false}}}
+    """
+  var calls = [[String]]()
+  for (request, adapter) in [(cli, false), (mcp, true)] {
+    let reply = RPC.reply(request, mcp: adapter) { args in
+      calls.append(args)
+      return ["accepted": true]
+    }
+    #expect(reply?.contains("result") == true)
+  }
+  #expect(
+    calls == [
+      ["animation.stream", "com.example.chat", "true"],
+      ["animation.stream", "com.example.chat", "false"],
+    ])
+  #expect(throws: CommandError.self) { try Client.request(["animation.stream", "*", "true"]) }
+  #expect(throws: CommandError.self) {
+    try Client.request(["animation.stream", "com.example", "on"])
+  }
+}

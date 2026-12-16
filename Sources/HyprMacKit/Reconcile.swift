@@ -112,6 +112,7 @@ extension Host {
       "active": desktop.name, "displays": desktop.visible,
       "layout": desktop.current.layout.rawValue,
       "gap": settings.gap, "configError": configError,
+      "stream": ["apps": settings.streamApps.sorted()],
       "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
     ]
   }

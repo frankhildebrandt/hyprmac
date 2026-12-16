@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+import sys
 import time
 import uuid
 
@@ -38,6 +39,9 @@ try:
     status = command("desktop", "status")
     assert status["enabled"] is False
     assert status["trusted"], "Accessibility permission required"
+    if sys.argv[1:] == ["--stream"]:
+        from stream_test import check_selection
+        check_selection(command)
     print("Private app session ready")
     command("desktop", "enable", "true")
 
