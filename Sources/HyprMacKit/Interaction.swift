@@ -18,27 +18,31 @@ extension Host {
     return nil
   }
 
-  func observeMovement(_ window: NativeWindow, target: CGRect) {
+  func observeMovement(_ window: NativeWindow, target: CGRect) -> Bool {
     let id = window.id
     guard !window.minimized, !owned.contains(id), let previous = native[id],
       !previous.minimized, let source = desktop.owner(of: id)
-    else { return }
+    else { return false }
     let drag = events.drag.flatMap { $0.id == id ? $0 : nil }
     guard !previous.frame.matches(window.frame) else {
       if drag != nil && !target.matches(window.frame) { targets[id] = nil }
-      return
+      return false
     }
     let move = drag ?? WindowDrag(id: id, start: previous.frame)
     if let point = move.dropPoint(after: window.frame, target: target) {
-      if (try? desktop.drop(id, at: point, frames: targets, observedFrame: window.frame)) != nil {
+      defer { targets[id] = nil }
+      do {
+        try desktop.drop(id, at: point, frames: targets, observedFrame: window.frame)
         history.record("window.drop", arguments: [id])
+        return true
+      } catch {
+        return false
       }
-      targets[id] = nil
-      return
     }
     if desktop.spaces[source]?.floating[id] != nil {
       desktop.spaces[source]?.floating[id] = window.frame
     }
+    return false
   }
 
   func interruptMotion(_ id: String) {
@@ -55,7 +59,8 @@ extension Host {
     guard let reference = element.attribute(kAXFocusedWindowAttribute),
       CFGetTypeID(reference) == AXUIElementGetTypeID(),
       let window = native.values.first(where: { CFEqual($0.element, reference) }),
-      !window.minimized, let workspace = desktop.owner(of: window.id),
+      !window.minimized, !suspended.contains(window.id),
+      let workspace = desktop.owner(of: window.id),
       let display = desktop.visible.first(where: {
         $0.value == workspace && desktop.areas[$0.key] != nil
       })?.key

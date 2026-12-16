@@ -32,13 +32,16 @@ import AppKit
       NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
       NSWorkspace.didHideApplicationNotification, NSWorkspace.didUnhideApplicationNotification,
       NSWorkspace.didActivateApplicationNotification, NSWorkspace.didWakeNotification,
-      NSWorkspace.activeSpaceDidChangeNotification,
     ] {
       NSWorkspace.shared.notificationCenter.addObserver(
         self, selector: #selector(changed), name: name, object: nil)
     }
+    NSWorkspace.shared.notificationCenter.addObserver(
+      host, selector: #selector(Host.displaysChanged),
+      name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
     NotificationCenter.default.addObserver(
-      self, selector: #selector(changed), name: NSApplication.didChangeScreenParametersNotification,
+      host, selector: #selector(Host.displaysChanged),
+      name: NSApplication.didChangeScreenParametersNotification,
       object: nil)
     if host.testPID == nil {
       mouse = NSEvent.addGlobalMonitorForEvents(matching: [

@@ -26,7 +26,7 @@ extension Host: NSMenuDelegate {
     if !trusted {
       menu.addItem(withTitle: "Zugriff auf Bedienungshilfen fehlt", action: nil, keyEquivalent: "")
     }
-    for message in [configError, failure ?? ""] where !message.isEmpty {
+    for message in [configError, spaceError ?? failure ?? ""] where !message.isEmpty {
       let warning = menu.addItem(
         withTitle: String(message.prefix(72)), action: nil, keyEquivalent: "")
       warning.toolTip = message

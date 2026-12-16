@@ -11,12 +11,12 @@ struct WorkspaceLocation: Codable, Equatable {
 }
 
 extension Desktop {
-  mutating func connect(_ screens: [String: CGRect], native: [String: String] = [:]) {
-    areas = screens
-    let ids = screens.keys.sorted { screens[$0]!.minX < screens[$1]!.minX }
-    if screens[active] == nil { active = ids.first ?? "" }
+  mutating func connect(_ screens: [String: CGRect], native: [String: String]? = nil) {
+    areas = screens.filter { native == nil || native?[$0.key] != nil }
+    let ids = areas.keys.sorted { screens[$0]!.minX < screens[$1]!.minX }
+    if areas[active] == nil { active = ids.first ?? "" }
     for id in ids {
-      guard let uuid = native[id] else {
+      guard let uuid = native?[id] else {
         if visible[id] == nil { visible[id] = newWorkspace() }
         continue
       }
@@ -25,6 +25,29 @@ extension Desktop {
         spaces[name]?.location = WorkspaceLocation(screen: screen)
       }
       visible[id] = workspace(on: screen)
+    }
+  }
+
+  /// Drop stale geometry when a display leaves, resizes or changes its visible desktop.
+  func departingWindows(from previous: Desktop) -> Set<String> {
+    var ids = Set<String>()
+    for (display, area) in previous.areas {
+      guard let name = previous.visible[display], let space = previous.spaces[name],
+        areas[display] != area || visible[display] != name
+      else { continue }
+      ids.formUnion(space.order)
+      ids.formUnion(space.floating.keys)
+    }
+    return ids
+  }
+
+  /// Release empty workspaces after a Space is deleted, but keep disconnected displays.
+  mutating func retireMissingDesktops(_ available: [String: Set<String>]) {
+    for (name, space) in spaces {
+      guard let screen = space.location?.screen, let uuids = available[screen.display],
+        !uuids.contains(screen.uuid), space.order.isEmpty, space.floating.isEmpty
+      else { continue }
+      spaces[name]?.location = nil
     }
   }
 
@@ -50,6 +73,10 @@ extension Desktop {
   /// Reconcile Mission Control moves independently of the reported window rectangle.
   mutating func assign(_ id: String, to screen: NativeDesktop, in area: CGRect) {
     guard let source = owner(of: id), spaces[source]?.location?.screen != screen else { return }
+    if spaces[source]?.location == nil, !visible.values.contains(source) {
+      spaces[source]?.location = WorkspaceLocation(screen: screen, selected: false)
+      return
+    }
     let target = workspace(on: screen)
     transfer(id, from: source, to: target, in: area)
   }
@@ -64,10 +91,13 @@ extension Desktop {
     }
   }
 
+  func selectedWorkspace(on screen: NativeDesktop) -> String? {
+    spaces.first { $0.value.location == WorkspaceLocation(screen: screen) }?.key
+  }
+
   mutating func workspace(on screen: NativeDesktop) -> String {
-    let selected = WorkspaceLocation(screen: screen)
-    if let match = spaces.first(where: { $0.value.location == selected }) { return match.key }
-    return newWorkspace(at: selected)
+    if let name = selectedWorkspace(on: screen) { return name }
+    return newWorkspace(at: WorkspaceLocation(screen: screen))
   }
 
   private mutating func newWorkspace(at location: WorkspaceLocation? = nil) -> String {

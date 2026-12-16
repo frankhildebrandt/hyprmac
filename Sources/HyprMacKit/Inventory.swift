@@ -1,21 +1,6 @@
 import AppKit
 
 extension Host {
-  func displays() {
-    guard let primary = NSScreen.screens.first else { return }
-    var areas: [String: CGRect] = [:]
-    for screen in NSScreen.screens {
-      guard
-        let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")]
-          as? CGDirectDisplayID
-      else { continue }
-      let uuid = CGDisplayCreateUUIDFromDisplayID(id).takeRetainedValue()
-      areas[CFUUIDCreateString(nil, uuid) as String] = screen.visibleFrame.topLeftCoordinates(
-        top: primary.frame.maxY)
-    }
-    desktop.connect(areas)
-  }
-
   func refresh() {
     guard enabled, AXIsProcessTrusted() else { return streams.stop() }
     if mouseDown { return events.changed() }
@@ -23,8 +8,8 @@ extension Host {
       rescan = true
       return
     }
+    guard displays() else { return streams.stop() }
     scanning = true
-    displays()
     var apps: [pid_t: (String, Int)] = [:]
     for app in NSWorkspace.shared.runningApplications {
       let pid = app.processIdentifier
@@ -34,6 +19,7 @@ extension Host {
       apps[pid] = (app.bundleIdentifier ?? "", Int(app.launchDate?.timeIntervalSince1970 ?? 0))
     }
     events.watch(Set(apps.keys))
+    let version = displayRevision
     let drag = events.drag
     let stable = targets.filter { jobs[$0.key] == nil }
     let transitioning = pending
@@ -60,9 +46,10 @@ extension Host {
       }
       scanning = false
       guard enabled else { return }
-      if mouseDown || drag != events.drag { return events.changed() }
+      if version != displayRevision || mouseDown || drag != events.drag { return events.changed() }
       if startupAttempts > 0 {
-        let expected = Set(desktop.spaces.values.flatMap { $0.order + $0.floating.keys })
+        let activeSpaces = desktop.spaces.filter { desktop.isAvailable($0.key) }
+        let expected = Set(activeSpaces.values.flatMap { $0.order + $0.floating.keys })
         if !expected.isSubset(of: windows.map(\.id)) || !unknown.isEmpty && windows.isEmpty {
           startupAttempts -= 1
           try? await Task.sleep(for: .milliseconds(300))
@@ -72,7 +59,7 @@ extension Host {
         startupAttempts = 0
       }
       if transitioning.isEmpty && pending.isEmpty {
-        accept(windows, unknown: unknown, stable: stable)
+        accept(windows, running: Set(apps.keys), unknown: unknown, stable: stable)
       } else {
         events.changed()
       }
@@ -83,35 +70,28 @@ extension Host {
     }
   }
 
-  func accept(_ windows: [NativeWindow], unknown: Set<pid_t>, stable: [String: CGRect]) {
+  func accept(
+    _ windows: [NativeWindow], running: Set<pid_t>, unknown: Set<pid_t>, stable: [String: CGRect]
+  ) {
     let ids = Set(windows.map(\.id))
-    for (name, space) in desktop.spaces {
-      for id in space.order + space.floating.keys where !ids.contains(id) {
-        if let pid = pid_t(id.split(separator: "-").first ?? ""), unknown.contains(pid) { continue }
-        desktop.spaces[name]?.remove(id)
-        history.record("window.removed", arguments: [id])
-        native[id] = nil
-        owned.remove(id)
-        jobs[id]?.cancel()
-        jobs[id] = nil
-        targets[id] = nil
-        minimums[id] = nil
-      }
+    for id in desktop.missingWindows(seen: ids, running: running, unreadable: unknown) {
+      guard let name = desktop.owner(of: id) else { continue }
+      desktop.spaces[name]?.remove(id)
+      history.record("window.removed", arguments: [id])
+      native[id] = nil
+      owned.remove(id)
+      jobs[id]?.cancel()
+      jobs[id] = nil
+      targets[id] = nil
+      minimums[id] = nil
+      suspended.remove(id)
     }
     for window in windows.sorted(by: { $0.id < $1.id }) {
-      let display = desktop.display(containing: window.frame) ?? desktop.active
-      if pending.contains(window.id) { continue }
-      if let target = stable[window.id], targets[window.id] == target, jobs[window.id] == nil {
-        observeMovement(window, target: target)
-      }
-      if native[window.id] == nil { history.record("window.added", arguments: [window.id]) }
-      native[window.id] = window
-      desktop.discover(
-        window.id, on: display, bundle: window.bundle, title: window.title, frame: window.frame,
-        rules: settings.rules)
+      accept(window, stable: stable[window.id])
     }
     rememberFocus()
     events.drag = nil
+    updatingDisplays = false
     apply()
   }
 }
