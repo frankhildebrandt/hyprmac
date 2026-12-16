@@ -2,7 +2,13 @@
 
 [Übersicht](../README.md) · [Persistenz](Persistence.md) · [Steuerung](Control.md)
 
-Das Swift-Monorepo umfasst drei eigenständige native Anwendungen. Jede soll
+Die [Basisversion](GettingStarted.md) enthält die HyprMac-App und
+`hyprmacctl` mit MCP-Adapter. Der Desktopkern in `HyprMacKit` verarbeitet
+Werttypen ohne AppKit- und AX-Aufrufe. Die Menüleisten-App serialisiert
+Zustandsänderungen auf dem MainActor. Fensterabfragen und animierte
+Geometrieänderungen laufen in separaten Tasks.
+
+Für das Swift-Monorepo planen wir drei eigenständige native Anwendungen. Jede soll
 sich separat starten, bedienen und über ihren eigenen IPC-Server steuern lassen.
 HyprTerm und HyprBrowser sind die Arbeitstitel für Terminal und Browser.
 Sie behalten ihre Fenster und Sitzungen, wenn nur der Window Manager neu startet.

@@ -2,6 +2,9 @@
 
 [Übersicht](../README.md) · [Fenstersynchronisation](Synchronization.md) · [IPC](Control.md)
 
+Die [Basisversion](GettingStarted.md) bewegt Fenster direkt über Accessibility.
+Die Masken und Abbilder aus den Experimenten bleiben separat.
+
 SIP bleibt vollständig aktiviert. Ziel sind unterbrechbare Bewegungen und
 Größenänderungen mit konfigurierbaren Bézier-Kurven. Die Qualität auf echter
 Hardware ist noch offen. Native macOS-Fensterrahmen genügen für die erste

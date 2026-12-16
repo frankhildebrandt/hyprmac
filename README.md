@@ -2,13 +2,26 @@
 
 # HyprMac
 
-HyprMac ist ein geplanter nativer Tiling Window Manager für macOS, inspiriert von
+HyprMac ist ein nativer Tiling Window Manager für macOS, inspiriert von
 Hyprland. Im Mittelpunkt stehen dynamische Layouts, flüssige Animationen und
 eine vollständige Steuerung über Tastatur, CLI und MCP. SIP bleibt aktiviert.
 
-**HyprMac ist in der Entwurfsphase.** Der [Animationsprototyp](Experiments/WindowAnimation/README.md)
-ist ein ausführbares Swift-Paket. Standardmäßig bewegt er eigene Testfenster.
-Der optionale Live-Test steuert drei ausgewählte App-Fenster über Accessibility.
+**[Basis-App starten](Docs/GettingStarted.md)** · [Lua-Beispiel](Examples/config.lua)
+
+Die Menüleisten-App für Apple Silicon ab macOS 26 startet pausiert. Sie bietet
+Dwindle und Master, virtuelle Workspaces pro Monitor, Floating, Regeln,
+Tastenkürzel, Mausfokus und konfigurierbare Animationen. CLI und MCP steuern
+dieselben Aktionen. Die App benötigt Zugriff auf Bedienungshilfen.
+
+```sh
+bash scripts/build.sh
+open .build/xcode/Build/Products/Release/HyprMac.app
+.build/release/hyprmacctl desktop status
+```
+
+Der separate [Animationsprototyp](Experiments/WindowAnimation/README.md)
+bewegt standardmäßig eigene Testfenster. Der optionale Live-Test steuert
+drei ausgewählte App-Fenster über Accessibility.
 
 ## Architektur
 
