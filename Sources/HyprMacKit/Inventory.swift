@@ -17,7 +17,7 @@ extension Host {
   }
 
   func refresh() {
-    guard enabled, AXIsProcessTrusted() else { return }
+    guard enabled, AXIsProcessTrusted() else { return streams.stop() }
     if scanning {
       rescan = true
       return

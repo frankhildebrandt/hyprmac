@@ -1,3 +1,4 @@
+import AppKit
 import ScreenCaptureKit
 
 @MainActor
@@ -11,6 +12,16 @@ final class WindowStreams {
 
   init(preflight: @escaping () -> Bool = CGPreflightScreenCaptureAccess) {
     self.preflight = preflight
+  }
+
+  /// Discard the previous scene before the debounced AX rescan.
+  func observeDisplays(workspace: NotificationCenter, application: NotificationCenter) {
+    workspace.addObserver(
+      self, selector: #selector(stop), name: NSWorkspace.activeSpaceDidChangeNotification,
+      object: nil)
+    application.addObserver(
+      self, selector: #selector(stop), name: NSApplication.didChangeScreenParametersNotification,
+      object: nil)
   }
 
   /// Select sources once for the whole layout and submit all previews before starting AX jobs.
@@ -48,7 +59,7 @@ final class WindowStreams {
     ]
   }
 
-  func stop() {
+  @objc func stop() {
     previews.cancelAll()
     panels.removeAll()
     for source in sources.values { source.stop() }

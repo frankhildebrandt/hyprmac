@@ -1,7 +1,14 @@
+import AppKit
 import ApplicationServices
 import Testing
 
 @testable import HyprMacKit
+
+private func testWindow() -> NativeWindow {
+  NativeWindow(
+    element: AXUIElementCreateApplication(getpid()), pid: getpid(), number: 42, id: "example",
+    bundle: "org.example.chat", title: "", frame: .zero, minimized: false)
+}
 
 @Test @MainActor func deniedCaptureRemainsInactiveWithoutRequestingPermission() async {
   var checks = 0
@@ -11,9 +18,7 @@ import Testing
   })
   #expect(streams.prepare([:], changes: [:], animation: Animation()).isEmpty)
   #expect(checks == 0)
-  let window = NativeWindow(
-    element: AXUIElementCreateApplication(getpid()), pid: getpid(), number: 42, id: "example",
-    bundle: "org.example.chat", title: "", frame: .zero, minimized: false)
+  let window = testWindow()
   let prepared = streams.prepare(
     [window.id: window], changes: [window.id: CGRect(x: 0, y: 0, width: 400, height: 300)],
     animation: Animation())
@@ -74,4 +79,22 @@ import Testing
   #expect(status["panels"] as? Int == 0)
   #expect(status["active"] as? Int == 0)
   #expect(status["presenting"] as? Int == 0)
+}
+
+@Test @MainActor func displayAndNativeSpaceChangesInvalidateTheLastCaptureSessionImmediately() {
+  let streams = WindowStreams(preflight: { false })
+  let window = testWindow()
+  let workspace = NotificationCenter()
+  let application = NotificationCenter()
+  streams.observeDisplays(workspace: workspace, application: application)
+  for (center, name) in [
+    (workspace, NSWorkspace.activeSpaceDidChangeNotification),
+    (application, NSApplication.didChangeScreenParametersNotification),
+  ] {
+    _ = streams.prepare([window.id: window], changes: [:], animation: Animation())
+    #expect(streams.needsScreenAccess)
+    center.post(name: name, object: nil)
+    #expect(!streams.needsScreenAccess)
+    #expect(streams.status(apps: [window.bundle])["permission"] as? String == "idle")
+  }
 }

@@ -7,6 +7,8 @@ import AppKit
   private var lastHover: String?
 
   func start(_ host: Host) {
+    host.streams.observeDisplays(
+      workspace: NSWorkspace.shared.notificationCenter, application: .default)
     for name in [
       NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
       NSWorkspace.didHideApplicationNotification, NSWorkspace.didUnhideApplicationNotification,
