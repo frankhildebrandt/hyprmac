@@ -6,9 +6,33 @@ Die [Basisversion](GettingStarted.md) minimiert Fenster inaktiver Workspaces.
 Sie behält auch leere Workspaces. Die folgenden Abschnitte beschreiben das
 Zielbild einschließlich dynamischer und spezieller Workspaces.
 
-HyprMac verwaltet virtuelle Workspaces unabhängig von den nativen macOS Spaces.
-Ein Workspace hat eine globale ID, optional einen Namen und eine Zuordnung zu
-einem Monitor. Jeder Monitor zeigt genau einen regulären Workspace.
+## Schreibtische in Mission Control
+
+Pro Monitor und macOS-Schreibtisch merkt sich HyprMac den ausgewählten
+Workspace. Daneben kann es auf demselben Schreibtisch weitere HyprMac-Workspaces
+geben. Ihre Namen bleiben global eindeutig. Der Wechsel in Mission Control
+ändert nur die betroffenen Monitore. Beim Zurückkehren gelten wieder Layout,
+Aufteilung, Fokus und Floating-Zustand des gewählten Workspaces.
+
+Die Monitor-UUID und die Schreibtisch-UUID bilden die Zuordnung. Sortierst du
+die Schreibtische um, bleiben die Workspaces an denselben Schreibtischen.
+Bei gemeinsamen macOS-Spaces haben die Monitore dieselbe Schreibtisch-UUID,
+aber getrennte Layouts. Vollbild-Spaces nehmen am Tiling nicht teil.
+
+- Mission Control steuert den nativen Wechsel. HyprMac löst ihn selbst
+  nicht aus. Auf einem anderen nativen Schreibtisch bleiben Fenster
+  unbewegt. Sie werden beim Wechsel weder minimiert noch zurückgeholt.
+- Beim Wechsel zwischen HyprMac-Workspaces auf dem **gleichen** Schreibtisch
+  nutzt HyprMac die Minimierung. Menü, Befehle und Regeln können einen
+  inaktiven nativen Schreibtisch nicht auf den aktuellen Monitor holen.
+  Für ein neues Fenster mit einem dort gebundenen Regelziel gilt der
+  aktuelle Workspace. Die Floating-Regel bleibt wirksam.
+- Verschiebst du ein Fenster mit Mission Control, übernimmt HyprMac die neue
+  Zuordnung beim nächsten Abgleich. Bei mehreren oder unbekannten
+  Space-Zuordnungen setzt die App das Tiling für dieses Fenster aus.
+  Ein bereits erfasstes Fenster behält seine Position im Layout für die
+  Rückkehr. Ist ein gelöschter Schreibtisch leer, können seine bisherigen
+  Workspace-Namen auf anderen Schreibtischen verwendet werden.
 
 ## Wechsel und Fokus
 

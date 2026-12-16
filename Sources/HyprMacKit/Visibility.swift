@@ -9,3 +9,11 @@ struct Visibility {
     return .leave
   }
 }
+
+extension Desktop {
+  func visibility(of workspace: String, minimized: Bool, owned: Bool) -> Visibility.Action {
+    guard isAvailable(workspace) else { return .leave }
+    let shown = areas.keys.contains { visible[$0] == workspace }
+    return Visibility(visible: shown, minimized: minimized, owned: owned).action
+  }
+}

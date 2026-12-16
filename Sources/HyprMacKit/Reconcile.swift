@@ -2,12 +2,13 @@ import AppKit
 
 extension Host {
   func apply(animation override: Animation? = nil) {
-    guard enabled else { return }
+    guard enabled, !updatingDisplays else { return }
     if mouseDown { return events.changed() }
     updateIcon()
     defer { scheduleSave() }
     let excluded = Set(native.values.filter(\.minimized).map(\.id)).subtracting(owned)
-    let frames = desktop.frames(gap: settings.gap, excluding: excluded, minimums: minimums)
+    let frames = desktop.frames(
+      gap: settings.gap, excluding: excluded.union(suspended), minimums: minimums)
     let animation = override ?? settings.animation
     let previews = streams.prepare(
       native.filter { id, window in
@@ -15,16 +16,15 @@ extension Host {
           && settings.streams(id, bundle: window.bundle, in: desktop)
       }, changes: frames.filter { targets[$0.key] != $0.value }, animation: animation)
     for (id, window) in native {
-      guard !pending.contains(id) else { continue }
+      guard !pending.contains(id), !suspended.contains(id) else { continue }
       guard let workspace = desktop.owner(of: id) else { continue }
-      let visible = desktop.areas.keys.contains { desktop.visible[$0] == workspace }
-      let visibility = Visibility(
-        visible: visible, minimized: window.minimized, owned: owned.contains(id))
-      if visibility.action != .leave {
+      let action = desktop.visibility(
+        of: workspace, minimized: window.minimized, owned: owned.contains(id))
+      if action != .leave {
         jobs[id]?.cancel()
         jobs[id] = nil
         targets[id] = nil
-        let hide = visibility.action == .minimize
+        let hide = action == .minimize
         guard window.setMinimized(hide) else {
           failure = "Window refused visibility change: " + id
           continue
@@ -39,7 +39,7 @@ extension Host {
             failure = "Visibility not confirmed: " + id
             if hide { owned.remove(id) }
             if enabled
-              && visible != desktop.areas.keys.contains(where: { desktop.visible[$0] == workspace })
+              && hide == desktop.areas.keys.contains(where: { desktop.visible[$0] == workspace })
             {
               refresh()
             }
@@ -120,16 +120,21 @@ extension Host {
         "frame": window.frame.coordinates, "minimized": window.minimized,
         "atTarget": targets[id].map { window.frame.matches($0) } ?? false,
       ]
+      if !suspended.contains(id) {
+        info["nativeSpace"] = desktop.spaces[owner]?.location?.screen.uuid
+      }
+      info["onActiveSpace"] = !suspended.contains(id) && desktop.isAvailable(owner)
       info["previewFrame"] = streams.previews.frame(id)?.coordinates
       return info
     }
     return [
       "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
-      "active": desktop.name, "displays": desktop.visible,
+      "active": desktop.name, "displays": desktop.visible.filter { desktop.areas[$0.key] != nil },
+      "nativeSpaces": spaceStatus(),
       "layout": desktop.current.layout.rawValue,
       "gap": settings.gap, "configError": configError,
       "stream": streams.status(apps: settings.streamApps),
-      "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
+      "error": spaceError ?? failure ?? refused.map { "Window refused target: " + $0 } ?? "",
     ]
   }
 }

@@ -6,6 +6,11 @@ import AppKit
   var testPID: pid_t?
   var failure: String?
   var desktop = Desktop()
+  var missionControl: MissionControl?
+  var displayRevision = 0
+  var displayRetries = 3
+  var updatingDisplays = false
+  var suspended = Set<String>()
   var settings = Settings()
   let keys = HotKeys()
   let events = WindowEvents()
@@ -133,6 +138,7 @@ import AppKit
       history.record(command.name, arguments: [args[1]])
       return ["enabled": enabled]
     case "desktop.refresh":
+      displayRetries = 3
       streams.stop()
       targets.removeAll()
       minimums.removeAll()

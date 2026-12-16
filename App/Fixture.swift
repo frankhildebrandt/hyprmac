@@ -51,7 +51,12 @@ import AppKit
     signal(SIGUSR2, SIG_IGN)
     let minimize = DispatchSource.makeSignalSource(signal: SIGUSR2, queue: .main)
     minimize.setEventHandler {
-      windows[0].miniaturize(nil)
+      if allDisplays {
+        let pinned = windows[0].collectionBehavior.contains(.canJoinAllSpaces)
+        windows[0].collectionBehavior = pinned ? .managed : .canJoinAllSpaces
+      } else {
+        windows[0].miniaturize(nil)
+      }
     }
     minimize.resume()
     signal(SIGURG, SIG_IGN)

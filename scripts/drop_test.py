@@ -1,6 +1,7 @@
 """Exercise manual placement with a separate accessory app."""
 from collections import Counter
 import signal
+import time
 
 
 def check_drops(fixture, command, mcp, status, wait_for):
@@ -23,6 +24,17 @@ def check_drops(fixture, command, mcp, status, wait_for):
     assert count > 0
     wait_for(lambda: len(tiles()) == count * 2)
     original = tiles()
+    report = mcp("desktop_status")
+    groups = report["nativeSpaces"]
+    assert set(groups) == set(report["displays"])
+    active = {display: next(s for s in spaces if s["active"])
+              for display, spaces in groups.items()}
+    for display, space in active.items():
+        assert space["workspace"] == report["displays"][display]
+        windows = [w for w in report["windows"] if w["workspace"] == space["workspace"]]
+        assert len(windows) == 2
+        assert all(w["nativeSpace"] == space["uuid"] and w["onActiveSpace"] for w in windows)
+    print(f"Matched {sum(map(len, groups.values()))} macOS desktops to {count} displays")
     fixture.send_signal(signal.SIGALRM)
 
     def swapped():
@@ -42,6 +54,28 @@ def check_drops(fixture, command, mcp, status, wait_for):
     assert command("window", "drop", moved, str(x), str(y))["accepted"]
     wait_for(lambda: arranged(after))
     print("External move, MCP and CLI swapped the same two tiles")
+    owners = {w["id"]: w["workspace"] for w in report["windows"]}
+    display = next(d for d, w in report["displays"].items() if w == owners[moved])
+    if len(groups[display]) > 1:
+        peer, = [k for k in after if k != moved and owners[k] == owners[moved]]
+
+        def pin_or_unpin():
+            fixture.send_signal(signal.SIGUSR2)
+            time.sleep(0.15)
+            command("desktop", "refresh")
+
+        def pinned():
+            frames = tiles()
+            return (moved not in frames and len(frames) == len(after) - 1
+                    and peer in frames and not matches(frames[peer], after[peer]))
+
+        pin_or_unpin()
+        wait_for(pinned)
+        assert not any(w["minimized"] for w in status()["windows"])
+        pin_or_unpin()
+        wait_for(lambda: arranged(after))
+        print("An all-desktops window left the layout and rejoined its previous tile")
+
     if count < 2:
         return
 
