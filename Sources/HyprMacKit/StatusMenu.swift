@@ -32,7 +32,10 @@ extension Host: NSMenuDelegate {
       warning.toolTip = message
     }
     var group = ""
-    for entry in MenuActions.entries(desktop: desktop, enabled: enabled, trusted: trusted) {
+    for entry in MenuActions.entries(
+      desktop: desktop, enabled: enabled, trusted: trusted,
+      needsScreenAccess: streams.needsScreenAccess
+    ) {
       let domain = String(entry.args[0].prefix(while: { $0 != "." }))
       if group != domain {
         menu.addItem(.separator())

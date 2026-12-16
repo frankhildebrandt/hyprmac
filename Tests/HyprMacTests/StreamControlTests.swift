@@ -81,3 +81,16 @@ func invalidStreamSelectionCannotWidenOrReplaceTheCurrentSelection(_ bundle: Str
   config.animation = .correction
   #expect(!config.streams("tile", bundle: "com.example.chat", in: desktop))
 }
+
+@Test func screenAccessSettingsAreOfferedOnlyWhenASelectedAppNeedsAccess() throws {
+  let desktop = Desktop()
+  let action = ["app.screen_permissions"]
+  let normal = MenuActions.entries(desktop: desktop, enabled: true, trusted: true)
+  let denied = MenuActions.entries(
+    desktop: desktop, enabled: true, trusted: true, needsScreenAccess: true)
+  #expect(!normal.contains { $0.args == action })
+  #expect(denied.contains { $0.args == action })
+  let command = try Command.parse(action)
+  #expect(command.tool == "app_screen_permissions")
+  #expect(try Client.request(["app", "screen_permissions"]) == Client.request(action))
+}

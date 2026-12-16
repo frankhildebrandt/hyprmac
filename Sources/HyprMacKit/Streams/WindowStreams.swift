@@ -7,6 +7,7 @@ final class WindowStreams {
   private var permission = "idle"
   private let preflight: () -> Bool
   let previews = StreamPreviews()
+  var needsScreenAccess: Bool { permission == "denied" }
 
   init(preflight: @escaping () -> Bool = CGPreflightScreenCaptureAccess) {
     self.preflight = preflight
