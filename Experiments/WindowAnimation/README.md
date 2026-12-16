@@ -14,6 +14,10 @@ Accessibility. `--snapshot` nimmt bei Bedarf Bilder auf, `--stream` hält sie
 über drei laufende SCStreams bereit. Beide animieren Standbilder und setzen
 die Ziele einmalig.
 
+Der [Overlay-Versuch](ParkingOverlay.md) vergleicht die Pixel in den freien
+Monitorecken vor dem Parken, mit abgedecktem Fensterrest und nach einem
+Wechsel des Hintergrunds.
+
 ## Ausführen
 
 Die Befehle setzen Xcode mit Swift 6.2 oder neuer voraus und starten im

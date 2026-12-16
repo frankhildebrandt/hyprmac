@@ -54,7 +54,8 @@ verschieben. Für einen weiteren Test mit fremden Apps sollten wir eine freie
 Ecke über alle Displays suchen, die tatsächlichen Überschneidungen prüfen und
 bei einem unerwarteten Ergebnis das Fenster sofort zurückholen.
 
-Die Messung betrifft Rahmengeometrie. Schatten, abgerundete Ecken, sichtbare
-Pixel und Eingabeverhalten wurden nicht erfasst. Ob andere Apps das gleiche
+Die Messung betrifft Rahmengeometrie. Der [Overlay-Versuch](ParkingOverlay.md)
+prüft ergänzend, welche Pixel sichtbar bleiben und wie sich der Hintergrund
+an der Parkposition aktualisieren lässt. Ob andere Apps das gleiche
 Verhalten zeigen und wie Fenster nach einem [Absturz](../../Docs/Persistence.md)
 wieder erreichbar werden, ist noch offen.
