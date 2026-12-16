@@ -48,6 +48,14 @@ final class StreamPanel {
 
   var visible: Bool { window.occlusionState.contains(.visible) }
 
+  /// AppKit can still report an ordered, unobscured panel as occluded.
+  func confirmedOnScreen() -> Bool {
+    guard window.isVisible, let number = CGWindowID(exactly: window.windowNumber) else {
+      return false
+    }
+    return StreamScene.read(excluding: nil).uncoveredFrame(number: number, pid: getpid()) == area
+  }
+
   func show(image: CALayer, cover: CALayer) {
     covers.addSublayer(cover)
     images.addSublayer(image)

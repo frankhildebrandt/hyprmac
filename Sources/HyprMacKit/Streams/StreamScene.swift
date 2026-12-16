@@ -11,10 +11,14 @@ struct StreamScene {
   let windows: [Window]
 
   static var current: StreamScene {
+    read(excluding: getpid())
+  }
+
+  static func read(excluding owner: pid_t?) -> StreamScene {
     let list =
       CGWindowListCopyWindowInfo(
         [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [Object]
-    return StreamScene(info: list ?? [], excluding: getpid())
+    return StreamScene(info: list ?? [], excluding: owner)
   }
 
   func frame(number: CGWindowID, pid: pid_t) -> CGRect? {
@@ -35,7 +39,7 @@ struct StreamScene {
 }
 
 extension StreamScene {
-  init(info: [Object], excluding owner: pid_t) {
+  init(info: [Object], excluding owner: pid_t?) {
     windows = info.compactMap { item in
       guard let number = item[kCGWindowNumber as String] as? CGWindowID,
         let pid = item[kCGWindowOwnerPID as String] as? pid_t, pid != owner,

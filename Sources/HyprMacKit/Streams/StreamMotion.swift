@@ -32,12 +32,12 @@ struct StreamMotion {
   }
 
   /// AppKit may confirm visibility several refreshes after the layer becomes available.
-  func readiness(at now: Double, visible: Bool) -> Readiness {
+  func readiness(at now: Double, visible: Bool, confirm: () -> Bool = { false }) -> Readiness {
     if now < start { return .wait(start - now) }
     guard now < start + duration else { return .fallback }
     if visible { return .ready }
     let deadline = start + min(duration, 0.075)
-    guard now < deadline else { return .fallback }
+    guard now < deadline else { return confirm() ? .ready : .fallback }
     return .wait(min(interval, deadline - now))
   }
 

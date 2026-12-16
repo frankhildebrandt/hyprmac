@@ -111,3 +111,23 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
   #expect(motion.readiness(at: late + 0.017, visible: true) == .ready)
   #expect(motion.readiness(at: motion.start + 0.075, visible: false) == .fallback)
 }
+
+@Test func windowServerCanConfirmALatePanelOnlyBeforeTheAnimationEnds() throws {
+  let motion = try #require(
+    StreamMotion(
+      from: target.offsetBy(dx: 10, dy: 0), to: target, in: screen, animation: Animation(),
+      schedule: StreamSchedule(frameRates: [60], now: 0)))
+  var queries = 0
+  func check(_ elapsed: Double, visible: Bool) -> StreamMotion.Readiness {
+    motion.readiness(at: motion.start + elapsed, visible: visible) {
+      queries += 1
+      return true
+    }
+  }
+  #expect(check(0.01, visible: false) == .wait(1.0 / 60))
+  #expect(check(0.08, visible: true) == .ready)
+  #expect(check(0.20, visible: false) == .fallback)
+  #expect(queries == 0)
+  #expect(check(0.08, visible: false) == .ready)
+  #expect(queries == 1)
+}

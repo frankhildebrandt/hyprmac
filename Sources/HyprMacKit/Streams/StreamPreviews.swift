@@ -68,9 +68,12 @@ final class StreamPreviews {
     while active[id] === preview {
       if Task.isCancelled { break }
       let now = CACurrentMediaTime()
-      switch motion.readiness(at: now, visible: preview.visible) {
-      case .ready: return preview
-      case .fallback:
+      let state = motion.readiness(at: now, visible: preview.visible) {
+        preview.presentationFrame != nil && preview.panel.confirmedOnScreen()
+      }
+      switch state {
+      case .ready where CACurrentMediaTime() < preview.handoff.end: return preview
+      case .ready, .fallback:
         cancel(id)
         return nil
       case .wait(let delay):
