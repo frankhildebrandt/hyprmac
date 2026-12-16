@@ -73,7 +73,7 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
   #expect(motion.readiness(at: 0, visible: true) == .wait(0.01))
   #expect(motion.readiness(at: 0.01, visible: false) == .wait(0.01))
   #expect(motion.readiness(at: 0.02, visible: true) == .ready)
-  #expect(motion.readiness(at: 0.04, visible: false, misses: 2) == .fallback)
+  #expect(motion.readiness(at: 0.09, visible: false) == .fallback)
   #expect(motion.readiness(at: 0.2, visible: true) == .fallback)
 }
 
@@ -99,4 +99,15 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
   let schedule = StreamSchedule(frameRates: [120, 60, 120], now: 22)
   #expect(abs(schedule.start - 22.0166667) < 0.000001)
   #expect(StreamSchedule(frameRates: [60, 0], now: 0).start == 0.033)
+}
+
+@Test func aThirdRefreshCanStillRevealThePanelWithoutDelayingAReadyOne() throws {
+  let motion = try #require(
+    StreamMotion(
+      from: target.offsetBy(dx: 10, dy: 0), to: target, in: screen, animation: Animation(),
+      schedule: StreamSchedule(frameRates: [60], now: 0)))
+  let late = motion.start + 0.037
+  #expect(motion.readiness(at: late, visible: false) == .wait(1.0 / 60))
+  #expect(motion.readiness(at: late + 0.017, visible: true) == .ready)
+  #expect(motion.readiness(at: motion.start + 0.075, visible: false) == .fallback)
 }

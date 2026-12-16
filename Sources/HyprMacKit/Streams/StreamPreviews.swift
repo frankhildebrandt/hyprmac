@@ -65,17 +65,15 @@ final class StreamPreviews {
   func ready(_ id: String, _ prepared: StreamPreview?) async -> StreamPreview? {
     guard let preview = prepared else { return nil }
     let motion = preview.motion
-    var misses = 0
     while active[id] === preview {
       if Task.isCancelled { break }
       let now = CACurrentMediaTime()
-      switch motion.readiness(at: now, visible: preview.visible, misses: misses) {
+      switch motion.readiness(at: now, visible: preview.visible) {
       case .ready: return preview
       case .fallback:
         cancel(id)
         return nil
       case .wait(let delay):
-        if now >= motion.start { misses += 1 }
         try? await Task.sleep(for: .seconds(delay))
       }
     }
