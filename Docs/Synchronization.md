@@ -52,10 +52,19 @@ es die betroffenen Nachbarfenster neu und [sichert die Anordnung](Persistence.md
 
 ## Abweichungen und vollständiger Abgleich
 
-Bleibt ein Fenster nach überprüften Versuchen 550 Punkte breit, obwohl nur
-400 vorgesehen sind, soll das Layout die erkannte Grenze berücksichtigen.
-Ein einzelner Timeout belegt keine Mindestgröße. Für unlösbare Layouts ist
-automatisches Floating eine mögliche, noch offene Ausweichstrategie.
+Weicht ein Fenster nach einer Animation vom Ziel ab, liest HyprMac den Rahmen
+nach einer kurzen Pause erneut. Bei einer bleibenden Abweichung folgen
+höchstens zwei weitere Versuche mit mehr Zeit für die Antwort. Erst wenn die
+App zwei aufeinanderfolgende Größenänderungen per AX bestätigt und
+zweimal dieselbe größere Größe zurückmeldet, berücksichtigt das
+[Layout](Workspaces.md#mindestgrößen) die betroffenen Maße. Ein Timeout oder
+wechselnde Zwischenwerte reichen dafür nicht. Die Rundungstoleranz beträgt
+einen Punkt.
+
+Pro Fenster und Achse wird höchstens eine Grenze übernommen. Sie gilt nur
+bis zum Schließen des Fensters, Pausieren oder `hyprmacctl desktop refresh`.
+Bei einer unlösbaren Anordnung meldet `desktop status` die verbleibende
+Abweichung über `atTarget` und `error`. Das Fenster bleibt im Layout.
 
 Beim Start, nach dem Aufwachen, bei Monitorwechseln und nach einer
 IPC-Unterbrechung wird der Bestand neu erfasst. Nach fehlgeschlagenen
