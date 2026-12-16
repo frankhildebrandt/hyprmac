@@ -71,7 +71,7 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
   #expect(motion.readiness(at: 0, visible: true) == .wait(0.01))
   #expect(motion.readiness(at: 0.01, visible: false) == .wait(0.01))
   #expect(motion.readiness(at: 0.02, visible: true) == .ready)
-  #expect(motion.readiness(at: 0.04, visible: false) == .fallback)
+  #expect(motion.readiness(at: 0.04, visible: false, misses: 2) == .fallback)
   #expect(motion.readiness(at: 0.2, visible: true) == .fallback)
 }
 
@@ -82,4 +82,13 @@ private let screen = CGRect(x: -1440, y: -300, width: 1440, height: 2540)
       animation: Animation(), fps: 60, now: 0))
   let layer = CGRect(x: 96, y: 920, width: 635, height: 1100)
   #expect(motion.global(layer) == CGRect(x: -1344, y: 220, width: 635, height: 1100))
+}
+
+@Test func aDelayedFirstRunLoopTurnStillAllowsThePanelToAppear() throws {
+  let motion = try #require(
+    StreamMotion(
+      from: target.offsetBy(dx: 10, dy: 0), to: target, in: screen,
+      animation: Animation(), fps: 100, now: 0))
+  #expect(motion.readiness(at: 0.052, visible: false) == .wait(0.01))
+  #expect(motion.readiness(at: 0.062, visible: true) == .ready)
 }

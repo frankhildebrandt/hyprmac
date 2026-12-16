@@ -57,14 +57,17 @@ final class StreamPreviews {
     preview.show(
       snapshot, from: from, covering: actual, curve: animation.curve, replacing: previous)
     schedule()
+    var misses = 0
     while active[window.id] === preview {
       if Task.isCancelled { break }
-      switch motion.readiness(at: CACurrentMediaTime(), visible: preview.visible) {
+      let now = CACurrentMediaTime()
+      switch motion.readiness(at: now, visible: preview.visible, misses: misses) {
       case .ready: return preview
       case .fallback:
         cancel(window.id)
         return nil
       case .wait(let delay):
+        if now >= motion.start { misses += 1 }
         try? await Task.sleep(for: .seconds(delay))
       }
     }

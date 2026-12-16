@@ -20,13 +20,13 @@ struct StreamMotion {
     guard duration > 0 else { return nil }
   }
 
-  /// Allow two extra refreshes for AppKit to report the new panel.
-  func readiness(at now: Double, visible: Bool) -> Readiness {
+  /// Count actual checks. The main run loop can miss refreshes while creating a panel.
+  func readiness(at now: Double, visible: Bool, misses: Int = 0) -> Readiness {
     if now < start { return .wait(start - now) }
     guard now < start + duration else { return .fallback }
     if visible { return .ready }
-    let remaining = start + min(2 * interval, duration) - now
-    return remaining > 0 ? .wait(min(interval, remaining)) : .fallback
+    guard misses < 2 else { return .fallback }
+    return .wait(min(interval, start + duration - now))
   }
 
   /// WindowServer uses top-left global coordinates. The panel's layer starts at bottom left.
