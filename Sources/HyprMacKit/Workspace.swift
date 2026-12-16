@@ -36,31 +36,24 @@ struct Workspace: Codable, Equatable {
     focus = id
   }
 
-  func frames(in area: CGRect, gap: Double) -> [String: CGRect] {
-    tiles(in: area, gap: gap).merging(floating.mapValues { $0.fitting(area) }) { _, frame in frame }
+  func frames(in area: CGRect, gap: Double, minimums: [String: CGSize] = [:]) -> [String: CGRect] {
+    tiles(in: area, gap: gap, minimums: minimums).merging(floating.mapValues { $0.fitting(area) }) {
+      _, frame in frame
+    }
   }
 
-  private func tiles(in area: CGRect, gap: Double) -> [String: CGRect] {
+  private func tiles(in area: CGRect, gap: Double, minimums: [String: CGSize]) -> [String: CGRect] {
     let inset = min(gap, min(area.width, area.height) / 4)
     let inner = area.insetBy(dx: inset, dy: inset)
     if layout == .master, order.count > 1 {
-      let (master, stack) = inner.split(true, masterRatio, gap)
-      var frames = [order[0]: master]
-      var remaining = stack
-      for (index, id) in order.dropFirst().enumerated() {
-        let count = order.count - index - 1
-        if count == 1 {
-          frames[id] = remaining
-        } else {
-          let spacing = min(gap, remaining.height / Double(count * 2))
-          let height = ((remaining.height - spacing * Double(count - 1)) / Double(count)).rounded()
-          let (tile, rest) = remaining.divided(atDistance: height, from: .minYEdge)
-          frames[id] = tile
-          remaining = rest.divided(atDistance: spacing, from: .minYEdge).remainder
-        }
-      }
+      let stack = MasterStack(ids: order.dropFirst(), minimums: minimums)
+      let primary = order[0]
+      let (master, rest) = stack.split(
+        inner, gap: gap, ratio: masterRatio, master: minimums[primary] ?? .zero)
+      var frames = stack.frames(in: rest, gap: gap)
+      frames[primary] = master
       return frames
     }
-    return tree?.frames(in: inner, gap: gap) ?? [:]
+    return tree?.frames(in: inner, gap: gap, minimums: minimums) ?? [:]
   }
 }

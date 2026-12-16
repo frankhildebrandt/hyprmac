@@ -6,9 +6,9 @@ Die [Basisversion](GettingStarted.md) bewegt Fenster direkt über Accessibility.
 Die Masken und Abbilder aus den Experimenten bleiben separat.
 
 SIP bleibt vollständig aktiviert. Ziel sind unterbrechbare Bewegungen und
-Größenänderungen mit konfigurierbaren Bézier-Kurven. Die Qualität auf echter
-Hardware ist noch offen. Native macOS-Fensterrahmen genügen für die erste
-Version. Eigene Gradient-Borders haben geringere Priorität.
+Größenänderungen mit konfigurierbaren Bézier-Kurven. Die Geschwindigkeit
+hängt auch von der Zielanwendung ab. Native macOS-Fensterrahmen genügen
+für die erste Version. Eigene Gradient-Borders haben geringere Priorität.
 
 ## Animationsdauer
 
@@ -18,11 +18,24 @@ Version. Eigene Gradient-Borders haben geringere Priorität.
 | Reines Verschieben | 180 ms |
 | Reine Größenänderung | 250 ms |
 
-Die Dauer gilt jeweils vom geplanten Animationsstart bis zum Ziel.
-Alle drei Werte sollen sich über die [Lua-Konfiguration](Control.md#lua-und-live-reload)
-einzeln anpassen lassen. Bei
+Die Dauer beschreibt die geplante Interpolation. Die drei Werte lassen sich
+über die [Lua-Konfiguration](Control.md#lua-und-live-reload) einzeln anpassen. Bei
 [manueller Maussteuerung](Synchronization.md#entscheidungsfolge-pro-fenster)
 folgt das Fenster unmittelbar der Eingabe.
+
+Einige Apps melden über `AXEnhancedUserInterface` einen Modus mit eigenen
+Animationen. Dann kann AX bereits das Ziel zurückgeben, während der
+WindowServer noch einen Zwischenstand zeigt. Unmittelbar aufeinanderfolgende
+Änderungen an Größe und Position können einander überschreiben.
+HyprMac verkleinert solche Fenster zuerst, verschiebt sie anschließend
+und vergrößert sie bei Bedarf am Ziel. Zwischen den Schritten prüft es
+begrenzt die sichtbaren Rahmen im WindowServer. Die App-Einstellung bleibt
+unverändert. Dauer und Kurve dieser Schritte bestimmt macOS.
+
+Im [Live-Test mit drei Monitoren](ThreeDisplayTest.md) brauchten vier
+Fenster beim erneuten Wechsel zu Master 586 ms bis zum stabilen Layout.
+Neu erkannte Mindestgrößen korrigiert HyprMac ohne zusätzliche eigene
+Animation. Die erste Ermittlung der Grenzen verlängert den Wechsel dennoch.
 
 Im [Vergleich von 250 und 300 ms](../Experiments/WindowAnimation/LiveTest.md#vergleich-von-250-und-300-ms)
 erreichten Teams, Grok Bot und vzctl bei 300 ms in beiden Läufen ihre Ziele

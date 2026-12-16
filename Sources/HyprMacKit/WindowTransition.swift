@@ -1,0 +1,52 @@
+import CoreGraphics
+
+struct WindowTransition {
+  let from: CGRect
+  let to: CGRect
+
+  /// Complete each system animation before changing the other AX attribute.
+  var systemFrames: [CGRect] {
+    let small = CGSize(width: min(from.width, to.width), height: min(from.height, to.height))
+    var steps: [CGRect] = []
+    if from.size != small { steps.append(CGRect(origin: from.origin, size: small)) }
+    if from.origin != to.origin { steps.append(CGRect(origin: to.origin, size: small)) }
+    if small != to.size { steps.append(to) }
+    return steps
+  }
+}
+
+struct Placement {
+  let target: CGRect
+  private(set) var frame: CGRect?
+  private(set) var minimum: CGSize?
+  private var previous: CGSize?
+  private var readings = 0
+
+  init(target: CGRect) {
+    self.target = target
+  }
+
+  var needsRetry: Bool {
+    readings < 3 && frame?.matches(target) != true && minimum == nil
+  }
+
+  mutating func observe(_ actual: CGRect?, resized: Bool) {
+    readings += 1
+    frame = actual
+    defer { previous = resized ? actual?.size : nil }
+    guard resized, let size = actual?.size, size == previous else { return }
+    let limit = CGSize(
+      width: size.width > target.width + 1 ? size.width : 0,
+      height: size.height > target.height + 1 ? size.height : 0)
+    if limit != .zero { minimum = limit }
+  }
+
+  /// Learn each dimension once until a refresh, even if a layout is infeasible.
+  func newMinimum(after previous: CGSize) -> CGSize? {
+    guard let minimum else { return nil }
+    let updated = CGSize(
+      width: previous.width > 0 ? previous.width : minimum.width,
+      height: previous.height > 0 ? previous.height : minimum.height)
+    return updated == previous ? nil : updated
+  }
+}

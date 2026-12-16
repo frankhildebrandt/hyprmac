@@ -40,6 +40,12 @@ Ein bereits sichtbarer Workspace bleibt auf seinem Monitor. Ein neuer Name
 öffnet einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten vier
 Nummern und alle vorhandenen Workspaces erreichbar.
 
+Dwindle und Master passen die Aufteilung an bestätigte Mindestgrößen der
+Fenster an. Passen die Master-Spalten selbst dann nicht nebeneinander, steht
+das Hauptfenster über dem Stapel, bis wieder genug Platz ist. Mit
+`hyprmacctl desktop refresh` lässt sich die Messung neu starten. Abweichungen
+zeigt `hyprmacctl desktop status` pro Fenster unter `atTarget` an.
+
 ## CLI und MCP
 
 Alle Menüaktionen, die Tastenbelegungen und beide externen Zugänge
@@ -106,7 +112,9 @@ lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
 - `option("gap", 8)` setzt innere und äußere Abstände in Punkten von 0 bis 128.
 - `layout_ms`, `move_ms` und `resize_ms` wählen 0 bis 2000 ms. 0 deaktiviert die
   jeweilige Animation. `bezier(x1, y1, x2, y2)` erwartet vier Werte von 0 bis 1.
-- `focus_mouse` ist standardmäßig aus. Der Mausfokus aktiviert die Anwendung
+- `focus_mouse` ist standardmäßig aus. Überdeckt eine Systemebene das
+  Fenster, prüft HyprMac das Ziel zusätzlich per Accessibility.
+  Der Mausfokus aktiviert die Anwendung
   unter dem Zeiger.
 - `bind` kombiniert `ctrl`, `alt`, `cmd` und optional `shift` mit physischen
   ANSI-Tasten A bis Z, 0 bis 9 oder `space`. Ein Konflikt mit einer bestehenden
@@ -130,7 +138,8 @@ lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
   Systemneustart bleiben Layoutpräferenzen erhalten. Fenster werden neu
   zugeordnet. Unlesbare Zustände werden unter einem separaten Namen aufbewahrt.
 - Die App animiert echte AX-Fenster direkt. Die Geschwindigkeit hängt von
-  der Zielanwendung ab. Der [SCStream-Versuch](../Experiments/WindowAnimation/ParkingStream.md)
+  der Zielanwendung ab. Bei Fenstern mit eigenen Systemanimationen können
+  Größenänderung und Bewegung nacheinander ablaufen. Der [SCStream-Versuch](../Experiments/WindowAnimation/ParkingStream.md)
   und die [adaptive Maske](../Experiments/WindowAnimation/AdaptiveParking.md)
   bleiben Experimente. Spezial-Workspaces, Drag-to-Swap, eigene Lua-Plugins
   und programmierbare Event-Handler sind spätere Ausbaustufen.
@@ -151,3 +160,5 @@ Der Test begrenzt die Fensterverwaltung auf dessen PID und registriert
 keine globalen Tastenbelegungen. Der Prozess braucht Bedienungshilfen.
 Er prüft Tiling, Workspace-Wechsel, Live Reload, den Neustart bei offenen
 Fenstern, Ereignisse, MCP und den Erhalt extern minimierter Fenster.
+Für Master verwendet er Fenster mit Mindestbreiten von 35 und 75 Prozent
+der Arbeitsfläche und prüft den Wechsel zwischen Stapel und Spalten.

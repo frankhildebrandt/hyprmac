@@ -53,6 +53,26 @@ Sind die Fenster unverändert, kehrt die vorherige Anordnung vollständig zurüc
 Bei einer anderen Monitorgröße berechnet das Layout die Rechtecke aus der
 aktuellen Arbeitsfläche, den Verhältnissen und den inneren und äußeren Gaps.
 
+### Mindestgrößen
+
+HyprMac berücksichtigt [bestätigte Mindestgrößen](Synchronization.md#abweichungen-und-vollständiger-abgleich)
+bei der Berechnung der sichtbaren Rechtecke. Gespeicherte Teilungsverhältnisse
+und Reihenfolgen bleiben dabei erhalten. Minimierte und frei platzierte Fenster
+reservieren keinen Platz im Layout.
+
+- **Dwindle** berücksichtigt die Mindestgrößen beider Teilbäume. Entlang der
+  Teilungsachse addieren sich die Maße samt Abstand. Quer dazu gilt das
+  größere Maß.
+- **Master** passt zuerst die Spaltenbreiten an. Nur wenn das Hauptfenster
+  und das breiteste Fenster des Stapels mit Abstand nicht nebeneinander passen,
+  liegt das Hauptfenster oben und der Stapel darunter. Der Stapel reserviert
+  die Mindesthöhen großer Fenster und verteilt den Rest gleichmäßig.
+  Sobald die Breite reicht, stehen beide Bereiche wieder nebeneinander.
+
+Bei 1.440 Punkten Monitorbreite und acht Punkten Abstand bleiben für zwei
+Spalten 1.416 Punkte. Braucht der Stapel 800, kann das Hauptfenster 616
+belegen. Braucht es selbst mindestens 700, wird von oben nach unten geteilt.
+
 ## Direkte Manipulation
 
 Dwindle teilt beim Öffnen den Bereich des fokussierten Fensters. Die automatische

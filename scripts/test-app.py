@@ -90,11 +90,25 @@ try:
     assert status()["layout"] == "master"
     assert status()["windows"][0]["floating"]
     print("Session restored the layout, floating window and active workspace")
+
+    def arranged(side_by_side):
+        state = status()
+        tiles = [w for w in state["windows"] if not w["floating"]]
+        if len(tiles) != 2 or not all(w["atTarget"] and not w["minimized"] for w in tiles):
+            return False
+        axis = 0 if side_by_side else 1
+        a, b = sorted((w["frame"] for w in tiles), key=lambda frame: frame[axis])
+        gap = b[axis] - a[axis] - a[axis + 2]
+        return (abs(gap - state["gap"]) <= 1 and a[1 - axis] == b[1 - axis]
+                and a[3 - axis] == b[3 - axis] and not state["error"])
+
     fixture.send_signal(signal.SIGUSR1)
-    wait_for(lambda: len(status()["windows"]) == 3)
+    wait_for(lambda: arranged(side_by_side=False))
     fixture.send_signal(signal.SIGUSR1)
     wait_for(tiled)
-    print("New windows and closures were detected automatically")
+    command("window", "set_floating", windows[0]["id"], "false")
+    wait_for(lambda: arranged(side_by_side=True))
+    print("Master stacked wide windows and returned to columns when they fit")
     request = {"jsonrpc": "2.0", "id": 11, "method": "tools/call",
                "params": {"name": "layout_set", "arguments": {"layout": "dwindle"}}}
     reply = subprocess.check_output([cli, "mcp"], input=json.dumps(request) + "\n",
