@@ -4,8 +4,12 @@ import ScreenCaptureKit
 @MainActor
 final class WindowStream: NSObject, @preconcurrency SCStreamOutput, SCStreamDelegate {
   private var stream: SCStream?
-  private(set) var frame = StreamFrame()
+  private(set) var frame: StreamFrame
   private(set) var failed = false
+
+  init(onLoss: @escaping () -> Void) {
+    frame = StreamFrame(onLoss: onLoss)
+  }
 
   func start(_ window: SCWindow?) {
     guard let window else { return fail() }
@@ -43,7 +47,7 @@ final class WindowStream: NSObject, @preconcurrency SCStreamOutput, SCStreamDele
   }
 
   func stop() {
-    frame = StreamFrame()
+    frame.update(.stopped, buffer: nil)
     guard let stream else { return }
     self.stream = nil
     try? stream.removeStreamOutput(self, type: .screen)
@@ -68,7 +72,7 @@ final class WindowStream: NSObject, @preconcurrency SCStreamOutput, SCStreamDele
         as? [[SCStreamFrameInfo: Any]],
       let raw = attachments.first?[.status] as? Int, let status = SCFrameStatus(rawValue: raw)
     else {
-      frame = StreamFrame()
+      frame.update(.blank, buffer: nil)
       return
     }
     frame.update(status, buffer: sample.imageBuffer)

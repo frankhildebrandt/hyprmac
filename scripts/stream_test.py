@@ -39,6 +39,7 @@ def check_capture(command, status, wait_for, config):
         assert all(w["atTarget"] for w in status()["windows"])
         print("Both previews handed off to the real windows")
         check_reversal(command, status, wait_for, config, app)
+        check_cancellation(command, status, wait_for, app)
     command("animation", "stream", app, "false")
     assert streams()["active"] == 0
 
@@ -64,3 +65,32 @@ def check_reversal(command, status, wait_for, config, app):
     wait_for(lambda: status()["stream"]["presenting"] == 0)
     assert status()["stream"]["revealed"] == 4
     print("Reversal continued from the presentation layer")
+
+
+def check_cancellation(command, status, wait_for, app):
+    def ready():
+        return status()["stream"]["ready"] == 2
+
+    def stopped():
+        state = status()
+        assert state["stream"]["presenting"] == state["stream"]["active"] == 0
+        assert all("previewFrame" not in window for window in state["windows"])
+
+    command("layout", "ratio", "0.5")
+    wait_for(lambda: status()["stream"]["presenting"] == 2)
+    command("animation", "stream", app, "false")
+    stopped()
+    wait_for(lambda: all(w["atTarget"] for w in status()["windows"]))
+    command("animation", "stream", app, "true")
+    wait_for(ready)
+    workspace = status()["active"]
+    command("workspace", "focus", "empty")
+    stopped()
+    wait_for(lambda: all(w["minimized"] for w in status()["windows"]))
+    command("workspace", "focus", workspace)
+    wait_for(ready)
+    command("desktop", "enable", "false")
+    stopped()
+    command("desktop", "enable", "true")
+    wait_for(ready)
+    print("Disable, hide and pause removed previews and released both streams")

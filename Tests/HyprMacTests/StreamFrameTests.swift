@@ -27,3 +27,17 @@ func anInterruptedStreamCannotReplayThePreviousImage(_ status: SCFrameStatus) th
   frame.update(status, buffer: pixels)
   #expect(frame.image == nil)
 }
+
+@Test @MainActor func lossOfAnImageWithdrawsItsActivePreviewExactlyOnce() throws {
+  var losses = 0
+  var frame = StreamFrame(onLoss: { losses += 1 })
+  frame.update(.complete, buffer: try buffer(width: 8))
+  frame.update(.idle, buffer: nil)
+  #expect(losses == 0)
+  frame.update(.blank, buffer: nil)
+  frame.update(.suspended, buffer: nil)
+  #expect(losses == 1)
+  frame.update(.started, buffer: try buffer(width: 8))
+  frame.update(.stopped, buffer: nil)
+  #expect(losses == 2)
+}

@@ -57,8 +57,12 @@ final class WindowStreams {
 
     let added = windows.filter { sources[$0.key] == nil }
     guard !added.isEmpty else { return }
-    let pending = added.mapValues { _ in WindowStream() }
-    sources.merge(pending) { old, _ in old }
+    var pending: [String: WindowStream] = [:]
+    for id in added.keys {
+      let source = WindowStream { [weak previews] in previews?.cancel(id) }
+      pending[id] = source
+      sources[id] = source
+    }
     Task {
       let content = try? await SCShareableContent.excludingDesktopWindows(
         true, onScreenWindowsOnly: true)
