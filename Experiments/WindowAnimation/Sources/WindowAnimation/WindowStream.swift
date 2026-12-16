@@ -12,14 +12,19 @@ final class WindowStream: NSObject, @preconcurrency SCStreamOutput, SCStreamDele
   private(set) var frame = StreamFrame()
   private(set) var count = 0
   private(set) var failed = false
+  var onFrame: ((WindowStream) -> Void)?
 
   func start(_ filter: SCContentFilter) async throws {
     let config = try SnapshotCapture.configuration(for: filter)
-    config.pixelFormat = kCVPixelFormatType_32BGRA
     config.minimumFrameInterval = CMTime(value: 1, timescale: 30)
-    config.queueDepth = 3
     config.scalesToFit = true
     config.preservesAspectRatio = false
+    try await start(filter, configuration: config)
+  }
+
+  func start(_ filter: SCContentFilter, configuration config: SCStreamConfiguration) async throws {
+    config.pixelFormat = kCVPixelFormatType_32BGRA
+    config.queueDepth = 3
     let stream = SCStream(filter: filter, configuration: config, delegate: self)
     try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: .main)
     self.stream = stream
@@ -54,7 +59,10 @@ final class WindowStream: NSObject, @preconcurrency SCStreamOutput, SCStreamDele
       (info[.displayTime] as? UInt64).map { CMClockMakeHostTimeFromSystemUnits($0).seconds }
       ?? sample.presentationTimeStamp.seconds
     frame.update(status, buffer: sample.imageBuffer, time: time)
-    if status != .idle && frame.buffer != nil { count += 1 }
+    if status != .idle && frame.buffer != nil {
+      count += 1
+      onFrame?(self)
+    }
   }
 
   func image() throws -> CGImage {

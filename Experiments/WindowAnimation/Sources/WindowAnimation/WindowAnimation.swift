@@ -14,6 +14,7 @@ struct WindowAnimation {
       print(
         "WindowAnimation --live DISPLAY MS ID1 ID2 ID3 (temporarily rearranges three real windows)")
       print("WindowAnimation --park-overlay (test corner masks, requires Screen Recording and AX)")
+      print("WindowAnimation --park-stream (test streamed masks over moving stripes)")
       print(
         "Use --snapshot (on demand) or --stream (prewarmed) for previews. Screen Recording required."
       )
@@ -31,8 +32,9 @@ struct WindowAnimation {
       app.run()
       return
     }
-    if args == ["--park-overlay"] {
-      Task { await ParkingOverlayExperiment.run() }
+    if args == ["--park-overlay"] || args == ["--park-stream"] {
+      let streaming = args == ["--park-stream"]
+      Task { await ParkingOverlayExperiment.run(streaming: streaming) }
       app.run()
       return
     }

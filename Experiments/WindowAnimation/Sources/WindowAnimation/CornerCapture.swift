@@ -6,9 +6,14 @@ struct CornerCapture {
   let screen: NSScreen
   let region: CGRect
 
-  /// Crop in display-local points and preserve the display's backing resolution.
   func image(excluding pair: (helper: pid_t, overlay: Int)? = nil) async throws -> CGImage {
     if pair == nil { try await Task.sleep(for: .milliseconds(150)) }
+    let filter = try await filter(excluding: pair)
+    return try await SCScreenshotManager.captureImage(
+      contentFilter: filter, configuration: configuration())
+  }
+
+  func filter(excluding pair: (helper: pid_t, overlay: Int)?) async throws -> SCContentFilter {
     let content = try await SCShareableContent.excludingDesktopWindows(
       false, onScreenWindowsOnly: true)
     let id =
@@ -24,7 +29,11 @@ struct CornerCapture {
       else { fail("Cannot exclude both test windows.") }
       excluded = [window, panel]
     }
-    let filter = SCContentFilter(display: display, excludingWindows: excluded)
+    return SCContentFilter(display: display, excludingWindows: excluded)
+  }
+
+  /// Crop in display-local points and preserve the display's backing resolution.
+  func configuration() -> SCStreamConfiguration {
     let config = SCStreamConfiguration()
     config.sourceRect = CGRect(
       x: region.minX - screen.frame.minX, y: screen.frame.maxY - region.maxY,
@@ -32,7 +41,7 @@ struct CornerCapture {
     config.width = Int(region.width * screen.backingScaleFactor)
     config.height = Int(region.height * screen.backingScaleFactor)
     config.showsCursor = false
-    return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+    return config
   }
 
   func report(_ label: String, _ image: CGImage, against reference: CGImage) {
@@ -42,7 +51,7 @@ struct CornerCapture {
     print("\(label) changed_px=\(difference.changed) peak=\(difference.peak)")
   }
 
-  private func pixels(_ image: CGImage) -> [UInt8] {
+  func pixels(_ image: CGImage) -> [UInt8] {
     let count = image.width * image.height * 4
     guard let space = CGColorSpace(name: CGColorSpace.sRGB),
       let context = CGContext(

@@ -63,8 +63,14 @@ Im [Overlay-Versuch](../Experiments/WindowAnimation/ParkingOverlay.md) genügte
 eine Maske über dem 1 × 32 Punkte großen Rest. Nach einem Hintergrundwechsel
 rekonstruierte ScreenCaptureKit den Ausschnitt unter Ausschluss des geparkten
 Fensters und des Overlays. An den drei getesteten Ecken stimmten anschließend
-alle gemessenen Pixel mit der freien Ecke überein. Das Eingabeverhalten und
-die laufende Aktualisierung bei bewegtem Inhalt bleiben offen.
+alle gemessenen Pixel mit der freien Ecke überein.
+
+Mit [laufendem SCStream](../Experiments/WindowAnimation/ParkingStream.md)
+folgte die Maske bewegten Streifen in zwei Messläufen mit bis zu einem Punkt
+Versatz. Ein Vergleich der verdeckten Pixel verhinderte fortlaufende
+Aktualisierungen im Stillstand. Die systemweite GPU-Last blieb erhöht.
+Vor einem Dauereinsatz sind längere Vergleichsmessungen und Tests mit
+Mauseingaben nötig.
 
 ## Grenzen und Alternativen
 

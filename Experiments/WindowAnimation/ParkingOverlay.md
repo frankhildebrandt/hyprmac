@@ -68,8 +68,8 @@ hatten eine Abweichung von 0 Punkten.
 Bei diesem AppKit-Fenster reichte die kleine Maske aus. Auch außerhalb des
 Rahmens blieb im Messbereich keine Abweichung. Bei wechselndem Inhalt muss
 HyprMac den Ausschnitt aktualisieren. Die Einzelaufnahme belegt, dass sich
-der Hintergrund rekonstruieren lässt. Für laufende Änderungen sind noch
-Verzögerung, Ressourcenbedarf und mögliche Übergangsartefakte zu prüfen.
+der Hintergrund rekonstruieren lässt. Der [SCStream-Versuch](ParkingStream.md)
+misst Versatz und Ressourcenbedarf bei laufenden Änderungen.
 
 Das Overlay ändert nur die Darstellung. Der Hilfsprozess ignoriert selbst
 Mausereignisse. Klicks, Fokus, andere Fensterarten und die Wiederherstellung
