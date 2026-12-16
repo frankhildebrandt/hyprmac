@@ -88,3 +88,15 @@ import Testing
   #expect(throws: CommandError.self) { try settings.reload(url) }
   #expect(settings.bindings == previous)
 }
+
+@Test func windowDropAcceptsSignedScreenCoordinatesAndAdvertisesNumbersToMCP() throws {
+  let command = try Command.parse(["window.drop", "focused", "-153.5", "0"])
+  #expect(command.tool == "window_drop")
+  let schema = try #require(command.schema["inputSchema"] as? Object)
+  let fields = try #require(schema["properties"] as? [String: [String: String]])
+  #expect(fields["x"]?["type"] == "number")
+  #expect(fields["y"]?["type"] == "number")
+  for value in ["nan", "infinity", "true", "left"] {
+    #expect(throws: CommandError.self) { try Command.parse(["window.drop", "a", "20", value]) }
+  }
+}

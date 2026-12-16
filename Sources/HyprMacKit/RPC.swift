@@ -75,7 +75,8 @@ extension Command {
     var properties: Object = [:]
     for field in fields {
       let type =
-        ["enabled", "floating"].contains(field) ? "boolean" : field == "ratio" ? "number" : "string"
+        ["enabled", "floating"].contains(field)
+        ? "boolean" : ["ratio", "x", "y"].contains(field) ? "number" : "string"
       properties[field] = ["type": type]
     }
     let input: Object = [
