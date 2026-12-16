@@ -7,6 +7,12 @@ extension Host {
     defer { scheduleSave() }
     let excluded = Set(native.values.filter(\.minimized).map(\.id)).subtracting(owned)
     let frames = desktop.frames(gap: settings.gap, excluding: excluded, minimums: minimums)
+    let animation = override ?? settings.animation
+    let previews = streams.prepare(
+      native.filter { id, window in
+        frames[id] != nil && !pending.contains(id) && !window.minimized
+          && settings.streams(id, bundle: window.bundle, in: desktop)
+      }, changes: frames.filter { targets[$0.key] != $0.value }, animation: animation)
     for (id, window) in native {
       guard !pending.contains(id) else { continue }
       guard let workspace = desktop.owner(of: id) else { continue }
@@ -57,17 +63,21 @@ extension Host {
       targets[id] = target
       let previous = jobs[id]
       previous?.cancel()
-      let animation = override ?? settings.animation
+      let prepared = previews[id]
       jobs[id] = Task {
         await previous?.value
         guard !Task.isCancelled else { return }
-        let worker = Task.detached { await window.move(to: target, animation: animation) }
+        let preview = await streams.previews.ready(id, prepared)
+        guard !Task.isCancelled else { return }
+        let placement = preview == nil ? animation : .correction
+        let worker = Task.detached { await window.move(to: target, animation: placement) }
         let result = await withTaskCancellationHandler {
           await worker.value
         } onCancel: {
           worker.cancel()
         }
         guard !Task.isCancelled else { return }
+        if let preview { streams.previews.finish(id, preview: preview, actual: result?.frame) }
         jobs[id] = nil
         if let actual = result?.frame { native[id]?.frame = actual }
         if let size = result?.newMinimum(after: minimums[id] ?? .zero),
@@ -82,6 +92,7 @@ extension Host {
 
   func restore() {
     defer { scheduleSave() }
+    streams.stop()
     for job in jobs.values { job.cancel() }
     jobs = [:]
     targets = [:]
@@ -100,18 +111,21 @@ extension Host {
     let windows: [Object] = native.values.sorted { $0.id < $1.id }.map { window in
       let id = window.id
       let owner = desktop.owner(of: id) ?? ""
-      return [
+      var info: Object = [
         "id": id, "app": window.bundle, "workspace": owner,
         "floating": desktop.spaces[owner]?.floating[id] != nil,
         "frame": window.frame.coordinates, "minimized": window.minimized,
         "atTarget": targets[id].map { window.frame.matches($0) } ?? false,
       ]
+      info["previewFrame"] = streams.previews.frame(id)?.coordinates
+      return info
     }
     return [
       "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
       "active": desktop.name, "displays": desktop.visible,
       "layout": desktop.current.layout.rawValue,
       "gap": settings.gap, "configError": configError,
+      "stream": streams.status(apps: settings.streamApps),
       "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
     ]
   }

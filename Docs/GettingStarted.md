@@ -2,8 +2,9 @@
 
 HyprMac 0.1 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
 Sie verwendet normale macOS-Rahmen. SIP kann aktiviert bleiben.
-Die App benötigt Zugriff auf **Bedienungshilfen**. Bildschirmaufnahme
-braucht nur der separate Animationsprototyp.
+Die App benötigt Zugriff auf **Bedienungshilfen**. Die optionale
+[SCStream-Vorschau](#scstream-pro-app) benötigt zusätzlich die Freigabe
+für die Bildschirmaufnahme.
 
 ## Bauen und starten
 
@@ -124,6 +125,52 @@ lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
   Floating. Ein leerer Workspace-Name verwendet den aktuell sichtbaren.
   Ein Reload überschreibt keine manuell geänderten Fensterzuordnungen.
 
+## SCStream pro App
+
+Standardmäßig bewegt HyprMac alle Fenster direkt über Accessibility (AX).
+Wenn eine App bei Größenänderungen stockt, kannst du für ihre gekachelten
+Fenster eine animierte Vorschau einschalten. Verwende die genaue Bundle-ID
+aus `windows[].app` in `desktop status`. Platzhalter sind ausgeschlossen.
+
+```sh
+ctl=.build/release/hyprmacctl
+"$ctl" animation stream com.example.chat true
+"$ctl" desktop status
+"$ctl" animation stream com.example.chat false
+```
+
+In MCP heißt der Befehl `animation_stream` und erwartet beispielsweise
+`{"bundle":"com.example.chat","enabled":true}`. Die Auswahl über CLI und MCP
+gilt bis zum nächsten erfolgreichen Laden der Konfiguration oder Neustart.
+Für eine dauerhafte Auswahl ergänze in `~/.config/hyprmac/config.lua`
+pro App eine Zeile wie `stream("com.example.chat")`. Entferne die Zeile,
+um die Auswahl beim nächsten Laden wieder aufzuheben.
+
+Bei `stream.permission = "denied"` läuft das Tiling direkt über AX weiter.
+Über **Bildschirmaufnahme öffnen** im Menü oder `hyprmacctl app screen_permissions`
+öffnest du die Systemeinstellungen. Unter **Datenschutz & Sicherheit → Aufnahme
+von Bildschirm & Systemaudio** kannst du HyprMac
+[hinzufügen und freigeben](https://support.apple.com/de-de/guide/mac-help/mchld6aa7d23/mac).
+Starte die App neu, falls macOS dazu auffordert. Mit **Fenster neu erfassen**
+oder `hyprmacctl desktop refresh` kannst du die Streams neu aufbauen.
+
+Solange Tiling aktiv ist, hält HyprMac für passende Fenster auf sichtbaren
+Workspaces jeweils das letzte verfügbare Bild im Arbeitsspeicher. Die App
+erfasst weder Ton noch Mauszeiger. Sie speichert keine Bilder auf der
+Festplatte und gibt keine Bilddaten über CLI oder MCP aus. Bei einer Bewegung
+skaliert Core Animation ein Standbild. Videos und Texte darin können bis zur
+Übergabe kurz stillstehen oder verzerrt wirken. Freie Flächen zwischen Bild
+und echtem Fenster können kurz schwarz erscheinen.
+
+`desktop status` zeigt unter `stream` die ausgewählten Apps (`apps`) und die
+letzte Freigabeprüfung (`idle`, `granted`, `denied`). `active` zählt laufende
+und startende Quellen, `ready` die mit Bild und `failed` die fehlgeschlagenen.
+`panels` zählt vorbereitete Anzeigeflächen, `presenting` die aktuell gezeigten
+Vorschauen. `revealed` und `timeouts` zählen bestätigte Übergaben und
+Zeitüberschreitungen seit dem App-Start. Während des Übergangs beschreibt
+`windows[].previewFrame` die sichtbare Vorschau und `windows[].frame` den
+zuletzt beobachteten Rahmen des echten Fensters.
+
 ## Grenzen dieser Version
 
 - Die virtuellen Workspaces verwenden die macOS-Minimierung. Dock-Animationen
@@ -137,11 +184,13 @@ lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
 - `~/.hyprmac/state.json` enthält den versionierten Desktopzustand. Beim
   Systemneustart bleiben Layoutpräferenzen erhalten. Fenster werden neu
   zugeordnet. Unlesbare Zustände werden unter einem separaten Namen aufbewahrt.
-- Die App animiert echte AX-Fenster direkt. Die Geschwindigkeit hängt von
-  der Zielanwendung ab. Bei Fenstern mit eigenen Systemanimationen können
-  Größenänderung und Bewegung nacheinander ablaufen. Der [SCStream-Versuch](../Experiments/WindowAnimation/ParkingStream.md)
-  und die [adaptive Maske](../Experiments/WindowAnimation/AdaptiveParking.md)
-  bleiben Experimente. Spezial-Workspaces, Drag-to-Swap, eigene Lua-Plugins
+- Bei fehlendem Bild, überdeckten Fenstern, Floating oder einem Wechsel
+  zwischen Monitoren verwendet HyprMac den direkten AX-Weg. Die Geschwindigkeit
+  hängt von der Zielanwendung ab. Bei eigenen Systemanimationen können
+  Größenänderung und Bewegung nacheinander ablaufen.
+- Die [adaptive Maske](../Experiments/WindowAnimation/AdaptiveParking.md)
+  für geparkte Fenster bleibt ein Experiment. Spezial-Workspaces,
+  Drag-to-Swap, eigene Lua-Plugins
   und programmierbare Event-Handler sind spätere Ausbaustufen.
 
 ## Prüfen
@@ -162,3 +211,9 @@ Er prüft Tiling, Workspace-Wechsel, Live Reload, den Neustart bei offenen
 Fenstern, Ereignisse, MCP und den Erhalt extern minimierter Fenster.
 Für Master verwendet er Fenster mit Mindestbreiten von 35 und 75 Prozent
 der Arbeitsfläche und prüft den Wechsel zwischen Stapel und Spalten.
+
+Zwei separate Aufrufe testen die Vorschau ausschließlich mit den Fenstern
+des Hilfsprozesses. `python3 scripts/test-app.py --stream` prüft die Übergabe,
+die Richtungsumkehr und das Abschalten. Fehlt die Freigabe, prüft er die
+direkte AX-Platzierung. `python3 scripts/test-app.py --stream-displays`
+setzt die Freigabe voraus und öffnet zwei Testfenster pro Monitor.

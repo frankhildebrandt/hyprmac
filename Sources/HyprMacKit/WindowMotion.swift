@@ -50,20 +50,21 @@ extension NativeWindow {
       }
       previous = frame
     }
-    if system {
-      let number = element.number
-      for frame in transition.systemFrames {
+    let from = transition.from
+    let to = transition.to
+    let ms = animation.duration(from, to)
+    if let frames = transition.steps(system: system, duration: ms) {
+      let number = system ? element.number : nil
+      for frame in frames {
         guard !Task.isCancelled else { return false }
         write(frame)
-        await waitForPresentation(number, frame)
+        if system { await waitForPresentation(number, frame) }
       }
     } else {
-      let from = transition.from
-      let to = transition.to
-      let duration = Double(animation.duration(from, to)) / 1000
+      let duration = Double(ms) / 1000
       let start = CACurrentMediaTime()
       while !Task.isCancelled {
-        let progress = duration == 0 ? 1 : (CACurrentMediaTime() - start) / duration
+        let progress = (CACurrentMediaTime() - start) / duration
         write(animation.frame(from, to, progress: progress))
         if progress >= 1 { break }
         try? await Task.sleep(for: .milliseconds(15))

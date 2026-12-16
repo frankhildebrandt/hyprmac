@@ -19,6 +19,7 @@ extension Host {
   }
 
   func cancelMotion() {
+    streams.previews.cancelAll()
     for (id, job) in jobs where !job.isCancelled {
       job.cancel()
       targets[id] = nil

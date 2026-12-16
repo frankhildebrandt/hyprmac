@@ -15,6 +15,12 @@ Die Existenz eines Fensters entscheidet die laufende Anwendung. Ein
 gespeicherter Layoutbaum darf ein geschlossenes Fenster nicht wiederbeleben.
 Bei einem Lesefehler ist der Zustand unbekannt. Das ist kein Schließereignis.
 
+Bei einer [SCStream-Vorschau](Animations.md#scstream-für-ausgewählte-apps)
+kann das echte Fenster sein Ziel vor dem sichtbaren Bild erreichen. Nur der
+Rahmen des echten Fensters zählt für `atTarget` und Mindestgrößen. Für die
+Fortsetzung eines unterbrochenen Übergangs zählt die aktuelle Position der
+Vorschau. Die Vorschau gehört ausschließlich zum laufenden Übergang.
+
 ## Entscheidungsfolge pro Fenster
 
 1. Bei bestätigter Schließung den laufenden Auftrag beenden und das Fenster

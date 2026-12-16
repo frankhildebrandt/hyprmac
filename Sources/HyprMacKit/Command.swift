@@ -21,11 +21,21 @@ struct Command: Sendable {
     Command("window.set_floating", ["window", "floating"], "Set floating by ID or focused"),
     Command("layout.set", ["layout"], "Choose master or dwindle"),
     Command("layout.ratio", ["ratio"], "Set the root or master share from 0.1 to 0.9"),
+    Command(
+      "animation.stream", ["bundle", "enabled"],
+      "Enable or disable SCStream previews for one app until the next config reload"),
     Command("events.since", ["cursor"], "Read recent session events after a cursor, starting at 0"),
     Command("config.reload", [], "Reload local Lua configuration"),
     Command("app.permissions", [], "Open macOS Accessibility settings"),
+    Command("app.screen_permissions", [], "Open macOS Screen Recording settings"),
     Command("app.quit", [], "Restore managed minimized windows and quit HyprMac"),
   ]
+
+  static func validateBundle(_ bundle: String) throws {
+    guard bundle.wholeMatch(of: /[a-zA-Z0-9._-]{1,256}/) != nil else {
+      throw CommandError("Expected an exact app bundle ID")
+    }
+  }
 
   static func parse(_ args: [String]) throws -> Command {
     guard let command = all.first(where: { $0.name == args.first }),
@@ -36,6 +46,7 @@ struct Command: Sendable {
     }
     for (field, value) in zip(command.fields, args.dropFirst()) {
       switch field {
+      case "bundle": try validateBundle(value)
       case "enabled", "floating":
         guard Bool(value) != nil else { throw CommandError("Expected true or false") }
       case "layout":

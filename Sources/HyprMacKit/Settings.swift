@@ -4,12 +4,22 @@ struct Settings: Codable {
   var gap = 8.0
   var animation = Animation()
   var focusMouse = false
+  var streamApps = Set<String>()
   var bindings: [String: [String]] = [
     "ctrl+alt+1": ["workspace.focus", "1"], "ctrl+alt+2": ["workspace.focus", "2"],
     "ctrl+alt+m": ["layout.set", "master"], "ctrl+alt+d": ["layout.set", "dwindle"],
     "ctrl+alt+n": ["window.focus", "next"],
   ]
   var rules: [Rule] = []
+
+  func streams(_ id: String, bundle: String, in desktop: Desktop) -> Bool {
+    guard streamApps.contains(bundle), max(animation.layout, animation.move, animation.resize) > 0
+    else { return false }
+    return desktop.areas.keys.contains { display in
+      guard let name = desktop.visible[display] else { return false }
+      return desktop.spaces[name]?.order.contains(id) == true
+    }
+  }
 
   mutating func reload(_ url: URL) throws {
     var next = Settings()
@@ -22,6 +32,9 @@ struct Settings: Codable {
 
   private mutating func apply(_ fields: [String]) throws {
     switch (fields[0], fields.count) {
+    case ("stream", 2):
+      try Command.validateBundle(fields[1])
+      streamApps.insert(fields[1])
     case ("option", 3) where fields[1] == "gap":
       guard let value = Double(fields[2]), (0...128).contains(value) else {
         throw CommandError("Invalid gap")

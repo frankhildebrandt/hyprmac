@@ -1,10 +1,16 @@
 struct MenuActions {
   let title: String
   let args: [String]
-  static func entries(desktop: Desktop, enabled: Bool, trusted: Bool) -> [MenuActions] {
+  static func entries(
+    desktop: Desktop, enabled: Bool, trusted: Bool, needsScreenAccess: Bool = false
+  ) -> [MenuActions] {
     var items: [MenuActions] = []
     if !trusted {
       items.append(MenuActions(title: "Bedienungshilfen öffnen …", args: ["app.permissions"]))
+    }
+    if needsScreenAccess {
+      items.append(
+        MenuActions(title: "Bildschirmaufnahme öffnen …", args: ["app.screen_permissions"]))
     }
     items.append(
       MenuActions(

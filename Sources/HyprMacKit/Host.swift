@@ -9,6 +9,7 @@ import AppKit
   var settings = Settings()
   let keys = HotKeys()
   let events = WindowEvents()
+  let streams = WindowStreams()
   var history = EventLog()
   var loaded = false
   let watcher = ConfigWatch()
@@ -96,17 +97,25 @@ import AppKit
     switch command.name {
     case "desktop.status": return status()
     case "events.since": return try history.since(args[1])
-    case "app.permissions":
+    case "app.permissions", "app.screen_permissions":
+      let section = command.name == "app.permissions" ? "Accessibility" : "ScreenCapture"
       guard
         let url = URL(
-          string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
+          string: "x-apple.systempreferences:com.apple.preference.security?Privacy_" + section),
         NSWorkspace.shared.open(url)
       else {
-        throw CommandError("Cannot open Accessibility settings")
+        throw CommandError("Cannot open privacy settings")
       }
     case "app.quit":
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
     case "config.reload": try reload()
+    case "animation.stream":
+      if args[2] == "true" {
+        settings.streamApps.insert(args[1])
+      } else {
+        settings.streamApps.remove(args[1])
+      }
+      apply()
     case "desktop.enable":
       if args[1] == "true", !AXIsProcessTrusted() {
         throw CommandError("Accessibility permission required")
@@ -124,6 +133,7 @@ import AppKit
       history.record(command.name, arguments: [args[1]])
       return ["enabled": enabled]
     case "desktop.refresh":
+      streams.stop()
       targets.removeAll()
       minimums.removeAll()
       refresh()

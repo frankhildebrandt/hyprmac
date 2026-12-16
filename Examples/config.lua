@@ -6,6 +6,9 @@ option("move_ms", 180)
 option("resize_ms", 250)
 bezier(0.25, 0.1, 0.25, 1)
 
+-- Optional. Use an exact bundle ID from desktop status. Requires Screen Recording.
+-- stream("com.example.chat")
+
 for i = 1, 9 do
   bind("ctrl+alt+" .. i, "workspace.focus", i)
   bind("ctrl+alt+shift+" .. i, "window.move", "focused", i)

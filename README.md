@@ -12,6 +12,8 @@ Die Menüleisten-App für Apple Silicon ab macOS 26 startet pausiert. Sie bietet
 Dwindle und Master, virtuelle Workspaces pro Monitor, Floating, Regeln,
 Tastenkürzel, Mausfokus und konfigurierbare Animationen. CLI und MCP steuern
 dieselben Aktionen. Die App benötigt Zugriff auf Bedienungshilfen.
+Für einzelne Apps lassen sich [SCStream-Vorschauen](Docs/GettingStarted.md#scstream-pro-app)
+per Lua, CLI oder MCP aktivieren. Nur dafür braucht HyprMac die Freigabe zur Bildschirmaufnahme.
 
 ```sh
 bash scripts/build.sh

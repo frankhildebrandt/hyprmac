@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+import sys
 import time
 import uuid
 
@@ -21,6 +22,16 @@ def command(*args):
     return json.loads(subprocess.check_output([cli, *args], env=env, text=True))
 
 
+def mcp(tool, **arguments):
+    request = {"jsonrpc": "2.0", "id": 11, "method": "tools/call",
+               "params": {"name": tool, "arguments": arguments}}
+    reply = subprocess.check_output([cli, "mcp"], input=json.dumps(request) + "\n",
+                                    env=env, text=True)
+    content = json.loads(reply)["result"]["content"][0]
+    assert content["type"] == "text"
+    return json.loads(content["text"])
+
+
 def wait_for(predicate):
     for _ in range(60):
         if server.poll() is not None:
@@ -31,18 +42,29 @@ def wait_for(predicate):
     raise AssertionError("Timed out with " + str(command("desktop", "status")))
 
 
-fixture = subprocess.Popen([app, "--fixture"], env=env)
+all_displays = sys.argv[1:] == ["--stream-displays"]
+fixture = subprocess.Popen([app, "--fixture-displays" if all_displays else "--fixture"], env=env)
 server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
 try:
     wait_for(lambda: (directory / "control.sock").is_socket())
     status = command("desktop", "status")
     assert status["enabled"] is False
     assert status["trusted"], "Accessibility permission required"
+    if sys.argv[1:] == ["--stream"]:
+        from stream_test import check_selection
+        check_selection(command, mcp)
     print("Private app session ready")
     command("desktop", "enable", "true")
 
     def status():
         return command("desktop", "status")
+
+    if all_displays:
+        from stream_test import check_displays
+        check_displays(command, status, wait_for, directory / "config.lua")
+        command("app", "quit")
+        assert server.wait(timeout=5) == 0
+        sys.exit(0)
 
     def minimized():
         windows = status()["windows"]
@@ -57,6 +79,10 @@ try:
     assert windows[0]["frame"] != windows[1]["frame"]
     print("Both AX windows reached separate tiles")
     command("window", "focus", windows[0]["id"])
+    if sys.argv[1:] == ["--stream"]:
+        from stream_test import check_capture
+        check_capture(command, status, wait_for, directory / "config.lua",
+                      lambda: fixture.send_signal(signal.SIGURG))
     initial = status()["active"]
     command("workspace", "focus", "empty")
     wait_for(minimized)
@@ -109,11 +135,7 @@ try:
     command("window", "set_floating", windows[0]["id"], "false")
     wait_for(lambda: arranged(side_by_side=True))
     print("Master stacked wide windows and returned to columns when they fit")
-    request = {"jsonrpc": "2.0", "id": 11, "method": "tools/call",
-               "params": {"name": "layout_set", "arguments": {"layout": "dwindle"}}}
-    reply = subprocess.check_output([cli, "mcp"], input=json.dumps(request) + "\n",
-                                    env=env, text=True)
-    assert json.loads(reply)["result"]["content"][0]["type"] == "text"
+    assert mcp("layout_set", layout="dwindle")["accepted"]
     assert status()["layout"] == "dwindle"
     print("MCP changed the running app and CLI read the result")
     history = command("events", "since", "0")

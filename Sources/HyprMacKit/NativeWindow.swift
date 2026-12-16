@@ -4,6 +4,7 @@ import AppKit
 struct NativeWindow: @unchecked Sendable {
   let element: AXUIElement
   let pid: pid_t
+  let number: CGWindowID
   let id: String
   let bundle: String
   let title: String
@@ -29,7 +30,7 @@ struct NativeWindow: @unchecked Sendable {
       let title = element.attribute(kAXTitleAttribute) as? String ?? ""
       result.append(
         NativeWindow(
-          element: element, pid: pid, id: "\(pid)-\(launch)-\(number)",
+          element: element, pid: pid, number: number, id: "\(pid)-\(launch)-\(number)",
           bundle: bundle, title: title, frame: frame, minimized: minimized))
     }
     return result
