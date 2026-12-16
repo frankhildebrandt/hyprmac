@@ -52,6 +52,13 @@ dokumentiert sichtbare Restkanten und Einschränkungen bei bestimmten
 Monitoranordnungen. Gerade bei benachbarten Displays darf ein Übergang keine
 fremden Fenster unbeabsichtigt auf dem zweiten Display zeigen.
 
+Im [Parkversuch mit drei Monitoren](../Experiments/WindowAnimation/Parking.md)
+ragte das Testfenster in einem Fall 432 × 99 Punkte auf den Nachbarmonitor,
+obwohl das Ziel außerhalb lag. Bei einem Punkt geplanter Überlappung
+blieben an den drei freien Ecken jeweils 1 × 32 Punkte des Fensterrahmens
+auf dem Zieldisplay. Die tatsächliche Geometrie muss nach dem Verschieben
+auf allen Monitoren geprüft werden. Vollständiges Ausblenden ist damit offen.
+
 ## Grenzen und Alternativen
 
 - Private APIs kommen gezielt für Fensteridentifikation und Ereignisse infrage.

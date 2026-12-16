@@ -7,6 +7,7 @@ struct WindowAnimation {
     if args == ["--help"] {
       print("WindowAnimation [--ax] [move|resize|reverse|swap|grid] [duration-ms] [ease|linear]")
       print("Defaults: reverse 650 ease. --ax uses a separate helper for move, resize or reverse.")
+      print("WindowAnimation --park (test a helper window at display corners via Accessibility)")
       print(
         "WindowAnimation --live DISPLAY MS ID1 ID2 ID3 (temporarily rearranges three real windows)")
       print(
@@ -14,9 +15,14 @@ struct WindowAnimation {
       )
       return
     }
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    if args == ["--park"] {
+      Task { await ParkingExperiment.run() }
+      app.run()
+      return
+    }
     if let flag = args.first, let mode = LiveExperiment.Mode(rawValue: flag) {
-      let app = NSApplication.shared
-      app.setActivationPolicy(.accessory)
       let arguments = Array(args.dropFirst())
       DispatchQueue.main.async { LiveExperiment(arguments: arguments, mode: mode).run() }
       app.run()
@@ -31,8 +37,6 @@ struct WindowAnimation {
       let curve = Motion.Curve(rawValue: args.dropFirst(2).first ?? "ease")
     else { fail("Invalid arguments. See --help.") }
 
-    let app = NSApplication.shared
-    app.setActivationPolicy(.accessory)
     DispatchQueue.main.async {
       guard let screen = NSScreen.screens.first else { fail("No display available.") }
       if fixture {
