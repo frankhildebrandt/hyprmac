@@ -15,7 +15,7 @@ und Fehlern. Lokale Keybindings und Lua können sie direkt aufrufen.
 
 | Ziel | Domains | Beispiel |
 | --- | --- | --- |
-| HyprMac | `window`, `workspace`, `monitor`, `layout` | `workspace.focus` |
+| HyprMac | `window`, `workspace`, `monitor`, `layout`, `animation` | `workspace.focus` |
 | HyprTerm | `terminal` | `terminal.read` |
 | HyprBrowser | `browser` | `browser.navigate` |
 
@@ -41,6 +41,15 @@ Die CLI bietet strukturierte JSON-Ausgabe. Für Agenten sind explizite IDs und
 Zielwerte wichtig. `window.set_floating` mit Fenster-ID und gewünschtem Wert
 bleibt bei Wiederholung eindeutig. Ein Toggle für das gerade fokussierte
 Fenster ist nur als interaktive Abkürzung sinnvoll.
+
+Für die [SCStream-Auswahl](GettingStarted.md#scstream-pro-app) setzt
+`animation.stream` mit `bundle` und `enabled` den gewünschten Zustand einer
+App. Wiederholungen sind idempotent. CLI, MCP und Tastenbelegungen ändern
+die laufende Sitzung. Beim erfolgreichen Reload ersetzt die Liste der
+`stream("…")`-Deklarationen diese Auswahl. Ohne Deklaration ist sie leer.
+`desktop.status` liefert die Auswahl und Zähler, keine Bilddaten.
+`app.screen_permissions` öffnet die macOS-Einstellungen zur Bildschirmaufnahme.
+Eine Freigabe kann nur der Benutzer dort erteilen.
 
 ## Transport und Ergebnisse
 

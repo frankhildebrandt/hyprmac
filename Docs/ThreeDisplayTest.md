@@ -70,3 +70,25 @@ noch die flüssige Darstellung des Fensterinhalts ableiten.
   gesicherten Rahmen, den Fokus und die Stapelreihenfolge abschließend
   wieder her. Beim normalen Beenden behält HyprMac die zuletzt gesetzten
   Fensterrahmen bei.
+
+## SCStream mit separaten Testfenstern
+
+Der Lauf für die [Vorschau](Animations.md#scstream-für-ausgewählte-apps)
+verwendete dieselben drei Monitore und eine eigene AppKit-Testanwendung.
+Der Test beschränkte die Fensterverwaltung auf deren Prozess-ID. Die neun
+oben beschriebenen Anwendungsfenster waren an diesem Lauf nicht beteiligt.
+
+Nach `bash scripts/build.sh` startet `python3 scripts/test-app.py --stream-displays`
+zwei Fenster pro Monitor. Mit Freigabe zur Bildschirmaufnahme standen
+sechs Fensterbilder und drei leere Panels bereit. Die Abstände wechselten von
+8 auf 77 Punkte und zurück. Beide Wechsel endeten mit sechs bestätigten
+Übergaben, ohne verbleibende Vorschau oder Zeitüberschreitung. Nach dem
+Abschalten der Auswahl war kein Panel mehr vorbereitet.
+
+Ein zusätzlicher Messprozess beobachtete ausschließlich das Vorschau-Panel
+der Testinstanz. Während eines linearen Übergangs von 1.700 ms erfasste er
+65 verschiedene Positionen der Kachelkante. Sie erreichte die Zielposition
+bei 2.298 Punkten. Außerhalb der Kacheln blieb das Panel am Messpunkt
+transparent. Die Beobachtung begann erst nach dem Einblenden. Sie belegt die
+Bewegung des Bildes im Panel und erlaubt keine Aussage zur tatsächlichen
+Bildrate auf dem Monitor.

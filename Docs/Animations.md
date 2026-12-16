@@ -2,8 +2,9 @@
 
 [Übersicht](../README.md) · [Fenstersynchronisation](Synchronization.md) · [IPC](Control.md)
 
-Die [Basisversion](GettingStarted.md) bewegt Fenster direkt über Accessibility.
-Die Masken und Abbilder aus den Experimenten bleiben separat.
+Die [Basisversion](GettingStarted.md) bewegt Fenster über Accessibility (AX).
+Für einzelne Apps kann eine SCStream-Vorschau die Bewegung darstellen,
+während AX das echte Fenster am Ziel platziert.
 
 SIP bleibt vollständig aktiviert. Ziel sind unterbrechbare Bewegungen und
 Größenänderungen mit konfigurierbaren Bézier-Kurven. Die Geschwindigkeit
@@ -42,6 +43,57 @@ erreichten Teams, Grok Bot und vzctl bei 300 ms in beiden Läufen ihre Ziele
 bis zur ersten Prüfung. Bei 250 ms gab der Prototyp das Fenster von vzctl
 erst 77 bis 81 ms nach Animationsende frei.
 
+## SCStream für ausgewählte Apps
+
+Die [Auswahl pro App](GettingStarted.md#scstream-pro-app) ist anfangs leer.
+Für passende Fenster auf sichtbaren Workspaces prüft HyprMac die Freigabe
+zur Bildschirmaufnahme. Der [Fensterfilter](https://developer.apple.com/documentation/screencapturekit/sccontentfilter)
+bezieht sich auf ein einzelnes Fenster. Fensternummer, Prozess und Bundle-ID
+müssen übereinstimmen. Cursor, Schatten, Kindfenster, Audio und Mikrofon
+sind ausgenommen. Die Quelle liefert höchstens 30 Bilder pro Sekunde mit
+einer [Puffertiefe](https://developer.apple.com/documentation/screencapturekit/scstreamconfiguration/queuedepth)
+von drei. HyprMac behält das jeweils letzte verfügbare Bild. Bei einer
+unterbrochenen Quelle verwirft es dieses Bild und beendet die Vorschau.
+
+1. Pro beteiligtem Monitor hält HyprMac ein leeres, nicht aktivierendes
+   Panel bereit. Bei einem Layoutwechsel liest es die Fensterreihenfolge.
+   Start und Ziel müssen vollständig auf derselben Arbeitsfläche liegen.
+   Überdeckt ein anderes normales Fenster die Startfläche, bleibt es für
+   diese Kachel bei AX. Kleine Bedienflächen derselben App innerhalb der
+   Titelleiste dürfen sichtbar sein.
+2. Core Animation interpoliert Position und Größe eines Standbilds mit der
+   konfigurierten Bézier-Kurve. Die Bildrate der Quelle gibt dabei keinen
+   Animationstakt vor. Alle Kacheln einer Änderung teilen sich einen Start
+   mit einem Bildintervall Vorlauf auf dem langsamsten beteiligten Display.
+   Bei unbekannter Bildfrequenz beträgt der Vorlauf 33 ms.
+3. Das Panel lässt Mausklicks durch. Schwarze Flächen unter dem Bild decken
+   den aktuellen und den gewünschten Fensterrahmen ab. Ohne verwendbares
+   Bild oder bei ausbleibender Panel-Anzeige bewegt HyprMac das Fenster
+   direkt per AX. Es prüft die Anzeige im Bildtakt bis zu 75 ms nach dem
+   geplanten Start. Meldet AppKit das Panel dann noch als verdeckt, kann
+   der WindowServer die unverdeckte Fläche bestätigen. Nach Animationsende
+   beginnt keine Vorschau mehr.
+4. Hinter dem Bild platziert AX das echte Fenster ohne eigene Interpolation.
+   Bei Bedarf verkleinert HyprMac es vor dem Verschieben und vergrößert
+   es erst am Ziel. So kann macOS die neue Größe am alten Ort nicht am
+   Bildschirmrand beschneiden. Eine neue Bewegung setzt an der sichtbaren
+   Position des Layers an. Ein manueller Drag beendet die Vorschau.
+5. Ab Animationsende gibt HyprMac jede Kachel einzeln frei. AX und
+   WindowServer müssen die Zielgeometrie bis auf einen Punkt bestätigen.
+   Die Wege anderer Vorschaufenster auf dem Panel müssen die Kachel
+   freilassen. Bei ausstehender Bestätigung wird die Vorschau spätestens
+   bei der ersten Prüfung 750 ms nach dem geplanten Ende entfernt.
+
+Bei einer abgelehnten Platzierung entfällt die Vorschau sofort. Das normale
+[Lernen von Mindestgrößen](Synchronization.md) bleibt aktiv. Floating-Fenster,
+minimierte Fenster und inaktive Workspaces erhalten keine Streams. Sind alle
+drei Animationsdauern null, baut HyprMac die Quellen ab.
+Beim Wechsel des nativen macOS-Space oder der Monitoranordnung verwirft
+HyprMac die Vorschauen, Panels und Quellen vor der nächsten Fenstererfassung.
+
+Der [Systemtest auf drei Monitoren](ThreeDisplayTest.md#scstream-mit-separaten-testfenstern)
+prüft sechs Fenster, die Übergaben und den Abbau der Panels.
+
 ## Zwei Wege zum selben Layoutziel
 
 **HyprTerm und HyprBrowser** besitzen ihre Fenster. HyprMac übermittelt Ziel,
@@ -56,11 +108,14 @@ ausblenden und offen halten. Die Apps müssen die Fenster auch nach einem
 [Verbindungsabbruch](Persistence.md) wieder zugänglich machen können.
 
 **Fremde Fenster** erhalten Positions- und Größenänderungen per Accessibility.
-Als ersten Versuch planen wir einen Display-Link je aktiv animiertem Monitor.
-HyprMac berechnet die aktuelle Geometrie aus der verstrichenen Zeit. Hinkt
-eine App hinterher, zählt das neueste Zwischenziel. Alte Frames dürfen keine
-Warteschlange bilden. [OmniWM](https://omniwm.app/developers/architecture/)
-beschreibt einen vergleichbaren Ansatz.
+Bei direkter Animation berechnet HyprMac die aktuelle Geometrie aus der
+verstrichenen Zeit. Hinkt eine App hinterher, zählt das neueste Zwischenziel.
+Die App stellt alte Zwischenbilder nicht in eine Warteschlange.
+
+## Experimente zum Parken von Fenstern
+
+Die Basisversion minimiert Fenster inaktiver Workspaces. Die folgenden
+Versuche zur Verdeckung von Randflächen sind vom Layoutübergang unabhängig.
 
 Für inaktive fremde Fenster prüfen wir das Parken am Bildschirmrand.
 [AeroSpace](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces)

@@ -6,7 +6,10 @@ Die [Basisversion](GettingStarted.md) enthält die HyprMac-App und
 `hyprmacctl` mit MCP-Adapter. Der Desktopkern in `HyprMacKit` verarbeitet
 Werttypen ohne AppKit- und AX-Aufrufe. Die Menüleisten-App serialisiert
 Zustandsänderungen auf dem MainActor. Fensterabfragen und animierte
-Geometrieänderungen laufen in separaten Tasks.
+Geometrieänderungen laufen in separaten Tasks. Die optionale
+[Fenstervorschau](Animations.md#scstream-für-ausgewählte-apps) gehört zur
+macOS-Integration. Sie kapselt ScreenCaptureKit und die Core-Animation-Layer.
+Der Layoutkern liefert weiterhin nur Zielrahmen.
 
 Für das Swift-Monorepo planen wir drei eigenständige native Anwendungen. Jede soll
 sich separat starten, bedienen und über ihren eigenen IPC-Server steuern lassen.
