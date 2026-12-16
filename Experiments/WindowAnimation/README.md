@@ -7,6 +7,8 @@ und die Größenangabe machen Änderungen der Inhaltsfläche sichtbar.
 
 Der [Parkversuch](Parking.md) prüft mit einem eigenen Hilfsprozess, wie viel
 von einem Fenster am Bildschirmrand auf den angeschlossenen Monitoren bleibt.
+Der [SkyLight-Versuch](SkyLight.md) vergleicht private Fensteroperationen
+am eigenen Fenster und an dem eines zweiten Prozesses.
 
 Der separate [Live-Test](LiveTest.md) verändert vorübergehend drei ausdrücklich
 ausgewählte Fenster laufender Anwendungen. `--live` bewegt sie direkt per

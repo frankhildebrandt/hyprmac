@@ -7,6 +7,8 @@ final class AXWindow {
   private let window: AXUIElement
   private let screenTop: CGFloat
 
+  var processID: pid_t { process.processIdentifier }
+
   init(scenario: Scenario, screen: NSScreen) {
     guard AXIsProcessTrusted() else {
       fail("Accessibility access unavailable. Run without --ax for the AppKit baseline.")
