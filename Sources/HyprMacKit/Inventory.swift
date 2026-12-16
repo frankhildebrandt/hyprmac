@@ -85,6 +85,7 @@ extension Host {
       for id in space.order + space.floating.keys where !ids.contains(id) {
         if let pid = pid_t(id.split(separator: "-").first ?? ""), unknown.contains(pid) { continue }
         desktop.spaces[name]?.remove(id)
+        history.record("window.removed", arguments: [id])
         native[id] = nil
         owned.remove(id)
         jobs[id]?.cancel()
@@ -106,6 +107,7 @@ extension Host {
       {
         desktop.spaces[name]?.floating[window.id] = window.frame
       }
+      if native[window.id] == nil { history.record("window.added", arguments: [window.id]) }
       native[window.id] = window
       desktop.discover(
         window.id, on: display, bundle: window.bundle, title: window.title, frame: window.frame,

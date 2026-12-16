@@ -9,6 +9,7 @@ import AppKit
   var settings = Settings()
   let keys = HotKeys()
   let events = WindowEvents()
+  var history = EventLog()
   var loaded = false
   let watcher = ConfigWatch()
   var configError = ""
@@ -93,6 +94,7 @@ import AppKit
     let command = try Command.parse(args)
     switch command.name {
     case "desktop.status": return status()
+    case "events.since": return try history.since(args[1])
     case "app.permissions":
       guard
         let url = URL(
@@ -118,6 +120,7 @@ import AppKit
         events.watch([])
         restore()
       }
+      history.record(command.name, arguments: [args[1]])
       return ["enabled": enabled]
     case "desktop.refresh":
       targets.removeAll()
@@ -132,6 +135,7 @@ import AppKit
         window.raise()
       }
     }
+    history.record(command.name, arguments: Array(args.dropFirst()))
     return ["accepted": true]
   }
 }

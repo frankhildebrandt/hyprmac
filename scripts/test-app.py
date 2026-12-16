@@ -102,6 +102,10 @@ try:
     assert json.loads(reply)["result"]["content"][0]["type"] == "text"
     assert status()["layout"] == "dwindle"
     print("MCP changed the running app and CLI read the result")
+    history = command("events", "since", "0")
+    assert any(event["name"] == "layout.set" for event in history["events"])
+    assert any(event["name"] == "window.removed" for event in history["events"])
+    assert command("events", "since", str(history["cursor"]))["events"] == []
     fixture.send_signal(signal.SIGUSR2)
     wait_for(lambda: sum(w["minimized"] for w in status()["windows"]) == 1)
     manual = next(w["id"] for w in status()["windows"] if w["minimized"])
@@ -112,6 +116,10 @@ try:
     command("desktop", "enable", "false")
     assert [w["id"] for w in status()["windows"] if w["minimized"]] == [manual]
     print("A window minimized outside HyprMac stayed minimized")
+    shutil.copyfile(root / "Examples/config.lua", config)
+    command("config", "reload")
+    assert status()["configError"] == "" and status()["gap"] == 8
+    print("Bundled Lua configuration loaded")
     command("app", "quit")
     assert server.wait(timeout=5) == 0
 finally:

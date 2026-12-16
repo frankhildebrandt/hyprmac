@@ -21,6 +21,7 @@ struct Command: Sendable {
     Command("window.set_floating", ["window", "floating"], "Set floating by ID or focused"),
     Command("layout.set", ["layout"], "Choose master or dwindle"),
     Command("layout.ratio", ["ratio"], "Set the root or master share from 0.1 to 0.9"),
+    Command("events.since", ["cursor"], "Read recent session events after a cursor, starting at 0"),
     Command("config.reload", [], "Reload local Lua configuration"),
     Command("app.permissions", [], "Open macOS Accessibility settings"),
     Command("app.quit", [], "Restore managed minimized windows and quit HyprMac"),

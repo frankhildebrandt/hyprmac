@@ -40,6 +40,7 @@ extension Host {
       try candidate.reload(Paths.config)
       if testPID == nil && enabled { try keys.replace(candidate.bindings) }
       settings = candidate
+      history.record("config.loaded")
       configError = ""
       apply()
     } catch {
