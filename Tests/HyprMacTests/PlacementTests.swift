@@ -8,12 +8,18 @@ private let tile = CGRect(x: -1024, y: 318, width: 1016, height: 1274)
 
 @Test func systemAnimationShrinksBeforeMovingToTheRight() {
   let transition = WindowTransition(from: full, to: tile)
-  #expect(transition.systemFrames == [CGRect(x: -2056, y: 310, width: 1016, height: 1274), tile])
+  #expect(
+    transition.steps(system: true, duration: 300) == [
+      CGRect(x: -2056, y: 310, width: 1016, height: 1274), tile,
+    ])
 }
 
 @Test func systemAnimationMovesBeforeExpandingAcrossADisplayEdge() {
   let transition = WindowTransition(from: tile, to: full)
-  #expect(transition.systemFrames == [CGRect(x: -2056, y: 310, width: 1016, height: 1274), full])
+  #expect(
+    transition.steps(system: true, duration: 300) == [
+      CGRect(x: -2056, y: 310, width: 1016, height: 1274), full,
+    ])
 }
 
 @Test func twoMatchingOversizedReadingsConfirmOnlyTheConstrainedAxis() {
@@ -75,4 +81,14 @@ private let tile = CGRect(x: -1024, y: 318, width: 1016, height: 1274)
   #expect(Animation.correction.duration(tile, resized) == 0)
   #expect(Animation.correction.duration(full, moved) == 0)
   #expect(Animation().duration(full, tile) == 300)
+}
+
+@Test func anImmediatePlacementMovesAwayFromTheScreenEdgeBeforeExpanding() {
+  let small = CGRect(x: 1959, y: 107, width: 1804, height: 1349)
+  let large = CGRect(x: 1924, y: 38, width: 1908, height: 1487)
+  let transition = WindowTransition(from: small, to: large)
+  #expect(
+    transition.steps(system: false, duration: 0) == [
+      CGRect(origin: large.origin, size: small.size), large,
+    ])
 }

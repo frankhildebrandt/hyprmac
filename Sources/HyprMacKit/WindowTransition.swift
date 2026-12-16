@@ -4,8 +4,9 @@ struct WindowTransition {
   let from: CGRect
   let to: CGRect
 
-  /// Complete each system animation before changing the other AX attribute.
-  var systemFrames: [CGRect] {
+  /// Shrink before moving and expand at the destination so macOS need not clip the window.
+  func steps(system: Bool, duration: Int) -> [CGRect]? {
+    guard system || duration == 0 else { return nil }
     let small = CGSize(width: min(from.width, to.width), height: min(from.height, to.height))
     var steps: [CGRect] = []
     if from.size != small { steps.append(CGRect(origin: from.origin, size: small)) }
