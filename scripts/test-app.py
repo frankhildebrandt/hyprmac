@@ -32,7 +32,8 @@ def wait_for(predicate):
     raise AssertionError("Timed out with " + str(command("desktop", "status")))
 
 
-fixture = subprocess.Popen([app, "--fixture"], env=env)
+all_displays = sys.argv[1:] == ["--stream-displays"]
+fixture = subprocess.Popen([app, "--fixture-displays" if all_displays else "--fixture"], env=env)
 server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
 try:
     wait_for(lambda: (directory / "control.sock").is_socket())
@@ -47,6 +48,13 @@ try:
 
     def status():
         return command("desktop", "status")
+
+    if all_displays:
+        from stream_test import check_displays
+        check_displays(command, status, wait_for, directory / "config.lua")
+        command("app", "quit")
+        assert server.wait(timeout=5) == 0
+        sys.exit(0)
 
     def minimized():
         windows = status()["windows"]

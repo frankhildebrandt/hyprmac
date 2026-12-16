@@ -94,3 +94,29 @@ def check_cancellation(command, status, wait_for, app):
     command("desktop", "enable", "true")
     wait_for(ready)
     print("Disable, hide and pause removed previews and released both streams")
+
+
+def check_displays(command, status, wait_for, config):
+    wait_for(lambda: len(status()["displays"]) > 0)
+    count = 2 * len(status()["displays"])
+
+    def tiled():
+        windows = status()["windows"]
+        return len(windows) == count and all(w["atTarget"] for w in windows)
+
+    wait_for(tiled)
+    windows = status()["windows"]
+    app = windows[0]["app"]
+    assert app and all(w["app"] == app for w in windows)
+    assert len({w["workspace"] for w in windows}) == count // 2, windows
+    command("animation", "stream", app, "true")
+    assert status()["stream"]["permission"] == "granted", "Screen recording permission required"
+    wait_for(lambda: status()["stream"]["ready"] == count)
+    for gap in (77, 8):
+        before = status()["stream"]["revealed"]
+        config.write_text(f'stream("{app}") option("gap", {gap})')
+        command("config", "reload")
+        wait_for(lambda: status()["stream"]["revealed"] == before + count)
+        assert tiled() and not status()["error"]
+        assert not status()["stream"]["presenting"] and not status()["stream"]["timeouts"]
+        print(f"Gap {gap}: {count} handoffs across {count // 2} displays")

@@ -1,22 +1,30 @@
 import AppKit
 
 @MainActor enum Fixture {
-  static func run() {
+  static func run(allDisplays: Bool) {
     guard ProcessInfo.processInfo.environment["HYPRMAC_TEST_SESSION"] != nil,
       let screen = NSScreen.screens.first
     else { exit(1) }
     NSApp.setActivationPolicy(.regular)
-    let windows = (0..<2).map { index in
-      let frame = CGRect(
-        x: screen.visibleFrame.minX + 80 + CGFloat(index * 280), y: screen.visibleFrame.minY + 120,
-        width: 360, height: 300)
-      let window = NSWindow(
-        contentRect: frame, styleMask: [.titled, .miniaturizable, .resizable, .closable],
-        backing: .buffered, defer: false)
-      window.title = "HyprMac Test " + String(index)
-      window.minSize.width = (screen.visibleFrame.width * 0.35).rounded()
-      window.orderFrontRegardless()
-      return window
+    let screens = allDisplays ? NSScreen.screens : [screen]
+    let windows = screens.flatMap { screen in
+      (0..<2).map { index in
+        let frame = CGRect(
+          x: screen.visibleFrame.minX + 80 + CGFloat(index * 280),
+          y: screen.visibleFrame.minY + 120,
+          width: 360, height: 300)
+        let window = NSWindow(
+          contentRect: frame, styleMask: [.titled, .miniaturizable, .resizable, .closable],
+          backing: .buffered, defer: false)
+        window.title = "HyprMac Test " + String(index)
+        if allDisplays {
+          window.setFrame(frame, display: true)
+        } else {
+          window.minSize.width = (screen.visibleFrame.width * 0.35).rounded()
+        }
+        window.orderFrontRegardless()
+        return window
+      }
     }
     let extra = NSWindow(
       contentRect: windows[0].frame, styleMask: [.titled, .miniaturizable, .resizable, .closable],
