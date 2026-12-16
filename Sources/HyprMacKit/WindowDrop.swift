@@ -14,13 +14,22 @@ private struct DropEdge {
 }
 
 extension Desktop {
+  func display(containing frame: CGRect) -> String? {
+    areas.compactMap { id, area in
+      let overlap = area.intersection(frame)
+      return overlap.isEmpty ? nil : (id: id, size: overlap.width * overlap.height)
+    }.max { $0.size < $1.size }?.id
+  }
+
   mutating func drop(
-    _ id: String, at point: CGPoint, frames: [String: CGRect], floatingFrame: CGRect? = nil
+    _ id: String, at point: CGPoint, frames: [String: CGRect], observedFrame: CGRect? = nil
   ) throws {
     guard let source = owner(of: id), frames[id] != nil else {
       throw CommandError("Expected a visible window")
     }
-    guard let (display, area) = areas.first(where: { $0.value.contains(point) }),
+    let hit = areas.first { $0.value.contains(point) }?.key
+    guard let display = hit ?? observedFrame.flatMap(display(containing:)),
+      let area = areas[display],
       let destination = visible[display], var space = spaces[destination]
     else {
       throw CommandError("Expected a point on a display")
@@ -30,7 +39,7 @@ extension Desktop {
     if crossing { spaces[source]?.remove(id) }
     if let floating {
       let centered = floating.offsetBy(dx: point.x - floating.midX, dy: point.y - floating.midY)
-      space.setFloating(id, frame: (floatingFrame ?? centered).fitting(area))
+      space.setFloating(id, frame: (observedFrame ?? centered).fitting(area))
     } else {
       space.dropTile(id, at: point, frames: frames, area: area, arriving: crossing)
     }

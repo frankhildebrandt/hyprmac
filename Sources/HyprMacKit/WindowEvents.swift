@@ -5,6 +5,25 @@ import AppKit
   private var delayed: Task<Void, Never>?
   private var mouse: Any?
   private var lastHover: String?
+  private var pressed: WindowDrag?
+  var drag: WindowDrag?
+
+  func press(_ window: WindowDrag?) {
+    pressed = window
+  }
+
+  func beginDrag() -> String? {
+    guard let pressed else { return nil }
+    drag = pressed
+    self.pressed = nil
+    return pressed.id
+  }
+
+  func release(at point: CGPoint) {
+    if let pressed { drag = pressed }
+    if drag?.release == nil { drag?.release = point }
+    pressed = nil
+  }
 
   func start(_ host: Host) {
     host.streams.observeDisplays(
@@ -23,20 +42,25 @@ import AppKit
       object: nil)
     if host.testPID == nil {
       mouse = NSEvent.addGlobalMonitorForEvents(matching: [
-        .mouseMoved, .leftMouseUp, .leftMouseDragged,
+        .mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged,
       ]) { [weak self, weak host] event in
-        guard let self, let host, host.enabled else { return }
-        if event.type == .leftMouseDragged {
-          host.cancelMotion()
+        guard let self, let host, host.enabled, let point = event.cgEvent?.location else { return }
+        switch event.type {
+        case .leftMouseDown:
+          let window = host.window(at: point).flatMap { host.native[$0] }
+          press(window.map { WindowDrag(id: $0.id, start: $0.frame) })
           return
-        }
-        if event.type == .leftMouseUp {
-          self.changed()
+        case .leftMouseDragged:
+          if let id = beginDrag() { host.interruptMotion(id) }
           return
+        case .leftMouseUp:
+          release(at: point)
+          changed()
+          return
+        default: break
         }
-        guard host.settings.focusMouse, let top = NSScreen.screens.first?.frame.maxY else { return }
-        let p = NSEvent.mouseLocation
-        let hit = host.window(at: CGPoint(x: p.x, y: top - p.y))
+        guard host.settings.focusMouse else { return }
+        let hit = host.window(at: point)
         if lastHover != hit {
           lastHover = hit
           if let hit, host.desktop.current.focus != hit {
@@ -71,16 +95,23 @@ import AppKit
       else { continue }
       let app = AXUIElementCreateApplication(pid)
       AXUIElementSetMessagingTimeout(app, 0.12)
-      for event in [
-        kAXWindowCreatedNotification, kAXUIElementDestroyedNotification,
-        kAXFocusedWindowChangedNotification, kAXWindowMiniaturizedNotification,
-        kAXWindowDeminiaturizedNotification,
-        kAXWindowMovedNotification, kAXWindowResizedNotification,
-      ] {
-        AXObserverAddNotification(observer, app, event as CFString, nil)
-      }
       CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
       observers[pid] = observer
+      Task {
+        var notifications = WindowNotifications()
+        var retried = false
+        while observers[pid] === observer {
+          let retry = notifications.register { event in
+            AXObserverAddNotification(observer, app, event as CFString, nil)
+          }
+          if !retry {
+            if retried { changed() }
+            return
+          }
+          retried = true
+          try? await Task.sleep(for: .milliseconds(300))
+        }
+      }
     }
   }
 }

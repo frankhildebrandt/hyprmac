@@ -96,7 +96,7 @@ private let right = left.offsetBy(dx: 800, dy: 0)
   d.add("b", on: "right")
   try d.execute(["window.set_floating", "a", "true"])
   let actual = CGRect(x: 120, y: 180, width: 300, height: 200)
-  try d.drop("a", at: CGPoint(x: 210, y: 195), frames: d.frames(gap: 0), floatingFrame: actual)
+  try d.drop("a", at: CGPoint(x: 210, y: 195), frames: d.frames(gap: 0), observedFrame: actual)
   #expect(d.frames(gap: 0) == ["a": actual, "b": right])
   #expect(d.current.floating["a"] == actual)
   #expect(d.current.focus == "a")
@@ -127,4 +127,14 @@ private let right = left.offsetBy(dx: 800, dy: 0)
   #expect(throws: CommandError.self) {
     try d.execute(["window.drop", "hidden", "-200", "300"], frames: tiles)
   }
+}
+
+@Test func draggingIntoTheMenuBarUsesTheTopEdgeOfThatMonitor() throws {
+  var d = Desktop()
+  d.connect(["left": left, "right": right])
+  d.add("a", on: "left")
+  d.add("b", on: "right")
+  let actual = CGRect(x: 200, y: 0, width: 400, height: 300)
+  try d.drop("a", at: CGPoint(x: 400, y: -3), frames: d.frames(gap: 0), observedFrame: actual)
+  #expect(d.frames(gap: 0)["a"] == CGRect(x: 0, y: 0, width: 800, height: 300))
 }

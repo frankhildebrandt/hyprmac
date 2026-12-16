@@ -18,6 +18,7 @@ extension Host {
 
   func refresh() {
     guard enabled, AXIsProcessTrusted() else { return streams.stop() }
+    if mouseDown { return events.changed() }
     if scanning {
       rescan = true
       return
@@ -33,6 +34,8 @@ extension Host {
       apps[pid] = (app.bundleIdentifier ?? "", Int(app.launchDate?.timeIntervalSince1970 ?? 0))
     }
     events.watch(Set(apps.keys))
+    let drag = events.drag
+    let stable = targets.filter { jobs[$0.key] == nil }
     let transitioning = pending
     let existing = native
     Task {
@@ -57,6 +60,7 @@ extension Host {
       }
       scanning = false
       guard enabled else { return }
+      if mouseDown || drag != events.drag { return events.changed() }
       if startupAttempts > 0 {
         let expected = Set(desktop.spaces.values.flatMap { $0.order + $0.floating.keys })
         if !expected.isSubset(of: windows.map(\.id)) || !unknown.isEmpty && windows.isEmpty {
@@ -68,7 +72,7 @@ extension Host {
         startupAttempts = 0
       }
       if transitioning.isEmpty && pending.isEmpty {
-        accept(windows, unknown: unknown)
+        accept(windows, unknown: unknown, stable: stable)
       } else {
         events.changed()
       }
@@ -79,7 +83,7 @@ extension Host {
     }
   }
 
-  func accept(_ windows: [NativeWindow], unknown: Set<pid_t>) {
+  func accept(_ windows: [NativeWindow], unknown: Set<pid_t>, stable: [String: CGRect]) {
     let ids = Set(windows.map(\.id))
     for (name, space) in desktop.spaces {
       for id in space.order + space.floating.keys where !ids.contains(id) {
@@ -95,18 +99,10 @@ extension Host {
       }
     }
     for window in windows.sorted(by: { $0.id < $1.id }) {
-      let display =
-        desktop.areas.max { a, b in
-          let first = a.value.intersection(window.frame)
-          let second = b.value.intersection(window.frame)
-          return first.width * first.height < second.width * second.height
-        }?.key ?? desktop.active
+      let display = desktop.display(containing: window.frame) ?? desktop.active
       if pending.contains(window.id) { continue }
-      if jobs[window.id] == nil, !window.minimized, !owned.contains(window.id),
-        let name = desktop.owner(of: window.id), desktop.spaces[name]?.floating[window.id] != nil,
-        let previous = native[window.id], !previous.frame.matches(window.frame)
-      {
-        desktop.spaces[name]?.floating[window.id] = window.frame
+      if let target = stable[window.id], targets[window.id] == target, jobs[window.id] == nil {
+        observeMovement(window, target: target)
       }
       if native[window.id] == nil { history.record("window.added", arguments: [window.id]) }
       native[window.id] = window
@@ -115,6 +111,7 @@ extension Host {
         rules: settings.rules)
     }
     rememberFocus()
-    if NSEvent.pressedMouseButtons & 1 == 0 { apply() }
+    events.drag = nil
+    apply()
   }
 }
