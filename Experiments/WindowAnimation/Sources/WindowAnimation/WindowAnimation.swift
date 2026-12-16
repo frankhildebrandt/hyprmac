@@ -9,6 +9,9 @@ struct WindowAnimation {
       print("Defaults: reverse 650 ease. --ax uses a separate helper for move, resize or reverse.")
       print("WindowAnimation --park (test a helper window at display corners via Accessibility)")
       print(
+        "WindowAnimation --skylight (test own and helper windows, requires Screen Recording and AX)"
+      )
+      print(
         "WindowAnimation --live DISPLAY MS ID1 ID2 ID3 (temporarily rearranges three real windows)")
       print(
         "Use --snapshot (on demand) or --stream (prewarmed) for previews. Screen Recording required."
@@ -17,6 +20,11 @@ struct WindowAnimation {
     }
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
+    if args == ["--skylight"] {
+      Task { await SkyLightExperiment.run() }
+      app.run()
+      return
+    }
     if args == ["--park"] {
       Task { await ParkingExperiment.run() }
       app.run()

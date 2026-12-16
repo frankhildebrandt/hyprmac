@@ -64,7 +64,10 @@ auf allen Monitoren geprüft werden. Vollständiges Ausblenden ist damit offen.
 - Private APIs kommen gezielt für Fensteridentifikation und Ereignisse infrage.
   Ein [Vergleichstest zu SkyLight](https://github.com/OmniNull/OmniWM/issues/870)
   meldet unter macOS 27.2 erfolgreiche Aufrufe ohne sichtbare Wirkung auf
-  fremde Fenster. Das Ergebnis ist für andere Systemversionen zu überprüfen.
+  fremde Fenster. In unserem [SkyLight-Versuch](../Experiments/WindowAnimation/SkyLight.md)
+  unter macOS 26.6.2 mit aktivem SIP blieb das Fenster eines zweiten Prozesses
+  bei allen neun Varianten sichtbar und an derselben Position. Diese Aufrufe
+  sind für uns daher keine verlässliche Grundlage für Workspace-Wechsel.
 - Animierte Abbilder über [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit)
   benötigen Zugriff auf die Bildschirmaufnahme. Im
   [Snapshot-Test](../Experiments/WindowAnimation/LiveTest.md#snapshot-test)
