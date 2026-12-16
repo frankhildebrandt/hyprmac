@@ -1,17 +1,17 @@
 """Screen capture checks for the isolated HyprMac app fixture."""
 
 
-def check_selection(command):
+def check_selection(command, mcp):
     def selected():
         return command("desktop", "status")["stream"]["apps"]
 
     bundle = "de.frankhildebrandt.HyprMac"
     assert selected() == []
-    command("animation", "stream", bundle, "true")
+    assert mcp("animation_stream", bundle=bundle, enabled=True)["accepted"]
     assert selected() == [bundle]
     command("animation", "stream", bundle, "false")
     assert selected() == []
-    print("Capture selection works while paused")
+    print("MCP enabled capture for the fixture and CLI disabled it while paused")
 
 
 def check_capture(command, status, wait_for, config):
@@ -26,8 +26,11 @@ def check_capture(command, status, wait_for, config):
     command("config", "reload")
     assert streams()["apps"] == [app]
     if streams()["permission"] == "denied":
-        assert streams()["active"] == 0
-        print("Screen recording unavailable, no stream started")
+        command("layout", "ratio", "0.60")
+        wait_for(lambda: all(w["atTarget"] for w in status()["windows"]))
+        assert [w["frame"] for w in windows] != [w["frame"] for w in status()["windows"]]
+        assert streams()["active"] == streams()["panels"] == streams()["revealed"] == 0
+        print("Screen recording unavailable, both AX windows reached the new layout")
     else:
         wait_for(lambda: streams()["ready"] == 2)
         assert streams()["active"] == 2
@@ -74,6 +77,7 @@ def check_cancellation(command, status, wait_for, app):
     def stopped():
         state = status()
         assert state["stream"]["presenting"] == state["stream"]["active"] == 0
+        assert state["stream"]["panels"] == state["stream"]["ready"] == 0
         assert all("previewFrame" not in window for window in state["windows"])
 
     command("layout", "ratio", "0.5")

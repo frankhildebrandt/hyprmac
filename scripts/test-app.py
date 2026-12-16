@@ -22,6 +22,16 @@ def command(*args):
     return json.loads(subprocess.check_output([cli, *args], env=env, text=True))
 
 
+def mcp(tool, **arguments):
+    request = {"jsonrpc": "2.0", "id": 11, "method": "tools/call",
+               "params": {"name": tool, "arguments": arguments}}
+    reply = subprocess.check_output([cli, "mcp"], input=json.dumps(request) + "\n",
+                                    env=env, text=True)
+    content = json.loads(reply)["result"]["content"][0]
+    assert content["type"] == "text"
+    return json.loads(content["text"])
+
+
 def wait_for(predicate):
     for _ in range(60):
         if server.poll() is not None:
@@ -42,7 +52,7 @@ try:
     assert status["trusted"], "Accessibility permission required"
     if sys.argv[1:] == ["--stream"]:
         from stream_test import check_selection
-        check_selection(command)
+        check_selection(command, mcp)
     print("Private app session ready")
     command("desktop", "enable", "true")
 
@@ -124,11 +134,7 @@ try:
     command("window", "set_floating", windows[0]["id"], "false")
     wait_for(lambda: arranged(side_by_side=True))
     print("Master stacked wide windows and returned to columns when they fit")
-    request = {"jsonrpc": "2.0", "id": 11, "method": "tools/call",
-               "params": {"name": "layout_set", "arguments": {"layout": "dwindle"}}}
-    reply = subprocess.check_output([cli, "mcp"], input=json.dumps(request) + "\n",
-                                    env=env, text=True)
-    assert json.loads(reply)["result"]["content"][0]["type"] == "text"
+    assert mcp("layout_set", layout="dwindle")["accepted"]
     assert status()["layout"] == "dwindle"
     print("MCP changed the running app and CLI read the result")
     history = command("events", "since", "0")
