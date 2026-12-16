@@ -17,6 +17,8 @@ die Ziele einmalig.
 Der [Overlay-Versuch](ParkingOverlay.md) vergleicht die Pixel in den freien
 Monitorecken vor dem Parken, mit abgedecktem Fensterrest und nach einem
 Wechsel des Hintergrunds.
+Der [SCStream-Versuch](ParkingStream.md) misst den Versatz bei bewegtem
+Hintergrund sowie die Last bei Bewegung und Stillstand.
 
 ## Ausführen
 

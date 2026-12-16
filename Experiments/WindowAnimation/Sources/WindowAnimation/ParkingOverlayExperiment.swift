@@ -2,7 +2,7 @@ import AppKit
 
 @MainActor
 enum ParkingOverlayExperiment {
-  static func run() async {
+  static func run(streaming: Bool) async {
     let screens = NSScreen.screens
     guard let primary = screens.first, CGPreflightScreenCaptureAccess(), AXIsProcessTrusted()
     else { fail("A display, Screen Recording and Accessibility are required.") }
@@ -22,7 +22,7 @@ enum ParkingOverlayExperiment {
             "display=\(index + 1) side=\(left ? "left" : "right") scale=\(screen.backingScaleFactor)"
           )
           let capture = CornerCapture(screen: screen, region: region)
-          try await probe(capture, target: target, primary: primary)
+          try await probe(capture, target: target, primary: primary, streaming: streaming)
           count += 1
         }
       }
@@ -34,7 +34,9 @@ enum ParkingOverlayExperiment {
     exit(0)
   }
 
-  private static func probe(_ capture: CornerCapture, target: CGRect, primary: NSScreen)
+  private static func probe(
+    _ capture: CornerCapture, target: CGRect, primary: NSScreen, streaming: Bool
+  )
     async throws
   {
     let overlay = ParkingOverlay(region: capture.region)
@@ -59,21 +61,26 @@ enum ParkingOverlayExperiment {
     overlay.show(reference, over: overlap)
     capture.report("frame_only", try await capture.image(), against: reference)
 
-    overlay.background.backgroundColor = .systemBlue
-    let stale = try await capture.image()
-    let start = CACurrentMediaTime()
-    let update = try await capture.image(excluding: (helper.processID, overlay.cover.windowNumber))
-    print(String(format: "capture_ms=%.2f", (CACurrentMediaTime() - start) * 1000))
-    overlay.show(update, over: overlap)
-    let refreshed = try await capture.image()
+    var checks: [(String, CGImage)] = []
+    if streaming {
+      let experiment = CornerStream(capture: capture, overlay: overlay, overlap: overlap)
+      try await experiment.run(helper: helper.processID, reference: reference)
+    } else {
+      overlay.background.backgroundColor = .systemBlue
+      checks.append(("stale", try await capture.image()))
+      let start = CACurrentMediaTime()
+      let update = try await capture.image(
+        excluding: (helper.processID, overlay.cover.windowNumber))
+      print(String(format: "capture_ms=%.2f", (CACurrentMediaTime() - start) * 1000))
+      overlay.show(update, over: overlap)
+      checks.append(("refreshed", try await capture.image()))
+    }
     guard helper.frame() == frame else { fail("Parked window moved.") }
     overlay.cover.orderOut(nil)
-    let uncovered = try await capture.image()
+    if !streaming { checks.append(("uncovered", try await capture.image())) }
     helper.apply(original, resize: false)
     let clean = try await capture.image()
-    capture.report("stale", stale, against: clean)
-    capture.report("refreshed", refreshed, against: clean)
-    capture.report("uncovered", uncovered, against: clean)
+    for (label, image) in checks { capture.report(label, image, against: clean) }
     let error = helper.frame().frameError(to: original)
     print("restore_error_pt=\(error)")
     guard error <= 1 else { fail("Restoration failed.") }

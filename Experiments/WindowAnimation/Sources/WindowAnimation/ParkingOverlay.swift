@@ -45,7 +45,7 @@ final class ParkingOverlay {
     layer.contents = image
     mask.frame = rect.offsetBy(dx: -cover.frame.minX, dy: -cover.frame.minY)
     CATransaction.commit()
-    cover.orderFrontRegardless()
+    if !cover.isVisible { cover.orderFrontRegardless() }
   }
 
   func hide() {
