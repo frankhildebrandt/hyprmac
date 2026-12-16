@@ -57,7 +57,14 @@ ragte das Testfenster in einem Fall 432 × 99 Punkte auf den Nachbarmonitor,
 obwohl das Ziel außerhalb lag. Bei einem Punkt geplanter Überlappung
 blieben an den drei freien Ecken jeweils 1 × 32 Punkte des Fensterrahmens
 auf dem Zieldisplay. Die tatsächliche Geometrie muss nach dem Verschieben
-auf allen Monitoren geprüft werden. Vollständiges Ausblenden ist damit offen.
+auf allen Monitoren geprüft werden.
+
+Im [Overlay-Versuch](../Experiments/WindowAnimation/ParkingOverlay.md) genügte
+eine Maske über dem 1 × 32 Punkte großen Rest. Nach einem Hintergrundwechsel
+rekonstruierte ScreenCaptureKit den Ausschnitt unter Ausschluss des geparkten
+Fensters und des Overlays. An den drei getesteten Ecken stimmten anschließend
+alle gemessenen Pixel mit der freien Ecke überein. Das Eingabeverhalten und
+die laufende Aktualisierung bei bewegtem Inhalt bleiben offen.
 
 ## Grenzen und Alternativen
 
