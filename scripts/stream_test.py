@@ -14,7 +14,20 @@ def check_selection(command, mcp):
     print("MCP enabled capture for the fixture and CLI disabled it while paused")
 
 
-def check_capture(command, status, wait_for, config):
+def check_other_app(command, status, wait_for, app):
+    command("animation", "stream", app + ".beta", "true")
+    before = status()["windows"]
+    command("layout", "ratio", "0.55")
+    wait_for(lambda: all(w["atTarget"] for w in status()["windows"]))
+    after = status()
+    assert [w["frame"] for w in before] != [w["frame"] for w in after["windows"]]
+    stream = after["stream"]
+    assert stream["permission"] == "idle"
+    assert stream["active"] == stream["panels"] == stream["revealed"] == 0
+    print("A different bundle ID kept both windows on the direct AX path")
+
+
+def check_capture(command, status, wait_for, config, toggle_visibility):
     def streams():
         return status()["stream"]
 
@@ -22,6 +35,8 @@ def check_capture(command, status, wait_for, config):
     app = windows[0]["app"]
     assert app and all(w["app"] == app for w in windows)
     assert streams()["active"] == 0
+    check_other_app(command, status, wait_for, app)
+    windows = status()["windows"]
     config.write_text(f'stream("{app}")')
     command("config", "reload")
     assert streams()["apps"] == [app]
@@ -35,6 +50,12 @@ def check_capture(command, status, wait_for, config):
         wait_for(lambda: streams()["ready"] == 2)
         assert streams()["active"] == 2
         print("Two isolated SCStreams delivered window images")
+        config.write_text('stream("*")')
+        wait_for(lambda: status()["configError"] != "")
+        assert streams()["apps"] == [app] and streams()["ready"] == 2
+        config.write_text(f'stream("{app}")')
+        wait_for(lambda: status()["configError"] == "")
+        print("An invalid Lua reload kept the previous selection and streams")
         command("layout", "ratio", "0.60")
         wait_for(lambda: streams()["presenting"] == 2)
         wait_for(lambda: streams()["revealed"] == 2)
@@ -43,6 +64,12 @@ def check_capture(command, status, wait_for, config):
         print("Both previews handed off to the real windows")
         check_reversal(command, status, wait_for, config, app)
         check_cancellation(command, status, wait_for, app)
+        toggle_visibility()
+        wait_for(lambda: streams()["active"] == 0)
+        assert streams()["ready"] == streams()["panels"] == 0
+        toggle_visibility()
+        wait_for(lambda: streams()["ready"] == 2)
+        print("Hiding and showing the application released and rebuilt both streams")
     command("animation", "stream", app, "false")
     assert streams()["active"] == 0
 

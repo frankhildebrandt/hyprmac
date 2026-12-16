@@ -9,6 +9,7 @@ import AppKit
   func start(_ host: Host) {
     for name in [
       NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
+      NSWorkspace.didHideApplicationNotification, NSWorkspace.didUnhideApplicationNotification,
       NSWorkspace.didActivateApplicationNotification, NSWorkspace.didWakeNotification,
       NSWorkspace.activeSpaceDidChangeNotification,
     ] {

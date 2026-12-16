@@ -81,7 +81,8 @@ try:
     command("window", "focus", windows[0]["id"])
     if sys.argv[1:] == ["--stream"]:
         from stream_test import check_capture
-        check_capture(command, status, wait_for, directory / "config.lua")
+        check_capture(command, status, wait_for, directory / "config.lua",
+                      lambda: fixture.send_signal(signal.SIGURG))
     initial = status()["active"]
     command("workspace", "focus", "empty")
     wait_for(minimized)

@@ -44,11 +44,17 @@ import AppKit
       windows[0].miniaturize(nil)
     }
     minimize.resume()
+    signal(SIGURG, SIG_IGN)
+    let visibility = DispatchSource.makeSignalSource(signal: SIGURG, queue: .main)
+    visibility.setEventHandler {
+      if NSApp.isHidden { NSApp.unhideWithoutActivation() } else { NSApp.hide(nil) }
+    }
+    visibility.resume()
     let parent = getppid()
     Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
       if getppid() != parent || parent == 1 { exit(0) }
     }
     DispatchQueue.main.asyncAfter(deadline: .now() + 90) { exit(1) }
-    withExtendedLifetime((windows, toggle, minimize)) { NSApp.run() }
+    withExtendedLifetime((windows, toggle, minimize, visibility)) { NSApp.run() }
   }
 }
