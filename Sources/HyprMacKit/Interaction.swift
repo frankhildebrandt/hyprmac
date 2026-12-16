@@ -11,7 +11,9 @@ extension Host {
         let frame = CGRect(dictionaryRepresentation: bounds), frame.contains(point),
         let number = info[kCGWindowNumber as String] as? UInt32
       else { continue }
-      return native.keys.first { $0.hasSuffix("-" + String(number)) }
+      return MouseFocus.target(in: native.keys, front: number) {
+        MouseFocus.windowNumber(at: point)
+      }
     }
     return nil
   }
