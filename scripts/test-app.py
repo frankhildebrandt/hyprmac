@@ -60,10 +60,10 @@ try:
     windows = status()["windows"]
     assert windows[0]["frame"] != windows[1]["frame"]
     print("Both AX windows reached separate tiles")
+    command("window", "focus", windows[0]["id"])
     if sys.argv[1:] == ["--stream"]:
         from stream_test import check_capture
         check_capture(command, status, wait_for, directory / "config.lua")
-    command("window", "focus", windows[0]["id"])
     initial = status()["active"]
     command("workspace", "focus", "empty")
     wait_for(minimized)

@@ -32,5 +32,11 @@ def check_capture(command, status, wait_for, config):
         wait_for(lambda: streams()["ready"] == 2)
         assert streams()["active"] == 2
         print("Two isolated SCStreams delivered window images")
+        command("layout", "ratio", "0.60")
+        wait_for(lambda: streams()["presenting"] == 2)
+        wait_for(lambda: streams()["revealed"] == 2)
+        assert streams()["presenting"] == 0 and streams()["timeouts"] == 0
+        assert all(w["atTarget"] for w in status()["windows"])
+        print("Both previews handed off to the real windows")
     command("animation", "stream", app, "false")
     assert streams()["active"] == 0

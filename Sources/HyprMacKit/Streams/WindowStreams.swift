@@ -4,6 +4,17 @@ import ScreenCaptureKit
 final class WindowStreams {
   private var sources: [String: WindowStream] = [:]
   private var permission = "idle"
+  let previews = StreamPreviews()
+
+  func present(_ window: NativeWindow, to target: CGRect, animation: Animation) async
+    -> StreamPreview?
+  {
+    previews.cancel(window.id)
+    guard let source = sources[window.id],
+      animation.duration(window.frame, target) > 0, let image = source.frame.image
+    else { return nil }
+    return await previews.present(image, window: window, target: target, animation: animation)
+  }
 
   func status(apps: Set<String>) -> Object {
     [
@@ -11,10 +22,12 @@ final class WindowStreams {
       "active": sources.values.count { !$0.failed },
       "ready": sources.values.count { $0.frame.ready },
       "failed": sources.values.count { $0.failed },
+      "presenting": previews.count, "revealed": previews.revealed, "timeouts": previews.timeouts,
     ]
   }
 
   func stop() {
+    previews.cancelAll()
     for source in sources.values { source.stop() }
     sources.removeAll()
     permission = "idle"
@@ -29,6 +42,7 @@ final class WindowStreams {
     }
     permission = "granted"
     for id in sources.keys where windows[id] == nil {
+      previews.cancel(id)
       sources.removeValue(forKey: id)?.stop()
     }
 

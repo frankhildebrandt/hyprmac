@@ -66,13 +66,17 @@ extension Host {
       jobs[id] = Task {
         await previous?.value
         guard !Task.isCancelled else { return }
-        let worker = Task.detached { await window.move(to: target, animation: animation) }
+        let preview = await streams.present(window, to: target, animation: animation)
+        guard !Task.isCancelled else { return }
+        let placement = preview == nil ? animation : .correction
+        let worker = Task.detached { await window.move(to: target, animation: placement) }
         let result = await withTaskCancellationHandler {
           await worker.value
         } onCancel: {
           worker.cancel()
         }
         guard !Task.isCancelled else { return }
+        if let preview { streams.previews.finish(id, preview: preview, actual: result?.frame) }
         jobs[id] = nil
         if let actual = result?.frame { native[id]?.frame = actual }
         if let size = result?.newMinimum(after: minimums[id] ?? .zero),
