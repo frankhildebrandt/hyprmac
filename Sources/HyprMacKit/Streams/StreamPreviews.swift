@@ -26,10 +26,10 @@ final class StreamPreviews {
 
   func begin(
     _ changes: [String: CGRect], windows: [String: NativeWindow], scene: StreamScene,
-    animation: Animation, image: (String) -> CGImage?
+    panels: [StreamPanel], animation: Animation, image: (String) -> CGImage?
   ) -> [String: StreamPreview] {
     let batch = StreamBatch(
-      changes: changes, windows: windows, scene: scene, animation: animation,
+      changes: changes, windows: windows, scene: scene, panels: panels, animation: animation,
       active: active, image: image)
     let timing = StreamSchedule(
       frameRates: batch.tiles.values.map { $0.panel.fps }, now: CACurrentMediaTime())

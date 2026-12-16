@@ -3,6 +3,7 @@ import ScreenCaptureKit
 @MainActor
 final class WindowStreams {
   private var sources: [String: WindowStream] = [:]
+  private var panels: [StreamPanel] = []
   private var permission = "idle"
   private let preflight: () -> Bool
   let previews = StreamPreviews()
@@ -26,11 +27,12 @@ final class WindowStreams {
     }
     permission = "granted"
     let scene = StreamScene.current
-    let visible = windows.filter { scene.frame(number: $0.value.number, pid: $0.value.pid) != nil }
-    update(visible)
+    let frames = windows.compactMapValues { scene.frame(number: $0.number, pid: $0.pid) }
+    panels = StreamPanel.prepare(for: Array(frames.values), reusing: panels)
+    update(windows.filter { frames[$0.key] != nil })
     guard !changes.isEmpty else { return [:] }
     return previews.begin(
-      changes, windows: visible, scene: scene, animation: animation,
+      changes, windows: windows, scene: scene, panels: panels, animation: animation,
       image: { sources[$0]?.frame.image })
   }
 
@@ -40,12 +42,14 @@ final class WindowStreams {
       "active": sources.values.count { !$0.failed },
       "ready": sources.values.count { $0.frame.ready },
       "failed": sources.values.count { $0.failed },
+      "panels": panels.count,
       "presenting": previews.count, "revealed": previews.revealed, "timeouts": previews.timeouts,
     ]
   }
 
   func stop() {
     previews.cancelAll()
+    panels.removeAll()
     for source in sources.values { source.stop() }
     sources.removeAll()
     permission = "idle"

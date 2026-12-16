@@ -67,3 +67,11 @@ import Testing
   #expect(!visible(buttons.offsetBy(dx: 30, dy: 80), pid: 7))
   #expect(!visible(bounds.insetBy(dx: 120, dy: 80), pid: 7))
 }
+
+@Test @MainActor func idleCaptureHasNoWindowsOrPanels() {
+  let streams = WindowStreams()
+  let status = streams.status(apps: [])
+  #expect(status["panels"] as? Int == 0)
+  #expect(status["active"] as? Int == 0)
+  #expect(status["presenting"] as? Int == 0)
+}

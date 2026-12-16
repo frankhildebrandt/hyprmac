@@ -112,6 +112,7 @@ def check_displays(command, status, wait_for, config):
     command("animation", "stream", app, "true")
     assert status()["stream"]["permission"] == "granted", "Screen recording permission required"
     wait_for(lambda: status()["stream"]["ready"] == count)
+    assert status()["stream"]["panels"] == count // 2, "Prepare one panel per display"
     for gap in (77, 8):
         before = status()["stream"]["revealed"]
         config.write_text(f'stream("{app}") option("gap", {gap})')
@@ -119,4 +120,7 @@ def check_displays(command, status, wait_for, config):
         wait_for(lambda: status()["stream"]["revealed"] == before + count)
         assert tiled() and not status()["error"]
         assert not status()["stream"]["presenting"] and not status()["stream"]["timeouts"]
+        assert status()["stream"]["panels"] == count // 2
         print(f"Gap {gap}: {count} handoffs across {count // 2} displays")
+    command("animation", "stream", app, "false")
+    assert status()["stream"]["panels"] == 0

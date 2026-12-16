@@ -15,14 +15,10 @@ struct StreamBatch {
 
   init(
     changes: [String: CGRect], windows: [String: NativeWindow], scene: StreamScene,
+    panels: [StreamPanel],
     animation: Animation, active: [String: StreamPreview], image: (String) -> CGImage?
   ) {
-    guard let top = NSScreen.screens.first?.frame.maxY else {
-      tiles = [:]
-      return
-    }
     let titleBar = NSWindow.frameRect(forContentRect: .zero, styleMask: .titled).height
-    var panels = active.values.map(\.panel)
     var tiles: [String: Tile] = [:]
     for (id, target) in changes {
       guard let window = windows[id],
@@ -30,15 +26,9 @@ struct StreamBatch {
           number: window.number, pid: window.pid, titleBarHeight: titleBar),
         !actual.matches(target) || active[id] != nil,
         animation.duration(actual, target) > 0,
-        let screen = NSScreen.screens.first(where: {
-          $0.visibleFrame.topLeftCoordinates(top: top).contains(actual.union(target))
-        }),
+        let panel = panels.first(where: { $0.area.contains(actual.union(target)) }),
         let snapshot = image(id)
       else { continue }
-      let area = screen.visibleFrame.topLeftCoordinates(top: top)
-      let existing = panels.first { $0.area == area }
-      guard let panel = existing ?? StreamPanel(screen: screen, area: area) else { continue }
-      if existing == nil { panels.append(panel) }
       tiles[id] = Tile(
         window: window, panel: panel, image: snapshot, actual: actual, target: target)
     }

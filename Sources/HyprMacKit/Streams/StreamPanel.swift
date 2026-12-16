@@ -9,7 +9,19 @@ final class StreamPanel {
   let area: CGRect
   let fps: Int
 
-  init?(screen: NSScreen, area: CGRect) {
+  /// Keep an empty panel ready only on displays with an eligible window.
+  static func prepare(for frames: [CGRect], reusing panels: [StreamPanel]) -> [StreamPanel] {
+    let screens = NSScreen.screens
+    guard let top = screens.first?.frame.maxY else { return [] }
+    return screens.compactMap { screen in
+      let area = screen.visibleFrame.topLeftCoordinates(top: top)
+      guard frames.contains(where: area.intersects) else { return nil }
+      return panels.first { $0.area == area && $0.fps == screen.maximumFramesPerSecond }
+        ?? StreamPanel(screen: screen, area: area)
+    }
+  }
+
+  private init?(screen: NSScreen, area: CGRect) {
     self.area = area
     fps = screen.maximumFramesPerSecond
     let frame = screen.visibleFrame
