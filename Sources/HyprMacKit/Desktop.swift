@@ -61,12 +61,14 @@ struct Desktop {
     discover(id, on: display, bundle: "", title: "", frame: .zero, rules: [])
   }
 
-  func frames(gap: Double, excluding: Set<String> = []) -> [String: CGRect] {
+  func frames(gap: Double, excluding: Set<String> = [], minimums: [String: CGSize] = [:])
+    -> [String: CGRect]
+  {
     var result: [String: CGRect] = [:]
     for (id, area) in areas {
       if let name = visible[id], var space = spaces[name] {
         for id in excluding { space.remove(id) }
-        result.merge(space.frames(in: area, gap: gap)) { first, _ in first }
+        result.merge(space.frames(in: area, gap: gap, minimums: minimums)) { first, _ in first }
       }
     }
     return result

@@ -42,12 +42,29 @@ indirect enum Split: Codable, Equatable {
     }
   }
 
-  func frames(in area: CGRect, gap: Double) -> [String: CGRect] {
+  private func minimum(horizontal: Bool, gap: Double, sizes: [String: CGSize]) -> Double {
+    switch self {
+    case .leaf(let id):
+      let size = sizes[id] ?? .zero
+      return max(1, horizontal ? size.width : size.height)
+    case .branch(let axis, _, let a, let b):
+      let first = a.minimum(horizontal: horizontal, gap: gap, sizes: sizes)
+      let second = b.minimum(horizontal: horizontal, gap: gap, sizes: sizes)
+      return axis == horizontal ? first + gap + second : max(first, second)
+    }
+  }
+
+  func frames(in area: CGRect, gap: Double, minimums: [String: CGSize]) -> [String: CGRect] {
     switch self {
     case .leaf(let id): return [id: area]
     case .branch(let horizontal, let ratio, let a, let b):
-      let (left, right) = area.split(horizontal, ratio, gap)
-      return a.frames(in: left, gap: gap).merging(b.frames(in: right, gap: gap)) { first, _ in first
+      let (left, right) = area.split(
+        horizontal, ratio, gap,
+        first: a.minimum(horizontal: horizontal, gap: gap, sizes: minimums),
+        second: b.minimum(horizontal: horizontal, gap: gap, sizes: minimums))
+      return a.frames(in: left, gap: gap, minimums: minimums).merging(
+        b.frames(in: right, gap: gap, minimums: minimums)
+      ) { first, _ in first
       }
     }
   }
@@ -62,11 +79,18 @@ extension CGRect {
       width: w, height: h)
   }
 
-  func split(_ horizontal: Bool, _ ratio: Double, _ gap: Double) -> (CGRect, CGRect) {
+  func split(
+    _ horizontal: Bool, _ ratio: Double, _ gap: Double,
+    first: Double = 1, second: Double = 1
+  ) -> (CGRect, CGRect) {
     let edge: CGRectEdge = horizontal ? .minXEdge : .minYEdge
     let extent = horizontal ? width : height
     let spacing = min(gap, max(0, extent - 2))
-    let (a, rest) = divided(atDistance: ((extent - spacing) * ratio).rounded(), from: edge)
+    let available = extent - spacing
+    let preferred = (available * ratio).rounded()
+    let distance =
+      first + second <= available ? min(max(first, preferred), available - second) : preferred
+    let (a, rest) = divided(atDistance: distance, from: edge)
     return (a, rest.divided(atDistance: spacing, from: edge).remainder)
   }
 }
