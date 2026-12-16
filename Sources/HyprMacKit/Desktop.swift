@@ -1,0 +1,147 @@
+import CoreGraphics
+import Foundation
+
+struct CommandError: LocalizedError {
+  let message: String
+  init(_ message: String) { self.message = message }
+  var errorDescription: String? { message }
+}
+
+struct Rule: Codable {
+  var bundle: String
+  var title: String?
+  var workspace: String?
+  var floating: Bool?
+}
+
+struct Desktop {
+  var areas: [String: CGRect] = [:]
+  var active = ""
+  var visible: [String: String] = [:]
+  var spaces: [String: Workspace] = [:]
+
+  var name: String { visible[active] ?? "1" }
+  var current: Workspace {
+    get { spaces[name] ?? Workspace() }
+    set { spaces[name] = newValue }
+  }
+
+  mutating func connect(_ screens: [String: CGRect]) {
+    areas = screens
+    let ids = screens.keys.sorted { screens[$0]!.minX < screens[$1]!.minX }
+    if screens[active] == nil { active = ids.first ?? "" }
+    for id in ids where visible[id] == nil {
+      var index = 1
+      while spaces[String(index)] != nil { index += 1 }
+      visible[id] = String(index)
+      spaces[String(index)] = Workspace()
+    }
+  }
+
+  func owner(of id: String) -> String? {
+    spaces.first { $0.value.order.contains(id) || $0.value.floating[id] != nil }?.key
+  }
+
+  mutating func discover(
+    _ id: String, on display: String, bundle: String, title: String, frame: CGRect, rules: [Rule]
+  ) {
+    guard owner(of: id) == nil else { return }
+    let rule = rules.first { $0.bundle == bundle && ($0.title.map { title.contains($0) } ?? true) }
+    guard let target = rule?.workspace ?? visible[display], let area = areas[display] else {
+      return
+    }
+    if rule?.floating == true {
+      spaces[target, default: Workspace()].setFloating(id, frame: frame)
+    } else {
+      spaces[target, default: Workspace()].insert(id, in: area)
+    }
+  }
+
+  mutating func add(_ id: String, on display: String) {
+    discover(id, on: display, bundle: "", title: "", frame: .zero, rules: [])
+  }
+
+  func frames(gap: Double, excluding: Set<String> = []) -> [String: CGRect] {
+    var result: [String: CGRect] = [:]
+    for (id, area) in areas {
+      if let name = visible[id], var space = spaces[name] {
+        for id in excluding { space.remove(id) }
+        result.merge(space.frames(in: area, gap: gap)) { first, _ in first }
+      }
+    }
+    return result
+  }
+
+  mutating func execute(_ args: [String]) throws {
+    guard let area = areas[active] else { throw CommandError("No display") }
+    if args.count == 2, args[0] == "layout.set", let layout = Layout(rawValue: args[1]) {
+      current.layout = layout
+      return
+    }
+    if args.count == 2, args[0] == "layout.ratio", let ratio = Double(args[1]),
+      (0.1...0.9).contains(ratio)
+    {
+      if current.layout == .master {
+        current.masterRatio = ratio
+      } else if case .branch(let horizontal, _, let first, let second) = current.tree {
+        current.tree = .branch(horizontal: horizontal, ratio: ratio, first, second)
+      } else {
+        throw CommandError("No split")
+      }
+      return
+    }
+    if args.count == 2, args[0] == "window.focus" {
+      let all = current.order + current.floating.keys.sorted()
+      var id = args[1]
+      if id == "next", !all.isEmpty {
+        let index = current.focus.flatMap { all.firstIndex(of: $0) } ?? -1
+        id = all[(index + 1) % all.count]
+      }
+      guard let target = owner(of: id) else { throw CommandError("Unknown window") }
+      try execute(["workspace.focus", target])
+      current.focus = id
+      return
+    }
+    if args.count == 3, args[0].hasPrefix("window.") {
+      let id = args[1] == "focused" ? current.focus ?? "" : args[1]
+      guard let source = owner(of: id), var space = spaces[source] else {
+        throw CommandError("Unknown window")
+      }
+      let target = args[2]
+      if args[0] == "window.move", !target.isEmpty {
+        guard target != source else { return }
+        let floating = space.floating[id]
+        spaces[source]?.remove(id)
+        if let floating {
+          spaces[target, default: Workspace()].setFloating(id, frame: floating)
+        } else {
+          spaces[target, default: Workspace()].insert(id, in: area)
+        }
+        return
+      }
+      if args[0] == "window.set_floating", let flag = Bool(target) {
+        guard (space.floating[id] != nil) != flag else { return }
+        if flag {
+          let screen = visible.first { $0.value == source }.flatMap { areas[$0.key] } ?? area
+          space.setFloating(
+            id, frame: screen.insetBy(dx: screen.width * 0.15, dy: screen.height * 0.15))
+        } else {
+          space.insert(id, in: area)
+        }
+        spaces[source] = space
+        return
+      }
+    }
+    guard args.count == 2, args[0] == "workspace.focus", !args[1].isEmpty else {
+      throw CommandError("Invalid command")
+    }
+    let next = args[1]
+    if let display = visible.first(where: { $0.value == next && areas[$0.key] != nil })?.key {
+      active = display
+    } else {
+      visible = visible.filter { $0.value != next }
+      visible[active] = next
+      if spaces[next] == nil { spaces[next] = Workspace() }
+    }
+  }
+}
