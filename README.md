@@ -4,9 +4,12 @@
 
 HyprMac ist ein nativer Tiling Window Manager für macOS, inspiriert von
 Hyprland. Im Mittelpunkt stehen dynamische Layouts, flüssige Animationen und
-eine vollständige Steuerung über Tastatur, CLI und MCP. SIP bleibt aktiviert.
+eine vollständige Steuerung über Tastatur, CLI und MCP.
 
 **[Basis-App starten](Docs/GettingStarted.md)** · [Lua-Beispiel](Examples/config.lua)
+· [Website](https://frankhildebrandt.github.io/hyprmac/)
+· [Dokumentation](https://frankhildebrandt.github.io/hyprmac/docs/)
+· [Agents](https://frankhildebrandt.github.io/hyprmac/agents/)
 
 Die Menüleisten-App für Apple Silicon ab macOS 26 startet beim ersten Mal
 pausiert und merkt sich danach den Tiling-Zustand. Sie bietet
@@ -44,3 +47,37 @@ drei ausgewählte App-Fenster über Accessibility.
 
 Die Dokumente unterscheiden vereinbarte Ziele von technischen Vorschlägen
 und offenen Fragen. Befehlsnamen und Datenformate sind Entwürfe.
+
+## Website
+
+Die statische Astro-Seite in [site](site) liest die Kapitel direkt aus
+[Docs](Docs) und die Tastenkürzel der Vorschau aus [Examples/config.lua](Examples/config.lua).
+Die [Anleitung für Agents](site/src/agents.json) liefert die CLI- und
+MCP-Beispiele für die Website, [agents.json](https://frankhildebrandt.github.io/hyprmac/agents.json)
+und [llms.txt](https://frankhildebrandt.github.io/hyprmac/llms.txt).
+Ein Swift-Test prüft die Beispiele ohne laufende App.
+
+Für die lokale Vorschau mit Node.js 24 im Projektverzeichnis beginnen.
+
+```sh
+cd site
+npm ci
+npm run dev
+```
+
+Die Vorschau liegt unter [localhost:4321/hyprmac/](http://localhost:4321/hyprmac/).
+Für die Tests im Verzeichnis `site` einmal die Chromium Headless Shell installieren
+und anschließend den statischen Build prüfen.
+
+```sh
+npx playwright install --only-shell chromium
+npm run format:check
+npm run check
+npm run build
+npm test
+```
+
+Der [GitHub-Workflow](.github/workflows/pages.yml) baut und testet die
+Website und das Swift-Paket bei Pull Requests und Änderungen an `main`.
+Nach erfolgreichen Prüfungen auf `main` veröffentlicht GitHub Pages
+ausschließlich den Inhalt von `site/dist`.
