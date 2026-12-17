@@ -1,0 +1,82 @@
+import Foundation
+import HyprIPC
+
+package enum BrowserCommand: String, CaseIterable, Sendable {
+  case newWindow = "browser.window.new"
+  case closeWindow = "browser.window.close"
+  case rename = "browser.window.rename"
+  case toggle = "browser.window.toggle"
+  case status = "browser.status"
+  case createWorkspace = "browser.workspace.create"
+  case switchWorkspace = "browser.workspace.switch"
+  case newTab = "browser.tab.new"
+  case open = "browser.tab.open"
+  case select = "browser.tab.select"
+  case closeTab = "browser.tab.close"
+  case next = "browser.tab.next"
+  case previous = "browser.tab.previous"
+  case listTabs = "browser.tab.list"
+  case navigate = "browser.navigate"
+  case back = "browser.back"
+  case forward = "browser.forward"
+  case reload = "browser.reload"
+  case stop = "browser.stop"
+  case address = "browser.address"
+  case reloadConfig = "browser.config.reload"
+  case quit = "browser.quit"
+  case activate = "browser.window.activate"
+
+  private func spec(_ fields: [String], _ description: String) -> Action {
+    Action(rawValue, fields, description, stringFields: Set(fields).subtracting(["offset"]))
+  }
+
+  package var action: Action {
+    switch self {
+    case .newWindow: spec([], "Open a new unnamed browser window")
+    case .closeWindow: spec(["window"], "Close a browser window and keep its named session")
+    case .rename: spec(["window", "name"], "Set the unique name of a browser window")
+    case .toggle: spec(["window"], "Hide or reveal a browser window, reopening it if closed")
+    case .status: spec([], "List browser windows and profiles without page contents")
+    case .createWorkspace: spec(["workspace"], "Create a persistent browser profile")
+    case .switchWorkspace:
+      spec(["window", "workspace"], "Switch one browser window to a different profile")
+    case .newTab: spec(["window"], "Select a new blank tab")
+    case .open: spec(["window", "address"], "Open an HTTP(S) address in a new tab")
+    case .select: spec(["window", "tab"], "Select a tab by UUID")
+    case .closeTab: spec(["window", "tab"], "Close a tab by UUID or current")
+    case .next: spec(["window"], "Select the next tab, wrapping at the end")
+    case .previous: spec(["window"], "Select the previous tab, wrapping at the start")
+    case .listTabs:
+      spec(
+        ["window", "offset"],
+        "Return 20 tab titles and addresses for a window, starting at offset 0")
+    case .navigate: spec(["window", "address"], "Navigate the selected tab or open the first one")
+    case .back: spec(["window"], "Go back on the selected page")
+    case .forward: spec(["window"], "Go forward on the selected page")
+    case .reload: spec(["window"], "Reload the selected page")
+    case .stop: spec(["window"], "Stop loading the selected page")
+    case .address: spec(["window"], "Focus the address field in a browser window")
+    case .reloadConfig: spec([], "Reload browser Lua settings and bindings")
+    case .quit: spec([], "Quit the browser, preserving open sessions")
+    case .activate: spec(["window"], "Open or focus a browser window by name or UUID")
+    }
+  }
+
+  package static let actions = allCases.map(\.action)
+
+  package static func reply(
+    _ text: String, execute: ([String]) throws -> Message
+  ) -> String? {
+    Wire.reply(text, commands: actions, validate: { _ = try parse($0) }, execute: execute)
+  }
+
+  package static func parse(_ args: [String]) throws -> Self {
+    guard let name = args.first, let command = Self(rawValue: name),
+      args.count == command.action.fields.count + 1
+    else { throw CommandError("Unknown browser command or invalid arguments") }
+    for (field, value) in zip(command.action.fields, args.dropFirst()) {
+      try command.validate(field: field, value: value)
+    }
+    return command
+  }
+}

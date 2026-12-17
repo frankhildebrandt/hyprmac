@@ -1,4 +1,5 @@
 import Foundation
+import HyprBrowserControl
 import HyprIPC
 
 extension BrowserSession {
@@ -8,7 +9,7 @@ extension BrowserSession {
     guard workspaces.first?.name == "default", profiles.count == workspaces.count,
       Set(workspaces.map(\.name)).count == workspaces.count
     else { throw invalid }
-    for profile in workspaces { try Self.checkName(profile.name) }
+    for profile in workspaces { try BrowserCommand.checkName(profile.name) }
 
     var ids = profiles
     var names = Set<String>()
@@ -17,7 +18,7 @@ extension BrowserSession {
         window.isOpen || window.name != nil
       else { throw invalid }
       if let name = window.name {
-        try Self.checkName(name)
+        try BrowserCommand.checkName(name)
         guard names.insert(name).inserted else { throw invalid }
       }
       for (profile, group) in window.groups {

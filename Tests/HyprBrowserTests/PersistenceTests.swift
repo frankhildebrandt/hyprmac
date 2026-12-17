@@ -10,7 +10,7 @@ private func execute(_ sql: String, on file: URL) throws {
   try #require(sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK)
 }
 
-private func withDatabase(_ run: (URL) throws -> Void) throws {
+func withDatabase(_ run: (URL) throws -> Void) throws {
   let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
   defer { try? FileManager.default.removeItem(at: directory) }

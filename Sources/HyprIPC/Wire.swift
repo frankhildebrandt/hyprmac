@@ -30,6 +30,10 @@ package enum Wire {
       }
       guard let id = request["id"] else { return nil }
       response["id"] = id
+      code = -32602
+      guard request["params"] == nil || request["params"] is Message else {
+        throw CommandError("Expected named parameters")
+      }
       let params = request["params"] as? Message ?? [:]
       if mcp, let result = discovery(method, params) {
         response["result"] = result
@@ -43,6 +47,9 @@ package enum Wire {
         })
       else { throw CommandError("Unknown method") }
       code = -32602
+      if mcp, params["arguments"] != nil, !(params["arguments"] is Message) {
+        throw CommandError("Expected named arguments")
+      }
       let values = mcp ? params["arguments"] as? Message ?? [:] : params
       guard Set(values.keys) == Set(command.fields) else {
         throw CommandError("Invalid parameters")
@@ -51,7 +58,7 @@ package enum Wire {
       for field in command.fields {
         if let value = values[field] as? String {
           args.append(value)
-        } else if let value = values[field] as? NSNumber {
+        } else if !command.stringFields.contains(field), let value = values[field] as? NSNumber {
           args.append(
             CFGetTypeID(value) == CFBooleanGetTypeID() ? String(value.boolValue) : value.stringValue
           )

@@ -1,4 +1,5 @@
 import Foundation
+import HyprBrowserControl
 import HyprIPC
 
 package struct BrowserSession: Equatable, Sendable {
@@ -13,7 +14,7 @@ package struct BrowserSession: Equatable, Sendable {
       windows[index].isOpen = true
       return windows[index].id
     }
-    try Self.checkName(name)
+    try BrowserCommand.checkName(name)
     return addWindow(name: name)
   }
 
@@ -29,7 +30,7 @@ package struct BrowserSession: Equatable, Sendable {
   }
 
   package mutating func rename(_ id: UUID, to name: String) throws {
-    try Self.checkName(name)
+    try BrowserCommand.checkName(name)
     guard !windows.contains(where: { $0.name == name && $0.id != id }) else {
       throw CommandError("Browser window name already in use")
     }
@@ -71,16 +72,9 @@ package struct BrowserWorkspace: Codable, Equatable, Sendable {
 }
 
 extension BrowserSession {
-  static func checkName(_ name: String) throws {
-    guard !name.isEmpty, name != "current", name.utf8.count <= 256, UUID(uuidString: name) == nil,
-      name == name.trimmingCharacters(in: .whitespacesAndNewlines),
-      name.rangeOfCharacter(from: .controlCharacters) == nil
-    else { throw CommandError("Invalid browser name") }
-  }
-
   @discardableResult
   package mutating func createWorkspace(_ name: String) throws -> UUID {
-    try Self.checkName(name)
+    try BrowserCommand.checkName(name)
     guard !workspaces.contains(where: { $0.name == name }) else {
       throw CommandError("Browser workspace name already in use")
     }
@@ -90,7 +84,8 @@ extension BrowserSession {
   }
 
   package mutating func switchWorkspace(_ name: String, in window: UUID) throws {
-    guard let workspace = workspaces.first(where: { $0.name == name }) else {
+    let id = UUID(uuidString: name)
+    guard let workspace = workspaces.first(where: { $0.name == name || $0.id == id }) else {
       throw CommandError("Unknown browser workspace")
     }
     windows[try index(of: window)].workspace = workspace.id
