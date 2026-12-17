@@ -30,25 +30,15 @@ extension Host {
       return false
     }
     let move = drag ?? WindowDrag(id: id, start: previous.frame)
-    if move.isResize(window.frame, target: target) {
-      defer { targets[id] = nil }
-      do {
-        try desktop.resize(id, to: window.frame, frames: targets)
-        history.record("window.resize", arguments: [id])
+    do {
+      if let kind = try desktop.interact(move, frame: window.frame, targets: targets) {
+        targets[id] = nil
+        history.record("window." + kind.rawValue, arguments: [id])
         return true
-      } catch {
-        return false
       }
-    }
-    if let point = move.dropPoint(after: window.frame, target: target) {
-      defer { targets[id] = nil }
-      do {
-        try desktop.drop(id, at: point, frames: targets, observedFrame: window.frame)
-        history.record("window.drop", arguments: [id])
-        return true
-      } catch {
-        return false
-      }
+    } catch {
+      targets[id] = nil
+      return false
     }
     if desktop.spaces[source]?.floating[id] != nil {
       desktop.spaces[source]?.floating[id] = window.frame
@@ -62,7 +52,7 @@ extension Host {
   }
 
   var mouseDown: Bool {
-    testPID == nil ? NSEvent.pressedMouseButtons & 1 != 0 : feedback.grabbed != nil
+    testPID == nil ? NSEvent.pressedMouseButtons & 1 != 0 : events.testButtonDown
   }
 
   func rememberFocus() {

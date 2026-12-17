@@ -12,9 +12,13 @@ extension WindowEvents {
       source.setEventHandler { [weak host, weak self] in
         guard let self, let host, host.enabled else { return }
         if number == SIGUSR1, let first = host.native.values.min(by: { $0.number < $1.number }) {
-          press(WindowDrag(id: first.id, start: first.frame))
-          if beginDrag() != nil, let drag { host.feedback.start(drag, host: host) }
-        } else if let id = host.feedback.grabbed, let frame = host.native[id]?.element.axFrame {
+          testButtonDown = true
+          track(first, in: host)
+        } else {
+          testButtonDown = false
+          guard let id = host.feedback.grabbed, let frame = host.native[id]?.element.axFrame else {
+            return
+          }
           host.feedback.stop()
           release(at: CGPoint(x: frame.midX, y: frame.midY))
           changed()

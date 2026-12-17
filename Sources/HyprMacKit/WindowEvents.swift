@@ -4,16 +4,26 @@ import AppKit
   private var observers: [pid_t: AXObserver] = [:]
   private var delayed: Task<Void, Never>?
   private var mouse: Any?
+  var testButtonDown = false
   var testGestures: [any DispatchSourceSignal] = []
   private var lastHover: String?
+  private var hold: Task<Void, Never>?
   private var pressed: WindowDrag?
   var drag: WindowDrag?
 
-  func press(_ window: WindowDrag?) {
+  /// Title-bar tracking can consume the intermediate mouse-dragged events.
+  func press(_ window: WindowDrag?, onHold: ((WindowDrag) -> Void)? = nil) {
+    hold?.cancel()
     pressed = window
+    guard let window, let onHold else { return }
+    hold = Task {
+      do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
+      if beginDrag() != nil { onHold(window) }
+    }
   }
 
   func beginDrag() -> String? {
+    hold?.cancel()
     guard let pressed else { return nil }
     drag = pressed
     self.pressed = nil
@@ -21,9 +31,17 @@ import AppKit
   }
 
   func release(at point: CGPoint) {
+    hold?.cancel()
     if let pressed { drag = pressed }
     if drag?.release == nil { drag?.release = point }
     pressed = nil
+  }
+
+  func track(_ window: NativeWindow?, in host: Host) {
+    press(window.map { WindowDrag(id: $0.id, start: $0.frame) }) { [weak host] drag in
+      guard let host, host.enabled, host.mouseDown, host.jobs[drag.id] == nil else { return }
+      host.feedback.start(drag, host: host)
+    }
   }
 
   func start(_ host: Host) {
@@ -63,7 +81,7 @@ import AppKit
         case .leftMouseDown:
           let id = host.window(at: point) ?? WindowDrag.nearestEdge(to: point, frames: host.targets)
           let window = id.flatMap { host.native[$0] }
-          press(window.map { WindowDrag(id: $0.id, start: $0.frame) })
+          track(window, in: host)
           return
         case .leftMouseDragged:
           if beginDrag() != nil, let drag { host.feedback.start(drag, host: host) }

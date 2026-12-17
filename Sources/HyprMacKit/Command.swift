@@ -13,6 +13,8 @@ struct Command: Sendable {
 
   static let all = [
     Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
+    Command(
+      "desktop.preview", ["enabled"], "Show target tile outlines during window moves and resizes"),
     Command("desktop.enable", ["enabled"], "Enable or pause automatic tiling"),
     Command(
       "desktop.reveal", ["mode"],

@@ -186,6 +186,22 @@ anderen Kachel tauschen beide die Plätze. Am Rand wird das Fenster
 erweitert es den dort sichtbaren Workspace. Ein frei platziertes Fenster
 bleibt frei.
 
+## Tiling-Vorschau
+
+Beim Verschieben oder Vergrößern hebt HyprMac die künftige Kachel in
+der macOS-Akzentfarbe hervor. Helle Umrisse zeigen die neuen Positionen
+der betroffenen Nachbarn. Beim Wechsel des Monitors siehst du auch,
+wie sich die Lücke auf dem bisherigen Monitor schließt. Die Vorschau
+verschwindet beim Loslassen und benötigt keine Bildschirmaufnahme.
+Das Ergebnis kann abweichen, wenn die App eine Größe erstmals ablehnt.
+
+Die Vorschau ist standardmäßig aktiv. `option("drag_preview", false)`
+schaltet sie in Lua aus. Bis zum nächsten Reload steuerst du sie mit
+`hyprmacctl desktop preview true` oder `false`. Über MCP heißt das Werkzeug
+`desktop_preview` und das Argument `enabled`. Die Einstellung betrifft
+nur die Darstellung. Die [Allowlist](#direktes-resize-ohne-bildschirmaufnahme)
+für direkte Größenänderungen gilt unabhängig davon.
+
 ## CLI und MCP
 
 Alle Menüaktionen, die Tastenbelegungen und beide externen Zugänge
@@ -380,7 +396,11 @@ macOS einen Diagnosebericht für die Test-App anlegen.
 
 Mit `python3 scripts/test-app.py --gestures` hält die private Sitzung eine
 Testgeste zwischen zwei Signalen. Nur der Hilfsprozess ändert das gegriffene
-Testfenster. Der Test sendet keine globalen Mausereignisse.
+Testfenster. Der Test vergleicht die Vorschau mit den endgültigen Größen,
+prüft das Umschalten per CLI und MCP und die direkte Anpassung mit und
+ohne Allowlist. `python3 scripts/test-app.py --gesture-displays` prüft
+den Monitorwechsel mit zwei Fenstern pro Monitor. Beide Tests verzichten
+auf globale Mausereignisse.
 
 Mit `python3 scripts/test-app.py --drops` lässt sich das Verschieben mit
 zwei eigenen Testfenstern pro Monitor prüfen. Der Test vergleicht auch die
