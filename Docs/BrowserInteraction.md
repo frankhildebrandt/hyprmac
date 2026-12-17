@@ -1,10 +1,10 @@
 # Bedienung von HyprBrowser
 
-[Architektur und Etappen](HyprBrowser.md) · [Lua und Live Reload](Control.md#lua-und-live-reload)
+[Schnellstart](BrowserGettingStarted.md) · [Architektur und Etappen](HyprBrowser.md) · [Lua und Live Reload](Control.md#lua-und-live-reload)
 
 Die [Beispielkonfiguration](../Examples/browser.lua) und die
 [Command API](Control.md#browserbefehle) beschreiben die erste Version.
-Weitere Ausbaustufen stehen unter Oberfläche, Pins und Speicherverwaltung.
+Die Abschnitte zu Pins, Smart Folders und automatischem Entladen beschreiben spätere Etappen.
 
 ## Benannte Fenster
 
@@ -21,14 +21,15 @@ bind("cmd+t", "browser.tab.new", "current")
 | --- | --- |
 | `browser.window.activate` | Fenster wiederverwenden, falls nötig öffnen oder aus der Minimierung holen und fokussieren |
 | `browser.window.toggle` | Sichtbarkeit des Fensters umschalten, Sitzung behalten |
-| `browser.window.summon` | Fenster zum aktuellen HyprMac-Workspace holen |
+| `browser.window.mode` | Fensteransicht auswählen oder mit `configured` zur Lua-Vorgabe zurückkehren |
+| `browser.window.summon` | Geplant, soll ein Fenster zum aktuellen HyprMac-Workspace holen |
 | `browser.window.close` | Fenster schließen und benannte Sitzung erhalten |
 
 CLI, MCP und Lua verwenden denselben Befehl, beispielsweise
 `hyprmacctl browser window activate Development`,
 `browser_window_activate` und `browser.window.activate`. Skripte können auch
-eine stabile ID angeben. HyprMac soll den bei Bedarf beendeten Browser bei
-einer ausdrücklichen Aktivierung starten. Ein Statusabruf startet keine App.
+eine stabile ID angeben. Ein entsprechendes globales HyprMac-Binding kann bei
+einer Aktivierung den installierten Browser starten. Ein Statusabruf startet keine App.
 Bei einem nicht erreichbaren Ziel darf eine andere Sitzung keine Aktion erben.
 
 ## Konfiguration und Start
@@ -61,24 +62,36 @@ ein belegtes Kürzel lässt die letzte funktionierende Konfiguration aktiv.
 
 ## Oberfläche
 
-Der Standard orientiert sich an einer kompakten vertikalen Seitenleiste mit
-Adresse, Pins, Tabs, Suche und Workspace-Auswahl. Horizontale Tabs, eine
-einzeilige Minimalansicht und die reine Inhaltsansicht sind weitere Vorlagen.
-Lua steuert Position, Sichtbarkeit, Größe, Abstände, Farben, Transparenz,
-Radien und Animationen einzelner Elemente. Globale Vorgaben können Workspace,
-Fenster und gezielte Website-Regeln verfeinern.
+Die vertikale Seitenleiste (`vertical`) enthält Adresse, Tabs, Suche und
+Workspace-Auswahl. `horizontal` setzt Adress- und Tabzeile über die Webseite.
+`minimal` fasst die Tabs in einem Menü zusammen. `content` zeigt die Webseite
+mit einer ausblendbaren Leiste am linken Rand. Die Fenstertitelleiste bleibt
+in allen vier Ansichten erhalten. Eine manuelle Auswahl gilt pro Fenster und
+hat bis `configured` Vorrang vor den Lua-Vorgaben.
+
+Im Ansichtsmenü bietet **Fenster benennen …** den bisherigen Namen zur
+Bearbeitung an. **Neuer Workspace …** im Profilmenü legt ein zusätzliches
+Profil an. Der Wechsel dorthin bleibt eine eigene Aktion.
+
+Die Suche filtert gespeicherte Titel und Adressen im aktiven Profil dieses
+Fensters. Beim Anlegen eines Tabs, Wechsel der Darstellung oder Wechsel des
+Profils wird sie zurückgesetzt. `browser.tab.search` verwendet dieselbe
+Suche, ohne die sichtbare Auswahl oder den Suchtext zu ändern.
 
 - Eine versteckte Seitenleiste beansprucht keinen Platz. Am Fensterrand
-  erscheint sie als Overlay. Als Startwerte sind fünf Punkte, 150 ms bis
-  zum Einblenden, 300 ms bis zum Ausblenden und 180 ms Animation mit
-  Bézier-Kurve `(0.25, 0.1, 0.25, 1)` vorgesehen.
+  erscheint sie als Overlay. Die Randzone ist fünf Punkte breit.
+  Einblenden beginnt nach 150 ms, Ausblenden nach 300 ms. Die Animation
+  dauert 180 ms mit der Bézier-Kurve `(0.25, 0.1, 0.25, 1)`.
 - Per Tastenkürzel kann die Leiste ein- und ausgeblendet oder angeheftet
   werden. Angeheftet reserviert sie Platz innerhalb des Fensters. Die Wahl
-  bleibt pro Fenster erhalten und hat Vorrang vor automatischen Breitenregeln.
-- Bei einer animierten Größenänderung wird die adaptive Ansicht erst nach
-  dem Übergang neu gewählt. Ein manueller Eingriff darf ihn unterbrechen.
+  bleibt pro Fenster erhalten.
 
-## Pins und Smart Folders
+Später soll Lua Position, Abstände, Farben, Transparenz, Radien und Animationen
+für einzelne Elemente steuern. Geplant sind Vorgaben je Workspace, Fenster und
+Website. Eine adaptive Ansicht soll die Fensterbreite erst nach einer animierten
+Größenänderung auswerten. Ein manueller Eingriff darf den Übergang unterbrechen.
+
+## Geplante Pins und Smart Folders
 
 Normale Tabs und lokal angeheftete Tabs gehören zur Sammlung des Fensters
 im jeweiligen Workspace. Ein übergreifender Pin bleibt in allen Sammlungen
@@ -104,8 +117,9 @@ Ergebnissen auftauchen. Die Suche lädt keine schlafenden Webseiten.
 ## Speicher und Wiederaufnahme
 
 Beim Start werden zuerst nur die für offene Fenster ausgewählten Seiten
-geladen. Normale Tabs kommen nach 30 Minuten, Pins nach zwei Stunden
-Inaktivität für das Entladen infrage. Speicherdruck bevorzugt lange ungenutzte
+geladen. In 0.1 bleiben geladene Seiten im Hintergrund erhalten, bis der
+Tab oder das Fenster geschlossen wird. Für das automatische Entladen planen
+wir 30 Minuten Inaktivität bei normalen Tabs und zwei Stunden bei Pins. Speicherdruck bevorzugt lange ungenutzte
 Tabs. `keep_alive` wirkt ab dem ersten Laden. Audio, Konferenzen, laufende
 Downloads und erkannte ungespeicherte Änderungen brauchen Schutz. Die
 Erkennung und ihre Grenzen sind vor automatischem Entladen zu erproben.

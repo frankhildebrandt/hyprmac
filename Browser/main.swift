@@ -1,0 +1,3 @@
+import HyprBrowserApp
+
+BrowserApplication.run()
