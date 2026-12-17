@@ -1,4 +1,5 @@
 import AppKit
+import HyprConfig
 import HyprIPC
 
 @MainActor public final class Host: NSObject, NSApplicationDelegate {
@@ -21,7 +22,7 @@ import HyprIPC
   var updatingDisplays = false
   var suspended = Set<String>()
   var settings = Settings()
-  let keys = HotKeys()
+  package let keys = HotKeys()
   let events = WindowEvents()
   let feedback = DragFeedback()
   let streams = WindowStreams()

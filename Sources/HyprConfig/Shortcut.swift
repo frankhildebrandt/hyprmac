@@ -1,11 +1,12 @@
 import Carbon
 import Foundation
+import HyprIPC
 
-struct Shortcut: Hashable {
-  let key: UInt32
-  let modifiers: UInt32
+package struct Shortcut: Hashable, Sendable {
+  package let key: UInt32
+  package let modifiers: UInt32
 
-  init(_ value: String) throws {
+  package init(_ value: String) throws {
     let keys: [Character: UInt32] = Dictionary(
       uniqueKeysWithValues:
         zip(
