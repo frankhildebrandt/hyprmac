@@ -52,8 +52,16 @@ keine Auftragsrevision von HyprMac. Ein Ereignis ist ein Anlass, den aktuellen
 Zustand abzufragen. Es belegt für sich allein weder eine Benutzerabsicht noch
 die erfolgreiche Ausführung eines bestimmten Auftrags.
 
-HyprMac merkt sich beim Greifen das Fenster und seinen Rahmen. Beim Ziehen
-unterbricht es den Auftrag und die Vorschau dieses Fensters. Ein Abgleich,
+HyprMac merkt sich beim Greifen das Fenster und seinen Rahmen. Bleibt ein
+Klick aus, kann die erste Ziehbewegung die Zuordnung nachholen. Fehlen beide
+Mausereignisse, kann eine AX-Bewegungsmeldung die Vorschau starten. Dazu muss
+die linke Maustaste gedrückt sein und sich das gemeldete Fenster unter dem
+Zeiger tatsächlich verschoben haben. Eine laufende Animation bleibt beim
+bloßen Gedrückthalten unberührt. Erst das Ziehen unterbricht ihren Auftrag.
+
+Für die Vorschau liest HyprMac die [Fenstergeometrie des WindowServers](https://developer.apple.com/documentation/coregraphics/cgwindowlistcopywindowinfo(_:_:))
+gezielt für das gegriffene Fenster. Wenn sie fehlt, verwendet HyprMac AX.
+Dafür werden keine Bilddaten aufgenommen. Ein Abgleich,
 der vor dem Loslassen begonnen hat, darf die neue Position nicht überschreiben.
 Erst wenn sich der Rahmen tatsächlich bewegt hat, bestimmt der Mauszeiger
 den [Drop](Workspaces.md#direkte-manipulation). Ohne Mausereignis dient die

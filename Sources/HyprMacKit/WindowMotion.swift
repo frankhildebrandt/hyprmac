@@ -54,11 +54,10 @@ extension NativeWindow {
     let to = transition.to
     let ms = animation.duration(from, to)
     if let frames = transition.steps(system: system, duration: ms) {
-      let number = system ? element.number : nil
       for frame in frames {
         guard !Task.isCancelled else { return false }
         write(frame)
-        if system { await waitForPresentation(number, frame) }
+        if system { await waitForPresentation(frame) }
       }
     } else {
       let duration = Double(ms) / 1000
@@ -74,16 +73,10 @@ extension NativeWindow {
   }
 
   /// AX can already report the destination while WindowServer is still moving the window.
-  private func waitForPresentation(_ id: CGWindowID?, _ frame: CGRect) async {
+  private func waitForPresentation(_ frame: CGRect) async {
     for _ in 0..<20 {
       guard !Task.isCancelled else { return }
-      if let id,
-        let windows = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],
-        let bounds = windows.first?[kCGWindowBounds as String] as? NSDictionary,
-        let actual = CGRect(dictionaryRepresentation: bounds), actual == frame
-      {
-        return
-      }
+      if presentedFrame == frame { return }
       try? await Task.sleep(for: .milliseconds(20))
     }
   }

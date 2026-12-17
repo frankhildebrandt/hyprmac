@@ -6,28 +6,39 @@ import AppKit
   private var mouse: Any?
   var testButtonDown = false
   var testGestures: [any DispatchSourceSignal] = []
-  private var lastHover: String?
   private var hold: Task<Void, Never>?
   private var pressed: WindowDrag?
   var drag: WindowDrag?
 
   /// Title-bar tracking can consume the intermediate mouse-dragged events.
-  func press(_ window: WindowDrag?, onHold: ((WindowDrag) -> Void)? = nil) {
+  func press(
+    _ window: WindowDrag?, canStartOnHold: @escaping () -> Bool = { true },
+    onHold: ((WindowDrag) -> Void)? = nil
+  ) {
     hold?.cancel()
     pressed = window
     guard let window, let onHold else { return }
     hold = Task {
       do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
-      if beginDrag() != nil { onHold(window) }
+      if canStartOnHold(), beginDrag() != nil { onHold(window) }
     }
   }
 
-  func beginDrag() -> String? {
+  func beginDrag(recovering fallback: @autoclosure () -> WindowDrag? = nil) -> String? {
     hold?.cancel()
-    guard let pressed else { return nil }
+    guard pressed != nil || drag == nil || drag?.release != nil,
+      let pressed = pressed ?? fallback()
+    else { return nil }
     drag = pressed
     self.pressed = nil
     return pressed.id
+  }
+
+  /// AX can report movement while the title bar consumes the mouse sequence.
+  func recover(_ move: WindowDrag, frame: CGRect, at point: CGPoint) -> Bool {
+    guard pressed == nil || pressed?.id == move.id, move.moving(to: frame, under: point) != nil
+    else { return false }
+    return beginDrag(recovering: move) != nil
   }
 
   func release(at point: CGPoint) {
@@ -35,13 +46,6 @@ import AppKit
     if let pressed { drag = pressed }
     if drag?.release == nil { drag?.release = point }
     pressed = nil
-  }
-
-  func track(_ window: NativeWindow?, in host: Host) {
-    press(window.map { WindowDrag(id: $0.id, start: $0.frame) }) { [weak host] drag in
-      guard let host, host.enabled, host.mouseDown, host.jobs[drag.id] == nil else { return }
-      host.feedback.start(drag, host: host)
-    }
   }
 
   func start(_ host: Host) {
@@ -71,38 +75,7 @@ import AppKit
       object: nil)
     if host.testPID != nil { installTestGestures(host) }
     if host.testPID == nil {
-      mouse = NSEvent.addGlobalMonitorForEvents(matching: [
-        .mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged,
-      ]) { [weak self, weak host] event in
-        guard let self, let host, host.enabled, !host.updatingDisplays,
-          let point = event.cgEvent?.location
-        else { return }
-        switch event.type {
-        case .leftMouseDown:
-          let id = host.window(at: point) ?? WindowDrag.nearestEdge(to: point, frames: host.targets)
-          let window = id.flatMap { host.native[$0] }
-          track(window, in: host)
-          return
-        case .leftMouseDragged:
-          if beginDrag() != nil, let drag { host.feedback.start(drag, host: host) }
-          host.feedback.pointer = point
-          return
-        case .leftMouseUp:
-          host.feedback.stop()
-          release(at: point)
-          changed()
-          return
-        default: break
-        }
-        guard host.settings.focusMouse else { return }
-        let hit = host.window(at: point)
-        if lastHover != hit {
-          lastHover = hit
-          if let hit, host.desktop.current.focus != hit {
-            host.performCommand(["window.focus", hit])
-          }
-        }
-      }
+      mouse = mouseMonitor(for: host)
     }
   }
 
@@ -124,8 +97,14 @@ import AppKit
       guard
         AXObserverCreate(
           pid,
-          { _, _, _, _ in
-            MainActor.assumeIsolated { (NSApp.delegate as? Host)?.events.changed() }
+          { _, element, notification, _ in
+            MainActor.assumeIsolated {
+              guard let host = NSApp.delegate as? Host else { return }
+              if notification as String == kAXWindowMovedNotification {
+                host.events.moved(element, in: host)
+              }
+              host.events.changed()
+            }
           }, &observer) == .success, let observer
       else { continue }
       let app = AXUIElementCreateApplication(pid)

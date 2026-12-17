@@ -19,7 +19,7 @@ import AppKit
     ]
   }
 
-  /// Sample only the grabbed AX window. Await writes before requesting another frame.
+  /// Follow the grabbed window. Await writes before requesting another frame.
   func start(_ drag: WindowDrag, host: Host) {
     guard let window = host.native[drag.id], host.targets[drag.id] != nil else { return }
     stop()
@@ -99,7 +99,7 @@ import AppKit
 }
 
 extension NativeWindow {
-  @concurrent func dragFrame() async -> CGRect? { element.axFrame }
+  @concurrent func dragFrame() async -> CGRect? { presentedFrame ?? element.axFrame }
 
   @concurrent func resizeLive(to frame: CGRect) async -> CGRect? {
     guard !Task.isCancelled, let actual = element.axFrame else { return nil }
