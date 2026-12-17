@@ -94,3 +94,39 @@ func invalidStreamSelectionCannotWidenOrReplaceTheCurrentSelection(_ bundle: Str
   #expect(command.tool == "app_screen_permissions")
   #expect(try Client.request(["app", "screen_permissions"]) == Client.request(action))
 }
+
+@Test func explicitLiveResizeTakesPrecedenceOverCaptureForExactlyOneApp() throws {
+  var d = Desktop()
+  d.connect(["main": CGRect(x: 0, y: 0, width: 1400, height: 800)])
+  d.add("tile", on: "main")
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: url) }
+  var config = Settings()
+  try "stream('org.app') stream('org.app.beta') live_resize('org.app')".write(
+    to: url, atomically: true, encoding: .utf8)
+  try config.reload(url)
+  #expect(!config.streams("tile", bundle: "org.app", in: d))
+  #expect(config.streams("tile", bundle: "org.app.beta", in: d))
+  try "live_resize('*')".write(to: url, atomically: true, encoding: .utf8)
+  #expect(throws: CommandError.self) { try config.reload(url) }
+  #expect(!config.streams("tile", bundle: "org.app", in: d))
+}
+
+@Test func bothControlTransportsCanChangeLiveResizeForAnExactBundle() throws {
+  let cli = try Client.request(["animation", "live_resize", "org.app", "true"])
+  let mcp = """
+    {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
+    "name":"animation_live_resize","arguments":{"enabled":false,"bundle":"org.app"}}}
+    """
+  for (request, viaMCP) in [(cli, false), (mcp, true)] {
+    var call: [String] = []
+    _ = RPC.reply(request, mcp: viaMCP) { args in
+      call = args
+      return [:]
+    }
+    #expect(call == ["animation.live_resize", "org.app", String(!viaMCP)])
+  }
+  #expect(throws: CommandError.self) {
+    try Client.request(["animation", "live_resize", "*", "true"])
+  }
+}

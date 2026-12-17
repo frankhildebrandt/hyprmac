@@ -132,11 +132,13 @@ import AppKit
     case "app.quit":
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
     case "config.reload": try reload()
-    case "animation.stream":
+    case "animation.stream", "animation.live_resize":
+      let apps =
+        command.name == "animation.stream" ? \Settings.streamApps : \Settings.liveResizeApps
       if args[2] == "true" {
-        settings.streamApps.insert(args[1])
+        settings[keyPath: apps].insert(args[1])
       } else {
-        settings.streamApps.remove(args[1])
+        settings[keyPath: apps].remove(args[1])
       }
       apply()
     case "desktop.enable":

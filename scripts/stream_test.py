@@ -9,6 +9,12 @@ def check_selection(command, mcp):
     assert selected() == []
     assert mcp("animation_stream", bundle=bundle, enabled=True)["accepted"]
     assert selected() == [bundle]
+    command("animation", "live_resize", bundle, "true")
+    assert command("desktop", "status")["liveResizeApps"] == [bundle]
+    assert selected() == []
+    assert mcp("animation_live_resize", bundle=bundle, enabled=False)["accepted"]
+    assert selected() == [bundle]
+    print("Direct resize excluded the exact bundle from capture over CLI and MCP")
     command("animation", "stream", bundle, "false")
     assert selected() == []
     print("MCP enabled capture for the fixture and CLI disabled it while paused")

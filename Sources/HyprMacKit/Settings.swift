@@ -5,6 +5,8 @@ struct Settings: Codable {
   var animation = Animation()
   var focusMouse = false
   var streamApps = Set<String>()
+  var liveResizeApps = Set<String>()
+  var capturedApps: Set<String> { streamApps.subtracting(liveResizeApps) }
   var bindings: [String: [String]] = [
     "ctrl+alt+1": ["workspace.focus", "1"], "ctrl+alt+2": ["workspace.focus", "2"],
     "ctrl+alt+m": ["layout.set", "master"], "ctrl+alt+d": ["layout.set", "dwindle"],
@@ -14,7 +16,7 @@ struct Settings: Codable {
   var rules: [Rule] = []
 
   func streams(_ id: String, bundle: String, in desktop: Desktop) -> Bool {
-    guard streamApps.contains(bundle), max(animation.layout, animation.move, animation.resize) > 0
+    guard capturedApps.contains(bundle), max(animation.layout, animation.move, animation.resize) > 0
     else { return false }
     return desktop.areas.keys.contains { display in
       guard let name = desktop.visible[display] else { return false }
@@ -33,9 +35,13 @@ struct Settings: Codable {
 
   private mutating func apply(_ fields: [String]) throws {
     switch (fields[0], fields.count) {
-    case ("stream", 2):
+    case ("stream", 2), ("live_resize", 2):
       try Command.validateBundle(fields[1])
-      streamApps.insert(fields[1])
+      if fields[0] == "stream" {
+        streamApps.insert(fields[1])
+      } else {
+        liveResizeApps.insert(fields[1])
+      }
     case ("option", 3) where fields[1] == "gap":
       guard let value = Double(fields[2]), (0...128).contains(value) else {
         throw CommandError("Invalid gap")
