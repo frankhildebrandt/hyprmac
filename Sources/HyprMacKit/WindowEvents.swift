@@ -31,13 +31,20 @@ import AppKit
     for name in [
       NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
       NSWorkspace.didHideApplicationNotification, NSWorkspace.didUnhideApplicationNotification,
-      NSWorkspace.didActivateApplicationNotification, NSWorkspace.didWakeNotification,
+      NSWorkspace.didActivateApplicationNotification,
     ] {
       NSWorkspace.shared.notificationCenter.addObserver(
         self, selector: #selector(changed), name: name, object: nil)
     }
-    NSWorkspace.shared.notificationCenter.addObserver(
-      host, selector: #selector(Host.displaysChanged),
+    let center = NSWorkspace.shared.notificationCenter
+    for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+      center.addObserver(host, selector: #selector(Host.willSleep), name: name, object: nil)
+    }
+    for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+      center.addObserver(host, selector: #selector(Host.didWake), name: name, object: nil)
+    }
+    center.addObserver(
+      host, selector: #selector(Host.spacesChanged),
       name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
     NotificationCenter.default.addObserver(
       host, selector: #selector(Host.displaysChanged),
@@ -47,7 +54,9 @@ import AppKit
       mouse = NSEvent.addGlobalMonitorForEvents(matching: [
         .mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged,
       ]) { [weak self, weak host] event in
-        guard let self, let host, host.enabled, let point = event.cgEvent?.location else { return }
+        guard let self, let host, host.enabled, !host.updatingDisplays,
+          let point = event.cgEvent?.location
+        else { return }
         switch event.type {
         case .leftMouseDown:
           let window = host.window(at: point).flatMap { host.native[$0] }

@@ -138,11 +138,11 @@ extension Host {
     return [
       "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
       "active": desktop.name, "displays": desktop.visible.filter { desktop.areas[$0.key] != nil },
-      "nativeSpaces": spaceStatus(),
+      "nativeSpaces": spaceStatus(), "updatingDisplays": updatingDisplays,
       "layout": desktop.current.layout.rawValue,
       "gap": settings.gap, "configError": configError,
       "stream": streams.status(apps: settings.streamApps),
-      "error": spaceError ?? failure ?? refused.map { "Window refused target: " + $0 } ?? "",
+      "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
     ]
   }
 }

@@ -54,6 +54,9 @@ extension Host {
       scanning = false
       guard enabled else { return }
       if version != displayRevision || mouseDown || drag != events.drag { return events.changed() }
+      if updatingDisplays || startupAttempts > 0 {
+        guard DisplaySnapshot.capture() == recovery.confirmed else { return displaysChanged() }
+      }
       if startupAttempts > 0 {
         let activeSpaces = desktop.spaces.filter { desktop.isAvailable($0.key) }
         let expected = Set(activeSpaces.values.flatMap { $0.order + $0.floating.keys })

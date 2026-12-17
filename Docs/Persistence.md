@@ -91,6 +91,16 @@ die jüngsten noch ungesicherten Änderungen kosten.
 
 ## Monitorwechsel und Verbindungsabbruch
 
+Während des Ruhezustands pausieren Fensterbewegungen und Bildschirmvorschauen.
+Nach dem Aufwachen wartet HyprMac fünf Sekunden auf das Dock. Ein Wechsel der
+Monitore oder der aktiven Schreibtische braucht zwei vollständige, identische
+Messungen im Abstand von mindestens 250 ms. Die Inventur übernimmt nur eindeutige
+Display-UUIDs mit gültigen Arbeitsflächen und passenden Mission-Control-Daten.
+Bis dahin bleibt die letzte Zuordnung erhalten. Die CLI meldet
+`updatingDisplays: true`, Layoutbefehle warten auf eine erneute Eingabe.
+Veraltete AX-Messungen und laufende Animationen werden verworfen. Bei fehlenden
+Daten prüft die App selbstständig erneut, auch ohne weitere Systemmeldung.
+
 Wird ein Monitor abgezogen, wechseln seine Workspaces vorübergehend auf ein
 verfügbares Display. Die bevorzugte Zuordnung bleibt auch beim Speichern
 erhalten. Beim Wiederanschließen kehren sie zurück, sofern der Benutzer sie
