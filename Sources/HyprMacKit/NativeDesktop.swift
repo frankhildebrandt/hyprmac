@@ -82,11 +82,7 @@ extension Desktop {
   /// Ignore the pre-move membership only until the destination or another Space is observed.
   mutating func assign(_ id: String, to screen: NativeDesktop, in area: CGRect) {
     guard let source = owner(of: id) else { return }
-    if relocationSources[id] == screen, isAvailable(source),
-      let front = visible[screen.display], spaces[front]?.location?.screen == screen
-    {
-      return
-    }
+    if relocationSources[id] == screen, spaces[source]?.location?.screen != screen { return }
     relocationSources[id] = nil
     guard spaces[source]?.location?.screen != screen else { return }
     if spaces[source]?.location == nil, !visible.values.contains(source) {

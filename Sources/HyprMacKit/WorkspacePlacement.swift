@@ -7,6 +7,7 @@ extension Desktop {
     rules: [String: WorkspaceRule]
   ) {
     let previousAreas = areas
+    let focusedDisplay = active
     reservedWorkspaces = Set(rules.keys)
     connect(screens, native: native)
     guard !rules.isEmpty else { return }
@@ -18,25 +19,23 @@ extension Desktop {
       let display = rule.resolve(in: screens, primary: primary).display
       guard let uuid = native[display], let target = areas[display] else { continue }
       let screen = NativeDesktop(display: display, uuid: uuid)
-      if let source = before.spaces[name]?.location?.screen {
+      if let space = before.spaces[name], let source = space.location?.screen {
         guard source.display != display, let front = before.visible[source.display],
           before.spaces[front]?.location?.screen == source,
           screens[source.display] == nil || areas[source.display] != nil
         else { continue }
-        if let space = before.spaces[name] {
-          for id in space.order + space.floating.keys {
-            expectRelocation(id, from: source, to: screen)
-          }
+        for id in space.order + space.floating.keys {
+          expectRelocation(id, from: source, to: screen)
         }
         if let origin = previousAreas[source.display] ?? screens[source.display] {
           spaces[name]?.translateFloatingWindows(from: origin, to: target)
         }
         if front == name {
           leaving[source.display] = source
-          if arriving[display] == nil || before.active == source.display {
+          if arriving[display] == nil || focusedDisplay == source.display {
             arriving[display] = name
           }
-          if before.active == source.display { active = display }
+          if focusedDisplay == source.display { active = display }
         } else if spaces[front]?.lastWorkspace == name {
           spaces[front]?.lastWorkspace = nil
         }

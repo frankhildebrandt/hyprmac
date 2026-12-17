@@ -104,6 +104,9 @@ extension Host {
     for window in windows.sorted(by: { $0.id < $1.id }) {
       accept(window, stable: hidden.contains(window.pid) ? nil : stable[window.id])
     }
+    if let missionControl {
+      suspended.formUnion(missionControl.inactiveRelocations(desktop.relocationSources))
+    }
     desktop.setHiddenApplications(hidden)
     feedback.finish(in: self)
     rememberFocus()
