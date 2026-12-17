@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { globSync } from 'node:fs'
 
 test('first steps explains system protection and how to build HyprMac', async ({ page }) => {
   await page.goto('./')
@@ -25,12 +26,27 @@ test('Markdown links take readers to the right section or source file', async ({
 test('reading a chapter provides both chapter and section navigation', async ({ page }) => {
   await page.goto('docs/')
   const chapters = page.getByRole('navigation', { name: 'Dokumentation' })
-  await expect(chapters.getByRole('link')).toHaveCount(8)
+  await expect(chapters.getByRole('link')).toHaveCount(globSync('../Docs/*.md').length)
   await chapters.getByRole('link', { name: 'Workspaces und Layouts' }).click()
   await expect(page).toHaveURL(/\/docs\/workspaces\/$/)
   const sections = page.getByRole('navigation', { name: 'Auf dieser Seite' })
   await sections.getByRole('link', { name: 'Direkte Manipulation' }).click()
   await expect(page.locator(':target')).toHaveText('Direkte Manipulation')
+})
+
+test('the Lua guide follows setup and offers a direct route to troubleshooting', async ({
+  page,
+}) => {
+  await page.goto('docs/')
+  const chapters = page.getByRole('navigation', { name: 'Dokumentation' })
+  const lua = chapters.getByRole('link').nth(1)
+  await expect(lua).toHaveText('Lua-Konfiguration')
+  await lua.click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lua-Konfiguration')
+  const sections = page.getByRole('navigation', { name: 'Auf dieser Seite' })
+  await sections.getByRole('link', { name: 'Fehler finden' }).click()
+  await expect(page.locator(':target')).toHaveText('Fehler finden')
+  await expect(page.getByRole('article')).toContainText('configError')
 })
 
 test('a command block copies only the command text', async ({ context, page }) => {
