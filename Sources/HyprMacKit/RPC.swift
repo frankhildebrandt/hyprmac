@@ -77,7 +77,13 @@ extension Command {
       let type =
         ["enabled", "floating"].contains(field)
         ? "boolean" : ["ratio", "x", "y", "width", "height"].contains(field) ? "number" : "string"
-      properties[field] = ["type": type]
+      if field == "points" {
+        properties[field] = ["type": "integer", "minimum": 2] as Object
+      } else if field == "direction" {
+        properties[field] = ["type": type, "enum": Direction.allCases.map(\.rawValue)] as Object
+      } else {
+        properties[field] = ["type": type]
+      }
     }
     let input: Object = [
       "type": "object", "properties": properties, "required": fields, "additionalProperties": false,

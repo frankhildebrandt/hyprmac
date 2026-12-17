@@ -46,7 +46,8 @@ def wait_for(predicate):
 
 
 drops = sys.argv[1:] == ["--drops"]
-all_displays = drops or crossing or sys.argv[1:] == ["--stream-displays"]
+keyboard = sys.argv[1:] == ["--keyboard"]
+all_displays = drops or crossing or keyboard or sys.argv[1:] == ["--stream-displays"]
 fixture = subprocess.Popen([app, "--fixture-displays" if all_displays else "--fixture"], env=env)
 server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
 try:
@@ -83,7 +84,10 @@ try:
         sys.exit(0)
 
     if all_displays:
-        if crossing:
+        if keyboard:
+            from keyboard_test import check_keyboard
+            check_keyboard(command, mcp, status, wait_for)
+        elif crossing:
             from gesture_test import check_crossing
             check_crossing(server, fixture, status, wait_for)
         elif drops:

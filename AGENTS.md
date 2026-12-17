@@ -9,6 +9,10 @@
 - HyprMac, HyprTerm und HyprBrowser laufen unabhängig voneinander. Jede App
   hat einen eigenen IPC-Server. Mache jede Benutzeraktion über die gemeinsame
   [Command API](Docs/Control.md) für CLI und MCP zugänglich.
+- Definiere sämtliche globalen Tastenkürzel ausschließlich per `bind(...)`
+  in Lua. Pflege die Standardbelegung in [Examples/config.lua](Examples/config.lua).
+  Ohne aktive Lua-Bindings bleiben alle Tasten frei. In Swift gibt es keine
+  Standard- oder Ersatzbelegung.
 
 ## Testgetriebene Entwicklung
 
@@ -35,6 +39,10 @@ Verhalten von macOS-APIs untersuchen. Halte die Beobachtungen fest. Für die
 - Nutze Swift Package Manager für Pakete und Xcode für native App-Bundles.
   Führe `swift build` und `swift test` im jeweiligen Paketverzeichnis aus.
   Prüfe die Formatierung geänderter Swift-Dateien mit `swift-format lint`.
+- Frage Frank vor jedem Test, der Fenster erzeugt oder verändert, und
+  warte auf seine ausdrückliche Zustimmung für den benannten Lauf. Das
+  gilt auch für isolierte Hilfsfenster. Eine technische Freigabe für
+  einen Shell-Befehl ersetzt die Rückfrage nicht.
 - Starte Systemtests mit echten Fenstern separat. Ein normales `swift test`
   darf den Desktop des Benutzers nicht verändern.
 

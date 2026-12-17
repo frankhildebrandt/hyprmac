@@ -11,7 +11,7 @@ für die Bildschirmaufnahme.
 Vorausgesetzt sind Xcode mit dem macOS-26-SDK oder neuer, Swift 6.2 oder
 neuer und XcodeGen. Lua-Konfigurationen benötigen das Homebrew-Paket
 `luajit` unter `/opt/homebrew/opt/luajit`. Ohne Konfigurationsdatei
-reichen die eingebauten Vorgaben.
+startet HyprMac ohne globale Tastenkürzel. Menü, CLI und MCP bleiben verfügbar.
 
 ```sh
 bash scripts/build.sh
@@ -30,12 +30,37 @@ können sich dabei ändern. Beim Pausieren oder regulären Beenden holt
 HyprMac selbst minimierte Fenster zurück. Die zuletzt gesetzten
 Fenstergrößen und Positionen bleiben bestehen.
 
-| Tastenkürzel ohne Konfigurationsdatei | Aktion |
+## Tastatursteuerung
+
+Alle Belegungen stehen in der [Standardkonfiguration](../Examples/config.lua).
+Im Release liegt sie als `config.lua` neben der App. Du kannst einzelne
+`bind(...)`-Deklarationen in deine bestehende Datei übernehmen. Für einen
+ersten Start aus dem Repository kopiert dieser Befehl die Vorlage nur,
+wenn noch keine Datei existiert.
+
+```sh
+mkdir -p ~/.config/hyprmac
+cp -n Examples/config.lua ~/.config/hyprmac/config.lua
+```
+
+| Kürzel in der Lua-Vorlage | Aktion |
 | --- | --- |
-| Ctrl + Option + 1 oder 2 | Workspace 1 oder 2 fokussieren |
+| Ctrl + Option + Pfeil | Nachbar fokussieren, auch auf einem angrenzenden Monitor |
+| Ctrl + Option + Shift + Pfeil | Mit einer Kachel im selben Workspace tauschen |
+| Ctrl + Cmd + Pfeil | Breite oder Höhe in Schritten von 40 Punkten ändern |
+| Ctrl + Cmd + Shift + Pfeil | Fenster zum Nachbarmonitor verschieben und fokussieren |
+| Ctrl + Option + 1 bis 9 | Workspace fokussieren |
+| Ctrl + Option + Shift + 1 bis 9 | Fenster in Workspace verschieben |
+| Ctrl + Option + F oder T | Frei platzieren oder wieder einkacheln |
 | Ctrl + Option + D oder M | Dwindle oder Master auswählen |
 | Ctrl + Option + N | Nächstes Fenster fokussieren |
 | Cmd + Ctrl + Option + → | Rechten Schreibtischrand freigeben oder schließen |
+
+Pfeil rechts vergrößert die Breite, links verkleinert sie. Pfeil runter
+vergrößert die Höhe, hoch verkleinert sie. HyprMac verschiebt die gemeinsame
+Kante rechts oder unten und nutzt am Bildschirmrand die gegenüberliegende
+Kante. Der Wert `step` in Lua legt die Schrittweite fest. Bei einem
+Monitorwechsel wird das Fenster in der Mitte der Zielfläche abgelegt.
 
 Die IDs der ersten Workspaces folgen den Monitoren von links nach rechts.
 Ein bereits sichtbarer Workspace bleibt auf seinem Monitor. Ein neuer Name
@@ -126,7 +151,7 @@ zum erneuten Einblenden frei. Die Fokusnavigation überspringt sie.
 
 ## Schreibtischsymbole freilegen
 
-**⌘⌃⌥→** schaltet einen freien Streifen rechts auf dem Hauptmonitor ein und
+In der Lua-Vorlage schaltet **⌘⌃⌥→** einen freien Streifen rechts auf dem Hauptmonitor ein und
 wieder aus. Normale maximierte, gekachelte und frei platzierte verwaltete
 Fenster passen in die reduzierte Fläche. Andere Monitore und native
 macOS-Vollbild-Spaces bleiben unverändert. Auch Mindestgrößen der Apps
@@ -261,7 +286,8 @@ Dauerhafte Abonnements sind noch offen.
 ## Lua
 
 Die [Beispielkonfiguration](../Examples/config.lua) zeigt alle Optionen.
-Die Datei `~/.config/hyprmac/config.lua` ersetzt die eingebauten Bindings.
+Nur `bind(...)` in `~/.config/hyprmac/config.lua` belegt globale Tastenkürzel.
+Eine leere oder gelöschte Datei gibt alle Tastenkürzel frei.
 Beim Speichern liest HyprMac die Datei neu ein. Ungültige Definitionen
 lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
 `desktop status` unter `configError`. `config reload` lädt manuell neu.
@@ -274,7 +300,7 @@ lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
   Der Mausfokus aktiviert die Anwendung
   unter dem Zeiger.
 - `bind` kombiniert `ctrl`, `alt`, `cmd` und optional `shift` mit physischen
-  ANSI-Tasten A bis Z, 0 bis 9 oder `space`. Ein Konflikt mit einer bestehenden
+  ANSI-Tasten A bis Z, 0 bis 9, Pfeiltasten oder `space`. Ein Konflikt mit einer bestehenden
   globalen Belegung kann die Aktivierung verhindern.
 - `rule` prüft die Bundle-ID und optional einen Teil des Fenstertitels.
   Die erste passende Regel bestimmt bei der ersten Erfassung Workspace und

@@ -84,7 +84,7 @@ extension Workspace {
     }
   }
 
-  private mutating func swap(_ id: String, with target: String) {
+  mutating func swap(_ id: String, with target: String) {
     switch layout {
     case .dwindle:
       tree = tree?.mapLeaves { key in

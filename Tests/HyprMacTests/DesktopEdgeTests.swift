@@ -31,7 +31,8 @@ import Testing
 }
 
 @Test func theDesktopShortcutCanBeReplacedInLua() throws {
-  let defaults = Settings()
+  var defaults = Settings()
+  try defaults.reload(defaultConfigURL)
   let key = "cmd+ctrl+alt+right"
   #expect(defaults.bindings[key] == ["desktop.reveal", "toggle"])
   #expect(try Shortcut(key).key == 124)

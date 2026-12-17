@@ -67,7 +67,10 @@ extension Host {
         try desktop.execute(args, frames: targets)
         apply()
       }
-      if command.name.hasSuffix(".focus"), let id = desktop.current.focus, let window = native[id],
+      let shouldRaise =
+        command.name.hasSuffix(".focus")
+        || ["window.swap", "window.move_monitor"].contains(command.name)
+      if shouldRaise, let id = desktop.current.focus, let window = native[id],
         !window.minimized, !desktop.hidden.contains(id)
       {
         window.raise()

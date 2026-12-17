@@ -69,6 +69,26 @@ die laufende Sitzung. Beim erfolgreichen Reload ersetzt die Liste der
 `app.screen_permissions` öffnet die macOS-Einstellungen zur Bildschirmaufnahme.
 Eine Freigabe kann nur der Benutzer dort erteilen.
 
+### Navigation per Richtung
+
+`desktop.status` meldet die fokussierte Fenster-ID unter `focused`.
+`window.focus` akzeptiert neben einer ID und `next` die Richtungen
+`left`, `right`, `up` und `down`. In der gewählten Richtung zählt die
+nächste überlappende Kante. Bei gleichem Abstand gewinnt das Fenster,
+dessen Mitte näher an der Achse des Ausgangsfensters liegt. Am Rand
+springt der Fokus nicht auf die Gegenseite.
+
+| CLI | MCP | Argumente |
+| --- | --- | --- |
+| `hyprmacctl window focus left` | `window_focus` | `window` |
+| `hyprmacctl window swap focused up` | `window_swap` | `window`, `direction` |
+| `hyprmacctl window move_monitor focused right` | `window_move_monitor` | `window`, `direction` |
+| `hyprmacctl window resize_step focused down 40` | `window_resize_step` | `window`, `direction`, `points` |
+
+`points` ist eine ganze Zahl ab zwei Punkten. Die Richtung legt das
+Vorzeichen fest. Beim Tauschen verändert sich nur das aktive Layout.
+Der Monitorwechsel nutzt den sichtbaren Workspace des Zielmonitors.
+
 ### Größenänderungen und Schreibtischrand
 
 `animation.live_resize` verwendet dieselben Argumente wie `animation.stream`.
