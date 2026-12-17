@@ -1,5 +1,5 @@
 ---
-import { agents, docs } from '../links'
+import { agents, projectLink } from '../links'
 import { shortcuts } from '../shortcuts'
 import Bot from './Bot.astro'
 import Icon from './Icon.astro'
@@ -34,7 +34,7 @@ import '../styles/desktop.css'
         <Lua mode={name} args={args} />
       ))}
     </div>
-    <a class="tile-link" href={docs + '#tastatursteuerung'}>
+    <a class="tile-link" href={projectLink('Lua.md')}>
       Tastenkürzel einrichten <Icon name="arrow" size={18} />
     </a>
   </Tile>

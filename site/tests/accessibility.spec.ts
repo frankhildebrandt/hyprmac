@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-for (const path of ['./', 'docs/', 'agents/']) {
+for (const path of ['./', 'docs/', 'docs/lua/', 'agents/']) {
   test('accessible structure and contrast on ' + path, async ({ page }) => {
     await page.goto(path)
     await page.addScriptTag({ content: axe.source })
