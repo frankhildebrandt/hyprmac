@@ -413,22 +413,37 @@ zuletzt beobachteten Rahmen des echten Fensters.
 
 ## Prüfen
 
+### Ohne Fenster
+
+Build, Swift-Tests und Formatprüfung lassen den Schreibtisch unverändert.
+
 ```sh
 swift build
 swift test
 xcrun swift-format lint --strict --recursive Sources Tests App Package.swift
 bash scripts/build.sh
-python3 scripts/test-app.py
 ```
 
-Nur der letzte Befehl öffnet Testfenster. Er verwendet ein temporäres
-Verzeichnis, einen eigenen App-Prozess und einen separaten Hilfsprozess.
+### Mit sichtbaren Testfenstern
+
+**Vor jedem Lauf auf einem gemeinsam genutzten Mac die Zustimmung der
+Person am Rechner einholen.** Auch die isolierten Hilfsfenster können
+laufende Arbeit verdecken und den Fokus übernehmen.
+
+`python3 scripts/test-app.py` verwendet ein temporäres Verzeichnis,
+einen eigenen App-Prozess und einen separaten Hilfsprozess.
 Der Test begrenzt die Fensterverwaltung auf dessen PID und registriert
 keine globalen Tastenbelegungen. Der Prozess braucht Bedienungshilfen.
 Er prüft Tiling, Workspace-Wechsel, Live Reload, den Neustart bei offenen
 Fenstern, Ereignisse, MCP und den Erhalt extern minimierter Fenster.
 Für Master verwendet er Fenster mit Mindestbreiten von 35 und 75 Prozent
 der Arbeitsfläche und prüft den Wechsel zwischen Stapel und Spalten.
+
+Mit `python3 scripts/test-app.py --keyboard` öffnet der Hilfsprozess zwei
+Fenster pro Monitor. Der Test prüft über CLI und MCP den Fokuswechsel,
+Maximieren und Wiederherstellen, den Tausch, die Größenänderung und bei
+mehreren nebeneinander angeordneten Monitoren auch den Monitorwechsel.
+Er sendet keine globalen Tastendrücke.
 
 Mit `python3 scripts/test-app.py --recovery` lässt sich ein echter Absturz
 des isolierten App-Prozesses per SIGTRAP simulieren. Der Test prüft den
