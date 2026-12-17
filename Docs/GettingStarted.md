@@ -1,6 +1,6 @@
 # HyprMac ausprobieren
 
-HyprMac 0.1 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
+HyprMac 0.2 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
 Sie verwendet normale macOS-Rahmen. SIP kann aktiviert bleiben.
 Die App benötigt Zugriff auf **Bedienungshilfen**. Die optionale
 [SCStream-Vorschau](#scstream-pro-app) benötigt zusätzlich die Freigabe
@@ -21,6 +21,11 @@ open .build/xcode/Build/Products/Release/HyprMac.app
 
 Der Build erzeugt außerdem `.build/HyprMac-arm64.zip` mit der lokal
 signierten App, CLI, Beispielkonfiguration und dieser Anleitung.
+Das App-Symbol wird aus den Vektorebenen in `App/AppIcon.icon` mit
+[Icon Composer](https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer)
+gebaut. Der Build prüft den Asset-Katalog und die ICNS-Datei im Bundle.
+Das Menüleistensymbol zeigt weiterhin den aktuellen Tiling-Zustand an.
+
 Beim ersten Start ist das Tiling pausiert. Das Pausensymbol in der Menüleiste öffnet
 das Menü. Bei fehlender Freigabe über **Bedienungshilfen öffnen** die
 gebaute App hinzufügen und zulassen. macOS kann nach einem neuen lokalen

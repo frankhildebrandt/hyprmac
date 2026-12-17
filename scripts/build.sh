@@ -8,6 +8,7 @@ xcodebuild -quiet -project HyprMac.xcodeproj -scheme HyprMac -configuration Rele
 
 bundle=.build/xcode/Build/Products/Release/HyprMac.app
 cli=.build/release/hyprmacctl
+bash scripts/check-icon.sh "$bundle"
 choice="$HOME/.config/hyprmac/signing-identity"
 identity="-"
 if [[ -n "${HYPRMAC_SIGN_IDENTITY+x}" ]]; then
