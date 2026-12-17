@@ -164,6 +164,26 @@ Vom Benutzer minimierte Fenster bleiben minimiert. Nach Wiederverbindung
 melden die Apps ihren aktuellen Bestand. Für geparkte Fremdfenster brauchen
 wir einen eigenen Wiederherstellungstest.
 
+## Browser-Sitzung
+
+Der [Sitzungskern](../Sources/HyprBrowserKit/BrowserStore.swift) arbeitet mit
+einer eigenen SQLite-Datei. Schema 1 speichert drei Arten von JSON-Datensätzen
+in `records`. Der Index enthält die Profile und Fensterreihenfolge. Pro Fenster
+gibt es Name, Öffnungszustand, aktives Profil und die geordneten Tab-IDs samt
+Auswahl je Profil. Jede Tab-ID verweist auf einen eigenen Datensatz mit
+Adresse und Titel. Eine Titeländerung schreibt nur diesen Datensatz neu.
+
+Jede Änderung arbeitet auf einer Kopie des Modells. Erst nach erfolgreichem
+Commit wird sie sichtbar. Beim Start prüft HyprBrowser Schema, IDs, Referenzen,
+Auswahl und Adressen. Ein unbekanntes Schema oder eine inkonsistente Sitzung
+bricht den Start ab. Die App legt darüber keine leere Sitzung an.
+
+Benannte Fenster behalten beim Schließen ihre Tabs. Beim expliziten Schließen
+eines unbenannten Fensters entfernt der Browser seine Sammlung. Die Trennung
+von Website-Daten und Tab-Metadaten beschreibt die [Browserarchitektur](HyprBrowser.md).
+Adressen können vertrauliche Pfade und Query-Parameter enthalten. Die
+Datenbank liegt im privaten App-Verzeichnis und ist selbst nicht verschlüsselt.
+
 ## Noch zu prüfen
 
 - Wie erkennen wir dieselbe Systemsitzung und dieselbe fremde Fensterinstanz

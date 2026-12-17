@@ -65,8 +65,8 @@ package struct BrowserSession: Equatable, Sendable {
   }
 }
 
-package struct BrowserWorkspace: Equatable, Sendable {
-  package let id = UUID()
+package struct BrowserWorkspace: Codable, Equatable, Sendable {
+  package internal(set) var id = UUID()
   package let name: String
 }
 
