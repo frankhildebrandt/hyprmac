@@ -1,0 +1,53 @@
+import Foundation
+import HyprIPC
+
+/// A fresh interpreter collects declarations. No application commands run while loading.
+package enum LuaReader {
+  package static func read(_ url: URL, declarations: String) throws -> [[String]] {
+    let program = #"""
+      local lines, size = {}, 0
+      local function record(kind)
+        return function(...)
+          local fields = {kind}
+          for i=1,select("#",...) do
+            local v = tostring(select(i,...))
+            assert(not v:find("[%c]"),"Invalid control character")
+            fields[#fields+1] = v
+          end
+          local line = table.concat(fields,"\t")
+          size = size + #line + 1
+          assert(size < 65536,"Too many declarations")
+          lines[#lines+1] = line
+        end
+      end
+      local source = io.read(262145) or ""
+      assert(#source <= 262144 and source:byte(1) ~= 27, "Expected Lua source up to 256 KiB")
+      local config = assert(loadstring(source,"@config.lua"))
+      \#(declarations)
+      debug.sethook(function() error("Instruction budget exceeded") end,"",1000000)
+      config()
+      io.write(table.concat(lines,"\n"))
+      """#
+
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/opt/homebrew/opt/luajit/bin/luajit")
+    process.arguments = ["-joff", "-e", program]
+    process.environment = [:]
+    let source = try FileHandle(forReadingFrom: url)
+    defer { try? source.close() }
+    process.standardInput = source
+    let pipe = Pipe()
+    process.standardOutput = pipe
+    process.standardError = pipe
+    try process.run()
+    DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+      if process.isRunning { process.terminate() }
+    }
+    let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    process.waitUntilExit()
+    guard process.terminationStatus == 0 else { throw CommandError(String(text.prefix(512))) }
+    return text.split(separator: "\n").map {
+      $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+    }
+  }
+}

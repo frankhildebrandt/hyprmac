@@ -1,7 +1,15 @@
 import AppKit
 import Carbon
+import HyprIPC
 
-@MainActor final class HotKeys {
+@MainActor package protocol HotKeyReceiver: AnyObject {
+  var keys: HotKeys { get }
+  func performCommand(_ args: [String])
+}
+
+@MainActor package final class HotKeys {
+  package init() {}
+
   private struct Registration {
     let number: UInt32
     let ref: EventHotKeyRef
@@ -11,7 +19,7 @@ import Carbon
   private var commands: [UInt32: [String]] = [:]
   private var handler: EventHandlerRef?
 
-  func install() throws {
+  package func install() throws {
     var event = EventTypeSpec(
       eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
     let status = InstallEventHandler(
@@ -25,7 +33,9 @@ import Carbon
         else { return OSStatus(eventNotHandledErr) }
         let number = id.id
         MainActor.assumeIsolated {
-          guard let host = NSApp.delegate as? Host, let args = host.keys.commands[number] else {
+          guard let host = NSApp.delegate as? any HotKeyReceiver,
+            let args = host.keys.commands[number]
+          else {
             return
           }
           host.performCommand(args)
@@ -36,7 +46,7 @@ import Carbon
   }
 
   /// Keep old registrations alive until every new shortcut succeeds.
-  func replace(_ bindings: [String: [String]]) throws {
+  package func replace(_ bindings: [String: [String]]) throws {
     var next: [Shortcut: Registration] = [:]
     var actions: [UInt32: [String]] = [:]
     do {

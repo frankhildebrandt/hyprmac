@@ -10,12 +10,14 @@ let package = Package(
   ],
   targets: [
     .target(name: "HyprIPC"),
+    .target(name: "HyprConfig", dependencies: ["HyprIPC"]),
     .target(name: "HyprBrowserControl", dependencies: ["HyprIPC"]),
-    .target(name: "HyprBrowserKit", dependencies: ["HyprIPC", "HyprBrowserControl"]),
-    .target(name: "HyprMacKit", dependencies: ["HyprIPC", "HyprBrowserControl"]),
+    .target(name: "HyprBrowserKit", dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig"]),
+    .target(name: "HyprMacKit", dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig"]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
     .testTarget(name: "HyprMacTests", dependencies: ["HyprMacKit", "HyprIPC"]),
     .testTarget(
-      name: "HyprBrowserTests", dependencies: ["HyprBrowserKit", "HyprIPC", "HyprBrowserControl"]),
+      name: "HyprBrowserTests",
+      dependencies: ["HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig"]),
   ]
 )
