@@ -10,7 +10,8 @@ eine vollständige Steuerung über Tastatur, CLI und MCP. SIP bleibt aktiviert.
 
 Die Menüleisten-App für Apple Silicon ab macOS 26 startet beim ersten Mal
 pausiert und merkt sich danach den Tiling-Zustand. Sie bietet
-Dwindle und Master, getrennte [Workspaces je Monitor und macOS-Schreibtisch](Docs/Workspaces.md#schreibtische-in-mission-control),
+Dwindle und Master, getrennte [Workspaces je Monitor und macOS-Schreibtisch](Docs/Workspaces.md#schreibtische-in-mission-control)
+mit [Navigation und Verlauf](Docs/GettingStarted.md#zwischen-workspaces-wechseln),
 [Anordnen und Größenänderungen mit Vorschau](Docs/GettingStarted.md#tiling-vorschau),
 einen [Kurzbefehl für Schreibtischsymbole](Docs/GettingStarted.md#schreibtischsymbole-freilegen),
 [Tastatursteuerung und temporäres Maximieren](Docs/GettingStarted.md#tastatursteuerung),
