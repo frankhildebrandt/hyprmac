@@ -1,0 +1,68 @@
+{
+  "name": "HyprMac",
+  "version": 1,
+  "platform": "macOS 26+ · Apple Silicon",
+  "cli": {
+    "executable": "hyprmacctl",
+    "buildPath": ".build/release/hyprmacctl",
+    "discovery": ["--help"],
+    "output": "json"
+  },
+  "mcp": {
+    "transport": "stdio",
+    "command": "/Applications/HyprMac/hyprmacctl",
+    "args": ["mcp"],
+    "discovery": "tools/list",
+    "method": "tools/call",
+    "result": "result.content[0].text"
+  },
+  "instructions": [
+    "Starte HyprMac lokal. Verwende nur vertrauenswürdige Clients. Ersetze den Beispielpfad durch den absoluten Pfad zu hyprmacctl.",
+    "Lies zuerst desktop status. Prüfe trusted, enabled, updatingDisplays, error und configError. Bei fehlender Freigabe muss der Benutzer den Zugriff auf Bedienungshilfen erlauben.",
+    "Ändere Fenster, Layouts oder Workspaces nur im Auftrag des Benutzers. Aktiviere pausiertes Tiling nur nach ausdrücklicher Freigabe. Warte bei updatingDisplays auf stabile Monitore.",
+    "Übernimm für ein bestimmtes Fenster die aktuelle ID aus windows[].id. Verwende focused nur, wenn ausdrücklich das gerade fokussierte Fenster gemeint ist.",
+    "Prüfe nach einer Änderung erneut den Status. accepted bestätigt die Annahme. Kontrolliere je nach Aktion active, layout oder windows[].floating und bei Positionsänderungen windows[].atTarget.",
+    "Beginne events since pro App-Start mit 0. Übergib den letzten cursor als Zeichenkette. Lies bei reset erneut den Desktopstatus."
+  ],
+  "examples": [
+    {
+      "title": "Desktopstatus lesen",
+      "readOnly": true,
+      "cli": ["desktop", "status"],
+      "mcp": { "name": "desktop_status", "arguments": {} }
+    },
+    {
+      "title": "Ereignisse seit dem Start lesen",
+      "readOnly": true,
+      "cli": ["events", "since", "0"],
+      "mcp": { "name": "events_since", "arguments": { "cursor": "0" } }
+    },
+    {
+      "title": "Tiling einschalten",
+      "readOnly": false,
+      "cli": ["desktop", "enable", "true"],
+      "mcp": { "name": "desktop_enable", "arguments": { "enabled": true } }
+    },
+    {
+      "title": "Zum Workspace code wechseln",
+      "readOnly": false,
+      "cli": ["workspace", "focus", "code"],
+      "mcp": { "name": "workspace_focus", "arguments": { "workspace": "code" } }
+    },
+    {
+      "title": "Master-Layout wählen",
+      "readOnly": false,
+      "cli": ["layout", "set", "master"],
+      "mcp": { "name": "layout_set", "arguments": { "layout": "master" } }
+    },
+    {
+      "title": "Fokussiertes Fenster aus dem Raster lösen",
+      "readOnly": false,
+      "cli": ["window", "set_floating", "focused", "true"],
+      "mcp": {
+        "name": "window_set_floating",
+        "arguments": { "window": "focused", "floating": true }
+      }
+    }
+  ]
+}
