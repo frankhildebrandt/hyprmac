@@ -15,7 +15,7 @@ struct Shortcut: Hashable {
             16, 6, 29, 18, 19, 20, 21, 23, 22, 26, 28, 25,
           ]))
     let named: [String: UInt32] = [
-      "return": 36, "space": 49, "left": 123, "right": 124, "down": 125, "up": 126,
+      "return": 36, "tab": 48, "space": 49, "left": 123, "right": 124, "down": 125, "up": 126,
     ]
     let flags = ["ctrl": controlKey, "alt": optionKey, "cmd": cmdKey, "shift": shiftKey]
     var parts = value.lowercased().components(separatedBy: "+").map { $0 == "option" ? "alt" : $0 }

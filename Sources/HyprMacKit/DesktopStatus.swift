@@ -1,5 +1,13 @@
 import AppKit
 
+extension Desktop {
+  func workspaceNavigationStatus(excluding: Set<String>) -> [String: String] {
+    let targets = workspaceTargets(excluding: excluding)
+    return ["next": targets[.next], "previous": targets[.previous], "last": targets[.last]]
+      .compactMapValues { $0 }
+  }
+}
+
 extension Host {
   func status() -> Object {
     let refused = targets.keys.sorted().first { id in
@@ -27,6 +35,8 @@ extension Host {
     return [
       "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
       "active": desktop.name, "focused": desktop.current.focus ?? "",
+      "workspaceNavigation": enabled && !updatingDisplays
+        ? desktop.workspaceNavigationStatus(excluding: excluded) : [:],
       "displays": desktop.visible.filter { desktop.areas[$0.key] != nil },
       "login": LoginItem.status, "resumeTiling": resumeTiling, "recovery": watchdog.status,
       "drag": feedback.status, "dragPreview": settings.dragPreview,

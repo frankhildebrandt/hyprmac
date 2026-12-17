@@ -69,6 +69,29 @@ die laufende Sitzung. Beim erfolgreichen Reload ersetzt die Liste der
 `app.screen_permissions` öffnet die macOS-Einstellungen zur Bildschirmaufnahme.
 Eine Freigabe kann nur der Benutzer dort erteilen.
 
+### Workspace-Navigation
+
+Die drei Befehle verwenden den aktiven Monitor und dessen aktuellen
+macOS-Schreibtisch. Sie haben keine Argumente. Sie legen keine Workspaces
+an und fordern keinen Wechsel in Mission Control an.
+
+| CLI | IPC und Lua | MCP |
+| --- | --- | --- |
+| `hyprmacctl workspace next` | `workspace.next` | `workspace_next` |
+| `hyprmacctl workspace previous` | `workspace.previous` | `workspace_previous` |
+| `hyprmacctl workspace last` | `workspace.last` | `workspace_last` |
+
+`desktop.status` liefert unter `workspaceNavigation` die aktuell erreichbaren
+Zielnamen, zum Beispiel `{"next":"10","previous":"1","last":"leer"}`.
+Bei fehlendem Ziel entfällt der jeweilige Schlüssel. Während einer Pause
+oder eines Monitorabgleichs ist das Objekt leer.
+
+`next` und `previous` durchlaufen [belegte Workspaces](Workspaces.md#navigation-auf-dem-aktuellen-schreibtisch)
+im Kreis. `last` berücksichtigt auch den zuletzt verlassenen leeren Workspace.
+Fehlt ein Ziel, wird der Befehl bei aktivem Tiling ohne Fokuswechsel angenommen.
+Die drei Namen bleiben für `workspace.focus` frei. Mit
+`hyprmacctl workspace focus last` öffnest du den Workspace namens `last`.
+
 ### Navigation per Richtung
 
 `desktop.status` meldet die fokussierte Fenster-ID unter `focused`.

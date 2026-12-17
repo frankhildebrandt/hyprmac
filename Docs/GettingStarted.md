@@ -56,6 +56,9 @@ cp -n Examples/config.lua ~/.config/hyprmac/config.lua
 | Ctrl + Cmd + Shift + Pfeil | Fenster zum Nachbarmonitor verschieben und fokussieren |
 | Ctrl + Option + 1 bis 9 | Workspace fokussieren |
 | Ctrl + Option + Shift + 1 bis 9 | Fenster in Workspace verschieben |
+| Ctrl + Option + Tab | Nächster belegter Workspace |
+| Ctrl + Option + Shift + Tab | Vorheriger belegter Workspace |
+| Ctrl + Option + Leertaste | Zum zuletzt verwendeten Workspace wechseln, auch wenn er leer ist |
 | Ctrl + Option + F oder T | Frei platzieren oder wieder einkacheln |
 | Ctrl + Option + D oder M | Dwindle oder Master auswählen |
 | Ctrl + Option + Return | Fenster temporär maximieren oder wiederherstellen |
@@ -81,6 +84,31 @@ Die IDs der ersten Workspaces folgen den Monitoren von links nach rechts.
 Ein bereits sichtbarer Workspace bleibt auf seinem Monitor. Ein neuer Name
 öffnet einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten vier
 Nummern und die vorhandenen Workspaces der aktiven Schreibtische erreichbar.
+
+### Zwischen Workspaces wechseln
+
+**Weiter**, **Zurück** und **Zuletzt** bleiben auf dem aktiven Monitor und
+dem aktuellen macOS-Schreibtisch. Das Menü zeigt jeweils den Zielnamen.
+**Weiter** und **Zurück** springen am Ende zum anderen Ende der Liste und
+überspringen leere Workspaces. Ein Floating-Fenster genügt. Hast du alle
+Fenster selbst minimiert oder die Apps ausgeblendet, wird der Workspace
+ebenfalls übersprungen.
+
+Mit **Zuletzt** kannst du zwischen den beiden letzten Workspaces hin- und
+herschalten. Ohne Ziel bleibt der aktuelle Workspace aktiv. Bei einer
+bestehenden Konfiguration kannst du diese drei Zeilen einzeln in
+`~/.config/hyprmac/config.lua` übernehmen.
+
+```lua
+bind("ctrl+alt+tab", "workspace.next")
+bind("ctrl+alt+shift+tab", "workspace.previous")
+bind("ctrl+alt+space", "workspace.last")
+```
+
+In der CLI heißen die Befehle `hyprmacctl workspace next`,
+`hyprmacctl workspace previous` und `hyprmacctl workspace last`.
+`hyprmacctl desktop status` zeigt die [Ziele](Control.md#workspace-navigation)
+unter `workspaceNavigation`.
 
 ### Stabile lokale Signatur
 
@@ -315,8 +343,9 @@ lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
   Der Mausfokus aktiviert die Anwendung
   unter dem Zeiger.
 - `bind` kombiniert `ctrl`, `alt`, `cmd` und optional `shift` mit physischen
-  ANSI-Tasten A bis Z, 0 bis 9, Pfeiltasten, `return` oder `space`. Ein Konflikt mit einer bestehenden
-  globalen Belegung kann die Aktivierung verhindern.
+  ANSI-Tasten A bis Z, 0 bis 9, Pfeiltasten, `return`, `tab` oder `space`.
+  Ein Konflikt mit einer bestehenden globalen Belegung kann die Aktivierung
+  verhindern.
 - `rule` prüft die Bundle-ID und optional einen Teil des Fenstertitels.
   Die erste passende Regel bestimmt bei der ersten Erfassung Workspace und
   Floating. Ein leerer Workspace-Name verwendet den aktuell sichtbaren.
@@ -438,6 +467,11 @@ Er prüft Tiling, Workspace-Wechsel, Live Reload, den Neustart bei offenen
 Fenstern, Ereignisse, MCP und den Erhalt extern minimierter Fenster.
 Für Master verwendet er Fenster mit Mindestbreiten von 35 und 75 Prozent
 der Arbeitsfläche und prüft den Wechsel zwischen Stapel und Spalten.
+
+Mit `python3 scripts/test-app.py --workspaces` öffnet der Hilfsprozess zwei
+Fenster auf dem Hauptmonitor. Der Test verteilt sie auf zwei Workspaces,
+wechselt über CLI und MCP und prüft Zielnamen, Fokus, Minimierung und
+Rückkehr über einen leeren Workspace. Er sendet keine Tastendrücke.
 
 Mit `python3 scripts/test-app.py --keyboard` öffnet der Hilfsprozess zwei
 Fenster pro Monitor. Der Test prüft über CLI und MCP den Fokuswechsel,

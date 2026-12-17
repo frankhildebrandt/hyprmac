@@ -34,6 +34,33 @@ aber getrennte Layouts. Vollbild-Spaces nehmen am Tiling nicht teil.
   Rückkehr. Ist ein gelöschter Schreibtisch leer, können seine bisherigen
   Workspace-Namen auf anderen Schreibtischen verwendet werden.
 
+## Navigation auf dem aktuellen Schreibtisch
+
+**Weiter** und **Zurück** durchlaufen nur die belegten HyprMac-Workspaces
+des aktiven Monitors auf seinem aktuellen macOS-Schreibtisch. Das gilt auch
+bei einer gemeinsamen Schreibtisch-UUID auf mehreren Monitoren. Die Reihenfolge
+entspricht der Namensliste im Menü. Zahlen werden nach ihrem Wert sortiert,
+etwa `1`, `3`, `10`, `dev2`, `dev10`. Am Ende geht es am anderen Ende weiter.
+Ein leerer Startpunkt behält dabei seine Position in der Reihenfolge.
+
+Ein Workspace zählt, sobald mindestens ein gekacheltes oder frei platziertes
+Fenster beim Wechsel sichtbar werden kann. Dazu gehören die von HyprMac
+minimierten Fenster. Selbst minimierte Fenster, ausgeblendete Apps und
+Fenster mit unsicherer Schreibtischzuordnung zählen nicht. Ist das zuletzt
+fokussierte Fenster nicht verfügbar, erhält ein anderes verfügbares Fenster
+des Ziels den Fokus.
+
+**Zuletzt** wechselt zwischen den beiden letzten Workspaces derselben
+Monitor-Schreibtisch-Kombination. Hier zählen auch leere Workspaces. Der
+[Verlauf](Persistence.md#zuordnung-zu-mission-control) ändert sich erst,
+wenn sich der ausgewählte Workspace ändert. Ein Fokuswechsel auf einen
+bereits sichtbaren Workspace eines anderen Monitors lässt beide Verläufe
+unberührt. Ohne passendes Ziel bleibt die Auswahl unverändert.
+
+Angenommen, `1` und `10` sind belegt und `3` ist leer.
+Von `3` aus bringt dich **Weiter** zu `10`, **Zuletzt** zurück zu `3` und
+**Zurück** zu `1`. Ein weiteres **Zurück** führt zu `10`.
+
 ## Wechsel und Fokus
 
 - Ein Wechsel betrifft nur den zugehörigen Monitor. Ist der Ziel-Workspace auf

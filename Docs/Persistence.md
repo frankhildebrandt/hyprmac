@@ -50,6 +50,12 @@ ausgewählt sein. Ein Neustart von macOS behält die Zuordnung, das Layout
 und den Master-Anteil. Numerische Space-IDs dienen nur dem aktuellen
 Abgleich mit dem WindowServer.
 
+Der ausgewählte Workspace speichert unter `lastWorkspace` optional den Namen
+seines Vorgängers. Diese Angabe übersteht einen App- und einen Systemneustart.
+Fehlt sie in einer älteren Datei, beginnt die Navigation ohne Verlauf.
+Zeigt der Name inzwischen auf einen anderen Monitor oder Schreibtisch, bleibt
+er bei **Zuletzt** unberücksichtigt.
+
 Zustände aus Version 1 ohne `location` bleiben lesbar. Die bisher sichtbaren
 Workspaces werden den aktiven Schreibtischen zugeordnet. HyprMac sortiert
 bekannte Fenster anhand der tatsächlichen Space-Zugehörigkeit ein. Ein
