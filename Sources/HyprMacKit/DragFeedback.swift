@@ -1,6 +1,7 @@
 import AppKit
 
 @MainActor final class DragFeedback {
+  private let outlines = TileOutlines()
   private var sampling: Task<Void, Never>?
   private var touched = Set<String>()
   private var live: [String: CGRect] = [:]
@@ -11,6 +12,7 @@ import AppKit
 
   var status: Object {
     [
+      "panels": outlines.visibleCount,
       "id": grabbed ?? "", "kind": projection?.kind.rawValue ?? "",
       "frames": projection?.changes.mapValues(\.coordinates) ?? [:],
       "live": live.mapValues(\.coordinates),
@@ -30,18 +32,31 @@ import AppKit
       busy = true
       defer { busy = false }
       var last: CGRect?
+      var lastPointer: CGPoint?
+      var shown: DragProjection?
       while !Task.isCancelled, host.enabled, host.mouseDown {
-        if let frame = await window.dragFrame(), frame != last {
+        let point = host.testPID == nil ? (CGEvent(source: nil)?.location ?? pointer) : pointer
+        if let frame = await window.dragFrame(), frame != last || point != lastPointer {
           guard !Task.isCancelled else { return }
           last = frame
+          lastPointer = point
           projection = host.desktop.projection(
-            of: drag, frame: frame, targets: host.targets,
+            of: drag, frame: frame, at: point, targets: host.targets,
             gap: host.settings.gap, excluding: host.excluded, minimums: host.minimums)
           await resizeNeighbors(host)
+        }
+        guard !Task.isCancelled else { return }
+        let show = host.settings.dragPreview ? projection : nil
+        if shown != show {
+          outlines.show(show, grabbed: drag.id)
+          shown = show
         }
         do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
       }
       if !Task.isCancelled {
+        if let point = CGEvent(source: nil)?.location ?? lastPointer {
+          host.events.release(at: point)
+        }
         stop()
         host.events.changed()
       }
@@ -49,6 +64,7 @@ import AppKit
   }
 
   func stop() {
+    outlines.hide()
     sampling?.cancel()
     grabbed = nil
     pointer = nil
@@ -65,7 +81,7 @@ import AppKit
   }
 
   private func resizeNeighbors(_ host: Host) async {
-    let changes = projection?.changes ?? [:]
+    let changes = projection?.kind == .resize ? projection?.changes ?? [:] : [:]
     await withTaskGroup(of: (String, CGRect?).self) { group in
       for id in Set(changes.keys).union(touched) {
         guard id != grabbed, let window = host.native[id], host.jobs[id] == nil,

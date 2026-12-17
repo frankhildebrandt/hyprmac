@@ -1,6 +1,7 @@
 -- A file replaces the built-in key bindings.
 option("gap", 8)
 option("focus_mouse", false)
+option("drag_preview", true)
 option("layout_ms", 300)
 option("move_ms", 180)
 option("resize_ms", 250)

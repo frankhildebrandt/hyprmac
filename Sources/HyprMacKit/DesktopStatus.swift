@@ -27,7 +27,7 @@ extension Host {
       "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
       "active": desktop.name, "displays": desktop.visible.filter { desktop.areas[$0.key] != nil },
       "login": LoginItem.status, "resumeTiling": resumeTiling, "recovery": watchdog.status,
-      "drag": feedback.status,
+      "drag": feedback.status, "dragPreview": settings.dragPreview,
       "nativeSpaces": spaceStatus(), "updatingDisplays": updatingDisplays,
       "layout": desktop.current.layout.rawValue,
       "desktopEdge": desktop.desktopEdge?.width ?? 0,

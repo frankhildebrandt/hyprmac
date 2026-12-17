@@ -4,6 +4,7 @@ struct Settings: Codable {
   var gap = 8.0
   var animation = Animation()
   var focusMouse = false
+  var dragPreview = true
   var streamApps = Set<String>()
   var liveResizeApps = Set<String>()
   var capturedApps: Set<String> { streamApps.subtracting(liveResizeApps) }
@@ -53,9 +54,9 @@ struct Settings: Codable {
         throw CommandError("Invalid curve")
       }
       animation.curve = points
-    case ("option", 3) where fields[1] == "focus_mouse":
+    case ("option", 3) where ["focus_mouse", "drag_preview"].contains(fields[1]):
       guard let flag = Bool(fields[2]) else { throw CommandError("Expected boolean") }
-      focusMouse = flag
+      if fields[1] == "drag_preview" { dragPreview = flag } else { focusMouse = flag }
     case ("option", 3):
       guard let ms = Int(fields[2]), (0...2000).contains(ms) else {
         throw CommandError("Invalid duration")

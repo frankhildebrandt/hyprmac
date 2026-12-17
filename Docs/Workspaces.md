@@ -118,8 +118,16 @@ die Randzone. In Ecken entscheidet die relativ nähere Kante.
 - Frei platzierte Fenster behalten ihre Größe und werden auf die verfügbare
   Arbeitsfläche begrenzt. Sie nehmen keinen Platz im Kachelraster ein.
 
-Eine Größenänderung am Fensterrand löst keinen Tausch aus. Das Anpassen
-der Trennlinien während des Ziehens ist noch offen.
+Während der Geste berechnet HyprMac den [Vorschauzustand](GettingStarted.md#tiling-vorschau)
+auf einer Kopie des Layouts. Die Vorschau nutzt dieselbe Entscheidung
+über Ziel und Trennlinien wie das Ablegen. Nur der beim Loslassen
+bestätigte Zustand wird gespeichert.
+
+Beim Ziehen einer Fensterkante verschiebt Dwindle gemeinsame Trennlinien,
+Master passt den Anteil des Hauptfensters oder die Gewichte benachbarter
+Stapelzeilen an. Äußere Kanten bleiben an der Arbeitsfläche. Die
+[Allowlist](GettingStarted.md#direktes-resize-ohne-bildschirmaufnahme)
+bestimmt, welche Nachbarn bereits während des Ziehens mitwachsen.
 
 ## Vorlagen
 

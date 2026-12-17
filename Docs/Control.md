@@ -77,6 +77,16 @@ Bildschirmaufnahme aus. `desktop.reveal` mit `mode` gleich `on`, `off` oder
 `toggle` steuert die temporäre Verkleinerung der Arbeitsfläche auf dem
 Hauptmonitor. Die Statusfelder heißen `liveResizeApps` und `desktopEdge`.
 
+### Tiling-Vorschau
+
+`desktop.preview` nimmt `enabled` als booleschen Wert an. Die Einstellung
+gilt bis zum nächsten erfolgreichen Reload. Der Status meldet sie unter
+`dragPreview`. Während einer Geste enthält `drag` die ID des gegriffenen
+Fensters, die Aktion (`kind` gleich `drop` oder `resize`), die berechneten
+Zielrechtecke (`frames`), die direkt angepassten Nachbarn (`live`) und die
+Zahl der sichtbaren Vorschaufenster (`panels`). Die Koordinaten haben die
+Form `[x, y, Breite, Höhe]` in globalen Punkten.
+
 ## Transport und Ergebnisse
 
 Vorgesehen sind [JSON-RPC 2.0](https://www.jsonrpc.org/specification) über

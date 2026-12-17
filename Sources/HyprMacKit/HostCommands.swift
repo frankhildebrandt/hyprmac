@@ -29,6 +29,8 @@ extension Host {
         settings[keyPath: apps].remove(args[1])
       }
       apply()
+    case "desktop.preview":
+      settings.dragPreview = args[1] == "true"
     case "desktop.enable":
       if args[1] == "true", !AXIsProcessTrusted() {
         throw CommandError("Accessibility permission required")
