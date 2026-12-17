@@ -9,6 +9,7 @@ import AppKit
 
   var server: LocalServer?
   var enabled = false
+  var resumeTiling = false
   var testPID: pid_t?
   var failure: String?
   var desktop = Desktop()
@@ -57,13 +58,14 @@ import AppKit
       if let saved = try state.load() {
         desktop = saved.desktop
         owned = saved.minimized
+        resumeTiling = saved.resumeTiling
       }
       loaded = true
       events.start(self)
       if testPID == nil { try keys.install() }
       try? reload()
       try watcher.start(Paths.config) { [weak self] in try? self?.reload() }
-      if watchdog.policy.restartedAt != nil {
+      if resumeTiling || watchdog.policy.restartedAt != nil {
         performCommand(["desktop.enable", "true"])
       }
     } catch {
@@ -97,7 +99,9 @@ import AppKit
   }
 
   func save() {
-    do { try state.save(desktop, minimized: owned) } catch { failure = error.localizedDescription }
+    do { try state.save(desktop, minimized: owned, tiling: resumeTiling) } catch {
+      failure = error.localizedDescription
+    }
   }
 
   func scheduleSave() {
@@ -122,6 +126,8 @@ import AppKit
       else {
         throw CommandError("Cannot open privacy settings")
       }
+    case "app.login":
+      try LoginItem.set(args[1] == "true")
     case "app.quit":
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
     case "config.reload": try reload()
@@ -138,6 +144,9 @@ import AppKit
       }
       if testPID == nil { try keys.replace(args[1] == "true" ? settings.bindings : [:]) }
       enabled = args[1] == "true"
+      failure = nil
+      resumeTiling = enabled
+      save()
       updateIcon()
       startupAttempts = enabled ? 3 : 0
       if enabled {

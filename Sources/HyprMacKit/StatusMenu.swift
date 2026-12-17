@@ -26,6 +26,11 @@ extension Host: NSMenuDelegate {
     if !trusted {
       menu.addItem(withTitle: "Zugriff auf Bedienungshilfen fehlt", action: nil, keyEquivalent: "")
     }
+    if LoginItem.status == "requiresApproval" {
+      menu.addItem(
+        withTitle: "Anmeldeobjekt in den Systemeinstellungen erlauben", action: nil,
+        keyEquivalent: "")
+    }
     for message in [configError, spaceError ?? failure ?? ""] where !message.isEmpty {
       let warning = menu.addItem(
         withTitle: String(message.prefix(72)), action: nil, keyEquivalent: "")
@@ -34,7 +39,7 @@ extension Host: NSMenuDelegate {
     var group = ""
     for entry in MenuActions.entries(
       desktop: desktop, enabled: enabled, trusted: trusted,
-      needsScreenAccess: streams.needsScreenAccess
+      needsScreenAccess: streams.needsScreenAccess, loginEnabled: LoginItem.registered
     ) {
       let domain = String(entry.args[0].prefix(while: { $0 != "." }))
       if group != domain {
@@ -47,6 +52,7 @@ extension Host: NSMenuDelegate {
       action.representedObject = entry.args
       if entry.args == ["workspace.focus", desktop.name]
         || entry.args == ["layout.set", desktop.current.layout.rawValue]
+        || entry.args == ["app.login", "false"]
       {
         action.state = .on
       }

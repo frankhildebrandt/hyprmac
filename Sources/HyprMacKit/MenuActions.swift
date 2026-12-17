@@ -2,7 +2,8 @@ struct MenuActions {
   let title: String
   let args: [String]
   static func entries(
-    desktop: Desktop, enabled: Bool, trusted: Bool, needsScreenAccess: Bool = false
+    desktop: Desktop, enabled: Bool, trusted: Bool, needsScreenAccess: Bool = false,
+    loginEnabled: Bool = false
   ) -> [MenuActions] {
     var items: [MenuActions] = []
     if !trusted {
@@ -35,6 +36,8 @@ struct MenuActions {
       items.append(MenuActions(title: "Fenster neu erfassen", args: ["desktop.refresh"]))
     }
     items.append(MenuActions(title: "Konfiguration neu laden", args: ["config.reload"]))
+    items.append(
+      MenuActions(title: "Bei Anmeldung öffnen", args: ["app.login", String(!loginEnabled)]))
     items.append(MenuActions(title: "HyprMac beenden", args: ["app.quit"]))
     return items
   }

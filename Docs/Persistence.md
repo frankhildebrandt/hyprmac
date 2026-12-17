@@ -89,6 +89,13 @@ die jüngsten noch ungesicherten Änderungen kosten.
    [Zustandsabgleich](Synchronization.md) anwenden. Erst danach den
    abgeglichenen Stand sichern.
 
+## Anmeldestart
+
+`tiling` speichert die letzte explizite Entscheidung über Aktivieren oder
+Pausieren. Ältere Dateien ohne dieses optionale Feld starten pausiert.
+Automatisches Wiederherstellen der Fenster beim Beenden ändert die Einstellung
+nicht. Die Anmeldung selbst verwaltet macOS als Anmeldeobjekt der App.
+
 ## Wiederaufnahme nach einem Absturz
 
 Solange Tiling aktiv ist, beobachtet ein Kindprozess über `kqueue` und

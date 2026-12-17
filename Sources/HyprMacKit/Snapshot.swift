@@ -2,13 +2,16 @@ import Foundation
 
 struct Snapshot: Codable {
   var version = 1
+  private var tiling: Bool?
+  var resumeTiling: Bool { tiling ?? false }
   var session: String
   var minimized: Set<String>
   var active: String
   var visible: [String: String]
   var spaces: [String: Workspace]
 
-  init(desktop: Desktop, session: String, minimized: Set<String>) {
+  init(desktop: Desktop, session: String, minimized: Set<String>, tiling: Bool? = nil) {
+    self.tiling = tiling
     self.session = session
     self.minimized = minimized
     active = desktop.active

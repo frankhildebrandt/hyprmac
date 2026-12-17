@@ -21,7 +21,7 @@ open .build/xcode/Build/Products/Release/HyprMac.app
 
 Der Build erzeugt außerdem `.build/HyprMac-arm64.zip` mit der lokal
 signierten App, CLI, Beispielkonfiguration und dieser Anleitung.
-HyprMac startet pausiert. Das Pausensymbol in der Menüleiste öffnet
+Beim ersten Start ist das Tiling pausiert. Das Pausensymbol in der Menüleiste öffnet
 das Menü. Bei fehlender Freigabe über **Bedienungshilfen öffnen** die
 gebaute App hinzufügen und zulassen. macOS kann nach einem neuen lokalen
 Build erneut eine Freigabe verlangen. Erst **Tiling starten** ordnet die
@@ -56,6 +56,20 @@ tccutil reset Accessibility de.frankhildebrandt.HyprMac
 Danach braucht HyprMac eine neue Freigabe. Füge die installierte App in
 den Bedienungshilfen hinzu, schalte sie ein und prüfe `trusted` erneut.
 Mit `hyprmacctl desktop enable true` aktivierst du das Tiling.
+
+## Anmeldung und Tiling
+
+Über **Bei Anmeldung öffnen** oder `hyprmacctl app login true` trägt die
+installierte App sich über [SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice)
+als Anmeldeobjekt ein. `hyprmacctl app login false` entfernt den Eintrag.
+Das MCP-Werkzeug heißt `app_login` und erwartet `enabled` als booleschen Wert.
+Prüfe `login` mit `hyprmacctl desktop status`. Bei `requiresApproval` muss
+HyprMac unter **Allgemein → Anmeldeobjekte & Erweiterungen** erlaubt werden.
+
+Beim nächsten Start gilt die letzte ausdrücklich gewählte Einstellung für
+das Tiling (`resumeTiling`). Beenden bewahrt diese Wahl. Pausieren vor dem
+Beenden lässt die App auch beim nächsten Start pausiert. Ohne Freigabe für
+Bedienungshilfen bleibt das Tiling bis zur erneuten Aktivierung aus.
 
 ## Automatische Wiederherstellung
 
