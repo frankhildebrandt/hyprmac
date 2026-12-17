@@ -21,13 +21,21 @@ struct Command: Sendable {
       "Expose the primary desktop icons along the right edge (on, off, toggle)"),
     Command("desktop.refresh", [], "Rescan application windows and apply layouts"),
     Command("workspace.focus", ["workspace"], "Show a workspace, creating it if needed"),
-    Command("window.focus", ["window"], "Focus a managed window by ID or next"),
+    Command("window.focus", ["window"], "Focus by window ID, next, left, right, up or down"),
     Command(
       "window.drop", ["window", "x", "y"],
       "Drop a window by ID or focused at a global screen point (top-left origin)"),
     Command(
       "window.resize", ["window", "x", "y", "width", "height"],
       "Resize a tile or floating window using a global target frame"),
+    Command(
+      "window.swap", ["window", "direction"], "Swap a tile with a neighbor on the same workspace"),
+    Command(
+      "window.move_monitor", ["window", "direction"],
+      "Send a visible window to the adjacent display and follow it"),
+    Command(
+      "window.resize_step", ["window", "direction", "points"],
+      "Resize in whole points (at least 2). Right/down grow, left/up shrink."),
     Command("window.move", ["window", "workspace"], "Send a window to another workspace"),
     Command("window.set_floating", ["window", "floating"], "Set floating by ID or focused"),
     Command("layout.set", ["layout"], "Choose master or dwindle"),
@@ -61,6 +69,14 @@ struct Command: Sendable {
     }
     for (field, value) in zip(command.fields, args.dropFirst()) {
       switch field {
+      case "points":
+        guard let step = Int(value), step > 1 else {
+          throw CommandError("Expected at least two whole points")
+        }
+      case "direction":
+        guard Direction(rawValue: value) != nil else {
+          throw CommandError("Expected left, right, up or down")
+        }
       case "mode":
         guard ["on", "off", "toggle"].contains(value) else {
           throw CommandError("Expected on, off or toggle")

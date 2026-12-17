@@ -45,3 +45,30 @@ extension Workspace {
     }
   }
 }
+
+extension Desktop {
+  /// Grow right/down and shrink left/up. Move the opposite edge at a screen boundary.
+  mutating func resizeStep(
+    _ id: String, _ direction: Direction, by step: Int, frames: [String: CGRect]
+  ) throws {
+    guard let name = owner(of: id), let space = spaces[name], let original = frames[id] else {
+      throw CommandError("Expected a visible window")
+    }
+    let tiles = frames.filter { space.order.contains($0.key) }
+    let amount = CGFloat(step) * (direction == .right || direction == .down ? 1 : -1)
+    var proposed = original
+    switch direction {
+    case .left, .right:
+      proposed.size.width = max(1, original.width + amount)
+      if space.floating[id] == nil, Direction.right.neighbor(of: original, among: tiles) == nil {
+        proposed.origin.x = original.maxX - proposed.width
+      }
+    case .up, .down:
+      proposed.size.height = max(1, original.height + amount)
+      if space.floating[id] == nil, Direction.down.neighbor(of: original, among: tiles) == nil {
+        proposed.origin.y = original.maxY - proposed.height
+      }
+    }
+    try resize(id, to: proposed, frames: frames)
+  }
+}

@@ -20,39 +20,41 @@ extension Desktop {
       return
     }
     if args.count == 2, args[0] == "window.focus" {
-      let all = (current.order + current.floating.keys.sorted()).filter { !hidden.contains($0) }
-      var id = args[1]
-      if id == "next", !all.isEmpty {
-        let index = current.focus.flatMap { all.firstIndex(of: $0) } ?? -1
-        id = all[(index + 1) % all.count]
-      }
-      guard !hidden.contains(id), let target = owner(of: id) else {
-        throw CommandError("Unknown or hidden window")
-      }
-      try execute(["workspace.focus", target])
-      current.focus = id
+      try focusWindow(args[1], frames: frames)
+      return
+    }
+    let id = args.dropFirst().first.map { $0 == "focused" ? current.focus ?? "" : $0 } ?? ""
+    if args.count == 4, args[0] == "window.resize_step",
+      let direction = Direction(rawValue: args[2]), let step = Int(args[3]), step > 1
+    {
+      try resizeStep(id, direction, by: step, frames: frames)
       return
     }
     if args.count == 6, args[0] == "window.resize", let x = Double(args[2]),
       let y = Double(args[3]),
       let width = Double(args[4]), let height = Double(args[5])
     {
-      let id = args[1] == "focused" ? current.focus ?? "" : args[1]
       try resize(id, to: CGRect(x: x, y: y, width: width, height: height), frames: frames)
       return
     }
     if args.count == 4, args[0] == "window.drop", let x = Double(args[2]), let y = Double(args[3]) {
-      let id = args[1] == "focused" ? current.focus ?? "" : args[1]
       try drop(id, at: CGPoint(x: x, y: y), frames: frames)
       return
     }
     if args.count == 3, args[0].hasPrefix("window.") {
-      let id = args[1] == "focused" ? current.focus ?? "" : args[1]
       guard let source = owner(of: id), var space = spaces[source] else {
         throw CommandError("Unknown window")
       }
       try requireAvailable(source)
       let target = args[2]
+      if args[0] == "window.move_monitor", let direction = Direction(rawValue: target) {
+        try moveToMonitor(id, from: source, towards: direction, frames: frames)
+        return
+      }
+      if args[0] == "window.swap", let direction = Direction(rawValue: target) {
+        try swapTile(id, in: source, towards: direction, frames: frames)
+        return
+      }
       if args[0] == "window.move", !target.isEmpty {
         try requireAvailable(target)
         guard target != source else { return }
