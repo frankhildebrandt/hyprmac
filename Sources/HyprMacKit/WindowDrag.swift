@@ -11,6 +11,12 @@ struct WindowDrag: Equatable {
       .min { $0.value.distance(to: point) < $1.value.distance(to: point) }?.key
   }
 
+  /// Hovering over a stationary tile during a drag from another app is not a window move.
+  func moving(to frame: CGRect?, under point: CGPoint) -> Self? {
+    guard let frame, frame.contains(point), dropPoint(after: frame) != nil else { return nil }
+    return self
+  }
+
   /// An anchored edge distinguishes a native resize from a cross-display translation.
   func isResize(_ frame: CGRect, target: CGRect) -> Bool {
     guard start.matches(target), !frame.isEmpty else { return false }
