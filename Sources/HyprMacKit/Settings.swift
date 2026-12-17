@@ -8,12 +8,7 @@ struct Settings: Codable {
   var streamApps = Set<String>()
   var liveResizeApps = Set<String>()
   var capturedApps: Set<String> { streamApps.subtracting(liveResizeApps) }
-  var bindings: [String: [String]] = [
-    "ctrl+alt+1": ["workspace.focus", "1"], "ctrl+alt+2": ["workspace.focus", "2"],
-    "ctrl+alt+m": ["layout.set", "master"], "ctrl+alt+d": ["layout.set", "dwindle"],
-    "cmd+ctrl+alt+right": ["desktop.reveal", "toggle"],
-    "ctrl+alt+n": ["window.focus", "next"],
-  ]
+  var bindings: [String: [String]] = [:]
   var rules: [Rule] = []
 
   func streams(_ id: String, bundle: String, in desktop: Desktop) -> Bool {
@@ -28,7 +23,6 @@ struct Settings: Codable {
   mutating func reload(_ url: URL) throws {
     var next = Settings()
     if FileManager.default.fileExists(atPath: url.path) {
-      next.bindings = [:]
       for fields in try Lua.read(url) { try next.apply(fields) }
     }
     self = next

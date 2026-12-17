@@ -1,4 +1,4 @@
--- A file replaces the built-in key bindings.
+-- HyprMac default config. Copy to ~/.config/hyprmac/config.lua to activate.
 option("gap", 8)
 option("focus_mouse", false)
 option("drag_preview", true)
@@ -13,6 +13,15 @@ bezier(0.25, 0.1, 0.25, 1)
 -- Resize this app directly during a drag. Takes priority over stream() for the same ID.
 -- live_resize("com.example.editor")
 
+-- Only bindings in your active config.lua reserve global shortcuts.
+local step = 40
+for _, direction in ipairs({"left", "right", "up", "down"}) do
+  bind("ctrl+alt+" .. direction, "window.focus", direction)
+  bind("ctrl+alt+shift+" .. direction, "window.swap", "focused", direction)
+  bind("ctrl+cmd+" .. direction, "window.resize_step", "focused", direction, step)
+  bind("ctrl+cmd+shift+" .. direction, "window.move_monitor", "focused", direction)
+end
+
 for i = 1, 9 do
   bind("ctrl+alt+" .. i, "workspace.focus", i)
   bind("ctrl+alt+shift+" .. i, "window.move", "focused", i)
@@ -26,5 +35,5 @@ bind("ctrl+alt+f", "window.set_floating", "focused", true)
 bind("ctrl+alt+t", "window.set_floating", "focused", false)
 
 -- Match bundle ID, destination (empty means current), floating, optional title substring.
-rule("com.apple.calculator", "", true)
+-- rule("com.apple.calculator", "", true)
 -- rule("com.apple.Terminal", "code", false, "HyprMac")
