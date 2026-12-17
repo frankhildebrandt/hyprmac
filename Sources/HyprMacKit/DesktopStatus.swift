@@ -11,6 +11,7 @@ extension Host {
       let owner = desktop.owner(of: id) ?? ""
       var info: Object = [
         "id": id, "app": window.bundle, "workspace": owner,
+        "maximized": desktop.spaces[owner]?.maximizedWindow == id,
         "floating": desktop.spaces[owner]?.floating[id] != nil,
         "frame": window.frame.coordinates, "minimized": window.minimized,
         "hidden": desktop.hidden.contains(id),

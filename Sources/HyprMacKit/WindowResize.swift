@@ -15,6 +15,7 @@ extension Desktop {
     } else {
       space.tree = space.tree?.adjusting(change, frames: frames).tree
     }
+    space.maximized = false
     spaces[name] = space
   }
 }

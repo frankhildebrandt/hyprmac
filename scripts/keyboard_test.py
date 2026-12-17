@@ -19,6 +19,16 @@ def check_keyboard(command, mcp, status, wait_for):
     def frame(w):
         return next(v["frame"] for v in status()["windows"] if v["id"] == w["id"])
 
+    assert mcp("window_maximize", window="focused", mode="on")["accepted"]
+    wait_for(lambda: settled() and frame(right)[2] > right["frame"][2])
+    enlarged = [w["id"] for w in status()["windows"] if w["maximized"]]
+    assert enlarged == [right["id"]]
+    assert frame(left) == left["frame"]
+    command("window", "focus", "left")
+    wait_for(lambda: settled() and frame(right) == right["frame"])
+    assert status()["focused"] == left["id"]
+    assert not any(w["maximized"] for w in status()["windows"])
+    command("window", "focus", "right")
     command("window", "swap", "focused", "left")
     wait_for(lambda: settled() and frame(right) == left["frame"])
     assert frame(left) == right["frame"]

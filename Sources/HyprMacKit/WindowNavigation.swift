@@ -45,6 +45,7 @@ extension Desktop {
     }
     let tiles = frames.filter { space.order.contains($0.key) }
     guard let neighbor = direction.neighbor(of: frame, among: tiles) else { return }
+    space.maximized = false
     space.swap(id, with: neighbor)
     space.focus = id
     spaces[source] = space

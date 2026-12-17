@@ -53,6 +53,7 @@ cp -n Examples/config.lua ~/.config/hyprmac/config.lua
 | Ctrl + Option + Shift + 1 bis 9 | Fenster in Workspace verschieben |
 | Ctrl + Option + F oder T | Frei platzieren oder wieder einkacheln |
 | Ctrl + Option + D oder M | Dwindle oder Master auswählen |
+| Ctrl + Option + Return | Fenster temporär maximieren oder wiederherstellen |
 | Ctrl + Option + N | Nächstes Fenster fokussieren |
 | Cmd + Ctrl + Option + → | Rechten Schreibtischrand freigeben oder schließen |
 
@@ -61,6 +62,15 @@ vergrößert die Höhe, hoch verkleinert sie. HyprMac verschiebt die gemeinsame
 Kante rechts oder unten und nutzt am Bildschirmrand die gegenüberliegende
 Kante. Der Wert `step` in Lua legt die Schrittweite fest. Bei einem
 Monitorwechsel wird das Fenster in der Mitte der Zielfläche abgelegt.
+
+Beim temporären Maximieren füllt das Fenster die verfügbare Fläche bis
+zum äußeren Abstand aus. Ein freigelegter Schreibtischrand bleibt sichtbar.
+Die übrigen Fenster behalten ihre Plätze dahinter. Mit einem weiteren
+**Ctrl + Option + Return** oder dem Fokus auf ein anderes Fenster desselben
+Workspaces siehst du die normale Aufteilung wieder. Die Pfeiltasten nutzen
+dafür die ursprünglichen Kachelpositionen. Die Vergrößerung gilt separat
+pro sichtbarem Workspace und endet auch beim Bearbeiten der Aufteilung,
+Ausblenden, Minimieren, Verlassen des Workspaces oder Pausieren.
 
 Die IDs der ersten Workspaces folgen den Monitoren von links nach rechts.
 Ein bereits sichtbarer Workspace bleibt auf seinem Monitor. Ein neuer Name
@@ -300,7 +310,7 @@ lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
   Der Mausfokus aktiviert die Anwendung
   unter dem Zeiger.
 - `bind` kombiniert `ctrl`, `alt`, `cmd` und optional `shift` mit physischen
-  ANSI-Tasten A bis Z, 0 bis 9, Pfeiltasten oder `space`. Ein Konflikt mit einer bestehenden
+  ANSI-Tasten A bis Z, 0 bis 9, Pfeiltasten, `return` oder `space`. Ein Konflikt mit einer bestehenden
   globalen Belegung kann die Aktivierung verhindern.
 - `rule` prüft die Bundle-ID und optional einen Teil des Fenstertitels.
   Die erste passende Regel bestimmt bei der ersten Erfassung Workspace und

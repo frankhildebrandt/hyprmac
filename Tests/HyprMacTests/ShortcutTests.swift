@@ -40,3 +40,11 @@ let defaultConfigURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent
   }
   #expect(settings.bindings["cmd+ctrl+alt+right"] == ["desktop.reveal", "toggle"])
 }
+
+@Test func maximizeUsesReturnOnlyWhenTheLuaBindingIsLoaded() throws {
+  var settings = Settings()
+  #expect(settings.bindings["ctrl+alt+return"] == nil)
+  try settings.reload(defaultConfigURL)
+  #expect(settings.bindings["ctrl+alt+return"] == ["window.maximize", "focused", "toggle"])
+  #expect(try Shortcut("ctrl+alt+return").key == 36)
+}

@@ -23,6 +23,10 @@ struct MenuActions {
           MenuActions(title: layout.rawValue.capitalized, args: ["layout.set", layout.rawValue]))
       }
       if let id = desktop.current.focus {
+        items.append(
+          MenuActions(
+            title: desktop.current.maximized ? "Aufteilung wiederherstellen" : "Fenster maximieren",
+            args: ["window.maximize", id, "toggle"]))
         let floating = desktop.current.floating[id] != nil
         items.append(
           MenuActions(

@@ -1,9 +1,14 @@
 import CoreGraphics
 
 extension Desktop {
-  mutating func execute(_ args: [String], frames: [String: CGRect] = [:]) throws {
+  mutating func execute(
+    _ args: [String], frames targets: [String: CGRect] = [:], gap: Double = 0,
+    minimums: [String: CGSize] = [:]
+  ) throws {
+    let frames = layoutFrames(under: targets, gap: gap, minimums: minimums)
     guard let area = areas[active] else { throw CommandError("No display") }
     if args.count == 2, args[0] == "layout.set", let layout = Layout(rawValue: args[1]) {
+      current.maximized = false
       current.layout = layout
       return
     }
@@ -17,13 +22,15 @@ extension Desktop {
       } else {
         throw CommandError("No split")
       }
+      current.maximized = false
       return
     }
     if args.count == 2, args[0] == "window.focus" {
       try focusWindow(args[1], frames: frames)
       return
     }
-    let id = args.dropFirst().first.map { $0 == "focused" ? current.focus ?? "" : $0 } ?? ""
+    guard args.count >= 2 else { throw CommandError("Invalid command") }
+    let id = args[1] == "focused" ? current.focus ?? "" : args[1]
     if args.count == 4, args[0] == "window.resize_step",
       let direction = Direction(rawValue: args[2]), let step = Int(args[3]), step > 1
     {
@@ -47,6 +54,10 @@ extension Desktop {
       }
       try requireAvailable(source)
       let target = args[2]
+      if args[0] == "window.maximize" {
+        try maximize(id, in: source, mode: target, frames: frames)
+        return
+      }
       if args[0] == "window.move_monitor", let direction = Direction(rawValue: target) {
         try moveToMonitor(id, from: source, towards: direction, frames: frames)
         return
