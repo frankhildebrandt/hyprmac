@@ -17,7 +17,7 @@ und Fehlern. Lokale Keybindings und Lua können sie direkt aufrufen.
 | --- | --- | --- |
 | HyprMac | `window`, `workspace`, `monitor`, `layout`, `animation` | `workspace.focus` |
 | HyprTerm | `terminal` | `terminal.read` |
-| HyprBrowser | `browser` | `browser.navigate` |
+| [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 
 CLI und MCP wählen den Server anhand der Domain. Für gemeinsame Funktionen
 wie Konfiguration, Versionsabfrage und Event-Abonnements muss die Ziel-App
