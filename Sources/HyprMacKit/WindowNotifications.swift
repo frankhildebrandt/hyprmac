@@ -3,6 +3,7 @@ import ApplicationServices
 struct WindowNotifications {
   private var attempts = 4
   private var pending = [
+    kAXApplicationHiddenNotification, kAXApplicationShownNotification,
     kAXWindowCreatedNotification, kAXUIElementDestroyedNotification,
     kAXFocusedWindowChangedNotification, kAXWindowMiniaturizedNotification,
     kAXWindowDeminiaturizedNotification, kAXWindowMovedNotification, kAXWindowResizedNotification,

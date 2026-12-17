@@ -16,6 +16,11 @@ extension Host {
           && settings.streams(id, bundle: window.bundle, in: desktop)
       }, changes: frames.filter { targets[$0.key] != $0.value }, animation: animation)
     for (id, window) in native {
+      if desktop.hidden.contains(id) {
+        interruptMotion(id)
+        targets[id] = nil
+        continue
+      }
       guard !pending.contains(id), !suspended.contains(id) else { continue }
       guard let workspace = desktop.owner(of: id) else { continue }
       let action = desktop.visibility(
@@ -48,7 +53,9 @@ extension Host {
           native[id]?.minimized = hide
           if !hide {
             owned.remove(id)
-            if enabled && desktop.current.focus == id { window.raise() }
+            if enabled && desktop.current.focus == id && !desktop.hidden.contains(id) {
+              window.raise()
+            }
           }
           if enabled { apply() } else { restore() }
         }
@@ -118,6 +125,7 @@ extension Host {
         "id": id, "app": window.bundle, "workspace": owner,
         "floating": desktop.spaces[owner]?.floating[id] != nil,
         "frame": window.frame.coordinates, "minimized": window.minimized,
+        "hidden": desktop.hidden.contains(id),
         "atTarget": targets[id].map { window.frame.matches($0) } ?? false,
       ]
       if !suspended.contains(id) {

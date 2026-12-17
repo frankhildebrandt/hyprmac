@@ -83,6 +83,18 @@ try:
     windows = status()["windows"]
     assert windows[0]["frame"] != windows[1]["frame"]
     print("Both AX windows reached separate tiles")
+    if len(sys.argv) == 1:
+        command("window", "focus", windows[0]["id"])
+        fixture.send_signal(signal.SIGURG)
+        wait_for(lambda: len(status()["windows"]) == 2 and
+                 all(w["hidden"] and not w["atTarget"] for w in status()["windows"]))
+        command("workspace", "focus", "empty")
+        assert not any(w["minimized"] for w in status()["windows"])
+        command("workspace", "focus", windows[0]["workspace"])
+        fixture.send_signal(signal.SIGURG)
+        wait_for(tiled)
+        assert [w["frame"] for w in status()["windows"]] == [w["frame"] for w in windows]
+        print("Hiding the app suspended both tiles without minimizing its windows")
     command("window", "focus", windows[0]["id"])
     if sys.argv[1:] == ["--stream"]:
         from stream_test import check_capture

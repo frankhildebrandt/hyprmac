@@ -11,9 +11,7 @@ struct NativeWindow: @unchecked Sendable {
   var frame: CGRect
   var minimized: Bool
 
-  static func list(_ pid: pid_t, bundle: String, launch: Int) -> [NativeWindow]? {
-    let app = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(app, 0.2)
+  static func list(_ app: AXUIElement, pid: pid_t, bundle: String, launch: Int) -> [NativeWindow]? {
     guard let elements = app.attribute(kAXWindowsAttribute) as? [AXUIElement] else { return nil }
     var result: [NativeWindow] = []
     for element in elements {

@@ -27,20 +27,27 @@ extension Host {
     Task {
       var windows: [NativeWindow] = []
       var unknown = Set<pid_t>()
-      await withTaskGroup(of: (pid_t, [NativeWindow]?).self) { group in
+      var hidden = Set<pid_t>()
+      await withTaskGroup(of: (pid_t, Bool, [NativeWindow]?).self) { group in
         for (pid, (bundle, launch)) in apps {
           group.addTask {
-            guard var list = NativeWindow.list(pid, bundle: bundle, launch: launch) else {
-              return (pid, nil)
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(app, 0.2)
+            let isHidden = app.attribute(kAXHiddenAttribute) as? Bool ?? false
+            guard var list = NativeWindow.list(app, pid: pid, bundle: bundle, launch: launch) else {
+              return (pid, isHidden, nil)
             }
             for window in existing.values
             where window.pid == pid && !list.contains(where: { $0.id == window.id }) {
               if let current = window.stillPresent() { list.append(current) }
             }
-            return (pid, list)
+            return (pid, isHidden, list)
           }
         }
-        for await (pid, list) in group {
+        for await (pid, isHidden, list) in group {
+          if isHidden || NSRunningApplication(processIdentifier: pid)?.isHidden == true {
+            hidden.insert(pid)
+          }
           if let list { windows += list } else { unknown.insert(pid) }
         }
       }
@@ -59,7 +66,8 @@ extension Host {
         startupAttempts = 0
       }
       if transitioning.isEmpty && pending.isEmpty {
-        accept(windows, running: apps.mapValues(\.1), unknown: unknown, stable: stable)
+        accept(
+          windows, running: apps.mapValues(\.1), unknown: unknown, hidden: hidden, stable: stable)
       } else {
         events.changed()
       }
@@ -71,11 +79,12 @@ extension Host {
   }
 
   func accept(
-    _ windows: [NativeWindow], running: [pid_t: Int], unknown: Set<pid_t>, stable: [String: CGRect]
+    _ windows: [NativeWindow], running: [pid_t: Int], unknown: Set<pid_t>, hidden: Set<pid_t>,
+    stable: [String: CGRect]
   ) {
     let ids = Set(windows.map(\.id))
     let missing = desktop.resolveMissingWindows(
-      seen: ids, running: running, unreadable: unknown, locate: screen(for:near:))
+      seen: ids, running: running, unreadable: unknown.union(hidden), locate: screen(for:near:))
     for id in missing {
       guard let name = desktop.owner(of: id) else { continue }
       desktop.spaces[name]?.remove(id)
@@ -89,8 +98,9 @@ extension Host {
       suspended.remove(id)
     }
     for window in windows.sorted(by: { $0.id < $1.id }) {
-      accept(window, stable: stable[window.id])
+      accept(window, stable: hidden.contains(window.pid) ? nil : stable[window.id])
     }
+    desktop.setHiddenApplications(hidden)
     rememberFocus()
     events.drag = nil
     updatingDisplays = false

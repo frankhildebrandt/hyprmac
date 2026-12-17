@@ -17,6 +17,7 @@ struct Rule: Codable {
 struct Desktop {
   var areas: [String: CGRect] = [:]
   var active = ""
+  var hidden: Set<String> = []
   var visible: [String: String] = [:]
   var spaces: [String: Workspace] = [:]
 
@@ -59,7 +60,7 @@ struct Desktop {
     var result: [String: CGRect] = [:]
     for (id, area) in areas {
       if let name = visible[id], var space = spaces[name] {
-        for id in excluding { space.remove(id) }
+        for id in excluding.union(hidden) { space.remove(id) }
         result.merge(space.frames(in: area, gap: gap, minimums: minimums)) { first, _ in first }
       }
     }
@@ -85,13 +86,15 @@ struct Desktop {
       return
     }
     if args.count == 2, args[0] == "window.focus" {
-      let all = current.order + current.floating.keys.sorted()
+      let all = (current.order + current.floating.keys.sorted()).filter { !hidden.contains($0) }
       var id = args[1]
       if id == "next", !all.isEmpty {
         let index = current.focus.flatMap { all.firstIndex(of: $0) } ?? -1
         id = all[(index + 1) % all.count]
       }
-      guard let target = owner(of: id) else { throw CommandError("Unknown window") }
+      guard !hidden.contains(id), let target = owner(of: id) else {
+        throw CommandError("Unknown or hidden window")
+      }
       try execute(["workspace.focus", target])
       current.focus = id
       return
