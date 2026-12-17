@@ -48,3 +48,13 @@ let defaultConfigURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent
   #expect(settings.bindings["ctrl+alt+return"] == ["window.maximize", "focused", "toggle"])
   #expect(try Shortcut("ctrl+alt+return").key == 36)
 }
+
+@Test func workspaceShortcutsComeOnlyFromTheLuaTemplate() throws {
+  var settings = Settings()
+  #expect(settings.bindings.isEmpty)
+  try settings.reload(defaultConfigURL)
+  #expect(settings.bindings["ctrl+alt+tab"] == ["workspace.next"])
+  #expect(settings.bindings["ctrl+alt+shift+tab"] == ["workspace.previous"])
+  #expect(settings.bindings["ctrl+alt+space"] == ["workspace.last"])
+  #expect(try Shortcut("ctrl+alt+tab").key == 48)
+}
