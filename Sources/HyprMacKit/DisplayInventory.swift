@@ -2,49 +2,66 @@ import AppKit
 
 extension Host {
   @objc func displaysChanged() {
-    guard enabled else { return }
-    displayRevision &+= 1
-    updatingDisplays = true
-    displayRetries = 3
-    events.drag = nil
-    events.press(nil)
-    displays()
-    events.changed()
+    recovery.invalidate()
+    pauseDisplayWork()
+    if enabled { events.changed() }
   }
 
-  @discardableResult
+  @objc func spacesChanged() {
+    recovery.invalidate()
+    pauseDisplayWork(keepStableTargets: true)
+    if enabled { events.changed() }
+  }
+
+  @objc func willSleep() {
+    recovery.sleep()
+    pauseDisplayWork()
+  }
+
+  @objc func didWake() {
+    recovery.wake()
+    displaysChanged()
+  }
+
+  func pauseDisplayWork(keepStableTargets: Bool = false) {
+    displayRevision &+= 1
+    displayRetry?.cancel()
+    displayRetry = nil
+    updatingDisplays = enabled
+    events.drag = nil
+    events.press(nil)
+    streams.stop()
+    for task in jobs.values { task.cancel() }
+    if keepStableTargets {
+      for id in jobs.keys { targets[id] = nil }
+    } else {
+      targets.removeAll()
+    }
+    jobs.removeAll()
+  }
+
+  /// Keep the last confirmed layout while AppKit and SkyLight converge.
   func displays() -> Bool {
-    let previous = desktop
-    defer {
-      for id in desktop.departingWindows(from: previous) {
-        interruptMotion(id)
-        targets[id] = nil
-      }
-    }
-    let screens = NSScreen.screens
-    let top = screens.first?.frame.maxY ?? 0
-    var areas: [String: CGRect] = [:]
-    for screen in screens {
-      guard
-        let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")]
-          as? CGDirectDisplayID
-      else { continue }
-      let uuid = CGDisplayCreateUUIDFromDisplayID(id).takeRetainedValue()
-      areas[CFUUIDCreateString(nil, uuid) as String] = screen.visibleFrame.topLeftCoordinates(
-        top: top)
-    }
-    missionControl = SkyLightSpaces.shared?.read(displays: Set(areas.keys))
-    guard let map = missionControl, !areas.isEmpty else {
-      desktop.connect(areas, native: [:])
-      updatingDisplays = true
-      if displayRetries > 0 {
-        displayRetries -= 1
-        events.changed()
+    guard !recovery.sleeping else { return false }
+    let snapshot = DisplaySnapshot.capture()
+    guard recovery.accept(snapshot), let snapshot else {
+      if !updatingDisplays { pauseDisplayWork() }
+      if displayRetry == nil {
+        displayRetry = Task {
+          do { try await Task.sleep(for: snapshot == nil ? .seconds(1) : .milliseconds(300)) } catch
+          { return }
+          displayRetry = nil
+          refresh()
+        }
       }
       return false
     }
-    displayRetries = 3
-    desktop.connect(areas, native: map.current)
+    displayRetry?.cancel()
+    displayRetry = nil
+    let map = snapshot.spaces
+    let previous = desktop
+    desktop.connect(snapshot.areas, native: map.current)
+    for id in desktop.departingWindows(from: previous) { targets[id] = nil }
     desktop.retireMissingDesktops(map.displays.mapValues { Set($0.map(\.uuid)) })
     for display in map.displays.keys.sorted() {
       for space in map.displays[display] ?? [] {
@@ -54,9 +71,10 @@ extension Host {
     return true
   }
 
+  var missionControl: MissionControl? { recovery.confirmed?.spaces }
+
   var spaceError: String? {
-    guard enabled, missionControl == nil, updatingDisplays else { return nil }
-    return "Could not verify macOS desktops. Waiting for a new display scan."
+    enabled && updatingDisplays ? "Waiting for a stable display configuration" : nil
   }
 
   func spaceStatus() -> [String: [Object]] {

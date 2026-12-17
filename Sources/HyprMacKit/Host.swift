@@ -6,9 +6,9 @@ import AppKit
   var testPID: pid_t?
   var failure: String?
   var desktop = Desktop()
-  var missionControl: MissionControl?
+  var recovery = DisplayRecovery()
   var displayRevision = 0
-  var displayRetries = 3
+  var displayRetry: Task<Void, Never>?
   var updatingDisplays = false
   var suspended = Set<String>()
   var settings = Settings()
@@ -132,19 +132,20 @@ import AppKit
       if enabled {
         refresh()
       } else {
+        pauseDisplayWork()
         events.watch([])
         restore()
       }
       history.record(command.name, arguments: [args[1]])
       return ["enabled": enabled]
     case "desktop.refresh":
-      displayRetries = 3
       streams.stop()
       targets.removeAll()
       minimums.removeAll()
       refresh()
     default:
       guard enabled else { throw CommandError("Tiling is paused") }
+      guard !updatingDisplays else { throw CommandError("Waiting for displays to settle") }
       try desktop.execute(args, frames: targets)
       apply()
       if command.name.hasSuffix(".focus"), let id = desktop.current.focus, let window = native[id],
