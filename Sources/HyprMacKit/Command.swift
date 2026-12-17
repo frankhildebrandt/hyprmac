@@ -1,4 +1,5 @@
 import Foundation
+import HyprBrowserControl
 import HyprIPC
 
 typealias Command = HyprIPC.Action
@@ -6,7 +7,8 @@ typealias Command = HyprIPC.Action
 extension Command {
   static let modes = ["on", "off", "toggle"]
 
-  static let all = [
+  static let all = desktop + BrowserCommand.actions
+  static let desktop = [
     Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
     Command(
       "desktop.preview", ["enabled"], "Show target tile outlines during window moves and resizes"),
@@ -74,7 +76,8 @@ extension Command {
   }
 
   static func parse(_ args: [String]) throws -> Command {
-    guard let command = all.first(where: { $0.name == args.first }),
+    if args.first?.hasPrefix("browser.") == true { return try BrowserCommand.parse(args).action }
+    guard let command = desktop.first(where: { $0.name == args.first }),
       args.count == command.fields.count + 1,
       args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 })
     else {

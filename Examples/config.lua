@@ -48,3 +48,7 @@ bind("ctrl+alt+t", "window.set_floating", "focused", false)
 -- Match bundle ID, destination (empty means current), floating, optional title substring.
 -- rule("com.apple.calculator", "", true)
 -- rule("com.apple.Terminal", "code", false, "HyprMac")
+
+-- Optional. Choose one owner per global shortcut (HyprMac or HyprBrowser).
+-- bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")
+-- bind("cmd+ctrl+alt+2", "browser.window.activate", "Docs")
