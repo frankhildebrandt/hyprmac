@@ -91,6 +91,7 @@ extension Host {
     for id in missing {
       guard let name = desktop.owner(of: id) else { continue }
       desktop.spaces[name]?.remove(id)
+      desktop.relocationSources[id] = nil
       history.record("window.removed", arguments: [id])
       native[id] = nil
       owned.remove(id)

@@ -76,6 +76,8 @@ extension Desktop {
         try requireAvailable(target)
         guard target != source else { return }
         bind(target, like: source)
+        expectRelocation(
+          id, from: space.location?.screen, to: spaces[target]?.location?.screen)
         transfer(id, from: source, to: target, in: layoutArea(for: target) ?? area)
         return
       }

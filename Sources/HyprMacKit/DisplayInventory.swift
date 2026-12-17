@@ -1,5 +1,25 @@
 import AppKit
 
+extension Desktop {
+  /// Apply a confirmed display reading and return obsolete window targets.
+  mutating func updateDisplays(_ snapshot: DisplaySnapshot, rules: [String: WorkspaceRule])
+    -> Set<String>
+  {
+    let map = snapshot.spaces
+    let previous = self
+    let available = map.displays.mapValues { Set($0.map(\.uuid)) }
+    followDesktops(available)
+    connect(snapshot.areas, primary: snapshot.primary, native: map.current, rules: rules)
+    retireMissingDesktops(available)
+    for display in map.displays.keys.sorted() {
+      for space in map.displays[display] ?? [] {
+        _ = workspace(on: NativeDesktop(display: display, uuid: space.uuid))
+      }
+    }
+    return departingWindows(from: previous)
+  }
+}
+
 extension Host {
   @objc func displaysChanged() {
     recovery.invalidate()
@@ -60,22 +80,21 @@ extension Host {
     }
     displayRetry?.cancel()
     displayRetry = nil
-    let map = snapshot.spaces
-    let previous = desktop
-    let available = map.displays.mapValues { Set($0.map(\.uuid)) }
-    desktop.followDesktops(available)
-    desktop.connect(snapshot.areas, native: map.current)
-    for id in desktop.departingWindows(from: previous) { targets[id] = nil }
-    desktop.retireMissingDesktops(available)
-    for display in map.displays.keys.sorted() {
-      for space in map.displays[display] ?? [] {
-        _ = desktop.workspace(on: NativeDesktop(display: display, uuid: space.uuid))
-      }
+    for id in desktop.updateDisplays(snapshot, rules: settings.workspaceRules) {
+      targets[id] = nil
     }
     return true
   }
 
   var missionControl: MissionControl? { recovery.confirmed?.spaces }
+
+  /// Apply a rule change immediately unless a gesture or display transition needs to finish.
+  func applyWorkspaceRules() {
+    guard enabled else { return }
+    guard !updatingDisplays, !mouseDown, !feedback.busy else { return events.changed() }
+    guard displays() else { return }
+    apply()
+  }
 
   var spaceError: String? {
     enabled && updatingDisplays ? "Waiting for a stable display configuration" : nil

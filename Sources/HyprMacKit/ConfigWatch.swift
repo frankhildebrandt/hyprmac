@@ -39,10 +39,11 @@ extension Host {
       var candidate = Settings()
       try candidate.reload(Paths.config)
       if testPID == nil && enabled { try keys.replace(candidate.bindings) }
+      let placementChanged = candidate.workspaceRules != settings.workspaceRules
       settings = candidate
       history.record("config.loaded")
       configError = ""
-      apply()
+      if placementChanged { applyWorkspaceRules() } else { apply() }
     } catch {
       configError = error.localizedDescription
       throw error

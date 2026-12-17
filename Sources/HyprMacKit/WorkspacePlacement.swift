@@ -17,11 +17,17 @@ extension Desktop {
     for (name, rule) in rules.sorted(by: { Workspace.namePrecedes($0.key, $1.key) }) {
       let display = rule.display(in: screens, primary: primary)
       guard let uuid = native[display], let target = areas[display] else { continue }
+      let screen = NativeDesktop(display: display, uuid: uuid)
       if let source = before.spaces[name]?.location?.screen {
         guard source.display != display, let front = before.visible[source.display],
           before.spaces[front]?.location?.screen == source,
           screens[source.display] == nil || areas[source.display] != nil
         else { continue }
+        if let space = before.spaces[name] {
+          for id in space.order + space.floating.keys {
+            expectRelocation(id, from: source, to: screen)
+          }
+        }
         if let origin = previousAreas[source.display] ?? screens[source.display] {
           spaces[name]?.translateFloatingWindows(from: origin, to: target)
         }
@@ -35,7 +41,6 @@ extension Desktop {
           spaces[front]?.lastWorkspace = nil
         }
       }
-      let screen = NativeDesktop(display: display, uuid: uuid)
       spaces[name, default: Workspace(layout: rule.layout)].location =
         WorkspaceLocation(screen: screen, selected: false)
       spaces[name]?.lastWorkspace = nil

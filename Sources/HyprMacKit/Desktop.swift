@@ -22,6 +22,7 @@ struct Desktop {
   var visible: [String: String] = [:]
   var spaces: [String: Workspace] = [:]
   var reservedWorkspaces = Set<String>()
+  var relocationSources: [String: NativeDesktop] = [:]
 
   var name: String { visible[active] ?? "1" }
   var current: Workspace {
@@ -50,6 +51,8 @@ struct Desktop {
     let target =
       rule?.workspace.flatMap { isAvailable(front) && isAvailable($0) ? $0 : nil } ?? front
     bind(target, like: front)
+    expectRelocation(
+      id, from: spaces[front]?.location?.screen, to: spaces[target]?.location?.screen)
     if rule?.floating == true {
       spaces[target, default: Workspace()].setFloating(id, frame: frame)
     } else {
