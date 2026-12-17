@@ -148,7 +148,7 @@ import AppKit
       try desktop.execute(args, frames: targets)
       apply()
       if command.name.hasSuffix(".focus"), let id = desktop.current.focus, let window = native[id],
-        !window.minimized
+        !window.minimized, !desktop.hidden.contains(id)
       {
         window.raise()
       }

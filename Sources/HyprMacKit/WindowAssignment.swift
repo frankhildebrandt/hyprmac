@@ -36,6 +36,19 @@ extension Host {
 }
 
 extension Desktop {
+  /// Application hiding is independent of window minimization.
+  mutating func setHiddenApplications(_ pids: Set<pid_t>) {
+    hidden.removeAll()
+    guard !pids.isEmpty else { return }
+    for space in spaces.values {
+      for id in space.order + space.floating.keys {
+        if let pid = pid_t(id.prefix(while: { $0 != "-" })), pids.contains(pid) {
+          hidden.insert(id)
+        }
+      }
+    }
+  }
+
   /// Reassign windows omitted by AX on other desktops and return IDs to remove.
   mutating func resolveMissingWindows(
     seen: Set<String>, running: [pid_t: Int], unreadable: Set<pid_t>,

@@ -65,7 +65,10 @@ Ein Wechsel zwischen HyprMac-Workspaces betrifft nur den aktuellen
 macOS-Schreibtisch des jeweiligen Monitors. Die [Zuordnung](Workspaces.md#schreibtische-in-mission-control)
 steht in `hyprmacctl desktop status` unter `nativeSpaces`. Bei einem
 sichtbaren Schreibtisch ist `active` wahr. Pro Fenster zeigt `onActiveSpace`,
-ob es einem der aktiven Schreibtische zugeordnet ist.
+ob es einem der aktiven Schreibtische zugeordnet ist. Eine mit ⌘H oder
+„Andere ausblenden“ ausgeblendete App meldet zusätzlich `hidden: true`.
+Ihre Fenster behalten die Reihenfolge im Layout und geben ihre Fläche bis
+zum erneuten Einblenden frei. Die Fokusnavigation überspringt sie.
 
 ## Layouts
 
