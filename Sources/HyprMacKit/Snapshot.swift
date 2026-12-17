@@ -9,6 +9,7 @@ struct Snapshot: Codable {
   var active: String
   var visible: [String: String]
   var spaces: [String: Workspace]
+  private var relocationSources: [String: NativeDesktop]?
 
   init(desktop: Desktop, session: String, minimized: Set<String>, tiling: Bool? = nil) {
     self.tiling = tiling
@@ -17,9 +18,13 @@ struct Snapshot: Codable {
     active = desktop.active
     visible = desktop.visible
     spaces = desktop.spaces
+    relocationSources = desktop.relocationSources.isEmpty ? nil : desktop.relocationSources
   }
 
-  var desktop: Desktop { Desktop(active: active, visible: visible, spaces: spaces) }
+  var desktop: Desktop {
+    Desktop(
+      active: active, visible: visible, spaces: spaces, relocationSources: relocationSources ?? [:])
+  }
 
   func data() throws -> Data { try JSONEncoder().encode(self) }
 
@@ -44,6 +49,7 @@ struct Snapshot: Codable {
       else { throw CommandError("Inconsistent layout state") }
     }
     guard state.minimized.isSubset(of: seen) else { throw CommandError("Unassigned window") }
+    state.relocationSources = state.relocationSources?.filter { seen.contains($0.key) }
     guard state.version == 1, Set(state.visible.values).count == state.visible.count,
       state.visible.values.allSatisfy({ state.spaces[$0] != nil })
     else {
@@ -51,6 +57,7 @@ struct Snapshot: Codable {
     }
     if session.isEmpty || state.session != session {
       state.minimized = []
+      state.relocationSources = nil
       state.spaces = state.spaces.mapValues {
         Workspace(
           location: $0.location, lastWorkspace: $0.lastWorkspace, layout: $0.layout,

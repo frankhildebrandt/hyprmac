@@ -34,4 +34,23 @@ extension WorkspaceRuleTests {
     try d.execute(["workspace.focus", "chat"])
     #expect(d.frames(gap: 0) == ["a": tall])
   }
+
+  @Test func aDeferredMoveSurvivesOnlyWithinTheSameBootSession() throws {
+    var d = Desktop()
+    let rules = ["chat": try WorkspaceRule(monitor: side)]
+    d.connect(displays, primary: "main-id", native: native, rules: rules)
+    d.add("message", on: "main-id")
+    try d.execute(["window.move", "message", "chat"])
+    let data = try Snapshot(desktop: d, session: "one", minimized: []).data()
+    var restored = try Snapshot.read(data, session: "one").desktop
+    restored.connect(displays, primary: "main-id", native: native, rules: rules)
+    let original = NativeDesktop(display: "main-id", uuid: "work")
+    restored.assign("message", to: original, in: wide)
+    #expect(restored.owner(of: "message") == "chat")
+    var rebooted = try Snapshot.read(data, session: "two").desktop
+    rebooted.connect(displays, primary: "main-id", native: native, rules: rules)
+    rebooted.add("message", on: side)
+    rebooted.assign("message", to: original, in: wide)
+    #expect(rebooted.owner(of: "message") == rebooted.visible["main-id"])
+  }
 }
