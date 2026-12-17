@@ -79,6 +79,8 @@ extension Command {
         ? "boolean" : ["ratio", "x", "y", "width", "height"].contains(field) ? "number" : "string"
       if field == "points" {
         properties[field] = ["type": "integer", "minimum": 2] as Object
+      } else if field == "mode" {
+        properties[field] = ["type": type, "enum": Self.modes] as Object
       } else if field == "direction" {
         properties[field] = ["type": type, "enum": Direction.allCases.map(\.rawValue)] as Object
       } else {

@@ -31,6 +31,7 @@ bind("cmd+ctrl+alt+right", "desktop.reveal", "toggle")
 bind("ctrl+alt+d", "layout.set", "dwindle")
 bind("ctrl+alt+m", "layout.set", "master")
 bind("ctrl+alt+n", "window.focus", "next")
+bind("ctrl+alt+return", "window.maximize", "focused", "toggle")
 bind("ctrl+alt+f", "window.set_floating", "focused", true)
 bind("ctrl+alt+t", "window.set_floating", "focused", false)
 

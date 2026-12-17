@@ -11,6 +11,8 @@ struct Command: Sendable {
     self.description = description
   }
 
+  static let modes = ["on", "off", "toggle"]
+
   static let all = [
     Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
     Command(
@@ -36,6 +38,9 @@ struct Command: Sendable {
     Command(
       "window.resize_step", ["window", "direction", "points"],
       "Resize in whole points (at least 2). Right/down grow, left/up shrink."),
+    Command(
+      "window.maximize", ["window", "mode"],
+      "Temporarily maximize a visible window by ID or focused (on, off, toggle)"),
     Command("window.move", ["window", "workspace"], "Send a window to another workspace"),
     Command("window.set_floating", ["window", "floating"], "Set floating by ID or focused"),
     Command("layout.set", ["layout"], "Choose master or dwindle"),
@@ -78,7 +83,7 @@ struct Command: Sendable {
           throw CommandError("Expected left, right, up or down")
         }
       case "mode":
-        guard ["on", "off", "toggle"].contains(value) else {
+        guard modes.contains(value) else {
           throw CommandError("Expected on, off or toggle")
         }
       case "bundle": try validateBundle(value)

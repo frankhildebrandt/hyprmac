@@ -43,6 +43,7 @@ extension Desktop {
     } else {
       space.dropTile(id, at: point, frames: frames, area: area, arriving: crossing)
     }
+    space.maximized = false
     space.focus = id
     active = display
     spaces[destination] = space

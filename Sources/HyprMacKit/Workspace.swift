@@ -4,11 +4,20 @@ import Foundation
 enum Layout: String, Codable { case dwindle, master }
 
 struct Workspace: Codable, Equatable {
+  /// Only the underlying layout belongs in a snapshot.
+  private enum CodingKeys: String, CodingKey {
+    case location, layout, masterRatio, stackWeights, focus, tree, order, floating
+  }
+
   var location: WorkspaceLocation?
   var layout = Layout.dwindle
   var masterRatio = 0.55
   var stackWeights: [String: CGFloat]?
-  var focus: String?
+  var focus: String? {
+    didSet { if oldValue != focus { maximized = false } }
+  }
+  var maximized = false
+  var maximizedWindow: String? { maximized ? focus : nil }
   var tree: Split?
   var order: [String] = []
   var floating: [String: CGRect] = [:]
@@ -40,14 +49,16 @@ struct Workspace: Codable, Equatable {
   }
 
   func frames(in area: CGRect, gap: Double, minimums: [String: CGSize] = [:]) -> [String: CGRect] {
-    tiles(in: area, gap: gap, minimums: minimums).merging(floating.mapValues { $0.fitting(area) }) {
-      _, frame in frame
-    }
-  }
-
-  private func tiles(in area: CGRect, gap: Double, minimums: [String: CGSize]) -> [String: CGRect] {
     let inset = min(gap, min(area.width, area.height) / 4)
     let inner = area.insetBy(dx: inset, dy: inset)
+    var frames = tiles(in: inner, gap: gap, minimums: minimums)
+    for (id, frame) in floating { frames[id] = frame.fitting(area) }
+    if maximized, let focus, frames[focus] != nil { frames[focus] = inner }
+    return frames
+  }
+
+  private func tiles(in inner: CGRect, gap: Double, minimums: [String: CGSize]) -> [String: CGRect]
+  {
     if layout == .master, order.count > 1 {
       let stack = MasterStack(
         ids: order.dropFirst(), minimums: minimums, weights: stackWeights ?? [:])

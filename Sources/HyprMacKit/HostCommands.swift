@@ -64,12 +64,13 @@ extension Host {
       if command.name == "desktop.reveal" {
         try revealDesktop(args[1])
       } else {
-        try desktop.execute(args, frames: targets)
+        try desktop.execute(args, frames: targets, gap: settings.gap, minimums: minimums)
         apply()
       }
       let shouldRaise =
         command.name.hasSuffix(".focus")
         || ["window.swap", "window.move_monitor"].contains(command.name)
+        || (command.name == "window.maximize" && args[2] != "off" && desktop.current.maximized)
       if shouldRaise, let id = desktop.current.focus, let window = native[id],
         !window.minimized, !desktop.hidden.contains(id)
       {

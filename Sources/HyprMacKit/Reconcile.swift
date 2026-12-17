@@ -10,8 +10,10 @@ extension Host {
     if mouseDown { return events.changed() }
     updateIcon()
     defer { scheduleSave() }
+    let unavailable = excluded
+    desktop.dismissMaximizedWindows(excluding: unavailable)
     let frames = desktop.frames(
-      gap: settings.gap, excluding: excluded, minimums: minimums)
+      gap: settings.gap, excluding: unavailable, minimums: minimums)
     let animation = override ?? settings.animation
     let previews = streams.prepare(
       native.filter { id, window in
@@ -102,6 +104,7 @@ extension Host {
   }
 
   func restore() {
+    desktop.dismissMaximizedWindows(paused: true)
     defer { scheduleSave() }
     feedback.finish(in: self)
     events.drag = nil

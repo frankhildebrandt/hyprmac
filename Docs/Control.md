@@ -89,6 +89,16 @@ springt der Fokus nicht auf die Gegenseite.
 Vorzeichen fest. Beim Tauschen verändert sich nur das aktive Layout.
 Der Monitorwechsel nutzt den sichtbaren Workspace des Zielmonitors.
 
+### Temporäres Maximieren
+
+`hyprmacctl window maximize focused toggle` und das MCP-Tool `window_maximize`
+verwenden dieselben Argumente. `window` ist eine sichtbare Fenster-ID oder
+`focused`. `mode` akzeptiert `on`, `off` und `toggle`. Ein gezieltes `off`
+für ein anderes Fenster lässt die aktuelle Vergrößerung unverändert.
+`desktop.status` meldet pro Fenster `maximized`. Die Vergrößerung bleibt
+aus dem gespeicherten Layout heraus. Ein Fokuswechsel innerhalb desselben
+Workspaces oder ein erneutes Umschalten stellt die Kacheln wieder her.
+
 ### Größenänderungen und Schreibtischrand
 
 `animation.live_resize` verwendet dieselben Argumente wie `animation.stream`.
