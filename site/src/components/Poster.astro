@@ -1,0 +1,198 @@
+---
+import Icon from './Icon.astro'
+import { docs, home } from '../links'
+---
+
+<img
+  src={home + 'alpenglow.webp'}
+  alt="Hauptfenster mit Sonnenuntergang im Gebirge"
+  fetchpriority="high"
+/>
+<div class="sky" aria-hidden="true">
+  <i></i>
+  <i></i>
+  <i></i>
+</div>
+<div class="intro">
+  <h1>HyprMac</h1>
+  <p>Ordnet deine Fenster auf dem Mac automatisch an.</p>
+  <a class="start" href={docs}>
+    Erste Schritte <Icon name="arrow" size={19} />
+  </a>
+</div>
+<p class="platform">
+  <span>v0.2</span> macOS 26+ <i></i> Apple Silicon
+</p>
+
+<script>
+  import { Spring } from 'slop3.js/animation/spring'
+  const stage = document.querySelector<HTMLElement>('.stage')!
+  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover)')
+  const slide = new Spring()
+  let target = 0
+  let frame = 0
+  let last = 0
+
+  function draw(now: number) {
+    const dt = last ? (now - last) / 1000 : 0
+    last = now
+    const x = slide.step(target, dt, 2.4)
+    stage.style.setProperty('--shift', x + 'px')
+    frame = Math.abs(target - x) + Math.abs(slide.velocity) > 0.01 ? requestAnimationFrame(draw) : 0
+  }
+
+  function aim(x: number) {
+    target = x
+    if (!frame) {
+      last = 0
+      frame = requestAnimationFrame(draw)
+    }
+  }
+
+  stage.addEventListener('pointermove', (event) => {
+    if (!motion.matches) return
+    const rect = stage.getBoundingClientRect()
+    aim(((event.clientX - rect.left) / rect.width - 0.5) * -20)
+  })
+  stage.addEventListener('pointerleave', () => aim(0))
+  motion.addEventListener('change', () => aim(slide.snap(0)))
+</script>
+
+<style>
+  img,
+  .sky {
+    position: absolute;
+    top: 0;
+    left: -12px;
+    width: calc(100% + 24px);
+    height: 100%;
+    object-fit: cover;
+    object-position: 55% 65%;
+    transform: translateX(var(--shift, 0));
+  }
+  .sky {
+    background: linear-gradient(0deg, #090612aa, transparent 11%, transparent 77%, #100c1866);
+    transform: translateX(calc(var(--shift, 0px) * 0.28));
+    pointer-events: none;
+  }
+  .sky i {
+    position: absolute;
+    top: 40%;
+    left: 76%;
+    width: 25%;
+    height: 1px;
+    border-radius: 100%;
+    transform: rotate(-32deg);
+    background: linear-gradient(to right, #ffe8dacc, #ff81935c, transparent);
+    box-shadow: -2px 0 7px #ff5daa;
+  }
+  .sky i::before {
+    content: '';
+    display: block;
+    width: 3px;
+    height: 2px;
+    background: white;
+    box-shadow: 0 0 7px 2px #ffc4d8;
+  }
+  .sky i:nth-child(2) {
+    left: 11%;
+    top: 50%;
+    width: 14%;
+    opacity: 0.66;
+  }
+  .sky i:nth-child(3) {
+    left: 64%;
+    top: 12%;
+    width: 9%;
+    opacity: 0.45;
+  }
+  .intro {
+    position: absolute;
+    text-align: center;
+    inset: 14% 0 auto;
+    pointer-events: none;
+  }
+  h1 {
+    font: 635 min(13.45cqw, 14.4cqh)/1.1 var(--display);
+    letter-spacing: -0.042em;
+    color: #fff9f5;
+  }
+  .intro p {
+    font-size: clamp(15px, min(3.3cqw, 3.45cqh), 30px);
+    line-height: 1.4;
+    max-width: 90%;
+    margin-inline: auto;
+    text-wrap: balance;
+    margin-block: 1.8cqh 3.8cqh;
+    letter-spacing: -0.027em;
+    color: #f7dfea;
+    text-shadow: 0 0.1em 0.3em #11051455;
+  }
+  .start {
+    pointer-events: auto;
+    padding: 0.8em 1.32em;
+    background: #fff7f4;
+    color: #241326;
+    font-weight: 610;
+    font-size: clamp(14px, min(2.4cqw, 2.1cqh), 17px);
+    letter-spacing: -0.02em;
+    display: inline-flex;
+    gap: 1.25em;
+    align-items: center;
+    border-radius: 11px;
+    box-shadow:
+      0 4px 16px #2c021d40,
+      0 0 0 4px #fff3;
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  .start:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 4px 30px #ffc3cd77,
+      0 0 0 4px #fff4;
+  }
+  .platform {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font: 460 clamp(11px, 1.82cqw, 14px) var(--mono);
+    color: #f7dae8;
+    text-shadow: 0 1px 5px #000b;
+    position: absolute;
+    bottom: 4.5%;
+    inset-inline: 0;
+    gap: 14px;
+  }
+  .platform span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .platform span::before,
+  .platform i {
+    content: '';
+    width: 4px;
+    height: 4px;
+    background: #cc9eae;
+    border-radius: 50%;
+  }
+  .platform span::before {
+    background: #ff6c91;
+    width: 7px;
+    height: 7px;
+    box-shadow: 0 0 10px #ff5276;
+  }
+  @container (max-height: 550px) {
+    .intro {
+      top: 16%;
+    }
+    .start {
+      padding: 0.6em 1.1em;
+    }
+    .platform {
+      gap: 9px;
+    }
+  }
+</style>

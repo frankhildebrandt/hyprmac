@@ -1,0 +1,36 @@
+---
+const paths = {
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
+  external: 'M6 18 18 6M6 6h12v12',
+  terminal: 'm4 6 6 6-6 6m9 0h7',
+  dwindle: 'M3 4h18v16H3zM12 4v16m0-8h9m-4.5 0v8',
+  master: 'M3 4h18v16H3zM14 4v16m0-11h7m-7 6h7',
+  floating: 'M7 16H3V4h14v4M8 9h13v11H8z',
+  check: 'm4 12 5 5L20 6',
+  copy: 'M8 8h13v13H8zM3 16V3h13',
+  down: 'm6 9 6 6 6-6',
+  book: 'M12 6c-3-2-6-2-10-2v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v14',
+}
+interface Props {
+  name: keyof typeof paths | 'github'
+  size?: number
+}
+const { name, size = 20 } = Astro.props
+---
+
+<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none">
+  {name === 'github' ? (
+    <path
+      fill="currentColor"
+      d="M12 .7a11.6 11.6 0 0 0-3.67 22.61c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.52-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.72 1.26 3.38.96.11-.75.41-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.2-3.13-.12-.29-.52-1.47.11-3.08 0 0 .98-.31 3.2 1.19a11 11 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.61.24 2.79.12 3.08.75.82 1.2 1.86 1.2 3.13 0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.06.79 2.15v3.2c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"
+    />
+  ) : (
+    <path
+      d={paths[name]}
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  )}
+</svg>

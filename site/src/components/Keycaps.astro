@@ -1,0 +1,137 @@
+---
+import { shortcuts } from '../shortcuts'
+---
+
+<svg class="keys" viewBox="0 0 560 280" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="stone" x2=".6" y2="1">
+      <stop stop-color="#f9f4ff" />
+      <stop offset=".46" stop-color="#bfbacc" />
+      <stop offset="1" stop-color="#e0daee" />
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#8f869e" />
+      <stop offset=".08" stop-color="#797088" />
+      <stop offset=".22" stop-color="#635e79" />
+      <stop offset=".3" stop-color="#c5bacc" />
+      <stop offset=".45" stop-color="#9891a5" />
+      <stop offset=".88" stop-color="#777285" />
+      <stop offset="1" stop-color="#565163" />
+    </linearGradient>
+    <linearGradient id="rose" x2=".52" y2="1">
+      <stop stop-color="#ffacbe" />
+      <stop offset=".44" stop-color="#f8406d" />
+      <stop offset="1" stop-color="#ff7380" />
+    </linearGradient>
+    <linearGradient id="ruby">
+      <stop stop-color="#ec5880" />
+      <stop offset=".16" stop-color="#980931" />
+      <stop offset=".3" stop-color="#ff4f76" />
+      <stop offset=".42" stop-color="#e81650" />
+      <stop offset=".9" stop-color="#a30031" />
+      <stop offset="1" stop-color="#680723" />
+    </linearGradient>
+    <linearGradient id="lip" x2=".2" y2="1">
+      <stop stop-color="white" />
+      <stop offset=".4" stop-color="#ffffff30" />
+      <stop offset="1" stop-color="#ffffffb0" />
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+      <feComposite in2="SourceGraphic" operator="in" />
+    </filter>
+  </defs>
+
+  <g transform="matrix(1 -.2 .365 .78 31 115)">
+    {[2, 1, 0].map((index) => (
+      <g transform={`translate(${index * 162},0)`}>
+        <rect
+          x="-28"
+          y="46"
+          width="151"
+          height="151"
+          rx="26"
+          fill="#060510"
+          stroke="#847591"
+          stroke-width="2"
+        />
+        <rect
+          x="-26"
+          y="40"
+          width="148"
+          height="150"
+          rx="24"
+          fill="#302b3e"
+          stroke={index === 2 ? '#ff346d' : '#656274'}
+          stroke-width="3"
+        />
+        <rect x="-24" y="36" width="147" height="148" rx="24" fill="#0c0818" />
+        <g class="cap">
+          <path
+            d="M1 12 Q6 0 22 0H112Q134 0 134 22V109Q134 124 126 143L118 160Q113 175 94 175H-3Q-27 175-23 151L-18 64Q-17 55-13 48Z"
+            fill={index === 2 ? 'url(#ruby)' : 'url(#edge)'}
+          />
+          <rect
+            x="1"
+            y="1"
+            width="132"
+            height="132"
+            rx="22"
+            fill={index === 2 ? 'url(#rose)' : 'url(#stone)'}
+            stroke="url(#lip)"
+            stroke-width="3"
+          />
+          <rect
+            x="3"
+            y="3"
+            width="128"
+            height="128"
+            rx="21"
+            fill="white"
+            filter="url(#grain)"
+            opacity=".14"
+          />
+          {index === 2 ? (
+            <g font-size="68" text-anchor="middle" fill="#fff5ee" font-weight="570">
+              {shortcuts.map(({ name, key }) => (
+                <text class={name} x="66" y="92">
+                  {key}
+                </text>
+              ))}
+            </g>
+          ) : (
+            <g color="#292537">
+              <path
+                d={index === 0 ? 'M83 37 96 24l13 13' : 'M73 24h9l15 23h14M96 24h15'}
+                stroke="currentColor"
+                stroke-width="4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <text x="15" y="111" font-size="24" font-weight="550" fill="currentColor">
+                {index === 0 ? 'control' : 'option'}
+              </text>
+            </g>
+          )}
+        </g>
+      </g>
+    ))}
+  </g>
+</svg>
+
+<style>
+  .keys {
+    width: min(81cqw, 123cqh);
+    max-height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 13px 10px #05020dd1);
+    user-select: none;
+  }
+  .cap {
+    transition: transform 0.18s ease;
+  }
+  .keys:hover .cap {
+    transform: translate(-4px, 8px);
+  }
+</style>

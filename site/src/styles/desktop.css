@@ -1,0 +1,123 @@
+.workspace {
+  --primary: 52%;
+  --split: 55%;
+  position: relative;
+  margin-inline: auto;
+  width: min(97%, 1680px);
+  height: clamp(640px, calc(100svh - 104px), 980px);
+}
+.tile {
+  container-type: size;
+  position: absolute;
+  margin: 7px;
+  overflow: hidden;
+  border: 1px solid #ffffff25;
+  border-radius: 16px;
+  background: #15141e;
+  transition: inset 0.45s cubic-bezier(0.25, 0.9, 0.25, 1);
+}
+.stage {
+  inset: 0 calc(100% - var(--primary)) 0 0;
+}
+.layouts {
+  inset: 0 0 calc(100% - var(--split)) var(--primary);
+}
+.config {
+  inset: var(--split) 21% 0 var(--primary);
+}
+.agent {
+  inset: var(--split) 0 0 79%;
+}
+.layouts {
+  background:
+    radial-gradient(#ce9dff23 1px, transparent 1px) 50% 50% / 15px 15px,
+    radial-gradient(ellipse at 68% 50%, #85335687, transparent 49%),
+    radial-gradient(ellipse at 34% 50%, #413356, transparent 67%),
+    #181421;
+}
+.agent {
+  background: radial-gradient(ellipse at 50% 45%, #332b50, transparent 70%), #171423;
+}
+.Dwindle,
+.Master,
+.Floating {
+  display: none;
+}
+.workspace:has([value='Dwindle']:checked) .Dwindle,
+.workspace:has([value='Master']:checked) .Master,
+.workspace:has([value='Floating']:checked) .Floating {
+  display: block;
+}
+
+.workspace:has([value='Master']:checked) {
+  --primary: 61%;
+  --split: 42%;
+  .config {
+    inset: var(--split) 0 29% var(--primary);
+  }
+  .agent {
+    inset: 71% 0 0 var(--primary);
+  }
+}
+.workspace:has([value='Floating']:checked) {
+  .config {
+    inset: 55% 60% 10% 6%;
+    z-index: 1;
+    border-color: #efb3d87a;
+    background: #191323f5;
+    box-shadow: 0 15px 48px #0e041598;
+  }
+  .agent {
+    inset: var(--split) 0 0 var(--primary);
+  }
+}
+@media (max-width: 979px) {
+  .workspace {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+  }
+  .workspace .tile {
+    position: relative;
+    inset: auto;
+  }
+  .workspace .stage {
+    grid-area: 1 / 1 / 2 / -1;
+    height: clamp(462px, 85vw, 630px);
+  }
+  .workspace .layouts {
+    grid-column: span 2;
+    height: 380px;
+  }
+  .workspace .config,
+  .workspace .agent {
+    height: 265px;
+  }
+  .workspace:has([value='Floating']:checked) {
+    .tile {
+      inset: auto;
+    }
+    .config {
+      grid-area: 1 / 1 / 2 / -1;
+      align-self: end;
+      width: min(86%, 440px);
+      height: 154px;
+      margin: 0 auto 61px;
+    }
+    .agent {
+      grid-column: span 2;
+    }
+  }
+  .workspace:has([value='Master']:checked) .tile {
+    inset: auto;
+  }
+}
+@media (max-width: 640px) {
+  .config,
+  .agent {
+    grid-column: span 2;
+  }
+  .workspace .layouts {
+    height: 300px;
+  }
+}

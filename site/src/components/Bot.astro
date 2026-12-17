@@ -1,0 +1,129 @@
+<svg viewBox="0 0 280 218" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="shell" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#ffe2f8" />
+      <stop offset=".23" stop-color="#e7e1ff" />
+      <stop offset=".55" stop-color="#c1bcef" />
+      <stop offset=".83" stop-color="#7a66be" />
+      <stop offset="1" stop-color="#42246f" />
+    </linearGradient>
+    <linearGradient id="visor" x2=".55" y2="1">
+      <stop stop-color="#5a4666" />
+      <stop offset=".43" stop-color="#18162d" />
+      <stop offset=".87" stop-color="#0b0817" />
+      <stop offset="1" stop-color="#3b2854" />
+    </linearGradient>
+    <linearGradient id="ear" x2=".3" y2="1">
+      <stop stop-color="#f8a6da" />
+      <stop offset=".4" stop-color="#ff578f" />
+      <stop offset=".94" stop-color="#8e2257" />
+    </linearGradient>
+    <radialGradient id="beacon" cx=".35" cy=".2" r=".78">
+      <stop stop-color="#fff5ec" />
+      <stop offset=".43" stop-color="#ff97bc" />
+      <stop offset="1" stop-color="#f93179" />
+    </radialGradient>
+    <path id="star" d="M0 -9Q0 0 8 0Q0 0 0 9Q0 0-8 0Q0 0 0-9Z" fill="#ffb5ce" />
+  </defs>
+  <g opacity=".8">
+    <use href="#star" x="48" y="98" />
+    <use href="#star" transform="translate(219 49) scale(.8)" />
+    <use href="#star" transform="translate(245 127) scale(.55)" />
+    <use href="#star" transform="translate(65 153) scale(.48)" />
+    <circle cx="69" cy="52" r="1.7" fill="#baaaff" />
+    <circle cx="228" cy="151" r="2" fill="#baaaff" />
+  </g>
+  <ellipse cx="142" cy="185" rx="49" ry="7" fill="#160735" opacity=".8" style="filter:blur(4px)" />
+  <g class="head">
+    <g transform="rotate(-8 140 115)">
+      <path d="M146 68 156 37" stroke="url(#shell)" stroke-width="6" stroke-linecap="round" />
+      <circle
+        cx="157"
+        cy="36"
+        r="10"
+        fill="url(#beacon)"
+        style="filter:drop-shadow(0 0 9px #fc6aa5)"
+      />
+      <rect
+        x="61"
+        y="91"
+        width="157"
+        height="48"
+        rx="17"
+        fill="url(#ear)"
+        stroke="#ff78b5"
+        stroke-width="2"
+      />
+      <rect
+        x="72"
+        y="58"
+        width="136"
+        height="108"
+        rx="42"
+        fill="url(#shell)"
+        stroke="#d3b1fa"
+        stroke-width="1.3"
+      />
+      <rect x="78" y="65" width="124" height="97" rx="38" fill="url(#shell)" />
+      <rect
+        x="82"
+        y="76"
+        width="109"
+        height="72"
+        rx="29"
+        fill="url(#visor)"
+        stroke="#8680b0"
+        stroke-width="2"
+      />
+      <path
+        d="M95 99 Q96 84 124 83"
+        stroke="#ffeaff"
+        stroke-opacity=".28"
+        stroke-width="3"
+        stroke-linecap="round"
+      />
+      <g
+        stroke="#ff89ae"
+        stroke-width="10"
+        stroke-linecap="round"
+        style="filter:drop-shadow(0 0 6px #ff5a96)"
+      >
+        <path class="eyes" d="M115 105v14m39-14v14" />
+        <path class="shell" d="m108 104 11 10-11 10m28 0h19" stroke-width="6" />
+      </g>
+      <path
+        d="M95 129h8m62 0h8"
+        stroke="#f382ac"
+        stroke-width="3.5"
+        stroke-linecap="round"
+        opacity=".55"
+      />
+    </g>
+  </g>
+</svg>
+<style>
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .head,
+  .eyes,
+  .shell {
+    transition:
+      transform 0.3s ease,
+      opacity 0.2s;
+  }
+  .shell {
+    opacity: 0;
+  }
+  :global(a:is(:hover, :focus-visible)) .head {
+    transform: translateY(-7px);
+  }
+  :global(a:is(:hover, :focus-visible)) .eyes {
+    opacity: 0;
+  }
+  :global(a:is(:hover, :focus-visible)) .shell {
+    opacity: 1;
+  }
+</style>

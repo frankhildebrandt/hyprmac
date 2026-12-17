@@ -1,0 +1,67 @@
+---
+interface Props {
+  name: string
+  title: string
+  label?: string
+}
+const { name, title, label = title } = Astro.props
+---
+
+<section class:list={['tile', name]} aria-label={label}>
+  <div class="chrome">
+    <i aria-hidden="true"></i>
+    <span>{title}</span>
+  </div>
+  <slot />
+</section>
+<style>
+  .chrome {
+    height: 44px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 480 12px var(--mono);
+    letter-spacing: -0.02em;
+    color: #bdb5ce;
+    border-bottom: 1px solid #ffffff0f;
+  }
+  .stage .chrome {
+    border: none;
+  }
+  .chrome i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    position: absolute;
+    left: 17px;
+    background: #fa6b77;
+    box-shadow:
+      16px 0 #febb60,
+      32px 0 #5ad78a;
+  }
+  .tile:not(.stage) .chrome i {
+    filter: grayscale(1);
+    opacity: 0.43;
+    transition: 0.2s;
+  }
+  .tile:is(:hover, :focus-within) .chrome i {
+    opacity: 1;
+    filter: none;
+  }
+  @container (max-width: 290px) {
+    .chrome {
+      height: 38px;
+      font-size: 11px;
+    }
+    .chrome i {
+      left: 12px;
+      width: 7px;
+      height: 7px;
+      box-shadow:
+        12px 0 #febb60,
+        24px 0 #5ad78a;
+    }
+  }
+</style>
