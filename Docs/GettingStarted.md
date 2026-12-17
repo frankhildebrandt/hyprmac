@@ -35,6 +35,7 @@ Fenstergrößen und Positionen bleiben bestehen.
 | Ctrl + Option + 1 oder 2 | Workspace 1 oder 2 fokussieren |
 | Ctrl + Option + D oder M | Dwindle oder Master auswählen |
 | Ctrl + Option + N | Nächstes Fenster fokussieren |
+| Cmd + Ctrl + Option + → | Rechten Schreibtischrand freigeben oder schließen |
 
 Die IDs der ersten Workspaces folgen den Monitoren von links nach rechts.
 Ein bereits sichtbarer Workspace bleibt auf seinem Monitor. Ein neuer Name
@@ -122,6 +123,30 @@ ob es einem der aktiven Schreibtische zugeordnet ist. Eine mit ⌘H oder
 „Andere ausblenden“ ausgeblendete App meldet zusätzlich `hidden: true`.
 Ihre Fenster behalten die Reihenfolge im Layout und geben ihre Fläche bis
 zum erneuten Einblenden frei. Die Fokusnavigation überspringt sie.
+
+## Schreibtischsymbole freilegen
+
+**⌘⌃⌥→** schaltet einen freien Streifen rechts auf dem Hauptmonitor ein und
+wieder aus. Normale maximierte, gekachelte und frei platzierte verwaltete
+Fenster passen in die reduzierte Fläche. Andere Monitore und native
+macOS-Vollbild-Spaces bleiben unverändert. Auch Mindestgrößen der Apps
+können die freie Fläche begrenzen.
+
+Beim Einschalten liest HyprMac die Positionen und Größen der Finder-Symbole
+über die Bedienungshilfen. Es liest keine Dateinamen oder Inhalte. Für die
+Beschriftung kommt eine halbe Symbolbreite dazu. Die Breite des Streifens
+ist auf ein Drittel der Arbeitsfläche begrenzt. Ohne verwendbare Messung
+reserviert HyprMac bis zu 144 Punkte. Pausieren und ein Wechsel der
+Schreibtische oder Monitore beenden die Ansicht.
+
+```lua
+bind("cmd+ctrl+alt+right", "desktop.reveal", "toggle")
+```
+
+Statt `alt` geht auch `option`. Die Pfeiltasten heißen `left`, `right`,
+`up` und `down`. `hyprmacctl desktop reveal on` misst erneut, `off`
+schließt die Ansicht, `toggle` schaltet um. MCP verwendet `desktop_reveal`
+mit `mode`. In `desktop status` steht die aktuelle Breite als `desktopEdge`.
 
 ## Layouts
 

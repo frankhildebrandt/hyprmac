@@ -16,6 +16,7 @@ struct Rule: Codable {
 
 struct Desktop {
   var areas: [String: CGRect] = [:]
+  var desktopEdge: (display: String, width: CGFloat)?
   var active = ""
   var hidden: Set<String> = []
   var visible: [String: String] = [:]
@@ -58,8 +59,8 @@ struct Desktop {
     -> [String: CGRect]
   {
     var result: [String: CGRect] = [:]
-    for (id, area) in areas {
-      if let name = visible[id], var space = spaces[name] {
+    for id in areas.keys {
+      if let area = layoutArea(on: id), let name = visible[id], var space = spaces[name] {
         for id in excluding.union(hidden) { space.remove(id) }
         result.merge(space.frames(in: area, gap: gap, minimums: minimums)) { first, _ in first }
       }

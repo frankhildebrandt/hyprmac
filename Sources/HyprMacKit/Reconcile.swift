@@ -141,6 +141,7 @@ extension Host {
       "login": LoginItem.status, "resumeTiling": resumeTiling, "recovery": watchdog.status,
       "nativeSpaces": spaceStatus(), "updatingDisplays": updatingDisplays,
       "layout": desktop.current.layout.rawValue,
+      "desktopEdge": desktop.desktopEdge?.width ?? 0,
       "gap": settings.gap, "configError": configError,
       "stream": streams.status(apps: settings.streamApps),
       "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
