@@ -24,6 +24,7 @@ package struct BrowserResult {
 
 package final class BrowserController {
   let store: BrowserStore
+  package internal(set) var settings = BrowserSettings()
   package var session: BrowserSession { store.session }
 
   package init(store: BrowserStore) { self.store = store }
@@ -94,7 +95,7 @@ package final class BrowserController {
         let id = session.windows[i].id
         return BrowserResult(["window": id.uuidString], effect: .toggle(id))
       }
-      let id = try store.update { try $0.activate(target) }
+      let id = try store.update { try $0.activate(target, settings: settings) }
       return BrowserResult(["window": id.uuidString], effect: .focus(id))
     }
   }
