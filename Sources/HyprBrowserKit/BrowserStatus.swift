@@ -2,11 +2,12 @@ import Foundation
 import HyprIPC
 
 extension BrowserSession {
-  func status(current: UUID?) -> Message {
+  func status(current: UUID?, settings: BrowserSettings) -> Message {
     let profiles = workspaces.map { ["id": $0.id.uuidString, "name": $0.name] }
     let summaries: [Message] = windows.map { window in
       var fields: Message = [
         "id": window.id.uuidString, "open": window.isOpen, "workspace": window.workspace.uuidString,
+        "view": settings.mode(for: window).rawValue,
         "count": window.tabs.count, "current": current == window.id,
       ]
       fields["name"] = window.name
@@ -18,7 +19,8 @@ extension BrowserSession {
 }
 
 extension BrowserWindow {
-  func listTabs(_ start: String) throws -> Message {
+  func listTabs(_ start: String, matching query: String = "") throws -> Message {
+    let tabs = matching(query)
     guard let offset = Int(start), offset >= 0, offset <= tabs.count else {
       throw CommandError("Invalid tab offset")
     }

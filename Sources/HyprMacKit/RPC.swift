@@ -1,4 +1,5 @@
 import Foundation
+import HyprBrowserControl
 import HyprIPC
 
 typealias Object = Message
@@ -19,7 +20,13 @@ extension Command {
       let type =
         ["enabled", "floating"].contains(field)
         ? "boolean" : ["ratio", "x", "y", "width", "height"].contains(field) ? "number" : "string"
-      if field == "offset" {
+      if field == "operation" {
+        properties[field] = ["type": "string", "enum": BrowserCommand.editing] as Object
+      } else if field == "view" {
+        properties[field] =
+          ["type": "string", "enum": BrowserMode.allCases.map(\.rawValue) + ["configured"]]
+          as Object
+      } else if field == "offset" {
         properties[field] = ["type": "integer", "minimum": 0] as Object
       } else if field == "points" {
         properties[field] = ["type": "integer", "minimum": 2] as Object

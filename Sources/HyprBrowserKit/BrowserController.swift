@@ -7,6 +7,7 @@ package enum BrowserEffect: Equatable, Sendable {
   case focus(UUID)
   case toggle(UUID)
   case navigate(UUID, UUID)
+  case edit(UUID, String)
   case native(UUID, BrowserCommand)
   case reloadConfig
   case quit
@@ -29,25 +30,25 @@ package final class BrowserController {
 
   package init(store: BrowserStore) { self.store = store }
 
+  package func recordPage(_ tab: UUID, in window: UUID, address: String, title: String) throws {
+    try store.update { try $0.pageChanged(tab, in: window, address: address, title: title) }
+  }
+
   @discardableResult
   package func execute(_ args: [String], current: UUID? = nil) throws -> BrowserResult {
     let command = try BrowserCommand.parse(args)
     switch command {
     case .reloadConfig: return BrowserResult(effect: .reloadConfig)
     case .quit: return BrowserResult(effect: .quit)
+    case .edit:
+      let id = try resolve(args[1], current: current)
+      guard current == id else { throw CommandError("Editing requires the active browser window") }
+      return BrowserResult(effect: .edit(id, args[2]))
     case .back, .forward, .reload, .stop, .address:
       return try BrowserResult(effect: .native(resolve(args[1], current: current), command))
     case .navigate:
-      let id = try resolve(args[1], current: current)
-      let tab = try store.update { session in
-        if let tab = try session.window(id).selection {
-          try session.pageChanged(tab, in: id, address: args[2], title: "")
-          return tab
-        }
-        return try session.open(args[2], in: id)
-      }
-      return BrowserResult(["tab": tab.uuidString], effect: .navigate(id, tab))
-    case .status: return BrowserResult(session.status(current: current))
+      return try navigate(to: args[2], in: resolve(args[1], current: current))
+    case .status: return BrowserResult(session.status(current: current, settings: settings))
     case .createWorkspace:
       let id = try store.update { try $0.createWorkspace(args[1]) }
       return BrowserResult(["workspace": id.uuidString])
@@ -55,31 +56,22 @@ package final class BrowserController {
       let id = try resolve(args[1], current: current)
       try store.update { try $0.switchWorkspace(args[2], in: id) }
       return BrowserResult(["workspace": try session.window(id).workspace.uuidString])
-    case .listTabs:
+    case .listTabs, .search:
       let window = try session.window(resolve(args[1], current: current))
-      return BrowserResult(try window.listTabs(args[2]))
+      let query = command == .search ? args[2] : ""
+      return BrowserResult(try window.listTabs(args[command == .search ? 3 : 2], matching: query))
     case .open, .newTab:
-      let window = try resolve(args[1], current: current)
-      let address = command == .open ? args[2] : "about:blank"
-      let tab = try store.update { try $0.open(address, in: window) }
-      return BrowserResult(["tab": tab.uuidString])
+      return try openTab(command == .open ? args[2] : nil, in: resolve(args[1], current: current))
     case .closeTab, .select, .next, .previous:
+      return try changeTab(
+        command, target: args.dropFirst(2).first, in: resolve(args[1], current: current))
+    case .viewMode:
       let id = try resolve(args[1], current: current)
-      let window = try session.window(id)
-      let tab: UUID
-      if command == .next || command == .previous {
-        tab = try window.neighbor(step: command == .next ? 1 : -1)
-      } else {
-        tab = try window.tabID(args[2])
+      try store.update { session in
+        let index = try session.index(of: id)
+        session.windows[index].preferredMode = BrowserMode(rawValue: args[2])
       }
-      try store.update {
-        if command == .closeTab {
-          try $0.closeTab(tab, in: id)
-        } else {
-          try $0.select(tab, in: id)
-        }
-      }
-      return BrowserResult(["tab": tab.uuidString])
+      return BrowserResult(["window": id.uuidString, "view": args[2]])
     case .newWindow:
       let id = try store.update { $0.newWindow() }
       return BrowserResult(["window": id.uuidString], effect: .focus(id))

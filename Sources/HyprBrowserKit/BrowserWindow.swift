@@ -11,9 +11,19 @@ package struct BrowserWindow: Equatable, Sendable {
   package internal(set) var name: String?
   package internal(set) var isOpen = true
   package internal(set) var workspace: UUID
+  package internal(set) var preferredMode: BrowserMode?
   var groups: [UUID: TabGroup] = [:]
 
+  package func matching(_ query: String) -> [BrowserTab] {
+    guard !query.isEmpty else { return tabs }
+    return tabs.filter {
+      $0.title.localizedCaseInsensitiveContains(query)
+        || $0.address.localizedCaseInsensitiveContains(query)
+    }
+  }
+
   package var tabs: [BrowserTab] { groups[workspace]?.tabs ?? [] }
+  package var tabIDs: [UUID] { groups.values.flatMap { $0.tabs.map(\.id) } }
   package var selection: UUID? { groups[workspace]?.selection }
 }
 

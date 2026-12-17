@@ -152,3 +152,37 @@ private func withController(_ test: (BrowserController) throws -> Void) throws {
   }
   #expect(seen == 0)
 }
+
+@Test func aPerWindowModeSurvivesRestartUntilExplicitlyResetToLua() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.window.activate", "Other"])
+    try browser.execute(["browser.window.mode", "Docs", "content"])
+    let restarted = try BrowserController(store: BrowserStore(file: file))
+    #expect(restarted.session.windows[0].preferredMode == .content)
+    #expect(restarted.session.windows[1].preferredMode == nil)
+    #expect(throws: CommandError.self) {
+      try restarted.execute(["browser.window.mode", "Docs", "invalid"])
+    }
+    try restarted.execute(["browser.window.mode", "Docs", "configured"])
+    #expect(restarted.session.windows[0].preferredMode == nil)
+  }
+}
+
+@Test func editingActionsTargetAnActiveWindowAndDoNotExposeArbitrarySelectors() throws {
+  try withController { browser in
+    try browser.execute(["browser.window.activate", "Docs"])
+    let window = try #require(browser.session.windows.first?.id)
+    for action in ["copy", "cut", "paste", "undo", "redo", "select_all"] {
+      let args = ["browser.edit", "current", action]
+      #expect(try browser.execute(args, current: window).effect == .edit(window, action))
+    }
+    #expect(throws: CommandError.self) {
+      try browser.execute(["browser.edit", "Docs", "paste"])
+    }
+    #expect(throws: CommandError.self) {
+      try browser.execute(["browser.edit", "current", "terminate:"], current: window)
+    }
+  }
+}
