@@ -14,4 +14,14 @@ struct WorkspaceRule: Codable, Equatable {
     }
     self.layout = layout
   }
+
+  func display(in screens: [String: CGRect], primary: String) -> String {
+    switch monitor {
+    case "main": return primary
+    case "portrait":
+      let matches = screens.filter { $0.value.height > $0.value.width }
+      return matches.count == 1 ? matches.keys.first! : primary
+    default: return screens[monitor] == nil ? primary : monitor
+    }
+  }
 }

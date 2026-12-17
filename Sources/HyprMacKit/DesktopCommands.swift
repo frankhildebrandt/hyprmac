@@ -76,7 +76,7 @@ extension Desktop {
         try requireAvailable(target)
         guard target != source else { return }
         bind(target, like: source)
-        transfer(id, from: source, to: target, in: area)
+        transfer(id, from: source, to: target, in: layoutArea(for: target) ?? area)
         return
       }
       if args[0] == "window.set_floating", let flag = Bool(target) {

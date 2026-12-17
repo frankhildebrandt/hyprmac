@@ -52,7 +52,9 @@ extension Desktop {
   }
 
   func isAvailable(_ workspace: String) -> Bool {
-    guard let screen = spaces[workspace]?.location?.screen else { return true }
+    guard let screen = spaces[workspace]?.location?.screen else {
+      return !reservedWorkspaces.contains(workspace)
+    }
     guard areas[screen.display] != nil, let front = visible[screen.display] else { return false }
     return spaces[front]?.location?.screen == screen
   }
@@ -102,7 +104,7 @@ extension Desktop {
 
   private mutating func newWorkspace(at location: WorkspaceLocation? = nil) -> String {
     var index = 1
-    while spaces[String(index)] != nil { index += 1 }
+    while spaces[String(index)] != nil || reservedWorkspaces.contains(String(index)) { index += 1 }
     let name = String(index)
     spaces[name] = Workspace(location: location)
     return name
