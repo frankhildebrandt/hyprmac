@@ -4,6 +4,16 @@ struct WindowTransition {
   let from: CGRect
   let to: CGRect
 
+  /// An app busy with another window's Dock animation may briefly stop answering AX.
+  static func read(to target: CGRect, frame: () -> CGRect?) async -> WindowTransition? {
+    for attempt in 0..<3 {
+      if attempt > 0 { try? await Task.sleep(for: .milliseconds(80)) }
+      guard !Task.isCancelled else { return nil }
+      if let from = frame() { return WindowTransition(from: from, to: target) }
+    }
+    return nil
+  }
+
   /// Shrink before moving and expand at the destination so macOS need not clip the window.
   func steps(system: Bool, duration: Int) -> [CGRect]? {
     guard system || duration == 0 else { return nil }

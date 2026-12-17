@@ -52,13 +52,20 @@ extension Desktop {
       return
     }
     if let screen = spaces[next]?.location?.screen { active = screen.display }
-    let previous = name
-    let location = current.location
-    spaces[previous]?.location?.selected = false
-    spaces[previous]?.lastWorkspace = nil
+    selectWorkspace(next, on: active)
+  }
+
+  mutating func selectWorkspace(_ next: String, on display: String) {
+    let previous = visible[display]
+    if let previous {
+      spaces[next, default: Workspace()].location = spaces[previous]?.location
+      spaces[previous]?.location?.selected = false
+      spaces[previous]?.lastWorkspace = nil
+    } else {
+      spaces[next]?.location?.selected = true
+    }
     visible = visible.filter { $0.value != next }
-    visible[active] = next
-    current.location = location
-    current.lastWorkspace = previous
+    visible[display] = next
+    spaces[next]?.lastWorkspace = previous
   }
 }

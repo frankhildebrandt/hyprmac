@@ -19,6 +19,11 @@ extension Host {
       return
     }
     suspended.remove(id)
+    if desktop.relocationSources[id] != nil, let owner = desktop.owner(of: id),
+      desktop.spaces[owner]?.location?.screen == screen
+    {
+      desktop.relocationSources[id] = nil
+    }
     let display = screen.display
     if native[id] == nil { history.record("window.added", arguments: [id]) }
     if jobs[id] == nil, stable == targets[id], let owner = desktop.owner(of: id),

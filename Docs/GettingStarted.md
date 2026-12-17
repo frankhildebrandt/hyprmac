@@ -80,10 +80,10 @@ dafür die ursprünglichen Kachelpositionen. Die Vergrößerung gilt separat
 pro sichtbarem Workspace und endet auch beim Bearbeiten der Aufteilung,
 Ausblenden, Minimieren, Verlassen des Workspaces oder Pausieren.
 
-Die IDs der ersten Workspaces folgen den Monitoren von links nach rechts.
-Ein bereits sichtbarer Workspace bleibt auf seinem Monitor. Ein neuer Name
-öffnet einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten vier
-Nummern und die vorhandenen Workspaces der aktiven Schreibtische erreichbar.
+Die ersten automatischen Workspaces werden von links nach rechts nummeriert.
+In Lua reservierte Nummern bleiben dabei frei. Ohne Monitorregel öffnet ein
+neuer Name einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten
+vier Nummern und die vorhandenen Workspaces der aktiven Schreibtische erreichbar.
 
 ### Zwischen Workspaces wechseln
 
@@ -109,6 +109,46 @@ In der CLI heißen die Befehle `hyprmacctl workspace next`,
 `hyprmacctl workspace previous` und `hyprmacctl workspace last`.
 `hyprmacctl desktop status` zeigt die [Ziele](Control.md#workspace-navigation)
 unter `workspaceNavigation`.
+
+### Workspaces Monitoren zuordnen
+
+Mit `workspace(...)` in `~/.config/hyprmac/config.lua` legst du fest, wo ein
+Workspace liegt. Mit `rule(...)` schickst du neu erkannte Fenster dorthin.
+
+```lua
+workspace("code", { monitor = "main", layout = "master" })
+workspace("chat", { monitor = "portrait" })
+rule("com.apple.Terminal", "code", false)
+```
+
+`main` ist der Hauptmonitor. `portrait` wählt den einzigen Hochkantmonitor.
+Für einen bestimmten Bildschirm kopierst du die Monitor-UUID aus den
+Schlüsseln von `displays` in `hyprmacctl desktop status`. Die UUID eines
+Mission-Control-Schreibtischs bezeichnet ein anderes Ziel.
+
+Bei einer fehlenden UUID oder keinem eindeutigen Hochkantmonitor übernimmt
+vorübergehend der Hauptmonitor. Sobald das Ziel wieder eindeutig verfügbar
+ist, verschiebt HyprMac den Workspace zurück.
+Bei Vollbild oder einem inaktiven macOS-Schreibtisch wartet der Umzug.
+
+Neue Workspaces starten im Hintergrund. Das optionale `layout` gilt beim
+Anlegen und ist standardmäßig `dwindle`. Ein vorhandenes Layout bleibt
+erhalten. `workspace(7, ...)` und `workspace("7", ...)` bezeichnen denselben
+Workspace. Pro Name ist genau eine Regel erlaubt.
+
+Eine geänderte Regel kann beim Speichern den gesamten sichtbaren Workspace
+verschieben. Über **Zuletzt** erreichst du am Ziel den vorherigen Workspace.
+Zum Ausprobieren gelten folgende [Befehle](Control.md#workspace-regeln)
+bis zum nächsten erfolgreichen Reload oder App-Neustart.
+
+```sh
+hyprmacctl workspace set_rule chat portrait dwindle
+hyprmacctl workspace focus chat
+hyprmacctl desktop status
+hyprmacctl workspace clear_rule chat
+```
+
+Entfernst du die Regel, bleiben Workspace und Fenster an ihrem letzten Ort.
 
 ### Stabile lokale Signatur
 
@@ -350,6 +390,7 @@ lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
   Die erste passende Regel bestimmt bei der ersten Erfassung Workspace und
   Floating. Ein leerer Workspace-Name verwendet den aktuell sichtbaren.
   Ein Reload überschreibt keine manuell geänderten Fensterzuordnungen.
+- `workspace` setzt den [Zielmonitor und das Startlayout](#workspaces-monitoren-zuordnen).
 
 ## Direktes Resize ohne Bildschirmaufnahme
 
@@ -472,6 +513,12 @@ Mit `python3 scripts/test-app.py --workspaces` öffnet der Hilfsprozess zwei
 Fenster auf dem Hauptmonitor. Der Test verteilt sie auf zwei Workspaces,
 wechselt über CLI und MCP und prüft Zielnamen, Fokus, Minimierung und
 Rückkehr über einen leeren Workspace. Er sendet keine Tastendrücke.
+
+`python3 scripts/test-app.py --workspace-rules` benötigt mindestens zwei aktive
+Monitore. Der Test öffnet zwei Hilfsfenster pro Monitor, verschiebt einen
+sichtbaren Workspace per Lua-Reload und prüft Verlauf, manuelles Layout,
+Minimierung und die Rückkehr per CLI und MCP. Die Testkonfiguration liegt
+im temporären Verzeichnis.
 
 Mit `python3 scripts/test-app.py --keyboard` öffnet der Hilfsprozess zwei
 Fenster pro Monitor. Der Test prüft über CLI und MCP den Fokuswechsel,

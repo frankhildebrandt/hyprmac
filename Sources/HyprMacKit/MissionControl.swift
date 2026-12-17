@@ -13,6 +13,15 @@ struct MissionControl: Equatable {
     displays.compactMapValues { $0.first(where: \.current)?.uuid }
   }
 
+  /// A pending cross-display move must not restore a window from an inactive native Space.
+  func inactiveRelocations(_ sources: [String: NativeDesktop]) -> Set<String> {
+    Set(
+      sources.compactMap { id, source in
+        let inactive = displays[source.display]?.contains { $0.uuid == source.uuid && !$0.current }
+        return inactive == true ? id : nil
+      })
+  }
+
   func screen(for memberships: [UInt64], near display: String) -> NativeDesktop? {
     guard memberships.count == 1, let id = memberships.first else { return nil }
     let matches = displays.compactMapValues { $0.first { $0.id == id } }

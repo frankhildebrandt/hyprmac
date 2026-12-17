@@ -47,7 +47,8 @@ def wait_for(predicate, attempts=60):
 
 drops = sys.argv[1:] == ["--drops"]
 keyboard = sys.argv[1:] == ["--keyboard"]
-all_displays = drops or crossing or keyboard or sys.argv[1:] == ["--stream-displays"]
+workspace_rules = sys.argv[1:] == ["--workspace-rules"]
+all_displays = drops or crossing or keyboard or workspace_rules or sys.argv[1:] == ["--stream-displays"]
 fixture = subprocess.Popen([app, "--fixture-displays" if all_displays else "--fixture"], env=env)
 server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
 try:
@@ -92,7 +93,10 @@ try:
         sys.exit(0)
 
     if all_displays:
-        if keyboard:
+        if workspace_rules:
+            from workspace_rules_test import check_workspace_rules
+            check_workspace_rules(command, mcp, status, wait_for, directory / "config.lua")
+        elif keyboard:
             from keyboard_test import check_keyboard
             check_keyboard(command, mcp, status, wait_for)
         elif crossing:

@@ -21,6 +21,8 @@ struct Desktop {
   var hidden: Set<String> = []
   var visible: [String: String] = [:]
   var spaces: [String: Workspace] = [:]
+  var reservedWorkspaces = Set<String>()
+  var relocationSources: [String: NativeDesktop] = [:]
 
   var name: String { visible[active] ?? "1" }
   var current: Workspace {
@@ -30,6 +32,11 @@ struct Desktop {
 
   func owner(of id: String) -> String? {
     spaces.first { $0.value.order.contains(id) || $0.value.floating[id] != nil }?.key
+  }
+
+  func layoutArea(for workspace: String) -> CGRect? {
+    guard let display = spaces[workspace]?.location?.screen.display else { return nil }
+    return layoutArea(on: display)
   }
 
   mutating func discover(
@@ -44,10 +51,13 @@ struct Desktop {
     let target =
       rule?.workspace.flatMap { isAvailable(front) && isAvailable($0) ? $0 : nil } ?? front
     bind(target, like: front)
+    expectRelocation(
+      id, from: spaces[front]?.location?.screen, to: spaces[target]?.location?.screen)
     if rule?.floating == true {
       spaces[target, default: Workspace()].setFloating(id, frame: frame)
     } else {
-      spaces[target, default: Workspace()].insert(id, in: area)
+      let destination = layoutArea(for: target) ?? area
+      spaces[target, default: Workspace()].insert(id, in: destination)
     }
   }
 

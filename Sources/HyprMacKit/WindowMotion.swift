@@ -2,7 +2,9 @@ import AppKit
 
 extension NativeWindow {
   func move(to target: CGRect, animation: Animation) async -> Placement? {
-    guard !Task.isCancelled, let from = element.axFrame else { return nil }
+    guard let transition = await WindowTransition.read(to: target, frame: { element.axFrame })
+    else { return nil }
+    let from = transition.from
     var result = Placement(target: target)
     if from.matches(target) {
       result.observe(from, resized: false)
@@ -11,8 +13,7 @@ extension NativeWindow {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.2)
     let system = app.attribute("AXEnhancedUserInterface") as? Bool == true
-    let accepted = await apply(
-      WindowTransition(from: from, to: target), system: system, animation: animation)
+    let accepted = await apply(transition, system: system, animation: animation)
     guard !Task.isCancelled else { return nil }
     let actual = element.axFrame
     if actual?.matches(target) == true {

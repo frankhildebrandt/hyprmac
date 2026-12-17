@@ -24,6 +24,12 @@ struct Command: Sendable {
     Command("desktop.refresh", [], "Rescan application windows and apply layouts"),
     Command("workspace.focus", ["workspace"], "Show a workspace, creating it if needed"),
     Command(
+      "workspace.set_rule", ["workspace", "monitor", "layout"],
+      "Set main, portrait or a display UUID and the initial layout until the next config reload"),
+    Command(
+      "workspace.clear_rule", ["workspace"],
+      "Remove a rule until the next config reload, keeping the workspace in place"),
+    Command(
       WorkspaceStep.next.rawValue, [],
       "Cycle to the next occupied workspace on the active display and macOS desktop"),
     Command(
@@ -96,6 +102,10 @@ struct Command: Sendable {
           throw CommandError("Expected on, off or toggle")
         }
       case "bundle": try validateBundle(value)
+      case "monitor": _ = try WorkspaceRule(monitor: value)
+      case "workspace"
+      where command.name == "workspace.set_rule" || command.name == "workspace.clear_rule":
+        try WorkspaceRule.validateName(value)
       case "enabled", "floating":
         guard Bool(value) != nil else { throw CommandError("Expected true or false") }
       case "width", "height":

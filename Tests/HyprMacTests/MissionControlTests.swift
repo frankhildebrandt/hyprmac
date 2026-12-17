@@ -24,6 +24,17 @@ private var rows: [Object] {
   #expect(map.displays["left"]?.map(\.id) == [13, 11])
 }
 
+@Test func onlyDeferredWindowsStillOnAnInactiveSourceAreSuspended() throws {
+  let map = try #require(MissionControl(rows, displays: ["left", "right"]))
+  let sources = [
+    "waiting": NativeDesktop(display: "left", uuid: "uuid-13"),
+    "ready": NativeDesktop(display: "left", uuid: "uuid-11"),
+    "disconnected": NativeDesktop(display: "absent", uuid: "uuid-9"),
+    "retired": NativeDesktop(display: "right", uuid: "uuid-10"),
+  ]
+  #expect(map.inactiveRelocations(sources) == ["waiting"])
+}
+
 @Test func membershipResolvesAnInactiveSpaceEvenWhenItsWindowFrameIsOnADifferentMonitor() throws {
   let map = try #require(MissionControl(rows, displays: ["left", "right"]))
   #expect(map.screen(for: [13], near: "right") == NativeDesktop(display: "left", uuid: "uuid-13"))

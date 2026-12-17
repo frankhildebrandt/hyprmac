@@ -23,6 +23,44 @@ private func reading(_ name: String = "internal", extra: String? = nil) throws -
     DisplaySnapshot(displays.map { ($0, area) }) { MissionControl(rows, displays: $0) })
 }
 
+@Test func reloadingRulesInvalidatesBothOldTargetsAndRetainsOtherAssignments() throws {
+  let external = "6981B4D4-97A6-433A-BED6-B0D08FDDF971"
+  let snapshot = try reading("panel", extra: external)
+  var d = Desktop()
+  d.connect(snapshot.areas, native: snapshot.spaces.current)
+  let moving = try #require(d.visible["panel"])
+  d.add("source", on: "panel")
+  d.add("destination", on: external)
+  let rules = [moving: try WorkspaceRule(monitor: external)]
+  #expect(d.updateDisplays(snapshot, rules: rules) == ["source", "destination"])
+  #expect(d.visible[external] == moving)
+  #expect(d.updateDisplays(snapshot, rules: rules).isEmpty)
+  #expect(d.updateDisplays(snapshot, rules: [:]).isEmpty)
+  #expect(d.visible[external] == moving)
+}
+
+@Test func ruleStatusDistinguishesTheActualDisplayFromAMissingOrPendingTarget() throws {
+  let external = "6981B4D4-97A6-433A-BED6-B0D08FDDF971"
+  let panel = try reading("panel")
+  let docked = try reading("panel", extra: external)
+  let rules = ["chat": try WorkspaceRule(monitor: external, layout: .master)]
+  var d = Desktop()
+  _ = d.updateDisplays(panel, rules: rules)
+  let fallback = try #require(d.workspaceRuleStatus(rules, snapshot: panel)["chat"])
+  #expect(fallback["monitor"] as? String == external)
+  #expect(fallback["initialLayout"] as? String == "master")
+  #expect(fallback["display"] as? String == "panel")
+  #expect(fallback["targetDisplay"] as? String == "panel")
+  #expect(fallback["fallback"] as? Bool == true)
+  #expect(fallback["pending"] as? Bool == false)
+  let pending = try #require(d.workspaceRuleStatus(rules, snapshot: docked)["chat"])
+  #expect(pending["display"] as? String == "panel")
+  #expect(pending["targetDisplay"] as? String == external)
+  #expect(pending["fallback"] as? Bool == false)
+  #expect(pending["pending"] as? Bool == true)
+  #expect(d.workspaceRuleStatus(rules, snapshot: nil)["chat"]?["pending"] as? Bool == true)
+}
+
 @Test func anInterruptedMonitorChangeRequiresTwoMatchingReadingsBeforeReflow() throws {
   let initial = try reading("internal", extra: "external")
   let disconnected = try reading()

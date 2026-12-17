@@ -76,6 +76,11 @@ im Abstand von 300 ms anzumelden.
 
 ## Abweichungen und vollständiger Abgleich
 
+Antwortet eine App beim ersten Lesen des Fensterrahmens vor einem Umzug
+vorübergehend nicht, versucht HyprMac es bis zu zweimal im Abstand von
+80 ms erneut. Bei einem abgebrochenen Auftrag endet die Abfrage. Für
+einen sofort verfügbaren Rahmen gibt es keine Wartezeit.
+
 Weicht ein Fenster nach einer Animation vom Ziel ab, liest HyprMac den Rahmen
 nach einer kurzen Pause erneut. Bei einer bleibenden Abweichung folgen
 höchstens zwei weitere Versuche mit mehr Zeit für die Antwort. Erst wenn die

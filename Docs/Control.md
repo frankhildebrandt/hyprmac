@@ -69,6 +69,33 @@ die laufende Sitzung. Beim erfolgreichen Reload ersetzt die Liste der
 `app.screen_permissions` öffnet die macOS-Einstellungen zur Bildschirmaufnahme.
 Eine Freigabe kann nur der Benutzer dort erteilen.
 
+### Workspace-Regeln
+
+| CLI | IPC | MCP |
+| --- | --- | --- |
+| `hyprmacctl workspace set_rule chat portrait master` | `workspace.set_rule` | `workspace_set_rule` |
+| `hyprmacctl workspace clear_rule chat` | `workspace.clear_rule` | `workspace_clear_rule` |
+
+Die erste Aktion erwartet `workspace`, `monitor` und `layout`. Die zweite
+erwartet nur `workspace`. Alle Parameter sind Zeichenketten. `monitor`
+akzeptiert `main`, `portrait` oder eine Monitor-UUID. Beim Setzen über die API
+ist das Startlayout `dwindle` oder `master` erforderlich. Vorhandene Workspaces
+behalten ihr Layout. Entfernen löst die Bindung und erhält den aktuellen Ort.
+
+Beide Aktionen gelten bis zum nächsten erfolgreichen Lua-Reload oder
+App-Neustart. Bei pausiertem Tiling, während einer Geste oder bei einem
+Monitorwechsel wartet die [Platzierung](Workspaces.md#monitorregeln)
+auf den nächsten stabilen Abgleich.
+
+`desktop.status` meldet die zuletzt bestätigte Hauptmonitor-UUID in
+`primaryDisplay` und die Regeln nach Workspace-Name in `workspaceRules`.
+Jeder Eintrag enthält `monitor`, `initialLayout` und `pending`. `display`
+gibt die tatsächliche Zuordnung an, sofern vorhanden. Bei stabilem aktivem
+Tiling zeigt `targetDisplay` das aufgelöste Ziel und `fallback`, ob der
+Hauptmonitor einspringt. `pending` ist wahr, wenn die Zuordnung aussteht
+oder derzeit kein bestätigtes Ziel vorliegt. Ob die einzelnen Fenster ihren
+Rahmen erreicht haben, steht separat in `windows[].atTarget`.
+
 ### Workspace-Navigation
 
 Die drei Befehle verwenden den aktiven Monitor und dessen aktuellen

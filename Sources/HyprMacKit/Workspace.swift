@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-enum Layout: String, Codable { case dwindle, master }
+enum Layout: String, Codable, CaseIterable { case dwindle, master }
 
 struct Workspace: Codable, Equatable {
   /// Persist selection and layout without temporary maximization.

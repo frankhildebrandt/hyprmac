@@ -10,6 +10,7 @@ struct Settings: Codable {
   var capturedApps: Set<String> { streamApps.subtracting(liveResizeApps) }
   var bindings: [String: [String]] = [:]
   var rules: [Rule] = []
+  var workspaceRules: [String: WorkspaceRule] = [:]
 
   func streams(_ id: String, bundle: String, in desktop: Desktop) -> Bool {
     guard capturedApps.contains(bundle), max(animation.layout, animation.move, animation.resize) > 0
@@ -28,8 +29,18 @@ struct Settings: Codable {
     self = next
   }
 
-  private mutating func apply(_ fields: [String]) throws {
-    switch (fields[0], fields.count) {
+  mutating func apply(_ fields: [String]) throws {
+    switch (fields.first, fields.count) {
+    case ("workspace.clear_rule", 2):
+      workspaceRules[fields[1]] = nil
+    case ("workspace", 4), ("workspace.set_rule", 4):
+      let name = fields[1]
+      try WorkspaceRule.validateName(name)
+      if fields[0] == "workspace", workspaceRules[name] != nil {
+        throw CommandError("Duplicate workspace name: " + name)
+      }
+      guard let layout = Layout(rawValue: fields[3]) else { throw CommandError("Invalid layout") }
+      workspaceRules[name] = try WorkspaceRule(monitor: fields[2], layout: layout)
     case ("stream", 2), ("live_resize", 2):
       try Command.validateBundle(fields[1])
       if fields[0] == "stream" {

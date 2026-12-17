@@ -6,6 +6,23 @@ import Testing
 private let full = CGRect(x: -2056, y: 310, width: 2056, height: 1290)
 private let tile = CGRect(x: -1024, y: 318, width: 1016, height: 1274)
 
+@Test func anUnreadableStartDuringDockActivityDoesNotDiscardThePlacement() async {
+  var frames: [CGRect?] = [nil, full]
+  let transition = await WindowTransition.read(to: tile) { frames.removeFirst() }
+  #expect(transition?.from == full)
+  #expect(transition?.to == tile)
+}
+
+@Test func missingStartingFramesStopAfterThreeReads() async {
+  var reads = 0
+  let transition = await WindowTransition.read(to: tile) {
+    reads += 1
+    return nil
+  }
+  #expect(transition == nil)
+  #expect(reads == 3)
+}
+
 @Test func systemAnimationShrinksBeforeMovingToTheRight() {
   let transition = WindowTransition(from: full, to: tile)
   #expect(

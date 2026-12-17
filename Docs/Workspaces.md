@@ -34,6 +34,37 @@ aber getrennte Layouts. Vollbild-Spaces nehmen am Tiling nicht teil.
   Rückkehr. Ist ein gelöschter Schreibtisch leer, können seine bisherigen
   Workspace-Namen auf anderen Schreibtischen verwendet werden.
 
+## Monitorregeln
+
+Eine [Lua-Regel](GettingStarted.md#workspaces-monitoren-zuordnen) verbindet einen
+global eindeutigen Workspace-Namen mit einem Monitor. Das gilt auch beim
+Fokussieren, beim Verschieben eines Fensters und für App-Regeln. Dwindle
+berechnet neue Teilungen anhand der Zielfläche. Bestehende Teilungen,
+manuelle Layoutwahl, Fokus und Floating-Status wandern mit.
+
+HyprMac wertet die Regeln beim Start, nach einem erfolgreichen Reload und
+bei einer stabilen Änderung der Monitor- oder Schreibtischbelegung aus.
+Eine Regel für einen vorhandenen Workspace auf dem richtigen Monitor lässt
+seine Bindung an den macOS-Schreibtisch bestehen. Ein neuer Workspace gehört
+zum momentan aktiven regulären Schreibtisch des Zielmonitors.
+
+- Ein sichtbarer Workspace bleibt nach dem Umzug sichtbar. Der bisherige
+  Workspace am Ziel ist über **Zuletzt** erreichbar. An der Quelle kehrt der
+  letzte lokale Workspace zurück. Fehlt er, erhält sie eine freie Nummer.
+- Ein Hintergrund-Workspace wechselt die Zuordnung im Hintergrund. Ein
+  Verweis aus dem bisherigen lokalen Verlauf entfällt.
+- Alle Regeln eines Reloads beziehen sich auf dieselbe Ausgangsbelegung.
+  Zwei Workspaces können daher gleichzeitig die Monitore tauschen. Treffen
+  mehrere sichtbare Workspaces auf einem Ziel ein, hat der bisher fokussierte
+  Vorrang. Sonst entscheidet die Reihenfolge der Workspace-Namen im Menü.
+- Ist ein Monitor angeschlossen und zeigt Vollbild, wartet der Umzug.
+  Ebenso bleibt ein Workspace auf einem inaktiven Schreibtisch, bis dieser
+  wieder aktiv ist. HyprMac schaltet Mission Control nicht um.
+- Bei einem getrennten Monitor kommen die Workspaces seines zuletzt sichtbaren
+  Schreibtischs für den Wechsel auf den Hauptmonitor infrage. Das gilt auch,
+  wenn `portrait` keinen eindeutigen Treffer hat. Sobald das Ziel wieder
+  verfügbar ist, gelten erneut dieselben Regeln für Sichtbarkeit und Verlauf.
+
 ## Navigation auf dem aktuellen Schreibtisch
 
 **Weiter** und **Zurück** durchlaufen nur die belegten HyprMac-Workspaces

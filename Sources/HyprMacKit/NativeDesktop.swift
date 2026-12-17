@@ -52,7 +52,9 @@ extension Desktop {
   }
 
   func isAvailable(_ workspace: String) -> Bool {
-    guard let screen = spaces[workspace]?.location?.screen else { return true }
+    guard let screen = spaces[workspace]?.location?.screen else {
+      return !reservedWorkspaces.contains(workspace)
+    }
     guard areas[screen.display] != nil, let front = visible[screen.display] else { return false }
     return spaces[front]?.location?.screen == screen
   }
@@ -70,9 +72,19 @@ extension Desktop {
     }
   }
 
-  /// Reconcile Mission Control moves independently of the reported window rectangle.
+  mutating func expectRelocation(
+    _ id: String, from source: NativeDesktop?, to target: NativeDesktop?
+  ) {
+    let origin = relocationSources[id] ?? source
+    relocationSources[id] = origin == target ? nil : origin
+  }
+
+  /// Ignore the pre-move membership only until the destination or another Space is observed.
   mutating func assign(_ id: String, to screen: NativeDesktop, in area: CGRect) {
-    guard let source = owner(of: id), spaces[source]?.location?.screen != screen else { return }
+    guard let source = owner(of: id) else { return }
+    if relocationSources[id] == screen, spaces[source]?.location?.screen != screen { return }
+    relocationSources[id] = nil
+    guard spaces[source]?.location?.screen != screen else { return }
     if spaces[source]?.location == nil, !visible.values.contains(source) {
       spaces[source]?.location = WorkspaceLocation(screen: screen, selected: false)
       return
@@ -102,7 +114,7 @@ extension Desktop {
 
   private mutating func newWorkspace(at location: WorkspaceLocation? = nil) -> String {
     var index = 1
-    while spaces[String(index)] != nil { index += 1 }
+    while spaces[String(index)] != nil || reservedWorkspaces.contains(String(index)) { index += 1 }
     let name = String(index)
     spaces[name] = Workspace(location: location)
     return name

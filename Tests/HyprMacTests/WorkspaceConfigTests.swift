@@ -1,0 +1,117 @@
+import Foundation
+import Testing
+
+@testable import HyprMacKit
+
+struct WorkspaceConfigTests {
+  private func reload(_ source: String, into settings: inout Settings) throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: url) }
+    try source.write(to: url, atomically: true, encoding: .utf8)
+    try settings.reload(url)
+  }
+
+  @Test func luaAssignsAnInitialLayoutAndMonitorToANamedWorkspace() throws {
+    var settings = Settings()
+    try reload(
+      #"workspace("development", { monitor = "main", layout = "master" })"#, into: &settings)
+    #expect(settings.workspaceRules["development"]?.monitor == "main")
+    #expect(settings.workspaceRules["development"]?.layout == .master)
+  }
+
+  @Test func aNumberedWorkspaceDefaultsToDwindleAndUsesACanonicalDisplayID() throws {
+    var settings = Settings()
+    try reload(
+      #"workspace(7, { monitor = "b02f1033-e4e0-4bdb-b4b2-f984a8a82c01" })"#, into: &settings)
+    #expect(settings.workspaceRules["7"]?.monitor == "B02F1033-E4E0-4BDB-B4B2-F984A8A82C01")
+    #expect(settings.workspaceRules["7"]?.layout == .dwindle)
+  }
+
+  @Test(arguments: [
+    "workspace('', { monitor = 'main' })",
+    "workspace(nil, { monitor = 'main' })",
+    "workspace(string.rep('x', 257), { monitor = 'main' })",
+    "workspace('web', {})",
+    "workspace('web', { monitor = 'portriat' })",
+    "workspace('web', { monitor = 'main', layout = 'grid' })",
+    "workspace('web', { monitor = 'main', layout = false })",
+    "workspace('web', { monitor = 'main', layuot = 'master' })",
+    "workspace('web', { monitor = 'main' }, 'extra')",
+    "workspace(2, { monitor = 'main' }) workspace('2', { monitor = 'portrait' })",
+  ])
+  func invalidWorkspaceDeclarationsLeaveTheLastConfigActive(_ invalid: String) throws {
+    var settings = Settings()
+    try reload("workspace('chat', { monitor = 'portrait' })", into: &settings)
+    #expect(throws: CommandError.self) {
+      try reload("option('gap', 30) " + invalid, into: &settings)
+    }
+    #expect(settings.workspaceRules["chat"]?.monitor == "portrait")
+    #expect(settings.gap == 8)
+  }
+
+  @Test(arguments: [true, false])
+  func cliAndMCPAddressesShareTheSameRuleParameters(_ mcp: Bool) throws {
+    let calls = [
+      (
+        ["workspace", "set_rule", "web", "portrait", "master"],
+        #"{"workspace":"web","monitor":"portrait","layout":"master"}"#
+      ),
+      (["workspace", "clear_rule", "web"], #"{"workspace":"web"}"#),
+    ]
+    for (cli, json) in calls {
+      let method = "workspace_" + cli[1]
+      let request =
+        mcp
+        ? #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"\#(method)","arguments":\#(json)}}"#
+        : try Client.request(cli)
+      var received: [String] = []
+      let reply = RPC.reply(request, mcp: mcp) { args in
+        received = args
+        return ["accepted": true]
+      }
+      #expect(try RPC.decode(reply ?? "")["result"] != nil)
+      #expect(received == ["workspace." + cli[1]] + cli.dropFirst(2))
+    }
+    #expect(throws: CommandError.self) {
+      try Client.request(["workspace", "set_rule", "web", "screen 4", "master"])
+    }
+  }
+
+  @Test func temporaryRulesYieldOnlyToASuccessfulLuaReload() throws {
+    var settings = Settings()
+    let file = "workspace('web', { monitor = 'main' })"
+    try reload(file, into: &settings)
+    try settings.apply(["workspace.set_rule", "web", "portrait", "master"])
+    #expect(settings.workspaceRules["web"]?.layout == .master)
+    #expect(throws: CommandError.self) {
+      try reload("workspace('web', { monitor = 'side' })", into: &settings)
+    }
+    #expect(settings.workspaceRules["web"]?.monitor == "portrait")
+    try settings.apply(["workspace.clear_rule", "web"])
+    #expect(settings.workspaceRules.isEmpty)
+    try reload(file, into: &settings)
+    #expect(settings.workspaceRules["web"]?.monitor == "main")
+  }
+
+  @Test func mcpAdvertisesTheAllowedInitialLayoutsAndMonitorSelectors() throws {
+    let schema = try #require(Command.all.first { $0.tool == "workspace_set_rule" }?.schema)
+    let input = try #require(schema["inputSchema"] as? Object)
+    let fields = try #require(input["properties"] as? [String: Object])
+    #expect(fields["layout"]?["enum"] as? [String] == ["dwindle", "master"])
+    #expect((fields["monitor"]?["description"] as? String)?.contains("portrait") == true)
+  }
+
+  @Test(arguments: ["   ", "a\nb", "\t", ""])
+  func workspaceRulesRequireVisibleNamesWithoutControlCharacters(_ name: String) throws {
+    var settings = Settings()
+    #expect(throws: CommandError.self) {
+      try reload("workspace([[\(name)]], { monitor = 'main' })", into: &settings)
+    }
+    #expect(throws: CommandError.self) {
+      try Client.request(["workspace", "set_rule", name, "main", "master"])
+    }
+    #expect(throws: CommandError.self) {
+      try Client.request(["workspace", "clear_rule", name])
+    }
+  }
+}
