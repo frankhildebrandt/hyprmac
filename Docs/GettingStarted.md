@@ -1,6 +1,6 @@
 # HyprMac ausprobieren
 
-HyprMac 0.1 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
+HyprMac 0.2 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
 Sie verwendet normale macOS-Rahmen. SIP kann aktiviert bleiben.
 Die App benötigt Zugriff auf **Bedienungshilfen**. Die optionale
 [SCStream-Vorschau](#scstream-pro-app) benötigt zusätzlich die Freigabe
@@ -21,6 +21,11 @@ open .build/xcode/Build/Products/Release/HyprMac.app
 
 Der Build erzeugt außerdem `.build/HyprMac-arm64.zip` mit der lokal
 signierten App, CLI, Beispielkonfiguration und dieser Anleitung.
+Das App-Symbol wird aus den Vektorebenen in `App/AppIcon.icon` mit
+[Icon Composer](https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer)
+gebaut. Der Build prüft den Asset-Katalog und die ICNS-Datei im Bundle.
+Das Menüleistensymbol zeigt weiterhin den aktuellen Tiling-Zustand an.
+
 Beim ersten Start ist das Tiling pausiert. Das Pausensymbol in der Menüleiste öffnet
 das Menü. Bei fehlender Freigabe über **Bedienungshilfen öffnen** die
 gebaute App hinzufügen und zulassen. macOS kann nach einem neuen lokalen
@@ -408,22 +413,37 @@ zuletzt beobachteten Rahmen des echten Fensters.
 
 ## Prüfen
 
+### Ohne Fenster
+
+Build, Swift-Tests und Formatprüfung lassen den Schreibtisch unverändert.
+
 ```sh
 swift build
 swift test
 xcrun swift-format lint --strict --recursive Sources Tests App Package.swift
 bash scripts/build.sh
-python3 scripts/test-app.py
 ```
 
-Nur der letzte Befehl öffnet Testfenster. Er verwendet ein temporäres
-Verzeichnis, einen eigenen App-Prozess und einen separaten Hilfsprozess.
+### Mit sichtbaren Testfenstern
+
+**Vor jedem Lauf auf einem gemeinsam genutzten Mac die Zustimmung der
+Person am Rechner einholen.** Auch die isolierten Hilfsfenster können
+laufende Arbeit verdecken und den Fokus übernehmen.
+
+`python3 scripts/test-app.py` verwendet ein temporäres Verzeichnis,
+einen eigenen App-Prozess und einen separaten Hilfsprozess.
 Der Test begrenzt die Fensterverwaltung auf dessen PID und registriert
 keine globalen Tastenbelegungen. Der Prozess braucht Bedienungshilfen.
 Er prüft Tiling, Workspace-Wechsel, Live Reload, den Neustart bei offenen
 Fenstern, Ereignisse, MCP und den Erhalt extern minimierter Fenster.
 Für Master verwendet er Fenster mit Mindestbreiten von 35 und 75 Prozent
 der Arbeitsfläche und prüft den Wechsel zwischen Stapel und Spalten.
+
+Mit `python3 scripts/test-app.py --keyboard` öffnet der Hilfsprozess zwei
+Fenster pro Monitor. Der Test prüft über CLI und MCP den Fokuswechsel,
+Maximieren und Wiederherstellen, den Tausch, die Größenänderung und bei
+mehreren nebeneinander angeordneten Monitoren auch den Monitorwechsel.
+Er sendet keine globalen Tastendrücke.
 
 Mit `python3 scripts/test-app.py --recovery` lässt sich ein echter Absturz
 des isolierten App-Prozesses per SIGTRAP simulieren. Der Test prüft den

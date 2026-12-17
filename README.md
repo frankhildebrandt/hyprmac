@@ -1,4 +1,4 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<img src="assets/icon.png" width="64" height="64" alt="">
 
 # HyprMac
 
@@ -13,7 +13,8 @@ pausiert und merkt sich danach den Tiling-Zustand. Sie bietet
 Dwindle und Master, getrennte [Workspaces je Monitor und macOS-Schreibtisch](Docs/Workspaces.md#schreibtische-in-mission-control),
 [Anordnen und Größenänderungen mit Vorschau](Docs/GettingStarted.md#tiling-vorschau),
 einen [Kurzbefehl für Schreibtischsymbole](Docs/GettingStarted.md#schreibtischsymbole-freilegen),
-Floating, Regeln, Tastenkürzel, Mausfokus und Animationen. CLI und MCP steuern
+[Tastatursteuerung und temporäres Maximieren](Docs/GettingStarted.md#tastatursteuerung),
+Floating, Regeln, Mausfokus und Animationen. CLI und MCP steuern
 dieselben Aktionen. Die App benötigt Zugriff auf Bedienungshilfen.
 Für einzelne Apps lassen sich [SCStream-Vorschauen](Docs/GettingStarted.md#scstream-pro-app)
 per Lua, CLI oder MCP aktivieren. Nur dafür braucht HyprMac die Freigabe zur Bildschirmaufnahme.
