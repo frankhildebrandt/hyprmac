@@ -89,6 +89,16 @@ die jüngsten noch ungesicherten Änderungen kosten.
    [Zustandsabgleich](Synchronization.md) anwenden. Erst danach den
    abgeglichenen Stand sichern.
 
+## Wiederaufnahme nach einem Absturz
+
+Solange Tiling aktiv ist, beobachtet ein Kindprozess über `kqueue` und
+`EVFILT_PROC` ausschließlich den eigenen Elternprozess. Bei einem
+Absturzsignal startet er AppKit, übernimmt den privaten IPC-Endpunkt,
+liest die letzte atomare Sicherung und gleicht sie mit dem Fensterbestand
+ab. Der Prozess übernimmt keine alten AX-Referenzen. Er beobachtet erst
+nach einer Minute wieder Abstürze. Beim Pausieren und vor dem regulären
+Beenden endet der Kindprozess. Bei SIGTERM und SIGKILL bleibt HyprMac aus.
+
 ## Monitorwechsel und Verbindungsabbruch
 
 Während des Ruhezustands pausieren Fensterbewegungen und Bildschirmvorschauen.

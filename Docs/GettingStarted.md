@@ -57,6 +57,20 @@ Danach braucht HyprMac eine neue Freigabe. Füge die installierte App in
 den Bedienungshilfen hinzu, schalte sie ein und prüfe `trusted` erneut.
 Mit `hyprmacctl desktop enable true` aktivierst du das Tiling.
 
+## Automatische Wiederherstellung
+
+Bei aktivem Tiling wartet ein zweiter HyprMac-Prozess auf das Ende des
+Hauptprozesses. Er hat keine Fenster und liest keine Bildschirminhalte.
+Nach einem Absturz durch ein Fehlersignal übernimmt er den letzten
+gespeicherten Zustand und aktiviert das Tiling erneut. Eine Pause, normales
+Beenden und „Sofort beenden“ lösen keinen Neustart aus.
+
+`hyprmacctl desktop status` meldet unter `recovery` die Werte `armed`
+(bereit), `cooldown` (eine Minute Schutz vor Neustartschleifen) oder
+`off` (aus). Bei einem erneuten Absturz innerhalb dieser Minute bleibt die
+App aus. Starte sie in diesem Fall von Hand. Die letzte, noch nicht
+gespeicherte Änderung kann verloren gehen.
+
 ## Mission Control
 
 Wechsle die macOS-Schreibtische wie gewohnt mit Mission Control. HyprMac
@@ -254,6 +268,11 @@ Er prüft Tiling, Workspace-Wechsel, Live Reload, den Neustart bei offenen
 Fenstern, Ereignisse, MCP und den Erhalt extern minimierter Fenster.
 Für Master verwendet er Fenster mit Mindestbreiten von 35 und 75 Prozent
 der Arbeitsfläche und prüft den Wechsel zwischen Stapel und Spalten.
+
+Mit `python3 scripts/test-app.py --recovery` lässt sich ein echter Absturz
+des isolierten App-Prozesses per SIGTRAP simulieren. Der Test prüft den
+Wiederanlauf, den einminütigen Schutz, Pausieren und Beenden. Dabei kann
+macOS einen Diagnosebericht für die Test-App anlegen.
 
 Mit `python3 scripts/test-app.py --drops` lässt sich das Verschieben mit
 zwei eigenen Testfenstern pro Monitor prüfen. Der Test vergleicht auch die

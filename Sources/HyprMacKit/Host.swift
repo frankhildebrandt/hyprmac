@@ -1,6 +1,12 @@
 import AppKit
 
 @MainActor public final class Host: NSObject, NSApplicationDelegate {
+  let watchdog: Watchdog
+  public init(recovered: Bool = false) {
+    watchdog = Watchdog(recovered: recovered)
+    super.init()
+  }
+
   var server: LocalServer?
   var enabled = false
   var testPID: pid_t?
@@ -34,7 +40,7 @@ import AppKit
 
   public func applicationDidFinishLaunching(_ notification: Notification) {
     if Paths.test != nil {
-      let args = Array(CommandLine.arguments.dropFirst())
+      let args = Array(CommandLine.arguments.dropFirst(watchdog.policy.restartedAt == nil ? 1 : 3))
       guard args.count == 2, args[0] == "--test", let pid = pid_t(args[1]), pid > 1 else { exit(1) }
       testPID = pid
     }
@@ -57,6 +63,9 @@ import AppKit
       if testPID == nil { try keys.install() }
       try? reload()
       try watcher.start(Paths.config) { [weak self] in try? self?.reload() }
+      if watchdog.policy.restartedAt != nil {
+        performCommand(["desktop.enable", "true"])
+      }
     } catch {
       NSLog("%@", error.localizedDescription)
       NSApp.terminate(nil)
@@ -65,6 +74,7 @@ import AppKit
 
   public func applicationWillTerminate(_ notification: Notification) {
     guard loaded else { return }
+    watchdog.stop()
     enabled = false
     restore()
     saveTask?.cancel()
@@ -73,6 +83,7 @@ import AppKit
   }
 
   func quit() {
+    watchdog.stop()
     enabled = false
     Task {
       for _ in 0..<30 where !pending.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
@@ -130,8 +141,10 @@ import AppKit
       updateIcon()
       startupAttempts = enabled ? 3 : 0
       if enabled {
+        watchdog.start(testPID: testPID)
         refresh()
       } else {
+        watchdog.stop()
         pauseDisplayWork()
         events.watch([])
         restore()
