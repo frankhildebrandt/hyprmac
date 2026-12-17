@@ -20,8 +20,9 @@ struct StateStore {
     }
   }
 
-  func save(_ desktop: Desktop, minimized: Set<String>) throws {
-    let snapshot = Snapshot(desktop: desktop, session: Self.boot, minimized: minimized)
+  func save(_ desktop: Desktop, minimized: Set<String>, tiling: Bool = false) throws {
+    let snapshot = Snapshot(
+      desktop: desktop, session: Self.boot, minimized: minimized, tiling: tiling)
     try snapshot.data().write(to: url, options: .atomic)
   }
 }

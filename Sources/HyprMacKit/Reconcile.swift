@@ -138,7 +138,7 @@ extension Host {
     return [
       "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
       "active": desktop.name, "displays": desktop.visible.filter { desktop.areas[$0.key] != nil },
-      "recovery": watchdog.status,
+      "login": LoginItem.status, "resumeTiling": resumeTiling, "recovery": watchdog.status,
       "nativeSpaces": spaceStatus(), "updatingDisplays": updatingDisplays,
       "layout": desktop.current.layout.rawValue,
       "gap": settings.gap, "configError": configError,

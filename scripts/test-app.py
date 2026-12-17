@@ -134,7 +134,8 @@ try:
     assert fixture.poll() is None
     server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
     wait_for(lambda: (directory / "control.sock").is_socket() and server.poll() is None)
-    command("desktop", "enable", "true")
+    assert status()["enabled"], "The last enabled state should survive an ordinary quit"
+    assert status()["login"] == "isolated"
     wait_for(minimized)
     assert status()["active"] == "empty"
     command("workspace", "focus", initial)
@@ -182,6 +183,14 @@ try:
     command("config", "reload")
     assert status()["configError"] == "" and status()["gap"] == 8
     print("Bundled Lua configuration loaded")
+    command("app", "quit")
+    assert server.wait(timeout=5) == 0
+    (directory / "control.sock").unlink(missing_ok=True)
+    server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
+    wait_for(lambda: (directory / "control.sock").is_socket())
+    assert not status()["enabled"]
+    assert status()["recovery"] == "off"
+    print("Startup recovered both the enabled state and an explicit pause")
     command("app", "quit")
     assert server.wait(timeout=5) == 0
 finally:
