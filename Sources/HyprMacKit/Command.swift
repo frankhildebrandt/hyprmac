@@ -28,6 +28,9 @@ struct Command: Sendable {
     Command("layout.set", ["layout"], "Choose master or dwindle"),
     Command("layout.ratio", ["ratio"], "Set the root or master share from 0.1 to 0.9"),
     Command(
+      "animation.live_resize", ["bundle", "enabled"],
+      "Resize a neighboring app directly during interaction, without capture"),
+    Command(
       "animation.stream", ["bundle", "enabled"],
       "Enable or disable SCStream previews for one app until the next config reload"),
     Command("events.since", ["cursor"], "Read recent session events after a cursor, starting at 0"),

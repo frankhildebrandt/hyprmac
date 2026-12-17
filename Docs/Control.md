@@ -69,6 +69,14 @@ die laufende Sitzung. Beim erfolgreichen Reload ersetzt die Liste der
 `app.screen_permissions` öffnet die macOS-Einstellungen zur Bildschirmaufnahme.
 Eine Freigabe kann nur der Benutzer dort erteilen.
 
+### Größenänderungen und Schreibtischrand
+
+`animation.live_resize` verwendet dieselben Argumente wie `animation.stream`.
+Die Allowlist für direkten AX-Zugriff schließt die betreffende App von der
+Bildschirmaufnahme aus. `desktop.reveal` mit `mode` gleich `on`, `off` oder
+`toggle` steuert die temporäre Verkleinerung der Arbeitsfläche auf dem
+Hauptmonitor. Die Statusfelder heißen `liveResizeApps` und `desktopEdge`.
+
 ## Transport und Ergebnisse
 
 Vorgesehen sind [JSON-RPC 2.0](https://www.jsonrpc.org/specification) über

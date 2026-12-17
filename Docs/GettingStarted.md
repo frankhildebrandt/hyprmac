@@ -243,6 +243,24 @@ lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
   Floating. Ein leerer Workspace-Name verwendet den aktuell sichtbaren.
   Ein Reload überschreibt keine manuell geänderten Fensterzuordnungen.
 
+## Direktes Resize ohne Bildschirmaufnahme
+
+Die Allowlist für direkte Größenänderungen ist anfangs leer. Sie enthält
+exakte Bundle-IDs aus `desktop status`. Trage nur Apps ein, die beim
+interaktiven Verändern der Nachbarfenster schnell genug reagieren.
+
+```lua
+live_resize("com.example.editor")
+```
+
+Die Einstellung hat Vorrang vor `stream()` für dieselbe App und braucht
+keine Bildschirmaufnahme. `hyprmacctl animation live_resize com.example.editor true`
+und das MCP-Werkzeug `animation_live_resize` mit `bundle` und `enabled`
+ändern die Auswahl bis zum nächsten erfolgreichen Reload oder Neustart.
+Mit `false` entfernst du den Eintrag wieder. Dann gilt eine zuvor konfigurierte
+Stream-Regel erneut. `desktop status` zeigt die Allowlist unter `liveResizeApps`
+und die verbleibende Stream-Auswahl unter `stream.apps`.
+
 ## SCStream pro App
 
 Standardmäßig bewegt HyprMac alle Fenster direkt über Accessibility (AX).

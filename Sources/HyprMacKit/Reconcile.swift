@@ -143,7 +143,8 @@ extension Host {
       "layout": desktop.current.layout.rawValue,
       "desktopEdge": desktop.desktopEdge?.width ?? 0,
       "gap": settings.gap, "configError": configError,
-      "stream": streams.status(apps: settings.streamApps),
+      "stream": streams.status(apps: settings.capturedApps),
+      "liveResizeApps": settings.liveResizeApps.sorted(),
       "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
     ]
   }
