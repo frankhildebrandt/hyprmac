@@ -27,6 +27,7 @@ import HyprBrowserControl
     else { throw CommandError("HyprBrowser is not installed") }
     let options = NSWorkspace.OpenConfiguration()
     options.activates = false
+    options.arguments = ["--await-activation"]
     _ = try await NSWorkspace.shared.openApplication(at: url, configuration: options)
   }
 }

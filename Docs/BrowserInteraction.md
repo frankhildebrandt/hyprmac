@@ -2,8 +2,9 @@
 
 [Architektur und Etappen](HyprBrowser.md) · [Lua und Live Reload](Control.md#lua-und-live-reload)
 
-Dieses Zielbild hält die Entscheidungen für HyprBrowser fest. Die Beispiele
-beschreiben die geplante API. Erst die jeweilige Implementierung schaltet sie frei.
+Die [Beispielkonfiguration](../Examples/browser.lua) und die
+[Command API](Control.md#browserbefehle) beschreiben die erste Version.
+Weitere Ausbaustufen stehen unter Oberfläche, Pins und Speicherverwaltung.
 
 ## Benannte Fenster
 
@@ -12,7 +13,8 @@ workspace("work")
 window("Development", {
     workspace = "work", mode = "vertical", restore = true, autostart = true
 })
-bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")
+bind({global = "cmd+ctrl+alt+1"}, "browser.window.activate", "Development")
+bind("cmd+t", "browser.tab.new", "current")
 ```
 
 | Aktion | Bedeutung |
@@ -29,12 +31,33 @@ eine stabile ID angeben. HyprMac soll den bei Bedarf beendeten Browser bei
 einer ausdrücklichen Aktivierung starten. Ein Statusabruf startet keine App.
 Bei einem nicht erreichbaren Ziel darf eine andere Sitzung keine Aktion erben.
 
-Für jede globale Taste gibt es einen Besitzer. Wer HyprMac zum Starten nutzt,
-definiert die Kombination dort. Im eigenständigen Betrieb kann HyprBrowser
-die Kombination über seine eigene Lua-Datei registrieren. Ohne aktive
-`bind(...)`-Deklaration bleibt sie frei. Der Live Reload prüft alle
-Deklarationen gemeinsam und behält bei einem Fehler die letzte gültige Fassung.
-Ein Layoutwechsel in HyprMac verändert keine Browser-Workspace-Auswahl.
+## Konfiguration und Start
+
+`~/.config/hyprbrowser/config.lua` gehört nur dem Browser. Für diese Datei
+benötigt er LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`. Ohne Datei
+gibt es keine registrierten Tasten. Die Browser-Lua verwendet normale
+`bind("cmd+t", …)`-Aufrufe für lokale Kürzel und `bind({global = "…"}, …)`
+für systemweite Kürzel im laufenden Browser. In der separaten HyprMac-Lua
+bleibt `bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")`
+global. Nur eine der beiden Apps sollte diese Kombination registrieren.
+
+Die Deklarationen werden zuerst vollständig geprüft. Ein Reload darf Profile
+ergänzen und die Darstellung ändern. Er schließt keine Fenster und wendet
+keine geänderten Startvorgaben auf offene Tabs an. Eine ungültige Datei oder
+ein belegtes Kürzel lässt die letzte funktionierende Konfiguration aktiv.
+
+- Ohne Optionen verwendet ein Fenster `default`, `restore = true` und
+  `autostart = false`. Bei einem normalen Start öffnet der Browser konfigurierte
+  Autostart-Fenster und übernimmt andere zuvor offene, unkonfigurierte Fenster.
+  Falls keines geöffnet ist, erscheint ein leeres Fenster.
+- Bei einem gezielten Start aus HyprMac entfallen das zusätzliche leere
+  Fenster und das Öffnen der übrigen konfigurierten Autostart-Fenster.
+- `restore = false` entfernt beim erneuten Öffnen alle Tab-Sammlungen dieses
+  Fensters und verwendet den konfigurierten Workspace. Die Website-Daten und
+  die Sammlungen anderer Fenster bleiben erhalten.
+- `option("mode", "vertical")` setzt die globale Vorlage. Ein Fenster kann
+  sie mit `mode` überschreiben. `option("sidebar_width", 232)` erlaubt
+  160 bis 480 Punkte.
 
 ## Oberfläche
 
