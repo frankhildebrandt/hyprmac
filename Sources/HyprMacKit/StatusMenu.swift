@@ -39,7 +39,8 @@ extension Host: NSMenuDelegate {
     var group = ""
     for entry in MenuActions.entries(
       desktop: desktop, enabled: enabled, trusted: trusted,
-      needsScreenAccess: streams.needsScreenAccess, loginEnabled: LoginItem.registered
+      needsScreenAccess: streams.needsScreenAccess, loginEnabled: LoginItem.registered,
+      excluding: excluded
     ) {
       let domain = String(entry.args[0].prefix(while: { $0 != "." }))
       if group != domain {

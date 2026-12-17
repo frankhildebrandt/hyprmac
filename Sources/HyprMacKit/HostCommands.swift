@@ -61,18 +61,23 @@ extension Host {
     default:
       guard enabled else { throw CommandError("Tiling is paused") }
       guard !updatingDisplays else { throw CommandError("Waiting for displays to settle") }
+      let step = WorkspaceStep(rawValue: command.name)
+      let previous = desktop.name
       if command.name == "desktop.reveal" {
         try revealDesktop(args[1])
       } else {
-        try desktop.execute(args, frames: targets, gap: settings.gap, minimums: minimums)
+        try desktop.execute(
+          args, frames: targets, gap: settings.gap, minimums: minimums,
+          excluding: step == nil ? [] : excluded)
+        if step != nil && previous == desktop.name { break }
         apply()
       }
       let shouldRaise =
-        command.name.hasSuffix(".focus")
+        step != nil || command.name.hasSuffix(".focus")
         || ["window.swap", "window.move_monitor"].contains(command.name)
         || (command.name == "window.maximize" && args[2] != "off" && desktop.current.maximized)
       if shouldRaise, let id = desktop.current.focus, let window = native[id],
-        !window.minimized, !desktop.hidden.contains(id)
+        !window.minimized, !desktop.hidden.contains(id), !suspended.contains(id)
       {
         window.raise()
       }

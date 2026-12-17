@@ -7,6 +7,10 @@ enum WorkspaceStep: String {
 }
 
 extension Workspace {
+  static func namePrecedes(_ lhs: String, _ rhs: String) -> Bool {
+    lhs.compare(rhs, options: [.numeric, .forcedOrdering]) == .orderedAscending
+  }
+
   fileprivate func preferredFocus(excluding unavailable: Set<String>) -> String? {
     if let focus, !unavailable.contains(focus) { return focus }
     return order.last { !unavailable.contains($0) }
@@ -26,7 +30,7 @@ extension Desktop {
       if key == source.lastWorkspace { targets[.last] = key }
       if space.preferredFocus(excluding: unavailable) != nil { names.append(key) }
     }
-    names.sort { $0.compare($1, options: [.numeric, .forcedOrdering]) == .orderedAscending }
+    names.sort(by: Workspace.namePrecedes)
     if names.count > 1, let index = names.firstIndex(of: name) {
       targets[.next] = names[(index + 1) % names.count]
       targets[.previous] = names[(index + names.count - 1) % names.count]

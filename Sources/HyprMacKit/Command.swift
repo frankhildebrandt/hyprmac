@@ -23,6 +23,15 @@ struct Command: Sendable {
       "Expose the primary desktop icons along the right edge (on, off, toggle)"),
     Command("desktop.refresh", [], "Rescan application windows and apply layouts"),
     Command("workspace.focus", ["workspace"], "Show a workspace, creating it if needed"),
+    Command(
+      WorkspaceStep.next.rawValue, [],
+      "Cycle to the next occupied workspace on the active display and macOS desktop"),
+    Command(
+      WorkspaceStep.previous.rawValue, [],
+      "Cycle to the previous occupied workspace on the active display and macOS desktop"),
+    Command(
+      WorkspaceStep.last.rawValue, [],
+      "Return to the last workspace on the active display and macOS desktop, even if empty"),
     Command("window.focus", ["window"], "Focus by window ID, next, left, right, up or down"),
     Command(
       "window.drop", ["window", "x", "y"],
