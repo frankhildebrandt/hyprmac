@@ -14,6 +14,9 @@ struct Command: Sendable {
   static let all = [
     Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
     Command("desktop.enable", ["enabled"], "Enable or pause automatic tiling"),
+    Command(
+      "desktop.reveal", ["mode"],
+      "Expose the primary desktop icons along the right edge (on, off, toggle)"),
     Command("desktop.refresh", [], "Rescan application windows and apply layouts"),
     Command("workspace.focus", ["workspace"], "Show a workspace, creating it if needed"),
     Command("window.focus", ["window"], "Focus a managed window by ID or next"),
@@ -50,6 +53,10 @@ struct Command: Sendable {
     }
     for (field, value) in zip(command.fields, args.dropFirst()) {
       switch field {
+      case "mode":
+        guard ["on", "off", "toggle"].contains(value) else {
+          throw CommandError("Expected on, off or toggle")
+        }
       case "bundle": try validateBundle(value)
       case "enabled", "floating":
         guard Bool(value) != nil else { throw CommandError("Expected true or false") }

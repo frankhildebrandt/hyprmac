@@ -1,6 +1,7 @@
 import AppKit
 
 struct DisplaySnapshot: Equatable {
+  let primary: String
   let areas: [String: CGRect]
   let spaces: MissionControl
 
@@ -12,7 +13,8 @@ struct DisplaySnapshot: Equatable {
       else { return nil }
       areas[uuid] = frame
     }
-    guard !areas.isEmpty, let spaces = read(Set(areas.keys)) else { return nil }
+    guard let primary = screens.first?.0, let spaces = read(Set(areas.keys)) else { return nil }
+    self.primary = primary
     self.areas = areas
     self.spaces = spaces
   }

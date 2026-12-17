@@ -24,6 +24,17 @@ def check_drops(fixture, command, mcp, status, wait_for):
     assert count > 0
     wait_for(lambda: len(tiles()) == count * 2)
     original = tiles()
+    command("desktop", "reveal", "toggle")
+    wait_for(lambda: len(tiles()) == len(original) and tiles() != original)
+    after_edge = tiles()
+    changed = {key for key, frame in after_edge.items() if not matches(frame, original[key])}
+    assert len(changed) == 2 and all(original[key][0] >= 0 for key in changed)
+    assert status()["desktopEdge"] == 144
+    assert (max(original[key][0] + original[key][2] for key in changed)
+            - max(after_edge[key][0] + after_edge[key][2] for key in changed)) == 144
+    assert mcp("desktop_reveal", mode="off")["accepted"]
+    wait_for(lambda: arranged(original))
+    print("The desktop edge changed only the two primary tiles and restored both")
     report = mcp("desktop_status")
     groups = report["nativeSpaces"]
     assert set(groups) == set(report["displays"])

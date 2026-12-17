@@ -15,6 +15,7 @@ import AppKit
   var desktop = Desktop()
   var recovery = DisplayRecovery()
   var displayRevision = 0
+  var edgeScan: Task<Void, Never>?
   var displayRetry: Task<Void, Never>?
   var updatingDisplays = false
   var suspended = Set<String>()
@@ -168,8 +169,12 @@ import AppKit
     default:
       guard enabled else { throw CommandError("Tiling is paused") }
       guard !updatingDisplays else { throw CommandError("Waiting for displays to settle") }
-      try desktop.execute(args, frames: targets)
-      apply()
+      if command.name == "desktop.reveal" {
+        try revealDesktop(args[1])
+      } else {
+        try desktop.execute(args, frames: targets)
+        apply()
+      }
       if command.name.hasSuffix(".focus"), let id = desktop.current.focus, let window = native[id],
         !window.minimized, !desktop.hidden.contains(id)
       {

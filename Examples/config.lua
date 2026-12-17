@@ -14,6 +14,7 @@ for i = 1, 9 do
   bind("ctrl+alt+shift+" .. i, "window.move", "focused", i)
 end
 
+bind("cmd+ctrl+alt+right", "desktop.reveal", "toggle")
 bind("ctrl+alt+d", "layout.set", "dwindle")
 bind("ctrl+alt+m", "layout.set", "master")
 bind("ctrl+alt+n", "window.focus", "next")

@@ -8,6 +8,7 @@ struct Settings: Codable {
   var bindings: [String: [String]] = [
     "ctrl+alt+1": ["workspace.focus", "1"], "ctrl+alt+2": ["workspace.focus", "2"],
     "ctrl+alt+m": ["layout.set", "master"], "ctrl+alt+d": ["layout.set", "dwindle"],
+    "cmd+ctrl+alt+right": ["desktop.reveal", "toggle"],
     "ctrl+alt+n": ["window.focus", "next"],
   ]
   var rules: [Rule] = []
