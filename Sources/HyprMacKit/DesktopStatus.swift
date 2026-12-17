@@ -1,0 +1,40 @@
+import AppKit
+
+extension Host {
+  func status() -> Object {
+    let refused = targets.keys.sorted().first { id in
+      guard let target = targets[id], let window = native[id], jobs[id] == nil else { return false }
+      return !window.frame.matches(target)
+    }
+    let windows: [Object] = native.values.sorted { $0.id < $1.id }.map { window in
+      let id = window.id
+      let owner = desktop.owner(of: id) ?? ""
+      var info: Object = [
+        "id": id, "app": window.bundle, "workspace": owner,
+        "floating": desktop.spaces[owner]?.floating[id] != nil,
+        "frame": window.frame.coordinates, "minimized": window.minimized,
+        "hidden": desktop.hidden.contains(id),
+        "atTarget": targets[id].map { window.frame.matches($0) } ?? false,
+      ]
+      if !suspended.contains(id) {
+        info["nativeSpace"] = desktop.spaces[owner]?.location?.screen.uuid
+      }
+      info["onActiveSpace"] = !suspended.contains(id) && desktop.isAvailable(owner)
+      info["previewFrame"] = streams.previews.frame(id)?.coordinates
+      return info
+    }
+    return [
+      "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
+      "active": desktop.name, "displays": desktop.visible.filter { desktop.areas[$0.key] != nil },
+      "login": LoginItem.status, "resumeTiling": resumeTiling, "recovery": watchdog.status,
+      "drag": feedback.status,
+      "nativeSpaces": spaceStatus(), "updatingDisplays": updatingDisplays,
+      "layout": desktop.current.layout.rawValue,
+      "desktopEdge": desktop.desktopEdge?.width ?? 0,
+      "gap": settings.gap, "configError": configError,
+      "stream": streams.status(apps: settings.capturedApps),
+      "liveResizeApps": settings.liveResizeApps.sorted(),
+      "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
+    ]
+  }
+}

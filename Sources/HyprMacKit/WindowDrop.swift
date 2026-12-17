@@ -101,7 +101,7 @@ extension Workspace {
 }
 
 extension CGRect {
-  fileprivate func distance(to point: CGPoint) -> CGFloat {
+  func distance(to point: CGPoint) -> CGFloat {
     hypot(max(minX - point.x, 0, point.x - maxX), max(minY - point.y, 0, point.y - maxY))
   }
 }

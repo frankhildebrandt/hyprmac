@@ -3,7 +3,7 @@ import AppKit
 extension Host {
   func refresh() {
     guard enabled, AXIsProcessTrusted() else { return streams.stop() }
-    if mouseDown { return events.changed() }
+    if mouseDown || feedback.busy { return events.changed() }
     if scanning {
       rescan = true
       return
@@ -104,6 +104,7 @@ extension Host {
       accept(window, stable: hidden.contains(window.pid) ? nil : stable[window.id])
     }
     desktop.setHiddenApplications(hidden)
+    feedback.finish(in: self)
     rememberFocus()
     events.drag = nil
     updatingDisplays = false

@@ -22,6 +22,7 @@ import AppKit
   var settings = Settings()
   let keys = HotKeys()
   let events = WindowEvents()
+  let feedback = DragFeedback()
   let streams = WindowStreams()
   var history = EventLog()
   var loaded = false
@@ -111,79 +112,5 @@ import AppKit
       do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
       save()
     }
-  }
-
-  func execute(_ args: [String]) throws -> Object {
-    let command = try Command.parse(args)
-    switch command.name {
-    case "desktop.status": return status()
-    case "events.since": return try history.since(args[1])
-    case "app.permissions", "app.screen_permissions":
-      let section = command.name == "app.permissions" ? "Accessibility" : "ScreenCapture"
-      guard
-        let url = URL(
-          string: "x-apple.systempreferences:com.apple.preference.security?Privacy_" + section),
-        NSWorkspace.shared.open(url)
-      else {
-        throw CommandError("Cannot open privacy settings")
-      }
-    case "app.login":
-      try LoginItem.set(args[1] == "true")
-    case "app.quit":
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
-    case "config.reload": try reload()
-    case "animation.stream", "animation.live_resize":
-      let apps =
-        command.name == "animation.stream" ? \Settings.streamApps : \Settings.liveResizeApps
-      if args[2] == "true" {
-        settings[keyPath: apps].insert(args[1])
-      } else {
-        settings[keyPath: apps].remove(args[1])
-      }
-      apply()
-    case "desktop.enable":
-      if args[1] == "true", !AXIsProcessTrusted() {
-        throw CommandError("Accessibility permission required")
-      }
-      if testPID == nil { try keys.replace(args[1] == "true" ? settings.bindings : [:]) }
-      enabled = args[1] == "true"
-      failure = nil
-      resumeTiling = enabled
-      save()
-      updateIcon()
-      startupAttempts = enabled ? 3 : 0
-      if enabled {
-        watchdog.start(testPID: testPID)
-        refresh()
-      } else {
-        watchdog.stop()
-        pauseDisplayWork()
-        events.watch([])
-        restore()
-      }
-      history.record(command.name, arguments: [args[1]])
-      return ["enabled": enabled]
-    case "desktop.refresh":
-      streams.stop()
-      targets.removeAll()
-      minimums.removeAll()
-      refresh()
-    default:
-      guard enabled else { throw CommandError("Tiling is paused") }
-      guard !updatingDisplays else { throw CommandError("Waiting for displays to settle") }
-      if command.name == "desktop.reveal" {
-        try revealDesktop(args[1])
-      } else {
-        try desktop.execute(args, frames: targets)
-        apply()
-      }
-      if command.name.hasSuffix(".focus"), let id = desktop.current.focus, let window = native[id],
-        !window.minimized, !desktop.hidden.contains(id)
-      {
-        window.raise()
-      }
-    }
-    history.record(command.name, arguments: Array(args.dropFirst()))
-    return ["accepted": true]
   }
 }

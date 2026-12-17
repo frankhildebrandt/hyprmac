@@ -5,6 +5,12 @@ struct WindowDrag: Equatable {
   let start: CGRect
   var release: CGPoint?
 
+  /// macOS also accepts a press a few points outside a resizable window.
+  static func nearestEdge(to point: CGPoint, frames: [String: CGRect]) -> String? {
+    frames.filter { !$0.value.contains(point) && $0.value.distance(to: point) <= 6 }
+      .min { $0.value.distance(to: point) < $1.value.distance(to: point) }?.key
+  }
+
   /// An anchored edge distinguishes a native resize from a cross-display translation.
   func isResize(_ frame: CGRect, target: CGRect) -> Bool {
     guard start.matches(target), !frame.isEmpty else { return false }

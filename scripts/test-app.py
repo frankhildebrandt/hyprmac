@@ -14,6 +14,8 @@ app = root / ".build/xcode/Build/Products/Release/HyprMac.app/Contents/MacOS/Hyp
 cli = root / ".build/release/hyprmacctl"
 token = str(uuid.uuid4()).upper()
 env = dict(os.environ, HYPRMAC_TEST_SESSION=token)
+if sys.argv[1:] == ["--gestures"]:
+    env["HYPRMAC_TEST_GESTURES"] = "1"
 directory = Path("/private/tmp") / ("hyprmac-" + token)
 directory.mkdir(mode=0o700)
 
@@ -59,6 +61,14 @@ try:
 
     def status():
         return command("desktop", "status")
+
+    if sys.argv[1:] == ["--gestures"]:
+        from gesture_test import check_resize
+        assert "drag" in status()
+        check_resize(server, fixture, command, status, wait_for)
+        command("app", "quit")
+        assert server.wait(timeout=5) == 0
+        sys.exit(0)
 
     if sys.argv[1:] == ["--recovery"]:
         from recovery_test import check_recovery

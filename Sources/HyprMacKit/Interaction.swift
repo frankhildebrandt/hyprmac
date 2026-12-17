@@ -20,7 +20,8 @@ extension Host {
 
   func observeMovement(_ window: NativeWindow, target: CGRect) -> Bool {
     let id = window.id
-    guard !window.minimized, !owned.contains(id), let previous = native[id],
+    guard !feedback.movedDirectly(id), !window.minimized, !owned.contains(id),
+      let previous = native[id],
       !previous.minimized, let source = desktop.owner(of: id)
     else { return false }
     let drag = events.drag.flatMap { $0.id == id ? $0 : nil }
@@ -60,7 +61,9 @@ extension Host {
     jobs.removeValue(forKey: id)?.cancel()
   }
 
-  var mouseDown: Bool { testPID == nil && NSEvent.pressedMouseButtons & 1 != 0 }
+  var mouseDown: Bool {
+    testPID == nil ? NSEvent.pressedMouseButtons & 1 != 0 : feedback.grabbed != nil
+  }
 
   func rememberFocus() {
     guard let app = NSWorkspace.shared.frontmostApplication, testPID == nil else { return }

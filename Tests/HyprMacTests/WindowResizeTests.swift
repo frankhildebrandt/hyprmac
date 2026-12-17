@@ -101,3 +101,21 @@ private func tiled(_ ids: [String]) -> Desktop {
   let data = try Snapshot(desktop: d, session: "test", minimized: []).data()
   #expect(try Snapshot.read(data, session: "test").desktop.current.order == ["a", "b"])
 }
+
+@Test func resizingPreviewsOnlyChangedTilesWithoutCommittingTheDrag() throws {
+  var d = tiled(["a", "b", "c"])
+  try d.execute(["layout.set", "master"])
+  let initial = d.frames(gap: 8)
+  let original = try #require(initial["c"])
+  let drag = WindowDrag(id: "c", start: original)
+  var changed = original
+  changed.origin.y -= 30
+  changed.size.height += 30
+  let preview = try #require(d.projection(of: drag, frame: changed, targets: initial, gap: 8))
+  #expect(preview.kind == .resize)
+  #expect(preview.changes["c"] == changed)
+  #expect(preview.changes["b"]?.maxY == changed.minY - 8)
+  #expect(preview.changes["a"] == nil)
+  #expect(d.frames(gap: 8) == initial)
+  #expect(d.projection(of: drag, frame: original, targets: initial, gap: 8) == nil)
+}

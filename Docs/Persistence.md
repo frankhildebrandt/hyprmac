@@ -89,6 +89,16 @@ die jüngsten noch ungesicherten Änderungen kosten.
    [Zustandsabgleich](Synchronization.md) anwenden. Erst danach den
    abgeglichenen Stand sichern.
 
+## Interaktives Resize
+
+Dwindle speichert Änderungen an den betroffenen Teilungsverhältnissen.
+Master erhält neben `masterRatio` optional `stackWeights` pro Fenster.
+Die Gewichte beschreiben relative Höhen und müssen positiv und höchstens
+eins sein. Fehlende Gewichte übernehmen den Durchschnitt der sichtbaren
+Zeilen. Frühere Dateien verwenden weiter gleich hohe Zeilen. Der Zustand
+wird erst beim Loslassen übernommen. Beim Wechsel der Boot-Sitzung
+verfallen die Gewichte zusammen mit den Fenster-IDs.
+
 ## Anmeldestart
 
 `tiling` speichert die letzte explizite Entscheidung über Aktivieren oder
