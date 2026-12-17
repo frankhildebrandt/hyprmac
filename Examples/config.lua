@@ -13,6 +13,12 @@ bezier(0.25, 0.1, 0.25, 1)
 -- Resize this app directly during a drag. Takes priority over stream() for the same ID.
 -- live_resize("com.example.editor")
 
+-- Optional workspace placement. Layout applies only when creating the workspace.
+-- workspace("code", { monitor = "main", layout = "master" })
+-- workspace("chat", { monitor = "portrait" })
+-- Replace this example UUID with a display key from hyprmacctl desktop status.
+-- workspace(7, { monitor = "6981B4D4-97A6-433A-BED6-B0D08FDDF971" })
+
 -- Only bindings in your active config.lua reserve global shortcuts.
 local step = 40
 for _, direction in ipairs({"left", "right", "up", "down"}) do

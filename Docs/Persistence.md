@@ -56,6 +56,20 @@ Fehlt sie in einer älteren Datei, beginnt die Navigation ohne Verlauf.
 Zeigt der Name inzwischen auf einen anderen Monitor oder Schreibtisch, bleibt
 er bei **Zuletzt** unberücksichtigt.
 
+Die [Monitorregeln](Workspaces.md#monitorregeln) stammen beim Start aus
+Lua. Der gespeicherte Zustand enthält die zuletzt angewandte Zuordnung und
+die manuell gewählten Layouts. Temporäre Regeln aus CLI oder MCP ändern die
+Konfigurationsdatei nicht. Die Liste der Regeln wird nicht mitgespeichert.
+
+Bei minimierten Fenstern kann der logische Umzug vor dem tatsächlichen
+Monitorwechsel stattfinden. Das optionale Feld `relocationSources` ordnet
+solchen Fenster-IDs den vorherigen Schreibtisch zu. Solange macOS noch den
+alten Schreibtisch meldet, bleibt der neue Layoutplatz erhalten. Ist der
+Quellschreibtisch inzwischen inaktiv, wartet das Fenster dort, bis ein
+Umzug möglich ist. Die Bestätigung am Ziel oder die Zuordnung zu einem
+anderen Schreibtisch beendet diesen Übergang. Nach einem Neustart von
+macOS verfallen diese Einträge zusammen mit den Fenster-IDs.
+
 Zustände aus Version 1 ohne `location` bleiben lesbar. Die bisher sichtbaren
 Workspaces werden den aktiven Schreibtischen zugeordnet. HyprMac sortiert
 bekannte Fenster anhand der tatsächlichen Space-Zugehörigkeit ein. Ein
