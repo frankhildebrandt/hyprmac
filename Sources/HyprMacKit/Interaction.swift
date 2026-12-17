@@ -29,6 +29,16 @@ extension Host {
       return false
     }
     let move = drag ?? WindowDrag(id: id, start: previous.frame)
+    if move.isResize(window.frame, target: target) {
+      defer { targets[id] = nil }
+      do {
+        try desktop.resize(id, to: window.frame, frames: targets)
+        history.record("window.resize", arguments: [id])
+        return true
+      } catch {
+        return false
+      }
+    }
     if let point = move.dropPoint(after: window.frame, target: target) {
       defer { targets[id] = nil }
       do {

@@ -49,3 +49,12 @@ private let frame = CGRect(x: 0, y: 0, width: 400, height: 600)
   #expect(events.drag?.dropPoint(after: frame) == nil)
   #expect(events.drag?.dropPoint(after: frame.offsetBy(dx: -200, dy: 3)) == point)
 }
+
+@Test func anAnchoredEdgeChangeOnlyResizesWhenTheStartWasConfirmed() {
+  let drag = WindowDrag(id: "a", start: frame)
+  let larger = CGRect(x: 0, y: 0, width: 500, height: 600)
+  #expect(drag.isResize(larger, target: frame))
+  #expect(!drag.isResize(larger, target: frame.offsetBy(dx: 120, dy: 0)))
+  #expect(!drag.isResize(frame, target: frame))
+  #expect(!drag.isResize(larger.offsetBy(dx: 50, dy: 100), target: frame))
+}

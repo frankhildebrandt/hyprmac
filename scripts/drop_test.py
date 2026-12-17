@@ -35,6 +35,20 @@ def check_drops(fixture, command, mcp, status, wait_for):
     assert mcp("desktop_reveal", mode="off")["accepted"]
     wait_for(lambda: arranged(original))
     print("The desktop edge changed only the two primary tiles and restored both")
+    fixture.send_signal(signal.SIGWINCH)
+
+    def resized():
+        current = tiles()
+        return (len(current) == len(original)
+                and sorted(round(current[k][2] - original[k][2]) for k in current
+                           if abs(current[k][2] - original[k][2]) > 1) == [-80, 80])
+
+    wait_for(resized)
+    growing = next(k for k, frame in tiles().items() if frame[2] > original[k][2] + 1)
+    x, y, width, height = original[growing]
+    assert mcp("window_resize", window=growing, x=x, y=y, width=width, height=height)["accepted"]
+    wait_for(lambda: arranged(original))
+    print("A native 80-point resize changed one neighbor and MCP restored the split")
     report = mcp("desktop_status")
     groups = report["nativeSpaces"]
     assert set(groups) == set(report["displays"])

@@ -100,6 +100,14 @@ struct Desktop {
       current.focus = id
       return
     }
+    if args.count == 6, args[0] == "window.resize", let x = Double(args[2]),
+      let y = Double(args[3]),
+      let width = Double(args[4]), let height = Double(args[5])
+    {
+      let id = args[1] == "focused" ? current.focus ?? "" : args[1]
+      try resize(id, to: CGRect(x: x, y: y, width: width, height: height), frames: frames)
+      return
+    }
     if args.count == 4, args[0] == "window.drop", let x = Double(args[2]), let y = Double(args[3]) {
       let id = args[1] == "focused" ? current.focus ?? "" : args[1]
       try drop(id, at: CGPoint(x: x, y: y), frames: frames)

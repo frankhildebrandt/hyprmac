@@ -59,6 +59,15 @@ import AppKit
       }
     }
     minimize.resume()
+    signal(SIGWINCH, SIG_IGN)
+    let resize = DispatchSource.makeSignalSource(signal: SIGWINCH, queue: .main)
+    resize.setEventHandler {
+      var frame = windows[0].frame
+      if frame.midX > screen.visibleFrame.midX { frame.origin.x -= 80 }
+      frame.size.width += 80
+      windows[0].setFrame(frame, display: true)
+    }
+    resize.resume()
     signal(SIGURG, SIG_IGN)
     let visibility = DispatchSource.makeSignalSource(signal: SIGURG, queue: .main)
     visibility.setEventHandler {
@@ -70,6 +79,6 @@ import AppKit
       if getppid() != parent || parent == 1 { exit(0) }
     }
     DispatchQueue.main.asyncAfter(deadline: .now() + 90) { exit(1) }
-    withExtendedLifetime((windows, toggle, minimize, visibility, move)) { NSApp.run() }
+    withExtendedLifetime((windows, toggle, minimize, visibility, move, resize)) { NSApp.run() }
   }
 }
