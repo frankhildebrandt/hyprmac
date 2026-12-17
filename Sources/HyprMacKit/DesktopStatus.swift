@@ -1,6 +1,27 @@
 import AppKit
 
 extension Desktop {
+  func workspaceRuleStatus(_ rules: [String: WorkspaceRule], snapshot: DisplaySnapshot?)
+    -> [String: Object]
+  {
+    var status: [String: Object] = [:]
+    for (name, rule) in rules {
+      let display = spaces[name]?.location?.screen.display
+      var row: Object = [
+        "monitor": rule.monitor, "initialLayout": rule.layout.rawValue, "pending": true,
+      ]
+      row["display"] = display
+      if let snapshot {
+        let target = rule.resolve(in: snapshot.areas, primary: snapshot.primary)
+        row["targetDisplay"] = target.display
+        row["fallback"] = target.fallback
+        row["pending"] = display != target.display
+      }
+      status[name] = row
+    }
+    return status
+  }
+
   func workspaceNavigationStatus(excluding: Set<String>) -> [String: String] {
     let targets = workspaceTargets(excluding: excluding)
     return ["next": targets[.next], "previous": targets[.previous], "last": targets[.last]]
@@ -35,6 +56,9 @@ extension Host {
     return [
       "enabled": enabled, "trusted": AXIsProcessTrusted(), "windows": windows,
       "active": desktop.name, "focused": desktop.current.focus ?? "",
+      "primaryDisplay": recovery.confirmed?.primary ?? "",
+      "workspaceRules": desktop.workspaceRuleStatus(
+        settings.workspaceRules, snapshot: enabled && !updatingDisplays ? recovery.confirmed : nil),
       "workspaceNavigation": enabled && !updatingDisplays
         ? desktop.workspaceNavigationStatus(excluding: excluded) : [:],
       "displays": desktop.visible.filter { desktop.areas[$0.key] != nil },

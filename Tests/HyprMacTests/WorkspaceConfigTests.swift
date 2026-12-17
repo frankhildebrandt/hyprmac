@@ -48,4 +48,70 @@ struct WorkspaceConfigTests {
     #expect(settings.workspaceRules["chat"]?.monitor == "portrait")
     #expect(settings.gap == 8)
   }
+
+  @Test(arguments: [true, false])
+  func cliAndMCPAddressesShareTheSameRuleParameters(_ mcp: Bool) throws {
+    let calls = [
+      (
+        ["workspace", "set_rule", "web", "portrait", "master"],
+        #"{"workspace":"web","monitor":"portrait","layout":"master"}"#
+      ),
+      (["workspace", "clear_rule", "web"], #"{"workspace":"web"}"#),
+    ]
+    for (cli, json) in calls {
+      let method = "workspace_" + cli[1]
+      let request =
+        mcp
+        ? #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"\#(method)","arguments":\#(json)}}"#
+        : try Client.request(cli)
+      var received: [String] = []
+      let reply = RPC.reply(request, mcp: mcp) { args in
+        received = args
+        return ["accepted": true]
+      }
+      #expect(try RPC.decode(reply ?? "")["result"] != nil)
+      #expect(received == ["workspace." + cli[1]] + cli.dropFirst(2))
+    }
+    #expect(throws: CommandError.self) {
+      try Client.request(["workspace", "set_rule", "web", "screen 4", "master"])
+    }
+  }
+
+  @Test func temporaryRulesYieldOnlyToASuccessfulLuaReload() throws {
+    var settings = Settings()
+    let file = "workspace('web', { monitor = 'main' })"
+    try reload(file, into: &settings)
+    try settings.apply(["workspace.set_rule", "web", "portrait", "master"])
+    #expect(settings.workspaceRules["web"]?.layout == .master)
+    #expect(throws: CommandError.self) {
+      try reload("workspace('web', { monitor = 'side' })", into: &settings)
+    }
+    #expect(settings.workspaceRules["web"]?.monitor == "portrait")
+    try settings.apply(["workspace.clear_rule", "web"])
+    #expect(settings.workspaceRules.isEmpty)
+    try reload(file, into: &settings)
+    #expect(settings.workspaceRules["web"]?.monitor == "main")
+  }
+
+  @Test func mcpAdvertisesTheAllowedInitialLayoutsAndMonitorSelectors() throws {
+    let schema = try #require(Command.all.first { $0.tool == "workspace_set_rule" }?.schema)
+    let input = try #require(schema["inputSchema"] as? Object)
+    let fields = try #require(input["properties"] as? [String: Object])
+    #expect(fields["layout"]?["enum"] as? [String] == ["dwindle", "master"])
+    #expect((fields["monitor"]?["description"] as? String)?.contains("portrait") == true)
+  }
+
+  @Test(arguments: ["   ", "a\nb", "\t", ""])
+  func workspaceRulesRequireVisibleNamesWithoutControlCharacters(_ name: String) throws {
+    var settings = Settings()
+    #expect(throws: CommandError.self) {
+      try reload("workspace([[\(name)]], { monitor = 'main' })", into: &settings)
+    }
+    #expect(throws: CommandError.self) {
+      try Client.request(["workspace", "set_rule", name, "main", "master"])
+    }
+    #expect(throws: CommandError.self) {
+      try Client.request(["workspace", "clear_rule", name])
+    }
+  }
 }

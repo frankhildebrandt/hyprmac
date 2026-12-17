@@ -4,6 +4,12 @@ struct WorkspaceRule: Codable, Equatable {
   let monitor: String
   let layout: Layout
 
+  static func validateName(_ name: String) throws {
+    guard name.utf8.count <= 256, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+      name.rangeOfCharacter(from: .controlCharacters) == nil
+    else { throw CommandError("Invalid workspace name") }
+  }
+
   init(monitor: String, layout: Layout = .dwindle) throws {
     if monitor == "main" || monitor == "portrait" {
       self.monitor = monitor
@@ -15,13 +21,17 @@ struct WorkspaceRule: Codable, Equatable {
     self.layout = layout
   }
 
-  func display(in screens: [String: CGRect], primary: String) -> String {
+  func resolve(in screens: [String: CGRect], primary: String) -> (display: String, fallback: Bool) {
     switch monitor {
-    case "main": return primary
+    case "main": return (primary, false)
     case "portrait":
       let matches = screens.filter { $0.value.height > $0.value.width }
-      return matches.count == 1 ? matches.keys.first! : primary
-    default: return screens[monitor] == nil ? primary : monitor
+      if matches.count == 1, let display = matches.keys.first { return (display, false) }
+    default:
+      if let display = screens.keys.first(where: { $0.uppercased() == monitor }) {
+        return (display, false)
+      }
     }
+    return (primary, true)
   }
 }

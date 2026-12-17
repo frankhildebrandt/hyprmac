@@ -29,12 +29,15 @@ struct Settings: Codable {
     self = next
   }
 
-  private mutating func apply(_ fields: [String]) throws {
-    switch (fields[0], fields.count) {
-    case ("workspace", 4):
+  mutating func apply(_ fields: [String]) throws {
+    switch (fields.first, fields.count) {
+    case ("workspace.clear_rule", 2):
+      workspaceRules[fields[1]] = nil
+    case ("workspace", 4), ("workspace.set_rule", 4):
       let name = fields[1]
-      guard !name.isEmpty, name.utf8.count <= 256, workspaceRules[name] == nil else {
-        throw CommandError("Invalid or duplicate workspace name: " + name)
+      try WorkspaceRule.validateName(name)
+      if fields[0] == "workspace", workspaceRules[name] != nil {
+        throw CommandError("Duplicate workspace name: " + name)
       }
       guard let layout = Layout(rawValue: fields[3]) else { throw CommandError("Invalid layout") }
       workspaceRules[name] = try WorkspaceRule(monitor: fields[2], layout: layout)

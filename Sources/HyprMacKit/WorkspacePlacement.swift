@@ -15,7 +15,7 @@ extension Desktop {
     var leaving: [String: NativeDesktop] = [:]
     var arriving: [String: String] = [:]
     for (name, rule) in rules.sorted(by: { Workspace.namePrecedes($0.key, $1.key) }) {
-      let display = rule.display(in: screens, primary: primary)
+      let display = rule.resolve(in: screens, primary: primary).display
       guard let uuid = native[display], let target = areas[display] else { continue }
       let screen = NativeDesktop(display: display, uuid: uuid)
       if let source = before.spaces[name]?.location?.screen {
