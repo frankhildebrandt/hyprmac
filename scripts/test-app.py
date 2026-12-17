@@ -35,8 +35,8 @@ def mcp(tool, **arguments):
     return json.loads(content["text"])
 
 
-def wait_for(predicate):
-    for _ in range(60):
+def wait_for(predicate, attempts=60):
+    for _ in range(attempts):
         if server.poll() is not None:
             raise RuntimeError("HyprMac exited before the test completed")
         if predicate():
@@ -51,7 +51,8 @@ all_displays = drops or crossing or keyboard or sys.argv[1:] == ["--stream-displ
 fixture = subprocess.Popen([app, "--fixture-displays" if all_displays else "--fixture"], env=env)
 server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
 try:
-    wait_for(lambda: (directory / "control.sock").is_socket())
+    # A cold launch of the signed bundle can outlast the normal window transition budget.
+    wait_for(lambda: (directory / "control.sock").is_socket(), attempts=200)
     status = command("desktop", "status")
     assert status["enabled"] is False
     assert status["trusted"], "Accessibility permission required"
@@ -63,6 +64,13 @@ try:
 
     def status():
         return command("desktop", "status")
+
+    if sys.argv[1:] == ["--workspaces"]:
+        from workspace_test import check_workspaces
+        check_workspaces(command, mcp, status, wait_for)
+        command("app", "quit")
+        assert server.wait(timeout=5) == 0
+        sys.exit(0)
 
     if sys.argv[1:] == ["--gestures"]:
         from gesture_test import check_drop, check_outline_resize, check_resize
