@@ -52,7 +52,9 @@ struct Snapshot: Codable {
     if session.isEmpty || state.session != session {
       state.minimized = []
       state.spaces = state.spaces.mapValues {
-        Workspace(location: $0.location, layout: $0.layout, masterRatio: $0.masterRatio)
+        Workspace(
+          location: $0.location, lastWorkspace: $0.lastWorkspace, layout: $0.layout,
+          masterRatio: $0.masterRatio)
       }
       state.session = session
     }

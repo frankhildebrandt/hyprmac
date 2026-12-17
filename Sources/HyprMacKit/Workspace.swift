@@ -4,12 +4,13 @@ import Foundation
 enum Layout: String, Codable { case dwindle, master }
 
 struct Workspace: Codable, Equatable {
-  /// Only the underlying layout belongs in a snapshot.
+  /// Persist selection and layout without temporary maximization.
   private enum CodingKeys: String, CodingKey {
-    case location, layout, masterRatio, stackWeights, focus, tree, order, floating
+    case location, lastWorkspace, layout, masterRatio, stackWeights, focus, tree, order, floating
   }
 
   var location: WorkspaceLocation?
+  var lastWorkspace: String?
   var layout = Layout.dwindle
   var masterRatio = 0.55
   var stackWeights: [String: CGFloat]?

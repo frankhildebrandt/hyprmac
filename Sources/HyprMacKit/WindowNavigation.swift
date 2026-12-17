@@ -20,7 +20,7 @@ extension Desktop {
     guard !hidden.contains(id), let target = owner(of: id) else {
       throw CommandError("Unknown or hidden window")
     }
-    try execute(["workspace.focus", target])
+    try focusWorkspace(target)
     current.focus = id
   }
 

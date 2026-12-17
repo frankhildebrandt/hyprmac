@@ -3,10 +3,16 @@ import CoreGraphics
 extension Desktop {
   mutating func execute(
     _ args: [String], frames targets: [String: CGRect] = [:], gap: Double = 0,
-    minimums: [String: CGSize] = [:]
+    minimums: [String: CGSize] = [:], excluding: Set<String> = []
   ) throws {
-    let frames = layoutFrames(under: targets, gap: gap, minimums: minimums)
     guard let area = areas[active] else { throw CommandError("No display") }
+    if args.count == 1, let step = WorkspaceStep(rawValue: args[0]) {
+      return try navigate(step, excluding: excluding)
+    }
+    if args.count == 2, args[0] == "workspace.focus", !args[1].isEmpty {
+      return try focusWorkspace(args[1])
+    }
+    let frames = layoutFrames(under: targets, gap: gap, minimums: minimums)
     if args.count == 2, args[0] == "layout.set", let layout = Layout(rawValue: args[1]) {
       current.maximized = false
       current.layout = layout
@@ -86,20 +92,6 @@ extension Desktop {
         return
       }
     }
-    guard args.count == 2, args[0] == "workspace.focus", !args[1].isEmpty else {
-      throw CommandError("Invalid command")
-    }
-    let next = args[1]
-    try requireAvailable(next)
-    if let display = visible.first(where: { $0.value == next && areas[$0.key] != nil })?.key {
-      active = display
-    } else {
-      if let screen = spaces[next]?.location?.screen { active = screen.display }
-      let location = current.location
-      spaces[name]?.location?.selected = false
-      visible = visible.filter { $0.value != next }
-      visible[active] = next
-      spaces[next, default: Workspace()].location = location
-    }
+    throw CommandError("Invalid command")
   }
 }
