@@ -1,0 +1,50 @@
+import Foundation
+import HyprBrowserKit
+
+package struct PageRequest: Equatable, Sendable {
+  package let window: UUID
+  package let tab: UUID
+  package let workspace: UUID
+  package let address: String
+}
+
+@MainActor package final class PagePool<Storage, Page> {
+  private let makeStore: @MainActor (UUID) -> Storage
+  private let makePage: @MainActor (PageRequest, Storage) -> Page
+  private var stores: [UUID: Storage] = [:]
+  private var pages: [UUID: Page] = [:]
+  subscript(id: UUID) -> Page? { pages[id] }
+  package var count: Int { pages.count }
+
+  package init(
+    makeStore: @escaping @MainActor (UUID) -> Storage,
+    makePage: @escaping @MainActor (PageRequest, Storage) -> Page
+  ) {
+    self.makeStore = makeStore
+    self.makePage = makePage
+  }
+
+  package func discardClosed(in session: BrowserSession) {
+    guard !pages.isEmpty else { return }
+    let live = Set(session.windows.filter(\.isOpen).flatMap(\.tabIDs))
+    pages = pages.filter { live.contains($0.key) }
+  }
+
+  package func page(for window: BrowserWindow) -> Page? {
+    guard window.isOpen, let tab = window.tabs.first(where: { $0.id == window.selection }) else {
+      return nil
+    }
+    if tab.address == "about:blank" {
+      pages[tab.id] = nil
+      return nil
+    }
+    if let page = pages[tab.id] { return page }
+    let request = PageRequest(
+      window: window.id, tab: tab.id, workspace: window.workspace, address: tab.address)
+    let storage = stores[window.workspace] ?? makeStore(window.workspace)
+    stores[window.workspace] = storage
+    let page = makePage(request, storage)
+    pages[tab.id] = page
+    return page
+  }
+}
