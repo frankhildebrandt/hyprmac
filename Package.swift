@@ -9,8 +9,9 @@ let package = Package(
     .executable(name: "hyprmacctl", targets: ["hyprmacctl"]),
   ],
   targets: [
-    .target(name: "HyprMacKit"),
+    .target(name: "HyprIPC"),
+    .target(name: "HyprMacKit", dependencies: ["HyprIPC"]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
-    .testTarget(name: "HyprMacTests", dependencies: ["HyprMacKit"]),
+    .testTarget(name: "HyprMacTests", dependencies: ["HyprMacKit", "HyprIPC"]),
   ]
 )

@@ -1,11 +1,8 @@
 import CoreGraphics
 import Foundation
+import HyprIPC
 
-struct CommandError: LocalizedError {
-  let message: String
-  init(_ message: String) { self.message = message }
-  var errorDescription: String? { message }
-}
+typealias CommandError = HyprIPC.CommandError
 
 struct Rule: Codable {
   var bundle: String

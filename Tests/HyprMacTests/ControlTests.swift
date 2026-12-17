@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import HyprIPC
 import Testing
 
 @testable import HyprMacKit

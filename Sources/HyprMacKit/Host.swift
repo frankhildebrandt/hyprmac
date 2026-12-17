@@ -1,4 +1,5 @@
 import AppKit
+import HyprIPC
 
 @MainActor public final class Host: NSObject, NSApplicationDelegate {
   let watchdog: Watchdog

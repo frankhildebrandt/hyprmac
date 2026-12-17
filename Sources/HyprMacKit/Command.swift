@@ -1,16 +1,9 @@
 import Foundation
+import HyprIPC
 
-struct Command: Sendable {
-  let name: String
-  let fields: [String]
-  let description: String
+typealias Command = HyprIPC.Action
 
-  init(_ name: String, _ fields: [String], _ description: String) {
-    self.name = name
-    self.fields = fields
-    self.description = description
-  }
-
+extension Command {
   static let modes = ["on", "off", "toggle"]
 
   static let all = [

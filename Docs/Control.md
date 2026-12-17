@@ -169,10 +169,17 @@ Form `[x, y, Breite, Höhe]` in globalen Punkten.
 
 ## Transport und Ergebnisse
 
-Vorgesehen sind [JSON-RPC 2.0](https://www.jsonrpc.org/specification) über
-benutzerbezogene Unix Domain Sockets und ein kompaktes JSON-Objekt pro Zeile.
-Jeder Server verarbeitet Requests und meldet abonnierte Ereignisse als
-Notifications auf derselben Verbindung. Eine Notification hat keine Antwort.
+Das Swift-Modul [HyprIPC](../Sources/HyprIPC) bündelt den lokalen Transport.
+Jeder Server akzeptiert nur die für ihn registrierten Methoden. Eine Verbindung
+transportiert eine Zeile [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
+und höchstens eine Antwort. Eine Notification hat keine Antwort.
+Ereignisabonnements auf derselben Verbindung sind ein späterer Ausbau.
+
+Die Endpunkte sind `~/.hyprmac/control.sock` und `~/.hyprbrowser/control.sock`.
+Jeder Prozess sperrt sein eigenes Verzeichnis. Dieses gehört dem aktuellen
+Benutzer und lässt keine Gruppen- oder Fremdzugriffe zu. Der Socket hat Modus
+`0600`. Der Server prüft die Benutzer-ID des Clients. Das unterscheidet
+keine verschiedenen Programme desselben Benutzers.
 
 Der MCP-Adapter spricht über [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports)
 mit dem Agenten und übersetzt [MCP-Tools](https://modelcontextprotocol.io/specification/latest/server/tools)

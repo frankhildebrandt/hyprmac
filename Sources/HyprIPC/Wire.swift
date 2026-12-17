@@ -1,0 +1,75 @@
+import Foundation
+
+package typealias Message = [String: Any]
+
+package enum Wire {
+  package static func encode(_ object: Message) throws -> String {
+    let data = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+    return String(decoding: data, as: UTF8.self)
+  }
+
+  package static func decode(_ text: String) throws -> Message {
+    guard let object = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? Message else {
+      throw CommandError("Expected object")
+    }
+    return object
+  }
+
+  package static func reply(
+    _ text: String, commands: [Action], validate: ([String]) throws -> Void = { _ in },
+    mcp: Bool = false, discovery: (String, Message) -> Message? = { _, _ in nil },
+    execute: ([String]) throws -> Message
+  ) -> String? {
+    var response: Message = ["jsonrpc": "2.0", "id": NSNull()]
+    var code = -32700
+    do {
+      let request = try decode(text)
+      code = -32600
+      guard request["jsonrpc"] as? String == "2.0", let method = request["method"] as? String else {
+        throw CommandError("Invalid request")
+      }
+      guard let id = request["id"] else { return nil }
+      response["id"] = id
+      let params = request["params"] as? Message ?? [:]
+      if mcp, let result = discovery(method, params) {
+        response["result"] = result
+        return try encode(response)
+      }
+      code = -32601
+      let name = mcp ? params["name"] as? String : method
+      guard !mcp || method == "tools/call",
+        let command = commands.first(where: {
+          (mcp ? $0.tool : $0.name) == name
+        })
+      else { throw CommandError("Unknown method") }
+      code = -32602
+      let values = mcp ? params["arguments"] as? Message ?? [:] : params
+      guard Set(values.keys) == Set(command.fields) else {
+        throw CommandError("Invalid parameters")
+      }
+      var args = [command.name]
+      for field in command.fields {
+        if let value = values[field] as? String {
+          args.append(value)
+        } else if let value = values[field] as? NSNumber {
+          args.append(
+            CFGetTypeID(value) == CFBooleanGetTypeID() ? String(value.boolValue) : value.stringValue
+          )
+        } else {
+          throw CommandError("Invalid value")
+        }
+      }
+      try validate(args)
+      code = -32000
+      let result = try execute(args)
+      if mcp {
+        response["result"] = ["content": [["type": "text", "text": try encode(result)]]]
+      } else {
+        response["result"] = result
+      }
+    } catch {
+      response["error"] = ["code": code, "message": error.localizedDescription] as Message
+    }
+    return try? encode(response)
+  }
+}
