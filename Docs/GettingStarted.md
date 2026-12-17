@@ -41,6 +41,31 @@ Ein bereits sichtbarer Workspace bleibt auf seinem Monitor. Ein neuer Name
 öffnet einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten vier
 Nummern und die vorhandenen Workspaces der aktiven Schreibtische erreichbar.
 
+### Stabile lokale Signatur
+
+`bash scripts/build.sh` signiert App und CLI standardmäßig ad hoc.
+Für eine wiedererkennbare Signatur wählst du eine eigene Developer ID.
+
+```sh
+security find-identity -v -p codesigning
+mkdir -p ~/.config/hyprmac
+printf '%s\n' 'Developer ID Application: NAME (TEAM)' > ~/.config/hyprmac/signing-identity
+bash scripts/build.sh
+bash scripts/check-signing.sh /Applications/HyprMac.app
+```
+
+Die Datei enthält nur den Zertifikatsnamen. Der Schlüssel bleibt im Schlüsselbund.
+`HYPRMAC_SIGN_IDENTITY` überschreibt die Wahl für einen einzelnen Build.
+Mit `HYPRMAC_SIGN_IDENTITY=- bash scripts/build.sh` erstellst du einen
+ad hoc signierten Test-Build. Eine ungültige Auswahl bricht den Build ab.
+Das Skript signiert für lokale Nutzung ohne Zeitstempel und ohne Notarisierung.
+
+Der optionale Pfad beim Prüfen bezeichnet eine bereits mit Developer ID
+signierte Version. HyprMac prüft dann zusätzlich, ob die neue App die
+[Signaturanforderung der bisherigen App](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)
+erfüllt. Beim erstmaligen Wechsel von ad hoc zu Developer ID lässt du den
+Pfad weg. macOS kann dabei die Freigabe einmalig neu anfordern.
+
 ### Bedienungshilfen nach einem lokalen Update
 
 Zeigt `hyprmacctl desktop status` trotz eingeschaltetem Zugriff weiterhin
