@@ -63,6 +63,7 @@ test('a plain text guide points an agent at the published endpoints and examples
   const response = await request.get('llms.txt')
   const text = await response.text()
   expect(text).toContain('https://frankhildebrandt.github.io/hyprmac/agents.json')
+  expect(text).toContain('https://frankhildebrandt.github.io/hyprmac/docs/lua/')
   expect(text).toContain('hyprmacctl desktop status')
   expect(text).toContain('tools/list')
   expect(text).toContain('workspace_focus')

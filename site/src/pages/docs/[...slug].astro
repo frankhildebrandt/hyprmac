@@ -16,7 +16,7 @@ export function getStaticPaths() {
     const title = document.getHeadings()[0].text
     return { document, file, title, href: projectLink(file) }
   })
-  const priority = ['GettingStarted.md', 'Workspaces.md', 'Control.md', 'Architecture.md']
+  const priority = ['GettingStarted.md', 'Lua.md', 'Workspaces.md', 'Control.md', 'Architecture.md']
   const order = (file: string) =>
     priority.includes(file) ? priority.indexOf(file) : priority.length
   chapters.sort((a, b) => order(a.file) - order(b.file))

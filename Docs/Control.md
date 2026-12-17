@@ -9,7 +9,8 @@ Zielbild sind noch offen.
 
 Jede Benutzeraktion soll über CLI und MCP steuerbar sein. Der zuständige
 Prozess implementiert eine Aktion einmal mit typisierten Parametern, Ergebnis
-und Fehlern. Lokale Keybindings und Lua können sie direkt aufrufen.
+und Fehlern. In der [Lua-Konfiguration](Lua.md) verknüpft `bind` diese
+Aktionen mit globalen Tastenkürzeln.
 
 ## Drei unabhängige IPC-Server
 
@@ -32,7 +33,7 @@ darf in diesem Fall kein Fenster im gerade aktiven Workspace öffnen.
 
 | Zugang | Beispiel für denselben Auftrag |
 | --- | --- |
-| Lua | `hypr.workspace.focus("development")` |
+| Lua, beim Drücken von ⌃⌥W | `bind("ctrl+alt+w", "workspace.focus", "development")` |
 | CLI | `hyprmacctl workspace focus development` |
 | MCP | Tool `workspace_focus` mit Argument `workspace` |
 | IPC | Methode `workspace.focus` mit Parameter `workspace` |
@@ -195,16 +196,13 @@ Ein Filter im MCP-Adapter allein schützt die IPC-Server nicht.
 
 ## Lua und Live Reload
 
-Die erste Stufe umfasst Konfiguration, Keybindings, Regeln, Workspace-Vorlagen,
-Events und benannte eigene Commands. Zeitkritische Animationen bleiben in Swift.
-Ein Plugin-System und eigene Layouts in Lua sind spätere Themen.
+Beim Laden wertet HyprMac die Datei in einer neuen Lua-Umgebung aus und
+sammelt Deklarationen. Der Lader prüft unter anderem die Namen und Argumente
+der [Befehle für `bind`](Lua.md#befehle-für-bind). Bei aktivem Tiling müssen
+sich auch alle Kürzel registrieren lassen, bevor HyprMac die vorherige
+Konfiguration ersetzt. Fehler meldet `desktop.status` unter `configError`.
 
-1. Geänderte Konfiguration in einer neuen Lua-Umgebung auswerten. Währenddessen
-   nur Definitionen sammeln und keine Aktionen der Command API ausführen.
-2. Referenzen und Parameter validieren. Bei Fehlern den bisherigen Stand
-   beibehalten und die Ursache melden.
-3. Einstellungen, Bindings und registrierte Handler gemeinsam ersetzen.
-   Ein Reload dupliziert weder Event-Handler noch laufende Anwendungen.
-
-Benannte Commands können für CLI und MCP freigegeben werden. Ein allgemeiner
+Die aktuelle Version unterstützt die [sieben Lua-Funktionen](Lua.md#verfügbares-lua)
+für Einstellungen, Kürzel und Regeln. Workspace-Vorlagen, Event-Handler,
+eigene Befehle und Layouts sind Ideen für spätere Versionen. Ein allgemeiner
 IPC-Befehl zur Ausführung beliebigen Lua-Codes ist nicht vorgesehen.

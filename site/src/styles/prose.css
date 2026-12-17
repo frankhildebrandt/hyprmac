@@ -1,4 +1,5 @@
 .prose {
+  container-type: inline-size;
   line-height: 1.75;
   overflow-wrap: anywhere;
   color: #d3d1db;
@@ -63,6 +64,7 @@
   border-radius: 0.28em;
 }
 .prose pre {
+  white-space: pre-wrap;
   padding: 18px;
   overflow: auto;
   border-radius: 10px;
@@ -89,6 +91,39 @@
 }
 .prose td:first-child {
   color: #f4d8e6;
+}
+@container (max-width: 580px) {
+  .prose table:has(th:nth-child(2):last-child) {
+    thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    tbody tr {
+      display: grid;
+      gap: 5px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      border: 0;
+      padding: 0;
+    }
+  }
+  .prose .snippet pre[data-language] {
+    padding: 14px;
+  }
+  .prose .snippet pre[data-language]::before {
+    content: attr(data-language);
+    display: block;
+    color: #bdb5ce;
+    font: 560 12px/18px var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 15px;
+  }
 }
 @media (max-width: 790px) {
   .prose :is(td, th) {

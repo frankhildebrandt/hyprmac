@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 import guide from '../agents.json'
-import { agents, docs, home } from '../links'
+import { agents, docs, home, projectLink } from '../links'
 
 export const GET: APIRoute = ({ site }) => {
   const { cli, mcp, platform, instructions, examples } = guide
@@ -14,6 +14,7 @@ export const GET: APIRoute = ({ site }) => {
     '- [Anleitung für Agents](' + new URL(agents, site) + ')',
     '- [Maschinenlesbare Anleitung](' + new URL(home + 'agents.json', site) + ')',
     '- [Einrichtung](' + new URL(docs, site) + ')',
+    '- [Lua-Konfiguration](' + new URL(projectLink('Lua.md'), site) + ')',
     '- [Command API](' + new URL(docs + 'control/', site) + ')',
     '',
     '## Steuerung',

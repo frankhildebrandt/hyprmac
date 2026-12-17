@@ -1,0 +1,406 @@
+# Lua-Konfiguration
+
+Lua ist die Sprache, in der du HyprMac einstellst. Mit zwei Zeilen
+wechselst du per Tastatur zwischen **Master** und **Dwindle**. Die
+Lua-Beispiele funktionieren einzeln oder der Reihe nach in einer neuen
+Datei.
+
+Du hast schon eine Konfiguration? Spring direkt zu den
+[Optionen](#optionen-und-animationen), den [Fensterregeln](#fensterregeln)
+oder der [Befehlsreferenz](#befehle-für-bind).
+
+## Erste Einrichtung
+
+HyprMac liest beim Start und nach dem Speichern die Datei
+`~/.config/hyprmac/config.lua`. Die Tilde steht für deinen Benutzerordner.
+Du kannst die Datei mit jedem Texteditor bearbeiten. Ohne eigene
+Belegungen bleiben alle globalen Tastenkürzel frei.
+
+### 1. Datei öffnen
+
+HyprMac verwendet LuaJIT aus Homebrew. Falls es fehlt, installiere es einmal
+mit `brew install luajit`. Öffne anschließend die Datei im Terminal.
+
+```sh
+mkdir -p ~/.config/hyprmac
+nano ~/.config/hyprmac/config.lua
+```
+
+### 2. Zwei Kürzel einrichten
+
+Füge diese Zeilen ein. Nutzt du schon die [Standardbelegung](GettingStarted.md#tastatursteuerung),
+überspringe diesen Schritt. Die Vorlage enthält beide Kürzel bereits.
+Jede Kombination darf nur einmal vorkommen.
+
+```lua
+bind("ctrl+alt+m", "layout.set", "master")
+bind("ctrl+alt+d", "layout.set", "dwindle")
+```
+
+Speichere in Nano mit **Ctrl + O**, bestätige mit **Return** und schließe
+den Editor mit **Ctrl + X**. HyprMac liest die Änderungen automatisch ein.
+
+### 3. Wechsel ausprobieren
+
+Wähle in der Menüleiste **Tiling starten**, falls HyprMac noch pausiert.
+Dafür braucht die App [Zugriff auf Bedienungshilfen](GettingStarted.md#bauen-und-starten).
+HyprMac ordnet dabei die Fenster auf allen Monitoren an.
+
+Öffne drei normale Fenster auf demselben Workspace. Mit **Control + Option + M**
+(**⌃⌥M**) bekommt ein Fenster die Hauptspalte, daneben liegen die anderen
+übereinander. Mit **⌃⌥D** teilt Dwindle die Fläche wieder in Kacheln auf.
+Ein Häkchen im Menü zeigt das gewählte Layout auch bei nur einem Fenster an.
+
+## Tastenkürzel mit bind
+
+`bind` bekommt zuerst die Tastenkombination, dann den Befehlsnamen und
+anschließend die Werte für diesen Befehl. Beim Laden merkt sich HyprMac
+die Belegung. Erst beim Tastendruck führt es die Aktion aus.
+
+```lua
+bind("ctrl+alt+return", "window.maximize", "focused", "toggle")
+```
+
+- `"ctrl+alt+return"` ist **Control + Option + Return**.
+- `"window.maximize"` vergrößert ein Fenster vorübergehend.
+- `"focused"` meint das Fenster, das beim Tastendruck den Fokus hat.
+- `"toggle"` wechselt zwischen großem Fenster und bisheriger Aufteilung.
+  Mit `"on"` oder `"off"` legst du den Zustand ausdrücklich fest.
+
+### Welche Tasten kann ich verwenden?
+
+Verbinde die Namen ohne Leerzeichen mit `+`. Die eigentliche Taste steht
+am Ende. Verwende mindestens eine der Zusatztasten `ctrl`, `alt` oder
+`cmd` und jede Zusatztaste höchstens einmal.
+
+| Taste am Mac | Name in Lua |
+| --- | --- |
+| ⌃ Control | `ctrl` |
+| ⌥ Option | `alt` oder `option` |
+| ⌘ Command | `cmd` |
+| ⇧ Umschalt | `shift`, nur zusätzlich |
+| Buchstaben und Ziffern | `a` bis `z`, `0` bis `9` |
+| Pfeile | `left`, `right`, `up`, `down` |
+| Eingabe, Tabulator, Leertaste | `return`, `tab`, `space` |
+
+Für Buchstaben zählen die **Positionen der US-Tastatur**. Auf einer
+deutschen QWERTZ-Tastatur trifft `y` die mit **Z** beschriftete Taste.
+Großschreibung fügt kein Shift hinzu. `ctrl+alt+m` und `Option+Ctrl+M`
+bezeichnen dieselbe Kombination.
+
+### Ein Fenster aus dem Raster lösen
+
+Mit **⌃⌥F** kannst du das aktuelle Fenster frei platzieren (Floating).
+Mit **⌃⌥T** fügst du es wieder in das Layout ein.
+
+```lua
+bind("ctrl+alt+f", "window.set_floating", "focused", true)
+bind("ctrl+alt+t", "window.set_floating", "focused", false)
+```
+
+### Mit einer Schleife neun Workspaces belegen
+
+```lua
+local mod = "ctrl+alt+"
+
+for i = 1, 9 do
+  bind(mod .. i, "workspace.focus", i)
+  bind(mod .. "shift+" .. i, "window.move", "focused", i)
+end
+```
+
+`local mod` speichert den gemeinsamen Anfang der Kürzel in einer Variablen.
+`..` hängt Text oder Zahlen an.
+Die Schleife erzeugt so 18 Belegungen. **⌃⌥⇧3** schickt das fokussierte
+Fenster auf Workspace 3. **⌃⌥3** wechselt dorthin. Wenn du bereits die
+Vorlage verwendest, ersetze deren Zahlenschleife.
+
+## Optionen und Animationen
+
+`option` setzt jeweils eine Einstellung. Texte stehen in Anführungszeichen,
+Zahlen und die Schalter `true` (an) und `false` (aus) kannst du direkt
+schreiben. Mit `--` beginnt ein Kommentar bis zum Zeilenende.
+
+```lua
+option("gap", 12) -- 12 points between tiles
+option("focus_mouse", true)
+option("drag_preview", true)
+```
+
+Diese Standardwerte gelten für alle Optionen, die du weglässt.
+
+| Option und Standardwert | Wirkung |
+| --- | --- |
+| `gap` · `8` | Abstand zwischen den Kacheln und zum Rand, 0 bis 128 Punkte. |
+| `focus_mouse` · `false` | Aktiviert das Fenster unter dem Mauszeiger, sobald du die Maus darüber bewegst. |
+| `drag_preview` · `true` | Zeigt beim Verschieben und Vergrößern die Umrisse der künftigen Kacheln. |
+| `move_ms` · `180` | Nur die Position ändert sich. |
+| `resize_ms` · `250` | Nur die Größe ändert sich. |
+| `layout_ms` · `300` | Position und Größe ändern sich gleichzeitig. |
+
+Die drei Zeiten sind ganze Millisekunden von `0` bis `2000`. Der Wert `0`
+schaltet die jeweilige Animation ab. Für sofortige Änderungen setze alle
+drei auf `0`. Setzt du dieselbe Option mehrfach, zählt die letzte Angabe.
+Jede einzelne Angabe muss gültig sein.
+
+### Kürzere, gleichmäßige Bewegungen
+
+```lua
+option("move_ms", 100)
+option("resize_ms", 120)
+option("layout_ms", 160)
+bezier(0, 0, 1, 1)
+```
+
+`bezier(x1, y1, x2, y2)` bestimmt, wie schnell die Bewegung innerhalb
+dieser Zeit voranschreitet. Die beiden x-Werte stehen für Zeit, die y-Werte
+für Fortschritt. Alle vier liegen zwischen `0` und `1`. Die Kurve oben
+bewegt Fenster gleichmäßig. Mit `bezier(0.25, 0.1, 0.25, 1)` erhältst du
+die Standardkurve zurück.
+
+## Workspaces und Monitore
+
+Ein Workspace ist eine Gruppe von Fenstern. Mit `workspace` wählst du den
+Monitor für die ganze Gruppe. Das folgende Beispiel legt den Bereich
+`code` auf den Hauptmonitor und `chat` auf einen Hochkantmonitor. Über
+**⌃⌥C** und **⌃⌥H** holst du jeweils einen davon nach vorn.
+
+```lua
+workspace("code", { monitor = "main", layout = "master" })
+workspace("chat", { monitor = "portrait" })
+
+bind("ctrl+alt+c", "workspace.focus", "code")
+bind("ctrl+alt+h", "workspace.focus", "chat")
+```
+
+Der erste Wert ist der **Name**. Er darf eine Zahl oder ein Text mit
+bis zu 256 Bytes sein. `7` und `"7"` bezeichnen denselben Workspace.
+Pro Name ist eine Deklaration erlaubt. In den geschweiften Klammern
+stehen zwei mögliche Einstellungen.
+
+- **`monitor`** ist erforderlich. `"main"` wählt den Hauptmonitor,
+  `"portrait"` den einzigen Hochkantmonitor. Für ein bestimmtes Gerät
+  kopiere einen Schlüssel aus `displays` in [`desktop status`](#fehler-finden)
+  und setze ihn in Anführungszeichen. Die Kennungen unter `nativeSpaces`
+  bezeichnen macOS-Schreibtische und eignen sich dafür nicht.
+- **`layout`** ist optional. Neue Workspaces starten im Hintergrund.
+  Ohne Angabe gilt `"dwindle"`. Für eine Hauptspalte wähle `"master"`.
+  Bei einem vorhandenen Workspace bleibt die aktuelle Aufteilung erhalten.
+  Ändere sie mit
+  `layout.set` oder im Menü.
+
+Fehlt der gewählte Bildschirm oder findet `"portrait"` mehrere passende
+Monitore, springt der Hauptmonitor ein. Wird das Ziel wieder eindeutig,
+zieht der Workspace zurück. Eine geänderte Regel kann beim Speichern auch
+einen **sichtbaren Workspace mitsamt allen Fenstern verschieben**. Entfernst
+du die Regel, bleibt die Gruppe an ihrem letzten Ort.
+
+## Fensterregeln
+
+Mit `rule` entscheidest du, wohin ein **neu erkanntes Fenster** gehört
+und ob HyprMac es kachelt. Die Bundle-ID ist die eindeutige Kennung
+einer App. Du findest sie bei laufendem Tiling im [Status](#fehler-finden)
+unter `windows[].app`. Übernimm sie einschließlich Groß- und Kleinschreibung.
+
+```lua
+rule("com.apple.Terminal", "", true, "SSH")
+rule("com.apple.Terminal", "code", false)
+```
+
+HyprMac liest die Regeln von oben nach unten. **Der erste Treffer gewinnt.**
+Deshalb steht die Ausnahme vor der allgemeinen Regel.
+
+1. Enthält der Fenstertitel beim Erfassen den Text `SSH`, bleibt das
+   Terminal auf dem aktuellen Workspace (`""`) und lässt sich frei
+   bewegen (`true`). Der Titelvergleich beachtet Groß- und Kleinschreibung
+   und sucht einen wörtlichen Teil des Titels.
+2. Alle anderen neuen Terminalfenster landen gekachelt (`false`) auf
+   `code`. Das vierte Argument fehlt hier, also ist der Titel egal.
+   Mit dem Kürzel aus dem vorigen Abschnitt gelangst du über **⌃⌥C** dorthin.
+
+Ändert sich der Titel erst nach dem Öffnen, greift die Ausnahme zu spät.
+Auch ein Reload verteilt bekannte Fenster nicht neu. Teste eine geänderte
+Regel mit einem **neuen Fenster**. Liegt das Ziel auf einem inaktiven
+macOS-Schreibtisch, bleibt das Fenster auf dem aktuellen Workspace.
+Die Wahl zwischen frei und gekachelt gilt trotzdem.
+
+## Vorschau pro App
+
+Reagiert eine App beim Ziehen einer Trennlinie schnell, kann HyprMac ihr
+Fenster direkt mitvergrößern. Für träge Apps gibt es eine Vorschau mit
+einem Standbild. Ersetze die Beispielkennungen durch die jeweiligen
+Bundle-IDs aus `windows[].app`.
+
+```lua
+live_resize("com.example.editor")
+stream("com.example.chat")
+```
+
+- `live_resize` passt benachbarte Fenster schon während des Ziehens an.
+  Dafür reichen die Bedienungshilfen.
+- `stream` benötigt zusätzlich die [Freigabe zur Bildschirmaufnahme](GettingStarted.md#scstream-pro-app).
+  Bei aktivem Tiling hält HyprMac für passende sichtbare Kacheln ein Bild
+  im Arbeitsspeicher. Ist die Freigabe verweigert oder sind alle drei
+  Animationszeiten null, arbeitet HyprMac ohne diese Vorschau.
+
+Beide Listen sind anfangs leer. Sie akzeptieren exakte IDs ohne Platzhalter.
+Steht dieselbe App in beiden Listen, hat `live_resize` Vorrang. Entferne
+die betreffende Zeile, um die Einstellung beim Speichern zurückzunehmen.
+
+## Befehle für bind
+
+Die Beispiele zeigen jeweils den Befehlsnamen und alle Argumente.
+Setze sie in `bind` hinter die Taste. So belegst du etwa **⌃⌥←** mit
+dem ersten Befehl aus der Tabelle.
+
+```lua
+bind("ctrl+alt+left", "window.focus", "left")
+```
+
+### Fenster
+
+Statt `"focused"` kannst du eine Fenster-ID aus `windows[].id` angeben.
+Für eine dauerhafte Belegung ist `"focused"` meist sinnvoller, weil sich
+die ID beim erneuten Öffnen ändert. Richtungen heißen `"left"`, `"right"`,
+`"up"` und `"down"`.
+
+| Befehl mit Beispielwerten | Wirkung |
+| --- | --- |
+| `"window.focus", "left"` | Linken Nachbarn fokussieren. Auch `"next"` oder eine Fenster-ID ist möglich. |
+| `"window.swap", "focused", "up"` | Mit der Kachel darüber tauschen. |
+| `"window.move_monitor", "focused", "right"` | Auf den rechten Monitor verschieben und dem Fenster folgen. |
+| `"window.move", "focused", "code"` | Auf den Workspace `code` verschieben. |
+| `"window.maximize", "focused", "toggle"` | Vorübergehend maximieren. Auch `"on"` und `"off"` sind möglich. |
+| `"window.set_floating", "focused", true` | Frei bewegen. Mit `false` wieder einkacheln. |
+| `"window.resize_step", "focused", "down", 40` | Um 40 Punkte höher machen. Ganze Schritte ab 2. Rechts und unten vergrößern, links und oben verkleinern. |
+| `"window.drop", "focused", 600, 400` | Am Punkt `x, y` ablegen, wie beim Ziehen mit der Maus. |
+| `"window.resize", "focused", 80, 60, 900, 600` | Zielrahmen als `x, y, Breite, Höhe` angeben. Breite und Höhe müssen positiv sein. |
+
+Koordinaten sind Punkte, gemessen von der linken oberen Ecke des
+Hauptmonitors. Nach rechts wächst x, nach unten y. Auf weiteren Monitoren
+können die Werte negativ sein.
+
+### Workspaces und Layouts
+
+| Befehl mit Beispielwerten | Wirkung |
+| --- | --- |
+| `"workspace.focus", "code"` | Zu `code` wechseln und bei Bedarf anlegen. |
+| `"workspace.next"` | Zum nächsten belegten Workspace wechseln. |
+| `"workspace.previous"` | Zum vorherigen belegten Workspace wechseln. |
+| `"workspace.last"` | Zum zuletzt verlassenen Workspace zurückkehren, auch wenn er leer ist. |
+| `"workspace.set_rule", "code", "main", "master"` | Monitor und Startlayout temporär setzen. Alle drei Werte sind Pflicht. |
+| `"workspace.clear_rule", "code"` | Monitorbindung temporär lösen. |
+| `"layout.set", "master"` | `"master"` oder `"dwindle"` auf dem aktiven Workspace wählen. |
+| `"layout.ratio", 0.65` | Anteil der Hauptspalte oder der ersten Dwindle-Teilung auf 65 % setzen. Erlaubt sind `0.1` bis `0.9`. |
+
+`next`, `previous` und `last` bleiben auf dem aktiven Monitor und dessen
+aktuellem macOS-Schreibtisch. `workspace.focus` mit dem Argument `"last"`
+öffnet dagegen einen Workspace mit dem Namen `last`.
+
+### Schreibtisch und Vorschau
+
+| Befehl mit Beispielwerten | Wirkung |
+| --- | --- |
+| `"desktop.reveal", "toggle"` | Rechten Rand für Schreibtischsymbole freigeben oder schließen. Auch `"on"` und `"off"` sind möglich. |
+| `"desktop.preview", false` | Umrisse beim Ziehen ausblenden. `true` blendet sie ein. |
+| `"desktop.refresh"` | Fenster neu erfassen. |
+| `"desktop.enable", false` | Tiling pausieren. Dabei werden alle Kürzel frei. Zum Fortsetzen im Menü **Tiling starten** wählen oder über die CLI `hyprmacctl desktop enable true` ausführen. |
+| `"animation.live_resize", "com.example.editor", true` | Direkte Größenänderung für diese App einschalten, mit `false` ausschalten. |
+| `"animation.stream", "com.example.chat", true` | Standbildvorschau für diese App einschalten, mit `false` ausschalten. |
+
+`desktop.preview`, beide `animation`-Befehle und die temporären
+Monitorregeln gelten bis zum nächsten erfolgreichen Laden der Datei oder
+Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
+
+### App und Diagnose
+
+| Befehl mit Beispielwerten | Wirkung |
+| --- | --- |
+| `"config.reload"` | Die Konfiguration sofort neu laden. |
+| `"app.login", true` | Bei der Anmeldung öffnen. Mit `false` wieder ausschalten. |
+| `"app.permissions"` | Systemeinstellungen für Bedienungshilfen öffnen. |
+| `"app.screen_permissions"` | Einstellungen zur Bildschirmaufnahme öffnen. |
+| `"app.quit"` | HyprMac beenden. |
+| `"desktop.status"` | Zustand der laufenden App abfragen. |
+| `"events.since", 0` | Verfügbare Ereignisse seit dem angegebenen Zähler abrufen. |
+
+Ein Tastenkürzel zeigt keine Rückgabewerte an. Für die letzten beiden
+Abfragen nutze [CLI oder MCP](GettingStarted.md#cli-und-mcp).
+
+## Verfügbares Lua
+
+Bei jedem Laden beginnt HyprMac mit einer frischen LuaJIT-Umgebung.
+Du kannst Variablen, Tabellen, Schleifen, Bedingungen und eigene Funktionen
+verwenden, um deine Konfiguration zusammenzustellen.
+
+```lua
+local function arrows(prefix, step)
+  for _, dir in ipairs({"left", "right", "up", "down"}) do
+    bind(prefix .. dir, "window.resize_step", "focused", dir, step)
+  end
+end
+
+arrows("ctrl+cmd+", 40)
+arrows("ctrl+cmd+shift+", 10)
+```
+
+Mit **⌃⌘ + Pfeil** änderst du die Größe um 40 Punkte, mit zusätzlichem
+**Shift** um 10 Punkte. In der Standardbelegung dienen diese Kombinationen
+der Größenänderung und dem Monitorwechsel. Ersetze dort die entsprechenden
+Zeilen, wenn du lieber zwei Schrittweiten nutzen möchtest.
+
+| Verfügbar | Namen |
+| --- | --- |
+| HyprMac | `option`, `bezier`, `bind`, `workspace`, `rule`, `live_resize`, `stream` |
+| Hilfsfunktionen | `pairs`, `ipairs`, `tostring`, `tonumber` |
+| Bibliotheken | `math`, `string`, `table` |
+
+`require`, `dofile`, `os`, `io` und `print` stehen nicht zur Verfügung.
+HyprMac sammelt beim Einlesen nur Deklarationen. Ein `bind` erwartet einen
+Befehlsnamen und feste Argumente. Lua-Funktionen als Reaktion auf einen
+Tastendruck oder ein Fensterereignis unterstützt HyprMac derzeit nicht.
+
+Die Datei darf maximal 256 KiB Lua-Quelltext enthalten. Die gesammelten
+Deklarationen müssen zusammen unter 64 KiB bleiben. HyprMac begrenzt die
+Auswertung auf eine Million Lua-Anweisungen und beendet den Prozess nach
+zwei Sekunden, falls er dann noch läuft.
+
+## Fehler finden
+
+Im HyprMac-Menü siehst du die letzte Fehlermeldung. Bleib mit dem Zeiger
+darauf, um den vollständigen Text zu lesen. **Konfiguration neu laden**
+liest die Datei auf Wunsch sofort wieder ein.
+
+Im Terminal zeigt dir dieser Befehl bei laufender App den aktuellen Stand.
+
+```sh
+hyprmacctl desktop status
+```
+
+Im entpackten Release-Ordner verwende `./hyprmacctl`. Nach einem lokalen
+Build findest du das Programm im Projekt unter `.build/release/hyprmacctl`.
+
+Prüfe zuerst `configError`. Ist der Wert leer, wurde beim letzten Laden
+kein Fehler gemeldet. `enabled` zeigt, ob Tiling aktiv ist, `trusted` die
+Freigabe für Bedienungshilfen. Mit `hyprmacctl config reload` kannst du
+das erneute Laden auch im Terminal auslösen.
+
+| Meldung oder Symptom | So gehst du vor |
+| --- | --- |
+| `config.lua:12: …` | Sieh in Zeile 12 und am Ende der Zeile davor nach. Stimmen Anführungszeichen, Kommas und Klammern? |
+| `Invalid shortcut` | Prüfe die Tastennamen und entferne Leerzeichen um `+`. `shift` allein genügt nicht. |
+| `Duplicate key binding` | Suche auch in Schleifen nach derselben Kombination. `alt` und `option` zählen als dieselbe Taste. |
+| `Shortcut unavailable` | Eine andere App oder macOS kann das Kürzel bereits belegen. Wähle eine freie Kombination. |
+| `Unknown command or invalid arguments` | Vergleiche Schreibweise und Anzahl der Werte mit der [Befehlsliste](#befehle-für-bind). In Lua heißt es `layout.set` mit Punkt. |
+| `Duplicate workspace name` | Fasse beide Monitorregeln zusammen. Prüfe auch Nummern in Anführungszeichen. |
+| Die Datei wird nicht geladen. | Prüfe den Dateinamen inklusive Endung und den LuaJIT-Pfad `/opt/homebrew/opt/luajit/bin/luajit`. |
+| Ein Kürzel reagiert nicht. | Starte Tiling im Menü. Beim Pausieren gibt HyprMac alle Kürzel frei. Fehler beim Ausführen stehen unter `error`. |
+
+**Änderung zurücknehmen.** Bei einem Fehler im laufenden Betrieb bleibt
+die vorige gültige Konfiguration aktiv. Beim nächsten App-Start liest
+HyprMac wieder die Datei auf der Festplatte. Korrigiere sie deshalb vor
+dem Neustart. Du kannst einzelne Zeilen mit `--` auskommentieren.
+
+**Zurück zu den Standardwerten.** Eine leere oder entfernte Datei setzt
+die Optionen zurück und gibt alle globalen Tastenkürzel frei. Für die
+vorgeschlagenen Kürzel kopiere die [Vorlage](GettingStarted.md#tastatursteuerung).

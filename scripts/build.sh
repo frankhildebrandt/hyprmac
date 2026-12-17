@@ -30,5 +30,5 @@ package="$(mktemp -d .build/package.XXXXXX)"
 trap 'rm -rf -- "$package"' EXIT
 mkdir "$package/HyprMac"
 ditto "$bundle" "$package/HyprMac/HyprMac.app"
-cp "$cli" Examples/config.lua Docs/GettingStarted.md "$package/HyprMac/"
+cp "$cli" Examples/config.lua Docs/GettingStarted.md Docs/Lua.md "$package/HyprMac/"
 ditto -c -k --keepParent "$package/HyprMac" .build/HyprMac-arm64.zip

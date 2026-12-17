@@ -44,13 +44,16 @@ test('the preview explains what each arrangement does', async ({ page }) => {
   await expect(preview.getByText('Ein Fenster löst sich aus dem Raster.')).toBeVisible()
 })
 
-test('the displayed shortcuts lead to the optional Lua template', async ({ page }) => {
+test('the shortcut tile opens the Lua guide with the demonstrated bindings', async ({ page }) => {
   await page.goto('./')
   const config = page.getByRole('region', { name: 'Lua-Konfiguration' })
-  await expect(config.getByRole('link', { name: 'Tastenkürzel einrichten' })).toHaveAttribute(
-    'href',
-    '/hyprmac/docs/#tastatursteuerung',
-  )
+  await config.getByRole('link', { name: 'Tastenkürzel einrichten' }).click()
+  await expect(page).toHaveURL(/\/hyprmac\/docs\/lua\/$/)
+  const article = page.getByRole('article')
+  await expect(article).toContainText('~/.config/hyprmac/config.lua')
+  await expect(article).toContainText('bind("ctrl+alt+m", "layout.set", "master")')
+  await expect(article).toContainText('bind("ctrl+alt+d", "layout.set", "dwindle")')
+  await expect(article).toContainText('bind("ctrl+alt+f", "window.set_floating", "focused", true)')
 })
 
 test('switching to Master gives the introduction more space and shows its Lua binding', async ({

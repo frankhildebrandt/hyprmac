@@ -36,7 +36,7 @@ aber getrennte Layouts. Vollbild-Spaces nehmen am Tiling nicht teil.
 
 ## Monitorregeln
 
-Eine [Lua-Regel](GettingStarted.md#workspaces-monitoren-zuordnen) verbindet einen
+Eine [Lua-Regel](Lua.md#workspaces-und-monitore) verbindet einen
 global eindeutigen Workspace-Namen mit einem Monitor. Das gilt auch beim
 Fokussieren, beim Verschieben eines Fensters und für App-Regeln. Dwindle
 berechnet neue Teilungen anhand der Zielfläche. Bestehende Teilungen,
@@ -189,8 +189,8 @@ bestimmt, welche Nachbarn bereits während des Ziehens mitwachsen.
 
 ## Vorlagen
 
-Eine Lua-Vorlage kann Arbeitsverzeichnis, Startlayout und zu öffnende
-Anwendungen festlegen. Existiert der Workspace bereits, wird er mit seiner
-aktuellen Anordnung aktiviert. Nur die ausdrückliche Erstellung aus einer
-Vorlage führt deren Startbefehle aus. Weder ein Config Reload noch die
-Wiederherstellung wiederholen diese Befehle.
+Die aktuelle [Lua-Konfiguration](Lua.md) legt Monitor und Startlayout fest.
+Vorlagen mit Arbeitsverzeichnis und automatisch geöffneten Anwendungen sind
+ein Entwurf für später. Nur die ausdrückliche Erstellung eines Workspaces
+aus einer Vorlage soll Startbefehle ausführen. Beim erneuten Laden, Wechseln
+oder Wiederherstellen soll die vorhandene Anordnung erhalten bleiben.

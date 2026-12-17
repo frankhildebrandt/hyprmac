@@ -12,7 +12,10 @@ const links = {
 export default defineConfig({
   site: 'https://frankhildebrandt.github.io',
   base: home,
-  markdown: { processor: satteri({ mdastPlugins: [links] }) },
+  markdown: {
+    processor: satteri({ mdastPlugins: [links] }),
+    shikiConfig: { theme: 'github-dark-default' },
+  },
   trailingSlash: 'always',
   devToolbar: { enabled: false },
 })
