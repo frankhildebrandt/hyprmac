@@ -60,6 +60,15 @@ try:
     def status():
         return command("desktop", "status")
 
+    if sys.argv[1:] == ["--recovery"]:
+        from recovery_test import check_recovery
+        try:
+            check_recovery(command, directory, fixture, server, status, wait_for)
+        finally:
+            if (directory / "control.sock").is_socket():
+                subprocess.run([cli, "app", "quit"], env=env, capture_output=True)
+        sys.exit(0)
+
     if all_displays:
         if drops:
             from drop_test import check_drops
