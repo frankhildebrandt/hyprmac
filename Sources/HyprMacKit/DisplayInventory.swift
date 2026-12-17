@@ -25,6 +25,7 @@ extension Host {
 
   func pauseDisplayWork(keepStableTargets: Bool = false) {
     clearDesktopEdge()
+    feedback.finish(in: self)
     displayRevision &+= 1
     displayRetry?.cancel()
     displayRetry = nil

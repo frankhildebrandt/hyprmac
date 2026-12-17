@@ -4,6 +4,7 @@ import AppKit
   private var observers: [pid_t: AXObserver] = [:]
   private var delayed: Task<Void, Never>?
   private var mouse: Any?
+  var testGestures: [any DispatchSourceSignal] = []
   private var lastHover: String?
   private var pressed: WindowDrag?
   var drag: WindowDrag?
@@ -50,6 +51,7 @@ import AppKit
       host, selector: #selector(Host.displaysChanged),
       name: NSApplication.didChangeScreenParametersNotification,
       object: nil)
+    if host.testPID != nil { installTestGestures(host) }
     if host.testPID == nil {
       mouse = NSEvent.addGlobalMonitorForEvents(matching: [
         .mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged,
@@ -59,13 +61,16 @@ import AppKit
         else { return }
         switch event.type {
         case .leftMouseDown:
-          let window = host.window(at: point).flatMap { host.native[$0] }
+          let id = host.window(at: point) ?? WindowDrag.nearestEdge(to: point, frames: host.targets)
+          let window = id.flatMap { host.native[$0] }
           press(window.map { WindowDrag(id: $0.id, start: $0.frame) })
           return
         case .leftMouseDragged:
-          if let id = beginDrag() { host.interruptMotion(id) }
+          if beginDrag() != nil, let drag { host.feedback.start(drag, host: host) }
+          host.feedback.pointer = point
           return
         case .leftMouseUp:
+          host.feedback.stop()
           release(at: point)
           changed()
           return

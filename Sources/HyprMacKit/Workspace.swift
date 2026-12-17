@@ -7,6 +7,7 @@ struct Workspace: Codable, Equatable {
   var location: WorkspaceLocation?
   var layout = Layout.dwindle
   var masterRatio = 0.55
+  var stackWeights: [String: CGFloat]?
   var focus: String?
   var tree: Split?
   var order: [String] = []
@@ -15,6 +16,7 @@ struct Workspace: Codable, Equatable {
   mutating func remove(_ id: String) {
     tree = tree?.removing(id)
     order.removeAll { $0 == id }
+    stackWeights?[id] = nil
     floating[id] = nil
     if focus == id { focus = order.last ?? floating.keys.sorted().first }
   }
@@ -47,7 +49,8 @@ struct Workspace: Codable, Equatable {
     let inset = min(gap, min(area.width, area.height) / 4)
     let inner = area.insetBy(dx: inset, dy: inset)
     if layout == .master, order.count > 1 {
-      let stack = MasterStack(ids: order.dropFirst(), minimums: minimums)
+      let stack = MasterStack(
+        ids: order.dropFirst(), minimums: minimums, weights: stackWeights ?? [:])
       let primary = order[0]
       let (master, rest) = stack.split(
         inner, gap: gap, ratio: masterRatio, master: minimums[primary] ?? .zero)

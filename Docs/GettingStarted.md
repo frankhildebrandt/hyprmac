@@ -156,6 +156,28 @@ das Hauptfenster über dem Stapel, bis wieder genug Platz ist. Mit
 `hyprmacctl desktop refresh` lässt sich die Messung neu starten. Abweichungen
 zeigt `hyprmacctl desktop status` pro Fenster unter `atTarget` an.
 
+## Fenstergröße ändern
+
+Ziehe einen Fensterrand oder eine Ecke. HyprMac passt die angrenzenden
+Kacheln an und lässt die äußeren Ränder am Monitor stehen. Dwindle
+verschiebt die gemeinsamen Trennlinien im Baum. Master ändert je nach
+verfügbarem Platz die Breite oder Höhe des Hauptfensters. Im Stapel
+lassen sich zwei benachbarte Zeilen in der Höhe anpassen. Eine Ecke kann
+zwei Trennlinien gleichzeitig ändern.
+
+Solange du ziehst, verändert HyprMac nur die Nachbarn auf der
+[Allowlist](#direktes-resize-ohne-bildschirmaufnahme) direkt über AX.
+Das gezogene Fenster bleibt unter deiner Kontrolle. Beim Loslassen
+berechnet HyprMac das endgültige Layout mit den bekannten Mindestgrößen.
+Frei platzierte Fenster erhalten nur ihre neue Geometrie.
+
+`hyprmacctl window resize focused 8 38 900 700` verwendet die neue globale
+Position und Größe in Punkten. Für eine bestimmte Kachel ersetzt du
+`focused` durch ihre ID. Beim Ziehen der linken oder oberen Kante müssen
+sich auch `x` beziehungsweise `y` ändern. Das MCP-Werkzeug `window_resize`
+erwartet `window`, `x`, `y`, `width` und `height`. Die CLI meldet
+`window.resize` im Ereignisverlauf.
+
 ## Fenster mit der Maus verschieben
 
 Ziehe ein Fenster an der Titelleiste. Beim Loslassen in der Mitte einer
@@ -355,6 +377,10 @@ Mit `python3 scripts/test-app.py --recovery` lässt sich ein echter Absturz
 des isolierten App-Prozesses per SIGTRAP simulieren. Der Test prüft den
 Wiederanlauf, den einminütigen Schutz, Pausieren und Beenden. Dabei kann
 macOS einen Diagnosebericht für die Test-App anlegen.
+
+Mit `python3 scripts/test-app.py --gestures` hält die private Sitzung eine
+Testgeste zwischen zwei Signalen. Nur der Hilfsprozess ändert das gegriffene
+Testfenster. Der Test sendet keine globalen Mausereignisse.
 
 Mit `python3 scripts/test-app.py --drops` lässt sich das Verschieben mit
 zwei eigenen Testfenstern pro Monitor prüfen. Der Test vergleicht auch die

@@ -35,6 +35,9 @@ struct Snapshot: Codable {
       }
       let ids = space.order + space.floating.keys
       guard (0.1...0.9).contains(space.masterRatio), space.tree?.valid ?? true,
+        space.stackWeights?.allSatisfy({ id, weight in
+          space.order.contains(id) && weight >= CGFloat.ulpOfOne && weight <= 1
+        }) ?? true,
         (space.tree?.ids.sorted() ?? []) == space.order.sorted(),
         space.focus.map({ ids.contains($0) }) ?? true,
         ids.allSatisfy({ !$0.isEmpty && seen.insert($0).inserted })
