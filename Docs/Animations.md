@@ -6,7 +6,8 @@ Die [Basisversion](GettingStarted.md) bewegt Fenster über Accessibility (AX).
 Für einzelne Apps kann eine SCStream-Vorschau die Bewegung darstellen,
 während AX das echte Fenster am Ziel platziert.
 
-SIP bleibt vollständig aktiviert. Ziel sind unterbrechbare Bewegungen und
+Der [Systemintegritätsschutz (SIP)](GettingStarted.md#systemschutz-und-berechtigungen) bleibt vollständig
+aktiviert. Ziel sind unterbrechbare Bewegungen und
 Größenänderungen mit konfigurierbaren Bézier-Kurven. Die Geschwindigkeit
 hängt auch von der Zielanwendung ab. Native macOS-Fensterrahmen genügen
 für die erste Version. Eigene Gradient-Borders haben geringere Priorität.

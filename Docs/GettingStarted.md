@@ -1,7 +1,15 @@
 # HyprMac ausprobieren
 
 HyprMac 0.2 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
-Sie verwendet normale macOS-Rahmen. SIP kann aktiviert bleiben.
+Sie ordnet die Fenster deiner Apps automatisch an und behält die gewohnten
+macOS-Fensterrahmen bei.
+
+## Systemschutz und Berechtigungen
+
+Den [Systemintegritätsschutz](https://support.apple.com/de-de/102149)
+(System Integrity Protection, kurz SIP) kannst du eingeschaltet lassen.
+Er schützt wichtige Systemdateien deines Mac vor unerlaubten Änderungen.
+
 Die App benötigt Zugriff auf **Bedienungshilfen**. Die optionale
 [SCStream-Vorschau](#scstream-pro-app) benötigt zusätzlich die Freigabe
 für die Bildschirmaufnahme.
@@ -12,6 +20,17 @@ Vorausgesetzt sind Xcode mit dem macOS-26-SDK oder neuer, Swift 6.2 oder
 neuer und XcodeGen. Lua-Konfigurationen benötigen das Homebrew-Paket
 `luajit` unter `/opt/homebrew/opt/luajit`. Ohne Konfigurationsdatei
 startet HyprMac ohne globale Tastenkürzel. Menü, CLI und MCP bleiben verfügbar.
+
+Falls du den Quellcode noch nicht lokal hast, öffne das Terminal und lade
+das Projekt herunter.
+
+```sh
+git clone https://github.com/frankhildebrandt/hyprmac.git
+cd hyprmac
+```
+
+Baue und öffne die App im Projektverzeichnis. Der letzte Befehl zeigt
+den aktuellen Status an.
 
 ```sh
 bash scripts/build.sh

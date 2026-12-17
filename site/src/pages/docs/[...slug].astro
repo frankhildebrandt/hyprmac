@@ -1,0 +1,132 @@
+---
+import type { MarkdownInstance } from 'astro'
+import Page from '../../layouts/Page.astro'
+import Contents from '../../components/Contents.astro'
+import Icon from '../../components/Icon.astro'
+import { guideSlug, projectLink, repo } from '../../links'
+import '../../styles/prose.css'
+
+export function getStaticPaths() {
+  const sources = import.meta.glob<MarkdownInstance<Record<string, unknown>>>(
+    '../../../../Docs/*.md',
+    { eager: true },
+  )
+  const chapters = Object.values(sources).map((document) => {
+    const file = document.file.split('/').pop()!
+    const title = document.getHeadings()[0].text
+    return { document, file, title, href: projectLink(file) }
+  })
+  const priority = ['GettingStarted.md', 'Workspaces.md', 'Control.md', 'Architecture.md']
+  const order = (file: string) =>
+    priority.includes(file) ? priority.indexOf(file) : priority.length
+  chapters.sort((a, b) => order(a.file) - order(b.file))
+  const links = chapters.map(({ href, title }) => ({ href, text: title }))
+  return chapters.map(({ document, file, title }) => ({
+    params: { slug: guideSlug(file) },
+    props: { document, file, title, links },
+  }))
+}
+
+const { document: guide, file, title, links } = Astro.props
+const { Content } = guide
+const sections = guide
+  .getHeadings()
+  .filter((h) => h.depth === 2)
+  .map((h) => ({ href: '#' + h.slug, text: h.text }))
+---
+
+<Page title={title + ' · HyprMac'} description={`HyprMac-Dokumentation für macOS. ${title}`}>
+  <div class="reader">
+    <Contents name="Dokumentation" links={links} />
+    <Contents name="Auf dieser Seite" links={sections} secondary />
+    <article>
+      <div class="file">
+        <span>
+          <Icon name="book" size={16} />
+          {file}
+        </span>
+        <a href={repo + '/blob/main/Docs/' + file}>
+          Quelltext <Icon name="external" size={13} />
+        </a>
+      </div>
+      <div class="prose">
+        <Content />
+      </div>
+      <a class="back" href="#inhalt">
+        Zurück zum Anfang ↑
+      </a>
+    </article>
+  </div>
+</Page>
+<style>
+  .reader {
+    width: min(97% - 14px, 1530px);
+    margin: 7px auto 42px;
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(210px, 1fr) minmax(0, 3.2fr) minmax(210px, 1fr);
+    gap: 14px;
+  }
+  article {
+    grid-area: 1 / 2;
+    background: #14131c;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    min-width: 0;
+  }
+  .file,
+  .file span,
+  .file a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .file {
+    justify-content: space-between;
+    padding: 14px 22px;
+    font: 480 12px var(--mono);
+    color: #bdb5ce;
+    border-bottom: 1px solid #ffffff0f;
+  }
+  .file a:hover,
+  .back:hover {
+    color: var(--accent);
+  }
+  .prose {
+    width: min(88%, 74ch);
+    margin: clamp(24px, 3.6vw, 55px) auto;
+  }
+  .back {
+    display: block;
+    padding: 15px;
+    border-top: 1px solid var(--line);
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  @media (max-width: 1070px) {
+    .reader {
+      grid-template-columns: minmax(205px, 1fr) minmax(0, 3fr);
+    }
+    article {
+      grid-area: 2 / 2;
+    }
+  }
+  @media (max-width: 790px) {
+    .reader {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: calc(100% - 24px);
+    }
+    article {
+      width: 100%;
+    }
+    .file {
+      padding: 12px 16px;
+    }
+    .prose {
+      width: calc(100% - 36px);
+    }
+  }
+</style>

@@ -3,7 +3,9 @@
 [Animationen](Animations.md) · [Layoutgrenzen](Workspaces.md#mindestgrößen) · [App-Test](GettingStarted.md#prüfen)
 
 Am 16. Dezember 2026 lief die lokal signierte Release-App auf Apple Silicon
-mit macOS 26.6.2 und aktiviertem SIP. Neun Fenster von acht Anwendungen
+mit macOS 26.6.2 und aktiviertem
+[Systemintegritätsschutz (SIP)](GettingStarted.md#systemschutz-und-berechtigungen).
+Neun Fenster von acht Anwendungen
 verteilten sich auf zwei Querformatmonitore und einen Hochkantmonitor.
 Die Testinstanz nutzte eine eigene Konfiguration und ein leeres
 Zustandsverzeichnis. Es wurden ausschließlich Fensterdaten gemessen.

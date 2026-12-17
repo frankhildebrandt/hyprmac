@@ -1,0 +1,92 @@
+---
+import Icon from './Icon.astro'
+---
+
+<template id="copy-code">
+  <button class="copy" aria-label="Code kopieren" title="Code kopieren">
+    <Icon name="copy" size={16} />
+    <span aria-live="polite"></span>
+  </button>
+</template>
+<script>
+  const template = document.querySelector<HTMLTemplateElement>('#copy-code')!
+
+  function addCopyButton(target: Element, source: Element) {
+    const button = template.content.firstElementChild!.cloneNode(true) as HTMLButtonElement
+    target.append(button)
+    const status = button.querySelector('span')!
+    let timer: number
+    button.addEventListener('click', async () => {
+      const code = Array.from(source.querySelectorAll('code')).find(
+        (node) => node.getClientRects().length,
+      )
+      if (!code) return
+      try {
+        await navigator.clipboard.writeText(code.textContent.trimEnd())
+        status.textContent = 'Kopiert'
+      } catch {
+        status.textContent = 'Bitte manuell kopieren'
+      }
+      clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        status.textContent = ''
+      }, 2000)
+    })
+  }
+  if (navigator.clipboard) {
+    const editor = document.querySelector('.config')
+    if (editor) addCopyButton(editor.querySelector('.chrome')!, editor)
+
+    for (const pre of document.querySelectorAll('pre:has(code)')) {
+      const block = document.createElement('div')
+      block.className = 'snippet'
+      pre.replaceWith(block)
+      block.append(pre)
+      addCopyButton(block, pre)
+    }
+  }
+</script>
+<style>
+  .copy {
+    display: grid;
+    place-content: center;
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+  }
+  :global(.snippet) {
+    position: relative;
+  }
+  :global(.snippet pre) {
+    padding-right: 52px;
+  }
+  :global(.snippet) .copy {
+    transform: none;
+    top: 8px;
+    background: #1b1925;
+    color: #cec6df;
+    border: 1px solid #ffffff1a;
+  }
+  .copy:hover,
+  :global(.snippet) .copy:hover {
+    background: #332b41;
+    color: white;
+  }
+  span:not(:empty) {
+    position: absolute;
+    right: 100%;
+    top: 2px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: #342238;
+    color: #ffcedf;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+</style>
