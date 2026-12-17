@@ -101,10 +101,14 @@ Bis dahin bleibt die letzte Zuordnung erhalten. Die CLI meldet
 Veraltete AX-Messungen und laufende Animationen werden verworfen. Bei fehlenden
 Daten prüft die App selbstständig erneut, auch ohne weitere Systemmeldung.
 
-Wird ein Monitor abgezogen, wechseln seine Workspaces vorübergehend auf ein
-verfügbares Display. Die bevorzugte Zuordnung bleibt auch beim Speichern
-erhalten. Beim Wiederanschließen kehren sie zurück, sofern der Benutzer sie
-inzwischen nicht bewusst neu zugeordnet hat.
+Verschiebt macOS einen Schreibtisch beim Ab- oder Andocken, folgen seine
+HyprMac-Workspaces der eindeutigen Schreibtisch-UUID. Die Auswahl, die
+Reihenfolge und die Layouts bleiben dabei auch über einen Neustart erhalten.
+Taucht die UUID auf dem alten Monitor wieder auf, folgt die Gruppe zurück.
+Bei gemeinsam genutzten Schreibtischen bleiben die Zuordnungen je Monitor
+getrennt. Für entfernte Monitore ohne entsprechende UUID bleibt die Gruppe
+gespeichert. Weist macOS einzelne Fenster einem anderen Schreibtisch zu,
+hat ihre aktuelle Zuordnung Vorrang. HyprMac verschiebt keine nativen Spaces.
 
 Verlieren HyprTerm oder HyprBrowser die Verbindung zum Window Manager, müssen
 sie von HyprMac ausgeblendete Fenster selbst wieder zugänglich machen können.

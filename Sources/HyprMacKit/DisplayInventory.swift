@@ -60,9 +60,11 @@ extension Host {
     displayRetry = nil
     let map = snapshot.spaces
     let previous = desktop
+    let available = map.displays.mapValues { Set($0.map(\.uuid)) }
+    desktop.followDesktops(available)
     desktop.connect(snapshot.areas, native: map.current)
     for id in desktop.departingWindows(from: previous) { targets[id] = nil }
-    desktop.retireMissingDesktops(map.displays.mapValues { Set($0.map(\.uuid)) })
+    desktop.retireMissingDesktops(available)
     for display in map.displays.keys.sorted() {
       for space in map.displays[display] ?? [] {
         _ = desktop.workspace(on: NativeDesktop(display: display, uuid: space.uuid))

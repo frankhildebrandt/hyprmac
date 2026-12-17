@@ -6,7 +6,7 @@ struct NativeDesktop: Codable, Hashable {
 }
 
 struct WorkspaceLocation: Codable, Equatable {
-  let screen: NativeDesktop
+  var screen: NativeDesktop
   var selected = true
 }
 

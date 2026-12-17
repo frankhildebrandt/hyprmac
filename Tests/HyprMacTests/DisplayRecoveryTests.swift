@@ -56,3 +56,43 @@ private func reading(_ name: String = "internal", extra: String? = nil) throws -
   #expect(monitor.accept(normal, at: now + .seconds(26)) == false)
   #expect(monitor.accept(normal, at: now + .seconds(27)) == true)
 }
+
+@Test func movingASpaceWithItsDisplayPreservesItsWorkspacesThroughASaveAndRedock() throws {
+  let panel = ["panel": area, "dock": area.offsetBy(dx: 1440, dy: 0)]
+  let normal = ["panel": "home", "dock": "work"]
+  var d = Desktop()
+  d.connect(panel, native: normal)
+  d.add("edit", on: "dock")
+  try d.execute(["window.focus", "edit"])
+  try d.execute(["layout.set", "master"])
+  try d.execute(["workspace.focus", "test"])
+  d.add("run", on: "dock")
+  d.followDesktops(["panel": ["home", "work"]])
+  d.connect(["panel": area], native: ["panel": "work"])
+  #expect(d.name == "test")
+  #expect(d.current.order == ["run"])
+  let bytes = try Snapshot(desktop: d, session: "test", minimized: []).data()
+  d = try Snapshot.read(bytes, session: "test").desktop
+  d.followDesktops(["panel": ["home"], "dock": ["work"]])
+  d.connect(panel, native: normal)
+  #expect(d.visible["dock"] == "test")
+  try d.execute(["window.focus", "edit"])
+  #expect(d.active == "dock")
+  #expect(d.current.layout == .master)
+}
+
+@Test func undockingPreservesSeparateTilesWhenDisplaysShareTheSameSpaceUUID() {
+  let displays = ["internal": area, "external": area.offsetBy(dx: 1440, dy: 0)]
+  let shared = ["internal": "shared", "external": "shared"]
+  var d = Desktop()
+  d.connect(displays, native: shared)
+  d.add("one", on: "internal")
+  d.add("two", on: "external")
+  let original = d.frames(gap: 0)
+  d.followDesktops(["internal": ["shared"]])
+  d.connect(["internal": area], native: ["internal": "shared"])
+  #expect(d.frames(gap: 0) == ["one": area])
+  d.followDesktops(["internal": ["shared"], "external": ["shared"]])
+  d.connect(displays, native: shared)
+  #expect(d.frames(gap: 0) == original)
+}
