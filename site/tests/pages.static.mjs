@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
-import { parse } from 'ultrahtml'
+import { parse, renderSync } from 'ultrahtml'
 import { querySelector as find, querySelectorAll as all } from 'ultrahtml/selector'
+import { ui } from '../src/ui.ts'
 
 const base = new URL('https://frankhildebrandt.github.io/hyprmac/')
 const shared = ['agents.json', 'llms.txt', 'licenses.txt']
@@ -47,6 +48,16 @@ test('each German chapter has one translation and a route in each language', () 
   }
 })
 
+test('translated chapters preserve every code example', () => {
+  const examples = (doc) => all(doc, 'article pre').map(renderSync)
+  for (const [path, doc] of pages) {
+    if (!path.startsWith('/hyprmac/docs/')) continue
+    const translation = pages.get(path.replace('/hyprmac/', '/hyprmac/en/'))
+    assert.ok(translation, path)
+    assert.deepEqual(examples(translation), examples(doc), path)
+  }
+})
+
 test('every page offers the same chapter in the other language and localized metadata', () => {
   for (const [path, doc] of pages) {
     const english = path.startsWith('/hyprmac/en/')
@@ -65,6 +76,13 @@ test('every page offers the same chapter in the other language and localized met
     assert.equal(link.children[0].value.trim(), english ? 'Deutsch' : 'English')
     const alternate = pages.get(target)
     assert.ok(alternate, target)
+    if (relative.startsWith('docs/')) {
+      const language = ui[english ? 'en' : 'de']
+      const title = find(doc, 'meta[property="og:title"]').attributes.content
+      const description = find(doc, 'meta[property="og:description"]').attributes.content
+      assert.ok(title.endsWith(' · ' + language.guideTitle), path)
+      assert.ok(description.startsWith(language.guide), path)
+    }
     for (const property of ['og:title', 'og:description']) {
       const selector = 'meta[property="' + property + '"]'
       const value = find(doc, selector).attributes.content
