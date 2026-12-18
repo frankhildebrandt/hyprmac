@@ -53,25 +53,13 @@ extension MCP {
 
   func threadSummaries(cursor: Int?) async throws -> T3Page<T3ThreadSummary> {
     struct Result: Decodable {
-      struct Row: Decodable {
-        let threadId: String
-        let projectId: String
-        let title: String
-        let link: String?
-      }
-      let threads: [Row]
+      let threads: [SummaryRow]
       let nextCursor: Int?
     }
     var arguments: [String: Any] = ["allProjects": true, "includeSubagents": true, "limit": 100]
     arguments["cursor"] = cursor
     let result: Result = try await call("t3_thread_list", arguments)
-    let items = result.threads.compactMap { row -> T3ThreadSummary? in
-      guard let link = row.link, let thread = T3WebThread(link: link),
-        thread.threadID == row.threadId
-      else { return nil }
-      return T3ThreadSummary(thread: thread, projectID: row.projectId, title: row.title)
-    }
-    return T3Page(items: items, nextCursor: result.nextCursor)
+    return T3Page(items: result.threads.compactMap(\.summary), nextCursor: result.nextCursor)
   }
 
   func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread> {
