@@ -10,6 +10,7 @@ package enum PinScope: String, CaseIterable, Codable, Sendable {
 }
 
 package enum BrowserCommand: String, CaseIterable, Sendable {
+  case openT3 = "browser.t3.open"
   case viewMode = "browser.window.mode"
   case newWindow = "browser.window.new"
   case closeWindow = "browser.window.close"
@@ -51,6 +52,9 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
 
   package var action: Action {
     switch self {
+    case .openT3:
+      spec(
+        ["window", "placement", "link"], "Open a T3 v2 thread in a native tab or dedicated window")
     case .viewMode:
       spec(["window", "view"], "Set the window view or return to the configured mode")
     case .newWindow: spec([], "Open a new unnamed browser window")

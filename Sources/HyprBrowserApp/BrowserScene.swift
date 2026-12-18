@@ -135,6 +135,11 @@ import Observation
 
   package func submitAddress() {
     editing = false
-    perform(.navigate, address.trimmingCharacters(in: .whitespacesAndNewlines))
+    let input = address.trimmingCharacters(in: .whitespacesAndNewlines)
+    if BrowserAddress.containsThreadLink(input) {
+      perform(.openT3, "tab", input)
+    } else {
+      perform(.navigate, input)
+    }
   }
 }

@@ -14,6 +14,7 @@ package struct LocationEntry: Identifiable {
 extension BrowserScene {
   package var locationMatches: [BrowserTab] {
     guard let location else { return [] }
+    guard !BrowserAddress.containsThreadLink(location.input) else { return [] }
     return window.matching(location.input.trimmingCharacters(in: .whitespacesAndNewlines), limit: 6)
   }
 
@@ -35,7 +36,7 @@ extension BrowserScene {
     location = LocationEntry(target: target, input: target == .current ? displayedAddress : "")
   }
 
-  package func submitLocation() {
+  package func submitLocation(dedicated: Bool = false) {
     guard let entry = location else { return }
     if let id = entry.selection {
       guard locationMatches.contains(where: { $0.id == id }) else { return }
@@ -43,7 +44,11 @@ extension BrowserScene {
       return perform(.select, id.uuidString)
     }
     let input = entry.input.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard (try? settings.searchEngine.resolve(input)) != nil else { return }
+    if (try? ThreadLink.parse(input)) != nil {
+      location = nil
+      return perform(.openT3, dedicated ? "window" : "tab", input)
+    }
+    guard !dedicated, (try? settings.searchEngine.resolve(input)) != nil else { return }
     location = nil
     perform(.openLocation, entry.target.rawValue, input)
   }

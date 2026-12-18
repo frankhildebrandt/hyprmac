@@ -89,6 +89,7 @@ private struct TabItem: View {
 
 extension BrowserTab {
   var symbol: String {
+    if !isWeb && pin == nil { return "bubble.left.and.text.bubble.right" }
     guard let pin else { return address == "about:blank" ? "square.dashed" : "globe" }
     let symbol = pin.scope == .window ? "pin.circle" : "pin"
     return pin.isUnloaded ? symbol : symbol + ".fill"
@@ -100,6 +101,7 @@ extension BrowserTab {
   }
 
   private var pageLabel: String {
+    if case .t3(let target) = content { return "T3 · " + target.threadID }
     if !title.isEmpty { return title }
     if address == "about:blank" { return "Neuer Tab" }
     return URL(string: address)?.host ?? address

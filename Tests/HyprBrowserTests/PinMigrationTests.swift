@@ -59,3 +59,27 @@ private func version(of file: URL) throws -> Int32 {
     #expect(try version(of: file) == 2)
   }
 }
+
+@Test func T3FirstNativeWriteUpgradesAPinnedSessionAtomically() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.tab.open", "Docs", "example.org"])
+    try browser.execute(["browser.tab.pin", "Docs", "current", "workspace"])
+    let pinned = browser.session
+    let open = ["browser.location.open", "Docs", "new", "t3-thread://v2/env/thread%3A1"]
+    try execute(
+      """
+      CREATE TRIGGER reject_native BEFORE INSERT ON records
+      WHEN json_extract(NEW.payload, '$.t3') IS NOT NULL
+      BEGIN SELECT RAISE(ABORT,'write failure'); END
+      """, on: file)
+    #expect(throws: (any Error).self) { try browser.execute(open) }
+    #expect(try version(of: file) == 2)
+    #expect(try BrowserStore(file: file).session == pinned)
+    try execute("DROP TRIGGER reject_native", on: file)
+    try browser.execute(open)
+    #expect(try version(of: file) == 3)
+    #expect(try BrowserStore(file: file).session == browser.session)
+  }
+}

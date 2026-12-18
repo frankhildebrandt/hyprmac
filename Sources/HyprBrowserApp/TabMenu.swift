@@ -26,9 +26,11 @@ struct TabMenuItems: View {
         }
       }
       if tab.pin != nil {
-        Button("Pin bearbeiten …") { scene.editPin(tab) }
-        Button("Startseite im normalen Tab öffnen") {
-          scene.perform(.openPinStart, tab.id.uuidString)
+        if tab.isWeb {
+          Button("Pin bearbeiten …") { scene.editPin(tab) }
+          Button("Startseite im normalen Tab öffnen") {
+            scene.perform(.openPinStart, tab.id.uuidString)
+          }
         }
         Button {
           scene.setPinScope(nil, for: tab)

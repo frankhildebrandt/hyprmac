@@ -29,7 +29,7 @@ final class SQLiteRecords {
         try write("session", initial)
         try execute("PRAGMA user_version=1")
       }
-    case "1", "2": break
+    case "1", "2", "3": break
     default: throw CommandError("Unsupported browser session version")
     }
   }
@@ -39,6 +39,10 @@ final class SQLiteRecords {
   /// Older readers would silently strip pin metadata when updating a tab.
   func requirePinSupport() throws {
     if try query("PRAGMA user_version", []) == "1" { try execute("PRAGMA user_version=2") }
+  }
+
+  func requireNativeSupport() throws {
+    try execute("PRAGMA user_version=3")
   }
 
   func transaction(_ write: () throws -> Void) throws {

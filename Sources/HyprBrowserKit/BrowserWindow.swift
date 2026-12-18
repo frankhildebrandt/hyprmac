@@ -10,13 +10,6 @@ package struct BrowserPin: Codable, Equatable, Sendable {
   package internal(set) var isUnloaded = false
 }
 
-package struct BrowserTab: Codable, Equatable, Sendable {
-  package internal(set) var id = UUID()
-  package internal(set) var address: String
-  package internal(set) var title = ""
-  package internal(set) var pin: BrowserPin?
-}
-
 package struct BrowserWindow: Equatable, Sendable {
   package internal(set) var id = UUID()
   package internal(set) var name: String?

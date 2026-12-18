@@ -39,7 +39,7 @@ package struct PageRequest: Equatable, Sendable {
     guard window.isOpen, let tab = window.tabs.first(where: { $0.id == window.selection }) else {
       return nil
     }
-    if tab.address == "about:blank" {
+    if !tab.isWeb || tab.address == "about:blank" {
       pages[tab.id] = nil
       return nil
     }

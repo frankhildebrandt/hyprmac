@@ -53,7 +53,7 @@ extension WebKitPage: WKNavigationDelegate {
 
   /// History restores and server redirects can bypass the original link decision.
   private func allowsDestination(_ url: URL?) -> Bool {
-    guard let pin = currentPin() else { return true }
+    guard let pin = currentPin() else { return Navigation.route(url, target: .main) == .allow }
     guard let url, environment.allows(url),
       Navigation.route(url, target: .main, pin: pin, source: load.source) == .allow
     else {

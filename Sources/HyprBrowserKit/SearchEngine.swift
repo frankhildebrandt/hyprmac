@@ -23,7 +23,8 @@ package struct SearchEngine: Equatable, Sendable {
   package func resolve(_ input: String) throws -> String {
     let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
     if let url = try? BrowserAddress.resolve(text) { return url }
-    guard !text.isEmpty, text.utf8.count <= 16_384, !text.contains("://"),
+    guard !text.isEmpty, !BrowserAddress.containsThreadLink(text), text.utf8.count <= 16_384,
+      !text.contains("://"),
       !["/", "~/", "./", "../"].contains(where: text.hasPrefix),
       text.firstMatch(of: /^\S+:/) == nil,
       text.rangeOfCharacter(from: .controlCharacters) == nil,

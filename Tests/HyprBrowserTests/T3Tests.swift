@@ -1,0 +1,87 @@
+import Foundation
+import HyprBrowserControl
+import HyprBrowserKit
+import HyprIPC
+import Testing
+
+@Test(arguments: [
+  "T3-THREAD //v2/env/id", "t3-thread /v2/env/secret", "oops t3-thread:v2/env/id",
+  "t3-thread://v2/env/id", "https://example.test/?q=t3-thread://v2/env/id",
+])
+func noThreadInputCanBecomeAWebSearchOrPage(_ input: String) throws {
+  let search = BrowserSettings().searchEngine
+  #expect(throws: CommandError.self) { try search.resolve(input) }
+}
+
+private let delegated = "thread:delegated-task:command%3Amcp%3Aabc%3Adelegate-task%3Axyz"
+private let link = "t3-thread://v2/env:one/" + delegated
+
+@Test func T3LocationOpensOpaqueSegmentsAsNativeContent() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.tab.open", "Docs", "example.org"])
+    try browser.execute(["browser.location.open", "Docs", "current", link])
+    let tabs = browser.session.windows[0].tabs
+    #expect(tabs.count == 2)
+    guard case .t3(let target) = tabs.last?.content else {
+      Issue.record("Expected a native tab")
+      return
+    }
+    #expect(target.environmentID == "env:one")
+    #expect(target.threadID == delegated)
+    #expect(tabs.last?.address == link)
+  }
+}
+
+@Test func T3DedicatedWindowSurvivesRenamingAndReactivationWithoutStealingTabs() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.t3.open", "Docs", "tab", link])
+    try browser.execute(["browser.location.open", "Docs", "new", link])
+    let open = ["browser.t3.open", "Docs", "window", link]
+    try browser.execute(open)
+    let target = try #require(browser.session.windows.last)
+    try browser.execute(["browser.window.rename", target.id.uuidString, "Review"])
+    try browser.execute(["browser.window.close", "Review"])
+    let restored = try BrowserController(store: BrowserStore(file: file))
+    #expect(try restored.execute(open).effect == .focus(target.id))
+    #expect(restored.session.windows.map { $0.tabs.count } == [1, 1])
+    #expect(restored.session.windows.last?.selection == target.selection)
+    try restored.execute(["browser.workspace.create", "private"])
+    try restored.execute(["browser.workspace.switch", "Docs", "private"])
+    try restored.execute(open)
+    #expect(restored.session.windows.count == 3)
+    #expect(restored.session.windows.last?.workspace == restored.session.windows[0].workspace)
+    try restored.execute([
+      "browser.t3.open", "Docs", "window", "t3-thread://v2/env:two/" + delegated,
+    ])
+    #expect(restored.session.windows.count == 4)
+  }
+}
+
+@Test func T3WindowPinReopensInItsOriginalProfileAfterUnloading() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.t3.open", "Docs", "tab", link])
+    let original = browser.session.windows[0]
+    let id = try #require(original.selection)
+    try browser.execute(["browser.tab.pin", "Docs", "current", "window"])
+    try browser.execute(["browser.tab.close", "Docs", "current"])
+    try browser.execute(["browser.workspace.create", "private"])
+    try browser.execute(["browser.workspace.switch", "Docs", "private"])
+    let restarted = try BrowserController(store: BrowserStore(file: file))
+    try restarted.execute(["browser.tab.select", "Docs", id.uuidString])
+    let window = restarted.session.windows[0]
+    #expect(window.workspace == original.workspace)
+    #expect(window.selection == id)
+    #expect(window.tabs.first?.pin?.isUnloaded == false)
+    #expect(throws: CommandError.self) {
+      try restarted.execute(["browser.tab.configure_pin", "Docs", "current", "example.org", "", ""])
+    }
+    try restarted.execute(["browser.navigate", "Docs", "example.org"])
+    #expect(restarted.session.windows[0].tabs.map(\.address) == [link, "https://example.org"])
+  }
+}

@@ -7,6 +7,9 @@ extension BrowserCommand {
 
   func validate(field: String, value: String) throws {
     switch field {
+    case "link": _ = try ThreadLink.parse(value)
+    case "placement":
+      guard ["window", "tab"].contains(value) else { throw CommandError("Expected tab or window") }
     case "start":
       guard try BrowserAddress.resolve(value) != "about:blank" else {
         throw CommandError("A pin needs an HTTP(S) URL")

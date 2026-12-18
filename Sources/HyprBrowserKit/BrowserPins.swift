@@ -5,7 +5,7 @@ import HyprIPC
 extension BrowserTab {
   /// Moving a live pin to another site requires an explicit unload first.
   package func acceptsPinStart(_ start: String) -> Bool {
-    guard var pin, let url = URL(string: start), let current = URL(string: address) else {
+    guard isWeb, var pin, let url = URL(string: start), let current = URL(string: address) else {
       return false
     }
     if pin.isUnloaded { return true }
@@ -35,7 +35,9 @@ extension BrowserSession {
     let tab = try windows[i].visibleTab(id)
     guard tab.address != "about:blank" else { throw CommandError("A pin needs an HTTP(S) URL") }
     var pin =
-      tab.pin ?? BrowserPin(workspace: windows[i].workspace, scope: scope, start: tab.address)
+      tab.pin
+      ?? BrowserPin(
+        workspace: windows[i].workspace, scope: scope, start: tab.isWeb ? tab.address : "")
     pin.scope = scope
     try windows[i].setPin(pin, on: tab)
   }
@@ -58,7 +60,9 @@ extension BrowserWindow {
       throw CommandError("Unknown tab")
     }
     groups[owner]?.tabs[index].pin = pin
-    if let pin, pin.isUnloaded { groups[owner]?.tabs[index].address = pin.start }
+    if let pin, pin.isUnloaded, case .web = tab.content {
+      groups[owner]?.tabs[index].content = .web(address: pin.start, title: "")
+    }
     if pin == nil, groups[owner]?.selection == nil { groups[owner]?.selection = tab.id }
     if pin?.scope != .window { clearSharedSelection(tab.id) }
   }

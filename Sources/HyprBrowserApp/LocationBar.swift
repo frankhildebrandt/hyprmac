@@ -24,7 +24,18 @@ struct LocationBar: View {
           .frame(height: 52)
           .padding(.horizontal, 16)
           Divider()
-          suggestions(height: max(0, proxy.size.height - margin - 88))
+          if (try? ThreadLink.parse(entry.input.trimmingCharacters(in: .whitespacesAndNewlines)))
+            != nil
+          {
+            HStack {
+              Button("T3-Tab öffnen") { scene.submitLocation() }
+                .buttonStyle(.borderedProminent)
+              Button("Eigenes T3-Fenster öffnen") { scene.submitLocation(dedicated: true) }
+            }
+            .padding()
+          } else {
+            suggestions(height: max(0, proxy.size.height - margin - 88))
+          }
         }
         .frame(maxWidth: 620)
         .background(.regularMaterial, in: .rect(cornerRadius: 18))

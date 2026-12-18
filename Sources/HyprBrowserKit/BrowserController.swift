@@ -48,8 +48,15 @@ package final class BrowserController {
       let id = try resolve(args[1], current: current)
       let target = command == .showLocation ? LocationTarget(rawValue: args[2]) : nil
       return BrowserResult(effect: .location(id, target))
+    case .openT3:
+      return try openThread(
+        args[3], in: resolve(args[1], current: current), dedicated: args[2] == "window")
     case .openLocation:
       let id = try resolve(args[1], current: current)
+      let input = args[3].trimmingCharacters(in: .whitespacesAndNewlines)
+      if BrowserAddress.containsThreadLink(input) {
+        return try openThread(input, in: id, dedicated: false)
+      }
       let address = try settings.searchEngine.resolve(args[3])
       return try args[2] == LocationTarget.new.rawValue
         ? openTab(address, in: id) : navigate(to: address, in: id)
