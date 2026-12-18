@@ -6,10 +6,38 @@ Das Swift-Modul `HyprT3` verbindet ein Browserprofil als externen Client
 mit T3 Code. Die Gespräche und laufenden Aufträge bleiben bei T3. Dieses
 Modul enthält weder Fenster noch einen eigenen Verlaufsspeicher.
 
+## Lokalen Desktop erkennen
+
+Für Web-Threads und die Suche liest
+[`T3Desktop.discover(runtimeFile:)`](../Sources/HyprT3/T3Desktop.swift)
+`origin` und `pid` aus `~/.t3/userdata/server-runtime.json`. Die Datei
+muss regulär sein, dem aktuellen Benutzer gehören, für andere
+schreibgeschützt sein und höchstens 16 KiB umfassen. HyprBrowser folgt
+keinem symbolischen Link auf die Datei und prüft, ob die PID lebt.
+Er akzeptiert ausschließlich `http://127.0.0.1:<Port>` oder
+`http://[::1]:<Port>` mit einem Port von 1 bis 65535.
+
+Ein einzelnes öffentliches `GET /.well-known/t3/environment` am selben
+Origin muss innerhalb einer Sekunde gültiges JSON mit `environmentId`
+und `serverVersion` liefern. Die Antwort ist auf 64 KiB begrenzt.
+Die Abfrage folgt keinen Weiterleitungen und sendet weder Cookies noch
+Zugangsdaten. Anschließend prüft HyprBrowser die Laufzeitdatei und die
+PID erneut. Damit lassen sich veraltete Angaben und Wechsel während der
+Abfrage erkennen. Das Verfahren belegt weder die Identität des Programms
+noch, welchem Prozess der Port gehört. Es setzt ein vertrauenswürdiges
+lokales Benutzerkonto voraus.
+
+HyprBrowser scannt keine Ports, startet keinen Server für T3 und ändert
+keine Freigaben oder Einstellungen in T3. Für die Suche gilt ausschließlich
+`/mcp` an diesem Origin. Erst ein Klick oder ein ausdrückliches
+`browser.t3.connect` fordert Zugriff an. Bei einem Wechsel von Adresse,
+PID oder Umgebungs-ID bleiben die bisherige Verbindung und ihr Index
+für die neue lokale Suche gesperrt. Der Browser trennt sie nicht von sich aus.
+
 ## Verbindung und Anmeldung
 
-Übernimm die **MCP URL** aus **Settings → Sharing & access** der gewünschten
-T3-Umgebung. Verwende nur vertrauenswürdige Endpunkte mit dem Pfad `/mcp`.
+Für native T3-Tabs kannst du die **MCP URL** aus **Settings → Sharing & access** der gewünschten
+T3-Umgebung übernehmen. Verwende nur vertrauenswürdige Endpunkte mit dem Pfad `/mcp`.
 Erlaubt sind HTTPS und lokales HTTP auf `localhost`, `127.0.0.1` oder
 `[::1]`. Benutzerinformationen, URL-Parameter und Fragmente sind ausgeschlossen.
 Die [Anleitung von T3](https://t3.codes/docs/outside-agents) beschreibt die
@@ -97,8 +125,11 @@ unterstützt. Sie verwendet keinen Statusfilter.
 `T3WebThread(link:)` akzeptiert den [T3-Freigabelink](https://github.com/pingdotgg/t3code/blob/d3aac481d18e1be3e8ba72257161457acef8a833/packages/shared/src/threadLinks.ts#L188-L215)
 unter `https://app.t3.codes/threads/<env>/<thread>`, die direkte Webadresse
 und reine `t3-thread://v2/<env>/<thread>`-Links. HTTPS-Segmente werden
-einmal dekodiert, V2-IDs bleiben unverändert. `address` baut daraus immer
-`https://app.t3.codes/<env>/<thread>` mit einzeln kodierten IDs.
+einmal dekodiert, v2-IDs bleiben unverändert. `T3WebThread(localLink:on:)`
+prüft zusätzlich den lokalen Origin. `address(on:)` baut die lokale Route
+`/<env>/<thread>` mit einzeln kodierten IDs nur bei bytegenau gleicher
+UTF-8-Umgebungs-ID. Fremde Threads entfallen im Suchindex und setzen
+`partial`. Parameter und Fragmente aus Eingaben werden abgewiesen.
 Eingabe und Ziel sind auf je 16.384 UTF-8-Bytes begrenzt.
 
 Für den von T3 benötigten Titel übernimmt der Client bis zu 72 Zeichen
@@ -172,3 +203,12 @@ Daten und einen simulierten Browseraufruf. Der Lauf öffnet keine Fenster
 und braucht weder eine laufende T3-Instanz noch ein Benutzerkonto. Die
 Kompatibilität mit einer konkreten Installation und der tatsächliche
 Anmeldedialog bleiben einem gesondert freigegebenen Systemtest vorbehalten.
+
+## Getrennte Prüfung der Web-App
+
+In einer separat freigegebenen Prüfung erreichte ein flüchtiges WebKit-Profil
+die lokale Kopplungsseite des laufenden Desktops. Mit einer einmaligen
+Lesefreigabe (`orchestration:read`) zeigte die richtige lokale Threadroute
+den Titel und die Nachrichtenansicht. Die Testsitzung wurde anschließend
+widerrufen und der Widerruf geprüft. Dieser Lauf prüfte die Website.
+Er umfasste weder eine echte MCP-Anmeldung noch Schreibaktionen.

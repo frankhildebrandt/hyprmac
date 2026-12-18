@@ -62,9 +62,18 @@ explains sign-in and usage.
 
 ### Thread search and web tabs
 
+HyprBrowser checks the [running T3 desktop](T3Client.md#discover-the-local-desktop)
+off the main actor for web and search commands. An IPC request waits on its
+client queue for up to two seconds for discovery. The reply returns a tab ID
+only after the model commits the change. The window ID, profile, selection,
+address and pin must still match the original request. Closing the window,
+editing a new draft or submitting a newer request cancels pending navigation.
+
 Opening the location bar or requesting a search can refresh the in-memory
-index for the active profile and endpoint once per minute. This separate
-read uses the existing MCP session and fetches up to ten pages each of
+index once per minute. The active profile’s MCP grant must match the local
+address, process ID and environment ID. A remote native connection stays
+open and receives no search requests. This separate read uses the matching
+MCP session and fetches up to ten pages each of
 projects and threads, including pages after empty ones. If the client skips
 links, pagination stops advancing, or more pages remain after the limit,
 `@t3` warns that some threads may be missing. Search text stays
@@ -72,9 +81,11 @@ local. The index contains only thread and project metadata. Losing the
 session or disconnecting invalidates the index and its keys. Indexing
 does not occupy the native command slot.
 
-Confirming a match opens a regular WebKit tab. The usual page title and
-address become part of the browser session. MCP grants and WebKit website
-data stay separate.
+Confirming a match opens the original local route in a regular WebKit tab.
+HyprBrowser reuses only tabs at the same local origin in the target window
+and active profile. The usual page title and address become part of the
+browser session. Existing pages and saved addresses stay unchanged.
+MCP authorization and website pairing remain separate.
 
 ## From keystroke to page
 

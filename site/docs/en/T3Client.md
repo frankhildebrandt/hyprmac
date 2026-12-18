@@ -6,9 +6,33 @@ interface](../../../Sources/HyprT3/T3Client.swift)
 The Swift module `HyprT3` connects a browser profile to T3 Code as an external client. Conversations
 and running tasks stay with T3. The module has no windows or history store of its own.
 
+## Discover the local desktop
+
+For web threads and search,
+[`T3Desktop.discover(runtimeFile:)`](../../../Sources/HyprT3/T3Desktop.swift)
+reads `origin` and `pid` from `~/.t3/userdata/server-runtime.json`.
+This must be a regular file owned by the current user, with no group or
+other write access, at most 16 KiB in size. HyprBrowser rejects a symlink
+to the file and checks that the PID is alive. It accepts only
+`http://127.0.0.1:<port>` or `http://[::1]:<port>` with a port from 1 to 65535.
+
+A single public `GET /.well-known/t3/environment` at that origin must return
+valid JSON with `environmentId` and `serverVersion` within one second.
+The response is limited to 64 KiB. The request follows no redirects and
+sends no cookies or credentials. HyprBrowser then checks the runtime file
+and PID again. This catches stale records and changes during the request.
+It cannot establish the executable’s identity or which process owns the
+port. It assumes a trusted local user account.
+
+HyprBrowser never scans ports, starts another T3 server or changes T3 access
+or settings. Search uses only `/mcp` at the verified origin. A click or
+an explicit `browser.t3.connect` requests access. A change of address, PID
+or environment ID prevents local search from using the previous connection
+or its index. HyprBrowser leaves that connection in place.
+
 ## Connection and sign-in
 
-Copy the **MCP URL** from **Settings → Sharing & access** in the desired T3 environment. Use
+For native T3 tabs, you can copy the **MCP URL** from **Settings → Sharing & access** in the desired T3 environment. Use
 only trusted endpoints with the path `/mcp`. HTTPS is allowed, as is local HTTP on `localhost`, `127.0.0.1`, or `[::1]`. User
 information, URL parameters, and fragments are excluded. The [T3
 guide](https://t3.codes/docs/outside-agents) describes access levels and how to manage
@@ -79,9 +103,12 @@ the remaining entries available. This query requires `t3_thread_list` to support
 
 `T3WebThread(link:)` accepts the [T3 share link](https://github.com/pingdotgg/t3code/blob/d3aac481d18e1be3e8ba72257161457acef8a833/packages/shared/src/threadLinks.ts#L188-L215)
 at `https://app.t3.codes/threads/<env>/<thread>`, the direct web address, and bare
-`t3-thread://v2/<env>/<thread>` links. It decodes HTTPS segments once and preserves V2 IDs
-verbatim. The `address` property always builds `https://app.t3.codes/<env>/<thread>` with
-each ID encoded separately. Input and destination are each limited to 16,384 UTF-8 bytes.
+`t3-thread://v2/<env>/<thread>` links. It decodes HTTPS segments once and preserves v2 IDs
+verbatim. `T3WebThread(localLink:on:)` also checks the local origin. `address(on:)`
+builds the local route `/<env>/<thread>` with each ID encoded separately only
+when the environment IDs match byte for byte in UTF-8. Search omits threads
+from other environments and sets `partial`. Input parameters and fragments
+are rejected. Input and destination are each limited to 16,384 UTF-8 bytes.
 
 For the title required by T3, the client takes up to 72 characters from the first nonempty
 line. The message itself stays unchanged.
@@ -136,3 +163,12 @@ sign-in, T3 may have lost the association.
 windows and requires neither a running T3 instance nor a user account. Compatibility with a
 particular installation and the actual sign-in dialog require a separately approved system
 test.
+
+## Separate web app verification
+
+In a separately approved check, an ephemeral WebKit profile reached the
+running desktop’s local pairing page. With one-time read access
+(`orchestration:read`), the correct local thread route displayed the title
+and message view. The test session was then revoked and the revocation
+verified. This check covered the website. It included neither a live MCP
+sign-in nor any write actions.
