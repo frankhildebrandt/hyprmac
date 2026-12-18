@@ -29,7 +29,9 @@ extension MCP {
 
   func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID {
     guard capabilities.canLaunch else { throw T3Error.forbidden }
-    guard !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+    let title = message.trimmingCharacters(in: .whitespacesAndNewlines)
+      .prefix(while: { !$0.isNewline }).prefix(72).trimmingCharacters(in: .whitespaces)
+    guard !title.isEmpty,
       !project.projectID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     else { throw T3Error.invalidInput }
     struct Receipt: Decodable {
@@ -37,7 +39,8 @@ extension MCP {
       let projectId: String
     }
     var arguments = [
-      "projectId": project.projectID, "message": message, "clientRequestId": UUID().uuidString,
+      "projectId": project.projectID, "title": title, "message": message,
+      "clientRequestId": UUID().uuidString,
     ]
     arguments["environmentId"] = project.environmentID
     let receipt: Receipt = try await call("t3_thread_launch", arguments)
