@@ -69,6 +69,7 @@ Lauf Franks ausdrückliche Zustimmung erforderlich.
 | Dokument | Leitfrage |
 | --- | --- |
 | [Systemaufbau](Docs/Architecture.md) | Welche Anwendung besitzt welchen Zustand? |
+| [HyprTerm (geplant)](Docs/HyprTerm.md) | Wie läuft eine Shell weiter, wenn das Terminalfenster schließt? |
 | [HyprBrowser](Docs/HyprBrowser.md) | Wie teilen Fenster Website-Daten und behalten ihre eigenen Tabs? |
 | [Browser-Bedienung](Docs/BrowserInteraction.md) | Wie arbeiten benannte Fenster, Pins, Lua und Seitenleiste zusammen? |
 | [T3-Code-Client](Docs/T3Client.md) | Wie funktionieren Anmeldung, Verlauf und die Bestätigung von Aufträgen über MCP? |

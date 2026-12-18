@@ -12,8 +12,9 @@ target frames.
 
 The Swift monorepo contains two standalone apps. [HyprBrowser](BrowserGettingStarted.md) opens
 native windows with WebKit and stores its sessions in SQLite. HyprMac and HyprBrowser each have
-their own IPC server and Lua file. Restarting the window manager leaves browser windows open. A
-third app, the HyprTerm terminal, is planned.
+their own IPC server and Lua file. Restarting the window manager leaves browser windows open.
+The planned third app, [HyprTerm](HyprTerm.md), will have a separate session service so
+shells can keep running after the UI closes.
 
 ## Responsibilities
 
@@ -21,7 +22,8 @@ third app, the HyprTerm terminal, is planned.
 | --- | --- | --- |
 | HyprMac | Workspaces, window assignments, layouts, intended focus | AppKit, Accessibility, display and input events |
 | [HyprBrowser](HyprBrowser.md) | Profiles, named windows, tabs, pins, and navigation | AppKit, SwiftUI, and WebKit |
-| HyprTerm (planned) | Terminal sessions, processes, input and output | Its own AppKit windows with embedded Ghostty |
+| HyprTerm (planned) | Windows, tabs, splits, and selection | AppKit |
+| [HyprTerm session service](HyprTerm.md#detaching-and-reattaching) (planned) | Processes, terminal state, input and output | Pseudoterminals (PTYs) |
 
 HyprMac positions the window on the desktop. The selected [browser
 profile](BrowserGettingStarted.md#windows-and-profiles) determines the website data and tab

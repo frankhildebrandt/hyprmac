@@ -15,7 +15,8 @@ Das Swift-Monorepo enthält zwei eigenständige Apps. [HyprBrowser](BrowserGetti
 öffnet native Fenster mit WebKit und speichert seine Sitzungen in SQLite.
 HyprMac und HyprBrowser haben je einen eigenen IPC-Server und eine eigene
 Lua-Datei. Ein Neustart des Window Managers lässt die Browserfenster offen.
-Als dritte App ist das Terminal HyprTerm geplant.
+Für die dritte App [HyprTerm](HyprTerm.md) ist ein eigener Sitzungsdienst
+geplant. So kann eine Shell auch bei geschlossener Oberfläche weiterlaufen.
 
 ## Zuständigkeiten
 
@@ -23,7 +24,8 @@ Als dritte App ist das Terminal HyprTerm geplant.
 | --- | --- | --- |
 | HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
 | [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs, Pins und Navigation | AppKit, SwiftUI und WebKit |
-| HyprTerm (geplant) | Terminalsitzungen, Prozesse, Ein- und Ausgabe | Eigene AppKit-Fenster mit eingebettetem Ghostty |
+| HyprTerm (geplant) | Fenster, Tabs, Splits und Auswahl | AppKit |
+| [HyprTerm-Sitzungsdienst](HyprTerm.md#trennen-und-wiederverbinden) (geplant) | Prozesse, Terminalzustand, Ein- und Ausgabe | Pseudoterminals (PTYs) |
 
 HyprMac legt die Position des Fensters auf dem Desktop fest.
 Das gewählte [Browserprofil](BrowserGettingStarted.md#fenster-und-profile)
