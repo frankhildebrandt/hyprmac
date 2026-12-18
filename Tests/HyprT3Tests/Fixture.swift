@@ -15,7 +15,7 @@ final class Fixture: Sendable {
   private let stream: Bool
   private let scope: String
   enum Failure: Sendable {
-    case badInitialize, badTools, pauseFirstHandshake, supportsLookup
+    case badInitialize, badTools, pauseFirstHandshake, supportsLookup, unauthorized
     case wrongState, wrongIssuer, redirect, lostReply, expired, missingLaunch, pausedLogin
   }
   private let failure: Failure?
@@ -182,6 +182,7 @@ final class Fixture: Sendable {
       var result: Object
       switch method {
       case "initialize":
+        #expect(!header.lowercased().contains("mcp-session-id:"))
         if failure == .badInitialize { return try response(nil, status: 500) }
         let params = try #require(rpc["params"] as? Object)
         #expect(params["protocolVersion"] as? String == "2025-06-18")
@@ -206,6 +207,7 @@ final class Fixture: Sendable {
         let name = try #require(params["name"] as? String)
         let args = try #require(params["arguments"] as? Object)
         switch failure {
+        case .unauthorized: return try response(nil, status: 401)
         case .expired: return try response(nil, status: 404)
         case .lostReply: return Data()
         case .redirect:

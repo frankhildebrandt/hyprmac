@@ -100,6 +100,7 @@ func interruptedHandshakeRevokesOnlyItsOwnGrant(disconnect: Bool) async throws {
   try #require(fixture.calls.withLock { $0.contains("tools/list") })
   if disconnect {
     await client.disconnect()
+    #expect(fixture.revoked.withLock { $0 } == ["fixture-1"])
     _ = try await client.connect()
   } else {
     first.cancel()
@@ -110,4 +111,27 @@ func interruptedHandshakeRevokesOnlyItsOwnGrant(disconnect: Bool) async throws {
     _ = try await client.connect()
     #expect(fixture.issued.withLock { $0 } == 2)
   }
+}
+@Test(arguments: [Fixture.Failure.expired, .unauthorized])
+func onlySessionLossCanReuseTheGrant(_ failure: Fixture.Failure) async throws {
+  let fixture = try await Fixture(failure: failure)
+  let client = try fixture.client()
+  _ = try await client.connect()
+  await #expect(throws: T3Error.disconnected) { _ = try await client.projects(cursor: nil) }
+  _ = try await client.connect()
+  #expect(fixture.issued.withLock { $0 } == (failure == .expired ? 1 : 2))
+  #expect(fixture.calls.withLock { $0.filter { $0 == "initialize" }.count } == 2)
+  await client.disconnect()
+  #expect(fixture.revoked.withLock { $0 } == (failure == .expired ? ["fixture-1"] : ["fixture-2"]))
+}
+@Test func disconnectRevokesASuspendedGrantBeforeANewLogin() async throws {
+  let fixture = try await Fixture(failure: .expired)
+  let client = try fixture.client()
+  _ = try await client.connect()
+  await #expect(throws: T3Error.disconnected) { _ = try await client.projects(cursor: nil) }
+  await client.disconnect()
+  await client.disconnect()
+  #expect(fixture.revoked.withLock { $0 } == ["fixture-1"])
+  _ = try await client.connect()
+  #expect(fixture.issued.withLock { $0 } == 2)
 }

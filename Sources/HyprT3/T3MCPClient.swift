@@ -22,6 +22,7 @@ public actor T3MCPClient: T3Client {
 
   private var pending: Task<T3Capabilities, Error>?
   private var connection: MCP?
+  private var suspendedGrant: OAuth.Grant?
   private var http: HTTP?
 
   public func connect() async throws -> T3Capabilities {
@@ -30,17 +31,21 @@ public actor T3MCPClient: T3Client {
     let transport = HTTP()
     http = transport
     let oauth = OAuth(endpoint: endpoint, http: transport)
-    let login = Task { try await establish(oauth) }
+    let previous = suspendedGrant
+    suspendedGrant = nil
+    let login = Task { try await establish(oauth, reusing: previous) }
     pending = login
     defer {
       if http === transport { pending = nil }
     }
     do {
-      return try await withTaskCancellationHandler {
+      let capabilities = try await withTaskCancellationHandler {
         try await login.value
       } onCancel: {
         login.cancel()
       }
+      guard http === transport else { throw T3Error.disconnected }
+      return capabilities
     } catch {
       transport.cancel()
       if error is CancellationError { throw CancellationError() }
@@ -49,8 +54,10 @@ public actor T3MCPClient: T3Client {
   }
 
   /// The attempt owns the grant until it installs the fully initialized session.
-  private func establish(_ oauth: OAuth) async throws -> T3Capabilities {
-    let grant = try await oauth.login(open: openBrowser)
+  private func establish(_ oauth: OAuth, reusing previous: OAuth.Grant?) async throws
+    -> T3Capabilities
+  {
+    let grant = if let previous { previous } else { try await oauth.login(open: openBrowser) }
     do {
       let mcp = try await MCP.connect(oauth: oauth, grant: grant)
       try Task.checkCancellation()
@@ -58,15 +65,17 @@ public actor T3MCPClient: T3Client {
       connection = mcp
       return mcp.capabilities
     } catch {
-      await oauth.revoke(grant)
+      await grant.revoke()
       throw error
     }
   }
 
   public func disconnect() async {
-    let previous = connection
+    let previous = connection?.grant ?? suspendedGrant
+    let attempt = pending
     clear()
-    if let previous { await previous.oauth.revoke(previous.grant) }
+    _ = await attempt?.result
+    await previous?.revoke()
   }
 
   private func clear() {
@@ -75,6 +84,7 @@ public actor T3MCPClient: T3Client {
     http?.cancel()
     http = nil
     connection = nil
+    suspendedGrant = nil
   }
 
   private func perform<Value: Sendable>(
@@ -90,6 +100,11 @@ public actor T3MCPClient: T3Client {
       if error is CancellationError { throw CancellationError() }
       if case T3Error.unconfirmed = error { throw error }
       guard connection.oauth.http === http else { throw T3Error.disconnected }
+      if error is MCPSessionExpired {
+        clear()
+        suspendedGrant = connection.grant
+        throw T3Error.disconnected
+      }
       if error as? T3Error == .disconnected { clear() }
       throw error as? T3Error ?? .invalidResponse
     }
