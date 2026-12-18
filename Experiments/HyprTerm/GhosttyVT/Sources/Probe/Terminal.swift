@@ -1,0 +1,122 @@
+import Foundation
+import Native
+
+private struct VTError: Error {
+  let code: GhosttyResult
+}
+
+private func check(_ result: GhosttyResult) throws {
+  guard result == GHOSTTY_SUCCESS else { throw VTError(code: result) }
+}
+
+public final class Terminal {
+  private let handle: GhosttyTerminal
+  private var replies = Data()
+
+  /// Only the PTY owner registers effects. Restored clients remain passive.
+  func enableReplies() throws {
+    let append: GhosttyTerminalWritePtyFn = { _, context, data, count in
+      guard let context, let data else { return }
+      let terminal = Unmanaged<Terminal>.fromOpaque(context).takeUnretainedValue()
+      terminal.replies.append(data, count: count)
+    }
+    let context = Unmanaged.passUnretained(self).toOpaque()
+    try check(ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_USERDATA, context))
+    try check(
+      ghostty_terminal_set(
+        handle, GHOSTTY_TERMINAL_OPT_WRITE_PTY,
+        unsafeBitCast(append, to: UnsafeRawPointer.self)))
+  }
+
+  func flushReplies(to master: Int32) throws {
+    guard !replies.isEmpty else { return }
+    try writeAll(replies, to: master)
+    replies.removeAll(keepingCapacity: true)
+  }
+
+  public init() throws {
+    var terminal: GhosttyTerminal?
+    try check(ghostty_terminal_new(nil, &terminal, 120, 40))
+    handle = terminal!
+    var limit = 65536
+    try check(ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_CONTINUATION_MAX_BYTES, &limit))
+    var rows = 128
+    try check(ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES, &rows))
+  }
+
+  public init(snapshot: Data) throws {
+    handle = try snapshot.withUnsafeBytes { bytes in
+      var decoder: GhosttySnapshotDecoder?
+      try check(
+        ghostty_snapshot_decoder_new_buf(
+          nil, &decoder, bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count))
+      defer { ghostty_snapshot_decoder_free(decoder) }
+      var terminal: GhosttyTerminal?
+      try check(ghostty_snapshot_decoder_decode(decoder, &terminal))
+      return terminal!
+    }
+  }
+
+  deinit { ghostty_terminal_free(handle) }
+
+  public func write(_ data: Data) {
+    data.withUnsafeBytes { bytes in
+      ghostty_terminal_vt_write(handle, bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count)
+    }
+  }
+
+  public func snapshot() throws -> Data {
+    var buffer: UnsafeMutablePointer<UInt8>?
+    var count = 0
+    try check(ghostty_snapshot_encode_alloc(handle, nil, &buffer, &count))
+    defer { ghostty_free(nil, buffer, count) }
+    return Data(bytes: buffer!, count: count)
+  }
+
+  public func text() throws -> String {
+    var formatter: GhosttyFormatter?
+    try check(ghostty_formatter_terminal_new(nil, &formatter, handle))
+    defer { ghostty_formatter_free(formatter) }
+    var buffer: UnsafeMutablePointer<UInt8>?
+    var count = 0
+    try check(ghostty_formatter_format_alloc(formatter, nil, &buffer, &count))
+    defer { ghostty_free(nil, buffer, count) }
+    return String(decoding: UnsafeBufferPointer(start: buffer, count: count), as: UTF8.self)
+  }
+}
+
+extension Terminal {
+  func resize() throws {
+    try check(ghostty_terminal_resize(handle, 80, 24, 0, 0))
+  }
+
+  public struct State {
+    public fileprivate(set) var columns: UInt16 = 0
+    public fileprivate(set) var rows: UInt16 = 0
+    public fileprivate(set) var x: UInt16 = 0
+    public fileprivate(set) var y: UInt16 = 0
+    public fileprivate(set) var visible = false
+    public fileprivate(set) var alternate = false
+    public fileprivate(set) var paste = false
+    public fileprivate(set) var bold = false
+  }
+
+  public func state() throws -> State {
+    var state = State()
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_COLS, &state.columns))
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_ROWS, &state.rows))
+    var screen = GHOSTTY_TERMINAL_SCREEN_PRIMARY
+    var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(2004, false), value: false)
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_X, &state.x))
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_Y, &state.y))
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_VISIBLE, &state.visible))
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &screen))
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode))
+    state.alternate = screen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE
+    state.paste = mode.value
+    var style = GhosttyStyle()
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_SGR_STYLE, &style))
+    state.bold = style.flags & bold_flag != 0
+    return state
+  }
+}
