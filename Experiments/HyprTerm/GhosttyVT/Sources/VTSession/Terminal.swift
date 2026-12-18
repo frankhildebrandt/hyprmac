@@ -91,7 +91,7 @@ public final class Terminal {
 }
 
 extension Terminal {
-  func resize() throws {
+  public func resize() throws {
     try check(ghostty_terminal_resize(handle, 80, 24, 0, 0))
   }
 

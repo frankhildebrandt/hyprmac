@@ -4,6 +4,7 @@ import VTSession
 
 package enum Mismatch: Error, Equatable {
   case cursor, color, unicode
+  case snapshot, reference, continuation, live, primary, history, resize, bytes
 }
 
 extension Frame {

@@ -3,7 +3,7 @@ import MetalBridge
 import VTSession
 
 public final class Renderer {
-  private let terminal: Terminal
+  let terminal: Terminal
   private let renderer: HyprMetal
 
   public init(_ terminal: Terminal) throws {

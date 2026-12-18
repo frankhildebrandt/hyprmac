@@ -5,11 +5,13 @@ public struct Frame: Equatable, CustomStringConvertible {
   package let height: Int
   let cellWidth: Int
   let cellHeight: Int
+  let device: String
   private let pixels: [UInt32]
 
   public var description: String { "\(width)×\(height) BGRA8, \(pixels.count) pixels" }
 
   init(texture: MTLTexture, columns: Int, rows: Int) {
+    device = texture.device.name
     width = texture.width
     height = texture.height
     cellWidth = width / columns
