@@ -9,12 +9,19 @@ export function guideSlug(file: string) {
   return name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
-export function projectLink(url: string) {
+export const languages = ['de', 'en'] as const
+export type Language = (typeof languages)[number]
+
+export function root(lang: Language) {
+  return lang === 'de' ? home : home + 'en/'
+}
+
+export function projectLink(url: string, lang: Language = 'de') {
   const [file, hash] = url.split('#')
   const fragment = hash ? '#' + hash : ''
-  if (file === '../README.md') return home + fragment
+  if (file === '../README.md') return root(lang) + fragment
   if (file.startsWith('../')) return repo + '/blob/main/' + url.slice(3)
   if (!/^[\w-]+\.md$/.test(file)) return url
   const slug = guideSlug(file)
-  return docs + (slug ? slug + '/' : '') + fragment
+  return root(lang) + 'docs/' + (slug ? slug + '/' : '') + fragment
 }
