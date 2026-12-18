@@ -9,7 +9,7 @@ public struct T3WebThread: Hashable, Sendable {
   private static let hosted = origin + "threads/"
   private static let v2 = "t3-thread://v2/"
   private static let forbidden = CharacterSet.controlCharacters
-    .union(.whitespacesAndNewlines).union(CharacterSet(charactersIn: "\\?#"))
+    .union(.whitespacesAndNewlines).union(CharacterSet(charactersIn: "\\?"))
   private static let maximumBytes = 16_384
   private static let allowed = CharacterSet(
     charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
@@ -25,7 +25,8 @@ public struct T3WebThread: Hashable, Sendable {
     guard link.utf8.count <= Self.maximumBytes,
       let prefix = prefixes.first(where: { link.hasPrefix($0) })
     else { return nil }
-    let parts = link.dropFirst(prefix.count).split(separator: "/", omittingEmptySubsequences: false)
+    let parts = link.dropFirst(prefix.count).split(
+      separator: "/", maxSplits: prefix == Self.v2 ? 1 : 2, omittingEmptySubsequences: false)
     guard parts.count == 2,
       let environment = Self.id(parts[0], prefix: prefix),
       let thread = Self.id(parts[1], prefix: prefix),
@@ -45,7 +46,7 @@ public struct T3WebThread: Hashable, Sendable {
       guard part.wholeMatch(of: /[A-Za-z0-9_%-]+(?:\.+[A-Za-z0-9_%-]+)*/) != nil
       else { return nil }
     } else {
-      guard part.wholeMatch(of: /(?:[a-zA-Z0-9._~!$&'()*+,=:@;-]|%[a-fA-F0-9]{2})+/) != nil
+      guard part.wholeMatch(of: /(?:[a-zA-Z0-9._~!$&'()*+,=:@;\/-]|%[a-fA-F0-9]{2})+/) != nil
       else { return nil }
     }
     guard let value = prefix == v2 ? String(part) : part.removingPercentEncoding,

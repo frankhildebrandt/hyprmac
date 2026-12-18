@@ -1,3 +1,4 @@
+import Foundation
 import HyprT3
 import Testing
 
@@ -86,9 +87,30 @@ struct WebThreadTests {
 
   @Test(arguments: [
     "env/task.", ".env/task", "env/one%2F..%2Ftwo", "env/%2Ftask", "env/a%2F%2Fb",
-    "env/%23fragment", "env/t%3Fprompt%3Dgo", "env/%E2%80%AE", "env/%C2%85",
+    "env/task#fragment", "env/t%3Fprompt%3Dgo", "env/%E2%80%AE", "env/%C2%85",
   ])
   func rejectsAmbiguousHostedPaths(_ path: String) {
     #expect(T3WebThread(link: "https://app.t3.codes/threads/" + path) == nil)
+  }
+
+  @Test func encodedHashStaysInsideTheThreadID() throws {
+    let thread = try #require(
+      T3WebThread(link: "https://app.t3.codes/threads/env/project%26query%23x"))
+    #expect(thread.threadID == "project&query#x")
+    #expect(thread.address == "https://app.t3.codes/env/project%26query%23x")
+    #expect(T3WebThread(link: thread.address) == thread)
+    let components = try #require(URLComponents(string: thread.address))
+    #expect(components.query == nil)
+    #expect(components.fragment == nil)
+  }
+
+  @Test func v2KeepsEverythingAfterTheEnvironmentAsOneOpaqueThreadID() throws {
+    let thread = try #require(
+      T3WebThread(link: "t3-thread://v2/env.1/thread:delegated/mcp%3A1."))
+    #expect(thread.threadID == "thread:delegated/mcp%3A1.")
+    #expect(thread.address == "https://app.t3.codes/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E")
+    #expect(T3WebThread(link: thread.address) == thread)
+    #expect(T3WebThread(link: "t3-thread://v2/env/child/../task") == nil)
+    #expect(T3WebThread(link: "t3-thread://v2/env/child//task") == nil)
   }
 }
