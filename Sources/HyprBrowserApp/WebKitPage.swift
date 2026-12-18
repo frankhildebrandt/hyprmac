@@ -86,7 +86,7 @@ import WebKit
     guard !loading, failure == nil, let url = view.url, url.absoluteString != "about:blank",
       Navigation.route(url, target: .main, pin: currentPin(), source: load.source) == .allow
     else { return }
-    if let event = load.completed(address: url.absoluteString, title: view.title ?? "") {
+    if let event = load.observed(address: url.absoluteString, title: view.title ?? "") {
       send(self, event)
     }
   }

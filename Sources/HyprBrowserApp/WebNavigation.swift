@@ -88,6 +88,15 @@ extension WebKitPage: WKNavigationDelegate {
     loading = true
   }
 
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    guard let url = webView.url, environment.allows(url), url.absoluteString != "about:blank",
+      Navigation.route(url, target: .main, pin: currentPin(), source: load.source) == .allow
+    else { return }
+    if let event = load.completed(address: url.absoluteString, title: "") {
+      send(self, event)
+    }
+  }
+
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     update()
   }
