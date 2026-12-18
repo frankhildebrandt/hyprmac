@@ -181,6 +181,9 @@ private let search = ["browser.t3.search", "Docs"]
     scene.moveLocation(by: 1)
     try runtime.execute(["browser.t3.disconnect", "Docs"])
     #expect(scene.threadMatches.isEmpty)
+    scene.update(
+      window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces)
+    #expect(scene.location?.input == "@t3")
     scene.submitLocation()
     try runtime.execute(connect)
     try await waitForT3(runtime)

@@ -100,7 +100,8 @@ sechs Einträge in `threads`, jeweils mit `key`, `title` und `project`.
 Bei `ready` zeigt `partial` an, ob der Index unvollständig ist. Das kann
 durch fehlende Links, das Seitenlimit oder eine ungültige Seitenfolge
 passieren. Auch dann kannst du die verfügbaren Treffer öffnen.
-Bei `loading` wiederhole die Abfrage bis `ready`. Bei `offline` stelle die
+Bei `loading` bleibt die Ergebnisliste leer. Wiederhole die Abfrage, bis
+der Ladevorgang abgeschlossen ist. Bei `offline` stelle die
 Verbindung für das Profil ausdrücklich her. Bei `failed` prüfe die Verbindung
 und versuche es nach einer Minute erneut. Gib die privaten Treffer nur an
 vertrauenswürdige Clients weiter.
@@ -109,7 +110,9 @@ Verwende `browser.t3.open_web` oder `browser_t3_open_web` mit
 `{"window":"Docs","destination":"new","input":"https://app.t3.codes/threads/env/thread%3A123"}`.
 Als `input` dienen direkte Weblinks, Freigabelinks, v2-Links oder der temporäre
 `key` aus dem aktuellen Suchindex. Nur der Schlüssel erfordert dieselbe aktive
-Verbindung. Sowohl `current` als auch `new` verwenden einen bestehenden Web-Thread
+Verbindung. Solange der Thread im Index derselben Sitzung bleibt, behält
+er seinen Schlüssel auch bei einer Aktualisierung.
+Sowohl `current` als auch `new` verwenden einen bestehenden Web-Thread
 im selben Fenster und Profil wieder. Die Antwort nennt den gewählten `tab`.
 
 ```sh

@@ -128,12 +128,11 @@ import Observation
     {
       pinEntry = nil
     }
+    let suggestedTab = location?.selection.flatMap { self.window.tab(ifVisible: $0) }
     self.window = window
     self.settings = settings
     self.profiles = profiles
-    if let id = location?.selection, !locationMatches.contains(where: { $0.id == id }),
-      !threadMatches.contains(where: { $0.id == id })
-    {
+    if let suggestedTab, !locationMatches.contains(where: { $0.id == suggestedTab.id }) {
       location = nil
     }
     if !editing { address = displayedAddress }

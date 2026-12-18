@@ -92,7 +92,8 @@ six entries in `threads`, each with `key`, `title`, and `project`.
 When `ready`, `partial` indicates whether the index is incomplete. Missing
 links, the page limit, or an invalid page sequence can cause this. You
 can still open the available results.
-For `loading`, repeat the query until `ready`. For `offline`, explicitly connect
+While `loading`, the result list is empty. Repeat the query until loading
+finishes. For `offline`, explicitly connect
 the profile. For `failed`, check the connection and try again after a minute.
 Send these private results only to trusted clients.
 
@@ -100,7 +101,9 @@ Use `browser.t3.open_web` or `browser_t3_open_web` with
 `{"window":"Docs","destination":"new","input":"https://app.t3.codes/threads/env/thread%3A123"}`.
 For `input`, pass a direct or shared web link, a v2 link, or the temporary
 `key` from the current search index. Only the key requires the same active
-connection. Both `current` and `new` reuse an existing web thread in the
+connection. A thread keeps its key across refreshes as long as it remains
+in the index for the same session.
+Both `current` and `new` reuse an existing web thread in the
 same window and profile. The response identifies the selected `tab`.
 
 ```sh

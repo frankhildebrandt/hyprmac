@@ -5,7 +5,7 @@ import HyprT3
 import Observation
 
 struct T3Match: Identifiable, Sendable {
-  let id = UUID()
+  let id: UUID
   let thread: T3WebThread
   let title: String
   let project: String
@@ -34,17 +34,18 @@ struct T3Match: Identifiable, Sendable {
   }
 
   func response(_ query: String) -> Message {
-    let state = loading ? "loading" : failure == nil ? "ready" : "failed"
+    if loading { return ["state": "loading", "threads": [Message]()] }
+    let state = failure == nil ? "ready" : "failed"
     return ["state": state, "partial": partial, "threads": matches(query).map(\.message)]
   }
 
-  func refresh(on connection: T3Connection) {
+  func refresh(on connection: T3Connection, at now: ContinuousClock.Instant = .now) {
     guard !loading, connection.capabilities != nil else { return }
-    if let loaded, loaded.duration(to: .now) < .seconds(60) { return }
+    if let loaded, loaded.duration(to: now) < .seconds(60) { return }
     task = Task {
       defer { task = nil }
       do {
-        let results = try await Self.load(connection.client)
+        let results = try await Self.load(connection.client, previous: items)
         try Task.checkCancellation()
         items = results.items
         partial = results.partial
@@ -60,18 +61,20 @@ struct T3Match: Identifiable, Sendable {
     }
   }
 
-  @concurrent private static func load(_ client: any T3Client) async throws
+  @concurrent private static func load(_ client: any T3Client, previous: [T3Match]) async throws
     -> (items: [T3Match], partial: Bool)
   {
     let projects = try await pages(client.projects)
     let names = Dictionary(
       projects.items.map { ($0.id.projectID, $0.title) }, uniquingKeysWith: { first, _ in first })
     let summaries = try await pages(client.threadSummaries)
+    let ids = Dictionary(uniqueKeysWithValues: previous.map { ($0.thread, $0.id) })
     var seen = Set<T3WebThread>()
     let matches: [T3Match] = summaries.items.compactMap { row in
       guard seen.insert(row.thread).inserted else { return nil }
       return T3Match(
-        thread: row.thread, title: row.title, project: names[row.projectID] ?? row.projectID)
+        id: ids[row.thread] ?? UUID(), thread: row.thread,
+        title: row.title, project: names[row.projectID] ?? row.projectID)
     }
     return (matches, projects.partial || summaries.partial)
   }
