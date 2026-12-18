@@ -73,9 +73,11 @@ Für die Web-App und die Suche prüft HyprBrowser den
 des MainActors. Ein IPC-Aufruf wartet auf seiner Client-Queue höchstens
 zwei Sekunden auf die Erkennung. Die Antwort zum Öffnen enthält erst
 dann eine Tab-ID, wenn das Modell die Änderung übernommen hat. Vor dem
-Öffnen müssen Fenster-ID, Profil, Auswahl, Adresse und Pin noch zum
-Auftrag passen. Schließen, ein neuer Entwurf oder ein neuerer Auftrag
-verwerfen eine ausstehende Navigation.
+Öffnen müssen Fenster-ID, Profil, Auswahl und Pin noch zum Auftrag passen.
+Ändert die Seite während der Erkennung selbst ihre Adresse, darf HyprBrowser
+sie nicht mehr ersetzen. Das Öffnen in einem neuen Tab bleibt möglich.
+Schließen, ein neuer Entwurf oder ein neuerer Navigationsauftrag verwerfen
+die ausstehende Navigation.
 
 Beim Öffnen der Adressleiste oder bei einer Suchanfrage kann HyprBrowser
 den Index im Arbeitsspeicher einmal pro Minute aktualisieren. Dafür

@@ -13,18 +13,20 @@ struct DesktopRequest: Equatable, Sendable {
   let address: String?
   let pin: BrowserPin?
 
-  init(_ target: BrowserWindow, navigation: UUID?) {
+  init(_ target: BrowserWindow, navigation: UUID?, newTab: Bool) {
     self.navigation = navigation
     window = target.id
     profile = target.workspace
     selection = target.selection
-    address = target.selectedTab?.address
+    address = newTab ? nil : target.selectedTab?.address
     pin = target.selectedTab?.pin
   }
 
   func matches(_ session: BrowserSession) -> Bool {
     guard let target = try? session.window(window), target.isOpen else { return false }
-    return self == DesktopRequest(target, navigation: navigation)
+    return target.workspace == profile && target.selection == selection
+      && target.selectedTab?.pin == pin
+      && (address == nil || target.selectedTab?.address == address)
   }
 }
 
@@ -47,9 +49,12 @@ extension BrowserRuntime {
   func begin(_ args: [String]) throws -> DesktopRequest {
     guard let controller else { throw CommandError("Browser is not ready") }
     let id = try controller.resolve(args[1], current: current())
-    let opening = args[0] != BrowserCommand.searchT3.rawValue
+    let command = BrowserCommand(rawValue: args[0])
+    let opening = command != .searchT3
+    let newTab =
+      (command == .openWebT3 || command == .openLocation) && args[2] == LocationTarget.new.rawValue
     let request = try DesktopRequest(
-      controller.session.window(id), navigation: opening ? UUID() : nil)
+      controller.session.window(id), navigation: opening ? UUID() : nil, newTab: newTab)
     if opening { connections.pendingNavigation[id] = request }
     return request
   }

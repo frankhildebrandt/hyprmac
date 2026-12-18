@@ -107,6 +107,38 @@ private actor DelayedDesktop {
   #expect(runtime.session == before)
 }
 
+@Test(arguments: ["current", "new"])
+@MainActor func pageRedirectDuringDiscoveryProtectsOnlyTheCurrentTab(_ destination: String)
+  async throws
+{
+  let probe = DelayedDesktop()
+  try await withRuntime(discoverT3: probe.discover) { runtime, _ in
+    try runtime.execute(["browser.tab.open", "Docs", "example.org"])
+    let window = try #require(runtime.session?.windows.first)
+    let pool = PagePool(makeStore: { $0 }, makePage: { request, _ in request })
+    let request = try #require(pool.page(for: window))
+    let pending = Task { @MainActor in
+      try await runtime.perform([
+        "browser.t3.open_web", "Docs", destination, "t3-thread://v2/env/task",
+      ])
+      return true
+    }
+    try await probe.waitForProbe()
+    let redirect = "https://example.org/account"
+    try runtime.receive(.changed(address: redirect, title: "Account"), from: request)
+    await probe.finish()
+    if destination == "current" {
+      await #expect(throws: SupersededDesktopRequest.self) { try await pending.value }
+      #expect(runtime.session?.windows.first?.selectedTab?.address == redirect)
+    } else {
+      _ = try await pending.value
+      let updated = try #require(runtime.session?.windows.first)
+      #expect(updated.tabs.first(where: { $0.id == request.tab })?.address == redirect)
+      #expect(updated.selectedTab?.address == "http://127.0.0.1:62134/env/task")
+    }
+  }
+}
+
 @Test @MainActor func browserSocketRepliesWithTheCommittedLocalTab() async throws {
   let session = UUID()
   let environment = try BrowserEnvironment(sessionID: session.uuidString)

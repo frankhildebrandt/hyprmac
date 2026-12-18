@@ -65,9 +65,11 @@ explains sign-in and usage.
 HyprBrowser checks the [running T3 desktop](T3Client.md#discover-the-local-desktop)
 off the main actor for web and search commands. An IPC request waits on its
 client queue for up to two seconds for discovery. The reply returns a tab ID
-only after the model commits the change. The window ID, profile, selection,
-address and pin must still match the original request. Closing the window,
-editing a new draft or submitting a newer request cancels pending navigation.
+only after the model commits the change. The window ID, profile, selection
+and pin must still match the original request. If the page changes its own
+address during discovery, HyprBrowser can still open a new tab but leaves
+the current page intact. Closing the window, editing a new draft or
+submitting a newer navigation request cancels pending navigation.
 
 Opening the location bar or requesting a search can refresh the in-memory
 index once per minute. The active profile’s MCP grant must match the local
