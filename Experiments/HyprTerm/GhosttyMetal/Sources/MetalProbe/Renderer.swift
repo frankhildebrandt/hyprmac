@@ -16,6 +16,19 @@ public final class Renderer {
 
   deinit { hypr_metal_free(renderer) }
 
+  package func drawHistory() throws -> Frame {
+    try scroll(GHOSTTY_TERMINAL_SCROLL_VIEWPORT_TOP)
+    let frame = try draw()
+    try scroll(GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM)
+    return frame
+  }
+
+  private func scroll(_ tag: GhosttyTerminalScrollViewportTag) throws {
+    let behavior = GhosttyTerminalScrollViewport(tag: tag, value: .init())
+    let result = terminal.withHandle { ghostty_terminal_scroll_viewport($0, behavior) }
+    guard result == GHOSTTY_SUCCESS else { throw RenderError.scroll }
+  }
+
   /// Copy the shared texture while Ghostty still owns the completed swap-chain target.
   public func draw() throws -> Frame {
     let grid = try terminal.state()
@@ -31,4 +44,5 @@ public final class Renderer {
 enum RenderError: Error {
   case initialization
   case readback
+  case scroll
 }

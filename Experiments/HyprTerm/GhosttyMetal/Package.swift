@@ -4,7 +4,7 @@ import PackageDescription
 
 let root = URL(filePath: #filePath).deletingLastPathComponent()
 let vt = root.deletingLastPathComponent().appending(path: "GhosttyVT/.build/vt").path
-let metal = root.appending(path: ".build/native/libhypr-metal.a").path
+let metal = root.appending(path: ".build/native/lib/libhypr-metal.a").path
 let headers: [SwiftSetting] = [.unsafeFlags(["-Xcc", "-I\(vt)/include"])]
 let session = Target.Dependency.product(name: "VTSession", package: "GhosttyVT")
 
