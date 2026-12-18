@@ -204,6 +204,8 @@ diese Abfrage nicht, prüfe die Threadliste selbst. Bei ungewissem Versand
 prüfe den Gesprächsverlauf. **Manuell geprüft** hebt nur die Sperre auf.
 Ein Agent kann eine Eingabe verfasst haben. Die Ansicht zeigt die Herkunft
 und, wenn verfügbar, die ID des sendenden Threads an.
+**Über MCP** bezeichnet Eingaben ohne bekannten Absenderthread, die über
+MCP eingegangen sind. Dazu zählen auch selbst in HyprBrowser verfasste Nachrichten.
 
 Ist nur die Sitzung abgelaufen, wähle **Erneut verbinden**. Die gültige
 Freigabe und ein noch offener Auftrag bleiben bei Erfolg erhalten. Lade

@@ -84,3 +84,13 @@ private let link = "t3-thread://v2/environment/thread"
   #expect(message.role == "user")
   #expect(T3Message(position: 2, role: "user", text: "Task").browserAuthor == .unknown)
 }
+
+@Test func t3MCPInputIsNeutralUnlessASenderThreadIsKnown() {
+  let input = T3Message(
+    position: 1, role: "user", text: "Task", createdBy: "agent", creationSource: "mcp")
+  #expect(input.browserAuthor == .mcp)
+  let delegated = T3Message(
+    position: 2, role: "user", text: "Task", createdBy: "agent", senderThreadID: "agent:42",
+    creationSource: "mcp")
+  #expect(delegated.browserAuthor == .agent)
+}

@@ -2,12 +2,18 @@ import HyprT3
 import SwiftUI
 
 extension T3Message {
-  package enum BrowserAuthor: String {
-    case agent, user, system, unknown
+  package enum BrowserAuthor {
+    case agent, user, system, mcp, unknown
   }
 
   package var browserAuthor: BrowserAuthor {
-    BrowserAuthor(rawValue: createdBy ?? "") ?? .unknown
+    if creationSource == "mcp", senderThreadID == nil { return .mcp }
+    return switch createdBy {
+    case "agent": .agent
+    case "user": .user
+    case "system": .system
+    default: .unknown
+    }
   }
 }
 
@@ -25,6 +31,7 @@ struct T3MessageLabel: View {
       case .agent: Text("Agent")
       case .system: Text("System")
       case .user: Text("Benutzer")
+      case .mcp: Text("Über MCP")
       case .unknown: EmptyView()
       }
       if let sender = message.senderThreadID {
