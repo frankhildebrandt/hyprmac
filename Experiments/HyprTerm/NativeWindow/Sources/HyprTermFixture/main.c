@@ -40,13 +40,14 @@ static int slow_reader(const sigset_t *prior) {
     return read(0, &end, 1) == 1 && end == 4 ? 0 : 1;
 }
 
-static int cursor_probe(void) {
+static int cursor_probe(int exit_on_reply) {
     dprintf(1, "\033[3;5H\033[6n");
     const char *reply = "\033[3;5R";
     char key;
     while (*reply) {
         if (read(0, &key, 1) != 1 || key != *reply++) return 1;
     }
+    if (exit_on_reply) return 0;
     dprintf(1, "OK");
     return read(0, &key, 1) == 1 && key == 4 ? 0 : 1;
 }
@@ -72,7 +73,7 @@ int main(void) {
             unsigned char code;
             return read(0, &code, 1) == 1 ? code : 1;
         }
-        if (text[i] == 5) return cursor_probe();
+        if (text[i] == 5 || text[i] == 7) return cursor_probe(text[i] == 7);
         if (text[i] == 6) return slow_reader(&prior);
         if (text[i] == 19) {
             sigset_t mask;

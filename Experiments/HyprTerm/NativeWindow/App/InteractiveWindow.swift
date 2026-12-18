@@ -53,11 +53,12 @@ import TerminalWindow
     window.makeFirstResponder(view)
     window.makeKeyAndOrderFront(nil)
     NSApp.activate()
+    session.setVisible(window.occlusionState.contains(.visible))
     view.resized?(view.viewport)
   }
 
   func windowDidChangeOcclusionState(_ notification: Notification) {
-    if window.occlusionState.contains(.visible) { view.resized?(view.viewport) }
+    session?.setVisible(window.occlusionState.contains(.visible))
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {

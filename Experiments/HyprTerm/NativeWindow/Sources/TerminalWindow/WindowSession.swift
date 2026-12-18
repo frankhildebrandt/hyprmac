@@ -14,6 +14,7 @@ public actor WindowSession {
   private let event: @Sendable (Event) -> Void
   private var session: PTYSession?
   private var frame: WindowFrame?
+  private var visible = true
   private var reader: DispatchSourceRead?
   private var writer: DispatchSourceWrite?
   private let sources = DispatchGroup()
@@ -58,6 +59,14 @@ public actor WindowSession {
     submit { try $0.session?.send(input) }
   }
 
+  public nonisolated func setVisible(_ visible: Bool) {
+    submit { window in
+      guard window.visible != visible else { return }
+      window.visible = visible
+      if visible, let frame = window.frame { try window.display(frame) }
+    }
+  }
+
   public nonisolated func close() {
     queue.async { self.assumeIsolated { $0.stop() } }
   }
@@ -74,7 +83,7 @@ public actor WindowSession {
       if current.grid != grid { try session.resize(grid) }
       let next = WindowFrame(grid: grid, surface: surface, terminal: current.terminal)
       frame = next
-      try display(next)
+      if visible { try display(next) }
       return
     }
     let session = try PTYSession(program: program, grid: grid)
@@ -108,9 +117,21 @@ public actor WindowSession {
     }
   }
 
+  /// Drain at most eight 16 KiB chunks per event so input can run between bursts.
   private func read() throws {
     guard let session, let frame else { return }
-    if try session.receiveAvailable() != nil { try display(frame) }
+    var changed = false
+    var eof = false
+    do {
+      for _ in 0..<8 {
+        guard try session.receiveAvailable() != nil else { break }
+        changed = true
+      }
+    } catch Failure.closed {
+      eof = true
+    }
+    if changed, visible { try display(frame) }
+    if eof { throw Failure.closed }
   }
 
   private func finishChild() {
