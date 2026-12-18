@@ -111,3 +111,18 @@ import Testing
     #expect(browser.session == original)
   }
 }
+
+@Test func aPinStartThatExpandsPastTheAddressLimitCannotBreakSessionRestore() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.tab.open", "Docs", "swift.org"])
+    try browser.execute(["browser.tab.pin", "Docs", "current", "workspace"])
+    let before = browser.session
+    let address = "https://swift.org/" + String(repeating: "ä", count: 3000)
+    #expect(throws: CommandError.self) {
+      try browser.execute(["browser.tab.configure_pin", "Docs", "current", address, "", ""])
+    }
+    #expect(try BrowserStore(file: file).session == before)
+  }
+}

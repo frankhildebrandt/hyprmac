@@ -2,10 +2,12 @@ import Foundation
 import HyprIPC
 
 package enum BrowserAddress {
+  private static let maximumBytes = 16_384
+
   package static func resolve(_ input: String) throws -> String {
     if input == "about:blank" { return input }
-    guard input.utf8.count <= 16_384, input.rangeOfCharacter(from: .controlCharacters) == nil,
-      let url = URL(string: withScheme(input)),
+    guard input.utf8.count <= maximumBytes, input.rangeOfCharacter(from: .controlCharacters) == nil,
+      let url = URL(string: withScheme(input)), url.absoluteString.utf8.count <= maximumBytes,
       let scheme = url.scheme?.lowercased(), ["https", "http"].contains(scheme),
       let host = url.host, !host.isEmpty, url.user == nil, url.password == nil,
       url.port.map({ (1...65535).contains($0) }) ?? true

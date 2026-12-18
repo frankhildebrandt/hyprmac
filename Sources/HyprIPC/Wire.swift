@@ -4,7 +4,8 @@ package typealias Message = [String: Any]
 
 package enum Wire {
   package static func encode(_ object: Message) throws -> String {
-    let data = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+    let data = try JSONSerialization.data(
+      withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
     return String(decoding: data, as: UTF8.self)
   }
 
