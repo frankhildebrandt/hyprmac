@@ -8,7 +8,8 @@ on the desktop. The app and its commands are not yet available.
 
 ## What the experiments show
 
-In the first two isolated experiments, the child process kept running when the client
+All three experiments ran without windows and used synthetic output.
+In the first two experiments, the child process kept running when the client
 was killed. A new client saw output written to the alternate screen while disconnected.
 Both experiments tested resizing and returning to the normal screen.
 
@@ -21,30 +22,33 @@ Both experiments tested resizing and returning to the normal screen.
   tmux client read the updated screen through an additional PTY. The experiment left open
   whether every intermediate update reached the client.
 
-Both experiments used synthetic output without windows. The VT reattachment test
-measured time to verified text in the running process and time to a marker received
-over a pipe for a new CLI client. The tmux measurement ended at the client PTY.
-The different measurement paths and varying system load prevent a reliable ranking.
-Neither experiment measured time to a visible frame.
-
-## Requirements for a Metal handoff
+The VT reattachment test measured time to verified text in the running process
+and time to a marker received over a pipe for a new CLI client. The tmux
+measurement ended at the client PTY. The different measurement paths and varying
+system load prevent a reliable ranking.
 
 In the third experiment with [Ghostty’s Metal renderer (German)](https://github.com/frankhildebrandt/hyprmac/blob/ea780c14eba6b2b24256740639076110faac3cd2/Experiments/HyprTerm/GhosttyMetal/README.md),
-a new client loaded the PTY server’s snapshot after the observer was killed. The child
-kept the same PID. The first GPU readback, including the cursor, matched the reference
-pixel for pixel. A second Ghostty terminal produced the reference by processing the
-same uninterrupted stream independently of the snapshot.
+the driver killed the first client. A new client loaded the PTY server’s snapshot.
+The child kept the same PID. The first GPU readback, including the cursor, matched
+the reference pixel for pixel. A second Ghostty terminal produced the reference
+by processing the same uninterrupted stream independently of the snapshot.
 
 The child paused partway through a UTF-8 character or a control sequence. A separate
 test verified that reattaching during continuous output preserved every byte in order.
-The combination remains untested. Resizing worked, and each input and terminal reply
-reached the child exactly once.
+The combination remains untested. Resizing from 120×40 to 80×24 cells succeeded.
+The child received each test input and the reply to its cursor position query
+exactly once.
 
-The client required a local patch to Ghostty’s
-[internal renderer](Animations.md#limitations-and-alternatives) tied to the tested
-revision of Ghostty vt-1.1.0. Each client ran in a fresh process on a system where the
-observer had already drawn a frame with the same renderer. Timing ended at GPU readback.
-Display latency and time from input to a visible response remain unmeasured.
+The first client had already drawn a frame with the same renderer when the new
+process started. Timing ended at GPU readback. Display latency and time from
+input to a visible response remain unmeasured.
+
+## Requirements for a Metal handoff
+
+The client requires a local patch to Ghostty’s
+[internal renderer](Animations.md#limitations-and-alternatives). The patch is tied
+to the tested revision of Ghostty vt-1.1.0. We need to verify the handoff again
+when changing versions.
 
 The preferred design still uses a dedicated session service with a pseudoterminal
 (PTY) and libghostty-vt. tmux remains an alternative.

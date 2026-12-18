@@ -16,9 +16,10 @@ Das Swift-Monorepo enthält zwei eigenständige Apps. [HyprBrowser](BrowserGetti
 HyprMac und HyprBrowser haben je einen eigenen IPC-Server und eine eigene
 Lua-Datei. Ein Neustart des Window Managers lässt die Browserfenster offen.
 Bei [HyprTerm](HyprTerm.md) soll die Shell auch bei geschlossener Oberfläche
-weiterlaufen. Wir bevorzugen einen eigenen Sitzungsdienst, falls die
+weiterlaufen. Wir bevorzugen einen eigenen Sitzungsdienst. Die
 [Übergabe an Ghosttys Metal-Renderer](HyprTerm.md#voraussetzungen-für-die-übernahme-mit-metal)
-gelingt.
+gelang im fensterlosen Versuch. Die Darstellung in einem App-Fenster
+steht noch aus.
 
 ## Zuständigkeiten
 

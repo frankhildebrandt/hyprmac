@@ -9,7 +9,8 @@ noch nicht verfügbar.
 
 ## Was die Versuche zeigen
 
-In den ersten beiden isolierten Versuchen lief der Kindprozess nach dem
+Alle drei Versuche liefen ohne Fenster und nutzten synthetische Ausgabe.
+In den ersten beiden Versuchen lief der Kindprozess nach dem
 abrupten Abbruch des Clients weiter. Ein neuer Client sah die während der
 Trennung geschriebene Ausgabe im Alternate Screen. Beide Versuche prüften
 Größenwechsel und die Rückkehr zum normalen Bildschirm.
@@ -24,33 +25,35 @@ Größenwechsel und die Rückkehr zum normalen Bildschirm.
   las ein neuer tmux-Client das aktualisierte Bild über eine zusätzliche PTY.
   Ob jeder Zwischenstand ankam, blieb offen.
 
-Beide Versuche nutzten synthetische Ausgabe ohne Fenster. Beim Wiederverbinden
-maß der VT-Versuch im laufenden Prozess bis zum geprüften Text und beim Start
-eines neuen CLI-Clients bis zur Textmarke über eine Pipe. Bei tmux endete die
-Messung an der Client-PTY. Die unterschiedlichen Messwege und die wechselnde
-Systemlast erlauben keine Rangfolge. Keiner der Versuche maß die Zeit bis zum
-sichtbaren Bild.
-
-## Voraussetzungen für die Übernahme mit Metal
+Beim Wiederverbinden maß der VT-Versuch im laufenden Prozess bis zum
+geprüften Text und beim Start eines neuen CLI-Clients bis zur Textmarke über
+eine Pipe. Bei tmux endete die Messung an der Client-PTY. Die unterschiedlichen
+Messwege und die wechselnde Systemlast erlauben keine Rangfolge.
 
 Im dritten Versuch mit [Ghosttys Metal-Renderer](https://github.com/frankhildebrandt/hyprmac/blob/ea780c14eba6b2b24256740639076110faac3cd2/Experiments/HyprTerm/GhosttyMetal/README.md)
-beendete der Treiber den beobachtenden Client abrupt. Ein neuer Client lud
-den Snapshot des PTY-Servers. Die Kind-PID blieb gleich. Schon das erste von der GPU
-ausgelesene Bild samt Cursor stimmte pixelgenau mit der Referenz überein.
-Ein zweites Ghostty-Terminal erhielt dafür denselben Datenstrom unabhängig
-vom Snapshot und ohne Unterbrechung.
+beendete der Treiber den ersten Client abrupt. Ein neuer Client lud den
+Snapshot des PTY-Servers. Die Prozess-ID des Kindes blieb gleich. Schon das
+erste von der GPU ausgelesene Bild samt Cursor stimmte pixelgenau mit der
+Referenz überein. Dafür verarbeitete ein zweites Ghostty-Terminal denselben
+Datenstrom ohne Unterbrechung und unabhängig vom Snapshot.
 
 Das Kind pausierte mitten in einem UTF-8-Zeichen oder einer Steuersequenz.
 Ein separater Test prüfte die lückenlose Übernahme bei laufender Ausgabe.
-Die Kombination ist noch ungeprüft. Größenwechsel funktionierten. Eingaben
-und Terminalantworten kamen jeweils genau einmal an.
+Die Kombination ist noch ungeprüft. Der Wechsel von 120×40 auf 80×24 Zellen
+gelang. Das Kind erhielt jede getestete Eingabe und die Antwort auf seine
+Cursorabfrage genau einmal.
 
-Der lokale Patch für Ghosttys [internen Renderer](Animations.md#grenzen-und-alternativen)
-ist an die getestete Revision von Ghostty vt-1.1.0 gebunden. Der neue
-Clientprozess startete auf einem System, auf dem der Beobachter bereits
-mit demselben Renderer gezeichnet hatte. Die Messung endete beim Auslesen
-des GPU-Bildes. Displaylatenz und die Zeit von der Eingabe bis zur sichtbaren
-Reaktion bleiben offen.
+Der erste Client hatte bereits mit demselben Renderer gezeichnet, als
+der neue Prozess startete. Die Messung endete beim Auslesen des GPU-Bildes.
+Displaylatenz und die Zeit von der Eingabe bis zur sichtbaren Reaktion
+bleiben offen.
+
+## Voraussetzungen für die Übernahme mit Metal
+
+Der Client benötigt einen lokalen Patch für Ghosttys
+[internen Renderer](Animations.md#grenzen-und-alternativen). Er ist an die
+getestete Revision von Ghostty vt-1.1.0 gebunden. Bei einem Versionswechsel
+müssen wir die Übergabe erneut prüfen.
 
 Vorrang hat weiterhin ein eigener Sitzungsdienst mit Pseudoterminal (PTY)
 und libghostty-vt. tmux bleibt eine Alternative.

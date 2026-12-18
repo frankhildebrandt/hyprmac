@@ -14,9 +14,10 @@ The Swift monorepo contains two standalone apps. [HyprBrowser](BrowserGettingSta
 native windows with WebKit and stores its sessions in SQLite. HyprMac and HyprBrowser each have
 their own IPC server and Lua file. Restarting the window manager leaves browser windows open.
 In [HyprTerm](HyprTerm.md), the shell should keep running after the UI closes.
-We prefer a dedicated session service if the
+We prefer a dedicated session service. The
 [handoff to Ghostty’s Metal renderer](HyprTerm.md#requirements-for-a-metal-handoff)
-succeeds.
+worked in a headless experiment. Displaying the result in an app window
+remains untested.
 
 ## Responsibilities
 
