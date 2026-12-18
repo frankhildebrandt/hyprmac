@@ -49,3 +49,12 @@ import VTSession
   #expect(owner.takeReplies().isEmpty)
   #expect(client.takeReplies().isEmpty)
 }
+
+@Test func cursorKeyModeSurvivesAttachAndCanBeReset() throws {
+  let owner = try Terminal()
+  owner.write(Data("\u{1B}[?1h".utf8))
+  let client = try Terminal(snapshot: owner.snapshot())
+  #expect(try client.state().applicationCursor)
+  client.write(Data("\u{1B}[?1l".utf8))
+  #expect(try !client.state().applicationCursor)
+}

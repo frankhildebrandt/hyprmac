@@ -104,6 +104,7 @@ extension Terminal {
     public fileprivate(set) var y: UInt16 = 0
     public fileprivate(set) var visible = false
     public fileprivate(set) var alternate = false
+    public fileprivate(set) var applicationCursor = false
     public fileprivate(set) var paste = false
     public fileprivate(set) var bold = false
   }
@@ -113,17 +114,22 @@ extension Terminal {
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_COLS, &state.columns))
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_ROWS, &state.rows))
     var screen = GHOSTTY_TERMINAL_SCREEN_PRIMARY
-    var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(2004, false), value: false)
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_X, &state.x))
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_Y, &state.y))
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_VISIBLE, &state.visible))
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &screen))
-    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode))
     state.alternate = screen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE
-    state.paste = mode.value
+    state.applicationCursor = try mode(1)
+    state.paste = try mode(2004)
     var style = GhosttyStyle()
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_SGR_STYLE, &style))
     state.bold = style.flags & bold_flag != 0
     return state
+  }
+
+  private func mode(_ number: UInt16) throws -> Bool {
+    var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(number, false), value: false)
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode))
+    return mode.value
   }
 }
