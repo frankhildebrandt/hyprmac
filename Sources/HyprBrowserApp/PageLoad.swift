@@ -65,10 +65,13 @@ package struct PageLoad {
   }
 
   package mutating func begin(_ address: String, restoring: Bool = false) {
+    blockedStart = nil
+    if phase == .displayed, !restoring, address.contains("#"), document?.absoluteString == address {
+      return
+    }
     self.address = address
     phase = restoring || changesOnlyFragment(to: address) ? .existingDocument : .provisional
     published = nil
-    blockedStart = nil
   }
 
   private func changesOnlyFragment(to address: String) -> Bool {
