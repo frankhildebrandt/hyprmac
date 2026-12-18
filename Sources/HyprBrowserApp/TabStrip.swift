@@ -17,6 +17,8 @@ struct TabStrip: View {
       .scrollIndicators(.automatic)
       .onAppear { revealSelection(reader) }
       .onChange(of: scene.window.selection) { _, _ in revealSelection(reader) }
+      .onChange(of: scene.selected?.pin?.scope) { _, _ in revealSelection(reader) }
+      .onChange(of: scene.window.workspace) { _, _ in revealSelection(reader) }
       .overlay {
         if scene.matches.isEmpty && !scene.search.isEmpty {
           Text("Keine Treffer").font(.callout).foregroundStyle(.secondary)
@@ -50,10 +52,15 @@ private struct TabItem: View {
         scene.perform(.select, tab.id.uuidString)
       } label: {
         HStack(spacing: 8) {
-          Image(systemName: tab.address == "about:blank" ? "square.dashed" : "globe")
+          Image(systemName: tab.symbol)
             .foregroundStyle(selected ? Color.accentColor : Color.secondary)
-          Text(tab.label).font(.system(size: 12, weight: selected ? .medium : .regular))
-            .lineLimit(1).truncationMode(.tail)
+          VStack(alignment: .leading, spacing: 0) {
+            Text(tab.label).font(.system(size: 12, weight: selected ? .medium : .regular))
+            if let owner = scene.origin(of: tab) {
+              Text("Profil \(owner)").font(.system(size: 10)).foregroundStyle(.secondary)
+            }
+          }
+          .lineLimit(1).truncationMode(.tail)
           Spacer(minLength: 0)
         }
         .padding(.leading, 9)
@@ -61,9 +68,10 @@ private struct TabItem: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .accessibilityLabel(scene.tabTitle(tab))
       .accessibilityAddTraits(selected ? .isSelected : [])
-      if selected || hovering {
-        IconButton(title: "Tab schließen", icon: "xmark") {
+      if (selected || hovering) && tab.pin?.isUnloaded != true {
+        IconButton(title: tab.pin == nil ? "Tab schließen" : "Pin entladen", icon: "xmark") {
           scene.perform(.closeTab, tab.id.uuidString)
         }
         .padding(.trailing, 3)
@@ -74,12 +82,24 @@ private struct TabItem: View {
       in: .rect(cornerRadius: 8)
     )
     .onHover { hovering = $0 }
-    .help(tab.address)
+    .contextMenu { TabMenuItems(scene: scene, tab: tab) }
+    .help(scene.tabTitle(tab) + "\n" + tab.address)
   }
 }
 
 extension BrowserTab {
+  var symbol: String {
+    guard let pin else { return address == "about:blank" ? "square.dashed" : "globe" }
+    let symbol = pin.scope == .window ? "pin.circle" : "pin"
+    return pin.isUnloaded ? symbol : symbol + ".fill"
+  }
+
   var label: String {
+    let icon = pin?.icon.map { $0 + " " } ?? ""
+    return icon + (pin?.name ?? pageLabel)
+  }
+
+  private var pageLabel: String {
     if !title.isEmpty { return title }
     if address == "about:blank" { return "Neuer Tab" }
     return URL(string: address)?.host ?? address

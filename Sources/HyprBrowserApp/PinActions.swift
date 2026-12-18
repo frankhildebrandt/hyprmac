@@ -1,7 +1,26 @@
 import Foundation
+import HyprBrowserControl
 import HyprBrowserKit
 
 extension BrowserScene {
+  package func setPinScope(_ scope: PinScope?, for tab: BrowserTab) {
+    if let scope {
+      perform(.pin, tab.id.uuidString, scope.rawValue)
+    } else {
+      perform(.unpin, tab.id.uuidString)
+    }
+  }
+
+  func origin(of tab: BrowserTab) -> String? {
+    guard let pin = tab.pin, pin.scope == .window else { return nil }
+    return profiles.first { $0.id == pin.workspace }?.name ?? pin.workspace.uuidString
+  }
+
+  package func tabTitle(_ tab: BrowserTab) -> String {
+    guard let owner = origin(of: tab) else { return tab.label }
+    return tab.label + " · " + owner
+  }
+
   package var pinNavigationHint: String? {
     guard let pin = selected?.pin,
       let name = profiles.first(where: { $0.id == pin.workspace })?.name

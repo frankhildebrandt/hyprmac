@@ -21,6 +21,7 @@ struct BrowserView: View {
       if scene.mode == .content { edge }
     }
     .overlay(alignment: .top) { NameEditor(scene: scene) }
+    .overlay { PinEditor(scene: scene) }
     .overlay {
       if let entry = scene.location { LocationBar(scene: scene, entry: entry) }
     }
@@ -40,7 +41,7 @@ struct BrowserView: View {
         .background(.thickMaterial, in: .rect(cornerRadius: 12))
         .padding(12)
       } else if let page = scene.page, page.showPinNotice, let message = scene.pinNavigationHint,
-        scene.closeRequest == nil
+        scene.closeRequest == nil, scene.pinEntry == nil, scene.location == nil
       {
         HStack {
           VStack(alignment: .leading, spacing: 6) {
@@ -82,16 +83,7 @@ private struct TopBar: View {
         if scene.tiled { WindowGrip() }
         HistoryControls(scene: scene)
         AddressField(scene: scene).layoutPriority(1)
-        if scene.mode == .minimal {
-          Menu {
-            ForEach(scene.window.tabs, id: \.id) { tab in
-              Button(tab.label) { scene.perform(.select, tab.id.uuidString) }
-            }
-          } label: {
-            Label(String(scene.window.tabs.count), systemImage: "square.on.square")
-          }
-          .menuStyle(.borderlessButton).fixedSize().help("Tabs")
-        }
+        if scene.mode == .minimal { TabMenu(scene: scene) }
         IconButton(title: "Neuer Tab", icon: "plus") { scene.perform(.showLocation, "new") }
         ProfileMenu(scene: scene).frame(maxWidth: 122)
         ModeMenu(scene: scene)

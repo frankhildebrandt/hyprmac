@@ -32,7 +32,7 @@ import SwiftUI
 
   func refresh() {
     let identity = scene.window.name ?? "HyprBrowser"
-    window.title = scene.selected.map { $0.label + " · " + identity } ?? identity
+    window.title = scene.selected.map { scene.tabTitle($0) + " · " + identity } ?? identity
     let sidebar = scene.mode == .vertical ? scene.settings.sidebarWidth : 0
     window.contentMinSize = NSSize(width: max(540, sidebar + 260), height: 320)
   }

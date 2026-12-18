@@ -56,7 +56,9 @@ struct LocationBar: View {
           .disabled(target == nil)
           .id(entry.id)
           ForEach(matches, id: \.id) { tab in
-            row(icon: "square.on.square", title: tab.label, subtitle: tab.address, tab: tab.id)
+            row(
+              icon: tab.pin == nil ? "square.on.square" : tab.symbol, title: scene.tabTitle(tab),
+              subtitle: tab.address, tab: tab.id)
           }
         }
         .padding(7)

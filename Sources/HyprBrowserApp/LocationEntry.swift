@@ -30,6 +30,7 @@ extension BrowserScene {
     }
     editing = false
     nameEntry = nil
+    pinEntry = nil
     notice = nil
     location = LocationEntry(target: target, input: target == .current ? displayedAddress : "")
   }
