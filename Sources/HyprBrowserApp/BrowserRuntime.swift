@@ -5,8 +5,9 @@ import HyprConfig
 import HyprIPC
 
 @MainActor package final class BrowserRuntime {
+  package typealias Activity = (loadedPages: Int, visible: [UUID], tiled: [UUID])
   private let environment: BrowserEnvironment
-  private let activity: () -> (Int, [UUID])
+  private let activity: () -> Activity
   private let current: () -> UUID?
   private let register: ([String: [String]]) throws -> Void
   private let present: (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
@@ -18,7 +19,7 @@ import HyprIPC
 
   package init(
     environment: BrowserEnvironment, current: @escaping () -> UUID? = { nil },
-    activity: @escaping () -> (Int, [UUID]) = { (0, []) },
+    activity: @escaping () -> Activity = { (0, [], []) },
     register: @escaping ([String: [String]]) throws -> Void = { _ in },
     present: @escaping (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   ) {
@@ -72,9 +73,10 @@ import HyprIPC
     }
     var message = result.message
     if args.first == "browser.status" {
-      let (count, visible) = activity()
-      message["loadedPages"] = count
-      message["visible"] = visible.map(\.uuidString)
+      let state = activity()
+      message["loadedPages"] = state.loadedPages
+      message["visible"] = state.visible.map(\.uuidString)
+      message["tiled"] = state.tiled.map(\.uuidString)
       message["configError"] = configError
     }
     return message

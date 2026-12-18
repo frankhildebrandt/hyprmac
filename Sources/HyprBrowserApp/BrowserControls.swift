@@ -1,6 +1,19 @@
 import HyprBrowserKit
 import SwiftUI
 
+struct WindowGrip: View {
+  var body: some View {
+    Image(systemName: "circle.grid.2x2.fill")
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      .frame(width: 24, height: 26)
+      .contentShape(Rectangle())
+      .gesture(WindowDragGesture())
+      .accessibilityLabel("Fenster verschieben")
+      .help("Fenster verschieben")
+  }
+}
+
 struct IconButton: View {
   let title: String
   let icon: String

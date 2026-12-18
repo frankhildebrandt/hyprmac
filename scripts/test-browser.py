@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import argparse
 import json
 import os
 from pathlib import Path
@@ -110,7 +111,7 @@ class Session:
         self.wait(lambda: self.title("Docs"), "shared")
         assert self.command("tab", "search", "Docs", "shared", "0")["total"] == 1
 
-    def check(self, origin):
+    def check(self, origin, tiling):
         self.wait((self.root / "control.sock").is_socket, True, timeout=20)
         initial = self.command("status")
         assert "configError" not in initial and initial["loadedPages"] == 0, initial
@@ -118,6 +119,9 @@ class Session:
         self.command("tab", "open", "Development", origin + "/write")
         self.wait(lambda: self.title("Development"), "shared")
         docs = self.mcp("window_activate", window="Docs")["window"]
+        if tiling:
+            from browser_tiling_test import check_tiling
+            check_tiling(self, APP, CLI)
         self.mcp("tab_open", window=docs, address=origin + "/read")
         self.wait(lambda: self.title("Docs"), "shared")
         self.check_navigation(origin)
@@ -145,13 +149,13 @@ class Session:
         assert result == 0, result
         print("Window, profile, WebKit storage, navigation, search, CLI, MCP and reload checks passed.")
 
-    def run(self):
+    def run(self, tiling=False):
         self.root.mkdir(mode=0o700)
         try:
             (self.root / "config.lua").write_text(CONFIG)
             with local_pages() as origin:
                 self.app = subprocess.Popen([APP], env=self.env)
-                self.check(origin)
+                self.check(origin, tiling)
         finally:
             if self.app and self.app.poll() is None:
                 self.app.terminate()
@@ -160,4 +164,6 @@ class Session:
 
 
 if __name__ == "__main__":
-    Session().run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tiling", action="store_true", help="Tile only this session's two windows")
+    Session().run(parser.parse_args().tiling)

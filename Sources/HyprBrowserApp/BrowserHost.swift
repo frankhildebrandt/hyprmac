@@ -24,13 +24,16 @@ import HyprIPC
   let keys = HotKeys()
   private let environment: BrowserEnvironment
   private let windows: BrowserWindows
+  private lazy var tiling = BrowserTiling(session: environment.session) { [weak self] tiles in
+    self?.windows.applyTiles(tiles)
+  }
   private var monitor: Any?
   private var settings: BrowserSettings?
   private var shortcuts: BrowserShortcuts?
   private lazy var menu = BrowserMenu { [weak self] in self?.performCommand($0) }
   private lazy var runtime: BrowserRuntime = BrowserRuntime(
     environment: environment, current: { [weak self] in self?.windows.current },
-    activity: { [weak self] in self?.windows.activity ?? (0, []) },
+    activity: { [weak self] in self?.windows.activity ?? (0, [], []) },
     register: { [weak self] in try self?.keys.replace($0) },
     present: { [weak self] session, config, effect in
       guard let self else { return }
@@ -56,6 +59,7 @@ import HyprIPC
       }
       menu.install()
       try runtime.start(waitingForActivation: CommandLine.arguments.contains("--await-activation"))
+      tiling.start()
       monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
         let code = event.keyCode
         let flags = event.modifierFlags
@@ -99,7 +103,10 @@ import HyprIPC
   }
 
   func applicationWillTerminate(_ notification: Notification) {
+    tiling.stop()
     if let monitor { NSEvent.removeMonitor(monitor) }
     runtime.stop()
   }
+
+  func applicationDidBecomeActive(_ notification: Notification) { tiling.refresh() }
 }

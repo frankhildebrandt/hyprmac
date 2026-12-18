@@ -113,15 +113,17 @@ func runtimeRoutesCurrentToTheFocusedIDAndSuppressesRealGlobalRegistrationsInTes
   defer { try? FileManager.default.removeItem(at: env.root) }
   var visible: [UUID] = []
   let runtime = BrowserRuntime(
-    environment: env, activity: { (2, visible) },
+    environment: env, activity: { (2, visible, Array(visible.prefix(1))) },
     present: { session, _, _ in
       visible = session.windows.filter(\.isOpen).map(\.id)
     })
   try runtime.start(waitingForActivation: false)
   defer { runtime.stop() }
+  try runtime.execute(["browser.window.activate", "Docs"])
   let status = try runtime.execute(["browser.status"])
   #expect(status["loadedPages"] as? Int == 2)
   #expect(status["visible"] as? [String] == visible.map(\.uuidString))
+  #expect(status["tiled"] as? [String] == [visible[0].uuidString])
   #expect(status["configError"] == nil)
 }
 

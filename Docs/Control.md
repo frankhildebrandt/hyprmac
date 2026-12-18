@@ -57,7 +57,8 @@ Eine Anfrage, die bereits versendet wurde, wird nicht wiederholt.
 
 `status` nennt in `windows` auch geschlossene benannte Sitzungen.
 `open` gibt an, ob das Fenster existiert. `visible` listet die IDs der
-eingeblendeten, nicht minimierten Fenster. `count` zählt die Tabs im
+eingeblendeten, nicht minimierten Fenster. `tiled` enthält die Browser-IDs
+der Fenster mit ausgeblendeter Titelleiste. `count` zählt die Tabs im
 jeweils gewählten Profil und `view` beschreibt die wirksame Ansicht.
 `loadedPages` zählt alle aktuell erzeugten WebViews, einschließlich derer
 im Hintergrund. `configError` erscheint bei einem Konfigurationsfehler.
@@ -71,6 +72,16 @@ Namen sind eindeutig, unterscheiden Groß- und Kleinschreibung und dürfen weder
 `current` noch selbst UUIDs sein. HTTP(S)-Adressen und `about:blank` sind
 zulässig. Schemalose Hostnamen mit Punkt verwenden HTTPS, lokale Entwicklung
 auf `localhost`, `127.0.0.1` oder `[::1]` standardmäßig HTTP.
+
+### Kachelstatus im Browser
+
+Ändert sich die Menge der Kacheln, sendet HyprMac eine lokale macOS-Mitteilung
+ohne Fenstermetadaten. HyprBrowser liest daraufhin `desktop.status` über den
+privaten Socket. `windows[].tiled` kennzeichnet ein aktiv gekacheltes Fenster.
+Der Browser gleicht nur die eigene Prozess-ID (`pid`) und die aktuelle
+WindowServer-Nummer (`number`) ab. Beide Werte sind flüchtig. Für Befehle
+bleibt die jeweilige `id` maßgeblich. Bei fehlender Verbindung oder inaktivem
+Tiling zeigt der Browser die native Titelleiste.
 
 ## Ein Befehl auf vier Wegen
 

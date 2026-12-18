@@ -8,6 +8,7 @@ struct Sidebar: View {
   var body: some View {
     VStack(spacing: 10) {
       HStack(spacing: 2) {
+        if scene.tiled && scene.settings.sidebarWidth >= 190 { WindowGrip() }
         HistoryControls(scene: scene)
         Spacer(minLength: 0)
         ModeMenu(scene: scene)
@@ -41,6 +42,7 @@ struct Sidebar: View {
       TabStrip(scene: scene, horizontal: false)
       Divider()
       HStack {
+        if scene.tiled && scene.settings.sidebarWidth < 190 { WindowGrip() }
         ProfileMenu(scene: scene)
         Spacer(minLength: 0)
         if scene.mode == .content {
