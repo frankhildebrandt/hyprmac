@@ -12,22 +12,19 @@ Prozess implementiert eine Aktion einmal mit typisierten Parametern, Ergebnis
 und Fehlern. In der [Lua-Konfiguration](Lua.md) verknüpft `bind` diese
 Aktionen mit globalen Tastenkürzeln.
 
-## Drei unabhängige IPC-Server
+## Unabhängige IPC-Server
 
 | Ziel | Domains | Beispiel |
 | --- | --- | --- |
-| HyprMac | `window`, `workspace`, `monitor`, `layout`, `animation` | `workspace.focus` |
-| HyprTerm | `terminal` | `terminal.read` |
+| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
+| HyprTerm (geplant) | `terminal` | `terminal.read` (Entwurf) |
 
-CLI und MCP wählen den Server anhand der Domain. Für gemeinsame Funktionen
-wie Konfiguration, Versionsabfrage und Event-Abonnements muss die Ziel-App
-eindeutig sein. HyprMac spricht die beiden anderen Apps bei Bedarf direkt an.
-
-Während HyprMac neu startet, kann ein Agent weiterhin ein bestimmtes Terminal
-auslesen. Ein Workspace-Wechsel ist
-in dieser Zeit nicht verfügbar. Ein Befehl für einen Hintergrund-Workspace
-darf in diesem Fall kein Fenster im gerade aktiven Workspace öffnen.
+CLI und MCP wählen den Server anhand der Domain. `browser.status` erreicht
+den laufenden [Browser](BrowserGettingStarted.md) auch bei beendetem HyprMac.
+`workspace.focus` wechselt den Tiling-Workspace. `browser.workspace.switch`
+wählt ein Profil innerhalb eines Browserfensters. Die Fenster-IDs der
+beiden Apps stammen jeweils aus ihrer eigenen Statusantwort.
 
 ## Browserbefehle
 

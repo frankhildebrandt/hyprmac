@@ -4,6 +4,10 @@ HyprMac 0.2 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
 Sie ordnet die Fenster deiner Apps automatisch an und behält die gewohnten
 macOS-Fensterrahmen bei.
 
+Für den eigenständigen WebKit-Browser gibt es einen eigenen
+[Schnellstart für HyprBrowser](BrowserGettingStarted.md). Beide Apps teilen
+sich `hyprmacctl`. Jede liest ihre eigene Lua-Datei und läuft auch allein.
+
 ## Systemschutz und Berechtigungen
 
 Den [Systemintegritätsschutz](https://support.apple.com/de-de/102149)

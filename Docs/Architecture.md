@@ -11,23 +11,24 @@ Geometrieänderungen laufen in separaten Tasks. Die optionale
 macOS-Integration. Sie kapselt ScreenCaptureKit und die Core-Animation-Layer.
 Der Layoutkern liefert weiterhin nur Zielrahmen.
 
-Für das Swift-Monorepo planen wir drei eigenständige native Anwendungen. Jede soll
-sich separat starten, bedienen und über ihren eigenen IPC-Server steuern lassen.
-HyprTerm und [HyprBrowser](HyprBrowser.md) sind die Arbeitstitel für Terminal und Browser.
-Sie behalten ihre Fenster und Sitzungen, wenn nur der Window Manager neu startet.
+Das Swift-Monorepo enthält zwei eigenständige Apps. [HyprBrowser 0.1](BrowserGettingStarted.md)
+öffnet native Fenster mit WebKit und speichert seine Sitzungen in SQLite.
+HyprMac und HyprBrowser haben je einen eigenen IPC-Server und eine eigene
+Lua-Datei. Ein Neustart des Window Managers lässt die Browserfenster offen.
+Als dritte App ist das Terminal HyprTerm geplant.
 
 ## Zuständigkeiten
 
 | Prozess | Eigener Zustand | Schnittstelle zu macOS |
 | --- | --- | --- |
 | HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
-| HyprTerm | Terminalsitzungen, Prozesse, Ein- und Ausgabe | Eigene AppKit-Fenster mit eingebettetem Ghostty |
-| HyprBrowser | Profile, benannte Fenster, Tabs und Navigation | Eigene AppKit-Fenster, zuerst WebKit |
+| [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs und Navigation | AppKit, SwiftUI und WebKit |
+| HyprTerm (geplant) | Terminalsitzungen, Prozesse, Ein- und Ausgabe | Eigene AppKit-Fenster mit eingebettetem Ghostty |
 
-Terminal und Browser verwenden eigenständige native Fenster. Die normalen
-macOS-Rahmen reichen für den Einstieg. HyprMac kann auch fremde Anwendungen
-verwalten. Welche Effekte dabei möglich sind, hängt von der jeweiligen
-[Fensterintegration](Animations.md) ab.
+HyprMac legt die Position des Fensters auf dem Desktop fest.
+Das gewählte [Browserprofil](BrowserGettingStarted.md#fenster-und-profile)
+bestimmt die Website-Daten und die Tab-Liste innerhalb dieses Fensters.
+Die beiden Workspace-Wechsel sind unabhängig voneinander.
 
 ## Native Schreibtische
 
@@ -72,15 +73,11 @@ Der Layoutkern kennt Fenster-IDs, Geometrien, Regeln und Layoutzustände.
 Er lässt sich ohne laufenden WindowServer testen. AppKit, Accessibility,
 IPC-Verbindungen und Dateizugriffe bleiben außerhalb dieses Kerns.
 
-Als Umsetzung schlagen wir einen Swift-Actor für den Desktopzustand vor.
-Eine einzelne Zustandsänderung enthält kein `await`. Externe Arbeit läuft
-getrennt und liefert ihr Ergebnis zurück. Ein globaler Event-Bus ist dafür
-nicht erforderlich.
-
-Gemeinsame Swift-Packages entstehen bei konkretem Bedarf. Naheliegende Grenzen
-sind `HyprCore` für die Desktoplogik, `HyprIPC` für die Kommunikation und
-`HyprAnimation` für Zeit und Interpolation. Die Apps teilen sich Code, ihre
-laufenden Zustände bleiben getrennt.
+Beide Apps verwenden `HyprIPC` für den Transport und `HyprConfig` für
+Lua, Tastenkürzel und Dateiänderungen. `HyprBrowserControl` definiert die
+Browserbefehle für beide Apps und die gemeinsame CLI. Das
+[Sitzungsmodell und die WebKit-Anbindung](HyprBrowser.md#module-in-01)
+gehören ausschließlich zum Browser.
 
 ## Reihenfolge
 

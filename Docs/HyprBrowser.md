@@ -24,10 +24,10 @@ Linksammlungen, Pins und eigene Skripte und Stile folgen später.
 
 | Objekt | Identität und Zustand |
 | --- | --- |
-| Browser-Workspace | Stabile UUID, Name, Linksammlung, UserScripts, UserStyles und Website-Daten |
+| Browser-Workspace | Stabile UUID, Name und Website-Daten |
 | Browserfenster | Stabile UUID, optional eindeutiger Name, geöffneter Workspace und eigene Ansicht |
-| Fenster und Workspace | Geordnete Tabs, lokale Pins und zuletzt ausgewählter Tab |
-| Tab | UUID, Adresse, Titel, Herkunfts-Workspace, Pin-Einstellungen und Ladezustand |
+| Fenster und Workspace | Geordnete Tabs und zuletzt ausgewählter Tab |
+| Tab | UUID, Adresse und Titel. WebKit verwaltet den aktuellen Ladevorgang. |
 | HyprMac | Monitor, nativer Schreibtisch, Tiling-Workspace, Rahmen und gewünschter Fokus |
 
 Ein Browser-Workspace ist ein Profil. Die Schlüssel für die Tab-Sammlung sind
@@ -35,8 +35,8 @@ Ein Browser-Workspace ist ein Profil. Die Schlüssel für die Tab-Sammlung sind
 dieselben Website-Daten. Beide können GitHub mit derselben Anmeldung öffnen
 und unabhängig navigieren. Wechselt nur das erste Fenster zu `private`,
 bleibt die zweite Ansicht bestehen. Bei der Rückkehr stellt das erste Fenster
-seine eigene Auswahl wieder her. Ein übergreifender Pin bleibt genau ein Tab
-in seinem Ursprungsprofil, sichtbar in allen Workspaces desselben Fensters.
+seine eigene Auswahl wieder her. Die [geplanten Pins](BrowserInteraction.md#geplante-pins-und-smart-folders)
+sollen über mehrere Profile eines Fensters hinweg sichtbar bleiben.
 
 Ein Fenstername ist ein Alias. Umbenennen erhält die ID und die Sammlungen.
 Ein Webseitentitel, eine URL oder eine flüchtige macOS-Fensternummer ist kein
