@@ -107,17 +107,14 @@ private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
   await client.disconnect()
   await #expect(throws: T3Error.unconfirmed(clientRequestID: id)) { try await task.value }
 }
+
 @Test func cancellationDuringPreflightPreventsDispatch() async throws {
   let fixture = try await Fixture(write: true, failure: .pausePreflight)
   let client = try fixture.client()
   _ = try await client.connect()
   let task = Task { try await client.send("Test", to: thread) }
   defer { task.cancel() }
-  for _ in 0..<200 {
-    if fixture.calls.withLock({ $0.contains("preflight") }) { break }
-    try await Task.sleep(for: .milliseconds(10))
-  }
-  try #require(fixture.calls.withLock { $0.contains("preflight") })
+  try await fixture.waitForCall("preflight")
   task.cancel()
   await #expect(throws: CancellationError.self) { try await task.value }
   #expect(fixture.calls.withLock { $0.filter { $0 == "tools/call" }.count } == 1)

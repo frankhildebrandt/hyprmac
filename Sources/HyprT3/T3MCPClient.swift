@@ -50,6 +50,7 @@ public actor T3MCPClient: T3Client {
       return capabilities
     } catch {
       transport.cancel()
+      if error is MCPSessionExpired { throw T3Error.disconnected }
       if error is CancellationError { throw CancellationError() }
       throw error as? T3Error ?? .invalidResponse
     }
@@ -67,6 +68,15 @@ public actor T3MCPClient: T3Client {
       connection = mcp
       return mcp.capabilities
     } catch {
+      if let previous, http === oauth.http {
+        switch error {
+        case T3Error.disconnected: throw error
+        case T3Error.unavailable, is CancellationError, is MCPSessionExpired:
+          suspendedGrant = previous
+          throw error
+        default: break
+        }
+      }
       await grant.revoke()
       throw error
     }

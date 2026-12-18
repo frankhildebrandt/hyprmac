@@ -17,6 +17,7 @@ final class Fixture: Sendable {
   enum Failure: Sendable {
     case badInitialize, badTools, pauseFirstHandshake, supportsLookup, unauthorized, gatewayTimeout
     case pauseWrite, pausePreflight, internalError
+    case resumeUnavailable, resumeUnauthorized, pauseResume
     case wrongState, wrongIssuer, redirect, lostReply, expired, missingLaunch, pausedLogin
   }
   private let failure: Failure?
@@ -50,6 +51,14 @@ final class Fixture: Sendable {
   }
 
   deinit { listener.cancel() }
+
+  func waitForCall(_ name: String) async throws {
+    for _ in 0..<200 {
+      if calls.withLock({ $0.contains(name) }) { return }
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    try #require(calls.withLock { $0.contains(name) })
+  }
 
   private var origin: String { "http://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
 
@@ -185,6 +194,16 @@ final class Fixture: Sendable {
       case "initialize":
         #expect(!header.lowercased().contains("mcp-session-id:"))
         if failure == .badInitialize { return try response(nil, status: 500) }
+        if calls.withLock({ $0.filter { $0 == "initialize" }.count }) == 2 {
+          switch failure {
+          case .resumeUnavailable: return try response(nil, status: 503)
+          case .resumeUnauthorized: return try response(nil, status: 401)
+          case .pauseResume:
+            calls.withLock { $0.append("resuming") }
+            return nil
+          default: break
+          }
+        }
         let params = try #require(rpc["params"] as? Object)
         #expect(params["protocolVersion"] as? String == "2025-06-18")
         result = ["protocolVersion": "2025-06-18", "capabilities": ["tools": Object()]]
@@ -222,7 +241,8 @@ final class Fixture: Sendable {
           ])
         case .gatewayTimeout: return try response(nil, status: 504)
         case .unauthorized: return try response(nil, status: 401)
-        case .expired: return try response(nil, status: 404)
+        case .expired, .resumeUnavailable, .resumeUnauthorized, .pauseResume:
+          return try response(nil, status: 404)
         case .lostReply: return Data()
         case .redirect:
           let location = "Location: " + origin + "/unexpected"

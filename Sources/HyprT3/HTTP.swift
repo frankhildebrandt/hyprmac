@@ -67,8 +67,8 @@ final class HTTP: NSObject, URLSessionTaskDelegate {
       }
       return (data, http)
     } catch {
+      if error as? T3Error == .disconnected || error is MCPSessionExpired { throw error }
       try Task.checkCancellation()
-      if error is MCPSessionExpired { throw error }
       throw error as? T3Error ?? .unavailable
     }
   }
