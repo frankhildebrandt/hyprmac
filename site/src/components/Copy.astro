@@ -1,9 +1,21 @@
 ---
 import Icon from './Icon.astro'
+import type { Language } from '../links'
+import { ui } from '../ui'
+interface Props {
+  lang: Language
+}
+const text = ui[Astro.props.lang]
 ---
 
 <template id="copy-code">
-  <button class="copy" aria-label="Code kopieren" title="Code kopieren">
+  <button
+    class="copy"
+    aria-label={text.copy}
+    title={text.copy}
+    data-success={text.copied}
+    data-failure={text.failed}
+  >
     <Icon name="copy" size={16} />
     <span aria-live="polite"></span>
   </button>
@@ -23,9 +35,9 @@ import Icon from './Icon.astro'
       if (!code) return
       try {
         await navigator.clipboard.writeText(code.textContent.trimEnd())
-        status.textContent = 'Kopiert'
+        status.textContent = button.dataset.success!
       } catch {
-        status.textContent = 'Bitte manuell kopieren'
+        status.textContent = button.dataset.failure!
       }
       clearTimeout(timer)
       timer = window.setTimeout(() => {

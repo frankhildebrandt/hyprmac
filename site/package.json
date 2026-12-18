@@ -8,6 +8,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "playwright test",
+    "test:static": "node --test tests/*.static.mjs",
     "format:check": "prettier --check src tests *.ts *.mjs"
   },
   "overrides": {
@@ -29,7 +30,8 @@
     "prettier-plugin-astro": "1.1.2",
     "sharp": "0.35.6",
     "slop3.js": "git+https://github.com/frankhildebrandt/slop3.js.git#f5d60a93adba75e40ac2e0debbc4878de95f5853",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "ultrahtml": "1.7.0"
   },
   "allowScripts": {
     "github:frankhildebrandt/slop3.js#f5d60a93adba75e40ac2e0debbc4878de95f5853": true

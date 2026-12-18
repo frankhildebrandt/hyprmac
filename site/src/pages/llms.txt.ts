@@ -39,7 +39,7 @@ export const GET: APIRoute = ({ site }) => {
     ...instructions.map((line, index) => index + 1 + '. ' + line),
     '',
     '## Beispiele',
-    ...examples.flatMap(({ title, effect, cli: args, mcp: tool }) => [
+    ...examples('de').flatMap(({ title, effect, cli: args, mcp: tool }) => [
       '',
       '### ' + title + ' (' + effect + ')',
       '',

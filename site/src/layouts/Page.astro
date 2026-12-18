@@ -3,23 +3,31 @@ import '../styles/global.css'
 import icon from '../../../assets/icon.png'
 import Icon from '../components/Icon.astro'
 import Copy from '../components/Copy.astro'
-import { home, agents, docs, repo } from '../links'
+import { home, languages, root, repo, type Language } from '../links'
+import { ui } from '../ui'
 
 interface Props {
+  lang: Language
   title: string
   description: string
 }
-const { title, description } = Astro.props
+const { title, description, lang } = Astro.props
+const text = ui[lang]
+const overview = root(lang)
+const docs = overview + 'docs/'
+const agents = overview + 'agents/'
+const other = lang === 'de' ? 'en' : 'de'
+const path = Astro.url.pathname.slice(overview.length)
 const navigation = [
-  { href: home, name: 'Übersicht' },
-  { href: docs, name: 'Dokumentation' },
+  { href: overview, name: text.overview },
+  { href: docs, name: text.docs },
   { href: agents, name: 'Agents' },
 ]
 const canonical = new URL(Astro.url.pathname, Astro.site)
 ---
 
 <!doctype html>
-<html lang="de">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,18 +36,16 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href={icon.src} />
     <link rel="canonical" href={canonical} />
+    {languages.map((language) => (
+      <link rel="alternate" hreflang={language} href={new URL(root(language) + path, Astro.site)} />
+    ))}
     <link
       rel="alternate"
       type="application/json"
-      title="HyprMac für Agents"
+      title={text.agentGuide}
       href={home + 'agents.json'}
     />
-    <link
-      rel="alternate"
-      type="text/plain"
-      title="HyprMac für Sprachmodelle"
-      href={home + 'llms.txt'}
-    />
+    <link rel="alternate" type="text/plain" title={text.models} href={home + 'llms.txt'} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -48,22 +54,22 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
   </head>
   <body>
     <a class="skip" href="#inhalt">
-      Zum Inhalt
+      {text.skip}
     </a>
     <header>
       <div class="wrap bar">
-        <a class="brand" href={home}>
+        <a class="brand" href={overview}>
           <img src={icon.src} alt="" width="44" height="44" />
           HyprMac
         </a>
-        <nav aria-label="Hauptnavigation">
+        <nav aria-label={text.navigation}>
           {navigation.map(({ href, name }) => (
             <a
               href={href}
               aria-current={
                 Astro.url.pathname === href
                   ? 'page'
-                  : href !== home && Astro.url.pathname.startsWith(href)
+                  : href !== overview && Astro.url.pathname.startsWith(href)
                     ? 'location'
                     : undefined
               }
@@ -72,24 +78,29 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
             </a>
           ))}
         </nav>
-        <a class="github" href={repo} aria-label="GitHub">
-          <Icon name="github" size={18} />
-          GitHub
-          <Icon name="external" size={14} />
-        </a>
+        <div class="actions">
+          <a class="language" lang={other} hreflang={other} href={root(other) + path}>
+            {ui[other].language}
+          </a>
+          <a class="github" href={repo} aria-label="GitHub">
+            <Icon name="github" size={18} />
+            GitHub
+            <Icon name="external" size={14} />
+          </a>
+        </div>
       </div>
     </header>
     <main id="inhalt">
       <slot />
     </main>
-    <Copy />
+    <Copy lang={lang} />
     <footer class="wrap">
       <a class="credit" href="https://github.com/frankhildebrandt/slop3.js">
-        Landschaft und Bewegung mit slop3.js <Icon name="external" size={13} />
+        {text.credits} <Icon name="external" size={13} />
       </a>
-      <a href={docs}>Dokumentation</a>
+      <a href={docs}>{text.docs}</a>
       <a href={agents}>Agents</a>
-      <a href={home + 'licenses.txt'}>Lizenzen</a>
+      <a href={home + 'licenses.txt'}>{text.licenses}</a>
     </footer>
   </body>
 </html>
@@ -128,8 +139,16 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
   nav {
     gap: clamp(24px, 3vw, 46px);
   }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .language:hover {
+    text-decoration: underline;
+  }
   nav a,
-  .github {
+  .actions {
     font-size: 14px;
     font-weight: 500;
   }
@@ -176,7 +195,16 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
   footer a {
     gap: 3px;
   }
-  @media (max-width: 700px) {
+  @media (max-width: 420px) {
+    .github {
+      font-size: 0;
+      gap: 0;
+    }
+    .github :global(svg:last-child) {
+      display: none;
+    }
+  }
+  @media (max-width: 780px) {
     .bar,
     footer {
       width: calc(100% - 36px);

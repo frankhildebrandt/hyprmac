@@ -1,30 +1,38 @@
 ---
 import { Code } from 'astro:components'
-import Page from '../layouts/Page.astro'
-import Bot from '../components/Bot.astro'
-import Icon from '../components/Icon.astro'
-import Examples from '../components/Examples.astro'
-import { docs, home, projectLink } from '../links'
-import guide from '../agents.json'
-import '../styles/prose.css'
+import Page from '../../layouts/Page.astro'
+import Bot from '../../components/Bot.astro'
+import Icon from '../../components/Icon.astro'
+import Examples from '../../components/Examples.astro'
+import { languagePaths, home, projectLink, type Language } from '../../links'
+import guide from '../../agents.json'
+import '../../styles/prose.css'
 
+import Inline from '../../components/Inline.astro'
+import { agentText } from '../../agentText'
+import { ui } from '../../ui'
+
+export function getStaticPaths() {
+  return languagePaths()
+}
+interface Props {
+  lang: Language
+}
+const { lang } = Astro.props
+const text = agentText[lang]
 const { cli, mcp } = guide
 const { command, args } = mcp
 const config = { mcpServers: { hyprmac: { command, args } } }
 const run = (...args: string[]) => [cli.executable, ...args].join(' ')
 ---
 
-<Page
-  title="HyprMac für Agents · CLI und MCP"
-  description="Steuere HyprMac und HyprBrowser per CLI oder MCP. Lies den Desktopstatus, öffne benannte Browserfenster und durchsuche Tabs."
->
+<Page lang={lang} title={text.title} description={text.description}>
   <div class="guide">
     <section class="intro">
       <div>
-        <h1>HyprMac für Agents</h1>
+        <h1>{ui[lang].agentGuide}</h1>
         <p>
-          Mit derselben CLI und demselben MCP-Adapter ordnest du Fenster in HyprMac an und
-          durchsuchst Tabs in HyprBrowser. Beide Apps laufen unabhängig voneinander.
+          <Inline text={text.intro} />
         </p>
         <div class="files">
           <a href={home + 'agents.json'}>
@@ -41,44 +49,36 @@ const run = (...args: string[]) => [cli.executable, ...args].join(' ')
     </section>
     <section class="prose" id="cli">
       <h2>
-        <Icon name="terminal" size={23} /> CLI im Terminal
+        <Icon name="terminal" size={23} /> {text.terminal}
       </h2>
       <p>
-        Starte nur die App, die du steuern möchtest. Die Beispiele setzen <code>hyprmacctl</code>
-        im Suchpfad voraus. Im Projekt kannst du <code>{cli.buildPath}</code> verwenden.
-        <code>{run(...cli.discovery)}</code> listet alle Befehle auf.
+        <Inline text={text.cli} />
       </p>
-      <a href={docs + '#bauen-und-starten'}>HyprMac starten</a>
+      <a href={projectLink(text.build, lang)}>{text.start}</a>
       <Code code={run('desktop', 'status')} lang="sh" theme="rose-pine-moon" />
       <p>
-        <code>trusted</code> zeigt die Freigabe für Bedienungshilfen an. <code>enabled</code>
-        zeigt, ob Tiling aktiv ist.
+        <Inline text={text.desktop} />
       </p>
-      <a href={projectLink('BrowserGettingStarted.md')}>HyprBrowser starten</a>
+      <a href={projectLink('BrowserGettingStarted.md', lang)}>{ui[lang].startBrowser}</a>
       <Code code={run('browser', 'status')} lang="sh" theme="rose-pine-moon" />
       <p>
-        Du erhältst Fenster und Profile ohne Seitentitel oder URLs. Ein Browser-Workspace ist ein
-        Profil. Jedes Fenster hat darin seine eigenen Tabs.
+        <Inline text={text.browser} />
       </p>
     </section>
     <section class="prose" id="mcp">
       <h2>
-        <Icon name="floating" size={23} /> MCP einrichten
+        <Icon name="floating" size={23} /> {text.setup}
       </h2>
       <p>
-        Der Adapter für das Model Context Protocol läuft lokal über <code>stdio</code>. Trage in
-        deinem Client den absoluten Pfad zu <code>hyprmacctl</code> ein. Hier siehst du einen
-        Beispielpfad.
+        <Inline text={text.adapter} />
       </p>
       <Code code={JSON.stringify(config, null, 2)} lang="json" theme="rose-pine-moon" />
       <p>
-        Verbinde nur vertrauenswürdige Clients. Rufe nach der Initialisierung{' '}
-        <code>{mcp.discovery}</code> ab. Ein Aufruf über <code>{mcp.method}</code> liefert das
-        Ergebnis als JSON-Text in <code>{mcp.result}</code>.
+        <Inline text={text.discovery} />
       </p>
     </section>
     <section class="prose examples" aria-labelledby="examples">
-      <Examples />
+      <Examples lang={lang} />
     </section>
   </div>
 </Page>

@@ -5,7 +5,10 @@ import { home, projectLink } from './src/links.ts'
 const links = {
   name: 'project-links',
   link(node, ctx) {
-    ctx.replaceNode(node, { ...node, url: projectLink(node.url) })
+    ctx.replaceNode(node, {
+      ...node,
+      url: projectLink(node.url, ctx.fileURL?.pathname.includes('/site/docs/en/') ? 'en' : 'de'),
+    })
   },
 }
 

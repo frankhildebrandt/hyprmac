@@ -1,13 +1,14 @@
 ---
 interface Props {
+  comment: string
   mode: string
   args: string[]
 }
-const { mode, args } = Astro.props
+const { mode, args, comment } = Astro.props
 ---
 
 <div class:list={['example', mode]}>
-  <p>-- {mode === 'Floating' ? 'Fenster lösen' : mode + ' aktivieren'}</p>
+  <p>-- {comment}</p>
   <code>
     <b>bind(</b>
     {args.map((arg, index) => (

@@ -1,13 +1,16 @@
 ---
 import Icon from './Icon.astro'
-import { docs, home } from '../links'
+import { root, home, type Language } from '../links'
+import { ui } from '../ui'
+
+interface Props {
+  lang: Language
+}
+const { lang } = Astro.props
+const text = ui[lang]
 ---
 
-<img
-  src={home + 'alpenglow.webp'}
-  alt="Hauptfenster mit Sonnenuntergang im Gebirge"
-  fetchpriority="high"
-/>
+<img src={home + 'alpenglow.webp'} alt={text.landscape} fetchpriority="high" />
 <div class="sky" aria-hidden="true">
   <i></i>
   <i></i>
@@ -15,9 +18,9 @@ import { docs, home } from '../links'
 </div>
 <div class="intro">
   <h1>HyprMac</h1>
-  <p>Ordnet deine Fenster auf dem Mac automatisch an.</p>
-  <a class="start" href={docs}>
-    Erste Schritte <Icon name="arrow" size={19} />
+  <p>{text.tagline}</p>
+  <a class="start" href={root(lang) + 'docs/'}>
+    {text.start} <Icon name="arrow" size={19} />
   </a>
 </div>
 <p class="platform">

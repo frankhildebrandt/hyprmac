@@ -2,24 +2,31 @@
 import { Code } from 'astro:components'
 import guide from '../agents.json'
 import { examples } from '../examples'
-import { docs, projectLink } from '../links'
+import { type Language, projectLink } from '../links'
 import Picker from './Picker.astro'
+import Inline from './Inline.astro'
+import { agentText } from '../agentText'
+
+interface Props {
+  lang: Language
+}
+const { lang } = Astro.props
+const text = agentText[lang]
 ---
 
 <div class="commands">
   <div class="top">
-    <h2 id="examples">Befehle ausprobieren</h2>
-    <Picker name="format" label="Format der Befehle" choices={[{ name: 'CLI' }, { name: 'MCP' }]} />
+    <h2 id="examples">{text.tryCommands}</h2>
+    <Picker name="format" label={text.format} choices={[{ name: 'CLI' }, { name: 'MCP' }]} />
   </div>
-  <p class="cli">Kopiere den Befehl für dein Terminal.</p>
+  <p class="cli">{text.copy}</p>
   <p class="mcp">
-    Verwende das JSON-Objekt als <code>params</code> für <code>tools/call</code>.
+    <Inline text={text.params} />
   </p>
   <p>
-    Lies zuerst den Status der jeweiligen App. Verwende für ein bestimmtes Fenster die ID aus deren{' '}
-    <code>windows[].id</code>. Ändere Fenster, Tabs und Tiling nur mit Zustimmung.
+    <Inline text={text.consent} />
   </p>
-  {examples.map(({ title, cli, mcp, readOnly, effect }) => (
+  {examples(lang).map(({ title, cli, mcp, readOnly, effect }) => (
     <div class="example">
       <div>
         <h3>{title}</h3>
@@ -34,13 +41,10 @@ import Picker from './Picker.astro'
     </div>
   ))}
   <p>
-    Prüfe das Ergebnis im Status. Bei HyprMac zeigt <code>windows[].atTarget</code>, ob ein Fenster
-    sein Ziel erreicht hat. Bei HyprBrowser enthält <code>windows</code> auch geschlossene
-    Sitzungen. Für die Tab-Suche muss das Fenster geöffnet sein (<code>open</code>). Treffer können
-    vertrauliche Titel und URLs enthalten.
+    <Inline text={text.verify} />
   </p>
-  <a href={docs + 'control/'}>Command API</a> ·
-  <a href={projectLink('Control.md#browserbefehle')}>Browserbefehle</a>
+  <a href={projectLink('Control.md', lang)}>Command API</a> ·
+  <a href={projectLink(text.reference, lang)}>{text.commands}</a>
 </div>
 <style>
   .top {

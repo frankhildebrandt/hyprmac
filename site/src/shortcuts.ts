@@ -1,9 +1,9 @@
 import config from '../../Examples/config.lua?raw'
 
 const modes = [
-  { name: 'Dwindle', icon: 'dwindle', description: 'Jedes neue Fenster teilt eine Kachel.' },
-  { name: 'Master', icon: 'master', description: 'Das Hauptfenster bekommt mehr Platz.' },
-  { name: 'Floating', icon: 'floating', description: 'Ein Fenster löst sich aus dem Raster.' },
+  { name: 'Dwindle', icon: 'dwindle' },
+  { name: 'Master', icon: 'master' },
+  { name: 'Floating', icon: 'floating' },
 ] as const
 
 /** Keep keycaps and the copyable snippet in sync with the shipped Ctrl+Option bindings. */

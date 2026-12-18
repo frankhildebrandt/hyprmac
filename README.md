@@ -84,8 +84,11 @@ Die Architekturkapitel erläutern auch geplante Erweiterungen.
 
 ## Website
 
-Die statische Astro-Seite in [site](site) liest die Kapitel direkt aus
-[Docs](Docs) und die Tastenkürzel der Vorschau aus [Examples/config.lua](Examples/config.lua).
+Die [Astro-Website](site/README.md) veröffentlicht alle Kapitel auf Deutsch
+unter `/hyprmac/` und auf Englisch unter `/hyprmac/en/`. Beim Sprachwechsel
+bleibst du im selben Kapitel. Pflege die [deutschen Originale](Docs) und
+[englischen Übersetzungen](site/docs/en) unter demselben Dateinamen.
+Die Vorschau liest ihre Tastenkürzel aus [Examples/config.lua](Examples/config.lua).
 Die [Anleitung für Agents](site/src/agents.json) liefert die CLI- und
 MCP-Beispiele für die Website, [agents.json](https://frankhildebrandt.github.io/hyprmac/agents.json)
 und [llms.txt](https://frankhildebrandt.github.io/hyprmac/llms.txt).
@@ -109,6 +112,7 @@ npx playwright install --only-shell chromium
 npm run format:check
 npm run check
 npm run build
+npm run test:static
 npm test
 ```
 

@@ -1,0 +1,94 @@
+# System architecture
+
+[Overview](../../../README.md) · [Persistence](Persistence.md) · [Control](Control.md)
+
+The [initial release](GettingStarted.md) includes the HyprMac app and `hyprmacctl` with its MCP
+adapter. The desktop core in `HyprMacKit` operates on value types without calling AppKit or AX.
+The menu bar app serializes state changes on the MainActor. Window queries and animated
+geometry changes run in separate tasks. The optional [window
+preview](Animations.md#scstream-for-selected-apps) belongs to the macOS integration, which
+encapsulates ScreenCaptureKit and Core Animation layers. The layout core still produces only
+target frames.
+
+The Swift monorepo contains two standalone apps. [HyprBrowser](BrowserGettingStarted.md) opens
+native windows with WebKit and stores its sessions in SQLite. HyprMac and HyprBrowser each have
+their own IPC server and Lua file. Restarting the window manager leaves browser windows open. A
+third app, the HyprTerm terminal, is planned.
+
+## Responsibilities
+
+| Process | State it owns | macOS interface |
+| --- | --- | --- |
+| HyprMac | Workspaces, window assignments, layouts, intended focus | AppKit, Accessibility, display and input events |
+| [HyprBrowser](HyprBrowser.md) | Profiles, named windows, tabs, pins, and navigation | AppKit, SwiftUI, and WebKit |
+| HyprTerm (planned) | Terminal sessions, processes, input and output | Its own AppKit windows with embedded Ghostty |
+
+HyprMac positions the window on the desktop. The selected [browser
+profile](BrowserGettingStarted.md#windows-and-profiles) determines the website data and tab
+list inside that window. The two apps switch workspaces independently.
+
+## Native desktops
+
+AppKit reports [Space
+changes](https://developer.apple.com/documentation/appkit/nsworkspace/activespacedidchangenotification)
+and whether [displays have separate
+Spaces](https://developer.apple.com/documentation/appkit/nsscreen/screenshaveseparatespaces).
+[SkyLightSpaces](../../../Sources/HyprMacKit/SkyLightSpaces.swift) loads the private functions at
+runtime. `SLSCopyManagedDisplaySpaces` returns desktops and `SLSCopySpacesForWindows` returns
+Space membership for a window number. The references are the
+[declarations](https://github.com/asmvik/yabai/blob/master/src/misc/extern.h) and [window
+queries in yabai](https://github.com/asmvik/yabai/blob/master/src/window.c).
+
+The integration is read-only. A test with [System Integrity Protection
+(SIP)](GettingStarted.md#system-protection-and-permissions) enabled on macOS 26.6.2 returned
+the current desktop and an ordered list of available desktops for each display. A minimized
+AppKit window retained its Space ID. A window pinned to all desktops reported multiple IDs. The
+API makes no guarantees about these observations.
+
+[MissionControl](../../../Sources/HyprMacKit/MissionControl.swift) validates the responses. The
+layout core receives display and desktop UUIDs as values. A new display configuration discards
+in-flight AX queries from the old configuration and stops placement on affected displays. If
+data is incomplete, HyprMac waits for another reconciliation pass.
+
+## How a change flows through the system
+
+1. A shortcut, Lua, the CLI, or MCP requests a workspace switch. All use the same [Command
+   API](Control.md).
+2. HyprMac updates the desktop state in a single serialized step. The layout core computes
+   target rectangles for the available area.
+3. The [reconciler](Synchronization.md) compares targets, observations, and operations in
+   progress. It returns only the necessary changes.
+4. The macOS integration applies them through IPC or Accessibility. Feedback reaches HyprMac as
+   new events. A slow app must leave HyprMac free to process further input.
+5. The [persistence layer](Persistence.md) saves the logical state. Intermediate animation
+   frames leave the stored layout tree unchanged.
+
+## Code boundaries
+
+The layout core knows about window IDs, geometry, rules, and layout state. You can test it
+without a running WindowServer. AppKit, Accessibility, IPC connections, and file access stay
+outside this core.
+
+Both apps use `HyprIPC` for transport and `HyprConfig` for Lua, keyboard shortcuts, and file
+changes. `HyprBrowserControl` defines browser commands for both apps and the shared CLI. The
+[session model and WebKit integration](HyprBrowser.md#modules) belong exclusively to the
+browser.
+
+## App languages
+
+Each app uses the language selected for it in macOS unless its Lua file specifies a language.
+HyprMac and HyprBrowser share the language selection and string lookup logic in `HyprConfig`.
+Each app bundles its own `Localizable.xcstrings` in its Xcode target. English is the
+development and source language. Each call includes the English fallback text. Maintain all
+five languages in the catalog, including strings from Swift packages.
+
+The same applies to HyprTerm starting with its first UI target. Experiments need no catalog.
+The CLI, MCP, commands, Lua keys, status data, and diagnostics remain language-independent.
+
+## Implementation order
+
+The first stage covers Dwindle and Master, custom virtual workspaces, persistence, floating
+windows, rules, gaps, key bindings, optional focus follows mouse, and Lua with live reload. CLI
+and MCP are part of the API from the start. A scrolling layout and plugin system will follow
+later. Choosing an animation technique requires [measurements on real hardware](Animations.md)
+first.
