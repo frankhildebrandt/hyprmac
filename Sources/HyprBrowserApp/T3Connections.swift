@@ -18,13 +18,22 @@ import Observation
     let profile = window.workspace
     let current = profiles[profile]
     switch command {
+    case .receiptT3:
+      guard let request = current?.receipt, request.id == UUID(uuidString: args[2]) else {
+        throw CommandError("Unknown T3 request")
+      }
+      var result: Message = ["state": request.state.rawValue, "requestID": request.id.uuidString]
+      result["lookup"] = request.lookup?.rawValue
+      result["operation"] = request.operation
+      return result
     case .statusT3:
       let history = current?.views[tab.id]?.history
       var result: Message = [
         "connected": current?.capabilities != nil, "busy": current?.busy == true,
         "loaded": history != nil, "tab": tab.id.uuidString,
       ]
-      result["canLaunch"] = current?.capabilities?.canLaunch == true
+      result["requestID"] = current?.receipt?.id.uuidString
+      result["canLaunch"] = current?.outstanding == nil && current?.capabilities?.canLaunch == true
       result["canSend"] = current?.canSend(tab.id) == true
       result["delivery"] = current?.views[tab.id]?.delivery?.rawValue
       result["messageCount"] = history?.messages.count
@@ -54,8 +63,15 @@ import Observation
       let view = current.views[tab.id] ?? T3ViewState()
       current.views[tab.id] = view
       switch command {
+      case .lookupT3: try current.lookup(args[2])
+      case .reviewedT3: try current.reviewed(args[2])
       case .catalogT3: return current.catalog.listing
-      case .projectsT3, .threadsT3, .launchT3:
+      case .launchT3:
+        guard current.capabilities?.canLaunch == true,
+          let entry = current.catalog.projects.first(where: { $0.key == args[2] })
+        else { throw CommandError("Unknown T3 project or missing launch permission") }
+        return try current.write(args[3], to: .project(entry.item.id))
+      case .projectsT3, .threadsT3:
         try current.catalog.load(command, args: args, on: current)
       case .chooseT3:
         if let launched = current.catalog.launched, launched.key == args[3] {
@@ -70,7 +86,7 @@ import Observation
         else {
           throw CommandError("Refresh the selected T3 tab before sending")
         }
-        current.send(args[3], to: id, in: view)
+        return try current.write(args[3], to: .thread(id, tab.id))
       case .refreshT3, .earlierT3:
         try current.read(id, in: view, earlier: command == .earlierT3)
       default: throw CommandError("Unsupported T3 action")

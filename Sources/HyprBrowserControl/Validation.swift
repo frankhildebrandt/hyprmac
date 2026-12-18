@@ -9,6 +9,8 @@ extension BrowserCommand {
 
   func validate(field: String, value: String) throws {
     switch field {
+    case "requestID":
+      guard UUID(uuidString: value) != nil else { throw CommandError("Expected a T3 request UUID") }
     case "key":
       guard UUID(uuidString: value) != nil else { throw CommandError("Expected a catalog key") }
     case "page":

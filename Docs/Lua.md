@@ -414,6 +414,9 @@ Lege keine vertraulichen Nachrichten oder Anmeldedaten in Lua ab.
 | `"browser.t3.threads", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "first"` | Threads des Projekts laden. Mit `"next"` weiterblättern. |
 | `"browser.t3.catalog", "Docs"` | Geladene Listen mit Schlüsseln abfragen. |
 | `"browser.t3.choose", "Docs", "tab", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Einen gelisteten Thread als Tab oder mit `"window"` im eigenen Fenster öffnen. |
+| `"browser.t3.receipt", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Den letzten Schreibauftrag per `requestID` prüfen. |
+| `"browser.t3.lookup", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Einen unbestätigten Start bei T3 nachschlagen. |
+| `"browser.t3.reviewed", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Nach manueller Prüfung die Schreibsperre für diese Anfrage aufheben. |
 | `"browser.t3.send", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "Bitte zusammenfassen"` | Eine Nachricht in diesem Tab senden. |
 | `"browser.t3.launch", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "Bitte prüfen"` | Thread im angegebenen Projekt starten. |
 

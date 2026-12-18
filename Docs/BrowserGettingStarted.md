@@ -197,6 +197,14 @@ Wert anstelle der `0` für die nächste Seite. Die Abfrage lädt keine Webseite.
    **Thread gestartet**. Bei unklarer Rückmeldung prüfe vor einem erneuten
    Versuch den Verlauf oder die Projektliste.
 
+Ein unbestätigter Auftrag sperrt weitere Schreibaktionen dieser Verbindung.
+Du kannst weiterhin lesen. Mit **Start bei T3 prüfen** kannst du einen
+Thread nach einer verlorenen Antwort wiederfinden. Unterstützt der Server
+diese Abfrage nicht, prüfe die Threadliste selbst. Bei ungewissem Versand
+prüfe den Gesprächsverlauf. **Manuell geprüft** hebt nur die Sperre auf.
+Ein Agent kann eine Eingabe verfasst haben. Die Ansicht zeigt die Herkunft
+und, wenn verfügbar, die ID des sendenden Threads an.
+
 **Trennen** betrifft alle Fenster dieses Profils. Schließen und Entladen
 entfernen nur die Browseransicht. Die Aufgabe in T3 läuft weiter. Ein
 fensterweiter Pin zeigt in anderen Profilen nur seine Herkunft. Mit

@@ -49,7 +49,7 @@ struct T3Projects: View {
             if catalog.threadCursor != nil {
               Button("Weitere Threads") { scene.perform(.threadsT3, key, "next") }
             }
-            if connection.capabilities?.canLaunch == true {
+            if connection.capabilities?.canLaunch == true && connection.outstanding == nil {
               NewThread(scene: scene, key: key).id(key)
             }
           }

@@ -18,7 +18,8 @@ extension BrowserScene {
     case .sendT3, .launchT3:
       String(
         localized: "Prüfe Ziel, Nachricht und Schreibfreigabe. Die Anfrage wurde nicht gestartet.")
-    case .statusT3, .refreshT3, .earlierT3, .originT3, .disconnectT3:
+    case .lookupT3, .reviewedT3, .receiptT3, .statusT3, .refreshT3, .earlierT3, .originT3,
+      .disconnectT3:
       String(localized: "Prüfe die Verbindung und wähle den T3-Tab in seinem Herkunftsprofil.")
     default: error.localizedDescription
     }

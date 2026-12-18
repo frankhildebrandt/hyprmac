@@ -34,7 +34,29 @@ private actor Client: T3Client {
       messages: [.init(position: before == nil ? 12 : 1, role: "user", text: "Confidential")],
       earlierPosition: before == 12 ? nil : 12)
   }
-  func send(_ message: String, to id: T3ThreadID) { sent.append(id) }
+  var requests: [UUID] = []
+  var lookups: [UUID] = []
+  func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup {
+    lookups.append(clientRequestID)
+    return .found(.init(environmentID: project.environmentID, threadID: "recovered"))
+  }
+  var loseReceipt = false
+  func dropReceipts() { loseReceipt = true }
+  func checkReceipt(_ request: UUID) throws {
+    requests.append(request)
+    if loseReceipt { throw T3Error.unconfirmed(clientRequestID: request) }
+  }
+  func send(_ message: String, to id: T3ThreadID) { Issue.record("Missing request ID") }
+  func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
+    try checkReceipt(clientRequestID)
+    sent.append(id)
+  }
+  func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
+    -> T3ThreadID
+  {
+    try checkReceipt(clientRequestID)
+    return launch(message, in: project)
+  }
   func launch(_ message: String, in project: T3ProjectID) -> T3ThreadID {
     .init(environmentID: project.environmentID, threadID: "new")
   }
@@ -107,6 +129,8 @@ private let status = ["browser.t3.status", "Docs"]
     let result = try runtime.execute(send)
     #expect(result["accepted"] as? Bool == true)
     #expect(result["sent"] == nil)
+    let request = try #require(result["requestID"] as? String)
+    #expect(try runtime.execute(status)["requestID"] as? String == request)
     #expect(throws: CommandError.self) { try runtime.execute(send) }
     try runtime.execute(["browser.workspace.create", "private"])
     try runtime.execute(["browser.workspace.switch", "Docs", "private"])
@@ -117,6 +141,12 @@ private let status = ["browser.t3.status", "Docs"]
     try runtime.execute(["browser.workspace.switch", "Docs", "default"])
     try await waitForT3(runtime)
     #expect(try runtime.execute(status)["delivery"] as? String == "sent")
+    let receipt = try runtime.execute(["browser.t3.receipt", "Docs", request])
+    #expect(receipt["state"] as? String == "sent")
+    #expect(throws: CommandError.self) {
+      try runtime.execute(["browser.t3.receipt", "Docs", UUID().uuidString])
+    }
+    #expect(await client.requests.map(\.uuidString) == [request])
     #expect(await client.sent == [T3ThreadID(environmentID: "env", threadID: "abc")])
   }
 }
@@ -179,7 +209,9 @@ private func handle(_ result: Message, _ field: String) throws -> String {
     let project = try handle(runtime.execute(catalog), "projects")
     let before = runtime.session
     let launch = ["browser.t3.launch", "Docs", project, "Start"]
-    try runtime.execute(launch)
+    let response = try runtime.execute(launch)
+    let id = try #require(response["requestID"] as? String)
+    #expect(try runtime.execute(status)["requestID"] as? String == id)
     #expect(throws: CommandError.self) { try runtime.execute(launch) }
     try await waitForT3(runtime)
     #expect(runtime.session == before)
@@ -217,5 +249,58 @@ private func handle(_ result: Message, _ field: String) throws -> String {
     #expect(runtime.session?.windows.first?.workspace == runtime.session?.workspaces.first?.id)
     #expect(runtime.session?.windows.first?.selection == pin)
     #expect(try runtime.execute(status)["connected"] as? Bool == false)
+  }
+}
+
+@Test @MainActor func t3LostDeliveryKeepsReadsAvailableAndRequiresTheSameUUIDToUnlock() async throws
+{
+  try await withRuntime { runtime, client in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    try runtime.execute(["browser.t3.refresh", "Docs"])
+    try await waitForT3(runtime)
+    let tab = try #require(runtime.session?.windows.first?.selection)
+    let send = ["browser.t3.send", "Docs", tab.uuidString, "Secret"]
+    await client.dropReceipts()
+    let id = try #require(try runtime.execute(send)["requestID"] as? String)
+    try await waitForT3(runtime)
+    try runtime.execute(["browser.t3.refresh", "Docs"])
+    try await waitForT3(runtime)
+    let receipt = try runtime.execute(["browser.t3.receipt", "Docs", id])
+    #expect(receipt["state"] as? String == "unconfirmed")
+    #expect(try !Wire.encode(receipt).contains("Secret"))
+    #expect(throws: CommandError.self) {
+      try runtime.execute(["browser.t3.reviewed", "Docs", UUID().uuidString])
+    }
+    #expect(throws: CommandError.self) { try runtime.execute(send) }
+    try runtime.execute(["browser.t3.reviewed", "Docs", id])
+    #expect(await client.requests.map(\.uuidString) == [id])
+    #expect(try runtime.execute(status)["canSend"] as? Bool == true)
+  }
+}
+
+@Test @MainActor func t3LaunchLookupUsesTheOriginalRequestWithoutLaunchingTwice() async throws {
+  try await withRuntime { runtime, client in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let catalog = ["browser.t3.catalog", "Docs"]
+    try runtime.execute(["browser.t3.projects", "Docs", "first"])
+    try await waitForT3(runtime)
+    let key = try handle(runtime.execute(catalog), "projects")
+    let launch = ["browser.t3.launch", "Docs", key, "Start"]
+    await client.dropReceipts()
+    let id = try #require(try runtime.execute(launch)["requestID"] as? String)
+    try await waitForT3(runtime)
+    #expect(throws: CommandError.self) { try runtime.execute(launch) }
+    try runtime.execute(["browser.t3.lookup", "Docs", id])
+    try await waitForT3(runtime)
+    let receipt = try runtime.execute(["browser.t3.receipt", "Docs", id])
+    #expect(receipt["state"] as? String == "launched")
+    #expect(await client.lookups.map(\.uuidString) == [id])
+    #expect(await client.requests.map(\.uuidString) == [id])
+    let launched = try #require(try runtime.execute(catalog)["launched"] as? String)
+    try runtime.execute(["browser.t3.choose", "Docs", "tab", launched])
+    let tab = try #require(runtime.session?.windows[0].selectedTab)
+    #expect(tab.content == .t3(.init(environmentID: nil, threadID: "recovered")))
   }
 }

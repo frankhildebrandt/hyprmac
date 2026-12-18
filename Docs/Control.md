@@ -123,15 +123,25 @@ Fenster mit dem ausgewählten Thread.
 | `threads Docs <Projekt-Key> first` | Projektseite mit Threads laden. Auch hier blättert `next` weiter. |
 | `catalog Docs` | Zuletzt geladene Projekte und Threads mit vertraulichen Titeln und temporären Schlüsseln abrufen. |
 | `choose Docs tab <Thread-Key>` | Ein Ergebnis als Tab oder mit `window` im eigenen Fenster öffnen. |
+| `receipt Docs <requestID>` | Den letzten Schreibauftrag dieser Anmeldung anhand seiner UUID abfragen. |
+| `lookup Docs <requestID>` | Bei einem unbestätigten Start prüfen, ob der Thread existiert. |
+| `reviewed Docs <requestID>` | Nach manueller Prüfung die Schreibsperre lösen. Der Browser sendet dabei nichts. |
 | `send Docs <Tab-UUID> "Bitte prüfen"` | Nach dem Laden genau eine Nachricht in den ausgewählten, beschreibbaren Thread senden. |
 | `launch Docs <Projekt-Key> "Bitte prüfen"` | Einen Thread starten. Anschließend den Schlüssel `launched` aus `catalog` mit `choose` öffnen. |
 
 `accepted` bestätigt bei asynchronen Aktionen nur die Annahme. Prüfe
-`browser_t3_status` auf `busy` und `error`. Bei `send` bedeutet
-`delivery: sent` die Bestätigung durch T3. Bei `pending`, `unknown`
-oder Verbindungsabbruch nie automatisch wiederholen. Prüfe zuerst den
-Verlauf oder die Projektliste. Start und Versand erfordern ausdrückliche
-Zustimmung. Nachrichten in Shell-Befehlen können im Verlauf stehen.
+`browser_t3_status` auf `busy` und `error`. Bei `send` und `launch`
+liefert der Browser eine `requestID`. Frage mit dieser UUID über
+`browser_t3_receipt` den Stand ab. `pending` bedeutet in Arbeit,
+`sent` und `launched` bestätigen den jeweiligen Auftrag. Bei `failed`
+prüfe den Fehler, bei `unconfirmed` bleibt Schreiben für diese Verbindung
+gesperrt. `lookup` kann einen Start bestätigen. Bei `pendingOrUnknown`
+oder `unsupported` überprüfe die Threadliste manuell. Für den Versand
+prüfe den Verlauf. Erst nach dieser Kontrolle darf `reviewed` die Sperre
+lösen. Der Browser behält nur den letzten Beleg der Anmeldung im Speicher.
+Wiederhole Schreibaktionen niemals automatisch, auch nach einem Abbruch
+oder Neustart. Start und Versand erfordern ausdrückliche Zustimmung.
+Nachrichten in Shell-Befehlen können im Verlauf stehen.
 
 `catalog` liefert `projects[].key`, `threads[].key`, `moreProjects` und
 `moreThreads`. Die Schlüssel gelten nur für diese Verbindung und die

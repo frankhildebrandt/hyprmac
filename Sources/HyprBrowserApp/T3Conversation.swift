@@ -17,10 +17,26 @@ struct T3Conversation: View {
       }
       .padding(10)
       Divider()
+      if let receipt = connection.receipt, receipt.state == .unconfirmed {
+        VStack {
+          Text(
+            "Auftrag unbestätigt. Prüfe den Verlauf oder die Threadliste, bevor du erneut schreibst."
+          )
+          if receipt.lookup == .unsupported {
+            Text("Der Server unterstützt keine Startabfrage.")
+          } else if receipt.operation == "launch" {
+            if receipt.lookup == .pendingOrUnknown { Text("Der Start ist weiterhin ungeklärt.") }
+            Button("Start bei T3 prüfen") { scene.perform(.lookupT3, receipt.id.uuidString) }
+          }
+          Button("Manuell geprüft – Schreiben wieder freigeben") {
+            scene.perform(.reviewedT3, receipt.id.uuidString)
+          }
+        }.padding(8)
+      }
       if let history = state?.history {
         transcript(history)
         Divider()
-        if connection.canSend(tab) {
+        if connection.capabilities?.canSend == true && !history.thread.readOnly {
           composer
         } else {
           Label("Nur lesen", systemImage: "lock").foregroundStyle(.secondary).padding(10)
@@ -52,15 +68,7 @@ struct T3Conversation: View {
         if history.messages.isEmpty { Text("Noch keine Nachrichten").foregroundStyle(.secondary) }
         ForEach(history.messages, id: \.position) { item in
           VStack(alignment: .leading, spacing: 5) {
-            Group {
-              switch item.role {
-              case "assistant": Text("Assistent")
-              case "user": Text("Eingabe")
-              default: Text(verbatim: item.role)
-              }
-            }
-            .font(.caption.bold()).foregroundStyle(
-              item.role == "user" ? Color.accentColor : .secondary)
+            T3MessageLabel(message: item)
             Text(verbatim: item.text).textSelection(.enabled).fixedSize(
               horizontal: false, vertical: true)
           }
@@ -88,7 +96,9 @@ struct T3Conversation: View {
           scene.perform(.sendT3, tab.uuidString, message)
         }
         .buttonStyle(.borderedProminent)
-        .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .disabled(
+          !connection.canSend(tab)
+            || message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
     }
     .padding(12)

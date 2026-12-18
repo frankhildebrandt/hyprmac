@@ -39,15 +39,6 @@ struct T3Entry<Item>: Identifiable {
     let next = args.last == "next"
     let invalid = CommandError("Unknown T3 project or page")
     switch command {
-    case .launchT3:
-      guard connection.capabilities?.canLaunch == true,
-        let entry = projects.first(where: { $0.key == args[2] })
-      else { throw invalid }
-      launched = nil
-      connection.run {
-        let target = try await connection.client.launch(args[3], in: entry.item.id)
-        self.launched = T3Entry(item: target)
-      }
     case .projectsT3:
       let cursor = next ? projectCursor : nil
       guard !next || cursor != nil else { throw invalid }

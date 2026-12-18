@@ -91,6 +91,7 @@ struct T3Content: View {
 extension T3Error {
   fileprivate var notice: LocalizedStringKey {
     switch self {
+    case .unconfirmed: "T3 hat den Auftrag noch nicht bestätigt."
     case .invalidEndpoint: "Prüfe die Adresse des MCP-Endpunkts."
     case .authorizationFailed, .disconnected:
       "Die Verbindung ist nicht autorisiert. Melde dich erneut an."

@@ -10,6 +10,8 @@ import Observation
 }
 
 @MainActor @Observable final class T3Connection {
+  var outstanding: T3Write?
+  var receipt: T3Receipt?
   let catalog = T3Catalog()
   let client: any T3Client
   let endpoint: URL
@@ -40,21 +42,9 @@ import Observation
     }
   }
 
-  func send(_ message: String, to id: T3ThreadID, in view: T3ViewState) {
-    view.delivery = .pending
-    run {
-      do {
-        try await self.client.send(message, to: id)
-        view.delivery = .sent
-      } catch {
-        view.delivery = .unknown
-        throw error
-      }
-    }
-  }
-
   func canSend(_ tab: UUID) -> Bool {
-    capabilities?.canSend == true && views[tab]?.history?.thread.readOnly == false
+    outstanding == nil && capabilities?.canSend == true
+      && views[tab]?.history?.thread.readOnly == false
   }
 
   func run(_ operation: @escaping @MainActor () async throws -> Void) {

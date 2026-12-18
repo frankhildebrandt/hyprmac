@@ -3,6 +3,7 @@ import HyprBrowserApp
 import HyprBrowserControl
 import HyprBrowserKit
 import HyprIPC
+import HyprT3
 import Testing
 
 private let link = "t3-thread://v2/environment/thread"
@@ -73,4 +74,13 @@ private let link = "t3-thread://v2/environment/thread"
     let notice = BrowserScene.message(for: failure, command: command)
     #expect(!notice.contains("diagnostic"))
   }
+}
+
+@Test func t3AgentInstructionsKeepTheirSenderAndConversationRoleSeparate() {
+  let message = T3Message(
+    position: 1, role: "user", text: "Task", createdBy: "agent",
+    senderThreadID: "agent:42")
+  #expect(message.browserAuthor == .agent)
+  #expect(message.role == "user")
+  #expect(T3Message(position: 2, role: "user", text: "Task").browserAuthor == .unknown)
 }
