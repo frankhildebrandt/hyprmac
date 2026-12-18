@@ -1,6 +1,6 @@
 # Animations on macOS
 
-[Overview](../README.md) · [Window synchronization](Synchronization.md) · [IPC](Control.md)
+[Overview](../../../README.md) · [Window synchronization](Synchronization.md) · [IPC](Control.md)
 
 The [initial release](GettingStarted.md) moves windows through Accessibility (AX). For
 individual apps, an SCStream preview can show the movement while AX places the real window at
@@ -37,7 +37,7 @@ sizes without adding another animation of its own. Determining the limits for th
 still takes extra time.
 
 In the [comparison of 250 and 300
-ms](../Experiments/WindowAnimation/LiveTest.md#vergleich-von-250-und-300-ms), Teams, Grok Bot,
+ms](../../../Experiments/WindowAnimation/LiveTest.md#vergleich-von-250-und-300-ms), Teams, Grok Bot,
 and vzctl reached their targets by the first check in both 300 ms runs. At 250 ms, the
 prototype released the vzctl window only 77 to 81 ms after the animation ended.
 
@@ -113,22 +113,22 @@ documents visible slivers and limitations with certain display arrangements. Esp
 adjacent displays, transitions must avoid accidentally showing other apps' windows on a second
 display.
 
-In the [parking experiment with three displays](../Experiments/WindowAnimation/Parking.md), the
+In the [parking experiment with three displays](../../../Experiments/WindowAnimation/Parking.md), the
 test window extended 432 × 99 points onto a neighboring display in one case, even though its
 target lay outside that display. With one point of intended overlap, 1 × 32 points of the
 window frame remained on the target display at each of the three free corners. Actual geometry
 needs checking on all displays after the move.
 
-In the [overlay experiment](../Experiments/WindowAnimation/ParkingOverlay.md), a mask over the
+In the [overlay experiment](../../../Experiments/WindowAnimation/ParkingOverlay.md), a mask over the
 remaining 1 × 32 points was sufficient. After a background change, ScreenCaptureKit
 reconstructed that region while excluding the parked window and overlay. All measured pixels at
 the three tested corners then matched the unobstructed corner.
 
-With a [running SCStream](../Experiments/WindowAnimation/ParkingStream.md), the mask tracked
+With a [running SCStream](../../../Experiments/WindowAnimation/ParkingStream.md), the mask tracked
 moving stripes with an offset of up to one point in two measurement runs. Comparing obscured
 pixels prevented continuous updates while idle. System-wide GPU load remained elevated.
 Sustained use requires longer comparisons and tests with mouse input. In the [adaptive
-experiment](../Experiments/WindowAnimation/AdaptiveParking.md), system-wide GPU load dropped
+experiment](../../../Experiments/WindowAnimation/AdaptiveParking.md), system-wide GPU load dropped
 while idle. The first changed frame arrived after 86–210 ms, subsequent frames during
 continuous operation after 11–36 ms. The adaptive mask therefore remains experimental for now.
 
@@ -137,19 +137,19 @@ continuous operation after 11–36 ms. The adaptive mask therefore remains exper
 - Private APIs are candidates for specific tasks such as window identification and events. A
   [SkyLight comparison test](https://github.com/OmniNull/OmniWM/issues/870) reports successful
   calls on macOS 27.2 with no visible effect on other apps' windows. In our [SkyLight
-  experiment](../Experiments/WindowAnimation/SkyLight.md) on macOS 26.6.2 with SIP enabled, a
+  experiment](../../../Experiments/WindowAnimation/SkyLight.md) on macOS 26.6.2 with SIP enabled, a
   second process's window stayed visible in the same position across all nine variants. We
   therefore cannot rely on these calls for workspace switching.
 - Animated images using
   [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit) require Screen
   Recording access. In the [snapshot
-  test](../Experiments/WindowAnimation/LiveTest.md#snapshot-test), all three images moved
+  test](../../../Experiments/WindowAnimation/LiveTest.md#snapshot-test), all three images moved
   independently of how long the AX operations took. On-demand capture alone cost 119 to 176 ms.
-  In the [SCStream test](../Experiments/WindowAnimation/LiveTest.md#scstream-test), three
+  In the [SCStream test](../../../Experiments/WindowAnimation/LiveTest.md#scstream-test), three
   streams took about 390 ms initially to deliver the first frames. With [one frame interval for
-  the panel](../Experiments/WindowAnimation/LiveTest.md#kürzerer-vorlauf), the scheduled lead
+  the panel](../../../Experiments/WindowAnimation/LiveTest.md#kürzerer-vorlauf), the scheduled lead
   time with running streams on the 60 Hz display was 19 to 38 ms. During [per-window
-  handoff](../Experiments/WindowAnimation/LiveTest.md#übergabe-pro-fenster), a mask reveals
+  handoff](../../../Experiments/WindowAnimation/LiveTest.md#übergabe-pro-fenster), a mask reveals
   finished, nonoverlapping windows individually. This let Teams and Grok Bot take over after
   about 1 ms during a short rearrangement, while vzctl still needed 124 ms. The measurement
   covers the reveal in the prototype. For interactive tiling, open questions include the
@@ -163,9 +163,9 @@ continuous operation after 11–36 ms. The adaptive mask therefore remains exper
 
 ## Initial experiments
 
-The [animation prototype](../Experiments/WindowAnimation/README.md) tests movement, resizing,
+The [animation prototype](../../../Experiments/WindowAnimation/README.md) tests movement, resizing,
 and reversal using AppKit and Accessibility. In the [live test with three
-apps](../Experiments/WindowAnimation/LiveTest.md), synchronous AX calls on the main thread
+apps](../../../Experiments/WindowAnimation/LiveTest.md), synchronous AX calls on the main thread
 blocked other windows. The experiment therefore limits operations in progress to one per window
 and skips obsolete intermediate targets.
 

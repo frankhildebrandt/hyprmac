@@ -1,6 +1,6 @@
 # System architecture
 
-[Overview](../README.md) · [Persistence](Persistence.md) · [Control](Control.md)
+[Overview](../../../README.md) · [Persistence](Persistence.md) · [Control](Control.md)
 
 The [initial release](GettingStarted.md) includes the HyprMac app and `hyprmacctl` with its MCP
 adapter. The desktop core in `HyprMacKit` operates on value types without calling AppKit or AX.
@@ -33,7 +33,7 @@ AppKit reports [Space
 changes](https://developer.apple.com/documentation/appkit/nsworkspace/activespacedidchangenotification)
 and whether [displays have separate
 Spaces](https://developer.apple.com/documentation/appkit/nsscreen/screenshaveseparatespaces).
-[SkyLightSpaces](../Sources/HyprMacKit/SkyLightSpaces.swift) loads the private functions at
+[SkyLightSpaces](../../../Sources/HyprMacKit/SkyLightSpaces.swift) loads the private functions at
 runtime. `SLSCopyManagedDisplaySpaces` returns desktops and `SLSCopySpacesForWindows` returns
 Space membership for a window number. The references are the
 [declarations](https://github.com/asmvik/yabai/blob/master/src/misc/extern.h) and [window
@@ -45,7 +45,7 @@ the current desktop and an ordered list of available desktops for each display. 
 AppKit window retained its Space ID. A window pinned to all desktops reported multiple IDs. The
 API makes no guarantees about these observations.
 
-[MissionControl](../Sources/HyprMacKit/MissionControl.swift) validates the responses. The
+[MissionControl](../../../Sources/HyprMacKit/MissionControl.swift) validates the responses. The
 layout core receives display and desktop UUIDs as values. A new display configuration discards
 in-flight AX queries from the old configuration and stops placement on affected displays. If
 data is incomplete, HyprMac waits for another reconciliation pass.

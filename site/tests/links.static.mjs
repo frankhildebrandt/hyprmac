@@ -1,5 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { ui } from '../src/ui.ts'
 import { agentText } from '../src/agentText.ts'
 import { projectLink } from '../src/links.ts'
@@ -16,13 +18,14 @@ test('GettingStarted is the documentation index in each language', () => {
 })
 
 test('English Markdown links stay local except for repository files', () => {
-  assert.equal(projectLink('../README.md', 'en'), '/hyprmac/en/')
+  assert.equal(projectLink('../README.md', 'de'), '/hyprmac/')
+  assert.equal(projectLink('../../../README.md', 'en'), '/hyprmac/en/')
   assert.equal(
     projectLink('BrowserInteraction.md#pins', 'en'),
     '/hyprmac/en/docs/browser-interaction/#pins',
   )
   assert.equal(
-    projectLink('../Examples/config.lua', 'en'),
+    projectLink('../../../Examples/config.lua', 'en'),
     'https://github.com/frankhildebrandt/hyprmac/blob/main/Examples/config.lua',
   )
 })
@@ -38,4 +41,13 @@ test('both languages supply the same nonempty UI and agent text keys', () => {
   }
   compare(ui.de, ui.en)
   compare(agentText.de, agentText.en)
+})
+
+test('links to repository files also resolve in the Markdown source on GitHub', () => {
+  for (const file of globSync(['../Docs/*.md', 'docs/en/*.md'])) {
+    const source = readFileSync(file, 'utf8')
+    for (const [, href] of source.matchAll(/\]\((\.\.\/[^)\s]+)/g)) {
+      assert.ok(existsSync(new URL(href, pathToFileURL(file))), file + ' → ' + href)
+    }
+  }
 })

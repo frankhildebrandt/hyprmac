@@ -1,6 +1,6 @@
 # Persistence and recovery
 
-[Overview](../README.md) · [Workspaces](Workspaces.md) · [Synchronization](Synchronization.md)
+[Overview](../../../README.md) · [Workspaces](Workspaces.md) · [Synchronization](Synchronization.md)
 
 Persistence is part of the first release. HyprMac saves the desktop arrangement. HyprTerm and
 [HyprBrowser](HyprBrowser.md#storage-and-boundaries) own their sessions. Restarting the window
@@ -141,7 +141,7 @@ need a dedicated recovery test.
 
 ## Browser session
 
-The [session core](../Sources/HyprBrowserKit/BrowserStore.swift) uses
+The [session core](../../../Sources/HyprBrowserKit/BrowserStore.swift) uses
 `~/.hyprbrowser/session.sqlite3`. SQLite stores three kinds of JSON records in `records`. The
 index contains the profiles and window order. Each window has a name, open state, active
 profile, and ordered tab IDs with a selection per profile. Each tab ID points to a separate

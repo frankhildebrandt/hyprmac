@@ -19,8 +19,9 @@ export function root(lang: Language) {
 export function projectLink(url: string, lang: Language = 'de') {
   const [file, hash] = url.split('#')
   const fragment = hash ? '#' + hash : ''
-  if (file === '../README.md') return root(lang) + fragment
-  if (file.startsWith('../')) return repo + '/blob/main/' + url.slice(3)
+  const toRoot = lang === 'de' ? '../' : '../../../'
+  if (file === toRoot + 'README.md') return root(lang) + fragment
+  if (file.startsWith(toRoot)) return repo + '/blob/main/' + url.slice(toRoot.length)
   if (!/^[\w-]+\.md$/.test(file)) return url
   const slug = guideSlug(file)
   return root(lang) + 'docs/' + (slug ? slug + '/' : '') + fragment

@@ -1,6 +1,6 @@
 # Window synchronization
 
-[Overview](../README.md) · [Layout state](Workspaces.md) · [Animations](Animations.md)
+[Overview](../../../README.md) · [Layout state](Workspaces.md) · [Animations](Animations.md)
 
 HyprMac reconciles desired and observed state in response to events. A window being animated or
 dragged with the mouse may deviate from its layout target.

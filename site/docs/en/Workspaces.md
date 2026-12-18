@@ -1,6 +1,6 @@
 # Workspaces and layouts
 
-[Overview](../README.md) · [Synchronization](Synchronization.md) ·
+[Overview](../../../README.md) · [Synchronization](Synchronization.md) ·
 [Persistence](Persistence.md)
 
 The [initial release](GettingStarted.md) minimizes windows on inactive workspaces. It also

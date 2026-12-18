@@ -15,9 +15,12 @@ den Pfad.
 
 Verlinke andere Kapitel mit ihrem Dateinamen und dem Anker aus der jeweiligen
 Sprache, etwa `GettingStarted.md#bauen-und-starten` oder
-`GettingStarted.md#build-and-launch`. Verweise auf `../README.md` führen zur
-jeweiligen Übersicht. Pfade wie `../Examples/config.lua` gehen in beiden
-Sprachen vom deutschen Dokumentationsordner aus und führen zur Datei auf GitHub.
+`GettingStarted.md#build-and-launch`. Verlinke Dateien im Repository relativ
+zum jeweiligen Kapitel. Die Beispielkonfiguration erreichst du aus `Docs/`
+über `../Examples/config.lua` und aus `site/docs/en/` über
+`../../../Examples/config.lua`. So funktionieren die Links auch auf GitHub.
+Links zur `README.md` im Projektstamm führen auf der Website zur Übersicht
+in der Sprache des Kapitels.
 
 Die Oberflächentexte stehen in [ui.ts](src/ui.ts) und [agentText.ts](src/agentText.ts).
 [agents.json](src/agents.json) liefert die gemeinsamen Befehle und Beispiele.

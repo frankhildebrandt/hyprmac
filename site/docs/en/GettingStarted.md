@@ -55,7 +55,7 @@ any windows it minimized. Windows retain their most recent sizes and positions.
 ## Keyboard controls
 
 You can start with two shortcuts of your own in the [Lua configuration](Lua.md).
-For all the bindings in the table, use the [default configuration](../Examples/config.lua).
+For all the bindings in the table, use the [default configuration](../../../Examples/config.lua).
 The release includes it as `config.lua` alongside the app. When starting from the repository
 for the first time, this command copies the template only if the file doesn't already exist.
 
@@ -303,7 +303,7 @@ resizing applies independently.
 ## CLI and MCP
 
 Menu actions, key bindings, and both external interfaces use the same
-[commands](../Sources/HyprMacKit/Command.swift). The CLI returns results as JSON.
+[commands](../../../Sources/HyprMacKit/Command.swift). The CLI returns results as JSON.
 
 ```sh
 ctl=.build/release/hyprmacctl
@@ -442,7 +442,7 @@ During the transition, `windows[].previewFrame` describes the visible preview an
 - HyprMac uses AX directly when a frame is missing, windows are obscured or floating,
   or a window moves between displays. Speed depends on the target app. If the system
   runs its own animations, resizing and movement may happen in sequence.
-- The [adaptive mask](../Experiments/WindowAnimation/AdaptiveParking.md) for parked
+- The [adaptive mask](../../../Experiments/WindowAnimation/AdaptiveParking.md) for parked
   windows remains experimental. Special workspaces, custom Lua plugins, and
   programmable event handlers are planned for later stages.
 
