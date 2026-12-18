@@ -1,0 +1,373 @@
+# Command API, IPC, and Lua
+
+[Overview](../../../README.md) · [System architecture](Architecture.md) ·
+[Animations](Animations.md)
+
+The [initial release](GettingStarted.md#cli-and-mcp) supports one local JSON-RPC request per
+socket connection and keeps a bounded event history in memory. Subscriptions, templates, and Lua
+extensions in the design below are still pending.
+
+Every user action should be available through CLI and MCP. The responsible process implements an
+action once with typed parameters, results, and errors. In the [Lua configuration](Lua.md),
+`bind` maps these actions to global keyboard shortcuts.
+
+## Independent IPC servers
+
+| Target | Domains | Example |
+| --- | --- | --- |
+| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
+| [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
+| HyprTerm (planned) | `terminal` | `terminal.read` (draft) |
+
+CLI and MCP select the server by domain. `browser.status` reaches the running
+[browser](BrowserGettingStarted.md) even when HyprMac is closed. `workspace.focus` switches the
+tiling workspace. `browser.workspace.switch` selects a profile within a browser window. Each app
+provides its own window IDs in its status response.
+
+## Browser commands
+
+The CLI maps `hyprmacctl browser window activate Development` to `browser.window.activate`. The
+MCP tool `browser_window_activate` accepts `{"window":"Development"}`. The call goes directly to
+the browser. The [command list](../../../Sources/HyprBrowserControl/BrowserCommand.swift)
+generates CLI help and MCP tools. Only HyprMac bindings for an explicit
+`browser.window.activate` may launch the browser when there's no connection. Once sent, a
+request is never repeated.
+
+| After `hyprmacctl browser` | Target and effect |
+| --- | --- |
+| `status` | Window IDs, names, profile IDs, tab counts, and current selection |
+| `window new` | Create an unnamed window |
+| `window activate Development` | Open or focus the window |
+| `window toggle Development` | Toggle visibility or reopen a closed window |
+| `window rename current Docs`, `window close Docs` | Rename or close a window. A named window keeps its tabs. |
+| `window resolve_close <UUID> cancel` | Cancel a pending confirmation. After confirmation, `discard` discards all tabs and pins in the unnamed window. |
+| `window mode Docs minimal` | Set `vertical`, `horizontal`, `minimal`, or `content` for the window. `configured` clears the manual choice. |
+| `workspace create work`, `workspace switch Docs work` | Create a profile and select it for a window |
+| `tab new Docs`, `tab open Docs https://swift.org` | Open a blank tab or an address |
+| `location show Docs current`, `location show Docs new` | Open the [floating address bar](BrowserGettingStarted.md#floating-address-bar) for the current tab or a new one. The tab list initially stays unchanged. |
+| `location cancel Docs` | Discard this window's draft |
+| `location open Docs new "swift concurrency"` | Open a web search or address directly. `current` uses the current tab. |
+| `tab list Docs 0` | Return up to 20 tabs starting at the specified index, including addresses and titles. `next` indicates more matches. |
+| `tab search Docs swift 0` | Filter visible tabs and pins by title, address, pin name, or start address. Pagination works as in `list`. |
+| `tab select Docs <UUID>` | Select a tab or load an unloaded pin using its original data store |
+| `tab pin Docs current workspace` | Pin a tab in its origin profile or restrict a window-wide pin to that profile |
+| `tab pin Docs current window` | Pin a tab in all profiles of `Docs` |
+| `tab configure_pin Docs current https://swift.org Swift 📚` | Set a pin's start address, name, and icon |
+| `tab open_start Docs current` | Open the saved start address as a regular tab in the origin profile and switch to it |
+| `tab unpin Docs current` | Keep the pin as a regular tab in its origin profile |
+| `tab close Docs current` | Unload a pin or close a regular tab. If no other tabs or pins are visible, the window closes too. |
+| `tab next Docs`, `tab previous Docs` | Cycle through tabs |
+| `navigate Docs https://swift.org` | Navigate in the selected tab, opening the first tab if needed |
+| `back Docs`, `forward Docs`, `reload Docs`, `stop Docs`, `address Docs` | Control history, page loading, and the input field |
+| `edit current copy` | Only in the focused window while the browser is active. Supports `undo`, `redo`, `cut`, `copy`, `paste`, and `select_all`. |
+| `config reload`, `quit` | Reload the browser configuration and quit the browser, respectively |
+
+`status` also lists closed named sessions in `windows`. `open` indicates whether the window
+exists. `visible` lists IDs of visible, non-minimized windows. `tiled` contains browser IDs for
+windows with hidden title bars. `count` counts all tabs visible in the selected profile,
+including pins. `view` describes the effective view. `loadedPages` counts all currently
+instantiated WebViews, including those in the background. `configError` appears on configuration
+errors. Only `tab list` and `tab search` return titles and addresses. These may contain
+sensitive URL parameters. Editing commands return only confirmation or an error. They can change
+the clipboard.
+
+A window ID remains valid after renaming. `current` requires a current browser window. An
+unknown UUID never creates a new window. Names are unique and case-sensitive and cannot be
+`current` or UUIDs themselves. HTTP(S) addresses and `about:blank` are allowed. Hostnames with a
+dot and no scheme use HTTPS. Local development on `localhost`, `127.0.0.1`, or `[::1]` defaults
+to HTTP.
+
+For example, `browser_location_show` accepts `{"window":"Docs","destination":"new"}`. With
+`browser_location_open` and an additional `input` such as `"swift concurrency"`, the client
+starts navigation or a web search directly. For tab queries without web access, use
+`browser_tab_search`. `browser_navigate` and `browser_tab_open` still accept only addresses.
+
+### T3 Code
+
+The target is an open browser window. `browser.t3.open` uses its active profile and returns
+`window` and `tab`. In tab mode, HyprBrowser searches only the target window. In window mode, it
+searches the dedicated T3 window views for this profile. Identity consists of the environment
+and thread ID. Percent sequences such as `%3A` remain part of the ID. `browser.location.open`
+also opens a confirmed T3 link as a tab. The
+[native view](BrowserGettingStarted.md#open-t3-code) requires no macOS protocol handler.
+
+```sh
+hyprmacctl browser t3 open Docs window 't3-thread://v2/env/thread:123'
+```
+
+The corresponding MCP tool `browser_t3_open` accepts
+`{"window":"Docs","placement":"window","link":"t3-thread://v2/env/thread:123"}`. For thread
+commands, use the returned window and select the T3 tab in its origin profile. Here, `Docs`
+stands for the window with the selected thread. `disconnect` and `status` work even without a
+selected thread in the active profile. In this case, `status` returns only `connected`, `busy`,
+and `canResume`.
+
+| After `hyprmacctl browser t3` | Effect |
+| --- | --- |
+| `open Docs tab <Link>` | Activate a thread. Use `window` to open or reuse a dedicated window. |
+| `origin Docs` | Switch to the T3 pin in its origin profile. |
+| `connect Docs https://server.example/mcp` | Restore the session at the verified [endpoint](T3Client.md) or request OAuth authorization for this profile. |
+| `disconnect Docs` | Disconnect T3 for this window's active profile, even without an open thread. |
+| `status Docs` | Query connection, operation in progress, tab UUID, permissions, history length, thread status, errors, and delivery status. |
+| `refresh Docs`, `earlier Docs` | Load the latest or earlier messages in the view, respectively. `hasEarlier` indicates additional pages. |
+| `projects Docs first` | Load projects from the server. Use `next` for subsequent pages. |
+| `threads Docs <Projekt-Key> first` | Use the project key to load a page of threads. Here too, `next` advances to the next page. |
+| `catalog Docs` | Retrieve the most recently loaded projects and threads, including sensitive titles and temporary keys. |
+| `choose Docs tab <Thread-Key>` | Open a result as a tab or use `window` for a dedicated window. |
+| `receipt Docs <requestID>` | Query the last write request of this sign-in by UUID. |
+| `lookup Docs <requestID>` | Check whether a thread exists after an unconfirmed launch. |
+| `reviewed Docs <requestID>` | Clear the write block after manual verification. The browser sends nothing. |
+| `send Docs <Tab-UUID> "Bitte prüfen"` | After loading, send exactly one message to the selected writable thread. |
+| `launch Docs <Projekt-Key> "Bitte prüfen"` | Start a thread with the specified project key. Then use the `launched` key from `catalog` with `choose` to open it. |
+
+If the session has expired, `status` reports `canResume: true` to indicate that `connect` at the
+same endpoint can reuse the existing grant. After a connection error, check `canResume` again.
+As long as the grant remains valid, the `requestID` and write block for an unconfirmed request
+stay in place. Reload history and the project list after reconnecting. Once authorization is
+revoked, `connect` requires a new sign-in. This discards old receipts. Before switching servers,
+call `disconnect`.
+
+For asynchronous actions, `accepted` confirms only acceptance. Check `browser_t3_status` for
+`busy` and `error`. For `send` and `launch`, the browser returns a `requestID`. Use that UUID
+with `browser_t3_receipt` to query progress. `pending` means work is in progress. `sent` and
+`launched` confirm the respective requests. For `failed`, check the error. With `unconfirmed`,
+writes remain blocked for this connection. `lookup` can confirm a launch. For `pendingOrUnknown`
+or `unsupported`, check the thread list manually. For message delivery, check history. Only
+after this check may `reviewed` clear the block. The browser keeps only the last receipt for the
+sign-in in memory. Never automatically repeat writes, even after cancellation or a restart.
+Launching and sending require explicit consent. Messages in shell commands may appear in shell
+history.
+
+`catalog` returns `projects[].key`, `threads[].key`, `moreProjects`, and `moreThreads`. Keys are
+valid only for this connection and the current page. The general status response excludes thread
+text. The Command API allows neither reading message text nor forwarding arbitrary MCP calls.
+
+### Pins via CLI and MCP
+
+For `window`, specify a name, UUID, or `current`. For `tab`, use the UUID from
+`browser_tab_list` or `browser_tab_search`. You can also use `current` for the selected tab. A
+tab must be visible in the selected window and profile. A window-wide pin meets this requirement
+in all profiles of that window. Selecting it leaves the active profile unchanged.
+
+| MCP tool | Arguments in CLI order |
+| --- | --- |
+| `browser_tab_list` | `window`, `offset` |
+| `browser_tab_search` | `window`, `query`, `offset` |
+| `browser_tab_select`, `browser_tab_close`, `browser_tab_unpin`, `browser_tab_open_start` | `window`, `tab` |
+| `browser_tab_pin` | `window`, `tab`, `scope` set to `workspace` or `window` |
+| `browser_tab_configure_pin` | `window`, `tab`, `start`, `name`, `icon` |
+
+All fields except the integer `offset` are strings. `browser_tab_pin` uses the current HTTP(S)
+address when first pinning a tab. While the loaded main page and the tab address still differ,
+the command reports an error and leaves the tab unchanged. Wait for navigation to finish and
+check the address via `browser_tab_list` before trying again. For restored tabs without a
+WebView, the saved address suffices. For an existing pin, the command changes only the scope,
+even while the page loads.
+
+All fields are required for `browser_tab_configure_pin`. Empty strings clear the name or icon.
+The name may contain at most 256 UTF-8 bytes and must contain no control characters or leading
+or trailing whitespace. The icon is one character or emoji of up to 64 UTF-8 bytes. Before
+switching websites, unload the pin and then use its UUID.
+
+In `tabs[]`, pinned tabs have an additional `pin` object with `scope`, `workspace`, `start`,
+`unloaded`, and optionally `name` and `icon`. `pin.workspace` matches the UUID of the origin
+profile in `browser_status.workspaces[]`. The current profile appears in `windows[].workspace`.
+When navigating in a pin via `browser_navigate` or `browser_location_open` with
+`destination: "current"`, an external destination opens a regular tab in the origin profile.
+`destination: "new"` opens a tab in the active profile. The
+[navigation rules](BrowserInteraction.md#links-and-sign-in) also apply to sign-in pages.
+
+### Closing with confirmation
+
+If closing an unnamed window would lose pins or tabs in other profiles, `browser.tab.close` and
+`browser.window.close` respond with `confirmationRequired: true`. `window` identifies the window
+and `request` the one-time ID of the confirmation prompt. `otherTabs` counts tabs with a
+different origin profile and `pins` counts all pins in the window. The two counts may include
+the same tabs. All tabs are still open. Closing the same window again returns the same pending
+prompt.
+
+The user can decide in the window. Via CLI or MCP, a client uses the ID from `request` for
+`browser.window.resolve_close` or `browser_window_resolve_close` respectively. `decision` is
+`cancel` or, after explicit consent, `discard`. Changing the set of tabs, modifying pins,
+switching profiles, or naming the window invalidates the prompt. An ID already answered is
+invalid.
+
+### Tiling status in the browser
+
+When the set of tiles changes, HyprMac sends a local macOS notification without window metadata.
+HyprBrowser then reads `desktop.status` over the private socket. `windows[].tiled` marks an
+actively tiled window. The browser matches only its own process ID (`pid`) and the current
+WindowServer number (`number`). Both values are transient. For commands, the respective `id`
+remains authoritative. When disconnected or tiling is inactive, the browser shows the native
+title bar.
+
+## One command through four interfaces
+
+| Interface | Example of the same request |
+| --- | --- |
+| Lua, on pressing ⌃⌥W | `bind("ctrl+alt+w", "workspace.focus", "development")` |
+| CLI | `hyprmacctl workspace focus development` |
+| MCP | Tool `workspace_focus` with argument `workspace` |
+| IPC | Method `workspace.focus` with parameter `workspace` |
+
+The CLI provides structured JSON output. Explicit IDs and target values matter for agents.
+`window.set_floating` with a window ID and desired value remains unambiguous when repeated.
+Toggling the currently focused window makes sense only as an interactive shortcut.
+
+`window.drop` expects `window` (ID or `focused`), `x`, and `y`. The numbers represent global
+points from the top left corner of the main display, as in `windows[].frame`. Negative values
+are allowed. CLI and MCP use `hyprmacctl window drop focused -200 400` and `window_drop`
+respectively. The target follows the same [rules](Workspaces.md#direct-manipulation) as
+releasing the mouse. A command centers a floating window on the target point.
+
+With tiling active, `desktop.status` (MCP `desktop_status`) returns a list of regular Mission
+Control desktops per display under `nativeSpaces`. Each entry contains `id`, `uuid`, `active`,
+`workspace`, and `layout`. `displays` maps currently usable displays to their visible
+workspaces. `windows[].nativeSpace` identifies the assigned desktop and `onActiveSpace`
+indicates whether it's active. A minimized window on the active desktop can therefore report
+`onActiveSpace: true`. If a known window's assignment is ambiguous, `nativeSpace` is absent and
+`onActiveSpace` is `false`. The `desktop.refresh` command reads the mappings again.
+
+For [SCStream selection](GettingStarted.md#scstream-per-app), `animation.stream` with `bundle`
+and `enabled` sets the desired state for an app. Repeated calls are idempotent. CLI, MCP, and
+key bindings change the current session. On a successful reload, the list of `stream("…")`
+declarations replaces this selection. Without declarations, it's empty. `desktop.status` returns
+the selection and counters without image data. `app.screen_permissions` opens the macOS Screen
+Recording settings. Only the user can grant permission there.
+
+### Workspace rules
+
+| CLI | IPC | MCP |
+| --- | --- | --- |
+| `hyprmacctl workspace set_rule chat portrait master` | `workspace.set_rule` | `workspace_set_rule` |
+| `hyprmacctl workspace clear_rule chat` | `workspace.clear_rule` | `workspace_clear_rule` |
+
+The first action expects `workspace`, `monitor`, and `layout`. The second expects only
+`workspace`. All parameters are strings. `monitor` accepts `main`, `portrait`, or a display
+UUID. Setting a rule through the API requires an initial layout of `dwindle` or `master`.
+Existing workspaces keep their layout. Removing a rule releases the binding and preserves the
+current location.
+
+Both actions apply until the next successful Lua reload or app restart. When tiling is paused,
+during a gesture, or while displays are changing, [placement](Workspaces.md#display-rules) waits
+for the next stable reconciliation.
+
+`desktop.status` reports the last confirmed main display UUID in `primaryDisplay` and rules by
+workspace name in `workspaceRules`. Each entry contains `monitor`, `initialLayout`, and
+`pending`. `display` gives the actual assignment, if any. When tiling is stable and active,
+`targetDisplay` shows the resolved destination and `fallback` indicates whether the main display
+is standing in. `pending` is true when the assignment is pending or there's currently no
+confirmed target. `windows[].atTarget` separately reports whether individual windows have
+reached their frames.
+
+### Workspace navigation
+
+These three commands use the active display and its current macOS desktop. They take no
+arguments. They neither create workspaces nor request a switch in Mission Control.
+
+| CLI | IPC and Lua | MCP |
+| --- | --- | --- |
+| `hyprmacctl workspace next` | `workspace.next` | `workspace_next` |
+| `hyprmacctl workspace previous` | `workspace.previous` | `workspace_previous` |
+| `hyprmacctl workspace last` | `workspace.last` | `workspace_last` |
+
+`desktop.status` returns the currently reachable destination names under `workspaceNavigation`,
+for example `{"next":"10","previous":"1","last":"leer"}`. A missing destination omits the
+corresponding key. The object is empty during a pause or display reconciliation.
+
+`next` and `previous` cycle through
+[occupied workspaces](Workspaces.md#navigation-on-the-current-desktop). `last` also considers
+the last workspace you left even if it's empty. If there's no destination, active tiling accepts
+the command without changing focus. All three names remain available for `workspace.focus`. Use
+`hyprmacctl workspace focus last` to open the workspace named `last`.
+
+### Directional navigation
+
+`desktop.status` reports the focused window ID under `focused`. `window.focus` accepts an ID,
+`next`, or the directions `left`, `right`, `up`, and `down`. The nearest overlapping edge in the
+selected direction counts. For equal distances, the window whose center lies closer to the
+source window's axis wins. Focus stops at the edge without wrapping around.
+
+| CLI | MCP | Arguments |
+| --- | --- | --- |
+| `hyprmacctl window focus left` | `window_focus` | `window` |
+| `hyprmacctl window swap focused up` | `window_swap` | `window`, `direction` |
+| `hyprmacctl window move_monitor focused right` | `window_move_monitor` | `window`, `direction` |
+| `hyprmacctl window resize_step focused down 40` | `window_resize_step` | `window`, `direction`, `points` |
+
+`points` is an integer of at least two points. Direction determines the sign. Swapping changes
+only the active layout. Moving between displays uses the visible workspace on the destination
+display.
+
+### Temporary maximization
+
+`hyprmacctl window maximize focused toggle` and the MCP tool `window_maximize` use the same
+arguments. `window` is a visible window ID or `focused`. `mode` accepts `on`, `off`, and
+`toggle`. An explicit `off` for another window leaves the current maximization unchanged.
+`desktop.status` reports `maximized` for each window. Maximization stays out of the saved
+layout. Changing focus within the same workspace or toggling again restores the tiles.
+
+### Resizing and the desktop edge
+
+`animation.live_resize` uses the same arguments as `animation.stream`. The allowlist for direct
+AX access excludes the app in question from screen recording. `desktop.reveal` with `mode` set
+to `on`, `off`, or `toggle` controls the temporary reduction of the work area on the main
+display. The status fields are `liveResizeApps` and `desktopEdge`.
+
+### Tiling preview
+
+`desktop.preview` takes `enabled` as a Boolean. The setting applies until the next successful
+reload. Status reports it under `dragPreview`. During a gesture, `drag` contains the ID of the
+window being dragged, the action (`kind` equal to `drop` or `resize`), the calculated target
+rectangles (`frames`), the directly adjusted neighbors (`live`), and the number of visible
+preview windows (`panels`). Coordinates use the form `[x, y, Breite, Höhe]` in global points,
+with width and height in the last two positions.
+
+## Transport and results
+
+The Swift module [HyprIPC](../../../Sources/HyprIPC) handles local transport. Each server
+accepts only methods registered for it. A connection carries one line of
+[JSON-RPC 2.0](https://www.jsonrpc.org/specification) and at most one response. Notifications
+receive no response. Event subscriptions on the same connection are planned for later.
+
+The endpoints are `~/.hyprmac/control.sock` and `~/.hyprbrowser/control.sock`. Each process
+locks its own directory. The current user owns it and group and other access are disabled. The
+socket mode is `0600`. The server checks the client's user ID. This cannot distinguish different
+programs running as the same user.
+
+`LocalServer.stop()` releases the socket and directory lock before returning. A new server can
+take over the same path immediately. Repeated stops leave the new owner untouched. Requests
+already accepted may finish their responses on the existing connection. During shutdown, the
+server waits only for endpoint release so the main thread remains available for these responses.
+
+The MCP adapter communicates with the agent over
+[stdio](https://modelcontextprotocol.io/specification/latest/basic/transports) and translates
+[MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) into the
+corresponding Command API. No open network port is required.
+
+For longer actions, we distinguish acceptance from completion. Under the proposed `--wait`
+behavior, the server answers the request only once the target is reached, the operation is
+superseded, or an error is detected. Without waiting, it confirms acceptance. Subscribed clients
+could track later changes as events. The request ID associates the response with the request.
+The [window revision](Synchronization.md) associates the effect of an action with the current
+layout target.
+
+## Permissions
+
+Access to terminal input and browser content requires deliberately granted permissions. Plans
+include local sockets with restrictive file permissions and configurable MCP permissions.
+Detailed checks on calling processes and safeguards for direct socket access still need design.
+Filtering in the MCP adapter alone cannot protect the IPC servers.
+
+## Lua and live reload
+
+When loading the file, HyprMac evaluates it in a fresh Lua environment and collects
+declarations. Among other things, the loader validates the names and arguments of
+[commands for `bind`](Lua.md#commands-for-bind). With tiling active, all shortcuts must also
+register successfully before HyprMac replaces the previous configuration. `desktop.status`
+reports errors under `configError`.
+
+The current version supports the [seven Lua functions](Lua.md#available-lua) for settings,
+shortcuts, and rules. Workspace templates, event handlers, custom commands, and layouts are
+ideas for later releases. There are no plans for a general IPC command to execute arbitrary Lua
+code.

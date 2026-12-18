@@ -1,0 +1,465 @@
+# Lua configuration
+
+Lua is the language you use to configure HyprMac. Two lines let you switch between **Master**
+and **Dwindle** from the keyboard. The Lua examples work individually or in sequence in a new
+file.
+
+Already have a configuration? Jump to [options](#options-and-animations),
+[window rules](#window-rules), or the [command reference](#commands-for-bind).
+
+HyprBrowser keeps
+[window defaults and local shortcuts](BrowserInteraction.md#configuration-and-startup) in
+`~/.config/hyprbrowser/config.lua`. To start the browser from HyprMac with a keystroke, use a
+[global HyprMac shortcut](#hyprbrowser).
+
+## Initial setup
+
+HyprMac reads `~/.config/hyprmac/config.lua` at startup and when you save it. The tilde stands
+for your home folder. You can edit the file in any text editor. Without your own bindings, all
+global keyboard shortcuts remain free.
+
+### 1. Open the file
+
+HyprMac uses LuaJIT from Homebrew. If it's missing, install it once with `brew install luajit`.
+Then open the file in Terminal.
+
+```sh
+mkdir -p ~/.config/hyprmac
+nano ~/.config/hyprmac/config.lua
+```
+
+### 2. Set up two shortcuts
+
+Insert these lines. Skip this step if you already use the
+[default bindings](GettingStarted.md#keyboard-controls). The template already contains both
+shortcuts. Each combination may appear only once.
+
+```lua
+bind("ctrl+alt+m", "layout.set", "master")
+bind("ctrl+alt+d", "layout.set", "dwindle")
+```
+
+In Nano, save with **Ctrl + O**, confirm with **Return**, and exit the editor with **Ctrl + X**.
+HyprMac reloads the changes automatically.
+
+### 3. Try switching layouts
+
+Choose **Start Tiling** in the menu bar if HyprMac is still paused. The app needs
+[Accessibility access](GettingStarted.md#build-and-launch) for this. HyprMac will arrange
+windows on all displays.
+
+Open three regular windows on the same workspace. Press **Control + Option + M** (**⌃⌥M**) to
+give one window the main column and stack the others beside it. With **⌃⌥D**, Dwindle divides
+the area into tiles again. A checkmark in the menu shows the selected layout even with just one
+window.
+
+## Keyboard shortcuts with bind
+
+`bind` takes the key combination first, followed by the command name and the values for that
+command. HyprMac records the binding when loading the file. It executes the action only when you
+press the keys.
+
+```lua
+bind("ctrl+alt+return", "window.maximize", "focused", "toggle")
+```
+
+- `"ctrl+alt+return"` means **Control + Option + Return**.
+- `"window.maximize"` temporarily maximizes a window.
+- `"focused"` refers to the window with focus when you press the keys.
+- `"toggle"` switches between a maximized window and the previous layout. Use `"on"` or `"off"`
+  to set the state explicitly.
+
+### Which keys can I use?
+
+Join the names with `+` without spaces. The main key goes last. Use at least one of the
+modifiers `ctrl`, `alt`, or `cmd` and use each modifier at most once.
+
+| Mac key | Lua name |
+| --- | --- |
+| ⌃ Control | `ctrl` |
+| ⌥ Option | `alt` or `option` |
+| ⌘ Command | `cmd` |
+| ⇧ Shift | `shift`, only with another modifier |
+| Letters and digits | `a` through `z`, `0` through `9` |
+| Arrows | `left`, `right`, `up`, `down` |
+| Return, Tab, Space | `return`, `tab`, `space` |
+
+Letters use **US keyboard positions**. On a German QWERTZ keyboard, `y` matches the key labeled
+**Z**. Capitalization doesn't add Shift. `ctrl+alt+m` and `Option+Ctrl+M` refer to the same
+combination.
+
+### Float a window
+
+Use **⌃⌥F** to float the current window so you can position it freely. Use **⌃⌥T** to put it
+back in the layout.
+
+```lua
+bind("ctrl+alt+f", "window.set_floating", "focused", true)
+bind("ctrl+alt+t", "window.set_floating", "focused", false)
+```
+
+### Bind nine workspaces with a loop
+
+```lua
+local mod = "ctrl+alt+"
+
+for i = 1, 9 do
+  bind(mod .. i, "workspace.focus", i)
+  bind(mod .. "shift+" .. i, "window.move", "focused", i)
+end
+```
+
+`local mod` stores the common shortcut prefix in a variable. `..` appends text or numbers. The
+loop creates 18 bindings. **⌃⌥⇧3** sends the focused window to workspace 3. **⌃⌥3** switches
+there. If you already use the template, replace its number loop.
+
+## Options and animations
+
+`option` sets one option at a time. Put text in quotes. Write numbers and the switches `true`
+(on) and `false` (off) directly. `--` starts a comment that runs to the end of the line.
+
+```lua
+option("gap", 12) -- 12 points between tiles
+option("focus_mouse", true)
+option("drag_preview", true)
+```
+
+These defaults apply to any options you omit.
+
+| Option and default | Effect |
+| --- | --- |
+| `gap` · `8` | Gap between tiles and along the edge, from 0 to 128 points. |
+| `focus_mouse` · `false` | Activate the window under the pointer as soon as you move the mouse over it. |
+| `drag_preview` · `true` | Show outlines of future tiles when moving or enlarging a window. |
+| `move_ms` · `180` | Only the position changes. |
+| `resize_ms` · `250` | Only the size changes. |
+| `layout_ms` · `300` | Position and size change together. |
+
+The three durations are whole milliseconds from `0` to `2000`. A value of `0` disables the
+corresponding animation. For immediate changes, set all three to `0`. If you set the same option
+multiple times, the last value wins. Every individual value must be valid.
+
+### Shorter movements at a steady speed
+
+```lua
+option("move_ms", 100)
+option("resize_ms", 120)
+option("layout_ms", 160)
+bezier(0, 0, 1, 1)
+```
+
+`bezier(x1, y1, x2, y2)` determines how fast movement progresses within this time. The two x
+values represent time and the y values represent progress. All four range from `0` to `1`. The
+curve above moves windows at a steady speed. Use `bezier(0.25, 0.1, 0.25, 1)` to restore the
+default curve.
+
+## Workspaces and displays
+
+A workspace is a group of windows. Use `workspace` to select the display for the whole group.
+The following example places `code` on the main display and `chat` on a portrait display. Use
+**⌃⌥C** and **⌃⌥H** to bring each one to the front.
+
+```lua
+workspace("code", { monitor = "main", layout = "master" })
+workspace("chat", { monitor = "portrait" })
+
+bind("ctrl+alt+c", "workspace.focus", "code")
+bind("ctrl+alt+h", "workspace.focus", "chat")
+```
+
+The first value is the **name**. It can be a number or text of up to 256 bytes. `7` and `"7"`
+refer to the same workspace. One declaration is allowed per name. The braces contain two
+possible settings.
+
+- **`monitor`** is required. `"main"` selects the main display and `"portrait"` selects the only
+  portrait display. For a specific device, copy a key from `displays` in
+  [`desktop status`](#troubleshooting) and put it in quotes. The identifiers under
+  `nativeSpaces` refer to macOS desktops and cannot be used here.
+- **`layout`** is optional. New workspaces start in the background. The default is `"dwindle"`.
+  For a main column, choose `"master"`. An existing workspace retains its current layout. Change
+  it with `layout.set` or in the menu.
+
+If the selected display is missing or `"portrait"` matches multiple displays, the main display
+takes over. The workspace moves back when the target is unambiguous again. Saving a changed rule
+can also **move a visible workspace along with all its windows**. Removing the rule leaves the
+group where it is.
+
+## Window rules
+
+Use `rule` to decide where a **newly detected window** belongs and whether HyprMac tiles it. The
+bundle ID uniquely identifies an app. With tiling active, find it in [status](#troubleshooting)
+under `windows[].app`. Copy it exactly, including capitalization.
+
+```lua
+rule("com.apple.Terminal", "", true, "SSH")
+rule("com.apple.Terminal", "code", false)
+```
+
+HyprMac reads the rules from top to bottom. **The first match wins.** That's why the exception
+comes before the general rule.
+
+1. If the window title contains `SSH` when detected, the Terminal window stays on the current
+   workspace (`""`) and floats freely (`true`). The title match is case-sensitive and looks for
+   a literal substring.
+2. All other new Terminal windows are tiled (`false`) on `code`. The fourth argument is absent
+   here, so the title doesn't matter. With the shortcut from the previous section, press **⌃⌥C**
+   to go there.
+
+If the title changes only after opening, it's too late for the exception. Reloading also leaves
+known windows in place. Test a changed rule with a **new window**. If the target is on an
+inactive macOS desktop, the window stays on the current workspace. The choice between floating
+and tiled still applies.
+
+## Per-app preview
+
+If an app responds quickly when you drag a divider, HyprMac can resize its window directly
+during the drag. For slower apps, there's a still image preview. Replace the sample identifiers
+with the corresponding bundle IDs from `windows[].app`.
+
+```lua
+live_resize("com.example.editor")
+stream("com.example.chat")
+```
+
+- `live_resize` adjusts neighboring windows while you drag. Accessibility access is sufficient.
+- `stream` also needs [Screen Recording permission](GettingStarted.md#scstream-per-app). With
+  tiling active, HyprMac keeps an image in memory for matching visible tiles. If permission is
+  denied or all three animation durations are zero, HyprMac operates without this preview.
+
+Both lists start empty. They accept exact IDs without wildcards. If an app appears in both
+lists, `live_resize` takes precedence. Remove the corresponding line to undo the setting when
+you save.
+
+## Commands for bind
+
+Each example shows the command name and all arguments. Place them after the key in `bind`. For
+example, this binds **⌃⌥←** to the first command in the table.
+
+```lua
+bind("ctrl+alt+left", "window.focus", "left")
+```
+
+### Windows
+
+You can replace `"focused"` with a window ID from `windows[].id`. For a permanent binding,
+`"focused"` usually makes more sense because the ID changes when you reopen the window.
+Directions are `"left"`, `"right"`, `"up"`, and `"down"`.
+
+| Command with sample values | Effect |
+| --- | --- |
+| `"window.focus", "left"` | Focus the neighbor on the left. You can also use `"next"` or a window ID. |
+| `"window.swap", "focused", "up"` | Swap with the tile above. |
+| `"window.move_monitor", "focused", "right"` | Move to the display on the right and follow the window. |
+| `"window.move", "focused", "code"` | Move to workspace `code`. |
+| `"window.maximize", "focused", "toggle"` | Temporarily maximize. You can also use `"on"` and `"off"`. |
+| `"window.set_floating", "focused", true` | Float the window. Use `false` to tile it again. |
+| `"window.resize_step", "focused", "down", 40` | Increase height by 40 points. Use whole increments of at least 2. Right and down increase size, left and up decrease it. |
+| `"window.drop", "focused", 600, 400` | Drop at point `x, y` as if dragging with the mouse. |
+| `"window.resize", "focused", 80, 60, 900, 600` | Specify the target frame as `x, y, Breite, Höhe`. Width and height must be positive. |
+
+Coordinates are points measured from the top left corner of the main display. The x value
+increases to the right and y increases downward. On other displays, values can be negative.
+
+### Workspaces and layouts
+
+| Command with sample values | Effect |
+| --- | --- |
+| `"workspace.focus", "code"` | Switch to `code` and create it if needed. |
+| `"workspace.next"` | Switch to the next occupied workspace. |
+| `"workspace.previous"` | Switch to the previous occupied workspace. |
+| `"workspace.last"` | Return to the last workspace you left, even if it's empty. |
+| `"workspace.set_rule", "code", "main", "master"` | Temporarily set the display and initial layout. All three values are required. |
+| `"workspace.clear_rule", "code"` | Temporarily release the display binding. |
+| `"layout.set", "master"` | Select `"master"` or `"dwindle"` on the active workspace. |
+| `"layout.ratio", 0.65` | Set the share of the main column or first Dwindle split to 65%. Allowed values range from `0.1` to `0.9`. |
+
+`next`, `previous`, and `last` stay on the active display and its current macOS desktop. Calling
+`workspace.focus` with the argument `"last"` opens a workspace named `last`.
+
+### Desktop and preview
+
+| Command with sample values | Effect |
+| --- | --- |
+| `"desktop.reveal", "toggle"` | Reveal or close the right edge for desktop icons. You can also use `"on"` and `"off"`. |
+| `"desktop.preview", false` | Hide outlines while dragging. `true` shows them. |
+| `"desktop.refresh"` | Rescan windows. |
+| `"desktop.enable", false` | Pause tiling. This releases all shortcuts. To resume, choose **Start Tiling** in the menu or run `hyprmacctl desktop enable true` via the CLI. |
+| `"animation.live_resize", "com.example.editor", true` | Enable direct resizing for this app. Use `false` to disable it. |
+| `"animation.stream", "com.example.chat", true` | Enable the still image preview for this app. Use `false` to disable it. |
+
+`desktop.preview`, both `animation` commands, and temporary display rules apply until the next
+successful file reload or restart. For permanent changes, use the declarations above.
+
+### App and diagnostics
+
+| Command with sample values | Effect |
+| --- | --- |
+| `"config.reload"` | Reload the configuration immediately. |
+| `"app.login", true` | Open at login. Use `false` to disable it again. |
+| `"app.permissions"` | Open Accessibility in System Settings. |
+| `"app.screen_permissions"` | Open Screen Recording settings. |
+| `"app.quit"` | Quit HyprMac. |
+| `"desktop.status"` | Query the state of the running app. |
+| `"events.since", 0` | Retrieve available events since the specified counter. |
+
+Keyboard shortcuts display no return values. For the last two queries, use
+[CLI or MCP](GettingStarted.md#cli-and-mcp).
+
+### HyprBrowser
+
+The following binding belongs in `~/.config/hyprmac/config.lua`. For the separate
+[browser template](../../../Examples/browser.lua), see the
+[browser quick start](BrowserGettingStarted.md#optional-lua-configuration).
+
+HyprMac can open a named browser window with a global shortcut. If the installed browser is
+closed, `browser.window.activate` starts it when called with a window name. Other commands
+require the browser to be running already. Assign each global shortcut in only one of the two
+apps.
+
+```lua
+bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")
+```
+
+In the examples, `Docs` is a named window. You can also target its UUID or use `"current"` for
+the active browser window. A browser workspace is a profile. Each window keeps its own tab list
+per profile. Replace the example UUID in `browser.tab.select` with the ID from
+`hyprmacctl browser tab list Docs 0`. The [pin shortcuts](../../../Examples/browser.lua) are
+commented out. Remove `--` from the start of the desired lines in your browser configuration. A
+[window-wide pin](BrowserInteraction.md#pinned-tabs) keeps its original website data when you
+switch profiles.
+
+| Command with sample values | Effect |
+| --- | --- |
+| `"browser.window.activate", "Docs"` | Open or focus the window. |
+| `"browser.window.toggle", "Docs"` | Hide or show the window, reopening it if needed. |
+| `"browser.window.mode", "Docs", "minimal"` | Choose the view for this window. Other values are `"vertical"`, `"horizontal"`, `"content"`, and `"configured"` for the Lua default. |
+| `"browser.window.new"` | Open an unnamed window. |
+| `"browser.window.rename", "current", "Docs"` | Give the active window a unique name. |
+| `"browser.window.close", "Docs"` | Close the window. Named windows retain their sessions. |
+| `"browser.window.resolve_close", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "cancel"` | Cancel a [pending confirmation](Control.md#closing-with-confirmation) using its one-time request ID. After explicit confirmation, `"discard"` discards all tabs in the unnamed window. |
+| `"browser.workspace.create", "work"` | Create a profile. |
+| `"browser.workspace.switch", "Docs", "work"` | Switch only the `Docs` window to the `work` profile. |
+| `"browser.tab.new", "Docs"` | Open a blank tab and focus the address bar. |
+| `"browser.tab.open", "Docs", "https://swift.org"` | Open an address in a new tab. |
+| `"browser.tab.select", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Select a tab by UUID. |
+| `"browser.tab.pin", "Docs", "current", "workspace"` | Pin the tab in its profile. With `"window"`, it's visible in all profiles of `Docs`. Call again to change scope. |
+| `"browser.tab.configure_pin", "Docs", "current", "https://swift.org", "Swift", "📚"` | Set the start address, name, and icon. An empty string clears the name or icon. |
+| `"browser.tab.open_start", "Docs", "current"` | Open the start page in a regular tab in the origin profile and switch to that profile. |
+| `"browser.tab.unpin", "Docs", "current"` | Unpin the tab and keep it in the origin profile. |
+| `"browser.tab.close", "Docs", "current"` | Unload a pin or close a regular tab. The window also closes if no other tabs or pins are visible. |
+| `"browser.tab.next", "Docs"` | Switch to the next tab, wrapping around to the first at the end. |
+| `"browser.tab.previous", "Docs"` | Switch to the previous tab, wrapping around to the last at the beginning. |
+| `"browser.address", "Docs"` | Focus the address bar. |
+| `"browser.location.show", "Docs", "current"` | Open the floating address bar for the current tab. With `"new"`, create a tab only on confirmation. |
+| `"browser.location.open", "Docs", "new", "swift concurrency"` | Open an address or web search. Use `"current"` to navigate in the selected tab. |
+| `"browser.location.cancel", "Docs"` | Discard the input and leave tabs unchanged. |
+| `"browser.navigate", "Docs", "https://swift.org"` | Open an address in the selected tab. |
+| `"browser.back", "Docs"` | Go back in page history. |
+| `"browser.forward", "Docs"` | Go forward in page history. |
+| `"browser.reload", "Docs"` | Reload the page. |
+| `"browser.stop", "Docs"` | Stop loading. |
+| `"browser.edit", "current", "copy"` | Copy the selection in the active browser window. Other actions are `"cut"`, `"paste"`, `"select_all"`, `"undo"`, and `"redo"`. |
+| `"browser.config.reload"` | Reload the browser's Lua configuration. |
+| `"browser.quit"` | Quit HyprBrowser and keep open sessions. |
+| `"browser.status"` | Query windows and profiles. |
+| `"browser.tab.list", "Docs", 0` | Query up to 20 tabs starting at index 0. |
+| `"browser.tab.search", "Docs", "swift", 0` | Search titles, addresses, pin names, and start addresses of visible tabs and retrieve the first 20 matches. |
+
+### T3 Code in the browser
+
+The [T3 commands](Control.md#t3-code) require an open window. The UUIDs are examples. For
+`send`, use the selected tab ID. For projects and threads, use the short-lived key from
+`browser.t3.catalog`. Never store sensitive messages or credentials in Lua.
+
+| Command with sample values | Effect |
+| --- | --- |
+| `"browser.t3.open", "Docs", "tab", "t3-thread://v2/env/thread:123"` | Open in Docs. Use `"window"` to activate a dedicated window. |
+| `"browser.t3.origin", "Docs"` | Switch to a T3 pin's origin profile. |
+| `"browser.t3.connect", "Docs", "https://server.example/mcp"` | Request sign-in for the selected profile. |
+| `"browser.t3.disconnect", "Docs"` | Disconnect the profile. |
+| `"browser.t3.status", "Docs"` | Query progress and permissions. |
+| `"browser.t3.refresh", "Docs"` | Load the latest messages. |
+| `"browser.t3.earlier", "Docs"` | Load earlier messages. |
+| `"browser.t3.projects", "Docs", "first"` | Load the first page of projects. Use `"next"` to advance. |
+| `"browser.t3.threads", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "first"` | Load the project's threads. Use `"next"` to advance. |
+| `"browser.t3.catalog", "Docs"` | Retrieve loaded lists with keys. |
+| `"browser.t3.choose", "Docs", "tab", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Open a listed thread as a tab or use `"window"` for a dedicated window. |
+| `"browser.t3.receipt", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Check the last write request by `requestID`. |
+| `"browser.t3.lookup", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Look up an unconfirmed launch in T3. |
+| `"browser.t3.reviewed", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Clear the write block for this request after manual verification. |
+| `"browser.t3.send", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "Bitte zusammenfassen"` | Send a message in this tab. |
+| `"browser.t3.launch", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "Bitte prüfen"` | Start a thread in the specified project. |
+
+For queries with return values, use the
+[browser commands via CLI and MCP](Control.md#browser-commands).
+
+## Available Lua
+
+HyprMac starts with a fresh LuaJIT environment on every load. You can use variables, tables,
+loops, conditions, and your own functions to build your configuration.
+
+```lua
+local function arrows(prefix, step)
+  for _, dir in ipairs({"left", "right", "up", "down"}) do
+    bind(prefix .. dir, "window.resize_step", "focused", dir, step)
+  end
+end
+
+arrows("ctrl+cmd+", 40)
+arrows("ctrl+cmd+shift+", 10)
+```
+
+Use **⌃⌘ + Arrow** to resize by 40 points and add **Shift** to resize by 10 points. The default
+bindings use these combinations for resizing and moving between displays. Replace the
+corresponding lines if you prefer two step sizes.
+
+| Available | Names |
+| --- | --- |
+| HyprMac | `option`, `bezier`, `bind`, `workspace`, `rule`, `live_resize`, `stream` |
+| Helper functions | `pairs`, `ipairs`, `tostring`, `tonumber` |
+| Libraries | `math`, `string`, `table` |
+
+`require`, `dofile`, `os`, `io`, and `print` are unavailable. HyprMac collects only declarations
+when reading the file. A `bind` call expects a command name and fixed arguments. HyprMac
+currently has no support for Lua functions triggered by a keystroke or window event.
+
+The file can contain at most 256 KiB of Lua source. The declarations together must stay below 64
+KiB. HyprMac limits evaluation to one million Lua instructions and ends the process after two
+seconds if it's still running.
+
+## Troubleshooting
+
+The HyprMac menu shows the latest error message. Hover over it to read the full text. Choose
+**Reload Configuration** to read the file again immediately.
+
+In Terminal, this command shows the current state while the app is running.
+
+```sh
+hyprmacctl desktop status
+```
+
+In the extracted release folder, use `./hyprmacctl`. After a local build, the program is at
+`.build/release/hyprmacctl` in the project.
+
+Check `configError` first. An empty value means the last load reported no error. `enabled`
+indicates whether tiling is active and `trusted` shows Accessibility permission. Use
+`hyprmacctl config reload` to trigger a reload from Terminal as well.
+
+| Message or symptom | What to do |
+| --- | --- |
+| `config.lua:12: …` | Check line 12 and the end of the preceding line. Are the quotes, commas, and parentheses correct? |
+| `Invalid shortcut` | Check the key names and remove spaces around `+`. `shift` alone is insufficient. |
+| `Duplicate key binding` | Look for the same combination in loops too. `alt` and `option` count as the same key. |
+| `Shortcut unavailable` | Another app or macOS may already use the shortcut. Choose an available combination. |
+| `Unknown command or invalid arguments` | Compare spelling and the number of values against the [command list](#commands-for-bind). In Lua, use `layout.set` with a dot. |
+| `Duplicate workspace name` | Combine both display rules. Check quoted numbers too. |
+| The file won't load. | Check the file name including its extension and the LuaJIT path `/opt/homebrew/opt/luajit/bin/luajit`. |
+| A shortcut doesn't respond. | Start tiling in the menu. Pausing releases all shortcuts. Execution errors appear under `error`. |
+
+**Undo a change.** If an error occurs while the app is running, the previous valid configuration
+stays active. On the next launch, HyprMac reads the file on disk again. Fix it before
+restarting. You can comment out individual lines with `--`.
+
+**Restore defaults.** Emptying or removing the file resets options and releases all global
+keyboard shortcuts. For the suggested shortcuts, copy the
+[template](GettingStarted.md#keyboard-controls).

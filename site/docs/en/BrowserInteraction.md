@@ -3,7 +3,7 @@
 [Quick start](BrowserGettingStarted.md) · [Architecture and milestones](HyprBrowser.md) · [Lua
 and live reload](Control.md#lua-and-live-reload)
 
-The [sample configuration](../Examples/browser.lua) and the [Command
+The [sample configuration](../../../Examples/browser.lua) and the [Command
 API](Control.md#browser-commands) use the same actions as the interface. Smart Folders and
 automatic unloading are planned.
 
@@ -139,7 +139,7 @@ Without a name, the pin uses the page title or hostname. To switch to a differen
 unload the pin first. When pinning, choose a stable address without sensitive sign-in
 parameters whenever possible.
 
-**Unload Pin**, the close icon, and `browser.tab.close` (**⌘W** with the [Lua template](../Examples/browser.lua))
+**Unload Pin**, the close icon, and `browser.tab.close` (**⌘W** with the [Lua template](../../../Examples/browser.lua))
 release the WebView. You may lose unsaved forms and page history. The outlined pin icon stays
 in the list, even for the last pin. The start address loads in the original profile only when
 you next select the pin. The [pin commands](Control.md#pins-via-cli-and-mcp) also work with the

@@ -1,7 +1,7 @@
 # T3 Code over MCP
 
 [HyprBrowser](HyprBrowser.md) · [Command API](Control.md) · [Swift
-interface](../Sources/HyprT3/T3Client.swift)
+interface](../../../Sources/HyprT3/T3Client.swift)
 
 The Swift module `HyprT3` connects a browser profile to T3 Code as an external client. Conversations
 and running tasks stay with T3. The module has no windows or history store of its own.

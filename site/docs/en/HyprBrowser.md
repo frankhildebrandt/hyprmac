@@ -50,7 +50,7 @@ should appear at startup. `restore` controls whether their previous session retu
 
 ## Native tabs
 
-[`BrowserTab.Content`](../Sources/HyprBrowserKit/BrowserTab.swift) distinguishes a web page with an address and
+[`BrowserTab.Content`](../../../Sources/HyprBrowserKit/BrowserTab.swift) distinguishes a web page with an address and
 title from a T3 reference. A T3 tab uses SwiftUI in all four views. The browser evaluates the
 link only on confirmed input or a [command](Control.md#t3-code). WebKit receives neither a
 WebView nor a data store for this tab. Web navigation and redirects cannot request T3 actions.

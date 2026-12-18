@@ -88,7 +88,7 @@ Choose **Name Window…** in the view menu next to the navigation controls. In t
 **New Workspace…** creates a profile. Select it afterward to switch to it in this window.
 
 Named windows retain their collections when closed. Closing an unnamed window removes its
-collection. Give it a name first with `browser window rename <Fenster-ID> <Name>`. Find the IDs in `browser status`. When you quit the app, sessions
+collection. Give it a name first with `browser window rename <Fenster-ID> <Name>`, using its window ID and the new name. Find the IDs in `browser status`. When you quit the app, sessions
 still open remain saved.
 
 ### Pin a tab
@@ -198,7 +198,7 @@ cp -n browser.lua ~/.config/hyprbrowser/config.lua
 ./hyprmacctl browser config reload
 ```
 
-In the repository, the [template](../Examples/browser.lua) is at `Examples/browser.lua`. In that case, use this path
+In the repository, the [template](../../../Examples/browser.lua) is at `Examples/browser.lua`. In that case, use this path
 as the source for `cp -n` and `.build/release/hyprmacctl` for the CLI.
 
 The template creates `work` and `private`. Both store website data persistently. The name `private` doesn't indicate
