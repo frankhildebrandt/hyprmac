@@ -327,6 +327,53 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 Ein Tastenkürzel zeigt keine Rückgabewerte an. Für die letzten beiden
 Abfragen nutze [CLI oder MCP](GettingStarted.md#cli-und-mcp).
 
+### HyprBrowser
+
+HyprMac kann ein benanntes Browserfenster mit einem globalen Kürzel
+öffnen. Falls der installierte Browser beendet ist, startet ihn
+`browser.window.activate` beim Aufruf mit einem Fensternamen. Für die
+anderen Befehle muss der Browser bereits laufen. Vergib jedes globale
+Kürzel nur in einer der beiden Apps.
+
+```lua
+bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")
+```
+
+In den Beispielen ist `Docs` ein benanntes Fenster. Als Ziel kannst du
+auch seine UUID oder `"current"` für das aktive Browserfenster verwenden.
+Ein Browser-Workspace ist ein Profil. Jedes Fenster behält pro Profil
+seine eigene Tab-Liste. Ersetze die Beispiel-UUID bei `browser.tab.select`
+durch die ID aus `hyprmacctl browser tab list Docs 0`.
+
+| Befehl mit Beispielwerten | Wirkung |
+| --- | --- |
+| `"browser.window.activate", "Docs"` | Das Fenster öffnen oder fokussieren. |
+| `"browser.window.toggle", "Docs"` | Fenster aus- oder einblenden, bei Bedarf wieder öffnen. |
+| `"browser.window.new"` | Ein unbenanntes Fenster öffnen. |
+| `"browser.window.rename", "current", "Docs"` | Dem aktiven Fenster einen eindeutigen Namen geben. |
+| `"browser.window.close", "Docs"` | Das Fenster schließen. Bei benannten Fenstern bleibt die Sitzung erhalten. |
+| `"browser.workspace.create", "work"` | Ein Profil anlegen. |
+| `"browser.workspace.switch", "Docs", "work"` | Nur das Fenster `Docs` ins Profil `work` wechseln. |
+| `"browser.tab.new", "Docs"` | Einen leeren Tab öffnen und die Adressleiste fokussieren. |
+| `"browser.tab.open", "Docs", "https://swift.org"` | Eine Adresse in einem neuen Tab öffnen. |
+| `"browser.tab.select", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Einen Tab anhand seiner UUID auswählen. |
+| `"browser.tab.close", "Docs", "current"` | Den ausgewählten Tab schließen. |
+| `"browser.tab.next", "Docs"` | Zum nächsten Tab wechseln, am Ende zum ersten. |
+| `"browser.tab.previous", "Docs"` | Zum vorherigen Tab wechseln, am Anfang zum letzten. |
+| `"browser.address", "Docs"` | Die Adressleiste fokussieren. |
+| `"browser.navigate", "Docs", "https://swift.org"` | Eine Adresse im ausgewählten Tab öffnen. |
+| `"browser.back", "Docs"` | Im Seitenverlauf zurückgehen. |
+| `"browser.forward", "Docs"` | Im Seitenverlauf vorwärtsgehen. |
+| `"browser.reload", "Docs"` | Die Seite neu laden. |
+| `"browser.stop", "Docs"` | Den Ladevorgang anhalten. |
+| `"browser.config.reload"` | Die Lua-Konfiguration des Browsers neu laden. |
+| `"browser.quit"` | HyprBrowser beenden und offene Sitzungen behalten. |
+| `"browser.status"` | Fenster und Profile abfragen. |
+| `"browser.tab.list", "Docs", 0` | Bis zu 20 Tabs ab Index 0 abfragen. |
+
+Für Abfragen mit Rückgabewerten eignen sich die
+[Browserbefehle über CLI und MCP](Control.md#browserbefehle).
+
 ## Verfügbares Lua
 
 Bei jedem Laden beginnt HyprMac mit einer frischen LuaJIT-Umgebung.
