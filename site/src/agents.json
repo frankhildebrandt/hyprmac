@@ -25,8 +25,11 @@
     "Beginne events since pro HyprMac-Start mit 0. Übergib den letzten cursor als Zeichenkette. Lies bei reset erneut den Desktopstatus.",
     "Für HyprBrowser lies zuerst browser status. Verwende die UUID oder den Namen aus dessen windows. Auch geschlossene benannte Fenster sind aufgeführt. Prüfe open und workspace. Ein Browser-Workspace ist ein Profil.",
     "Aktiviere ein benanntes Fenster nur auf Wunsch. Das kann es neu öffnen und den Fokus wechseln. Lies Tab-Titel und URLs nur bei Bedarf. Sie können vertrauliche Daten enthalten. Nutze bei weiteren Treffern next als offset.",
-    "browser_tab_search durchsucht nur die Tabs im gewählten Profil. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben.",
-    "Beim letzten Tab eines Profils schließt auch das Fenster. Wenn confirmationRequired wahr ist, bleiben alle Tabs offen. Verwende browser_window_resolve_close mit der einmaligen request-ID und discard nur mit ausdrücklicher Zustimmung zum Verwerfen der Tabs anderer Profile."
+    "browser_tab_search findet lokale Tabs und alle im selben Fenster sichtbaren Pins. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben.",
+    "Verwende die Tab-ID aus browser_tab_list oder browser_tab_search. current meint den ausgewählten Tab. Prüfe bei Pins die Herkunft über pin.workspace und workspaces[].id. Ein Pin mit scope window bleibt in allen Profilen dieses Fensters sichtbar. Ein Wechsel zu scope workspace beschränkt ihn auf sein Herkunftsprofil.",
+    "browser_tab_select behält das aktive Profil bei. Ein externer Link im Pin und browser_tab_open_start öffnen einen normalen Tab im Herkunftsprofil und wechseln dorthin. Wiederhole gesperrte Anfragen nicht. Gib keine Anmeldedaten oder Umleitungsadressen an ein anderes Profil weiter.",
+    "browser_tab_close entlädt einen Pin und verwirft den Seitenzustand. browser_tab_unpin behält den Tab im Herkunftsprofil. Nach dem letzten normalen Tab schließt das Fenster, wenn keine Pins mehr sichtbar sind.",
+    "Wenn confirmationRequired wahr ist, bleiben alle Tabs offen. Verwende browser_window_resolve_close mit der einmaligen request-ID und discard nur mit ausdrücklicher Zustimmung zum Verwerfen aller Tabs und Pins des unbenannten Fensters."
   ],
   "examples": [
     {
@@ -87,6 +90,66 @@
       "mcp": {
         "name": "browser_tab_search",
         "arguments": { "window": "Docs", "query": "swift", "offset": 0 }
+      }
+    },
+    {
+      "title": "Ausgewählten Tab im Profil von Docs anheften",
+      "readOnly": false,
+      "cli": ["browser", "tab", "pin", "Docs", "current", "workspace"],
+      "mcp": {
+        "name": "browser_tab_pin",
+        "arguments": { "window": "Docs", "tab": "current", "scope": "workspace" }
+      }
+    },
+    {
+      "title": "Ausgewählten Tab in allen Profilen von Docs anheften",
+      "readOnly": false,
+      "cli": ["browser", "tab", "pin", "Docs", "current", "window"],
+      "mcp": {
+        "name": "browser_tab_pin",
+        "arguments": { "window": "Docs", "tab": "current", "scope": "window" }
+      }
+    },
+    {
+      "title": "Startadresse, Namen und Icon des ausgewählten Swift-Pins festlegen",
+      "readOnly": false,
+      "cli": [
+        "browser",
+        "tab",
+        "configure_pin",
+        "Docs",
+        "current",
+        "https://swift.org",
+        "Swift",
+        "📚"
+      ],
+      "mcp": {
+        "name": "browser_tab_configure_pin",
+        "arguments": {
+          "window": "Docs",
+          "tab": "current",
+          "start": "https://swift.org",
+          "name": "Swift",
+          "icon": "📚"
+        }
+      }
+    },
+    {
+      "title": "Startseite des Pins in einem normalen Tab des Herkunftsprofils öffnen",
+      "readOnly": false,
+      "cli": ["browser", "tab", "open_start", "Docs", "current"],
+      "mcp": {
+        "name": "browser_tab_open_start",
+        "arguments": { "window": "Docs", "tab": "current" }
+      }
+    },
+    {
+      "title": "Ausgewählten Pin in Docs loslösen",
+      "readOnly": false,
+      "cli": ["browser", "tab", "unpin", "Docs", "current"],
+      "mcp": {
+        "name": "browser_tab_unpin",
+        "arguments": { "window": "Docs", "tab": "current" }
       }
     },
     {

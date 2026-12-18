@@ -37,14 +37,32 @@ package struct BrowserWindow: Equatable, Sendable {
 
   /// Project pins into the visible list without copying them into another group.
   package var tabs: [BrowserTab] {
-    let pins = windowPins.map { tab in
-      guard !tab.isWeb, tab.pin?.workspace != workspace else { return tab }
-      var projection = tab
-      projection.content = .protectedT3
-      return projection
-    }
-    return pins + (groups[workspace]?.localTabs ?? [])
+    windowPins.map(project) + (groups[workspace]?.localTabs ?? [])
   }
+
+  private func project(_ tab: BrowserTab) -> BrowserTab {
+    guard !tab.isWeb, tab.pin?.workspace != workspace else { return tab }
+    var projection = tab
+    projection.content = .protectedT3
+    projection.endpoint = nil
+    return projection
+  }
+
+  package var selectedTab: BrowserTab? {
+    selection.flatMap { tab(ifVisible: $0) }
+  }
+
+  /// Targeted lookups do not need to sort or materialize the full tab strip.
+  package func tab(ifVisible id: UUID) -> BrowserTab? {
+    if let local = groups[workspace]?.tabs.first(where: { $0.id == id }) { return local }
+    for (profile, group) in groups where profile != workspace {
+      if let tab = group.tabs.first(where: { $0.id == id && $0.pin?.scope == .window }) {
+        return project(tab)
+      }
+    }
+    return nil
+  }
+
   package var tabIDs: [UUID] { groups.values.flatMap { $0.tabs.map(\.id) } }
   package var retainedTabIDs: [UUID] {
     groups.values.flatMap { group in

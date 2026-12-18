@@ -1,3 +1,4 @@
+import Foundation
 import HyprBrowserControl
 import HyprBrowserKit
 
@@ -7,7 +8,7 @@ package struct PinEntry {
   package var name: String
   package var icon: String
 
-  var problem: String? {
+  var problem: LocalizedStringResource? {
     guard let address = try? BrowserAddress.resolve(start), address != "about:blank" else {
       return "Gib eine gültige HTTP- oder HTTPS-Adresse ein."
     }
@@ -25,8 +26,10 @@ package struct PinEntry {
 }
 
 extension BrowserScene {
-  package func editPin(_ tab: BrowserTab) {
-    guard let pin = tab.pin, closeRequest == nil else { return }
+  package func editPin(_ item: BrowserTab) {
+    guard closeRequest == nil, let tab = window.tab(ifVisible: item.id),
+      let pin = tab.pin
+    else { return }
     location = nil
     nameEntry = nil
     editing = false

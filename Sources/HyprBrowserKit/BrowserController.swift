@@ -55,7 +55,7 @@ package final class BrowserController {
     case .originT3:
       let id = try resolve(args[1], current: current)
       let window = try session.window(id)
-      guard let tab = window.tabs.first(where: { $0.id == window.selection }),
+      guard let tab = window.selectedTab,
         !tab.isWeb, let pin = tab.pin
       else { throw CommandError("Expected a T3 pin") }
       try store.update { session in

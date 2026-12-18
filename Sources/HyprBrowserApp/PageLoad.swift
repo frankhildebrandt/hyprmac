@@ -1,23 +1,28 @@
 import Foundation
+import HyprBrowserKit
 
 /// WebKit can leave the previous URL in place after a provisional load fails.
 package struct PageLoad {
   private var address: String
   private var published: PageEvent?
-  private(set) var pinBlocked = false
-  var source: URL? { URL(string: address) }
+  private var blockedStart: String?
+  var pinBlocked: Bool { blockedStart != nil }
+  package var source: URL? { URL(string: address) }
 
   package init(address: String) { self.address = address }
 
+  package func acceptsResponse(_ url: URL, in pin: BrowserPin) -> Bool {
+    !pinBlocked && Navigation.route(url, target: .main, pin: pin, source: source) == .allow
+  }
+
   package mutating func blockPinNavigation(start: String) {
-    address = start
-    pinBlocked = true
+    blockedStart = start
   }
 
   package mutating func begin(_ address: String) {
     self.address = address
     published = nil
-    pinBlocked = false
+    blockedStart = nil
   }
 
   package mutating func completed(address: String, title: String) -> PageEvent? {
@@ -29,7 +34,8 @@ package struct PageLoad {
     return event
   }
 
-  package func retryAddress(current: URL?, failed: Bool) -> String? {
-    pinBlocked || failed || current == nil ? address : nil
+  package func retryAddress(current: URL?, failed: Bool, pinStart: String? = nil) -> String? {
+    if let blockedStart { return pinStart ?? blockedStart }
+    return failed || current == nil ? address : nil
   }
 }

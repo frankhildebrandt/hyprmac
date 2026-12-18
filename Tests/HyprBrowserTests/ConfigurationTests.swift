@@ -106,3 +106,24 @@ func withConfig(_ source: String, _ run: (URL) throws -> Void) throws {
   let missing = try BrowserSettings.read(root.appendingPathComponent(UUID().uuidString))
   #expect(missing == BrowserSettings())
 }
+
+@Test func browserPinBindingsAreLocalAndOnlyActiveWhenUncommented() throws {
+  let template = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .appendingPathComponent("../../Examples/browser.lua")
+  let source = try String(contentsOf: template, encoding: .utf8)
+  let actions = [
+    ["browser.tab.pin", "current", "current", "workspace"],
+    ["browser.tab.pin", "current", "current", "window"],
+    ["browser.tab.unpin", "current", "current"],
+    ["browser.tab.open_start", "current", "current"],
+  ]
+  let shipped = try BrowserSettings.read(template)
+  try withConfig(source.replacingOccurrences(of: "-- bind(", with: "bind(")) { url in
+    let enabled = try BrowserSettings.read(url)
+    #expect(enabled.globalBindings == shipped.globalBindings)
+    for action in actions {
+      #expect(!shipped.localBindings.values.contains(action))
+      #expect(enabled.localBindings.values.contains(action))
+    }
+  }
+}

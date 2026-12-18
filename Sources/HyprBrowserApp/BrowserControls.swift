@@ -15,7 +15,7 @@ struct WindowGrip: View {
 }
 
 struct IconButton: View {
-  let title: String
+  let title: LocalizedStringKey
   let icon: String
   let action: () -> Void
   @State private var hovering = false

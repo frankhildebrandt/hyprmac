@@ -12,7 +12,7 @@ import Observation
     _ command: BrowserCommand, _ args: [String], window: BrowserWindow,
     make: BrowserRuntime.MakeT3Client, open: (T3ThreadID, URL) throws -> Message
   ) throws -> Message {
-    guard let tab = window.tabs.first(where: { $0.id == window.selection }),
+    guard let tab = window.selectedTab,
       case .t3(let id) = tab.content, (tab.pin?.workspace ?? window.workspace) == window.workspace
     else { throw CommandError("Select a T3 tab in its original profile") }
     let profile = window.workspace

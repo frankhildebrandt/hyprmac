@@ -36,10 +36,12 @@ Der separate [Animationsprototyp](Experiments/WindowAnimation/README.md)
 bewegt standardmäßig eigene Testfenster. Der optionale Live-Test steuert
 drei ausgewählte App-Fenster über Accessibility.
 
-## HyprBrowser 0.1
+## HyprBrowser
 
 Der [eigenständige WebKit-Browser](Docs/BrowserGettingStarted.md) hat pro
 Fenster eigene Tabs und teilt Website-Daten nur innerhalb eines Browserprofils.
+[Pins](Docs/BrowserInteraction.md#angeheftete-tabs) bleiben wahlweise in
+einem Profil oder in allen Profilen desselben Fensters sichtbar.
 Vertikale Tabs, horizontale Tabs, eine Minimalleiste und eine ausblendbare
 Seitenleiste lassen sich je Fenster wählen. Die [Lua-Vorlage](Examples/browser.lua)
 enthält alle Beispielkürzel. Die [Browserbefehle](Docs/Control.md#browserbefehle)

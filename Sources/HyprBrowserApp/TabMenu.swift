@@ -41,7 +41,7 @@ struct TabMenuItems: View {
     }
     if tab.pin?.isUnloaded != true {
       Divider()
-      Button(tab.pin == nil ? "Tab schließen" : "Pin entladen") {
+      Button(tab.closeLabel) {
         scene.perform(.closeTab, tab.id.uuidString)
       }
     }

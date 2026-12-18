@@ -167,21 +167,41 @@ wir einen eigenen Wiederherstellungstest.
 ## Browser-Sitzung
 
 Der [Sitzungskern](../Sources/HyprBrowserKit/BrowserStore.swift) verwendet
-`~/.hyprbrowser/session.sqlite3`. Schema 1 speichert drei Arten von JSON-Datensätzen
+`~/.hyprbrowser/session.sqlite3`. SQLite speichert drei Arten von JSON-Datensätzen
 in `records`. Der Index enthält die Profile und Fensterreihenfolge. Pro Fenster
 gibt es Name, Öffnungszustand, aktives Profil und die geordneten Tab-IDs samt
 Auswahl je Profil. Jede Tab-ID verweist auf einen eigenen Datensatz mit
-Adresse und Titel. Eine Titeländerung schreibt nur diesen Datensatz neu.
+Adresse, Titel und gegebenenfalls einem Pin. Eine Titeländerung schreibt nur
+diesen Datensatz neu.
+
+HyprBrowser liest bestehende Sitzungen in Schema 1. Erst beim **ersten
+Anheften** setzt er `PRAGMA user_version` in derselben Transaktion wie den
+Pin auf 2. Schlägt das Speichern fehl, bleibt auch die Schemaversion
+unverändert. Nach dem Wechsel lehnen ältere Builds mit ausschließlicher
+Unterstützung für Schema 1 die Sitzung ab. So kann beim Speichern mit
+einem älteren Build kein Pin unbemerkt verloren gehen. Auch das Loslösen
+aller Pins setzt die Version nicht zurück.
+
+Ein Pin enthält Geltungsbereich, Herkunftsprofil, Startadresse, Entladezustand
+und optional Name und Icon. Ein fensterweiter Pin steht nur in der Tab-Liste
+seines Herkunftsprofils. Wählt ein anderes Profil diesen Pin aus, speichert
+es die ID in `sharedSelection` und behält seine lokale `selection`.
+Entladen setzt die Adresse auf die Startadresse zurück, löscht den
+Seitentitel und entfernt Verweise auf den Pin aus der aktuellen Auswahl
+aller Profile des Fensters. Der WebKit-Speicher bleibt erhalten.
 
 Jede Änderung arbeitet auf einer Kopie des Modells. Erst nach erfolgreichem
 Commit wird sie sichtbar. Beim Start prüft HyprBrowser Schema, IDs, Referenzen,
-Auswahl und Adressen. Ein unbekanntes Schema oder eine inkonsistente Sitzung
+Auswahl und Adressen. Dabei muss die Herkunft jedes Pins zu seiner
+Tab-Sammlung passen. Eine profilübergreifende Auswahl darf nur auf einen
+fensterweiten, nicht entladenen Pin desselben Fensters zeigen.
+Ein unbekanntes Schema oder eine inkonsistente Sitzung
 bricht den Start ab. Die App legt darüber keine leere Sitzung an.
 
-Benannte Fenster behalten beim Schließen ihre Tabs. Das Entfernen des letzten
-Tabs eines Profils und das Schließen des zugehörigen Fensters erfolgen in
-derselben Transaktion. Ein unbenanntes Fenster verliert beim Schließen seine
-Sammlungen. Bei Tabs in anderen Profilen wartet der Browser vor dem Schreiben
+Benannte Fenster behalten beim Schließen ihre Tabs und Pins. Schließt das
+Fenster mit dem letzten sichtbaren normalen Tab, erfolgen beide Änderungen
+in derselben Transaktion. Ein unbenanntes Fenster verliert beim Schließen seine
+Sammlungen. Bei Pins oder Tabs in anderen Profilen wartet der Browser vor dem Schreiben
 auf die [Bestätigung](Control.md#schließen-mit-bestätigung). Die Trennung
 von Website-Daten und Tab-Metadaten beschreibt die [Browserarchitektur](HyprBrowser.md).
 Adressen können vertrauliche Pfade und Query-Parameter enthalten. Die

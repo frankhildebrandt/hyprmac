@@ -85,7 +85,7 @@ import Observation
     address = displayedAddress
   }
 
-  var selected: BrowserTab? { window.tabs.first { $0.id == window.selection } }
+  var selected: BrowserTab? { window.selectedTab }
 
   var displayedAddress: String {
     guard let address = selected?.address, address != "about:blank" else { return "" }
@@ -126,6 +126,9 @@ import Observation
     self.window = window
     self.settings = settings
     self.profiles = profiles
+    if let id = location?.selection, !locationMatches.contains(where: { $0.id == id }) {
+      location = nil
+    }
     if !editing { address = displayedAddress }
   }
 

@@ -11,7 +11,7 @@ Geometrieänderungen laufen in separaten Tasks. Die optionale
 macOS-Integration. Sie kapselt ScreenCaptureKit und die Core-Animation-Layer.
 Der Layoutkern liefert weiterhin nur Zielrahmen.
 
-Das Swift-Monorepo enthält zwei eigenständige Apps. [HyprBrowser 0.1](BrowserGettingStarted.md)
+Das Swift-Monorepo enthält zwei eigenständige Apps. [HyprBrowser](BrowserGettingStarted.md)
 öffnet native Fenster mit WebKit und speichert seine Sitzungen in SQLite.
 HyprMac und HyprBrowser haben je einen eigenen IPC-Server und eine eigene
 Lua-Datei. Ein Neustart des Window Managers lässt die Browserfenster offen.
@@ -22,7 +22,7 @@ Als dritte App ist das Terminal HyprTerm geplant.
 | Prozess | Eigener Zustand | Schnittstelle zu macOS |
 | --- | --- | --- |
 | HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
-| [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs und Navigation | AppKit, SwiftUI und WebKit |
+| [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs, Pins und Navigation | AppKit, SwiftUI und WebKit |
 | HyprTerm (geplant) | Terminalsitzungen, Prozesse, Ein- und Ausgabe | Eigene AppKit-Fenster mit eingebettetem Ghostty |
 
 HyprMac legt die Position des Fensters auf dem Desktop fest.
@@ -76,7 +76,7 @@ IPC-Verbindungen und Dateizugriffe bleiben außerhalb dieses Kerns.
 Beide Apps verwenden `HyprIPC` für den Transport und `HyprConfig` für
 Lua, Tastenkürzel und Dateiänderungen. `HyprBrowserControl` definiert die
 Browserbefehle für beide Apps und die gemeinsame CLI. Das
-[Sitzungsmodell und die WebKit-Anbindung](HyprBrowser.md#module-in-01)
+[Sitzungsmodell und die WebKit-Anbindung](HyprBrowser.md#module)
 gehören ausschließlich zum Browser.
 
 ## Reihenfolge

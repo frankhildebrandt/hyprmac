@@ -8,7 +8,7 @@ package struct BrowserTab: Codable, Equatable, Sendable {
     case protectedT3
   }
 
-  package let endpoint: URL?
+  package internal(set) var endpoint: URL?
   let dedicated: Bool
   package let id: UUID
   package internal(set) var content: Content
