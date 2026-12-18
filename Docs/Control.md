@@ -131,10 +131,11 @@ Fenster mit dem ausgewählten Thread.
 
 Ist die Sitzung abgelaufen, zeigt `status` mit `canResume: true` an,
 dass `connect` am selben Endpunkt die bisherige Freigabe verwenden kann.
-Bei erfolgreichem Wiederaufbau bleiben die `requestID` und die Schreibsperre
-eines unbestätigten Auftrags erhalten. Lade Verlauf und Projektliste neu.
-Nach Entzug der Freigabe oder fehlgeschlagenem Wiederaufbau erfordert
-`connect` eine neue Anmeldung. Alte Belege werden dabei verworfen.
+Prüfe nach einem Verbindungsfehler erneut `canResume`. Solange die Freigabe
+gilt, bleiben die `requestID` und die Schreibsperre eines unbestätigten
+Auftrags erhalten. Lade nach dem Wiederaufbau Verlauf und Projektliste neu.
+Nach Entzug der Freigabe erfordert `connect` eine neue Anmeldung.
+Alte Belege werden dabei verworfen.
 Vor einem Serverwechsel ist `disconnect` erforderlich.
 
 `accepted` bestätigt bei asynchronen Aktionen nur die Annahme. Prüfe

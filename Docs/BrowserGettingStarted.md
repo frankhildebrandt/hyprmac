@@ -207,10 +207,11 @@ und, wenn verfügbar, die ID des sendenden Threads an.
 **Über MCP** bezeichnet Eingaben ohne bekannten Absenderthread, die über
 MCP eingegangen sind. Dazu zählen auch selbst in HyprBrowser verfasste Nachrichten.
 
-Ist nur die Sitzung abgelaufen, wähle **Erneut verbinden**. Die gültige
-Freigabe und ein noch offener Auftrag bleiben bei Erfolg erhalten. Lade
-danach den Verlauf über **Aktualisieren** neu. Scheitert der Wiederaufbau
-oder ist die Freigabe abgelaufen, wähle **Anmeldung öffnen**. Die neue
+Ist nur die Sitzung abgelaufen, wähle **Erneut verbinden**. Solange diese
+Schaltfläche erscheint, bleiben die Freigabe und ein noch offener Auftrag
+auch nach einem Verbindungsfehler erhalten. Versuche es später erneut und
+lade nach dem Verbindungsaufbau den Verlauf über **Aktualisieren** neu.
+Ist die Freigabe abgelaufen, wähle **Anmeldung öffnen**. Die neue
 Anmeldung übernimmt keine alten Belege. Prüfe vor einem weiteren Auftrag
 den Verlauf oder die Threadliste. HyprBrowser wiederholt keine Schreibaktion.
 

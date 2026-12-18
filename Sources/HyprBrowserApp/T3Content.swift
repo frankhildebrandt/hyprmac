@@ -14,7 +14,9 @@ struct T3Content: View {
       VStack(spacing: 0) {
         header(target)
         Divider()
-        if let failure = connection?.failure, connection?.canResume != true {
+        if let failure = connection?.failure,
+          failure != .disconnected || connection?.canResume != true
+        {
           Label(failure.notice, systemImage: "exclamationmark.triangle")
             .foregroundStyle(.orange).padding(8)
         }

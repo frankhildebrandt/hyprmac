@@ -12,13 +12,17 @@ actor TestT3Client: T3Client {
   var sent: [T3ThreadID] = []
   var canResume = false
   var connections = 0
-  private var failReconnect = false
-  func rejectReconnect() { failReconnect = true }
+  private var retainGrantOnFailure: Bool?
+  func rejectNextReconnect(retainingGrant: Bool) { retainGrantOnFailure = retainingGrant }
 
   func connect() async throws -> T3Capabilities {
     connections += 1
+    if let retainGrantOnFailure {
+      self.retainGrantOnFailure = nil
+      canResume = retainGrantOnFailure
+      throw T3Error.unavailable
+    }
     canResume = false
-    if failReconnect { throw T3Error.unavailable }
     expired = false
     return .init(canSend: granted, canLaunch: true)
   }

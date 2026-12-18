@@ -49,23 +49,28 @@ import Testing
     return id
   }
 
-  @Test func failedReconnectEndsTheAuthorizationWithoutRetryingTheWrite() async throws {
+  @Test(arguments: [true, false])
+  func failedReconnectChecksTheGrantAgainWithoutRetryingTheWrite(_ retained: Bool) async throws {
     try await withSession { runtime in
       let id = try await expireWithOutstandingWrite(in: runtime, resumable: true)
-      await original.rejectReconnect()
+      await original.rejectNextReconnect(retainingGrant: retained)
       try await perform(connect, in: runtime)
       let failed = try runtime.execute(status)
       #expect(failed["connected"] as? Bool == false)
-      #expect(failed["canResume"] as? Bool == false)
+      #expect(failed["canResume"] as? Bool == retained)
       #expect(failed["error"] as? String == "unavailable")
-      #expect(failed["requestID"] == nil)
-      #expect(throws: CommandError.self) {
-        try runtime.execute(["browser.t3.receipt", "Docs", id])
+      #expect(failed["requestID"] as? String == (retained ? id : nil))
+      let receipt = ["browser.t3.receipt", "Docs", id]
+      if retained {
+        #expect(try runtime.execute(receipt)["state"] as? String == "unconfirmed")
+      } else {
+        #expect(throws: CommandError.self) { try runtime.execute(receipt) }
       }
       #expect(await original.connections == 2)
       try await perform(connect, in: runtime)
       #expect(try runtime.execute(status)["connected"] as? Bool == true)
-      #expect(await original.connections == 2)
+      #expect(try runtime.execute(status)["canLaunch"] as? Bool == !retained)
+      #expect(await original.connections == (retained ? 3 : 2))
       #expect(await original.requests.map(\.uuidString) == [id])
     }
   }
