@@ -149,30 +149,52 @@ in place of `0` for the next page. The query loads no web pages.
 
 ## Open T3 Code
 
-### Open a thread on the website
+### Open a thread in the local web app
 
-Paste a shared link such as `https://app.t3.codes/threads/env/thread%3A123`
-or `t3-thread://v2/env/thread:123` into either address field.
-**Return** opens `https://app.t3.codes/env/thread%3A123`. This works without
-an MCP connection. If needed, sign in on the website and connect the
-environment there. MCP authorization applies only to the client.
-If a valid v2 link would conflict with a reserved web route, you can
-still open it in a native T3 tab.
+Start T3 Code on this Mac. Paste a link such as `t3-thread://v2/env/thread:123`
+or `https://app.t3.codes/threads/env/thread%3A123` into either address field.
+Use your thread’s IDs in place of the examples. **Return** opens the running
+desktop’s own web app at `http://127.0.0.1:<port>/env/thread%3A123`.
+HyprBrowser discovers the port automatically. It uses the HTTPS link only
+to read the IDs. A direct thread URL from the current local instance also works.
 
-Open the floating bar with **⌘L** or **⌘T** and type `@t3`. To enable search,
-connect the active profile using **Open Sign-In Page** and the verified MCP
-endpoint from step 2 below. This works even without a native tab.
-Once connected, `@t3` shows recent threads. **Disconnect** in the bar ends
-the MCP connection for all windows in this profile. You stay signed in
-on the website. Use `@t3 swift` to filter by
-thread title or project name. **Return** opens the first match. You can
-also select one with the arrow keys or click it. **Escape** discards your input.
+If the desktop is unavailable or the thread belongs to another environment,
+the tab stays unchanged. Check the instance and the link. HyprBrowser never
+falls back to the cloud or a web search. Use a plain thread link without
+parameters or a fragment. A valid v2 link that conflicts with a reserved
+web route can still open in a native tab.
 
-Without the prefix, matching threads appear alongside open tabs. The first
-row still opens an address or web search. **⌘L** replaces a regular page,
-while **⌘T** opens a new web tab. Pins and native tabs stay intact.
-If the thread is already open as a web page in the same window and profile,
-the browser switches to it.
+**The desktop, website and search have separate sessions.** Even with
+T3 Code running, the website may ask you to pair a new browser profile.
+Follow the instructions on the local website. HyprBrowser never pairs
+automatically or imports desktop credentials. You can open a known thread
+without granting MCP access.
+
+### Search local threads
+
+1. Open the floating address bar with **⌘L** or **⌘T** and type `@t3`.
+   The bar shows the desktop’s local MCP endpoint. This works without a
+   native tab.
+2. Check the address and click **Open Sign-In Page**. In the system
+   browser, grant only the access this profile needs. If a different
+   connection is active, decide whether to use **Disconnect** to end it
+   for all windows in this profile. This leaves the website session alone.
+3. `@t3` shows recent threads. Use `@t3 swift` to filter by thread title
+   or project name. **Return** opens the first match. Choose another
+   match with the arrow keys or click it. **Escape** discards your input.
+
+Without the prefix, matching local threads appear alongside open tabs.
+The first row still opens an address or web search. **⌘L** replaces a
+regular page and **⌘T** opens a new web tab. Pins and native tabs stay
+intact. If the thread is already open in the current local web app in
+the same window and profile, the browser switches to that tab.
+
+The port can change when T3 Code restarts. Reopen the thread using its
+link and check the endpoint offered by `@t3`. Search needs a new connection
+when the instance changes. The website uses the profile’s WebKit session.
+A port change creates a different origin, but cookies are shared across
+ports. HyprBrowser copies neither cookies nor tokens. The website may ask
+you to pair again.
 
 ### Use the native view
 

@@ -7,7 +7,7 @@ Die [Beispielkonfiguration](../Examples/browser.lua) und die
 die Oberfläche. Smart Folders und automatisches Entladen sind geplant.
 
 [T3 Code öffnen](BrowserGettingStarted.md#t3-code-öffnen) beschreibt die
-Webseite und die native Ansicht. Webadressen aus einem T3-Tab öffnen einen eigenen Web-Tab.
+lokale Web-App und die native Ansicht. Webadressen aus einem T3-Tab öffnen einen eigenen Web-Tab.
 T3-Pins teilen ihre Sichtbarkeit mit anderen Profilen nur im Bereich
 `window`. Dort ist der Inhalt bis zum ausdrücklichen Profilwechsel geschützt.
 
@@ -109,12 +109,26 @@ und den Suchtext im Fenster unverändert.
 
 Die [schwebende Adressleiste](BrowserGettingStarted.md#schwebende-adressleiste)
 nutzt denselben lokalen Filter für bis zu sechs Tabs und ergänzt bis zu sechs
-T3-Treffer des aktiven Profils. Mit `@t3` erscheinen ausschließlich Threads.
+T3-Treffer des aktiven Profils aus dem laufenden lokalen Desktop. Mit `@t3`
+erscheinen ausschließlich Threads. Fehlt die passende MCP-Freigabe,
+zeigt die Leiste den geprüften lokalen Endpunkt oder einen Hinweis zum
+Starten von T3 Code. Nur ein Klick startet die Anmeldung. Auch neben
+Tabtreffern fragt der Browser keine entfernte T3-Verbindung ab.
 Solche Anfragen und defekte Threadlinks gehen nie an die Suchmaschine.
 Ein Wechsel des gewählten Tabs oder Profils verwirft den Entwurf. Die Suchmaschine
 wird beim Bestätigen aus der aktuellen Browserkonfiguration gelesen. Die Auswahl
 eines Threads navigiert nie im Pin und öffnet keine Seite im Profil eines
 fremden Pins.
+
+Beide Adressfelder öffnen bestätigte Threadlinks in der lokalen Web-App.
+Bestätigst du die unveränderte Adresse des sichtbaren lokalen Threads
+mit **Return**, bleibt die aktuelle Ansicht samt geöffneten Seitenleisten
+erhalten. Für eine neue Navigation verwende den reinen Threadlink ohne
+Parameter oder Fragment.
+In der schwebenden Leiste kannst du bei einem v2-Link auch ausdrücklich
+einen nativen Tab oder ein eigenes T3-Fenster wählen. Normale Webseiten,
+lokale Entwicklungsserver und die Navigation innerhalb von WebKit
+behalten ihr gewohntes Verhalten.
 
 - Eine versteckte Seitenleiste beansprucht keinen Platz. Am Fensterrand
   erscheint sie als Overlay. Die Randzone ist fünf Punkte breit.

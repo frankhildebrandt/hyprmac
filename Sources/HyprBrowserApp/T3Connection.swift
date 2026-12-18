@@ -17,15 +17,26 @@ import Observation
   private(set) var canResume = false
   let client: any T3Client
   let endpoint: URL
+  let desktop: T3Desktop?
   var views: [UUID: T3ViewState] = [:]
   var capabilities: T3Capabilities?
   private(set) var failure: T3Error?
   private var task: Task<Void, Never>?
   var busy: Bool { task != nil }
 
-  init(client: any T3Client, endpoint: URL) {
+  init(client: any T3Client, endpoint: URL, desktop: T3Desktop?) {
     self.client = client
     self.endpoint = endpoint
+    self.desktop = desktop?.endpoint.absoluteString == endpoint.absoluteString ? desktop : nil
+  }
+
+  func matches(_ desktop: T3Desktop) -> Bool {
+    self.desktop == desktop
+  }
+
+  func refreshSearch(on desktop: T3Desktop, at now: ContinuousClock.Instant = .now) {
+    guard matches(desktop), capabilities != nil else { return }
+    search.refresh(on: self, at: now)
   }
 
   func connect() {

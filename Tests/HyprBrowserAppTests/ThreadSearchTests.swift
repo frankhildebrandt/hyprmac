@@ -1,36 +1,19 @@
 import Foundation
 import HyprBrowserKit
 import HyprIPC
+import HyprT3
 import Testing
 
 @testable import HyprBrowserApp
 
-private let connect = ["browser.t3.connect", "Docs", "https://server.example/mcp"]
-private let search = ["browser.t3.search", "Docs"]
-
-@MainActor private func results(_ runtime: BrowserRuntime, _ query: String) async throws
-  -> [Message]
-{
-  let deadline = ContinuousClock.now + .seconds(2)
-  while true {
-    let response = try runtime.execute(search + [query])
-    guard response["state"] as? String == "loading" else {
-      try #require(response["state"] as? String == "ready")
-      return try #require(response["threads"] as? [Message])
-    }
-    try #require(ContinuousClock.now < deadline)
-    await Task.yield()
-  }
-}
-
 @Test @MainActor func threadSearchLoadsOnceAcrossEmptyPagesAndFiltersLocally() async throws {
   try await withRuntime { runtime, client in
-    try runtime.execute(connect)
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     let before = runtime.session
     let matches = try await results(runtime, "wORK")
     #expect(matches.count == 6)
-    let summary = try runtime.execute(search + ["@t3 nonexistent"])
+    let summary = try await runtime.perform(searchThreads + ["@t3 nonexistent"])
     #expect(summary["partial"] as? Bool == true)
     let first = try #require(matches.first)
     #expect(Set(first.keys) == ["key", "project", "title"])
@@ -48,54 +31,50 @@ private let search = ["browser.t3.search", "Docs"]
 
 @Test @MainActor func threadSearchKeysOpenOnlyInTheConnectionThatReturnedThem() async throws {
   try await withRuntime { runtime, _ in
-    try runtime.execute(connect)
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     let matches = try await results(runtime, "design 2")
     let key = try #require(matches.first?["key"] as? String)
     let open = ["browser.t3.open_web", "Docs", "current", key]
-    try runtime.execute(open)
+    try await runtime.perform(open)
     let window = try #require(runtime.session?.windows.first)
     #expect(
-      window.tabs.map(\.address) == ["t3-thread://v2/env/abc", "https://app.t3.codes/env/task-2"])
+      window.tabs.map(\.address) == ["t3-thread://v2/env/abc", "http://127.0.0.1:62134/env/task-2"])
     try runtime.execute(["browser.workspace.create", "other"])
     try runtime.execute(["browser.workspace.switch", "Docs", "other"])
-    #expect(throws: CommandError.self) { try runtime.execute(open) }
+    await #expect(throws: CommandError.self) { _ = try await runtime.perform(open) }
     try runtime.execute(["browser.workspace.switch", "Docs", "default"])
     try runtime.execute(["browser.t3.disconnect", "Docs"])
     try runtime.execute(["browser.t3.connect", "Docs", "https://other.example/mcp"])
     try await waitForT3(runtime)
-    _ = try await results(runtime, "@t3")
-    #expect(throws: CommandError.self) { try runtime.execute(open) }
+    #expect(try await runtime.perform(searchThreads + ["@t3"])["state"] as? String == "offline")
+    await #expect(throws: CommandError.self) { _ = try await runtime.perform(open) }
   }
 }
 
 @Test @MainActor func resumingT3InvalidatesPreviousSuggestionsEvenOnTheSameEndpoint() async throws {
   try await withRuntime { runtime, client in
-    try runtime.execute(connect)
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     let matches = try await results(runtime, "@t3")
     let key = try #require(matches.first?["key"] as? String)
     await client.expireSession(resumable: true)
     try runtime.execute(["browser.t3.refresh", "Docs"])
     try await waitForT3(runtime)
-    try runtime.execute(connect)
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
-    #expect(throws: CommandError.self) {
-      try runtime.execute(["browser.t3.open_web", "Docs", "new", key])
+    await #expect(throws: CommandError.self) {
+      _ = try await runtime.perform(["browser.t3.open_web", "Docs", "new", key])
     }
   }
 }
 
 @Test @MainActor func threadSearchSessionLossRequiresExplicitReconnect() async throws {
   try await withRuntime { runtime, client in
-    try runtime.execute(connect)
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     await client.expireSession(resumable: true)
-    let deadline = ContinuousClock.now + .seconds(2)
-    while try runtime.execute(search + ["@t3"])["state"] as? String == "loading" {
-      try #require(ContinuousClock.now < deadline)
-      await Task.yield()
-    }
+    _ = try await searchResponse(runtime)
     try await waitForT3(runtime)
     let status = try runtime.execute(["browser.t3.status", "Docs"])
     #expect(status["connected"] as? Bool == false)
@@ -107,7 +86,7 @@ private let search = ["browser.t3.search", "Docs"]
 @Test @MainActor func threadPrefixDefaultsToTheFirstMatchAndCyclesOnlyThroughThreads() async throws
 {
   try await withRuntime { runtime, _ in
-    try runtime.execute(connect)
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     let matches = try await results(runtime, "@t3")
     let window = try #require(runtime.session?.windows.first)
@@ -120,6 +99,7 @@ private let search = ["browser.t3.search", "Docs"]
     for step in [0, 1, -1] {
       scene.showLocation(.new)
       scene.location?.input = "@t3"
+      try await waitForDesktop(scene)
       if step != 0 { scene.moveLocation(by: step) }
       scene.submitLocation()
       let key = try #require(matches[step < 0 ? 5 : step]["key"] as? String)
@@ -133,7 +113,7 @@ private let search = ["browser.t3.search", "Docs"]
 {
   try await withRuntime { runtime, client in
     try runtime.execute(["browser.tab.open", "Docs", "design.example"])
-    try runtime.execute(connect)
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     let session = try #require(runtime.session)
     let window = session.windows[0]
@@ -155,6 +135,7 @@ private let search = ["browser.t3.search", "Docs"]
     #expect(calls == [["browser.location.open", window.id.uuidString, "current", "design"]])
     scene.showLocation(.new)
     scene.location?.input = "design"
+    try await waitForDesktop(scene)
     scene.moveLocation(by: 1)
     scene.moveLocation(by: 1)
     scene.submitLocation()
@@ -167,7 +148,7 @@ private let search = ["browser.t3.search", "Docs"]
   async throws
 {
   try await withRuntime { runtime, _ in
-    try runtime.execute(connect)
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     _ = try await results(runtime, "@t3")
     let session = try #require(runtime.session)
@@ -178,6 +159,7 @@ private let search = ["browser.t3.search", "Docs"]
     scene.connections = runtime.connections
     scene.showLocation(.new)
     scene.location?.input = "@t3"
+    try await waitForDesktop(scene)
     scene.moveLocation(by: 1)
     try runtime.execute(["browser.t3.disconnect", "Docs"])
     #expect(scene.threadMatches.isEmpty)
@@ -185,7 +167,7 @@ private let search = ["browser.t3.search", "Docs"]
       window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces)
     #expect(scene.location?.input == "@t3")
     scene.submitLocation()
-    try runtime.execute(connect)
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     let matches = try await results(runtime, "@t3")
     scene.submitLocation()

@@ -10,7 +10,11 @@ extension BrowserScene {
   package nonisolated static func message(
     for error: any Error, command: BrowserCommand?, text: AppText = AppText()
   ) -> String {
-    switch command {
+    if error is T3DesktopUnavailable { return text("Start T3 Code on this Mac and try again.") }
+    if error is InvalidLocalT3Link || command == .openT3 || command == .openWebT3 {
+      return text("Could not open the T3 link. Check the environment and thread ID.")
+    }
+    return switch command {
     case .pin where error is PinPageNotReady:
       text("Wait for the page to load, then pin the tab again.")
     case .pin: text("Could not pin the tab.")
@@ -19,8 +23,6 @@ extension BrowserScene {
     case .openPinStart: text("Could not open the pinned tab’s start page.")
     case .connectT3:
       text("Check the T3 endpoint and disconnect any existing session first.")
-    case .openT3, .openWebT3:
-      text("Could not open the T3 link. Check the environment and thread ID.")
     case .searchT3, .chooseT3, .threadsT3, .projectsT3, .catalogT3:
       text("Selection unavailable. Reload the projects.")
     case .sendT3, .launchT3:

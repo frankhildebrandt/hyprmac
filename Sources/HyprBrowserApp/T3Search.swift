@@ -40,12 +40,12 @@ struct T3Match: Identifiable, Sendable {
   }
 
   func refresh(on connection: T3Connection, at now: ContinuousClock.Instant = .now) {
-    guard !loading, connection.capabilities != nil else { return }
+    guard let desktop = connection.desktop, !loading, connection.capabilities != nil else { return }
     if let loaded, loaded.duration(to: now) < .seconds(60) { return }
     task = Task {
       defer { task = nil }
       do {
-        let results = try await Self.load(connection.client, previous: items)
+        let results = try await Self.load(connection.client, on: desktop, previous: items)
         try Task.checkCancellation()
         items = results.items
         partial = results.partial
@@ -61,7 +61,9 @@ struct T3Match: Identifiable, Sendable {
     }
   }
 
-  @concurrent private static func load(_ client: any T3Client, previous: [T3Match]) async throws
+  @concurrent private static func load(
+    _ client: any T3Client, on desktop: T3Desktop, previous: [T3Match]
+  ) async throws
     -> (items: [T3Match], partial: Bool)
   {
     let projects = try await pages(client.projects)
@@ -70,13 +72,18 @@ struct T3Match: Identifiable, Sendable {
     let summaries = try await pages(client.threadSummaries)
     let ids = Dictionary(uniqueKeysWithValues: previous.map { ($0.thread, $0.id) })
     var seen = Set<T3WebThread>()
+    var partial = projects.partial || summaries.partial
     let matches: [T3Match] = summaries.items.compactMap { row in
+      guard row.thread.address(on: desktop) != nil else {
+        partial = true
+        return nil
+      }
       guard seen.insert(row.thread).inserted else { return nil }
       return T3Match(
         id: ids[row.thread] ?? UUID(), thread: row.thread,
         title: row.title, project: names[row.projectID] ?? row.projectID)
     }
-    return (matches, projects.partial || summaries.partial)
+    return (matches, partial)
   }
 
   private nonisolated static func pages<Item>(

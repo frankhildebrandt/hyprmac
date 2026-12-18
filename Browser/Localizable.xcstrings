@@ -141,6 +141,41 @@
         }
       }
     },
+    "Allow local thread search for this profile. Website sign-in is separate." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow local thread search for this profile. Website sign-in is separate."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib die lokale Thread-Suche für dieses Profil frei. Die Anmeldung auf der Website erfolgt separat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez la recherche locale de fils pour ce profil. La connexion au site web est indépendante."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite la búsqueda local de hilos en este perfil. El inicio de sesión en el sitio web es independiente."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti la ricerca locale dei thread per questo profilo. L’accesso al sito web è separato."
+          }
+        }
+      }
+    },
     "As Tab" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3291,37 +3326,37 @@
         }
       }
     },
-    "Open on app.t3.codes" : {
+    "Open in Local T3" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open on app.t3.codes"
+            "value" : "Open in Local T3"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf app.t3.codes öffnen"
+            "value" : "In lokalem T3 öffnen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir sur app.t3.codes"
+            "value" : "Ouvrir dans T3 en local"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir en app.t3.codes"
+            "value" : "Abrir en T3 local"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri su app.t3.codes"
+            "value" : "Apri in T3 locale"
           }
         }
       }
@@ -4582,6 +4617,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avvia nuova conversazione"
+          }
+        }
+      }
+    },
+    "Start T3 Code on this Mac and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start T3 Code on this Mac and try again."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte T3 Code auf diesem Mac und versuche es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrez T3 Code sur ce Mac et réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia T3 Code en este Mac y vuelve a intentarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia T3 Code su questo Mac e riprova."
           }
         }
       }

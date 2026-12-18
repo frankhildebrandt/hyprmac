@@ -8,18 +8,18 @@ import HyprT3
 @MainActor package final class BrowserRuntime {
   package typealias Activity = (loadedPages: Int, visible: [UUID], tiled: [UUID])
   package typealias MakeT3Client = @MainActor (URL, UUID) throws -> any T3Client
-  let connections = T3Connections()
+  let connections: T3Connections
   private let makeT3Client: MakeT3Client
   private let environment: BrowserEnvironment
   private let activity: () -> Activity
-  private let current: () -> UUID?
+  let current: () -> UUID?
   private let canPin: (BrowserTab) -> Bool
   private let register: ([String: [String]]) throws -> Void
   private let present: (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   private let watcher = ConfigWatch()
   private var configError: String?
   private var server: LocalServer?
-  private var controller: BrowserController?
+  private(set) var controller: BrowserController?
   package var session: BrowserSession? { controller?.session }
 
   package init(
@@ -28,9 +28,11 @@ import HyprT3
     canPin: @escaping (BrowserTab) -> Bool = { _ in true },
     register: @escaping ([String: [String]]) throws -> Void = { _ in },
     makeT3Client: MakeT3Client? = nil,
+    discoverT3: @escaping DiscoverT3 = { nil },
     present: @escaping (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   ) {
     self.environment = environment
+    connections = T3Connections(discover: discoverT3)
     self.makeT3Client = makeT3Client ?? { _, _ in throw T3Error.unavailable }
     self.present = present
     self.current = current
@@ -40,11 +42,15 @@ import HyprT3
   }
 
   package func start(waitingForActivation: Bool) throws {
-    server = try LocalServer(directory: environment.root) { [weak self] line in
-      DispatchQueue.main.sync {
-        BrowserCommand.reply(line) { args in
+    server = try LocalServer(directory: environment.root) {
+      [weak self, discoverT3 = connections.discover] line in
+      BrowserCommand.reply(line) { args in
+        let request =
+          try Self.needsDesktop(args) ? DispatchQueue.main.sync { try self?.begin(args) } : nil
+        let desktop = request == nil ? nil : Self.waitForDesktop(discoverT3)
+        return try DispatchQueue.main.sync {
           guard let self else { throw CommandError("Browser is stopping") }
-          return try self.execute(args)
+          return try self.complete(args, request: request, desktop: desktop)
         }
       }
     }
@@ -65,24 +71,37 @@ import HyprT3
   }
 
   @discardableResult
-  package func execute(_ args: [String]) throws -> Message {
+  package func execute(_ args: [String], desktop: T3Desktop? = nil) throws -> Message {
     guard let controller else { throw CommandError("Browser is not ready") }
     let previous = controller.session
-    let result = try controller.execute(args, current: current()) { profile, key in
-      guard let connection = connections.profiles[profile], connection.capabilities != nil else {
+    defer {
+      connections.pendingNavigation = connections.pendingNavigation.filter {
+        $0.value.matches(controller.session)
+      }
+    }
+    let result = try controller.execute(args, current: current(), desktop: desktop) {
+      profile, key in
+      guard let desktop, let connection = connections.profiles[profile],
+        connection.matches(desktop), connection.capabilities != nil
+      else {
         return nil
       }
       return connection.search.items.first { $0.id == key }?.thread
     }
     if case .t3(let id, let command) = result.effect {
       return try connections.execute(
-        command, args, window: controller.session.window(id), make: makeT3Client
+        command, args, window: controller.session.window(id), desktop: desktop, make: makeT3Client
       ) { target, endpoint in
         let result = try controller.openThread(
           target, in: id, dedicated: args[2] == "window", endpoint: endpoint)
         try present(controller.session, controller.settings, result.effect)
         return result.message
       }
+    }
+    switch result.effect {
+    case .location(let id, _), .native(let id, .address), .navigate(let id, _):
+      connections.pendingNavigation[id] = nil
+    default: break
     }
     if result.effect == .reloadConfig {
       do {
@@ -113,11 +132,15 @@ import HyprT3
     let previous = controller.session
     try controller.receive(event, from: request)
     if previous != controller.session {
+      connections.pendingNavigation = connections.pendingNavigation.filter {
+        $0.value.matches(controller.session)
+      }
       try present(controller.session, controller.settings, .none)
     }
   }
 
   package func stop() {
+    connections.pendingNavigation.removeAll()
     connections.stop()
     watcher.stop()
     server?.stop()

@@ -92,28 +92,47 @@ und `browser_tab_open` akzeptieren weiterhin ausschließlich Adressen.
 
 ### T3 Code
 
-Mit `browser.t3.search` und den Parametern `window` und `query` suchst du
-in privaten Threadtiteln und Projektnamen des aktiven Profils. Das MCP-Tool
+Die Suche und das Öffnen als Webseite verwenden ausschließlich den
+[laufenden lokalen T3-Desktop](T3Client.md#lokalen-desktop-erkennen).
+Eine entfernte native Verbindung bleibt unberührt. `browser.t3.search`
+mit `window` und `query` durchsucht private Threadtitel und Projektnamen
+über die passende MCP-Verbindung des aktiven Profils. Das MCP-Tool
 `browser_t3_search` nimmt `{"window":"Docs","query":"@t3 swift"}` entgegen.
 Für die jüngsten Threads genügt `@t3`. Die Antwort enthält `state` und bis zu
 sechs Einträge in `threads`, jeweils mit `key`, `title` und `project`.
 Bei `ready` zeigt `partial` an, ob der Index unvollständig ist. Das kann
-durch fehlende Links, das Seitenlimit oder eine ungültige Seitenfolge
+durch fehlende Links, fremde Umgebungen, das Seitenlimit oder eine ungültige Seitenfolge
 passieren. Auch dann kannst du die verfügbaren Treffer öffnen.
 Bei `loading` bleibt die Ergebnisliste leer. Wiederhole die Abfrage, bis
-der Ladevorgang abgeschlossen ist. Bei `offline` stelle die
-Verbindung für das Profil ausdrücklich her. Bei `failed` prüfe die Verbindung
+der Ladevorgang abgeschlossen ist. Bei `failed` prüfe die Verbindung
 und versuche es nach einer Minute erneut. Gib die privaten Treffer nur an
 vertrauenswürdige Clients weiter.
 
+Bei `offline` bleibt `threads` leer. Prüfe `reason`, bevor du fortfährst.
+
+| `reason` | Bedeutung |
+| --- | --- |
+| `desktopUnavailable` | Kein lokaler Desktop verifiziert. Die Antwort enthält keinen `endpoint`. |
+| `signInRequired` | `endpoint` ist die geprüfte lokale MCP-Adresse. Nur auf ausdrücklichen Wunsch mit `browser.t3.connect` verbinden. |
+| `differentEndpoint` | Die Profilverbindung gehört zu einer anderen Adresse oder Instanz. `endpoint` bezeichnet den aktuellen Desktop. Nur mit Zustimmung trennen und neu verbinden. |
+
+`browser.t3.status` beschreibt die vorhandene native Profilverbindung.
+Auch bei `connected: true` kann die lokale Suche daher `offline` sein.
+Weder die Suche noch `open_web` startet eine Anmeldung.
+
 Verwende `browser.t3.open_web` oder `browser_t3_open_web` mit
 `{"window":"Docs","destination":"new","input":"https://app.t3.codes/threads/env/thread%3A123"}`.
-Als `input` dienen direkte Weblinks, Freigabelinks, v2-Links oder der temporäre
+Als `input` dienen reine v2-Links, offizielle HTTPS-Threadlinks,
+Threadadressen der aktuellen lokalen Instanz oder der temporäre
 `key` aus dem aktuellen Suchindex. Nur der Schlüssel erfordert dieselbe aktive
 Verbindung. Solange der Thread im Index derselben Sitzung bleibt, behält
 er seinen Schlüssel auch bei einer Aktualisierung.
-Sowohl `current` als auch `new` verwenden einen bestehenden Web-Thread
-im selben Fenster und Profil wieder. Die Antwort nennt den gewählten `tab`.
+Die Eingabe liefert die IDs für die lokale Route. Die HTTPS-Adresse wird
+nicht aufgerufen. Sowohl `current` als auch `new` verwenden den passenden
+lokalen Web-Tab im selben Fenster und Profil wieder. Andernfalls ersetzt
+`current` nur eine normale Webseite. Die Antwort nennt den gewählten `tab`.
+Bei fehlender Instanz, fremder Umgebung oder veraltetem Schlüssel bleibt
+der Tab unverändert und der Aufruf meldet einen Fehler.
 
 ```sh
 hyprmacctl browser t3 search Docs "@t3 swift"
@@ -129,7 +148,9 @@ aktives Profil und antwortet mit `window` und `tab`. Im Tab-Modus sucht
 HyprBrowser nur im Zielfenster, im Fenstermodus unter den eigenen
 T3-Fensteransichten dieses Profils. Die Identität besteht aus Umgebung
 und Thread-ID. Prozentsequenzen wie `%3A` bleiben Teil der ID.
-`browser.location.open` öffnet v2-Links nativ und HTTPS-Threadlinks als Webseite.
+`browser.location.open` öffnet v2-Links weiterhin nativ. Bestätigte
+HTTPS-Threadlinks öffnen die lokale Web-App. Für v2-Links in der lokalen
+Web-App verwenden beide Adressfelder `browser.t3.open_web`.
 Die [native Ansicht](BrowserGettingStarted.md#t3-code-öffnen) benötigt
 keinen Protokollhandler in macOS.
 

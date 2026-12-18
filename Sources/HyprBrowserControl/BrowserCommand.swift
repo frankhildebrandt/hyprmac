@@ -72,11 +72,11 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .openWebT3:
       spec(
         ["window", "destination", "input"],
-        "Open a T3 thread link or search result key on app.t3.codes in the active profile")
+        "Open a thread link or search result key in the running local T3 desktop's web app")
     case .searchT3:
       spec(
         ["window", "query"],
-        "Search private titles and project names in this profile. Use @t3 for recent threads")
+        "Search private titles and projects on the local T3 desktop. Use @t3 for recent threads")
     case .connectT3:
       spec(["window", "endpoint"], "Request T3 authorization for the active profile")
     case .disconnectT3: spec(["window"], "Disconnect T3 and clear this profile's in-memory content")
@@ -167,7 +167,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .openLocation:
       spec(
         ["window", "destination", "input"],
-        "Open an address or run a web search in the current or a new tab")
+        "Open an address or search the web. T3 v2 links open native tabs. Use browser.t3.open_web for the local web app"
+      )
     case .cancelLocation:
       spec(["window"], "Dismiss the location bar without changing the open tabs")
     case .reloadConfig: spec([], "Reload browser Lua settings and bindings")

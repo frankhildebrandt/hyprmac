@@ -43,6 +43,11 @@ import enum HyprBrowserControl.BrowserCommand
       guard environment.session == nil else { throw T3Error.unavailable }
       return try T3MCPClient(endpoint: endpoint, profileID: profile) { NSWorkspace.shared.open($0) }
     },
+    discoverT3: { [environment] in
+      guard environment.session == nil else { return nil }
+      let file = URL.homeDirectory.appending(path: ".t3/userdata/server-runtime.json")
+      return await T3Desktop.discover(runtimeFile: file)
+    },
     present: { [weak self] session, config, effect in
       guard let self else { return }
       if self.settings != config {
@@ -62,7 +67,7 @@ import enum HyprBrowserControl.BrowserCommand
     do {
       if environment.registerGlobalShortcuts { try keys.install() }
       windows.connections = runtime.connections
-      windows.send = { [weak self] in self?.performCommand($0) }
+      windows.send = { [weak self] in self?.performCommand($0, verified: $1) }
       windows.didReceive = { [weak self] event, request in
         do { try self?.runtime.receive(event, from: request) } catch { self?.report(error) }
       }
@@ -96,9 +101,21 @@ import enum HyprBrowserControl.BrowserCommand
     }
   }
 
-  func performCommand(_ args: [String]) {
-    do { try runtime.execute(args) } catch {
-      report(error, command: args.first.flatMap(BrowserCommand.init(rawValue:)))
+  func performCommand(_ args: [String]) { performCommand(args, verified: nil) }
+
+  private func performCommand(_ args: [String], verified desktop: T3Desktop?) {
+    Task.immediate {
+      do {
+        if let desktop {
+          try runtime.execute(args, desktop: desktop)
+        } else {
+          try await runtime.perform(args)
+        }
+      } catch is SupersededDesktopRequest {
+        return
+      } catch {
+        report(error, command: args.first.flatMap(BrowserCommand.init(rawValue:)))
+      }
     }
   }
 

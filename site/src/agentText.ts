@@ -11,7 +11,7 @@ const de = {
   consent:
     'Lies zuerst den Status der jeweiligen App. Verwende für ein bestimmtes Fenster die ID aus deren `windows[].id`. Ändere Fenster, Tabs und Tiling nur mit Zustimmung.',
   verify:
-    'Prüfe das Ergebnis im Status. Bei HyprMac zeigt `windows[].atTarget`, ob ein Fenster sein Ziel erreicht hat. Bei HyprBrowser enthält `windows` auch geschlossene Sitzungen. Für die Tab-Suche muss das Fenster geöffnet sein (`open`). Suche T3-Threads nur auf Wunsch im verbundenen Profil. Treffer können vertrauliche Titel und URLs enthalten.',
+    'Prüfe das Ergebnis im Status. Bei HyprMac zeigt `windows[].atTarget`, ob ein Fenster sein Ziel erreicht hat. Bei HyprBrowser enthält `windows` auch geschlossene Sitzungen. Für die Tab-Suche muss das Fenster geöffnet sein (`open`). Suche und öffne T3-Threads nur auf Wunsch über den laufenden lokalen Desktop. Prüfe bei `offline` den Grund (`reason`). Website-Kopplung und MCP-Freigabe sind getrennt. Treffer können vertrauliche Titel und URLs enthalten.',
   commands: 'Browserbefehle',
   reference: 'Control.md#browserbefehle',
   title: 'HyprMac für Agents · CLI und MCP',
@@ -40,7 +40,7 @@ const en: typeof de = {
   consent:
     'Check the status of the relevant app first. To target a specific window, use its ID from `windows[].id`. Change windows, tabs or tiling only with permission.',
   verify:
-    'Check the status again to verify the result. In HyprMac, `windows[].atTarget` tells you whether a window has reached its target. In HyprBrowser, `windows` also includes closed sessions. To search tabs, the window must be open (`open`). Search T3 threads in the connected profile only on request. Results may contain sensitive titles and URLs.',
+    'Check the status again to verify the result. In HyprMac, `windows[].atTarget` tells you whether a window has reached its target. In HyprBrowser, `windows` also includes closed sessions. To search tabs, the window must be open (`open`). Search and open T3 threads only on request through the running local desktop. Check `reason` when `offline`. Website pairing and MCP authorization are separate. Results may contain sensitive titles and URLs.',
   commands: 'Browser commands',
   reference: 'Control.md#browser-commands',
   title: 'HyprMac for agents · CLI and MCP',

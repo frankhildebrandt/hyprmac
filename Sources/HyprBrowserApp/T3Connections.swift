@@ -6,10 +6,14 @@ import HyprT3
 import Observation
 
 @MainActor @Observable final class T3Connections {
+  let discover: BrowserRuntime.DiscoverT3
+  @ObservationIgnored var pendingNavigation: [UUID: DesktopRequest] = [:]
   private(set) var profiles: [UUID: T3Connection] = [:]
 
+  init(discover: @escaping BrowserRuntime.DiscoverT3) { self.discover = discover }
+
   func execute(
-    _ command: BrowserCommand, _ args: [String], window: BrowserWindow,
+    _ command: BrowserCommand, _ args: [String], window: BrowserWindow, desktop: T3Desktop?,
     make: BrowserRuntime.MakeT3Client, open: (T3ThreadID, URL) throws -> Message
   ) throws -> Message {
     let profile = window.workspace
@@ -19,10 +23,16 @@ import Observation
     }
     let current = profiles[profile]
     if command == .searchT3 {
-      guard let current, current.capabilities != nil else {
-        return ["state": "offline", "threads": [Message]()]
+      guard let desktop else {
+        return ["state": "offline", "reason": "desktopUnavailable", "threads": [Message]()]
       }
-      current.search.refresh(on: current)
+      guard let current, current.matches(desktop), current.capabilities != nil else {
+        return [
+          "state": "offline", "threads": [Message](), "endpoint": desktop.endpoint.absoluteString,
+          "reason": current?.matches(desktop) == false ? "differentEndpoint" : "signInRequired",
+        ]
+      }
+      current.refreshSearch(on: desktop)
       return current.search.response(args[2])
     }
     if command == .connectT3 {
@@ -34,10 +44,15 @@ import Observation
         current == nil || current?.endpoint == url
       else { throw CommandError("Disconnect before changing the T3 endpoint") }
       if let current, current.canResume {
+        guard current.desktop == nil || current.desktop == desktop else {
+          throw CommandError("Disconnect before changing the T3 desktop")
+        }
         current.connect()
       } else {
         let connection: T3Connection
-        do { connection = try T3Connection(client: make(url, profile), endpoint: url) } catch {
+        do {
+          connection = try T3Connection(client: make(url, profile), endpoint: url, desktop: desktop)
+        } catch {
           throw CommandError("Invalid or unavailable T3 endpoint")
         }
         profiles[profile] = connection

@@ -32,12 +32,26 @@ package struct SearchEngine: Equatable, Sendable {
   /// Only user input passes through this check. Page navigation retains normal URL semantics.
   package static func isThreadInput(_ text: String) -> Bool {
     if threadQuery(text) != nil || BrowserAddress.containsThreadLink(text) { return true }
-    let decoded = (text.removingPercentEncoding ?? text).lowercased()
-    if decoded.contains("app.t3.codes/threads/") { return true }
-    guard decoded.contains("app.t3.codes/") else { return false }
-    guard let url = URL(string: text, encodingInvalidCharacters: false) else { return true }
-    let route = text.prefix { $0 != "?" && $0 != "#" }
-    return url.host == nil || T3WebThread(link: String(route)) != nil
+    let address = text.contains("://") ? text : "https://" + text
+    guard let url = URL(string: address, encodingInvalidCharacters: false),
+      var host = url.host?.lowercased()
+    else {
+      let decoded = (text.removingPercentEncoding ?? text).lowercased()
+      return decoded.firstMatch(of: #/(?:^|[^a-z0-9._-])app\.t3\.codes\.?(?::[0-9]*)?//#) != nil
+    }
+    if host.last == "." { host.removeLast() }
+    return host == "app.t3.codes" && T3WebThread.isThreadPath(url.path(percentEncoded: true))
+  }
+
+  /// A loopback route only belongs to T3 after its origin matches the running desktop.
+  package static func localThreadInput(_ text: String, on desktop: T3Desktop? = nil) -> String? {
+    let address = text.hasPrefix("127.0.0.1:") || text.hasPrefix("[::1]:") ? "http://" + text : text
+    guard let url = URL(string: address), url.scheme?.lowercased() == "http",
+      let host = url.host, ["127.0.0.1", "::1", "[::1]"].contains(host), url.port != nil,
+      T3WebThread.isThreadPath(url.path(percentEncoded: true))
+    else { return nil }
+    if let desktop, host != desktop.origin.host || url.port != desktop.origin.port { return nil }
+    return address
   }
 
   package func resolve(_ input: String) throws -> String {

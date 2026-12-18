@@ -177,31 +177,56 @@ Wert anstelle der `0` für die nächste Seite. Die Abfrage lädt keine Webseite.
 
 ## T3 Code öffnen
 
-### Thread auf der Website öffnen
+### Thread in der lokalen Web-App öffnen
 
-Füge einen Freigabelink wie `https://app.t3.codes/threads/env/thread%3A123`
-oder `t3-thread://v2/env/thread:123` in eines der beiden Adressfelder ein.
-**Return** öffnet `https://app.t3.codes/env/thread%3A123`. Dafür brauchst
-du keine MCP-Verbindung. Melde dich bei Bedarf auf der Website an und
-verbinde dort die Umgebung. Die MCP-Anmeldung gilt nur für den Client.
-Ist ein gültiger v2-Link in der Web-App als anderer Pfad reserviert,
-bleibt der native T3-Tab verfügbar.
+Starte T3 Code auf diesem Mac. Füge in eines der beiden Adressfelder
+einen Link wie `t3-thread://v2/env/thread:123` oder
+`https://app.t3.codes/threads/env/thread%3A123` ein. Ersetze die
+Beispiel-IDs durch die deines Threads. **Return** öffnet die Original-Web-App
+des laufenden Desktops unter `http://127.0.0.1:<Port>/env/thread%3A123`.
+HyprBrowser ermittelt den Port selbst. Der HTTPS-Link liefert nur die IDs.
+Auch eine direkte Threadadresse der aktuellen lokalen Instanz funktioniert.
 
-Öffne mit **⌘L** oder **⌘T** die schwebende Leiste und gib `@t3` ein.
-Für die Suche verbindest du das aktive Profil einmal über **Anmeldung öffnen**
-mit dem geprüften MCP-Endpunkt aus Schritt 2 unten. Das geht auch ohne
-nativen Tab. Nach der Anmeldung zeigt `@t3` die jüngsten Threads.
-Mit **Trennen** in der Leiste beendest du die MCP-Verbindung für alle
-Fenster dieses Profils. Die Anmeldung auf der Website bleibt erhalten.
-Mit `@t3 swift` filterst du nach Threadtitel oder Projektname. **Return**
-öffnet den ersten Treffer. Du kannst auch mit den Pfeiltasten wählen
-oder einen Treffer anklicken. **Escape** verwirft die Eingabe.
+Ist der Desktop nicht erreichbar oder gehört der Thread zu einer anderen
+Umgebung, bleibt der Tab unverändert. Prüfe die Instanz und den Link.
+HyprBrowser weicht weder auf die Cloud noch auf eine Websuche aus.
+Verwende einen reinen Threadlink ohne zusätzliche Parameter oder Fragment.
+Bei einem für die Web-App reservierten Pfad bleibt der native v2-Tab verfügbar.
 
-Ohne Präfix erscheinen passende Threads zusätzlich zu offenen Tabs. Die erste
-Zeile bleibt für Adresse oder Websuche reserviert. **⌘L** ersetzt eine normale
-Webseite, **⌘T** öffnet einen neuen Web-Tab. Pins und native Tabs bleiben
-erhalten. Ist der Thread im selben Fenster und Profil bereits als Webseite
-offen, wechselt der Browser dorthin.
+**Desktop, Website und Suche haben getrennte Sitzungen.** Auch bei laufendem
+T3 Code kann die Website ein neues Browserprofil zur Kopplung auffordern.
+Folge dann dem Dialog der lokalen Website. HyprBrowser koppelt das Profil
+nie automatisch und übernimmt keine Anmeldedaten aus dem Desktop. Einen
+bekannten Thread kannst du ohne MCP-Freigabe öffnen.
+
+### Lokale Threads suchen
+
+1. Öffne mit **⌘L** oder **⌘T** die schwebende Leiste und gib `@t3` ein.
+   Sie zeigt den lokalen MCP-Endpunkt des Desktops an. Ein nativer Tab
+   ist dafür nicht nötig.
+2. Prüfe die Adresse und klicke auf **Anmeldung öffnen**. Gib im
+   Systembrowser nur den benötigten Zugriff für dieses Profil frei.
+   Bei einer anderen bestehenden Verbindung entscheide selbst, ob du
+   sie mit **Trennen** für alle Fenster des Profils beenden möchtest.
+   Die Website bleibt davon unberührt.
+3. `@t3` zeigt die jüngsten Threads. Mit `@t3 swift` filterst du nach
+   Threadtitel oder Projektname. **Return** öffnet den ersten Treffer.
+   Wähle mit den Pfeiltasten einen anderen Treffer oder klicke ihn an.
+   **Escape** verwirft die Eingabe.
+
+Ohne Präfix erscheinen passende lokale Threads zusätzlich zu offenen Tabs.
+Die erste Zeile bleibt für Adresse oder Websuche reserviert. **⌘L** ersetzt
+eine normale Webseite, **⌘T** öffnet einen neuen Web-Tab. Pins und native
+Tabs bleiben erhalten. Ist der Thread im selben Fenster und Profil in der
+aktuellen lokalen Web-App offen, wechselt der Browser dorthin.
+
+Nach einem Neustart von T3 Code kann sich der Port ändern. Öffne den
+Thread erneut über seinen Link und prüfe den Vorschlag unter `@t3`.
+Die Suche benötigt bei einem Instanzwechsel eine neue Verbindung.
+Für die Website gilt die WebKit-Sitzung des Profils. Ein anderer Port
+ändert den Origin, Cookies sind aber nicht nach Port getrennt.
+HyprBrowser kopiert weder Cookies noch Tokens. Die Website kann dich
+erneut zur Kopplung auffordern.
 
 ### Native Ansicht verwenden
 

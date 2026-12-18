@@ -3,14 +3,30 @@ import HyprBrowserControl
 import HyprIPC
 import HyprT3
 
+package struct T3DesktopUnavailable: LocalizedError {
+  package init() {}
+  package var errorDescription: String? { "Local T3 desktop unavailable. Start T3 Code and retry." }
+}
+
+package struct InvalidLocalT3Link: LocalizedError {
+  package var errorDescription: String? { "Invalid local T3 thread link" }
+}
+
 extension BrowserController {
-  func openWebThread(_ thread: T3WebThread, in id: UUID, new: Bool) throws -> BrowserResult {
+  func openWebThread(_ thread: T3WebThread, on desktop: T3Desktop, in id: UUID, new: Bool) throws
+    -> BrowserResult
+  {
+    guard let address = thread.address(on: desktop) else {
+      throw CommandError("Invalid thread for the local T3 environment")
+    }
     let window = try session.window(id)
-    if let match = window.groups[window.workspace]?.tabs.first(where: { $0.webThread == thread }) {
+    if let match = window.groups[window.workspace]?.tabs.first(where: {
+      $0.webThread(on: desktop) == thread
+    }) {
       return try changeTab(.select, target: match.id.uuidString, in: id)
     }
-    if new || window.selectedTab?.pin != nil { return try openTab(thread.address, in: id) }
-    return try navigate(to: thread.address, in: id)
+    if new || window.selectedTab?.pin != nil { return try openTab(address, in: id) }
+    return try navigate(to: address, in: id)
   }
 
   func openThread(_ input: String, in source: UUID, dedicated: Bool) throws -> BrowserResult {
@@ -55,11 +71,11 @@ extension BrowserController {
 
 extension BrowserTab {
   /// A panel or anchor on an existing page is not part of its thread identity.
-  fileprivate var webThread: T3WebThread? {
+  func webThread(on desktop: T3Desktop) -> T3WebThread? {
     guard isWeb else { return nil }
     var route = address.prefix { $0 != "?" && $0 != "#" }
     if route.last == "/" { route.removeLast() }
-    return T3WebThread(link: String(route))
+    return T3WebThread(localLink: String(route), on: desktop)
   }
 
   func validateThread() throws {

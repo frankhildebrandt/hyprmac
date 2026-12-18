@@ -29,7 +29,9 @@ bind("ctrl+shift+tab", "browser.tab.previous", "current")
 bind("cmd+alt+left", "browser.back", "current")
 bind("cmd+alt+right", "browser.forward", "current")
 bind("cmd+r", "browser.reload", "current")
--- Optional native T3 actions. Replace the sample link with your own.
+-- Optional T3 actions. Use your own link. The web app uses the running local desktop.
+-- bind("cmd+ctrl+9", "browser.t3.open_web", "current", "new", "t3-thread://v2/env/thread:123")
+-- Native T3 window and refresh.
 -- bind("cmd+alt+t", "browser.t3.open", "current", "window", "t3-thread://v2/env/thread:123")
 -- bind("cmd+alt+r", "browser.t3.refresh", "current")
 bind("cmd+1", "browser.workspace.switch", "current", "work")

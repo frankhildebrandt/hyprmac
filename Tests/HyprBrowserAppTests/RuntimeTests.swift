@@ -18,9 +18,7 @@ import Testing
   defer { runtime.stop() }
   let request =
     #"{"jsonrpc":"2.0","id":9,"method":"browser.window.activate","params":{"window":"Docs"}}"#
-  let reply = try await Task.detached {
-    try Endpoint.browser.call(request, session: session)
-  }.value
+  let reply = try await browserSocketReply(request, session: session)
   let id = try #require(runtime.session?.windows.first?.id)
   #expect(reply.contains(id.uuidString))
   #expect(effects == [.none, .focus(id)])

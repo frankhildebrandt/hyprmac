@@ -11,9 +11,11 @@ import Observation
   private(set) var profiles: [BrowserWorkspace]
   private let bundle: Bundle
   var text: AppText { AppText(settings.language, bundle: bundle) }
-  private let send: ([String]) -> Void
+  private let send: ([String], T3Desktop?) -> Void
   var tiled = false
-  package var address = ""
+  package var address = "" {
+    didSet { if editing { connections?.pendingNavigation[window.id] = nil } }
+  }
   package var editing = false {
     didSet { if oldValue && !editing { hideIfIdle() } }
   }
@@ -22,7 +24,12 @@ import Observation
   var notice: BrowserNotice?
   package var nameEntry: NameEntry?
   package var pinEntry: PinEntry?
-  package var location: LocationEntry?
+  package var location: LocationEntry? {
+    didSet {
+      if location?.input != oldValue?.input { connections?.pendingNavigation[window.id] = nil }
+      if location?.threadsOnly == true && oldValue?.threadsOnly != true { refreshThreads() }
+    }
+  }
   package private(set) var closeRequest: CloseRequest?
   var addressFocus = 0
   @ObservationIgnored private var hoverTask: Task<Void, Never>?
@@ -78,9 +85,18 @@ import Observation
     perform(.resolveClose, request.id.uuidString, discard ? "discard" : "cancel")
   }
 
-  package init(
+  package convenience init(
     window: BrowserWindow, settings: BrowserSettings, profiles: [BrowserWorkspace],
     bundle: Bundle = .main, send: @escaping ([String]) -> Void
+  ) {
+    self.init(window: window, settings: settings, profiles: profiles, bundle: bundle) {
+      args, _ in send(args)
+    }
+  }
+
+  init(
+    window: BrowserWindow, settings: BrowserSettings, profiles: [BrowserWorkspace],
+    bundle: Bundle = .main, send: @escaping ([String], T3Desktop?) -> Void
   ) {
     self.window = window
     self.settings = settings
@@ -138,9 +154,9 @@ import Observation
     if !editing { address = displayedAddress }
   }
 
-  func perform(_ command: BrowserCommand, _ values: String...) {
+  func perform(_ command: BrowserCommand, _ values: String..., verified desktop: T3Desktop? = nil) {
     let target = command.action.fields.first == "window" ? [window.id.uuidString] : []
-    send([command.rawValue] + target + values)
+    send([command.rawValue] + target + values, desktop)
   }
 
   package func submitAddress() {
@@ -148,6 +164,8 @@ import Observation
     let input = address.trimmingCharacters(in: .whitespacesAndNewlines)
     if T3WebThread(link: input) != nil {
       perform(.openWebT3, "current", input)
+    } else if SearchEngine.localThreadInput(input) != nil {
+      perform(.openLocation, "current", input)
     } else if (try? ThreadLink.parse(input)) != nil {
       perform(.openT3, "tab", input)
     } else if SearchEngine.isThreadInput(input) {

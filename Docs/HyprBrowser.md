@@ -68,9 +68,22 @@ erklärt Anmeldung und Bedienung.
 
 ### Threadsuche und Web-Tabs
 
+Für die Web-App und die Suche prüft HyprBrowser den
+[laufenden T3-Desktop](T3Client.md#lokalen-desktop-erkennen) außerhalb
+des MainActors. Ein IPC-Aufruf wartet auf seiner Client-Queue höchstens
+zwei Sekunden auf die Erkennung. Die Antwort zum Öffnen enthält erst
+dann eine Tab-ID, wenn das Modell die Änderung übernommen hat. Vor dem
+Öffnen müssen Fenster-ID, Profil, Auswahl und Pin noch zum Auftrag passen.
+Ändert die Seite während der Erkennung selbst ihre Adresse, darf HyprBrowser
+sie nicht mehr ersetzen. Das Öffnen in einem neuen Tab bleibt möglich.
+Schließen, ein neuer Entwurf oder ein neuerer Navigationsauftrag verwerfen
+die ausstehende Navigation.
+
 Beim Öffnen der Adressleiste oder bei einer Suchanfrage kann HyprBrowser
-den Index im Arbeitsspeicher für das aktive Profil und den Endpunkt einmal
-pro Minute aktualisieren. Der separate Lesezugriff über die bestehende
+den Index im Arbeitsspeicher einmal pro Minute aktualisieren. Dafür
+muss die MCP-Freigabe des aktiven Profils zur lokalen Adresse, Prozess-ID
+und Umgebungs-ID passen. Eine entfernte native Verbindung bleibt bestehen
+und erhält keine Suchanfrage. Der separate Lesezugriff über die passende
 MCP-Sitzung lädt je bis zu zehn Seiten mit Projekten und Threads, auch
 nach leeren Seiten. Bei ausgelassenen Links, einer nicht fortschreitenden
 Seitenfolge oder weiteren Seiten nach dem Limit weist `@t3` auf mögliche
@@ -79,9 +92,11 @@ Thread- und Projektmetadaten. Sitzungsverlust und Trennen machen den Index
 und seine Schlüssel ungültig. Native Befehle bleiben während des Ladens
 verfügbar.
 
-Ein bestätigter Treffer öffnet einen normalen WebKit-Tab. Wie bei anderen
-Webseiten gehören Seitentitel und Adresse dann zur Browsersitzung.
-MCP-Freigaben und Website-Daten in WebKit bleiben getrennt.
+Ein bestätigter Treffer öffnet die lokale Originalroute in einem normalen
+WebKit-Tab. Der Browser verwendet nur Tabs derselben lokalen Adresse im
+Zielfenster und aktiven Profil wieder. Wie bei anderen Webseiten gehören
+Seitentitel und Adresse zur Browsersitzung. Bestehende Seiten und gespeicherte
+Adressen bleiben unverändert. MCP-Freigabe und Website-Kopplung sind getrennt.
 
 ## Weg vom Tastendruck zur Seite
 
