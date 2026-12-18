@@ -115,6 +115,22 @@ private let desktop = T3Desktop(origin: "http://127.0.0.1:62134", environmentID:
   }
 }
 
+@Test func confirmingTheDisplayedThreadKeepsItsPanelWithoutNavigation() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    let address = local + "/?panel=diff#file"
+    try browser.execute(["browser.tab.open", "Docs", address])
+    let before = browser.session
+    let current = try #require(before.windows.first?.selectedTab)
+    let reply = try browser.execute(
+      ["browser.location.open", "Docs", "current", address], desktop: desktop)
+    #expect(reply.message["tab"] as? String == current.id.uuidString)
+    #expect(reply.effect == .none)
+    #expect(browser.session == before)
+  }
+}
+
 @Test func locationRecognizesOnlyTheCurrentLocalThreadAndLeavesDevelopmentServersAlone() throws {
   try withDatabase { file in
     let browser = try BrowserController(store: BrowserStore(file: file))
@@ -133,7 +149,9 @@ private let desktop = T3Desktop(origin: "http://127.0.0.1:62134", environmentID:
       local + "?prompt=x", local + "#token", withoutScheme + "?prompt=x",
       "http://127.0.0.1:62134/other/thread",
     ] {
-      #expect(throws: CommandError.self) { try browser.execute(action + [input], desktop: desktop) }
+      #expect(throws: InvalidLocalT3Link.self) {
+        try browser.execute(action + [input], desktop: desktop)
+      }
     }
     #expect(browser.session == before)
   }

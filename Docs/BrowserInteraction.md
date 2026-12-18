@@ -121,6 +121,10 @@ eines Threads navigiert nie im Pin und öffnet keine Seite im Profil eines
 fremden Pins.
 
 Beide Adressfelder öffnen bestätigte Threadlinks in der lokalen Web-App.
+Bestätigst du die unveränderte Adresse des sichtbaren lokalen Threads
+mit **Return**, bleibt die aktuelle Ansicht samt geöffneten Seitenleisten
+erhalten. Für eine neue Navigation verwende den reinen Threadlink ohne
+Parameter oder Fragment.
 In der schwebenden Leiste kannst du bei einem v2-Link auch ausdrücklich
 einen nativen Tab oder ein eigenes T3-Fenster wählen. Normale Webseiten,
 lokale Entwicklungsserver und die Navigation innerhalb von WebKit

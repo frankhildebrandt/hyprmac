@@ -8,6 +8,10 @@ package struct T3DesktopUnavailable: LocalizedError {
   package var errorDescription: String? { "Local T3 desktop unavailable. Start T3 Code and retry." }
 }
 
+package struct InvalidLocalT3Link: LocalizedError {
+  package var errorDescription: String? { "Invalid local T3 thread link" }
+}
+
 extension BrowserController {
   func openWebThread(_ thread: T3WebThread, on desktop: T3Desktop, in id: UUID, new: Bool) throws
     -> BrowserResult
@@ -67,7 +71,7 @@ extension BrowserController {
 
 extension BrowserTab {
   /// A panel or anchor on an existing page is not part of its thread identity.
-  fileprivate func webThread(on desktop: T3Desktop) -> T3WebThread? {
+  func webThread(on desktop: T3Desktop) -> T3WebThread? {
     guard isWeb else { return nil }
     var route = address.prefix { $0 != "?" && $0 != "#" }
     if route.last == "/" { route.removeLast() }

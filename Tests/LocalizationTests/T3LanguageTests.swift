@@ -1,3 +1,4 @@
+import Foundation
 import HyprBrowserControl
 import HyprBrowserKit
 import HyprConfig
@@ -5,6 +6,28 @@ import HyprT3
 import Testing
 
 @testable import HyprBrowserApp
+
+@Test @MainActor func invalidLocalLocationUsesTheTranslatedT3Notice() throws {
+  let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: file) }
+  let browser = try BrowserController(store: BrowserStore(file: file))
+  try browser.execute(["browser.window.activate", "Docs"])
+  let desktop = try #require(
+    T3Desktop(origin: "http://127.0.0.1:62134", environmentID: "env", pid: 1))
+  let address = "http://127.0.0.1:62134/env/task?prompt=example"
+  do {
+    try browser.execute(["browser.location.open", "Docs", "new", address], desktop: desktop)
+    Issue.record("A new navigation must reject thread parameters")
+  } catch {
+    #expect(error.localizedDescription == "Invalid local T3 thread link")
+    try withCatalog("Browser") { bundle in
+      let text = AppText(.de, bundle: bundle)
+      #expect(
+        BrowserScene.message(for: error, command: .openLocation, text: text)
+          == "Der T3-Link konnte nicht geöffnet werden. Prüfe Umgebung und Thread-ID.")
+    }
+  }
+}
 
 @Test func missingT3DesktopHasActionableInstructionsInEveryLanguage() throws {
   try withCatalog("Browser") { bundle in

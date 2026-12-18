@@ -101,6 +101,9 @@ configuration when you confirm. Selecting a thread never navigates a pin
 or opens a page using a foreign pin’s profile.
 
 Both address fields open confirmed thread links in the local web app.
+Pressing **Return** on the unchanged address of the visible local thread
+keeps the current view and any open panels intact. To navigate to a
+thread, use its plain link without parameters or a fragment.
 For a v2 link, the floating bar also lets you explicitly choose a native
 tab or a separate T3 window. Regular websites, local development servers
 and navigation within WebKit keep their usual behavior.

@@ -96,8 +96,13 @@ package final class BrowserController {
         return try openWebThread(thread, on: desktop, in: id, new: args[2] == "new")
       }
       if let desktop, let address = SearchEngine.localThreadInput(input, on: desktop) {
+        if args[2] == LocationTarget.current.rawValue, let tab = try session.window(id).selectedTab,
+          tab.address == input, tab.webThread(on: desktop) != nil
+        {
+          return BrowserResult(["tab": tab.id.uuidString])
+        }
         guard let thread = T3WebThread(localLink: address, on: desktop) else {
-          throw CommandError("Invalid local T3 thread link")
+          throw InvalidLocalT3Link()
         }
         return try openWebThread(thread, on: desktop, in: id, new: args[2] == "new")
       }
