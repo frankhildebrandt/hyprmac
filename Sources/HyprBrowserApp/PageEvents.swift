@@ -13,8 +13,7 @@ extension BrowserController {
     case .changed(let address, let title):
       try recordPage(request.tab, in: request.window, address: address, title: title)
     case .open(let address):
-      guard window.workspace == request.workspace, window.selection == request.tab else { return }
-      try execute(["browser.tab.open", window.id.uuidString, address])
+      try openLink(address, from: request.tab, in: window.id, workspace: request.workspace)
     }
   }
 }

@@ -36,7 +36,13 @@ extension BrowserSession {
           throw invalid
         }
         for tab in group.tabs {
-          if let pin = tab.pin, pin.workspace != profile { throw invalid }
+          if let pin = tab.pin {
+            guard pin.workspace == profile, pin.start != "about:blank",
+              try BrowserAddress.resolve(pin.start) == pin.start,
+              let url = URL(string: tab.address), pin.allows(url),
+              !pin.isUnloaded || tab.address == pin.start
+            else { throw invalid }
+          }
           guard ids.insert(tab.id).inserted,
             try BrowserAddress.resolve(tab.address) == tab.address
           else { throw invalid }

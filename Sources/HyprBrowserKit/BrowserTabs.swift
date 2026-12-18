@@ -20,8 +20,13 @@ extension BrowserSession {
     let i = try index(of: window)
     for (profile, group) in windows[i].groups {
       guard let tab = group.tabs.firstIndex(where: { $0.id == id }) else { continue }
-      guard group.tabs[tab].pin?.isUnloaded != true else { return }
-      windows[i].groups[profile]?.tabs[tab].address = try BrowserAddress.resolve(address)
+      let address = try BrowserAddress.resolve(address)
+      if let pin = group.tabs[tab].pin {
+        guard !pin.isUnloaded, let url = URL(string: address),
+          pin.allows(url, from: URL(string: group.tabs[tab].address))
+        else { return }
+      }
+      windows[i].groups[profile]?.tabs[tab].address = address
       windows[i].groups[profile]?.tabs[tab].title = title
       return
     }

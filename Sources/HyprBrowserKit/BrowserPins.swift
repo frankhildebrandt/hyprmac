@@ -2,6 +2,20 @@ import Foundation
 import HyprBrowserControl
 import HyprIPC
 
+extension BrowserPin {
+  package func allows(_ url: URL, from current: URL? = nil) -> Bool {
+    guard let home = URL(string: start), let host = home.host,
+      url.host?.lowercased() == host.lowercased(),
+      let source = home.scheme?.lowercased(), let target = url.scheme?.lowercased()
+    else { return false }
+    if current?.scheme?.lowercased() == "https", target == "http" { return false }
+    let startPort = home.port ?? (source == "https" ? 443 : 80)
+    let targetPort = url.port ?? (target == "https" ? 443 : 80)
+    if source == target { return startPort == targetPort }
+    return source == "http" && startPort == 80 && target == "https" && targetPort == 443
+  }
+}
+
 extension BrowserSession {
   package mutating func pin(_ id: UUID, in window: UUID, scope: PinScope) throws {
     let i = try index(of: window)
@@ -21,6 +35,10 @@ extension BrowserSession {
 }
 
 extension BrowserWindow {
+  package func pin(for id: UUID, ownedBy profile: UUID) -> BrowserPin? {
+    groups[profile]?.tabs.first { $0.id == id }?.pin
+  }
+
   mutating func setPin(_ pin: BrowserPin?, on tab: BrowserTab) throws {
     let owner = tab.pin?.workspace ?? workspace
     guard let index = groups[owner]?.tabs.firstIndex(where: { $0.id == tab.id }) else {

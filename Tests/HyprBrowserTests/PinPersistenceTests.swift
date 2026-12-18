@@ -91,3 +91,28 @@ import Testing
     #expect(throws: CommandError.self) { try BrowserStore(file: file) }
   }
 }
+
+@Test(arguments: [
+  ("$.pin.start", "file:///tmp/secret"), ("$.pin.start", "about:blank"),
+  ("$.pin.start", "https://user:pass@work.example"),
+  ("$.address", "https://login.example/code?state=token"),
+  ("$.address", "https://work.example/changed-while-asleep"),
+])
+func restorationRejectsUnusableOrOutOfScopePinAddresses(_ field: String, _ value: String) throws {
+  try withDatabase { file in
+    let store = try BrowserStore(file: file)
+    let id = try store.update { session in
+      let window = session.newWindow()
+      let pin = try session.open("work.example", in: window)
+      try session.pin(pin, in: window, scope: .window)
+      if value.contains("asleep") { try session.closeTab(pin, in: window) }
+      return pin
+    }
+    try execute(
+      """
+      UPDATE records SET payload = json_set(payload, '\(field)', '\(value)')
+      WHERE id = '\(id.uuidString)'
+      """, on: file)
+    #expect(throws: CommandError.self) { try BrowserStore(file: file) }
+  }
+}

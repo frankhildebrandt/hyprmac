@@ -24,6 +24,7 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   case select = "browser.tab.select"
   case pin = "browser.tab.pin"
   case unpin = "browser.tab.unpin"
+  case openPinStart = "browser.tab.open_start"
   case closeTab = "browser.tab.close"
   case next = "browser.tab.next"
   case previous = "browser.tab.previous"
@@ -68,6 +69,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .select: spec(["window", "tab"], "Select a tab by UUID")
     case .pin: spec(["window", "tab", "scope"], "Pin a tab to its workspace or window")
     case .unpin: spec(["window", "tab"], "Keep the tab as a normal tab in its original workspace")
+    case .openPinStart:
+      spec(["window", "tab"], "Open the pin's start URL in a normal tab of its original workspace")
     case .closeTab:
       spec(
         ["window", "tab"], "Unload a pin or close a tab and its window if no tabs remain visible")
