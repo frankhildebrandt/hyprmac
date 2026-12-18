@@ -84,7 +84,7 @@ extension TabGroup {
 
 extension BrowserWindow {
   func visibleTab(_ id: UUID) throws -> BrowserTab {
-    guard let tab = tabs.first(where: { $0.id == id }) else { throw CommandError("Unknown tab") }
+    guard let tab = tab(ifVisible: id) else { throw CommandError("Unknown tab") }
     return tab
   }
 

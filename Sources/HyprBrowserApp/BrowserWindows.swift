@@ -45,7 +45,7 @@ import WebKit
     for id in plan.close { panes.removeValue(forKey: id)?.dispose() }
     pages.discardClosed(in: session)
     if case .navigate(let window, let tab) = effect,
-      let selected = try session.window(window).tabs.first(where: { $0.id == tab })
+      let selected = try session.window(window).tab(ifVisible: tab)
     {
       pages[tab]?.navigate(selected.address)
     }

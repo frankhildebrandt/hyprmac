@@ -27,7 +27,7 @@ package struct PinEntry {
 
 extension BrowserScene {
   package func editPin(_ item: BrowserTab) {
-    guard closeRequest == nil, let tab = window.tabs.first(where: { $0.id == item.id }),
+    guard closeRequest == nil, let tab = window.tab(ifVisible: item.id),
       let pin = tab.pin
     else { return }
     location = nil
