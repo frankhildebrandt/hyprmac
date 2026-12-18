@@ -72,6 +72,13 @@ wiederholen. Es gibt keine systemweite Installation.
   übernimmt den Status und entfernt den Socket. Der Treiber verwaltet pro
   Sitzung ein eigenes Verzeichnis mit Modus 0700 und eine Lebensdauer-Pipe.
   Ihr Ende oder 30 Sekunden Inaktivität beenden den Testserver samt Kind.
+- Für den fensterlosen Metal-Versuch ist der Sitzungsablauf als lokales
+  SwiftPM-Modul `VTSession` verfügbar. Nach bestätigter Trennung kann der
+  Treiber über die Lebensdauer-Pipe das synthetische Kind mit einem Byte
+  weiterschalten. Das zweite Byte gibt die Länge der erwarteten Ausgabe
+  an (1 bis 255 Byte). Der Server bestätigt diesen Präfix erst nach dem
+  Parsen über seine Ereignis-Pipe. So kann der nächste Snapshot gezielt
+  mitten in einer Sequenz beginnen. Der Client-Socket bleibt unverändert.
 
 ## Erste Messungen vom 18. Dezember 2026 (eda47a7)
 
