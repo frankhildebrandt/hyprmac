@@ -1,0 +1,75 @@
+import Foundation
+import Native
+
+/// Serialize PTY reads, resizes and snapshots. Every read belongs to either
+/// the snapshot or the following stream on a newly accepted socket.
+func serve(binary: String, path: String) throws -> Int32 {
+  let terminal = try Terminal()
+  try terminal.enableReplies()
+  var master: Int32 = -1
+  let child = try checked(launch_fixture(binary, &master))
+  var reaped = false
+  defer {
+    close(master)
+    if !reaped {
+      kill(child, SIGKILL)
+      _ = reap_fixture(child)
+    }
+  }
+
+  umask(0o177)
+  let listener = try checked(session_socket(path, true))
+  defer {
+    close(listener)
+    unlink(path)
+  }
+  try writeAll(Data([1]), to: STDOUT_FILENO)
+  var client: Channel?
+  var buffer = [UInt8](repeating: 0, count: 16384)
+  while true {
+    var fds = [STDIN_FILENO, master, listener, client?.fd ?? -1].map {
+      pollfd(fd: $0, events: Int16(POLLIN), revents: 0)
+    }
+    let count = poll(&fds, 4, 30000)
+    if count < 0 && errno == EINTR { continue }
+    try checked(count)
+    if count == 0 || fds[0].revents != 0 { return 1 }
+
+    if fds[1].revents != 0 {
+      let n = read(master, &buffer, buffer.count)
+      if n == 0 || (n < 0 && errno == EIO) {
+        reaped = true
+        return reap_fixture(child)
+      }
+      let bytes = Data(buffer.prefix(try checked(n)))
+      terminal.write(bytes)
+      try terminal.flushReplies(to: master)
+      do { try client?.sendFrame(bytes) } catch { client = nil }
+    }
+    if fds[3].revents != 0, let peer = client {
+      var key: UInt8 = 0
+      if read(peer.fd, &key, 1) == 1 {
+        if key == 0 {
+          var size = winsize(ws_row: 24, ws_col: 80, ws_xpixel: 0, ws_ypixel: 0)
+          try checked(ioctl(master, TIOCSWINSZ, &size))
+          try terminal.resize()
+          try terminal.flushReplies(to: master)
+          do { try peer.sendFrame(Data()) } catch { client = nil }
+        } else {
+          try writeAll(Data([key]), to: master)
+        }
+      } else {
+        client = nil
+        try writeAll(Data([2]), to: STDOUT_FILENO)
+      }
+    }
+    if fds[2].revents != 0 {
+      let next = try Channel(accept(listener, nil, nil))
+      let snapshot = try terminal.snapshot()
+      do {
+        try next.sendFrame(snapshot)
+        client = next
+      } catch { continue }
+    }
+  }
+}
