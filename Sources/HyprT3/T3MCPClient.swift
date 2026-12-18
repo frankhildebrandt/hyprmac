@@ -20,7 +20,7 @@ public actor T3MCPClient: T3Client {
     self.openBrowser = openBrowser
   }
 
-  private var pending: Task<MCP, Error>?
+  private var pending: Task<T3Capabilities, Error>?
   private var connection: MCP?
   private var http: HTTP?
 
@@ -30,25 +30,36 @@ public actor T3MCPClient: T3Client {
     let transport = HTTP()
     http = transport
     let oauth = OAuth(endpoint: endpoint, http: transport)
-    let login = Task { [openBrowser] in try await MCP.connect(oauth: oauth, open: openBrowser) }
+    let login = Task { try await establish(oauth) }
     pending = login
     defer {
       if http === transport { pending = nil }
     }
     do {
-      let mcp = try await withTaskCancellationHandler {
+      return try await withTaskCancellationHandler {
         try await login.value
       } onCancel: {
         login.cancel()
       }
-      try Task.checkCancellation()
-      guard http === transport else { throw T3Error.disconnected }
-      connection = mcp
-      return mcp.capabilities
     } catch {
       transport.cancel()
       if error is CancellationError { throw CancellationError() }
       throw error as? T3Error ?? .invalidResponse
+    }
+  }
+
+  /// The attempt owns the grant until it installs the fully initialized session.
+  private func establish(_ oauth: OAuth) async throws -> T3Capabilities {
+    let grant = try await oauth.login(open: openBrowser)
+    do {
+      let mcp = try await MCP.connect(oauth: oauth, grant: grant)
+      try Task.checkCancellation()
+      guard http === oauth.http else { throw T3Error.disconnected }
+      connection = mcp
+      return mcp.capabilities
+    } catch {
+      await oauth.revoke(grant)
+      throw error
     }
   }
 
@@ -77,6 +88,7 @@ public actor T3MCPClient: T3Client {
       return result
     } catch {
       if error is CancellationError { throw CancellationError() }
+      if case T3Error.unconfirmed = error { throw error }
       guard connection.oauth.http === http else { throw T3Error.disconnected }
       if error as? T3Error == .disconnected { clear() }
       throw error as? T3Error ?? .invalidResponse
@@ -96,10 +108,28 @@ public actor T3MCPClient: T3Client {
   }
 
   public func send(_ message: String, to id: T3ThreadID) async throws {
-    try await perform { try await $0.send(message, to: id) }
+    try await send(message, to: id, clientRequestID: UUID())
+  }
+
+  public func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
+    try await perform { try await $0.send(message, to: id, clientRequestID: clientRequestID) }
+  }
+
+  public func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
+    -> T3LaunchLookup
+  {
+    try await perform { try await $0.lookupLaunch(clientRequestID: clientRequestID, in: project) }
   }
 
   public func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID {
-    try await perform { try await $0.launch(message, in: project) }
+    try await launch(message, in: project, clientRequestID: UUID())
+  }
+
+  public func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
+    -> T3ThreadID
+  {
+    try await perform {
+      try await $0.launch(message, in: project, clientRequestID: clientRequestID)
+    }
   }
 }

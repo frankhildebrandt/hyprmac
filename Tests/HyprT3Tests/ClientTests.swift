@@ -167,3 +167,21 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   let page = try await client.projects(cursor: nil)
   #expect(page.items.isEmpty)
 }
+@Test func agentInstructionsKeepTheirUserRoleAndOrigin() async throws {
+  let fixture = try await Fixture { _, _ in
+    let item: Object = [
+      "position": 3, "itemId": "i", "type": "user_message", "text": "Test",
+      "createdBy": "agent", "senderThreadId": "parent:%", "textTruncated": false,
+    ]
+    let thread = ["threadId": "t", "title": "Test", "status": "idle"]
+    return ["structuredContent": ["thread": thread, "items": [item]]]
+  }
+  let client = try fixture.client()
+  _ = try await client.connect()
+  let page = try await client.read(.init(environmentID: nil, threadID: "t"), before: nil)
+  #expect(
+    page.messages == [
+      T3Message(
+        position: 3, role: "user", text: "Test", createdBy: "agent", senderThreadID: "parent:%")
+    ])
+}

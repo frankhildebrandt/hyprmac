@@ -6,6 +6,7 @@ struct MCP: Sendable {
   private var sessionID: String?
   private var version: String?
   private var tools: Set<String> = []
+  private(set) var supportsLookup = false
 
   var capabilities: T3Capabilities {
     T3Capabilities(
@@ -13,8 +14,8 @@ struct MCP: Sendable {
       canLaunch: grant.writable && tools.contains("t3_thread_launch"))
   }
 
-  static func connect(oauth: OAuth, open: T3MCPClient.OpenBrowser) async throws -> MCP {
-    var mcp = MCP(oauth: oauth, grant: try await oauth.login(open: open))
+  static func connect(oauth: OAuth, grant: OAuth.Grant) async throws -> MCP {
+    var mcp = MCP(oauth: oauth, grant: grant)
     let (result, response) = try await mcp.rpc(
       "initialize",
       [
@@ -34,6 +35,12 @@ struct MCP: Sendable {
       let (list, _) = try await mcp.rpc("tools/list", cursor.map { ["cursor": $0] } ?? [:])
       guard let tools = list["tools"] as? [[String: Any]] else { throw T3Error.invalidResponse }
       mcp.tools.formUnion(tools.compactMap { $0["name"] as? String })
+      if let listing = tools.first(where: { $0["name"] as? String == "t3_thread_list" }),
+        let schema = listing["inputSchema"] as? [String: Any],
+        let properties = schema["properties"] as? [String: Any]
+      {
+        mcp.supportsLookup = properties["clientRequestId"] != nil
+      }
       cursor = list["nextCursor"] as? String
       if let cursor, !visited.insert(cursor).inserted || visited.count > 50 {
         throw T3Error.invalidResponse

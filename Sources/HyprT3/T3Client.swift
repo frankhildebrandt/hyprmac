@@ -1,16 +1,48 @@
+import Foundation
+
 public protocol T3Client: Sendable {
+  func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup
   func connect() async throws -> T3Capabilities
   func disconnect() async
   func projects(cursor: Int?) async throws -> T3Page<T3Project>
   func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread>
   func read(_ id: T3ThreadID, before: Int?) async throws -> T3History
   func send(_ message: String, to id: T3ThreadID) async throws
+  func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws
   func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID
+  func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
+    -> T3ThreadID
+}
+
+/// Older conformers must not silently replace an explicit request ID.
+extension T3Client {
+  public func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
+    -> T3LaunchLookup
+  {
+    .unsupported
+  }
+
+  public func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
+    throw T3Error.invalidInput
+  }
+
+  public func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
+    -> T3ThreadID
+  {
+    throw T3Error.invalidInput
+  }
+}
+
+public enum T3LaunchLookup: Equatable, Sendable {
+  case found(T3ThreadID)
+  case pendingOrUnknown
+  case unsupported
 }
 
 public enum T3Error: Error, Equatable {
   case invalidEndpoint, disconnected, authorizationFailed, forbidden, unavailable, invalidResponse
   case requestFailed, invalidInput
+  case unconfirmed(clientRequestID: UUID)
 }
 
 public struct T3ThreadID: Hashable, Codable, Sendable {
@@ -73,8 +105,15 @@ public struct T3Message: Equatable, Sendable {
   public let position: Int
   public let role: String
   public let text: String
+  public let createdBy: String?
+  public let senderThreadID: String?
 
-  public init(position: Int, role: String, text: String) {
+  public init(
+    position: Int, role: String, text: String, createdBy: String? = nil,
+    senderThreadID: String? = nil
+  ) {
+    self.createdBy = createdBy
+    self.senderThreadID = senderThreadID
     self.position = position
     self.role = role
     self.text = text
