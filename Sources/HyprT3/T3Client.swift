@@ -6,6 +6,7 @@ public protocol T3Client: Sendable {
   func connect() async throws -> T3Capabilities
   func disconnect() async
   func projects(cursor: Int?) async throws -> T3Page<T3Project>
+  func threadSummaries(cursor: Int?) async throws -> T3Page<T3ThreadSummary>
   func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread>
   func read(_ id: T3ThreadID, before: Int?) async throws -> T3History
   func send(_ message: String, to id: T3ThreadID) async throws
@@ -19,6 +20,10 @@ public protocol T3Client: Sendable {
 /// Clients must opt in to resuming a grant and supporting explicit request IDs.
 extension T3Client {
   public var canResume: Bool { false }
+
+  public func threadSummaries(cursor: Int?) async throws -> T3Page<T3ThreadSummary> {
+    throw T3Error.unavailable
+  }
 
   public func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
     -> T3LaunchLookup
