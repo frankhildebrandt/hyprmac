@@ -43,15 +43,15 @@ extension NativeDesktopTests {
 
     #expect(entries().isEmpty)
     try d.execute(["workspace.focus", "work"])
-    #expect(entries() == ["workspace.last": "Zuletzt · 1"])
+    #expect(entries() == ["workspace.last": "Last Used · 1"])
     for name in ["3", "10"] {
       d.add(name, on: "left")
       try d.execute(["window.move", name, name])
     }
     #expect(
       entries() == [
-        "workspace.next": "Weiter · 3", "workspace.previous": "Zurück · 10",
-        "workspace.last": "Zuletzt · 1",
+        "workspace.next": "Next · 3", "workspace.previous": "Previous · 10",
+        "workspace.last": "Last Used · 1",
       ])
   }
 

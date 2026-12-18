@@ -18,20 +18,23 @@ extension T3Message {
 }
 
 struct T3MessageLabel: View {
+  let scene: BrowserScene
   let message: T3Message
 
   var body: some View {
     HStack {
       switch message.role {
-      case "assistant": Text("Assistent")
-      case "user": Text("Eingabe")
+      case "system": Text(scene.text("System"))
+      case "agent": Text(scene.text("Agent"))
+      case "assistant": Text(scene.text("Assistant"))
+      case "user": Text(scene.text("Input"))
       default: Text(verbatim: message.role)
       }
       switch message.browserAuthor {
-      case .agent: Text("Agent")
-      case .system: Text("System")
-      case .user: Text("Benutzer")
-      case .mcp: Text("Über MCP")
+      case .agent: Text(scene.text("Agent"))
+      case .system: Text(scene.text("System"))
+      case .user: Text(scene.text("User"))
+      case .mcp: Text(scene.text("Via MCP"))
       case .unknown: EmptyView()
       }
       if let sender = message.senderThreadID {

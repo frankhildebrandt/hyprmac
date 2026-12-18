@@ -11,11 +11,11 @@ struct PageContent: View {
       } else if let page = scene.page {
         if let message = page.failure {
           ContentUnavailableView {
-            Label("Seite nicht erreichbar", systemImage: "network.slash")
+            Label(scene.text("Page Unavailable"), systemImage: "network.slash")
           } description: {
-            Text(message).textSelection(.enabled).frame(maxWidth: 430)
+            Text(message(scene.text)).textSelection(.enabled).frame(maxWidth: 430)
           } actions: {
-            Button("Erneut versuchen") { scene.perform(.reload) }
+            Button(scene.text("Try Again")) { scene.perform(.reload) }
           }
         } else {
           PageView(page: page).id(ObjectIdentifier(page))
@@ -29,7 +29,7 @@ struct PageContent: View {
           Button {
             scene.perform(.showLocation, "current")
           } label: {
-            Label("Adresse eingeben", systemImage: "arrow.up.right")
+            Label(scene.text("Enter Address"), systemImage: "arrow.up.right")
           }
           .buttonStyle(.bordered)
           .controlSize(.large)

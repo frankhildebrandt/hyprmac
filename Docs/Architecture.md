@@ -79,6 +79,19 @@ Browserbefehle für beide Apps und die gemeinsame CLI. Das
 [Sitzungsmodell und die WebKit-Anbindung](HyprBrowser.md#module)
 gehören ausschließlich zum Browser.
 
+## Sprache der Apps
+
+Jede App verwendet die in macOS für sie gewählte Sprache, sofern ihre
+Lua-Datei keine eigene Sprache vorgibt. HyprMac und HyprBrowser teilen
+die Sprachwahl und Textsuche in `HyprConfig`. Jede App liefert ihren eigenen
+`Localizable.xcstrings` im Xcode-Target mit. Englisch ist Entwicklungs- und
+Quellsprache. Jeder Aufruf enthält den englischen Rückfalltext. Pflege alle
+fünf Übersetzungen im Katalog auch für Texte aus Swift-Paketen.
+
+Für HyprTerm gilt dasselbe ab dem ersten UI-Target. Die Experimente
+brauchen keinen Katalog. CLI, MCP, Befehle, Lua-Schlüssel, Statusdaten
+und Diagnosen bleiben sprachunabhängig.
+
 ## Reihenfolge
 
 Die erste Ausbaustufe umfasst Dwindle und Master, eigene virtuelle Workspaces,

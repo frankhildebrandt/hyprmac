@@ -107,7 +107,8 @@ import enum HyprBrowserControl.BrowserCommand
     #expect(!notice.contains("/private"))
     #expect(!notice.contains(command.rawValue))
   }
-  #expect(BrowserScene.message(for: failure, command: .back) == failure.localizedDescription)
+  #expect(
+    BrowserScene.message(for: failure, command: .back).hasSuffix(failure.localizedDescription))
 }
 
 @Test @MainActor func anUnpinnedSuggestionCannotBecomeAWebSearchInAnotherProfile() throws {

@@ -178,3 +178,23 @@ func runtimeRoutesCurrentToTheFocusedIDAndSuppressesRealGlobalRegistrationsInTes
   #expect(page.address == "http://127.0.0.1/start")
   #expect(try BrowserStore(file: env.database).session.window(state.id).selection == pin)
 }
+
+@Test @MainActor func theBrowserAcceptsLanguageOverrides() throws {
+  let env = try BrowserEnvironment(sessionID: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: env.root) }
+  var languages: [String?] = []
+  let runtime = BrowserRuntime(environment: env) { _, config, _ in
+    languages.append(config.language?.rawValue)
+  }
+  try runtime.start(waitingForActivation: true)
+  defer { runtime.stop() }
+  func reload(_ source: String) throws {
+    try source.write(to: env.config, atomically: true, encoding: .utf8)
+    try runtime.execute(["browser.config.reload"])
+  }
+  try reload("option('language','it')")
+  #expect(throws: CommandError.self) { try reload("option('language','en-US')") }
+  #expect(languages == [nil, "it"])
+  try reload("")
+  #expect(languages == [nil, "it", nil])
+}

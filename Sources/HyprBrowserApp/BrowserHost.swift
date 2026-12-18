@@ -66,7 +66,6 @@ import enum HyprBrowserControl.BrowserCommand
       windows.didReceive = { [weak self] event, request in
         do { try self?.runtime.receive(event, from: request) } catch { self?.report(error) }
       }
-      menu.install()
       try runtime.start(waitingForActivation: CommandLine.arguments.contains("--await-activation"))
       tiling.start()
       monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -85,7 +84,13 @@ import enum HyprBrowserControl.BrowserCommand
     } catch {
       report(error)
       if environment.registerGlobalShortcuts {
-        NSAlert(error: error).runModal()
+        let text = AppText(
+          settings?.language ?? (try? BrowserSettings.read(environment.config))?.language)
+        let alert = NSAlert()
+        alert.messageText = text("HyprBrowser could not start.")
+        alert.informativeText = error.localizedDescription
+        alert.addButton(withTitle: text("OK"))
+        alert.runModal()
       }
       NSApp.terminate(nil)
     }
@@ -99,7 +104,7 @@ import enum HyprBrowserControl.BrowserCommand
 
   private func report(_ error: any Error, command: BrowserCommand? = nil) {
     NSLog("%@", error.localizedDescription)
-    windows.showError(BrowserScene.message(for: error, command: command))
+    windows.showError { BrowserScene.message(for: error, command: command, text: $0) }
   }
 
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool

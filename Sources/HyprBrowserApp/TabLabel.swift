@@ -1,8 +1,9 @@
 import HyprBrowserKit
+import HyprConfig
 import SwiftUI
 
 extension BrowserTab {
-  var closeLabel: LocalizedStringKey { pin == nil ? "Tab schließen" : "Pin entladen" }
+  func closeLabel(_ text: AppText) -> String { pin == nil ? text("Close Tab") : text("Unload Pin") }
 
   var symbol: String {
     if !isWeb && pin == nil { return "bubble.left.and.text.bubble.right" }
@@ -11,15 +12,15 @@ extension BrowserTab {
     return pin.isUnloaded ? symbol : symbol + ".fill"
   }
 
-  var label: String {
+  func label(_ text: AppText) -> String {
     let icon = pin?.icon.map { $0 + " " } ?? ""
-    return icon + (pin?.name ?? pageLabel)
+    return icon + (pin?.name ?? pageLabel(text))
   }
 
-  private var pageLabel: String {
+  private func pageLabel(_ text: AppText) -> String {
     if case .t3(let target) = content { return "T3 · " + target.threadID }
     if !title.isEmpty { return title }
-    if address == "about:blank" { return String(localized: "Neuer Tab") }
+    if address == "about:blank" { return text("New Tab") }
     return URL(string: address)?.host ?? address
   }
 }

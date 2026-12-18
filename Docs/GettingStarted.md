@@ -54,7 +54,7 @@ gebaut. Der Build prüft den Asset-Katalog und die ICNS-Datei im Bundle.
 Das Menüleistensymbol zeigt weiterhin den aktuellen Tiling-Zustand an.
 
 Beim ersten Start ist das Tiling pausiert. Das Pausensymbol in der Menüleiste öffnet
-das Menü. Bei fehlender Freigabe über **Bedienungshilfen öffnen** die
+das Menü. Bei fehlender Freigabe über **Bedienungshilfen öffnen …** die
 gebaute App hinzufügen und zulassen. macOS kann nach einem neuen lokalen
 Build erneut eine Freigabe verlangen. Erst **Tiling starten** ordnet die
 erkannten Fenster aller Monitore an. Vorhandene Größen und Positionen
@@ -449,7 +449,7 @@ pro App eine Zeile wie `stream("com.example.chat")`. Entferne die Zeile,
 um die Auswahl beim nächsten Laden wieder aufzuheben.
 
 Bei `stream.permission = "denied"` läuft das Tiling direkt über AX weiter.
-Über **Bildschirmaufnahme öffnen** im Menü oder `hyprmacctl app screen_permissions`
+Über **Bildschirmaufnahme öffnen …** im Menü oder `hyprmacctl app screen_permissions`
 öffnest du die Systemeinstellungen. Unter **Datenschutz & Sicherheit → Aufnahme
 von Bildschirm & Systemaudio** kannst du HyprMac
 [hinzufügen und freigeben](https://support.apple.com/de-de/guide/mac-help/mchld6aa7d23/mac).

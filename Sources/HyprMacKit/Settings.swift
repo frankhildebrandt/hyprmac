@@ -4,6 +4,7 @@ import HyprConfig
 typealias Shortcut = HyprConfig.Shortcut
 
 struct Settings: Codable {
+  var language: AppLanguage?
   var gap = 8.0
   var animation = Animation()
   var focusMouse = false
@@ -51,6 +52,8 @@ struct Settings: Codable {
       } else {
         liveResizeApps.insert(fields[1])
       }
+    case ("option", 3) where fields[1] == "language":
+      language = try AppLanguage(fields[2])
     case ("option", 3) where fields[1] == "gap":
       guard let value = Double(fields[2]), (0...128).contains(value) else {
         throw CommandError("Invalid gap")

@@ -39,7 +39,7 @@ extension Host {
         targets[id] = nil
         let hide = action == .minimize
         guard window.setMinimized(hide) else {
-          failure = "Window refused visibility change: " + id
+          diagnostics.failure = "Window refused visibility change: " + id
           continue
         }
         if hide { owned.insert(id) }
@@ -49,7 +49,7 @@ extension Host {
           pending.remove(id)
           guard native[id] != nil else { return }
           guard confirmed else {
-            failure = "Visibility not confirmed: " + id
+            diagnostics.failure = "Visibility not confirmed: " + id
             if hide { owned.remove(id) }
             if enabled
               && hide == desktop.areas.keys.contains(where: { desktop.visible[$0] == workspace })

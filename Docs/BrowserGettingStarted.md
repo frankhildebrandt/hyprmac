@@ -177,10 +177,10 @@ Wert anstelle der `0` für die nächste Seite. Die Abfrage lädt keine Webseite.
 
 ## T3 Code öffnen
 
-1. Kopiere in T3 Code einen Thread-Link. Füge ihn in die schwebende
-   Adressleiste ein, etwa `t3-thread://v2/env/thread:123`. **Eingabe**
-   öffnet den Tab im aktuellen Profil. **Eigenes T3-Fenster öffnen**
-   aktiviert eine separate Ansicht. Wiederholtes Öffnen findet sie auch
+1. Füge einen Thread-Link im Format `t3-thread://v2/env/thread:123` in
+   die schwebende Adressleiste ein. **Eingabe** öffnet den Tab im
+   aktuellen Profil. **Eigenes T3-Fenster öffnen** zeigt den Thread
+   in einem eigenen HyprBrowser-Fenster. Wiederholtes Öffnen findet es auch
    nach einer Umbenennung. Ist das benannte Fenster geschlossen und gilt
    für dieses Fenster `restore = false`, öffnet der Link den Thread in einem
    neuen Fenster. Die übrigen Tabs des geschlossenen Fensters bleiben zu.
@@ -204,7 +204,8 @@ Ein unbestätigter Auftrag sperrt weitere Schreibaktionen dieser Verbindung.
 Du kannst weiterhin lesen. Mit **Start bei T3 prüfen** kannst du einen
 Thread nach einer verlorenen Antwort wiederfinden. Unterstützt der Server
 diese Abfrage nicht, prüfe die Threadliste selbst. Bei ungewissem Versand
-prüfe den Gesprächsverlauf. **Manuell geprüft** hebt nur die Sperre auf.
+prüfe den Gesprächsverlauf. **Manuell geprüft – Schreiben wieder freigeben**
+hebt nur die Sperre auf.
 Ein Agent kann eine Eingabe verfasst haben. Die Ansicht zeigt die Herkunft
 und, wenn verfügbar, die ID des sendenden Threads an.
 **Über MCP** bezeichnet Eingaben ohne bekannten Absenderthread, die über
@@ -260,10 +261,29 @@ unter anderem ⌘L für die Adresse, ⌘T für einen neuen Tab und ⌘W zum
 bleiben die Kürzel frei. Die zusätzlichen Beispiele für Pins sind
 auskommentiert. Entferne das führende `--` bei den gewünschten Kürzeln.
 
+Auch ⌘C zum Kopieren und ⌘V zum Einsetzen brauchen aktive Bindungen.
+Die Vorlage setzt beide in einer Schleife. Ergänze in deiner eigenen
+Konfiguration nur die Zeilen für noch freie Kürzel.
+
 ```lua
 bind("cmd+w", "browser.tab.close", "current", "current")
 bind("cmd+shift+w", "browser.window.close", "current")
+bind("cmd+c", "browser.edit", "current", "copy")
+bind("cmd+v", "browser.edit", "current", "paste")
 ```
+
+### Sprache der Oberfläche
+
+Ohne Vorgabe gilt die macOS-Sprachwahl für diese App. Für Französisch
+füge in ihrer `config.lua` die Zeile `option("language", "fr")` ein.
+Erlaubt sind `de` (Deutsch), `en` (Englisch), `fr` (Französisch),
+`es` (Spanisch) und `it` (Italienisch). Ohne Lua-Vorgabe verwendet macOS
+die erste unterstützte Sprache deiner Liste. Passt keine davon oder fehlt
+eine einzelne Übersetzung, erscheint der Text auf Englisch.
+
+Beim Speichern wechseln Menüs und Ansichten die Sprache. Bei ungültigen
+Werten bleibt die letzte gültige Konfiguration aktiv. Entferne die Zeile,
+um zur macOS-Auswahl zurückzukehren. Andere Apps bleiben unverändert.
 
 ## CLI, MCP und gespeicherte Daten
 

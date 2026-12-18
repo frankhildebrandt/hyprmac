@@ -120,7 +120,7 @@ extension WebKitPage: WKNavigationDelegate {
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-    failure = "Web content stopped. Reload this page to continue."
+    failure = { text in text("Web content stopped. Reload this page to continue.") }
     loading = false
   }
 
@@ -130,7 +130,7 @@ extension WebKitPage: WKNavigationDelegate {
       update()
       return
     }
-    failure = message
+    failure = { _ in message }
     loading = false
   }
 }

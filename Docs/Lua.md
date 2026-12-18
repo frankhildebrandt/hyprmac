@@ -135,6 +135,7 @@ Diese Standardwerte gelten für alle Optionen, die du weglässt.
 
 | Option und Standardwert | Wirkung |
 | --- | --- |
+| `language` · macOS | Sprache der Oberfläche, etwa `option("language", "fr")` für Französisch. |
 | `gap` · `8` | Abstand zwischen den Kacheln und zum Rand, 0 bis 128 Punkte. |
 | `focus_mouse` · `false` | Aktiviert das Fenster unter dem Mauszeiger, sobald du die Maus darüber bewegst. |
 | `drag_preview` · `true` | Zeigt beim Verschieben und Vergrößern die Umrisse der künftigen Kacheln. |
@@ -146,6 +147,19 @@ Die drei Zeiten sind ganze Millisekunden von `0` bis `2000`. Der Wert `0`
 schaltet die jeweilige Animation ab. Für sofortige Änderungen setze alle
 drei auf `0`. Setzt du dieselbe Option mehrfach, zählt die letzte Angabe.
 Jede einzelne Angabe muss gültig sein.
+
+### Sprache der Oberfläche
+
+Ohne Vorgabe gilt die macOS-Sprachwahl für diese App. Für Französisch
+füge in ihrer `config.lua` die Zeile `option("language", "fr")` ein.
+Erlaubt sind `de` (Deutsch), `en` (Englisch), `fr` (Französisch),
+`es` (Spanisch) und `it` (Italienisch). Ohne Lua-Vorgabe verwendet macOS
+die erste unterstützte Sprache deiner Liste. Passt keine davon oder fehlt
+eine einzelne Übersetzung, erscheint der Text auf Englisch.
+
+Beim Speichern wechseln Menüs und Ansichten die Sprache. Bei ungültigen
+Werten bleibt die letzte gültige Konfiguration aktiv. Entferne die Zeile,
+um zur macOS-Auswahl zurückzukehren. Andere Apps bleiben unverändert.
 
 ### Kürzere, gleichmäßige Bewegungen
 

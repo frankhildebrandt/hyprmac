@@ -40,7 +40,7 @@ extension Host {
       }
       if testPID == nil { try keys.replace(args[1] == "true" ? settings.bindings : [:]) }
       enabled = args[1] == "true"
-      failure = nil
+      diagnostics.failure = nil
       resumeTiling = enabled
       save()
       updateIcon()

@@ -1,9 +1,11 @@
+import HyprConfig
 import SwiftUI
 
 /// The macOS field editor handles selection, input methods and standard editing commands.
 struct LocationField: NSViewRepresentable {
   let scene: BrowserScene
   let entry: LocationEntry
+  let text: AppText
 
   func makeCoordinator() -> Coordinator { Coordinator(scene: scene, id: entry.id) }
 
@@ -17,8 +19,6 @@ struct LocationField: NSViewRepresentable {
     field.font = .systemFont(ofSize: 17)
     field.usesSingleLineMode = true
     field.lineBreakMode = .byTruncatingTail
-    field.placeholderString = "Adresse eingeben oder suchen"
-    field.setAccessibilityLabel("Adresse oder Suche")
     field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     DispatchQueue.main.async { [weak field] in
       guard let field, field.window != nil else { return }
@@ -28,6 +28,8 @@ struct LocationField: NSViewRepresentable {
   }
 
   func updateNSView(_ field: NSTextField, context: Context) {
+    field.placeholderString = text("Enter an address or search")
+    field.setAccessibilityLabel(text("Address or Search"))
     if field.stringValue != entry.input { field.stringValue = entry.input }
   }
 

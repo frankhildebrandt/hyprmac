@@ -1,5 +1,6 @@
 name: HyprMac
 options:
+  developmentLanguage: en
   deploymentTarget:
     macOS: "26.0"
 packages:
@@ -7,6 +8,7 @@ packages:
     path: .
 settings:
   base:
+    DEVELOPMENT_LANGUAGE: en
     GENERATE_INFOPLIST_FILE: YES
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     SWIFT_VERSION: "6.0"
