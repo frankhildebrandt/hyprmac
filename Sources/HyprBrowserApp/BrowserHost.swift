@@ -2,6 +2,7 @@ import AppKit
 import HyprBrowserKit
 import HyprConfig
 import HyprIPC
+import HyprT3
 
 import enum HyprBrowserControl.BrowserCommand
 
@@ -38,6 +39,10 @@ import enum HyprBrowserControl.BrowserCommand
     activity: { [weak self] in self?.windows.activity ?? (0, [], []) },
     canPin: { [weak self] in self?.windows.canPin($0) ?? false },
     register: { [weak self] in try self?.keys.replace($0) },
+    makeT3Client: { [environment] endpoint, profile in
+      guard environment.session == nil else { throw T3Error.unavailable }
+      return try T3MCPClient(endpoint: endpoint, profileID: profile) { NSWorkspace.shared.open($0) }
+    },
     present: { [weak self] session, config, effect in
       guard let self else { return }
       if self.settings != config {
@@ -56,6 +61,7 @@ import enum HyprBrowserControl.BrowserCommand
   func applicationDidFinishLaunching(_ notification: Notification) {
     do {
       if environment.registerGlobalShortcuts { try keys.install() }
+      windows.connections = runtime.connections
       windows.send = { [weak self] in self?.performCommand($0) }
       windows.didReceive = { [weak self] event, request in
         do { try self?.runtime.receive(event, from: request) } catch { self?.report(error) }

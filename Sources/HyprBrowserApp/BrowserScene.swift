@@ -13,6 +13,7 @@ import Observation
   package var editing = false {
     didSet { if oldValue && !editing { hideIfIdle() } }
   }
+  var connections: T3Connections?
   var page: WebKitPage?
   var notice: String?
   package var nameEntry: NameEntry?
@@ -138,6 +139,11 @@ import Observation
 
   package func submitAddress() {
     editing = false
-    perform(.navigate, address.trimmingCharacters(in: .whitespacesAndNewlines))
+    let input = address.trimmingCharacters(in: .whitespacesAndNewlines)
+    if BrowserAddress.containsThreadLink(input) {
+      perform(.openT3, "tab", input)
+    } else {
+      perform(.navigate, input)
+    }
   }
 }

@@ -182,7 +182,15 @@ Unterstützung für Schema 1 die Sitzung ab. So kann beim Speichern mit
 einem älteren Build kein Pin unbemerkt verloren gehen. Auch das Loslösen
 aller Pins setzt die Version nicht zurück.
 
-Ein Pin enthält Geltungsbereich, Herkunftsprofil, Startadresse, Entladezustand
+Der erste erfolgreich gespeicherte native Tab hebt Schema 1 oder 2
+in derselben Transaktion auf **Schema 3** an. Frühere Leser lehnen es ab.
+Ein T3-Datensatz enthält die Thread-ID, die Umgebungs-ID und gegebenenfalls
+die Kennzeichnung als eigene Fensteransicht. Bei lokalen IDs ohne Umgebung
+bindet die gespeicherte MCP-Adresse die Referenz an den Server. Anmeldedaten,
+Nachrichten, Entwürfe, Projektnamen und Threadtitel bleiben außerhalb von
+SQLite. Der T3-Pin behält die Referenz beim Entladen.
+
+Ein Web-Pin enthält Geltungsbereich, Herkunftsprofil, Startadresse, Entladezustand
 und optional Name und Icon. Ein fensterweiter Pin steht nur in der Tab-Liste
 seines Herkunftsprofils. Wählt ein anderes Profil diesen Pin aus, speichert
 es die ID in `sharedSelection` und behält seine lokale `selection`.

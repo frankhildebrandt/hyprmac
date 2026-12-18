@@ -10,6 +10,22 @@ package enum PinScope: String, CaseIterable, Codable, Sendable {
 }
 
 package enum BrowserCommand: String, CaseIterable, Sendable {
+  case connectT3 = "browser.t3.connect"
+  case disconnectT3 = "browser.t3.disconnect"
+  case statusT3 = "browser.t3.status"
+  case refreshT3 = "browser.t3.refresh"
+  case sendT3 = "browser.t3.send"
+  case projectsT3 = "browser.t3.projects"
+  case threadsT3 = "browser.t3.threads"
+  case catalogT3 = "browser.t3.catalog"
+  case chooseT3 = "browser.t3.choose"
+  case launchT3 = "browser.t3.launch"
+  case earlierT3 = "browser.t3.earlier"
+  case originT3 = "browser.t3.origin"
+  case receiptT3 = "browser.t3.receipt"
+  case reviewedT3 = "browser.t3.reviewed"
+  case lookupT3 = "browser.t3.lookup"
+  case openT3 = "browser.t3.open"
   case viewMode = "browser.window.mode"
   case newWindow = "browser.window.new"
   case closeWindow = "browser.window.close"
@@ -51,6 +67,46 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
 
   package var action: Action {
     switch self {
+    case .connectT3:
+      spec(["window", "endpoint"], "Request T3 authorization for the active profile")
+    case .disconnectT3: spec(["window"], "Disconnect T3 and clear this profile's in-memory content")
+    case .statusT3:
+      spec(["window"], "Check the active profile and any selected T3 view without message contents")
+    case .refreshT3: spec(["window"], "Read the current T3 thread into the selected native view")
+    case .sendT3:
+      spec(
+        ["window", "tab", "message"],
+        "Submit one message to the selected T3 tab by UUID. Check status for delivery")
+    case .projectsT3: spec(["window", "page"], "Fetch the first or next T3 project page")
+    case .threadsT3:
+      spec(
+        ["window", "key", "page"], "Fetch the first or next thread page for a listed T3 project")
+    case .catalogT3:
+      spec(
+        ["window"],
+        "List the last requested projects and threads, including private titles and temporary keys")
+    case .chooseT3:
+      spec(["window", "placement", "key"], "Open a listed thread by its temporary key")
+    case .launchT3:
+      spec(
+        ["window", "key", "message"],
+        "Start one T3 thread in a listed project. Check catalog for the returned thread key")
+    case .earlierT3: spec(["window"], "Load older messages in the selected T3 view")
+    case .originT3: spec(["window"], "Switch to the selected T3 pin's original profile")
+    case .receiptT3:
+      spec(
+        ["window", "requestID"], "Check the last T3 write by request UUID without sending again")
+    case .reviewedT3:
+      spec(
+        ["window", "requestID"],
+        "Unlock writes after manually checking this unconfirmed request. Never retries it")
+    case .lookupT3:
+      spec(
+        ["window", "requestID"],
+        "Look up an unconfirmed T3 launch by its original UUID without retrying")
+    case .openT3:
+      spec(
+        ["window", "placement", "link"], "Open a T3 v2 thread in a native tab or dedicated window")
     case .viewMode:
       spec(["window", "view"], "Set the window view or return to the configured mode")
     case .newWindow: spec([], "Open a new unnamed browser window")

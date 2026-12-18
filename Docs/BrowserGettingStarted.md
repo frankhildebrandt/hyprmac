@@ -175,6 +175,58 @@ dieses Fensters. Über die CLI erhältst du höchstens
 20 Treffer auf einmal. Falls die Antwort `next` enthält, verwende diesen
 Wert anstelle der `0` für die nächste Seite. Die Abfrage lädt keine Webseite.
 
+## T3 Code öffnen
+
+1. Kopiere in T3 Code einen Thread-Link. Füge ihn in die schwebende
+   Adressleiste ein, etwa `t3-thread://v2/env/thread:123`. **Eingabe**
+   öffnet den Tab im aktuellen Profil. **Eigenes T3-Fenster öffnen**
+   aktiviert eine separate Ansicht. Wiederholtes Öffnen findet sie auch
+   nach einer Umbenennung. Ist das benannte Fenster geschlossen und gilt
+   für dieses Fenster `restore = false`, öffnet der Link den Thread in einem
+   neuen Fenster. Die übrigen Tabs des geschlossenen Fensters bleiben zu.
+   Die bisherige Webseite bleibt erhalten.
+2. Kopiere die **MCP URL** aus **Settings → Sharing & access** der gewünschten
+   T3-Umgebung. Prüfe den Server, gib die URL im T3-Tab ein und wähle
+   **Anmeldung öffnen**. Erlaube im Systembrowser nur den benötigten Zugriff.
+   [Verbindungsdetails](T3Client.md) erklären die zulässigen Endpunkte.
+3. **Aktualisieren** lädt den jüngsten Verlauf und den Status. Für längere
+   Gespräche gibt es **Ältere Nachrichten laden**. Bei laufenden Aufgaben
+   aktualisiere erneut. **Projekte** zeigt die Projekte des verbundenen
+   Servers. Wähle ein Projekt und öffne einen seiner Threads als Tab oder Fenster.
+4. Bei Schreibzugriff sendet **Senden** eine Nachricht an den angezeigten
+   Thread. Schreibgeschützte Unteragenten lassen sich nur lesen. Für einen
+   neuen Thread wähle unter **Projekte** zuerst das Projekt, gib die erste
+   Nachricht ein und wähle **Neuen Thread starten**. Öffne das Ergebnis über
+   **Thread gestartet**. Bei unklarer Rückmeldung prüfe vor einem erneuten
+   Versuch den Verlauf oder die Projektliste.
+
+Ein unbestätigter Auftrag sperrt weitere Schreibaktionen dieser Verbindung.
+Du kannst weiterhin lesen. Mit **Start bei T3 prüfen** kannst du einen
+Thread nach einer verlorenen Antwort wiederfinden. Unterstützt der Server
+diese Abfrage nicht, prüfe die Threadliste selbst. Bei ungewissem Versand
+prüfe den Gesprächsverlauf. **Manuell geprüft** hebt nur die Sperre auf.
+Ein Agent kann eine Eingabe verfasst haben. Die Ansicht zeigt die Herkunft
+und, wenn verfügbar, die ID des sendenden Threads an.
+**Über MCP** bezeichnet Eingaben ohne bekannten Absenderthread, die über
+MCP eingegangen sind. Dazu zählen auch selbst in HyprBrowser verfasste Nachrichten.
+
+Ist nur die Sitzung abgelaufen, wähle **Erneut verbinden**. Solange diese
+Schaltfläche erscheint, bleiben die Freigabe und ein noch offener Auftrag
+auch nach einem Verbindungsfehler erhalten. Versuche es später erneut und
+lade nach dem Verbindungsaufbau den Verlauf über **Aktualisieren** neu.
+Ist die Freigabe abgelaufen, wähle **Anmeldung öffnen**. Die neue
+Anmeldung übernimmt keine alten Belege. Prüfe vor einem weiteren Auftrag
+den Verlauf oder die Threadliste. HyprBrowser wiederholt keine Schreibaktion.
+
+Mit **Trennen** kannst du den Server wechseln. Das betrifft alle Fenster
+dieses Profils. Auch nach dem Schließen des letzten T3-Tabs kannst du im
+Workspace-Menü **T3 im aktuellen Profil trennen** wählen. Schließen und
+Entladen entfernen nur die Browseransicht. Die Aufgabe in T3 läuft weiter. Ein
+fensterweiter Pin zeigt in anderen Profilen nur seine Herkunft. Mit
+**Zum Profil wechseln** kehrst du zum Thread zurück. Nach einem Neustart
+musst du die Verbindung ausdrücklich neu herstellen. Entwürfe bleiben
+beim Wechsel des Tabs oder Profils ungespeichert.
+
 ## Freiwillige Lua-Konfiguration
 
 Für Lua benötigt der Browser LuaJIT unter

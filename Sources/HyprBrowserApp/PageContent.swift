@@ -6,7 +6,9 @@ struct PageContent: View {
 
   var body: some View {
     Group {
-      if let page = scene.page {
+      if let tab = scene.selected, !tab.isWeb {
+        T3Content(scene: scene, tab: tab).id(tab.id)
+      } else if let page = scene.page {
         if let message = page.failure {
           ContentUnavailableView {
             Label("Seite nicht erreichbar", systemImage: "network.slash")

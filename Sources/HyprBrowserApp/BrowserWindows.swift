@@ -20,6 +20,7 @@ import WebKit
         self.didReceive?(event, page.request)
       }
     })
+  var connections: T3Connections?
   var send: (([String]) -> Void)?
   var didReceive: ((PageEvent, PageRequest) -> Void)?
   var current: UUID? { panes.first { $0.value.window.isKeyWindow }?.key }
@@ -65,6 +66,7 @@ import WebKit
         let scene = BrowserScene(window: model, settings: settings, profiles: session.workspaces) {
           [weak self] args in self?.send?(args)
         }
+        scene.connections = connections
         scene.page = page
         let pane = BrowserPane(
           scene: scene, count: panes.count,

@@ -1,4 +1,5 @@
 import Foundation
+import HyprBrowserControl
 import HyprBrowserKit
 
 package struct PageRequest: Equatable, Sendable {
@@ -37,7 +38,8 @@ package struct PageRequest: Equatable, Sendable {
 
   package func page(for window: BrowserWindow) -> Page? {
     guard window.isOpen, let tab = window.selectedTab else { return nil }
-    if tab.address == "about:blank" {
+    if !tab.isWeb || tab.address == "about:blank" || BrowserAddress.containsThreadLink(tab.address)
+    {
       pages[tab.id] = nil
       return nil
     }

@@ -24,7 +24,9 @@ extension BrowserSession {
       let pins = window.windowPins.filter { $0.pin?.isUnloaded == false }
       for (profile, group) in window.groups {
         if let shared = group.sharedSelection {
-          guard pins.contains(where: { $0.id == shared && $0.pin?.workspace != profile }) else {
+          guard
+            pins.contains(where: { $0.id == shared && $0.pin?.workspace != profile })
+          else {
             throw invalid
           }
         }
@@ -36,17 +38,27 @@ extension BrowserSession {
           throw invalid
         }
         for tab in group.tabs {
+          guard ids.insert(tab.id).inserted else { throw invalid }
+          if case .t3 = tab.content {
+            try tab.validateThread()
+            if let pin = tab.pin {
+              guard pin.workspace == profile, pin.start.isEmpty, pin.name == nil, pin.icon == nil
+              else {
+                throw invalid
+              }
+            }
+            continue
+          }
           if let pin = tab.pin {
             try BrowserCommand.checkPinName(pin.name ?? "")
             try BrowserCommand.checkPinIcon(pin.icon ?? "")
             guard pin.workspace == profile, pin.start != "about:blank",
-              try BrowserAddress.resolve(pin.start) == pin.start,
+              try BrowserAddress.storedAddress(pin.start) == pin.start,
               let url = URL(string: tab.address), pin.allows(url),
               !pin.isUnloaded || tab.address == pin.start
             else { throw invalid }
           }
-          guard ids.insert(tab.id).inserted,
-            try BrowserAddress.resolve(tab.address) == tab.address
+          guard try BrowserAddress.storedAddress(tab.address) == tab.address
           else { throw invalid }
         }
       }

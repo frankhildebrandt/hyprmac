@@ -71,8 +71,11 @@ extension WebKitPage: WKNavigationDelegate {
 
   /// A late redirect or response must never resume a blocked main-frame request.
   private func allowsResponse(_ url: URL?) -> Bool {
-    guard let pin = currentPin() else { return true }
-    let policy = load.responsePolicy(url.flatMap { environment.allows($0) ? $0 : nil }, in: pin)
+    let allowedURL = url.flatMap { environment.allows($0) ? $0 : nil }
+    guard let pin = currentPin() else {
+      return Navigation.route(allowedURL, target: .main) == .allow
+    }
+    let policy = load.responsePolicy(allowedURL, in: pin)
     if policy != .allow { reject(policy) }
     return policy == .allow
   }

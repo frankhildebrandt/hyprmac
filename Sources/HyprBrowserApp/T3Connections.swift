@@ -1,0 +1,126 @@
+import Foundation
+import HyprBrowserControl
+import HyprBrowserKit
+import HyprIPC
+import HyprT3
+import Observation
+
+@MainActor @Observable final class T3Connections {
+  private(set) var profiles: [UUID: T3Connection] = [:]
+
+  func execute(
+    _ command: BrowserCommand, _ args: [String], window: BrowserWindow,
+    make: BrowserRuntime.MakeT3Client, open: (T3ThreadID, URL) throws -> Message
+  ) throws -> Message {
+    let profile = window.workspace
+    if command == .disconnectT3 {
+      profiles.removeValue(forKey: profile)?.disconnect()
+      return ["accepted": true]
+    }
+    let current = profiles[profile]
+    guard let tab = window.selectedTab,
+      case .t3(let id) = tab.content, (tab.pin?.workspace ?? profile) == profile
+    else {
+      if command == .statusT3 { return connectionStatus(current) }
+      throw CommandError("Select a T3 tab in its original profile")
+    }
+    switch command {
+    case .receiptT3:
+      guard let request = current?.receipt, request.id == UUID(uuidString: args[2]) else {
+        throw CommandError("Unknown T3 request")
+      }
+      var result: Message = ["state": request.state.rawValue, "requestID": request.id.uuidString]
+      result["lookup"] = request.lookup?.rawValue
+      result["operation"] = request.operation
+      return result
+    case .statusT3:
+      let history = current?.views[tab.id]?.history
+      var result = connectionStatus(current)
+      result["loaded"] = history != nil
+      result["tab"] = tab.id.uuidString
+      result["requestID"] = current?.receipt?.id.uuidString
+      result["canLaunch"] = current?.outstanding == nil && current?.capabilities?.canLaunch == true
+      result["canSend"] = current?.canSend(tab.id) == true
+      result["delivery"] = current?.views[tab.id]?.delivery?.rawValue
+      result["messageCount"] = history?.messages.count
+      result["hasEarlier"] = history?.earlierPosition != nil
+      result["state"] = history?.thread.status
+      result["error"] = current?.failure.map { String(describing: $0) }
+      return result
+    case .connectT3:
+      guard current?.busy != true, current?.capabilities == nil,
+        let url = URL(string: args[2], encodingInvalidCharacters: false),
+        current == nil || current?.endpoint == url
+      else { throw CommandError("Disconnect before changing the T3 endpoint") }
+      if let current, current.canResume {
+        current.connect()
+      } else {
+        let connection: T3Connection
+        do { connection = try T3Connection(client: make(url, profile), endpoint: url) } catch {
+          throw CommandError("Invalid or unavailable T3 endpoint")
+        }
+        profiles[profile] = connection
+        connection.connect()
+      }
+    default:
+      guard let current, current.capabilities != nil, !current.busy else {
+        throw CommandError("T3 is disconnected or busy")
+      }
+      guard tab.endpoint == nil || tab.endpoint == current.endpoint else {
+        throw CommandError("Reconnect to the original T3 endpoint")
+      }
+      let view = current.views[tab.id] ?? T3ViewState()
+      current.views[tab.id] = view
+      switch command {
+      case .lookupT3: try current.lookup(args[2])
+      case .reviewedT3: try current.reviewed(args[2])
+      case .catalogT3: return current.catalog.listing
+      case .launchT3:
+        guard current.capabilities?.canLaunch == true,
+          let entry = current.catalog.projects.first(where: { $0.key == args[2] })
+        else { throw CommandError("Unknown T3 project or missing launch permission") }
+        return try current.write(args[3], to: .project(entry.item.id))
+      case .projectsT3, .threadsT3:
+        try current.catalog.load(command, args: args, on: current)
+      case .chooseT3:
+        if let launched = current.catalog.launched, launched.key == args[3] {
+          return try open(launched.item, current.endpoint)
+        }
+        guard let entry = current.catalog.threads.first(where: { $0.key == args[3] })
+        else { throw CommandError("Unknown T3 thread key") }
+        return try open(entry.item.id, current.endpoint)
+      case .sendT3:
+        guard current.canSend(tab.id), UUID(uuidString: args[2]) == tab.id,
+          view.history?.thread.id == id
+        else {
+          throw CommandError("Refresh the selected T3 tab before sending")
+        }
+        return try current.write(args[3], to: .thread(id, tab.id))
+      case .refreshT3, .earlierT3:
+        try current.read(id, in: view, earlier: command == .earlierT3)
+      default: throw CommandError("Unsupported T3 action")
+      }
+    }
+    return ["accepted": true]
+  }
+
+  private func connectionStatus(_ connection: T3Connection?) -> Message {
+    [
+      "connected": connection?.capabilities != nil, "busy": connection?.busy == true,
+      "canResume": connection?.canResume == true,
+    ]
+  }
+
+  func reconcile(_ session: BrowserSession) {
+    guard !profiles.isEmpty else { return }
+    let live = Set(session.windows.filter(\.isOpen).flatMap(\.retainedTabIDs))
+    for profile in profiles.values {
+      profile.views = profile.views.filter { live.contains($0.key) }
+    }
+  }
+
+  func stop() {
+    for profile in profiles.values { profile.disconnect() }
+    profiles.removeAll()
+  }
+}

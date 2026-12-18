@@ -22,6 +22,10 @@ extension Command {
         ? "boolean" : ["ratio", "x", "y", "width", "height"].contains(field) ? "number" : "string"
       if field == "decision" {
         properties[field] = ["type": "string", "enum": BrowserCommand.closeDecisions] as Object
+      } else if field == "placement" {
+        properties[field] = ["type": "string", "enum": BrowserCommand.placements] as Object
+      } else if field == "page" {
+        properties[field] = ["type": "string", "enum": BrowserCommand.pages] as Object
       } else if field == "scope" {
         properties[field] = ["type": "string", "enum": PinScope.allCases.map(\.rawValue)] as Object
       } else if field == "destination" {

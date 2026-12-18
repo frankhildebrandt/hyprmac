@@ -3,18 +3,6 @@ import HyprBrowserControl
 import HyprBrowserKit
 
 extension BrowserScene {
-  package static func message(for error: any Error, command: BrowserCommand?) -> String {
-    switch command {
-    case .pin where error is PinPageNotReady:
-      String(localized: "Warte, bis die Seite geladen ist, und hefte den Tab dann erneut an.")
-    case .pin: String(localized: "Der Tab konnte nicht angeheftet werden.")
-    case .unpin: String(localized: "Der Pin konnte nicht losgelöst werden.")
-    case .configurePin: String(localized: "Die Änderungen am Pin konnten nicht gespeichert werden.")
-    case .openPinStart: String(localized: "Die Startseite des Pins konnte nicht geöffnet werden.")
-    default: error.localizedDescription
-    }
-  }
-
   package func setPinScope(_ scope: PinScope?, for tab: BrowserTab) {
     if let scope {
       perform(.pin, tab.id.uuidString, scope.rawValue)

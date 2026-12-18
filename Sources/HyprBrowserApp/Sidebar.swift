@@ -82,6 +82,9 @@ struct ProfileMenu: View {
       }
       Divider()
       Button("Neuer Workspace …") { scene.beginNaming(.workspace) }
+      if scene.connections?.profiles[scene.window.workspace] != nil {
+        Button("T3 im aktuellen Profil trennen") { scene.perform(.disconnectT3) }
+      }
     } label: {
       Label(
         scene.profiles.first { $0.id == scene.window.workspace }?.name ?? "",

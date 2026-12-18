@@ -56,6 +56,7 @@ extension SQLiteRecords {
       for group in window.groups.values {
         for tab in group.tabs {
           let old = remaining.removeValue(forKey: tab.id)
+          if case .t3 = tab.content, old == nil { try requireNativeSupport() }
           if tab.pin != nil, old?.pin == nil { try requirePinSupport() }
           if old != tab { try write(tab.id.uuidString, tab) }
         }

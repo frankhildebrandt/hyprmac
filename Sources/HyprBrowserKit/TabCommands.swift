@@ -6,6 +6,7 @@ extension BrowserController {
     let window = try session.window(id)
     guard let tab = window.selection else { return try openTab(address, in: id) }
     let current = try window.visibleTab(tab)
+    guard current.isWeb else { return try openTab(address, in: id) }
     if let pin = current.pin, let url = URL(string: try BrowserAddress.resolve(address)),
       !pin.allows(url, from: URL(string: current.address))
     {

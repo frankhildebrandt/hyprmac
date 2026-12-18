@@ -10,13 +10,6 @@ package struct BrowserPin: Codable, Equatable, Sendable {
   package internal(set) var isUnloaded = false
 }
 
-package struct BrowserTab: Codable, Equatable, Sendable {
-  package internal(set) var id = UUID()
-  package internal(set) var address: String
-  package internal(set) var title = ""
-  package internal(set) var pin: BrowserPin?
-}
-
 package struct BrowserWindow: Equatable, Sendable {
   package internal(set) var id = UUID()
   package internal(set) var name: String?
@@ -44,7 +37,15 @@ package struct BrowserWindow: Equatable, Sendable {
 
   /// Project pins into the visible list without copying them into another group.
   package var tabs: [BrowserTab] {
-    windowPins + (groups[workspace]?.localTabs ?? [])
+    windowPins.map(project) + (groups[workspace]?.localTabs ?? [])
+  }
+
+  private func project(_ tab: BrowserTab) -> BrowserTab {
+    guard !tab.isWeb, tab.pin?.workspace != workspace else { return tab }
+    var projection = tab
+    projection.content = .protectedT3
+    projection.endpoint = nil
+    return projection
   }
 
   package var selectedTab: BrowserTab? {
@@ -56,7 +57,7 @@ package struct BrowserWindow: Equatable, Sendable {
     if let local = groups[workspace]?.tabs.first(where: { $0.id == id }) { return local }
     for (profile, group) in groups where profile != workspace {
       if let tab = group.tabs.first(where: { $0.id == id && $0.pin?.scope == .window }) {
-        return tab
+        return project(tab)
       }
     }
     return nil

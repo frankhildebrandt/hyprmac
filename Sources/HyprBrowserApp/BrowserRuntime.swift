@@ -3,9 +3,13 @@ import HyprBrowserControl
 import HyprBrowserKit
 import HyprConfig
 import HyprIPC
+import HyprT3
 
 @MainActor package final class BrowserRuntime {
   package typealias Activity = (loadedPages: Int, visible: [UUID], tiled: [UUID])
+  package typealias MakeT3Client = @MainActor (URL, UUID) throws -> any T3Client
+  let connections = T3Connections()
+  private let makeT3Client: MakeT3Client
   private let environment: BrowserEnvironment
   private let activity: () -> Activity
   private let current: () -> UUID?
@@ -23,9 +27,11 @@ import HyprIPC
     activity: @escaping () -> Activity = { (0, [], []) },
     canPin: @escaping (BrowserTab) -> Bool = { _ in true },
     register: @escaping ([String: [String]]) throws -> Void = { _ in },
+    makeT3Client: MakeT3Client? = nil,
     present: @escaping (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   ) {
     self.environment = environment
+    self.makeT3Client = makeT3Client ?? { _, _ in throw T3Error.unavailable }
     self.present = present
     self.current = current
     self.canPin = canPin
@@ -63,6 +69,16 @@ import HyprIPC
     guard let controller else { throw CommandError("Browser is not ready") }
     let previous = controller.session
     let result = try controller.execute(args, current: current())
+    if case .t3(let id, let command) = result.effect {
+      return try connections.execute(
+        command, args, window: controller.session.window(id), make: makeT3Client
+      ) { target, endpoint in
+        let result = try controller.openThread(
+          target, in: id, dedicated: args[2] == "window", endpoint: endpoint)
+        try present(controller.session, controller.settings, result.effect)
+        return result.message
+      }
+    }
     if result.effect == .reloadConfig {
       do {
         try controller.reload(from: environment.config, register: register)
@@ -73,6 +89,7 @@ import HyprIPC
       }
     }
     if previous != controller.session || result.effect != .none {
+      connections.reconcile(controller.session)
       try present(controller.session, controller.settings, result.effect)
     }
     var message = result.message
@@ -96,6 +113,7 @@ import HyprIPC
   }
 
   package func stop() {
+    connections.stop()
     watcher.stop()
     server?.stop()
     server = nil

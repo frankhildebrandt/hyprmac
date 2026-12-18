@@ -90,6 +90,76 @@ startet der Client direkt eine Navigation oder Websuche. Für reine
 Tab-Abfragen ohne Webzugriff verwende `browser_tab_search`. `browser_navigate`
 und `browser_tab_open` akzeptieren weiterhin ausschließlich Adressen.
 
+### T3 Code
+
+Das Ziel ist ein offenes Browserfenster. `browser.t3.open` verwendet sein
+aktives Profil und antwortet mit `window` und `tab`. Im Tab-Modus sucht
+HyprBrowser nur im Zielfenster, im Fenstermodus unter den eigenen
+T3-Fensteransichten dieses Profils. Die Identität besteht aus Umgebung
+und Thread-ID. Prozentsequenzen wie `%3A` bleiben Teil der ID.
+`browser.location.open` öffnet einen bestätigten T3-Link ebenfalls als Tab.
+Die [native Ansicht](BrowserGettingStarted.md#t3-code-öffnen) benötigt
+keinen Protokollhandler in macOS.
+
+```sh
+hyprmacctl browser t3 open Docs window 't3-thread://v2/env/thread:123'
+```
+
+Das MCP-Tool `browser_t3_open` nimmt dazu
+`{"window":"Docs","placement":"window","link":"t3-thread://v2/env/thread:123"}`
+entgegen. Für die Thread-Befehle verwende das zurückgegebene Fenster
+und wähle den T3-Tab im Herkunftsprofil. `Docs` steht hier für das
+Fenster mit dem ausgewählten Thread. `disconnect` und `status` arbeiten
+auch ohne ausgewählten Thread im aktiven Profil. In diesem Fall liefert
+`status` nur `connected`, `busy` und `canResume`.
+
+| Nach `hyprmacctl browser t3` | Wirkung |
+| --- | --- |
+| `open Docs tab <Link>` | Thread aktivieren. Mit `window` ein eigenes Fenster öffnen oder wiederverwenden. |
+| `origin Docs` | Zum T3-Pin in seinem Herkunftsprofil wechseln. |
+| `connect Docs https://server.example/mcp` | Die Sitzung am geprüften [Endpunkt](T3Client.md) wiederherstellen oder OAuth für dieses Profil anfordern. |
+| `disconnect Docs` | T3 für das aktive Profil dieses Fensters trennen, auch ohne geöffneten Thread. |
+| `status Docs` | Verbindung, laufenden Zugriff, Tab-UUID, Freigaben, Verlaufslänge, Threadstatus, Fehler und Versandstatus abfragen. |
+| `refresh Docs`, `earlier Docs` | Neueste bzw. ältere Nachrichten in der Ansicht laden. `hasEarlier` zeigt weitere Seiten an. |
+| `projects Docs first` | Projekte des Servers laden. Für weitere Seiten `next` verwenden. |
+| `threads Docs <Projekt-Key> first` | Projektseite mit Threads laden. Auch hier blättert `next` weiter. |
+| `catalog Docs` | Zuletzt geladene Projekte und Threads mit vertraulichen Titeln und temporären Schlüsseln abrufen. |
+| `choose Docs tab <Thread-Key>` | Ein Ergebnis als Tab oder mit `window` im eigenen Fenster öffnen. |
+| `receipt Docs <requestID>` | Den letzten Schreibauftrag dieser Anmeldung anhand seiner UUID abfragen. |
+| `lookup Docs <requestID>` | Bei einem unbestätigten Start prüfen, ob der Thread existiert. |
+| `reviewed Docs <requestID>` | Nach manueller Prüfung die Schreibsperre lösen. Der Browser sendet dabei nichts. |
+| `send Docs <Tab-UUID> "Bitte prüfen"` | Nach dem Laden genau eine Nachricht in den ausgewählten, beschreibbaren Thread senden. |
+| `launch Docs <Projekt-Key> "Bitte prüfen"` | Einen Thread starten. Anschließend den Schlüssel `launched` aus `catalog` mit `choose` öffnen. |
+
+Ist die Sitzung abgelaufen, zeigt `status` mit `canResume: true` an,
+dass `connect` am selben Endpunkt die bisherige Freigabe verwenden kann.
+Prüfe nach einem Verbindungsfehler erneut `canResume`. Solange die Freigabe
+gilt, bleiben die `requestID` und die Schreibsperre eines unbestätigten
+Auftrags erhalten. Lade nach dem Wiederaufbau Verlauf und Projektliste neu.
+Nach Entzug der Freigabe erfordert `connect` eine neue Anmeldung.
+Alte Belege werden dabei verworfen.
+Vor einem Serverwechsel ist `disconnect` erforderlich.
+
+`accepted` bestätigt bei asynchronen Aktionen nur die Annahme. Prüfe
+`browser_t3_status` auf `busy` und `error`. Bei `send` und `launch`
+liefert der Browser eine `requestID`. Frage mit dieser UUID über
+`browser_t3_receipt` den Stand ab. `pending` bedeutet in Arbeit,
+`sent` und `launched` bestätigen den jeweiligen Auftrag. Bei `failed`
+prüfe den Fehler, bei `unconfirmed` bleibt Schreiben für diese Verbindung
+gesperrt. `lookup` kann einen Start bestätigen. Bei `pendingOrUnknown`
+oder `unsupported` überprüfe die Threadliste manuell. Für den Versand
+prüfe den Verlauf. Erst nach dieser Kontrolle darf `reviewed` die Sperre
+lösen. Der Browser behält nur den letzten Beleg der Anmeldung im Speicher.
+Wiederhole Schreibaktionen niemals automatisch, auch nach einem Abbruch
+oder Neustart. Start und Versand erfordern ausdrückliche Zustimmung.
+Nachrichten in Shell-Befehlen können im Verlauf stehen.
+
+`catalog` liefert `projects[].key`, `threads[].key`, `moreProjects` und
+`moreThreads`. Die Schlüssel gelten nur für diese Verbindung und die
+aktuelle Seite. Die allgemeine Statusantwort enthält keine Threadtexte.
+Über die Command API lassen sich weder Nachrichtentexte auslesen noch
+beliebige MCP-Aufrufe weiterleiten.
+
 ### Pins über CLI und MCP
 
 Für `window` kannst du Name, UUID oder `current` angeben. Für `tab` verwende

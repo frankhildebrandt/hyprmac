@@ -42,7 +42,7 @@ extension BrowserSession {
     let id = try activate(target)
     let index = try index(of: id)
     if existing?.isOpen != true,
-      let options = settings.windows.first(where: { $0.name == windows[index].name }),
+      let options = settings.options(for: windows[index]),
       existing == nil || !options.restore
     {
       windows[index].groups = [:]

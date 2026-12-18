@@ -5,8 +5,12 @@ import HyprIPC
 extension BrowserSession {
   @discardableResult
   package mutating func open(_ address: String, in window: UUID) throws -> UUID {
+    try append(
+      BrowserTab(content: .web(address: BrowserAddress.resolve(address), title: "")), in: window)
+  }
+
+  mutating func append(_ tab: BrowserTab, in window: UUID) throws -> UUID {
     let index = try index(of: window)
-    let tab = try BrowserTab(address: BrowserAddress.resolve(address))
     let workspace = windows[index].workspace
     windows[index].groups[workspace, default: TabGroup()].tabs.append(tab)
     windows[index].groups[workspace]?.selection = tab.id
@@ -20,14 +24,14 @@ extension BrowserSession {
     let i = try index(of: window)
     for (profile, group) in windows[i].groups {
       guard let tab = group.tabs.firstIndex(where: { $0.id == id }) else { continue }
+      guard case .web = group.tabs[tab].content else { return }
       let address = try BrowserAddress.resolve(address)
       if let pin = group.tabs[tab].pin {
         guard !pin.isUnloaded, let url = URL(string: address),
           pin.allows(url, from: URL(string: group.tabs[tab].address))
         else { return }
       }
-      windows[i].groups[profile]?.tabs[tab].address = address
-      windows[i].groups[profile]?.tabs[tab].title = title
+      windows[i].groups[profile]?.tabs[tab].content = .web(address: address, title: title)
       return
     }
   }
@@ -65,8 +69,7 @@ extension TabGroup {
     let tab = tabs[index]
     if selection == tab.id { selection = replacement(for: tab.id) }
     if let pin = tab.pin {
-      tabs[index].address = pin.start
-      tabs[index].title = ""
+      if case .web = tab.content { tabs[index].content = .web(address: pin.start, title: "") }
       tabs[index].pin?.isUnloaded = true
     } else {
       tabs.remove(at: index)
