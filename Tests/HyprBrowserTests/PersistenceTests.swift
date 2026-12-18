@@ -3,7 +3,7 @@ import HyprBrowserKit
 import SQLite3
 import Testing
 
-private func execute(_ sql: String, on file: URL) throws {
+func execute(_ sql: String, on file: URL) throws {
   var handle: OpaquePointer?
   defer { sqlite3_close(handle) }
   try #require(sqlite3_open(file.path, &handle) == SQLITE_OK)

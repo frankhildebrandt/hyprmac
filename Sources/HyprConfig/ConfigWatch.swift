@@ -1,11 +1,12 @@
 import Foundation
 
-@MainActor final class ConfigWatch {
+@MainActor package final class ConfigWatch {
+  package init() {}
   private var watchers: [DispatchSourceFileSystemObject] = []
   private var pending: Task<Void, Never>?
   private var previous: Data?
 
-  func start(_ url: URL, reload: @escaping @MainActor () -> Void) throws {
+  package func start(_ url: URL, reload: @escaping @MainActor () -> Void) throws {
     let directory = url.deletingLastPathComponent()
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     previous = try? Data(contentsOf: url)
@@ -30,35 +31,5 @@ import Foundation
       watchers.append(source)
       source.resume()
     }
-  }
-}
-
-extension Host {
-  func reload() throws {
-    do {
-      var candidate = Settings()
-      try candidate.reload(Paths.config)
-      if testPID == nil && enabled { try keys.replace(candidate.bindings) }
-      let placementChanged = candidate.workspaceRules != settings.workspaceRules
-      settings = candidate
-      history.record("config.loaded")
-      configError = ""
-      if placementChanged { applyWorkspaceRules() } else { apply() }
-    } catch {
-      configError = error.localizedDescription
-      throw error
-    }
-  }
-
-  func performCommand(_ args: [String]) {
-    if args.first?.hasPrefix("browser.") == true {
-      Task {
-        do {
-          try await BrowserBinding.send(args, session: Paths.test, launch: BrowserBinding.launch)
-        } catch { failure = error.localizedDescription }
-      }
-      return
-    }
-    do { _ = try execute(args) } catch { failure = error.localizedDescription }
   }
 }

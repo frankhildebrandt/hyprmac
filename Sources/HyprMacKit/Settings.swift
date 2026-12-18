@@ -1,4 +1,7 @@
 import Foundation
+import HyprConfig
+
+typealias Shortcut = HyprConfig.Shortcut
 
 struct Settings: Codable {
   var gap = 8.0

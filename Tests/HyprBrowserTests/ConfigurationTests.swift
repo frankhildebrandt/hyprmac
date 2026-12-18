@@ -1,0 +1,108 @@
+import Foundation
+import HyprBrowserKit
+import HyprIPC
+import Testing
+
+func withConfig(_ source: String, _ run: (URL) throws -> Void) throws {
+  let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: url) }
+  try source.write(to: url, atomically: true, encoding: .utf8)
+  try run(url)
+}
+
+@Test func luaCollectsBrowserProfilesAndNamedWindowPreferencesWithoutStartingTheApp() throws {
+  try withConfig(
+    """
+    workspace("work")
+    for _, name in ipairs({"Development","Docs"}) do
+      window(name, {workspace="work", autostart=true, mode="horizontal", restore=false})
+    end
+    """
+  ) { url in
+    let config = try BrowserSettings.read(url)
+    #expect(config.workspaces == ["work"])
+    #expect(config.windows.map(\.name) == ["Development", "Docs"])
+    #expect(config.windows.first?.workspace == "work")
+    #expect(config.windows.first?.mode == .horizontal)
+    #expect(config.windows.first?.autostart == true)
+    #expect(config.windows.first?.restore == false)
+  }
+}
+
+@Test func browserLuaRejectsAmbiguousNamesTyposAndMissingProfiles() throws {
+  for source in [
+    "window('Docs', {workspace='undefined'})", "window('Docs') window('Docs')",
+    "workspace('a') workspace('a')", "window('Docs', {autostart='true'})",
+    "window('Docs', {restore='false'})", "window('Docs', {mode='wrong'})",
+    "window('Docs', {autoload=true})", "window('Docs', false)", "window('current')",
+    "workspace('invalid ')", "window('Docs', {}, true)", "window(nil)", "workspace(123)",
+    "return os.execute('invalid')",
+  ] {
+    try withConfig(source) { url in
+      #expect(throws: CommandError.self) { try BrowserSettings.read(url) }
+    }
+  }
+}
+
+@Test func keyboardBindingsRemainLocalUnlessLuaExplicitlyChoosesGlobalScope() throws {
+  #expect(BrowserSettings().localBindings.isEmpty)
+  #expect(BrowserSettings().globalBindings.isEmpty)
+  try withConfig(
+    """
+    bind("cmd+w", "browser.tab.close", "current", "current")
+    bind({global="cmd+ctrl+alt+1"}, "browser.window.activate", "Development")
+    """
+  ) { url in
+    let config = try BrowserSettings.read(url)
+    #expect(
+      config.globalBindings == ["cmd+ctrl+alt+1": ["browser.window.activate", "Development"]])
+    #expect(config.localBindings == ["cmd+w": ["browser.tab.close", "current", "current"]])
+  }
+}
+
+@Test func theSameKeyCannotHaveTwoOwnersInOneBrowserConfig() throws {
+  for source in [
+    "bind('cmd+t','browser.tab.new','current') bind('cmd+t','browser.tab.new','current')",
+    "bind({global='alt+cmd+k'},'browser.status') bind('cmd+option+k','browser.status')",
+    "bind('cmd+t','desktop.status')", "bind('cmd+t','browser.window.rename','Docs')",
+    "bind('cmd+t','browser.tab.open','current','javascript:alert(1)')",
+  ] {
+    try withConfig(source) { url in
+      #expect(throws: CommandError.self) { try BrowserSettings.read(url) }
+    }
+  }
+}
+
+@Test func browserDefaultsApplyRegardlessOfDeclarationOrderAndRespectPerWindowOverrides() throws {
+  try withConfig(
+    """
+    window("Docs")
+    window("Work", {mode="content"})
+    option("mode", "minimal")
+    option("sidebar_width", 240)
+    """
+  ) { url in
+    let config = try BrowserSettings.read(url)
+    #expect(config.mode == .minimal)
+    #expect(config.sidebarWidth == 240)
+    #expect(config.windows.map(\.mode) == [.minimal, .content])
+    #expect(config.windows.allSatisfy { $0.restore && !$0.autostart })
+  }
+  for option in ["option('sidebar_width', 50)", "option('mode','unknown')", "option('other',1)"] {
+    try withConfig(option) { url in
+      #expect(throws: CommandError.self) { try BrowserSettings.read(url) }
+    }
+  }
+}
+
+@Test func shippedBrowserLuaIsTheOnlySourceOfDefaultKeys() throws {
+  let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+  let config = try BrowserSettings.read(root.appendingPathComponent("Examples/browser.lua"))
+  #expect(config.localBindings["cmd+t"] == ["browser.tab.new", "current"])
+  #expect(config.localBindings["cmd+l"] == ["browser.address", "current"])
+  #expect(config.globalBindings["cmd+ctrl+alt+1"] == ["browser.window.activate", "Development"])
+  #expect(config.windows.first?.name == "Development")
+  let missing = try BrowserSettings.read(root.appendingPathComponent(UUID().uuidString))
+  #expect(missing == BrowserSettings())
+}
