@@ -4726,6 +4726,41 @@
         }
       }
     },
+    "T3 Code · Project %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T3 Code · Project %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T3 Code · Projekt %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T3 Code · Projet %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T3 Code · Proyecto %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T3 Code · Progetto %@"
+          }
+        }
+      }
+    },
     "T3 Session Interrupted" : {
       "extractionState" : "manual",
       "localizations" : {

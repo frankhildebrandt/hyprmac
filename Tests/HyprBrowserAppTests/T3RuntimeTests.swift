@@ -289,3 +289,28 @@ private func handle(_ result: Message, _ field: String) throws -> String {
     #expect(tab.content == .t3(.init(environmentID: nil, threadID: "recovered")))
   }
 }
+
+@Test @MainActor func t3ConnectWithoutANativeTabOnlyAuthorizesTheActiveProfile() async throws {
+  try await withRuntime { runtime, client in
+    try runtime.execute(["browser.tab.open", "Docs", "example.org"])
+    let before = runtime.session
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    #expect(await client.connections == 1)
+    #expect(try runtime.execute(status)["connected"] as? Bool == true)
+    #expect(runtime.session == before)
+  }
+}
+
+@Test @MainActor func offlineThreadSearchNeedsNoTabAndNeverConnects() async throws {
+  try await withRuntime { runtime, client in
+    try runtime.execute(["browser.workspace.create", "empty"])
+    try runtime.execute(["browser.workspace.switch", "Docs", "empty"])
+    let before = runtime.session
+    let response = try runtime.execute(["browser.t3.search", "Docs", "@t3"])
+    #expect(response["state"] as? String == "offline")
+    #expect((response["threads"] as? [Message])?.isEmpty == true)
+    #expect(runtime.session == before)
+    #expect(await client.connections == 0)
+  }
+}

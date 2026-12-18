@@ -6,6 +6,8 @@ struct LocationBar: View {
   let scene: BrowserScene
   let entry: LocationEntry
 
+  private var connection: T3Connection? { scene.connections?.profiles[scene.window.workspace] }
+
   var body: some View {
     GeometryReader { proxy in
       let margin = min(72, proxy.size.height * 0.1)
@@ -26,7 +28,23 @@ struct LocationBar: View {
           .frame(height: 52)
           .padding(.horizontal, 16)
           Divider()
-          if (try? ThreadLink.parse(entry.input.trimmingCharacters(in: .whitespacesAndNewlines)))
+          if SearchEngine.threadQuery(entry.input) != nil {
+            if connection?.capabilities == nil {
+              if scene.selected?.content == .protectedT3 {
+                Text(scene.text("Protected T3 Pin")).padding()
+              } else {
+                if let failure = connection?.failure {
+                  Text(failure.notice(scene.text)).foregroundStyle(.secondary)
+                }
+                T3Login(scene: scene, connection: connection) {
+                  scene.connectForSearch($0, from: entry.id)
+                }
+                .id(entry.id)
+                .frame(maxHeight: 250)
+              }
+            }
+          } else if (try? ThreadLink.parse(
+            entry.input.trimmingCharacters(in: .whitespacesAndNewlines)))
             != nil
           {
             HStack {

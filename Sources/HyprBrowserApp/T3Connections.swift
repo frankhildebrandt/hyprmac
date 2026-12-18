@@ -18,6 +18,29 @@ import Observation
       return ["accepted": true]
     }
     let current = profiles[profile]
+    if command == .searchT3 {
+      return ["state": "offline", "threads": [Message]()]
+    }
+    if command == .connectT3 {
+      guard window.selectedTab?.content != .protectedT3 else {
+        throw CommandError("Switch to the original T3 profile")
+      }
+      guard current?.busy != true, current?.capabilities == nil,
+        let url = URL(string: args[2], encodingInvalidCharacters: false),
+        current == nil || current?.endpoint == url
+      else { throw CommandError("Disconnect before changing the T3 endpoint") }
+      if let current, current.canResume {
+        current.connect()
+      } else {
+        let connection: T3Connection
+        do { connection = try T3Connection(client: make(url, profile), endpoint: url) } catch {
+          throw CommandError("Invalid or unavailable T3 endpoint")
+        }
+        profiles[profile] = connection
+        connection.connect()
+      }
+      return ["accepted": true]
+    }
     guard let tab = window.selectedTab,
       case .t3(let id) = tab.content, (tab.pin?.workspace ?? profile) == profile
     else {
@@ -47,21 +70,6 @@ import Observation
       result["state"] = history?.thread.status
       result["error"] = current?.failure.map { String(describing: $0) }
       return result
-    case .connectT3:
-      guard current?.busy != true, current?.capabilities == nil,
-        let url = URL(string: args[2], encodingInvalidCharacters: false),
-        current == nil || current?.endpoint == url
-      else { throw CommandError("Disconnect before changing the T3 endpoint") }
-      if let current, current.canResume {
-        current.connect()
-      } else {
-        let connection: T3Connection
-        do { connection = try T3Connection(client: make(url, profile), endpoint: url) } catch {
-          throw CommandError("Invalid or unavailable T3 endpoint")
-        }
-        profiles[profile] = connection
-        connection.connect()
-      }
     default:
       guard let current, current.capabilities != nil, !current.busy else {
         throw CommandError("T3 is disconnected or busy")

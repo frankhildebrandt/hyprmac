@@ -27,3 +27,16 @@ import Testing
     }
   }
 }
+
+@Test func t3ThreadSuggestionsKeepProjectNamesVerbatimInAllLanguages() throws {
+  try withCatalog("Browser") { bundle in
+    for (language, title) in [
+      (AppLanguage.de, "T3 Code · Projekt 100% %@"), (.en, "T3 Code · Project 100% %@"),
+      (.es, "T3 Code · Proyecto 100% %@"), (.it, "T3 Code · Progetto 100% %@"),
+      (.fr, "T3 Code · Projet 100% %@"),
+    ] {
+      let text = AppText(language, bundle: bundle)
+      #expect(text("T3 Code · Project %@", "100% %@") == title)
+    }
+  }
+}

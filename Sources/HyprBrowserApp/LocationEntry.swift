@@ -24,6 +24,13 @@ extension BrowserScene {
     location?.selection = options[(index + step + options.count) % options.count]
   }
 
+  package func connectForSearch(_ endpoint: String, from id: UUID) {
+    guard let location, location.id == id, SearchEngine.threadQuery(location.input) != nil else {
+      return
+    }
+    perform(.connectT3, endpoint)
+  }
+
   package func showLocation(_ target: LocationTarget?) {
     guard let target else {
       location = nil

@@ -19,9 +19,9 @@ extension BrowserScene {
     case .openPinStart: text("Could not open the pinned tab’s start page.")
     case .connectT3:
       text("Check the T3 endpoint and disconnect any existing session first.")
-    case .openT3:
+    case .openT3, .openWebT3:
       text("Could not open the T3 link. Check the environment and thread ID.")
-    case .chooseT3, .threadsT3, .projectsT3, .catalogT3:
+    case .searchT3, .chooseT3, .threadsT3, .projectsT3, .catalogT3:
       text("Selection unavailable. Reload the projects.")
     case .sendT3, .launchT3:
       text("Check the destination, message and write access. The request was not started.")
