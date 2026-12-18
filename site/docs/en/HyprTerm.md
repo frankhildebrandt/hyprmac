@@ -58,8 +58,14 @@ The child received each test input and the reply to its cursor position query
 exactly once.
 
 The first client had already drawn a frame with the same renderer when the new
-process started. Timing ended at GPU readback. Display latency and time from
-input to a visible response remain unmeasured.
+process started. Timing ended at GPU readback.
+
+On the third run with a test window, Metal reported a presentation
+timestamp for the initial frame after one redraw. The initial frame,
+colored UTF-8 echo, and frame after resizing all matched the reference
+pixel for pixel. The new VT view ran in the same process. The synthetic
+PTY child kept its PID. The time from a physical keystroke to a visible
+response on the display remains unmeasured.
 
 ## Requirements for a Metal handoff
 

@@ -5,18 +5,37 @@ Dieses Experiment verbindet ein AppKit-Fenster, eine eigene PTY und
 [XcodeGen-Projekt](project.yml). Der normale Build der Suite braucht weder
 Ghostty noch Zig. Es wird keine App installiert.
 
-**Stand vom 18. Dezember 2026.** Das interaktive Fenster lässt sich bauen.
-Die beiden bisherigen Versuche mit dem Testfenster lieferten
-keinen gültigen Präsentationszeitpunkt.
+**Stand vom 18. Dezember 2026.** Der dritte Versuch mit dem Testfenster
+bestand auf einem Apple M5 Pro unter macOS 26.6.2. Der Diagnose-Build
+(CDHash `95175caf`) verwendete ein synthetisches PTY-Kind und den
+Bildschirmmaßstab 1×. Die interaktive Shell und echte Tasten blieben
+ungeprüft. Der aktuelle interaktive Build enthält weitere Änderungen
+an Eingabe und PTY.
 
-- Beim Stand `34c5a46` meldete die Probe `noPresentation`.
-- Beim Diagnose-Build mit CDHash `aaf0dbe9` stimmten beide GPU-Kopien des
-  Startbildes mit der Referenz überein, jeweils alle 640 × 360 Pixel.
-  Metal meldete beide Male `presentedTime = 0`. Der Lauf
-  endete vor Echo, Größenwechsel und neuer VT-Ansicht.
+| Vorgang | Zeit bis zur Präsentation laut Metal |
+| --- | ---: |
+| Startbild ab Eintritt in `main()` | 167,148 ms |
+| Farbiges UTF-8-Echo ab synthetischer Eingabe | 28,473 ms |
+| Größenwechsel mit erneuter Übergabe der VT-Ansicht | 27,691 ms |
 
-In beiden Läufen beendeten sich die App und das synthetische Kind selbst.
-Die interaktive Shell und die echte Tastatur wurden dabei nicht geprüft.
+Beim ersten Zeichnen meldete Metal wieder `presentedTime = 0`. Die Zeit
+ab `main()` enthält deshalb einen zweiten Zeichenversuch für dasselbe
+Startbild. Echo und Größenwechsel gelangen jeweils beim ersten Versuch.
+Alle vier GPU-Kopien einschließlich der Ränder stimmten pixelgenau mit
+der Referenz überein. Das Panel wechselte von 640 × 360 auf 560 × 300
+Punkte und das Raster von 61 × 16 auf 53 × 13 Zellen. Die neue VT-Ansicht
+lief im selben Prozess. Das PTY-Kind meldete dieselbe PID.
+
+AppKit meldete das Panel bei jeder Prüfung auf dem aktiven Schreibtisch
+als mindestens teilweise sichtbar. Die Probe registrierte keine Aktivierung.
+Die Zeiten sind Einzelwerte mit Prüfaufwand. Die physische Displaylatenz
+bleibt offen.
+
+Bei `34c5a46` endete die Probe mit `noPresentation`. Beim zweiten Lauf
+(CDHash `aaf0dbe9`) stimmten beide GPU-Kopien des Startbildes mit der
+Referenz überein. Beide Zeitstempel blieben null. Der Lauf endete vor
+Echo und Größenwechsel. In allen drei Läufen beendeten sich die App und
+das synthetische Kind selbst.
 
 ## Bauen und fensterlos testen
 

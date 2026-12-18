@@ -62,8 +62,13 @@ Cursorabfrage genau einmal.
 
 Der erste Client hatte bereits mit demselben Renderer gezeichnet, als
 der neue Prozess startete. Die Messung endete beim Auslesen des GPU-Bildes.
-Displaylatenz und die Zeit von der Eingabe bis zur sichtbaren Reaktion
-bleiben offen.
+
+Im dritten Lauf mit einem Testfenster meldete Metal nach einmaligem
+Neuzeichnen einen Präsentationszeitpunkt für das Startbild. Startbild,
+farbiges UTF-8-Echo und das Bild nach dem Größenwechsel stimmten
+pixelgenau mit der Referenz überein. Die neue VT-Ansicht lief im selben
+Prozess. Das synthetische PTY-Kind behielt seine Prozess-ID. Die Zeit vom
+echten Tastendruck bis zur sichtbaren Reaktion auf dem Display bleibt offen.
 
 ## Voraussetzungen für die Übernahme mit Metal
 
