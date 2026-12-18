@@ -14,7 +14,10 @@ xcodebuild -quiet -project HyprMac.xcodeproj -scheme "$target" -configuration Re
 
 bundle=".build/xcode/Build/Products/Release/$target.app"
 cli=.build/release/hyprmacctl
-[[ "$(plutil -extract CFBundleDevelopmentRegion raw -o - "$bundle/Contents/Info.plist")" == en ]]
+[[ "$(plutil -extract CFBundleDevelopmentRegion raw -o - "$bundle/Contents/Info.plist")" == en ]] || {
+  echo "$target: expected CFBundleDevelopmentRegion to be en" >&2
+  exit 1
+}
 for language in en de fr es it; do
   strings="$bundle/Contents/Resources/$language.lproj/Localizable.strings"
   test -s "$strings" || { echo "Missing translations: $strings" >&2; exit 1; }
