@@ -67,6 +67,7 @@ erforderlich. Die normalen Swift-Tests erzeugen keine Fenster.
 | [Systemaufbau](Docs/Architecture.md) | Welche Anwendung besitzt welchen Zustand? |
 | [HyprBrowser](Docs/HyprBrowser.md) | Wie teilen Fenster Website-Daten und behalten ihre eigenen Tabs? |
 | [Browser-Bedienung](Docs/BrowserInteraction.md) | Wie arbeiten benannte Fenster, Pins, Lua und Seitenleiste zusammen? |
+| [T3-Code-Client](Docs/T3Client.md) | Wie funktionieren Anmeldung, Verlauf und die Bestätigung von Aufträgen über MCP? |
 | [Workspaces und Layouts](Docs/Workspaces.md) | Was bleibt beim Wechsel von Dwindle zu Master erhalten? |
 | [Fenstersynchronisation](Docs/Synchronization.md) | Wie reagiert HyprMac auf Eigenheiten fremder Apps und manuelle Eingriffe? |
 | [Persistenz](Docs/Persistence.md) | Was passiert nach einem Absturz, einem Neustart oder einem Monitorwechsel? |
