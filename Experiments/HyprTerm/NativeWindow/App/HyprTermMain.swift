@@ -3,16 +3,32 @@ import QuartzCore
 import TerminalWindow
 
 @main @MainActor enum HyprTermMain {
+  private static var interactive: InteractiveWindow?
+
   static func main() {
     let start = CACurrentMediaTime()
-    guard Launch(arguments: Array(CommandLine.arguments.dropFirst())) == .smoke else {
+    guard let mode = Launch(arguments: Array(CommandLine.arguments.dropFirst())) else {
       exit(EX_USAGE)
     }
-    alarm(10)
     let app = NSApplication.shared
-    app.setActivationPolicy(.accessory)
     NSWindow.allowsAutomaticWindowTabbing = false
-    Task { await runVisibleProbe(start: start) }
+    switch mode {
+    case .smoke:
+      alarm(10)
+      app.setActivationPolicy(.accessory)
+      Task { await runVisibleProbe(start: start) }
+    case .interactive:
+      app.setActivationPolicy(.regular)
+      DispatchQueue.global(qos: .userInitiated).async {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let text = WindowText(config: home.appending(path: ".config/hyprterm/config.lua"))
+        DispatchQueue.main.async {
+          let controller = InteractiveWindow(text: text)
+          interactive = controller
+          controller.show(home: home)
+        }
+      }
+    }
     app.run()
   }
 }

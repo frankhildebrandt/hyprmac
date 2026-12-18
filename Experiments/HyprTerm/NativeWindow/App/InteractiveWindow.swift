@@ -1,0 +1,103 @@
+import AppKit
+import Metal
+import TerminalWindow
+
+@MainActor final class InteractiveWindow: NSObject, NSApplicationDelegate, NSWindowDelegate {
+  private let text: WindowText
+  private let window: NSWindow
+  private let view: TerminalView
+  private let close = SessionClose()
+  private var session: WindowSession?
+  private var failed = false
+
+  init(text: WindowText) {
+    self.text = text
+    let size = NSRect(x: 0, y: 0, width: 900, height: 560)
+    window = NSWindow(
+      contentRect: size, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      backing: .buffered, defer: false)
+    view = TerminalView(frame: size)
+    super.init()
+    window.title = "HyprTerm"
+    window.isReleasedWhenClosed = false
+    window.isRestorable = false
+    window.appearance = NSAppearance(named: .darkAqua)
+    window.titlebarAppearsTransparent = true
+    window.titlebarSeparatorStyle = .none
+    window.backgroundColor = NSColor(
+      displayP3Red: 22 / 255, green: 24 / 255, blue: 29 / 255, alpha: 1)
+    window.contentMinSize = NSSize(width: 340, height: 190)
+    window.contentView = view
+    window.delegate = self
+    window.center()
+  }
+
+  func show(home: URL) {
+    NSApp.delegate = self
+    NSApp.mainMenu = terminalMenu(text)
+    let drawables = view.drawables
+    let session = WindowSession(
+      program: .shell(home: home),
+      display: { frame in
+        guard let drawable = try? drawables.next(), drawable.texture.width == frame.grid.width,
+          drawable.texture.height == frame.grid.height
+        else { return }
+        try frame.draw(into: drawable.texture) { $0.present(drawable) }
+      },
+      event: { [weak self] event in
+        Task { @MainActor in self?.handle(event) }
+      })
+    self.session = session
+    view.input = { session.send($0) }
+    view.resized = { session.resize(width: $0.width, height: $0.height, scale: $0.scale) }
+    window.makeFirstResponder(view)
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate()
+    view.resized?(view.viewport)
+  }
+
+  func windowDidChangeOcclusionState(_ notification: Notification) {
+    if window.occlusionState.contains(.visible) { view.resized?(view.viewport) }
+  }
+
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    confirmClose()
+    return close.canTerminate
+  }
+
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    if close.canTerminate { return .terminateNow }
+    confirmClose()
+    return .terminateCancel
+  }
+
+  private func handle(_ event: WindowSession.Event) {
+    switch event {
+    case .stopped:
+      close.stopped()
+      if let sheet = window.attachedSheet { window.endSheet(sheet) }
+      window.close()
+      NSApp.terminate(nil)
+    case .failed:
+      failed = true
+      window.title = text("Terminal unavailable")
+      confirmClose()
+    }
+  }
+
+  private func confirmClose() {
+    guard close.request() else { return }
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    let alert = NSAlert()
+    alert.messageText = failed ? text("Terminal unavailable") : text("End this temporary session?")
+    alert.informativeText = text(
+      "Closing disconnects the shell and may stop running programs. Unsaved work may be lost. You cannot resume this session."
+    )
+    alert.addButton(withTitle: text("Keep Open"))
+    alert.addButton(withTitle: text("End Session")).hasDestructiveAction = true
+    alert.beginSheetModal(for: window) { [weak self] response in
+      guard let self, close.respond(end: response == .alertSecondButtonReturn) else { return }
+      session?.close()
+    }
+  }
+}
