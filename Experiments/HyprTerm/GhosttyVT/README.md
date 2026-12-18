@@ -7,6 +7,12 @@ prüft die Übergabe mit zwei Instanzen derselben libghostty-vt. Der
 [separate Metal-Versuch](../GhosttyMetal/README.md) prüft das erste GPU-Bild
 nach der Übernahme mit Ghosttys internem Renderer.
 
+Der [native Fensterversuch](../NativeWindow/README.md) nutzt dasselbe
+SwiftPM-Modul `VTSession` mit frei wählbarem Zellraster, Zellmaßen in
+Pixeln und dem Cursor-Modus des Terminals. Nur die VT-Instanz an der PTY aktiviert
+die Antwortfunktion und holt die Antworten mit `takeReplies()` ab. Der
+CLI-Versuch behält seine festen Größen 120×40 und 80×24.
+
 ## Reproduzieren
 
 Auf Apple Silicon ab macOS 26 mit Xcode und Swift 6.2 oder neuer aus dem
