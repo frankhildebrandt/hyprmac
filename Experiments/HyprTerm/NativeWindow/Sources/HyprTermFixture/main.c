@@ -1,10 +1,16 @@
+#include <errno.h>
 #include <signal.h>
 #include <stdio.h>
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
 
-static void on_resize(int signal) { (void)signal; }
+static volatile sig_atomic_t resized;
+
+static void on_resize(int signal) {
+    (void)signal;
+    resized = 1;
+}
 
 static int cursor_probe(void) {
     dprintf(1, "\033[3;5H\033[6n");
@@ -19,11 +25,11 @@ static int cursor_probe(void) {
 
 int main(void) {
     alarm(12);
-    sigset_t resize;
+    sigset_t resize, prior;
     sigemptyset(&resize);
     sigaddset(&resize, SIGWINCH);
     if (signal(SIGWINCH, on_resize) == SIG_ERR) return 1;
-    if (sigprocmask(SIG_BLOCK, &resize, NULL)) return 1;
+    if (sigprocmask(SIG_BLOCK, &resize, &prior)) return 1;
     struct termios mode;
     struct winsize size;
     if (tcgetpgrp(0) != getpid() || tcgetattr(0, &mode) || ioctl(0, TIOCGWINSZ, &size)) return 1;
@@ -57,8 +63,11 @@ int main(void) {
         } else {
             dprintf(1, "\r\n\033[38;2;117;209;180m%s\033[0m", text);
         }
-        int signal;
-        if (sigwait(&resize, &signal) || ioctl(0, TIOCGWINSZ, &size)) return 1;
+        // Darwin's sigwait can defer SIGHUP and SIGALRM until the next resize.
+        while (!resized) {
+            if (sigsuspend(&prior) != -1 || errno != EINTR) return 1;
+        }
+        if (ioctl(0, TIOCGWINSZ, &size)) return 1;
         dprintf(1, "\r\npid=%d %ux%u", getpid(), size.ws_col, size.ws_row);
         char key;
         return read(0, &key, 1) == 1 && key == 4 ? 0 : 1;
