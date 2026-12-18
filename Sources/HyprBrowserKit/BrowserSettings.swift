@@ -25,8 +25,12 @@ package struct BrowserSettings: Equatable, Sendable {
 
   package init() {}
 
+  func options(for window: BrowserWindow) -> WindowOptions? {
+    windows.first { $0.name == window.name }
+  }
+
   package func mode(for window: BrowserWindow) -> BrowserMode {
-    window.preferredMode ?? windows.first { $0.name == window.name }?.mode ?? mode
+    window.preferredMode ?? options(for: window)?.mode ?? mode
   }
 
   package static func read(_ url: URL) throws -> Self {

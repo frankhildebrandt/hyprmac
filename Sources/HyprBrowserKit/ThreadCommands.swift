@@ -21,6 +21,7 @@ extension BrowserController {
     defer { expireCloseRequests() }
     return try store.update { session in
       for window in session.windows where dedicated || window.id == source {
+        if !window.isOpen, settings.options(for: window)?.restore == false { continue }
         guard
           let tab = window.groups[profile]?.tabs.first(where: {
             $0.content == candidate.content && $0.endpoint == candidate.endpoint

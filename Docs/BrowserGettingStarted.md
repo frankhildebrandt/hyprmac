@@ -181,7 +181,10 @@ Wert anstelle der `0` für die nächste Seite. Die Abfrage lädt keine Webseite.
    Adressleiste ein, etwa `t3-thread://v2/env/thread:123`. **Eingabe**
    öffnet den Tab im aktuellen Profil. **Eigenes T3-Fenster öffnen**
    aktiviert eine separate Ansicht. Wiederholtes Öffnen findet sie auch
-   nach einer Umbenennung. Die bisherige Webseite bleibt erhalten.
+   nach einer Umbenennung. Ist das benannte Fenster geschlossen und gilt
+   für dieses Fenster `restore = false`, öffnet der Link den Thread in einem
+   neuen Fenster. Die übrigen Tabs des geschlossenen Fensters bleiben zu.
+   Die bisherige Webseite bleibt erhalten.
 2. Kopiere die **MCP URL** aus **Settings → Sharing & access** der gewünschten
    T3-Umgebung. Prüfe den Server, gib die URL im T3-Tab ein und wähle
    **Anmeldung öffnen**. Erlaube im Systembrowser nur den benötigten Zugriff.

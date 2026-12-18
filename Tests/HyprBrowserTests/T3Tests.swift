@@ -71,6 +71,27 @@ private let link = "t3-thread://v2/env:one/" + delegated
   }
 }
 
+@Test func t3DedicatedWindowsRespectDisabledRestoreAfterClosing() throws {
+  try withConfig(#"window("Review", {restore=false})"#) { config in
+    try withDatabase { file in
+      let browser = try BrowserController(store: BrowserStore(file: file))
+      try browser.start(settings: BrowserSettings.read(config), waitingForActivation: true)
+      try browser.execute(["browser.window.activate", "Docs"])
+      let open = ["browser.t3.open", "Docs", "window", link]
+      try browser.execute(open)
+      let review = try #require(browser.session.windows.last)
+      try browser.execute(["browser.window.rename", review.id.uuidString, "Review"])
+      try browser.execute(["browser.tab.open", "Review", "example.org"])
+      #expect(try browser.execute(open).effect == .focus(review.id))
+      try browser.execute(["browser.window.close", "Review"])
+      try browser.execute(open)
+      #expect(try !browser.session.window(review.id).isOpen)
+      let visible = browser.session.windows.filter(\.isOpen)
+      #expect(visible.flatMap(\.tabs).map(\.address) == [link])
+    }
+  }
+}
+
 @Test func t3WindowPinKeepsItsOwnerAndTheActiveProfileAfterUnloading() throws {
   try withDatabase { file in
     let browser = try BrowserController(store: BrowserStore(file: file))
