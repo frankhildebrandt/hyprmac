@@ -83,9 +83,13 @@ func concurrentLocalClientsReceiveTheirOwnReplies(_ index: Int) throws {
     return resume.wait(timeout: .now() + 5) == .success ? "finished" : "timed out"
   }
   defer { server.stop() }
-  let client = Task.detached {
+  let client = Task<String, Error>.detached {
     defer { signal.finish() }
-    return try Endpoint.browser.call("status", session: session)
+    return try await withCheckedThrowingContinuation { reply in
+      DispatchQueue(label: "HyprMacTests.socket").async {
+        reply.resume(with: Result { try Endpoint.browser.call("status", session: session) })
+      }
+    }
   }
   var events = accepted.makeAsyncIterator()
   try #require(await events.next() != nil)
