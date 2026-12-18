@@ -5,12 +5,13 @@ struct MCPSessionExpired: Error {}
 final class HTTP: NSObject, URLSessionTaskDelegate {
   private let session: URLSession
 
-  init(resourceTimeout: TimeInterval = 45) {
+  init(resourceTimeout: TimeInterval = 45, bypassProxy: Bool = false) {
     let configuration = URLSessionConfiguration.ephemeral
+    if bypassProxy { configuration.connectionProxyDictionary = [:] }
     configuration.httpCookieStorage = nil
     configuration.urlCredentialStorage = nil
     configuration.urlCache = nil
-    configuration.timeoutIntervalForRequest = 15
+    configuration.timeoutIntervalForRequest = min(15, resourceTimeout)
     configuration.timeoutIntervalForResource = resourceTimeout
     session = URLSession(configuration: configuration)
   }
@@ -37,7 +38,8 @@ final class HTTP: NSObject, URLSessionTaskDelegate {
     }
   }
 
-  func request(_ request: URLRequest, rpcID: String? = nil) async throws -> (Data, HTTPURLResponse)
+  func request(_ request: URLRequest, rpcID: String? = nil, limit: Int = 8_388_608) async throws
+    -> (Data, HTTPURLResponse)
   {
     do {
       try Task.checkCancellation()
@@ -62,7 +64,7 @@ final class HTTP: NSObject, URLSessionTaskDelegate {
       }
       var data = Data()
       for try await byte in bytes {
-        guard data.count < 8_388_608 else { throw T3Error.invalidResponse }
+        guard data.count < limit else { throw T3Error.invalidResponse }
         data.append(byte)
       }
       return (data, http)

@@ -15,6 +15,7 @@ final class Fixture: Sendable {
   private let stream: Bool
   private let scope: String
   enum Failure: Sendable {
+    case nonJSON, partialEnvironment, slowEnvironment, largeEnvironment
     case badInitialize, badTools, pauseFirstHandshake, supportsLookup, unauthorized, gatewayTimeout
     case pauseWrite, pausePreflight, internalError, wrongTokenType, insufficientScope
     case resumeUnavailable, resumeUnauthorized, pauseResume, delayToken, lostToken
@@ -24,15 +25,20 @@ final class Fixture: Sendable {
   let calls = Mutex<[String]>([])
   let issued = Mutex(0)
   let revoked = Mutex<[String]>([])
+  private let environment: @Sendable () throws -> Object
   let respond: @Sendable (String, Object) throws -> Object
 
   init(
     write: Bool = false, stream: Bool = false, failure: Failure? = nil,
-    respond: @escaping @Sendable (String, Object) throws -> Object = { _, _ in [:] }
+    respond: @escaping @Sendable (String, Object) throws -> Object = { _, _ in [:] },
+    environment: @escaping @Sendable () throws -> Object = {
+      ["environmentId": "env", "serverVersion": "1.2.3"]
+    }
   ) async throws {
     scope = write ? "orchestration:read orchestration:operate" : "orchestration:read"
     self.stream = stream
     self.failure = failure
+    self.environment = environment
     self.respond = respond
     let parameters = NWParameters.tcp
     parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
@@ -60,7 +66,7 @@ final class Fixture: Sendable {
     try #require(calls.withLock { $0.contains(name) })
   }
 
-  private var origin: String { "http://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
+  var origin: String { "http://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
 
   func client() throws -> T3MCPClient {
     let url = try #require(URL(string: origin + "/mcp"))
@@ -149,6 +155,22 @@ final class Fixture: Sendable {
   private func reply(_ path: String, _ header: String, _ body: Data) throws -> Data? {
     if path != "/mcp" { #expect(!header.lowercased().contains("authorization:")) }
     switch path {
+    case "/.well-known/t3/environment":
+      calls.withLock { $0.append("environment") }
+      #expect(header.hasPrefix("GET "))
+      #expect(!header.lowercased().contains("cookie:"))
+      switch failure {
+      case .redirect:
+        return Data("HTTP/1.1 302 Found\r\nLocation: /unexpected\r\nContent-Length: 0\r\n\r\n".utf8)
+      case .nonJSON: return try response(environment(), type: "text/html")
+      case .partialEnvironment: return try response(environment(), status: 206)
+      case .slowEnvironment: return nil
+      case .largeEnvironment:
+        var object = try environment()
+        object["padding"] = String(repeating: "x", count: 65_536)
+        return try response(object)
+      default: return try response(environment())
+      }
     case "/.well-known/oauth-protected-resource/mcp":
       return try response(["resource": origin + "/mcp", "authorization_servers": [origin]])
     case "/.well-known/oauth-authorization-server":
@@ -287,10 +309,12 @@ final class Fixture: Sendable {
     }
   }
 
-  private func response(_ object: Object?, status: Int = 200) throws -> Data {
+  private func response(_ object: Object?, status: Int = 200, type: String = "application/json")
+    throws -> Data
+  {
     let body = try object.map { try JSONSerialization.data(withJSONObject: $0) } ?? Data()
     let header =
-      "HTTP/1.1 \(status) OK\r\nContent-Type: application/json\r\nMcp-Session-Id: session\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+      "HTTP/1.1 \(status) OK\r\nContent-Type: \(type)\r\nMcp-Session-Id: session\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
     return Data(header.utf8) + body
   }
 }
