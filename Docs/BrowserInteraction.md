@@ -66,9 +66,20 @@ Die vertikale Seitenleiste (`vertical`) enthält Adresse, Tabs, Suche und
 Workspace-Auswahl. `horizontal` setzt Adress- und Tabzeile über die Webseite.
 **Kompakte Leiste** (`minimal`) fasst die Tabs in einem Menü zusammen.
 **Nur Inhalt** (`content`) zeigt die Webseite
-mit einer ausblendbaren Leiste am linken Rand. Die Fenstertitelleiste bleibt
-in allen vier Ansichten erhalten. Eine manuelle Auswahl gilt pro Fenster und
+mit einer ausblendbaren Leiste am linken Rand. Eine manuelle Auswahl gilt pro Fenster und
 hat bis `configured` Vorrang vor den Lua-Vorgaben.
+
+### Titelleiste beim Kacheln
+
+Wenn HyprMac ein Browserfenster kachelt, nutzt HyprBrowser auch die Fläche
+der Titelleiste. Die Ampel verschwindet. Mit dem gepunkteten Griff in
+der Navigationsleiste oder Seitenleiste kannst du das Fenster weiterhin
+ziehen. Bei **Nur Inhalt** bewege den Zeiger zuerst an den linken Rand.
+
+Ein schwebendes Fenster behält die normale Titelleiste. Beim Pausieren
+oder Beenden von HyprMac kehrt sie auch in den übrigen Fenstern zurück.
+Das verändert weder die gewählte Ansicht noch das Profil oder die Tabs.
+Ältere HyprMac-Versionen ohne Kachelstatus behalten die normale Darstellung.
 
 Im Ansichtsmenü bietet **Fenster benennen …** den bisherigen Namen zur
 Bearbeitung an. **Neuer Workspace …** im Profilmenü legt ein zusätzliches

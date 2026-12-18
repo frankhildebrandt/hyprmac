@@ -84,6 +84,10 @@ Auswahl gilt bis **Lua-Vorgabe übernehmen**.
 | **Kompakte Leiste** (`minimal`) | Im Menü mit der Tab-Anzahl neben der Adresse. |
 | **Nur Inhalt** (`content`) | Bewege den Zeiger zum linken Fensterrand, um die Seitenleiste einzublenden. |
 
+Wenn HyprMac das Fenster kachelt, verschwinden Titelleiste und Ampel.
+Zum Verschieben dient der [Griff in der Browserleiste](BrowserInteraction.md#titelleiste-beim-kacheln).
+Bei Floating, pausiertem Tiling oder ohne HyprMac siehst du die native Titelleiste.
+
 ### Viele Tabs durchsuchen
 
 Gib in **Tabs durchsuchen** einen Teil des Titels oder der Adresse ein.

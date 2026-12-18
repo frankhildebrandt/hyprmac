@@ -52,7 +52,10 @@ open .build/xcode/Build/Products/Release/HyprBrowser.app
 ```
 
 Der separate Systemtest `python3 scripts/test-browser.py` öffnet zwei sichtbare
-Browserfenster mit lokalen Testseiten. Vor jedem Lauf ist Franks Zustimmung
+Browserfenster mit lokalen Testseiten. Mit `--tiling` prüft er zusätzlich den
+[Wechsel der Titelleiste](Docs/BrowserInteraction.md#titelleiste-beim-kacheln)
+mit einem isolierten HyprMac-Prozess. Dafür müssen beide Apps gebaut sein
+und HyprMac braucht Zugriff auf Bedienungshilfen. Vor jedem Lauf ist Franks Zustimmung
 erforderlich. Die normalen Swift-Tests erzeugen keine Fenster.
 
 ## Architektur
