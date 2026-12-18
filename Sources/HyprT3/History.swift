@@ -5,6 +5,7 @@ private struct HistoryPage: Decodable {
     let type: String
     let createdBy: String?
     let senderThreadId: String?
+    let creationSource: String?
     let text: String?
     let textTruncated: Bool
     let nextTextOffset: Int?
@@ -45,7 +46,8 @@ extension MCP {
       messages.append(
         T3Message(
           position: item.position, role: item.role, text: text,
-          createdBy: item.createdBy, senderThreadID: item.senderThreadId))
+          createdBy: item.createdBy, senderThreadID: item.senderThreadId,
+          creationSource: item.creationSource))
     }
     return T3History(
       thread: page.thread.thread(environmentID: id.environmentID),

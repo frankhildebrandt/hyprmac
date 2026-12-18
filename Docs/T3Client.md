@@ -89,8 +89,11 @@ scheitert die Anfrage mit `invalidResponse`.
 
 Die Gesprächsrolle `role` folgt dem Nachrichtentyp. Eine Nachricht mit
 `role == "user"` kann von einem Agenten stammen. Die optionalen Felder
-`createdBy` und `senderThreadID` geben Urheber und Absender-Thread an,
-sofern T3 diese Informationen liefert.
+`createdBy`, `senderThreadID` und `creationSource` beschreiben die von T3
+gemeldete Herkunft. T3 kann auch selbst getippte Nachrichten aus einem
+externen MCP-Client mit `createdBy == "agent"` und `creationSource == "mcp"`
+kennzeichnen. Ohne Absender-Thread lässt sich daraus weder der konkrete
+Client noch die Person hinter der Eingabe ableiten.
 
 Zum Schreiben müssen sowohl der zugehörige Toolname als auch der Scope
 `orchestration:operate` freigegeben sein. Der Client setzt keine

@@ -167,6 +167,25 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   let page = try await client.projects(cursor: nil)
   #expect(page.items.isEmpty)
 }
+@Test func externalInputsKeepTheirMCPSourceWithoutAnInventedSender() async throws {
+  let fixture = try await Fixture { _, _ in
+    let item: Object = [
+      "position": 2, "itemId": "external", "type": "user_message", "text": "Hi",
+      "createdBy": "agent", "creationSource": "mcp", "textTruncated": false,
+    ]
+    let thread = ["threadId": "t", "title": "Test", "status": "idle"]
+    return ["structuredContent": ["thread": thread, "items": [item]]]
+  }
+  let client = try fixture.client()
+  _ = try await client.connect()
+  let page = try await client.read(.init(environmentID: nil, threadID: "t"), before: nil)
+  let message = try #require(page.messages.first)
+  #expect(message.creationSource == "mcp")
+  #expect(message.role == "user")
+  #expect(message.createdBy == "agent")
+  #expect(message.senderThreadID == nil)
+}
+
 @Test func agentInstructionsKeepTheirUserRoleAndOrigin() async throws {
   let fixture = try await Fixture { _, _ in
     let item: Object = [
