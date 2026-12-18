@@ -162,7 +162,9 @@ still open it in a native T3 tab.
 Open the floating bar with **⌘L** or **⌘T** and type `@t3`. To enable search,
 connect the active profile using **Open Sign-In Page** and the verified MCP
 endpoint from step 2 below. This works even without a native tab.
-Once connected, `@t3` shows recent threads. Use `@t3 swift` to filter by
+Once connected, `@t3` shows recent threads. **Disconnect** in the bar ends
+the MCP connection for all windows in this profile. You stay signed in
+on the website. Use `@t3 swift` to filter by
 thread title or project name. **Return** opens the first match. You can
 also select one with the arrow keys or click it. **Escape** discards your input.
 

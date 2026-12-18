@@ -191,6 +191,8 @@ bleibt der native T3-Tab verfügbar.
 Für die Suche verbindest du das aktive Profil einmal über **Anmeldung öffnen**
 mit dem geprüften MCP-Endpunkt aus Schritt 2 unten. Das geht auch ohne
 nativen Tab. Nach der Anmeldung zeigt `@t3` die jüngsten Threads.
+Mit **Trennen** in der Leiste beendest du die MCP-Verbindung für alle
+Fenster dieses Profils. Die Anmeldung auf der Website bleibt erhalten.
 Mit `@t3 swift` filterst du nach Threadtitel oder Projektname. **Return**
 öffnet den ersten Treffer. Du kannst auch mit den Pfeiltasten wählen
 oder einen Treffer anklicken. **Escape** verwirft die Eingabe.

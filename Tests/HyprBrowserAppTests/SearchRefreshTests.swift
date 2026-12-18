@@ -50,3 +50,31 @@ import Testing
     }
   }
 }
+
+@Test @MainActor func theSearchCanDisconnectOnlyItsOriginalProfileSession() async throws {
+  try await withRuntime { runtime, _ in
+    try runtime.execute(["browser.t3.connect", "Docs", "https://server.example/mcp"])
+    try await waitForT3(runtime)
+    let session = try #require(runtime.session)
+    let window = session.windows[0]
+    var actions: [[String]] = []
+    let scene = BrowserScene(
+      window: window, settings: BrowserSettings(), profiles: session.workspaces
+    ) { actions.append($0) }
+    scene.connections = runtime.connections
+    let original = try #require(scene.activeConnection)
+    scene.showLocation(.new)
+    scene.location?.input = "@t3"
+    let entry = try #require(scene.location)
+    scene.disconnectForSearch(original, from: entry.id)
+    scene.showLocation(.new)
+    scene.location?.input = "@t3"
+    scene.disconnectForSearch(original, from: entry.id)
+    try runtime.execute(["browser.t3.disconnect", "Docs"])
+    try runtime.execute(["browser.t3.connect", "Docs", "https://other.example/mcp"])
+    try await waitForT3(runtime)
+    let next = try #require(scene.location)
+    scene.disconnectForSearch(original, from: next.id)
+    #expect(actions == [["browser.t3.disconnect", window.id.uuidString]])
+  }
+}

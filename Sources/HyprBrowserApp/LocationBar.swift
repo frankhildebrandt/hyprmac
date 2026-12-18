@@ -20,6 +20,13 @@ struct LocationBar: View {
             LocationField(scene: scene, entry: entry, text: scene.text).id(entry.id)
             Text(entry.target == .new ? scene.text("New Tab") : scene.text("Current Tab"))
               .font(.caption).foregroundStyle(.secondary).fixedSize()
+            if entry.threadsOnly, let connection, scene.selected?.content != .protectedT3 {
+              Button(scene.text("Disconnect")) {
+                scene.disconnectForSearch(connection, from: entry.id)
+              }
+              .font(.caption).controlSize(.small)
+              .help(scene.text("Disconnect T3 in This Profile"))
+            }
             IconButton(title: scene.text("Cancel"), icon: "xmark.circle.fill") {
               scene.showLocation(nil)
             }

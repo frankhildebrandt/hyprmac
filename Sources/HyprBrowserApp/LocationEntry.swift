@@ -54,6 +54,12 @@ extension BrowserScene {
     perform(.connectT3, endpoint)
   }
 
+  func disconnectForSearch(_ connection: T3Connection, from id: UUID) {
+    guard let location, location.id == id, location.threadsOnly, activeConnection === connection
+    else { return }
+    perform(.disconnectT3)
+  }
+
   func refreshThreads() {
     guard location != nil, let connection = activeConnection else { return }
     connection.search.refresh(on: connection)
