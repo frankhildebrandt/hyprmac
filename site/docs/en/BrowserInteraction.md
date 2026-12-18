@@ -7,7 +7,7 @@ The [sample configuration](../../../Examples/browser.lua) and the [Command
 API](Control.md#browser-commands) use the same actions as the interface. Smart Folders and
 automatic unloading are planned.
 
-[Open T3 Code](BrowserGettingStarted.md#open-t3-code) describes the native view. Web addresses
+[Open T3 Code](BrowserGettingStarted.md#open-t3-code) covers the website and the native view. Web addresses
 from a T3 tab open in a separate web tab. T3 pins are visible across profiles only with `window`
 scope. Their content stays protected there until you explicitly switch profiles.
 
@@ -89,9 +89,12 @@ The same applies if the filter would hide the newly selected tab. `browser.tab.s
 leaves the selection and search text in the window unchanged.
 
 The [floating address bar](BrowserGettingStarted.md#floating-address-bar) uses the same local
-filter. It shows up to six matches and can also open an address or web search. Changing the
-selected tab or profile discards the draft. The browser reads the search engine from its
-current configuration when you confirm.
+filter for up to six tabs and adds up to six T3 matches from the active profile.
+With `@t3`, only threads appear. The browser never forwards these queries
+or malformed thread links to a search engine. Switching tabs or profiles
+discards the draft. The browser reads the search engine from its current
+configuration when you confirm. Selecting a thread never navigates a pin
+or opens a page using a foreign pin’s profile.
 
 - A hidden sidebar takes up no space. It appears as an overlay at the window edge. The edge
   zone is five points wide. Showing begins after 150 ms and hiding after 300 ms. The animation

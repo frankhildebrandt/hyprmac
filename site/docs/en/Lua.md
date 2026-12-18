@@ -386,6 +386,8 @@ The [T3 commands](Control.md#t3-code) require an open window. The UUIDs are exam
 
 | Command with sample values | Effect |
 | --- | --- |
+| `"browser.t3.search", "Docs", "@t3 swift"` | Search thread titles and project names in the active profile. |
+| `"browser.t3.open_web", "Docs", "new", "https://app.t3.codes/threads/env/thread%3A123"` | Open the thread on the website. Use `"current"` to replace a regular page. |
 | `"browser.t3.open", "Docs", "tab", "t3-thread://v2/env/thread:123"` | Open in Docs. Use `"window"` to activate a dedicated window. |
 | `"browser.t3.origin", "Docs"` | Switch to a T3 pin's origin profile. |
 | `"browser.t3.connect", "Docs", "https://server.example/mcp"` | Request sign-in for the selected profile. |

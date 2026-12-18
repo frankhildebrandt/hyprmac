@@ -55,10 +55,24 @@ title from a T3 reference. A T3 tab uses SwiftUI in all four views. The browser 
 link only on confirmed input or a [command](Control.md#t3-code). WebKit receives neither a
 WebView nor a data store for this tab. Web navigation and redirects cannot request T3 actions.
 
-The connection belongs to the profile. T3 requests run asynchronously, at most one at a time
+The connection belongs to the profile. Native T3 actions run asynchronously, at most one at a time
 per profile. The response belongs to the original tab ID and connection. After unloading, it
 cannot overwrite another view. The [quick start](BrowserGettingStarted.md#open-t3-code)
 explains sign-in and usage.
+
+### Thread search and web tabs
+
+Opening the location bar or requesting a search can refresh the in-memory
+index for the active profile and endpoint once per minute. This separate
+read uses the existing MCP session and fetches up to ten pages each of
+projects and threads, including pages after empty ones. Search text stays
+local. The index contains only thread and project metadata. Losing the
+session or disconnecting invalidates the index and its keys. Indexing
+does not occupy the native command slot.
+
+Confirming a match opens a regular WebKit tab. The usual page title and
+address become part of the browser session. MCP grants and WebKit website
+data stay separate.
 
 ## From keystroke to page
 

@@ -92,12 +92,38 @@ und `browser_tab_open` akzeptieren weiterhin ausschließlich Adressen.
 
 ### T3 Code
 
+Mit `browser.t3.search` und den Parametern `window` und `query` suchst du
+in privaten Threadtiteln und Projektnamen des aktiven Profils. Das MCP-Tool
+`browser_t3_search` nimmt `{"window":"Docs","query":"@t3 swift"}` entgegen.
+Für die jüngsten Threads genügt `@t3`. Die Antwort enthält `state` und bis zu
+sechs Einträge in `threads`, jeweils mit `key`, `title` und `project`.
+Bei `loading` wiederhole die Abfrage bis `ready`. Bei `offline` stelle die
+Verbindung für das Profil ausdrücklich her. Bei `failed` prüfe die Verbindung
+und versuche es nach einer Minute erneut. Gib die privaten Treffer nur an
+vertrauenswürdige Clients weiter.
+
+Verwende `browser.t3.open_web` oder `browser_t3_open_web` mit
+`{"window":"Docs","destination":"new","input":"https://app.t3.codes/threads/env/thread%3A123"}`.
+Als `input` dienen direkte Weblinks, Freigabelinks, v2-Links oder der temporäre
+`key` aus dem aktuellen Suchindex. Nur der Schlüssel erfordert dieselbe aktive
+Verbindung. Sowohl `current` als auch `new` verwenden einen bestehenden Web-Thread
+im selben Fenster und Profil wieder. Die Antwort nennt den gewählten `tab`.
+
+```sh
+hyprmacctl browser t3 search Docs "@t3 swift"
+hyprmacctl browser t3 open_web Docs new 'https://app.t3.codes/threads/env/thread%3A123'
+```
+
+```lua
+bind("cmd+ctrl+9", "browser.t3.open_web", "current", "new", "t3-thread://v2/env/thread:123")
+```
+
 Das Ziel ist ein offenes Browserfenster. `browser.t3.open` verwendet sein
 aktives Profil und antwortet mit `window` und `tab`. Im Tab-Modus sucht
 HyprBrowser nur im Zielfenster, im Fenstermodus unter den eigenen
 T3-Fensteransichten dieses Profils. Die Identität besteht aus Umgebung
 und Thread-ID. Prozentsequenzen wie `%3A` bleiben Teil der ID.
-`browser.location.open` öffnet einen bestätigten T3-Link ebenfalls als Tab.
+`browser.location.open` öffnet v2-Links nativ und HTTPS-Threadlinks als Webseite.
 Die [native Ansicht](BrowserGettingStarted.md#t3-code-öffnen) benötigt
 keinen Protokollhandler in macOS.
 
@@ -109,7 +135,7 @@ Das MCP-Tool `browser_t3_open` nimmt dazu
 `{"window":"Docs","placement":"window","link":"t3-thread://v2/env/thread:123"}`
 entgegen. Für die Thread-Befehle verwende das zurückgegebene Fenster
 und wähle den T3-Tab im Herkunftsprofil. `Docs` steht hier für das
-Fenster mit dem ausgewählten Thread. `disconnect` und `status` arbeiten
+Fenster mit dem ausgewählten Thread. `connect`, `disconnect` und `status` arbeiten
 auch ohne ausgewählten Thread im aktiven Profil. In diesem Fall liefert
 `status` nur `connected`, `busy` und `canResume`.
 
