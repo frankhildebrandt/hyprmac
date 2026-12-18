@@ -79,3 +79,35 @@ func failedWritesAreNeitherFollowedNorRetried(_ failure: Fixture.Failure) async 
     _ = try await client.read(.init(environmentID: nil, threadID: "t"), before: nil)
   }
 }
+@Test(arguments: [Fixture.Failure.badInitialize, .badTools])
+func failedHandshakeRevokesItsGrant(_ failure: Fixture.Failure) async throws {
+  let fixture = try await Fixture(failure: failure)
+  let client = try fixture.client()
+  await #expect(throws: T3Error.self) { _ = try await client.connect() }
+  await client.disconnect()
+  #expect(fixture.calls.withLock { $0.filter { $0 == "revoke" }.count } == 1)
+}
+@Test(arguments: [true, false])
+func interruptedHandshakeRevokesOnlyItsOwnGrant(disconnect: Bool) async throws {
+  let fixture = try await Fixture(failure: .pauseFirstHandshake)
+  let client = try fixture.client()
+  let first = Task { try await client.connect() }
+  defer { first.cancel() }
+  for _ in 0..<200 {
+    if fixture.calls.withLock({ $0.contains("tools/list") }) { break }
+    try await Task.sleep(for: .milliseconds(10))
+  }
+  try #require(fixture.calls.withLock { $0.contains("tools/list") })
+  if disconnect {
+    await client.disconnect()
+    _ = try await client.connect()
+  } else {
+    first.cancel()
+  }
+  await #expect(throws: CancellationError.self) { _ = try await first.value }
+  #expect(fixture.revoked.withLock { $0 } == ["fixture-1"])
+  if disconnect {
+    _ = try await client.connect()
+    #expect(fixture.issued.withLock { $0 } == 2)
+  }
+}

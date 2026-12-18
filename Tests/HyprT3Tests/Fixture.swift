@@ -15,10 +15,13 @@ final class Fixture: Sendable {
   private let stream: Bool
   private let scope: String
   enum Failure: Sendable {
+    case badInitialize, badTools, pauseFirstHandshake
     case wrongState, wrongIssuer, redirect, lostReply, expired, missingLaunch, pausedLogin
   }
   private let failure: Failure?
   let calls = Mutex<[String]>([])
+  let issued = Mutex(0)
+  let revoked = Mutex<[String]>([])
   let respond: @Sendable (String, Object) throws -> Object
 
   init(
@@ -103,7 +106,12 @@ final class Fixture: Sendable {
       }
       do {
         let path = String(header.split(separator: " ")[1])
-        let response = try reply(path, header, Data(body))
+        guard let response = try reply(path, header, Data(body)) else {
+          connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { _, _, _, _ in
+            connection.cancel()
+          }
+          return
+        }
         connection.send(
           content: response, completion: .contentProcessed { _ in connection.cancel() })
       } catch {
@@ -120,7 +128,7 @@ final class Fixture: Sendable {
       uniqueKeysWithValues: (parts.queryItems ?? []).map { ($0.name, $0.value ?? "") })
   }
 
-  private func reply(_ path: String, _ header: String, _ body: Data) throws -> Data {
+  private func reply(_ path: String, _ header: String, _ body: Data) throws -> Data? {
     if path != "/mcp" { #expect(!header.lowercased().contains("authorization:")) }
     switch path {
     case "/.well-known/oauth-protected-resource/mcp":
@@ -152,25 +160,36 @@ final class Fixture: Sendable {
         .replacingOccurrences(of: "=", with: "").replacingOccurrences(of: "/", with: "_")
         .replacingOccurrences(of: "+", with: "-")
       #expect(challenge.withLock { $0 } == digest)
-      return try response(["access_token": "fixture", "token_type": "Bearer", "scope": scope])
+      let number = issued.withLock {
+        $0 += 1
+        return $0
+      }
+      return try response([
+        "access_token": "fixture-\(number)", "token_type": "Bearer", "scope": scope,
+      ])
     case "/oauth/mcp/revoke":
       let form = parameters(String(decoding: body, as: UTF8.self))
-      #expect(form["token"] == "fixture")
+      let token = try #require(form["token"])
+      revoked.withLock { $0.append(token) }
       calls.withLock { $0.append("revoke") }
       return try response(nil)
     case "/mcp":
-      #expect(header.lowercased().contains("authorization: bearer fixture"))
+      let number = issued.withLock { $0 }
+      #expect(header.lowercased().contains("authorization: bearer fixture-\(number)"))
       let rpc = try #require(JSONSerialization.jsonObject(with: body) as? Object)
       let method = try #require(rpc["method"] as? String)
       calls.withLock { $0.append(method) }
       var result: Object
       switch method {
       case "initialize":
+        if failure == .badInitialize { return try response(nil, status: 500) }
         let params = try #require(rpc["params"] as? Object)
         #expect(params["protocolVersion"] as? String == "2025-06-18")
         result = ["protocolVersion": "2025-06-18", "capabilities": ["tools": Object()]]
       case "notifications/initialized": return try response(nil, status: 202)
       case "tools/list":
+        if failure == .badTools { return try response(nil, status: 500) }
+        if failure == .pauseFirstHandshake && number == 1 { return nil }
         result = [
           "tools": ["project_list", "thread_list", "thread_read", "thread_send", "thread_launch"]
             .filter { failure != .missingLaunch || $0 != "thread_launch" }

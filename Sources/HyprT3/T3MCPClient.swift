@@ -20,7 +20,7 @@ public actor T3MCPClient: T3Client {
     self.openBrowser = openBrowser
   }
 
-  private var pending: Task<MCP, Error>?
+  private var pending: Task<T3Capabilities, Error>?
   private var connection: MCP?
   private var http: HTTP?
 
@@ -30,25 +30,36 @@ public actor T3MCPClient: T3Client {
     let transport = HTTP()
     http = transport
     let oauth = OAuth(endpoint: endpoint, http: transport)
-    let login = Task { [openBrowser] in try await MCP.connect(oauth: oauth, open: openBrowser) }
+    let login = Task { try await establish(oauth) }
     pending = login
     defer {
       if http === transport { pending = nil }
     }
     do {
-      let mcp = try await withTaskCancellationHandler {
+      return try await withTaskCancellationHandler {
         try await login.value
       } onCancel: {
         login.cancel()
       }
-      try Task.checkCancellation()
-      guard http === transport else { throw T3Error.disconnected }
-      connection = mcp
-      return mcp.capabilities
     } catch {
       transport.cancel()
       if error is CancellationError { throw CancellationError() }
       throw error as? T3Error ?? .invalidResponse
+    }
+  }
+
+  /// The attempt owns the grant until it installs the fully initialized session.
+  private func establish(_ oauth: OAuth) async throws -> T3Capabilities {
+    let grant = try await oauth.login(open: openBrowser)
+    do {
+      let mcp = try await MCP.connect(oauth: oauth, grant: grant)
+      try Task.checkCancellation()
+      guard http === oauth.http else { throw T3Error.disconnected }
+      connection = mcp
+      return mcp.capabilities
+    } catch {
+      await oauth.revoke(grant)
+      throw error
     }
   }
 

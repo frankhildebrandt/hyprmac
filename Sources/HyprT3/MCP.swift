@@ -13,8 +13,8 @@ struct MCP: Sendable {
       canLaunch: grant.writable && tools.contains("t3_thread_launch"))
   }
 
-  static func connect(oauth: OAuth, open: T3MCPClient.OpenBrowser) async throws -> MCP {
-    var mcp = MCP(oauth: oauth, grant: try await oauth.login(open: open))
+  static func connect(oauth: OAuth, grant: OAuth.Grant) async throws -> MCP {
+    var mcp = MCP(oauth: oauth, grant: grant)
     let (result, response) = try await mcp.rpc(
       "initialize",
       [

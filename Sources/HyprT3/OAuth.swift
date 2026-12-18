@@ -72,9 +72,12 @@ struct OAuth: Sendable {
   func revoke(_ grant: Grant) async {
     guard var request = try? form("/oauth/mcp/revoke", ["token": grant.token]) else { return }
     request.timeoutInterval = 3
-    let transport = HTTP()
-    defer { transport.cancel() }
-    _ = try? await transport.request(request)
+    // Revocation must outlive cancellation of the handshake or logout task.
+    await Task { [request] in
+      let transport = HTTP()
+      defer { transport.cancel() }
+      _ = try? await transport.request(request)
+    }.value
   }
 
   private func metadata(_ path: String) async throws -> [String: Any] {
