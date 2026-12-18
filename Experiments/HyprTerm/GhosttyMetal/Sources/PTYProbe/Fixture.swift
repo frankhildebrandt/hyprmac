@@ -45,7 +45,7 @@ func fixture() throws -> Int32 {
   if next == UInt8(ascii: "n") {
     try writeAll(Pattern.normal, to: STDOUT_FILENO)
     guard try readKey() == UInt8(ascii: "d") else { throw Failure.invalid }
-    try writeAll(Data("\r\n\(try dimensions())".utf8), to: STDOUT_FILENO)
+    try writeAll(Data("\r\n\(try dimensions()) pid=\(getpid())".utf8), to: STDOUT_FILENO)
     next = try readKey()
   }
   guard next == UInt8(ascii: "q") else { throw Failure.invalid }

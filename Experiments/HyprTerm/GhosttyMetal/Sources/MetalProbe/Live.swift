@@ -64,14 +64,17 @@ struct Live {
     }
   }
 
-  func verifyResize() throws {
+  func verifyResize(pid: pid_t, original: Frame) throws {
     try client.resize()
     guard try client.receive().isEmpty else { throw Mismatch.resize }
     try reference.terminal.resize()
-    try exchange("d", expecting: Data("\r\n80x24".utf8))
+    try exchange("d", expecting: Data("\r\n80x24 pid=\(pid)".utf8))
     let state = try client.terminal.state()
     let frame = try renderer.draw()
-    guard state.columns == 80, state.rows == 24, frame == (try reference.draw()) else {
+    guard state.columns == 80, state.rows == 24,
+      frame.width == 80 * original.cellWidth, frame.height == 24 * original.cellHeight,
+      frame == (try reference.draw())
+    else {
       throw Mismatch.resize
     }
   }

@@ -148,13 +148,15 @@ private func resumedClient(in session: Session) throws -> Client {
   try client.awaitText("CPR OK")
   try client.send(UInt8(ascii: "n"))
   try client.awaitText("RESTORED")
+  let pid = try #require(
+    Int32(try client.terminal.text().dropFirst(4).prefix(while: { $0.isNumber })))
   let renderer = try Renderer(client.terminal)
   let original = try renderer.draw()
   try client.resize()
   try client.send(UInt8(ascii: "d"))
   try #require(try client.receive().isEmpty)
   var bytes = Data()
-  let expected = Data("\r\n80x24".utf8)
+  let expected = Data("\r\n80x24 pid=\(pid)".utf8)
   while bytes.count < expected.count {
     let output = try client.receive()
     try #require(!output.isEmpty)

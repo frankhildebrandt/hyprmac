@@ -31,7 +31,7 @@ func resume(path: String, pattern: Pattern, boundary: Boundary) throws -> Sample
   let warm = try live.complete(boundary)
   try live.verifyStream()
   try live.verifyPrimary(pid: pattern.pid)
-  try live.verifyResize()
+  try live.verifyResize(pid: pattern.pid, original: first)
   try client.send(UInt8(ascii: "q"))
   return Sample(
     device: first.device, frame: first.description, child: pattern.pid, client: getpid(),
