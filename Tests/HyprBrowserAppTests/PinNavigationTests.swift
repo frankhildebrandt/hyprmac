@@ -59,7 +59,8 @@ import Testing
   let pin = try #require(try session.window(window).tabs.first?.pin)
   let external = URL(string: "https://login.example/account")
   #expect(
-    Navigation.route(external, target: .main, pin: pin, isLink: true)
+    Navigation.route(
+      external, target: .main, pin: pin, isLink: true, activatedLink: external?.absoluteString)
       == .openTab("https://login.example/account"))
   #expect(Navigation.route(external, target: .main, pin: pin) == .blocked)
   #expect(Navigation.route(external, target: .subframe, pin: pin) == .allow)
@@ -76,11 +77,15 @@ import Testing
   let address = "https://login.example/account"
   let url = URL(string: address)
   #expect(Navigation.route(url, target: .newWindow, pin: pin) == .blocked)
-  #expect(Navigation.route(url, target: .newWindow, pin: pin, isLink: true) == .openTab(address))
+  #expect(
+    Navigation.route(url, target: .newWindow, pin: pin, isLink: true, activatedLink: address)
+      == .openTab(address))
   for target in [Navigation.Target.newWindow, .main] {
     for method in ["POST", "PUT", nil] {
       #expect(
-        Navigation.route(url, target: target, pin: pin, isLink: true, method: method) == .blocked)
+        Navigation.route(
+          url, target: target, pin: pin, isLink: true, method: method, activatedLink: address)
+          == .blocked)
     }
   }
   #expect(Navigation.route(url, target: .newWindow, method: "POST") == .cancel)

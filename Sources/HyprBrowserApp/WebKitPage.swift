@@ -31,6 +31,7 @@ import WebKit
     self.environment = environment
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = storage
+    PinLink.register(in: configuration)
     view = WKWebView(frame: .zero, configuration: configuration)
     super.init()
     view.navigationDelegate = self

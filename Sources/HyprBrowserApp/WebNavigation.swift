@@ -8,9 +8,17 @@ extension WebKitPage: WKNavigationDelegate {
     guard let url = action.request.url, environment.allows(url) else { return .cancel }
     let target: Navigation.Target =
       action.targetFrame.map { $0.isMainFrame ? .main : .subframe } ?? .newWindow
+    let pin = target == .subframe ? nil : currentPin()
+    let isLink = action.navigationType == .linkActivated
+    var activation: String?
+    if pin != nil && isLink {
+      activation = await PinLink.take(in: action.sourceFrame, of: webView)
+      guard currentPin() == pin else { return .cancel }
+    }
     let policy = Navigation.route(
-      url, target: target, pin: target == .subframe ? nil : currentPin(), source: load.source,
-      isLink: action.navigationType == .linkActivated, method: action.request.httpMethod)
+      url, target: target, pin: pin, source: load.source,
+      isLink: isLink && !action.isContentRuleListRedirect && !action.shouldPerformDownload,
+      method: action.request.httpMethod, activatedLink: activation)
     switch policy {
     case .allow:
       if target == .main {
