@@ -57,6 +57,9 @@ und dessen [OAuth-Implementierung](https://github.com/pingdotgg/t3code/blob/11bf
 | `send(_:to:)` | Prüft die Schreibbarkeit des Threads erneut und sendet eine explizite Textnachricht. |
 | `launch(_:in:)` | Startet einen Thread mit Nachricht im angegebenen Projekt und liefert seine ID. |
 
+Für den von T3 benötigten Titel übernimmt der Client bis zu 72 Zeichen
+der ersten nicht leeren Zeile. Die Nachricht selbst bleibt unverändert.
+
 Projekt- und Thread-IDs bleiben getrennt von der Umgebungs-ID. Eine
 fehlende `environmentID` bezeichnet den konfigurierten Server. Bei explizit
 angegebenen verknüpften Umgebungen gibt der Client die Kennung unverändert

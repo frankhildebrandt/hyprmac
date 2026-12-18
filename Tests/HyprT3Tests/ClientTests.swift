@@ -145,14 +145,16 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
     #expect(name == "t3_thread_launch")
     #expect(args["projectId"] as? String == "p:%")
     #expect(args["environmentId"] as? String == "env:%")
-    #expect(args["message"] as? String == "Hi")
+    #expect(args["message"] as? String == "\n  Fix the parser  \nKeep the API.")
+    #expect(args["title"] as? String == "Fix the parser")
     #expect(args["clientRequestId"] as? String != nil)
     #expect(args["runtimeMode"] == nil)
     return ["structuredContent": ["threadId": "t%:", "projectId": "p:%"]]
   }
   let client = try fixture.client()
   _ = try await client.connect()
-  let id = try await client.launch("Hi", in: .init(environmentID: "env:%", projectID: "p:%"))
+  let id = try await client.launch(
+    "\n  Fix the parser  \nKeep the API.", in: .init(environmentID: "env:%", projectID: "p:%"))
   #expect(id == T3ThreadID(environmentID: "env:%", threadID: "t%:"))
 }
 
