@@ -4,23 +4,27 @@ import TerminalWindow
 import Testing
 
 extension SessionTests {
-  @Test(arguments: [1, 126, 127])
-  func aNonzeroProgramExitStillEndsTheSession(status: Int) throws {
-    let ready = DispatchSemaphore(value: 0)
-    let finished = DispatchSemaphore(value: 0)
-    let events = Mutex<[WindowSession.Event]>([])
+  @Test(.timeLimit(.minutes(1)), arguments: [1, 126, 127])
+  func aNonzeroProgramExitStillEndsTheSession(status: Int) async throws {
+    let (ready, draw) = AsyncStream<Void>.makeStream()
+    let (events, report) = AsyncStream<(WindowSession.Event, ContinuousClock.Instant)>.makeStream()
     let window = WindowSession(
-      program: .fixture(fixture), display: { _ in ready.signal() },
+      program: .fixture(fixture), display: { _ in draw.yield() },
       event: { event in
-        events.withLock { $0.append(event) }
-        finished.signal()
+        draw.finish()
+        report.yield((event, .now))
       })
     defer { window.close() }
     window.resize(width: 640, height: 360, scale: 1)
-    try #require(ready.wait(timeout: .now() + 5) == .success)
+    var starts = ready.makeAsyncIterator()
+    try #require(await starts.next() != nil)
+    let deadline = ContinuousClock.now + .seconds(3)
     window.send(TerminalInput("\u{18}" + String(Unicode.Scalar(status)!)))
-    try #require(finished.wait(timeout: .now() + 3) == .success)
-    #expect(events.withLock { $0 } == [.stopped])
+    var outcomes = events.makeAsyncIterator()
+    let (event, time) = try #require(await outcomes.next())
+    #expect(event == .stopped)
+    #expect(time <= deadline)
+    #expect(await window.waitStatus == Int32(status << 8))
   }
 
   @Test func aProgramThatCannotExecReportsLaunchFailure() throws {
