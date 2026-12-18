@@ -32,6 +32,7 @@ struct BrowserView: View {
         .padding(12)
       }
     }
+    .ignoresSafeArea(.container, edges: scene.tiled ? .top : [])
   }
 
   private var edge: some View {
@@ -55,6 +56,7 @@ private struct TopBar: View {
   var body: some View {
     VStack(spacing: 4) {
       HStack(spacing: 6) {
+        if scene.tiled { WindowGrip() }
         HistoryControls(scene: scene)
         AddressField(scene: scene).layoutPriority(1)
         if scene.mode == .minimal {

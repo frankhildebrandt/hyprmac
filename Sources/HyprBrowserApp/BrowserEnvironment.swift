@@ -2,7 +2,7 @@ import Foundation
 import HyprIPC
 
 package struct BrowserEnvironment: Sendable {
-  private let session: UUID?
+  let session: UUID?
   package var root: URL { Endpoint.browser.directory(session: session) }
   package var database: URL { root.appendingPathComponent("session.sqlite3") }
   package var config: URL {

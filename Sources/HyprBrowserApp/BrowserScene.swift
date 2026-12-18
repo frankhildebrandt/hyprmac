@@ -8,6 +8,7 @@ import Observation
   private(set) var settings: BrowserSettings
   private(set) var profiles: [BrowserWorkspace]
   private let send: ([String]) -> Void
+  var tiled = false
   package var address = ""
   package var editing = false {
     didSet { if oldValue && !editing { hideIfIdle() } }

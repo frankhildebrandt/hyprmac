@@ -20,11 +20,18 @@ import WebKit
   var send: (([String]) -> Void)?
   var didReceive: ((PageEvent, PageRequest) -> Void)?
   var current: UUID? { panes.first { $0.value.window.isKeyWindow }?.key }
-  var activity: (Int, [UUID]) {
+  var activity: BrowserRuntime.Activity {
     let visible = panes.compactMap { id, pane in
       pane.window.isVisible && !pane.window.isMiniaturized && !NSApp.isHidden ? id : nil
     }
-    return (pages.count, visible)
+    let tiled = panes.compactMap { id, pane in pane.titleBarHidden ? id : nil }
+    return (pages.count, visible, tiled)
+  }
+
+  func applyTiles(_ numbers: Set<Int>) {
+    for pane in panes.values {
+      pane.setTiled(numbers.contains(pane.window.windowNumber))
+    }
   }
 
   init(environment: BrowserEnvironment) { self.environment = environment }
