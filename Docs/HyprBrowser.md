@@ -13,6 +13,7 @@ Dieses Dokument beschreibt das vereinbarte Zielbild und die Reihenfolge der Umse
 | `HyprIPC` | Lokale Sockets, Zugriff und JSON-RPC für die unabhängigen Prozesse |
 | `HyprConfig` | Lua einlesen, Tasten prüfen und Änderungen an Dateien beobachten |
 | `HyprBrowserControl` | Namen, Parameter und Validierung der Browserbefehle für App, CLI, MCP und Lua |
+| [`HyprT3`](T3Client.md) | MCP und OAuth für eine Verbindung je Profil |
 | `HyprBrowserKit` | Sitzungen, SQLite, Startregeln und Bearbeitung der Befehle |
 | `HyprBrowserApp` | Fenster, SwiftUI-Ansichten, WebKit und Abgleich mit der gespeicherten Sitzung |
 
@@ -26,7 +27,7 @@ Linksammlungen und eigene Skripte und Stile folgen später.
 | Browser-Workspace | Stabile UUID, Name und Website-Daten |
 | Browserfenster | Stabile UUID, optional eindeutiger Name, geöffneter Workspace und eigene Ansicht |
 | Fenster und Workspace | Geordnete eigene Tabs, lokale Auswahl und optional die ID eines ausgewählten fensterweiten Pins aus einem anderen Profil |
-| Tab | UUID, Adresse, Titel und optional ein Pin mit Herkunftsprofil, Bereich, Startadresse, Name, Icon und Entladezustand |
+| Tab | UUID, typisierter Inhalt und optional ein Pin mit Herkunftsprofil, Bereich und Entladezustand |
 | HyprMac | Monitor, nativer Schreibtisch, Tiling-Workspace, Rahmen und gewünschter Fokus |
 
 Ein Browser-Workspace ist ein Profil. Die Schlüssel für die Tab-Sammlung sind
@@ -50,6 +51,21 @@ ein Fenster mit diesem Namen. Schließen bewahrt die benannte Sitzung.
 `autostart` bestimmt, welche definierten Fenster beim Start erscheinen sollen.
 `restore` steuert, ob deren letzte Sitzung zurückkehrt.
 
+## Native Tabs
+
+[`BrowserTab.Content`](../Sources/HyprBrowserKit/BrowserTab.swift) unterscheidet
+eine Webseite mit Adresse und Titel von einer T3-Referenz. Ein T3-Tab
+verwendet SwiftUI in allen vier Ansichten. Der Browser wertet den Link
+nur bei einer bestätigten Eingabe oder einem [Befehl](Control.md#t3-code)
+aus. WebKit erhält für diesen Tab weder WebView noch Datenspeicher.
+Webnavigation und Weiterleitungen können keine T3-Aktionen anfordern.
+
+Die Verbindung gehört zum Profil. T3-Aufträge laufen asynchron, pro Profil
+höchstens einer gleichzeitig. Die Antwort gehört zur ursprünglichen
+Tab-ID und Verbindung. Nach dem Entladen kann sie keine andere Ansicht
+überschreiben. Der [Schnellstart](BrowserGettingStarted.md#t3-code-öffnen)
+erklärt Anmeldung und Bedienung.
+
 ## Weg vom Tastendruck zur Seite
 
 1. Menü, Lua-Binding, CLI oder MCP senden dieselbe Aktion. Die CLI leitet
@@ -61,7 +77,7 @@ ein Fenster mit diesem Namen. Schließen bewahrt die benannte Sitzung.
    gleicht danach offene Fenster, sichtbare Tabs und ausgewählte Ansicht ab.
    WebKit-Ereignisse tragen die Tab-ID, damit eine späte Rückmeldung nicht die
    gerade ausgewählte Seite überschreibt.
-4. AppKit stellt die Fenster bereit. Für den ausgewählten Tab entsteht bei
+4. AppKit stellt die Fenster bereit. Für den ausgewählten Web-Tab entsteht bei
    Bedarf eine WebView. Ein Browser-Workspace erhält einen persistenten
    [WebKit-Datenspeicher](https://developer.apple.com/documentation/webkit/wkwebsitedatastore)
    mit seiner UUID. Der `PagePool` wählt vor dem Erzeugen der WebView

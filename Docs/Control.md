@@ -90,6 +90,55 @@ startet der Client direkt eine Navigation oder Websuche. Für reine
 Tab-Abfragen ohne Webzugriff verwende `browser_tab_search`. `browser_navigate`
 und `browser_tab_open` akzeptieren weiterhin ausschließlich Adressen.
 
+### T3 Code
+
+Das Ziel ist ein offenes Browserfenster. `browser.t3.open` verwendet sein
+aktives Profil und antwortet mit `window` und `tab`. Im Tab-Modus sucht
+HyprBrowser nur im Zielfenster, im Fenstermodus unter den eigenen
+T3-Fensteransichten dieses Profils. Die Identität besteht aus Umgebung
+und Thread-ID. Prozentsequenzen wie `%3A` bleiben Teil der ID.
+`browser.location.open` öffnet einen bestätigten T3-Link ebenfalls als Tab.
+Die [native Ansicht](BrowserGettingStarted.md#t3-code-öffnen) benötigt
+keinen Protokollhandler in macOS.
+
+```sh
+hyprmacctl browser t3 open Docs window 't3-thread://v2/env/thread:123'
+```
+
+Das MCP-Tool `browser_t3_open` nimmt dazu
+`{"window":"Docs","placement":"window","link":"t3-thread://v2/env/thread:123"}`
+entgegen. Für folgende Befehle verwende das zurückgegebene Fenster
+und wähle den T3-Tab im Herkunftsprofil. `Docs` steht hier für das
+Fenster mit dem ausgewählten Thread.
+
+| Nach `hyprmacctl browser t3` | Wirkung |
+| --- | --- |
+| `open Docs tab <Link>` | Thread aktivieren. Mit `window` ein eigenes Fenster öffnen oder wiederverwenden. |
+| `origin Docs` | Zum T3-Pin in seinem Herkunftsprofil wechseln. |
+| `connect Docs https://server.example/mcp` | OAuth für dieses Profil anfordern. Den geprüften [Endpunkt](T3Client.md) selbst angeben. |
+| `disconnect Docs` | Alle T3-Ansichten dieses Profils trennen. |
+| `status Docs` | Verbindung, laufenden Zugriff, Tab-UUID, Freigaben, Verlaufslänge, Threadstatus, Fehler und Versandstatus abfragen. |
+| `refresh Docs`, `earlier Docs` | Neueste bzw. ältere Nachrichten in der Ansicht laden. `hasEarlier` zeigt weitere Seiten an. |
+| `projects Docs first` | Projekte des Servers laden. Für weitere Seiten `next` verwenden. |
+| `threads Docs <Projekt-Key> first` | Projektseite mit Threads laden. Auch hier blättert `next` weiter. |
+| `catalog Docs` | Zuletzt geladene Projekte und Threads mit vertraulichen Titeln und temporären Schlüsseln abrufen. |
+| `choose Docs tab <Thread-Key>` | Ein Ergebnis als Tab oder mit `window` im eigenen Fenster öffnen. |
+| `send Docs <Tab-UUID> "Bitte prüfen"` | Nach dem Laden genau eine Nachricht in den ausgewählten, beschreibbaren Thread senden. |
+| `launch Docs <Projekt-Key> "Bitte prüfen"` | Einen Thread starten. Anschließend den Schlüssel `launched` aus `catalog` mit `choose` öffnen. |
+
+`accepted` bestätigt bei asynchronen Aktionen nur die Annahme. Prüfe
+`browser_t3_status` auf `busy` und `error`. Bei `send` bedeutet
+`delivery: sent` die Bestätigung durch T3. Bei `pending`, `unknown`
+oder Verbindungsabbruch nie automatisch wiederholen. Prüfe zuerst den
+Verlauf oder die Projektliste. Start und Versand erfordern ausdrückliche
+Zustimmung. Nachrichten in Shell-Befehlen können im Verlauf stehen.
+
+`catalog` liefert `projects[].key`, `threads[].key`, `moreProjects` und
+`moreThreads`. Die Schlüssel gelten nur für diese Verbindung und die
+aktuelle Seite. Die allgemeine Statusantwort enthält keine Threadtexte.
+Über die Command API lassen sich weder Nachrichtentexte auslesen noch
+beliebige MCP-Aufrufe weiterleiten.
+
 ### Pins über CLI und MCP
 
 Für `window` kannst du Name, UUID oder `current` angeben. Für `tab` verwende

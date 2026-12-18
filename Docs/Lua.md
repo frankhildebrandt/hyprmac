@@ -394,6 +394,29 @@ beim Profilwechsel seine ursprünglichen Website-Daten.
 | `"browser.tab.list", "Docs", 0` | Bis zu 20 Tabs ab Index 0 abfragen. |
 | `"browser.tab.search", "Docs", "swift", 0` | Titel, Adressen, Pin-Namen und Startadressen der sichtbaren Tabs durchsuchen und die ersten 20 Treffer abfragen. |
 
+### T3 Code im Browser
+
+Die [T3-Befehle](Control.md#t3-code) benötigen ein geöffnetes Fenster.
+Die UUIDs sind Beispiele. Für `send` gilt die ausgewählte Tab-ID, für
+Projekte und Threads der kurzlebige Schlüssel aus `browser.t3.catalog`.
+Lege keine vertraulichen Nachrichten oder Anmeldedaten in Lua ab.
+
+| Befehl mit Beispielwerten | Wirkung |
+| --- | --- |
+| `"browser.t3.open", "Docs", "tab", "t3-thread://v2/env/thread:123"` | In Docs öffnen. Mit `"window"` ein eigenes Fenster aktivieren. |
+| `"browser.t3.origin", "Docs"` | Zum Herkunftsprofil eines T3-Pins wechseln. |
+| `"browser.t3.connect", "Docs", "https://server.example/mcp"` | Anmeldung für das gewählte Profil anfordern. |
+| `"browser.t3.disconnect", "Docs"` | Verbindung des Profils trennen. |
+| `"browser.t3.status", "Docs"` | Bearbeitungsstand und Freigaben abfragen. |
+| `"browser.t3.refresh", "Docs"` | Neueste Nachrichten laden. |
+| `"browser.t3.earlier", "Docs"` | Ältere Nachrichten nachladen. |
+| `"browser.t3.projects", "Docs", "first"` | Erste Projektseite laden. Mit `"next"` weiterblättern. |
+| `"browser.t3.threads", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "first"` | Threads des Projekts laden. Mit `"next"` weiterblättern. |
+| `"browser.t3.catalog", "Docs"` | Geladene Listen mit Schlüsseln abfragen. |
+| `"browser.t3.choose", "Docs", "tab", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Einen gelisteten Thread als Tab oder mit `"window"` im eigenen Fenster öffnen. |
+| `"browser.t3.send", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "Bitte zusammenfassen"` | Eine Nachricht in diesem Tab senden. |
+| `"browser.t3.launch", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "Bitte prüfen"` | Thread im angegebenen Projekt starten. |
+
 Für Abfragen mit Rückgabewerten eignen sich die
 [Browserbefehle über CLI und MCP](Control.md#browserbefehle).
 

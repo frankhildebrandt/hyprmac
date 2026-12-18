@@ -175,6 +175,35 @@ dieses Fensters. Über die CLI erhältst du höchstens
 20 Treffer auf einmal. Falls die Antwort `next` enthält, verwende diesen
 Wert anstelle der `0` für die nächste Seite. Die Abfrage lädt keine Webseite.
 
+## T3 Code öffnen
+
+1. Kopiere in T3 Code einen Thread-Link. Füge ihn in die schwebende
+   Adressleiste ein, etwa `t3-thread://v2/env/thread:123`. **Eingabe**
+   öffnet den Tab im aktuellen Profil. **Eigenes T3-Fenster öffnen**
+   aktiviert eine separate Ansicht. Wiederholtes Öffnen findet sie auch
+   nach einer Umbenennung. Die bisherige Webseite bleibt erhalten.
+2. Kopiere die **MCP URL** aus **Settings → Sharing & access** der gewünschten
+   T3-Umgebung. Prüfe den Server, gib die URL im T3-Tab ein und wähle
+   **Anmeldung öffnen**. Erlaube im Systembrowser nur den benötigten Zugriff.
+   [Verbindungsdetails](T3Client.md) erklären die zulässigen Endpunkte.
+3. **Aktualisieren** lädt den jüngsten Verlauf und den Status. Für längere
+   Gespräche gibt es **Ältere Nachrichten laden**. Bei laufenden Aufgaben
+   aktualisiere erneut. **Projekte** zeigt die Projekte des verbundenen
+   Servers. Wähle ein Projekt und öffne einen seiner Threads als Tab oder Fenster.
+4. Bei Schreibzugriff sendet **Senden** eine Nachricht an den angezeigten
+   Thread. Schreibgeschützte Unteragenten lassen sich nur lesen. Für einen
+   neuen Thread wähle unter **Projekte** zuerst das Projekt, gib die erste
+   Nachricht ein und wähle **Neuen Thread starten**. Öffne das Ergebnis über
+   **Thread gestartet**. Bei unklarer Rückmeldung prüfe vor einem erneuten
+   Versuch den Verlauf oder die Projektliste.
+
+**Trennen** betrifft alle Fenster dieses Profils. Schließen und Entladen
+entfernen nur die Browseransicht. Die Aufgabe in T3 läuft weiter. Ein
+fensterweiter Pin zeigt in anderen Profilen nur seine Herkunft. Mit
+**Zum Profil wechseln** kehrst du zum Thread zurück. Nach einem Neustart
+musst du die Verbindung ausdrücklich neu herstellen. Entwürfe bleiben
+beim Wechsel des Tabs oder Profils ungespeichert.
+
 ## Freiwillige Lua-Konfiguration
 
 Für Lua benötigt der Browser LuaJIT unter

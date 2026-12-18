@@ -23,6 +23,7 @@
     "Übernimm für ein bestimmtes Desktopfenster die aktuelle ID aus windows[].id. Verwende focused nur, wenn ausdrücklich das gerade fokussierte Fenster gemeint ist.",
     "Prüfe nach einer Änderung erneut den Desktopstatus. accepted bestätigt die Annahme. Kontrolliere je nach Aktion active, layout oder windows[].floating und bei Positionsänderungen windows[].atTarget.",
     "Beginne events since pro HyprMac-Start mit 0. Übergib den letzten cursor als Zeichenkette. Lies bei reset erneut den Desktopstatus.",
+    "Öffne T3-Links ausschließlich mit browser_t3_open und nur auf Wunsch. Starte die Anmeldung, einen Thread oder einen Versand ausschließlich im ausdrücklichen Auftrag. Prüfe browser_t3_status auf busy, error und delivery. Wiederhole Schreibaktionen niemals automatisch.",
     "Für HyprBrowser lies zuerst browser status. Verwende die UUID oder den Namen aus dessen windows. Auch geschlossene benannte Fenster sind aufgeführt. Prüfe open und workspace. Ein Browser-Workspace ist ein Profil.",
     "Aktiviere ein benanntes Fenster nur auf Wunsch. Das kann es neu öffnen und den Fokus wechseln. Lies Tab-Titel und URLs nur bei Bedarf. Sie können vertrauliche Daten enthalten. Nutze bei weiteren Treffern next als offset.",
     "browser_tab_search findet lokale Tabs und alle im selben Fenster sichtbaren Pins. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben.",
@@ -150,6 +151,19 @@
       "mcp": {
         "name": "browser_tab_unpin",
         "arguments": { "window": "Docs", "tab": "current" }
+      }
+    },
+    {
+      "title": "T3-Thread als nativen Tab in Docs öffnen",
+      "readOnly": false,
+      "cli": ["browser", "t3", "open", "Docs", "tab", "t3-thread://v2/env/thread:123"],
+      "mcp": {
+        "name": "browser_t3_open",
+        "arguments": {
+          "window": "Docs",
+          "placement": "tab",
+          "link": "t3-thread://v2/env/thread:123"
+        }
       }
     },
     {

@@ -6,6 +6,11 @@ Die [Beispielkonfiguration](../Examples/browser.lua) und die
 [Command API](Control.md#browserbefehle) verwenden dieselben Aktionen wie
 die Oberfläche. Smart Folders und automatisches Entladen sind geplant.
 
+[T3 Code öffnen](BrowserGettingStarted.md#t3-code-öffnen) beschreibt die
+native Ansicht. Webadressen aus einem T3-Tab öffnen einen eigenen Web-Tab.
+T3-Pins teilen ihre Sichtbarkeit mit anderen Profilen nur im Bereich
+`window`. Dort ist der Inhalt bis zum ausdrücklichen Profilwechsel geschützt.
+
 ## Benannte Fenster
 
 ```lua
