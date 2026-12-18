@@ -1,10 +1,10 @@
 import Darwin
 import Foundation
 
-final class LocalServer {
+package final class LocalServer {
   private let source: DispatchSourceRead
 
-  init(directory: URL, handler: @escaping @Sendable (String) -> String?) throws {
+  package init(directory: URL, handler: @escaping @Sendable (String) -> String?) throws {
     let root = directory.path
     if mkdir(root, 0o700) != 0 && errno != EEXIST {
       throw CommandError("Cannot create runtime directory")
@@ -17,7 +17,7 @@ final class LocalServer {
     let lock = Darwin.open(root + "/server.lock", O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
     guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else {
       if lock >= 0 { close(lock) }
-      throw CommandError("HyprMac is already running")
+      throw CommandError("Local server is already running")
     }
     var ready = false
     defer { if !ready { close(lock) } }
@@ -34,7 +34,7 @@ final class LocalServer {
     }
     let limit = DispatchSemaphore(value: 16)
     source = DispatchSource.makeReadSource(
-      fileDescriptor: fd, queue: DispatchQueue(label: "HyprMac.accept"))
+      fileDescriptor: fd, queue: DispatchQueue(label: "HyprIPC.accept"))
     source.setEventHandler {
       let client = accept(fd, nil, nil)
       guard client >= 0 else { return }
@@ -66,6 +66,6 @@ final class LocalServer {
     source.resume()
   }
 
-  func stop() { source.cancel() }
+  package func stop() { source.cancel() }
   deinit { source.cancel() }
 }

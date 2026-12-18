@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-enum LocalSocket {
+package enum LocalSocket {
   static func open(_ path: String, listening: Bool) throws -> Int32 {
     var address = sockaddr_un()
     address.sun_family = sa_family_t(AF_UNIX)
@@ -20,7 +20,7 @@ enum LocalSocket {
     }
     guard result == 0 else {
       close(fd)
-      throw CommandError("Cannot open HyprMac socket at \(path)")
+      throw CommandError("Cannot open local socket at \(path)")
     }
     configure(fd)
     return fd
@@ -64,7 +64,7 @@ enum LocalSocket {
     }
   }
 
-  static func call(_ path: String, line: String) throws -> String {
+  package static func call(_ path: String, line: String) throws -> String {
     let fd = try open(path, listening: false)
     defer { close(fd) }
     try send(line, to: fd)
