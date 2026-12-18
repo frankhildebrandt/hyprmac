@@ -97,13 +97,17 @@ private actor DelayedDesktop {
     "jsonrpc": "2.0", "id": 29, "method": "browser.t3.open_web",
     "params": ["window": "Docs", "destination": "current", "input": "t3-thread://v2/env/task"],
   ])
-  let pending = Task.detached { try Endpoint.browser.call(request, session: session) }
+  async let reply = browserSocketReply(request, session: session)
   try await probe.waitForProbe()
   for change in changes { try runtime.execute(change) }
   let before = runtime.session
   await probe.finish()
-  let reply = try await pending.value
-  #expect(try Wire.decode(reply)["error"] != nil)
+  let response = try await Wire.decode(reply)
+  #expect(response["id"] as? Int == 29)
+  #expect(response["result"] == nil)
+  let error = try #require(response["error"] as? Message)
+  #expect(error["code"] as? Int == -32000)
+  #expect(error["message"] as? String == "T3 target changed during discovery")
   #expect(runtime.session == before)
 }
 
@@ -152,12 +156,11 @@ private actor DelayedDesktop {
     "jsonrpc": "2.0", "id": 29, "method": "browser.t3.open_web",
     "params": ["window": "Docs", "destination": "new", "input": "t3-thread://v2/env/task:123"],
   ])
-  let reply = try await Task.detached {
-    try Endpoint.browser.call(request, session: session)
-  }.value
+  let reply = try await browserSocketReply(request, session: session)
   let response = try Wire.decode(reply)
-  let result = try #require(response["result"] as? Message)
   #expect(response["id"] as? Int == 29)
+  try #require(response["error"] == nil)
+  let result = try #require(response["result"] as? Message)
   let tab = try #require(runtime.session?.windows.first?.selectedTab)
   #expect(result["tab"] as? String == tab.id.uuidString)
   #expect(tab.address == "http://127.0.0.1:62134/env/task%3A123")

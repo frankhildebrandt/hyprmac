@@ -58,9 +58,7 @@ import Testing
     "jsonrpc": "2.0", "id": 1, "method": "browser.tab.pin",
     "params": ["window": "Docs", "tab": "current", "scope": "window"],
   ])
-  let response = try await Task.detached {
-    try Endpoint.browser.call(line, session: session)
-  }.value
+  let response = try await browserSocketReply(line, session: session)
   let error = try #require(try Wire.decode(response)["error"] as? Message)
   #expect((error["message"] as? String)?.contains("load") == true)
   #expect(browser.session == before)

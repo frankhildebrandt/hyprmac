@@ -27,9 +27,7 @@ import Testing
       "jsonrpc": "2.0", "id": 1, "method": "browser.tab.list",
       "params": ["window": "Docs", "offset": start] as Message,
     ])
-    let reply = try await Task.detached {
-      try Endpoint.browser.call(line, session: session)
-    }.value
+    let reply = try await browserSocketReply(line, session: session)
     let result = try #require(try Wire.decode(reply)["result"] as? Message)
     let rows = try #require(result["tabs"] as? [Message])
     try #require(!rows.isEmpty)
