@@ -19,12 +19,12 @@ private func linkDocument() throws -> JSContext {
     }
     class HTMLAreaElement extends HTMLAnchorElement {}
     const link = new HTMLAnchorElement();
-    function click(detail, trusted = true) {
+    function click(detail, trusted = true, type = "click", button = 0) {
       const event = {
-        isTrusted: trusted, defaultPrevented: false, detail,
+        isTrusted: trusted, defaultPrevented: false, detail, type, button,
         composedPath: () => [{}, link]
       };
-      listeners.click(event);
+      listeners[type]?.(event);
       return event;
     }
     """)
@@ -48,8 +48,18 @@ func aTrustedClickSuppliesTheExactLinkOnceRegardlessOfClickCount(_ detail: Int) 
   #expect(try consume(document) == nil)
 }
 
-@Test(arguments: ["click(1, false)", "click(1); click(1, false)"])
-func syntheticClicksCannotSupplyOrInheritAnActivation(_ script: String) throws {
+@Test func aMiddleClickProvidesTheSameOneTimeActivationAsAPrimaryClick() throws {
+  let document = try linkDocument()
+  document.evaluateScript("click(1, true, 'auxclick', 1)")
+  #expect(try consume(document) == "https://work.example/docs?part=2#basics")
+  #expect(try consume(document) == nil)
+}
+
+@Test(arguments: [
+  "click(1, false)", "click(1); click(1, false)", "click(1, false, 'auxclick', 1)",
+  "click(1); click(1, true, 'auxclick', 2)",
+])
+func syntheticAndSecondaryClicksCannotSupplyOrInheritAnActivation(_ script: String) throws {
   let document = try linkDocument()
   document.evaluateScript(script)
   try #require(document.exception == nil)
