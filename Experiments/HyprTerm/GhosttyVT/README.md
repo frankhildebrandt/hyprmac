@@ -3,8 +3,9 @@
 **Ein neuer Prozess kann eine laufende Sitzung übernehmen.** Der Server behält
 die PTY und den Terminalzustand. Ein frischer Client bekommt einen binären
 Snapshot und verarbeitet anschließend die laufenden PTY-Bytes. Der Versuch
-prüft die Übergabe mit zwei Instanzen derselben libghostty-vt. Ob Ghosttys
-interner Metal-Renderer diesen Zustand darstellen kann, bleibt offen.
+prüft die Übergabe mit zwei Instanzen derselben libghostty-vt. Der
+[separate Metal-Versuch](../GhosttyMetal/README.md) prüft das erste GPU-Bild
+nach der Übernahme mit Ghosttys internem Renderer.
 
 ## Reproduzieren
 
