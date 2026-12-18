@@ -3,10 +3,11 @@ import HyprBrowserKit
 
 /// WebKit can leave the previous URL in place after a provisional load fails.
 package struct PageLoad {
+  private enum Phase { case provisional, existingDocument, displayed }
   private var address: String
   private var document: URL?
   private var active: AnyObject?
-  private var provisional = true
+  private var phase = Phase.provisional
   private var published: PageEvent?
   private var blockedStart: String?
   package var source: URL? { URL(string: address) }
@@ -16,7 +17,7 @@ package struct PageLoad {
   /// WebKit supplies the same WKNavigation to the delegate throughout a main-frame load.
   package mutating func started(_ navigation: AnyObject?) {
     active = navigation
-    provisional = true
+    phase = .provisional
   }
 
   func isCurrent(_ navigation: AnyObject?) -> Bool {
@@ -32,18 +33,19 @@ package struct PageLoad {
   package mutating func failure(_ error: any Error, for navigation: AnyObject?) -> String? {
     guard finish(navigation) else { return nil }
     if (error as? URLError)?.code == .cancelled {
-      provisional = false
+      phase = .displayed
       return nil
     }
     return error.localizedDescription
   }
 
   package func canPin(_ expected: String, displayed: URL?) -> Bool {
-    !provisional && document?.absoluteString == expected && displayed?.absoluteString == expected
+    phase == .displayed && document?.absoluteString == expected
+      && displayed?.absoluteString == expected
   }
 
   package func responsePolicy(_ url: URL?, in pin: BrowserPin) -> Navigation {
-    guard provisional else { return .cancel }
+    guard phase != .displayed else { return .cancel }
     return Navigation.route(url, target: .main, pin: pin, source: source)
   }
 
@@ -53,32 +55,40 @@ package struct PageLoad {
     _ policy: Navigation, target: Navigation.Target = .main, pinStart: String?
   ) -> Bool {
     guard target == .main, policy == .blocked || policy == .cancel else { return false }
-    if provisional {
+    if phase != .displayed {
       active = nil
-      provisional = false
+      phase = .displayed
     }
     guard policy == .blocked, let pinStart else { return false }
     blockedStart = pinStart
     return true
   }
 
-  package mutating func begin(_ address: String) {
+  package mutating func begin(_ address: String, restoring: Bool = false) {
     self.address = address
-    provisional = true
+    phase = restoring || changesOnlyFragment(to: address) ? .existingDocument : .provisional
     published = nil
     blockedStart = nil
   }
 
+  private func changesOnlyFragment(to address: String) -> Bool {
+    guard let previous = document?.absoluteString, previous != address else { return false }
+    return previous.prefix { $0 != "#" } == address.prefix { $0 != "#" }
+  }
+
   package mutating func observed(address: String, title: String) -> PageEvent? {
-    guard !provisional, let document, let url = URL(string: address),
+    if phase == .existingDocument, address == self.address {
+      return committed(address: address, title: title)
+    }
+    guard phase == .displayed, let document, let url = URL(string: address),
       document.scheme == url.scheme, document.host == url.host, document.port == url.port
     else { return nil }
     return publish(address: address, title: title)
   }
 
   package mutating func committed(address: String, title: String) -> PageEvent? {
-    guard provisional else { return nil }
-    provisional = false
+    guard phase != .displayed else { return nil }
+    phase = .displayed
     return publish(address: address, title: title)
   }
 

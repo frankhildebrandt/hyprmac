@@ -45,11 +45,17 @@ extension WebKitPage: WKNavigationDelegate {
   func webView(
     _ webView: WKWebView, shouldGoTo item: WKBackForwardListItem, willUseInstantBack: Bool
   ) async -> Bool {
-    guard let pin = currentPin() else { return true }
     guard environment.allows(item.url) else { return false }
-    let policy = Navigation.route(item.url, target: .main, pin: pin, source: load.source)
-    if policy != .allow { reject(policy) }
-    return policy == .allow
+    let policy = Navigation.route(item.url, target: .main, pin: currentPin(), source: load.source)
+    guard policy == .allow else {
+      reject(policy)
+      return false
+    }
+    if willUseInstantBack {
+      load.begin(item.url.absoluteString, restoring: true)
+      showPinNotice = false
+    }
+    return true
   }
 
   func webView(
