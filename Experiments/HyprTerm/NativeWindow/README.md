@@ -62,8 +62,13 @@ werden. Die App akzeptiert weder Startbefehle noch Eingaben über IPC.
 - Für Text und Tottasten nutzt die Ansicht das AppKit-Textsystem.
   Erst bestätigter Text geht als UTF-8 zur PTY. Beispiele sind Akzente
   und `~` über `⌥N` und die Leertaste auf deutscher Tastatur.
-  Der echte Tastaturweg bleibt ungeprüft. Return, Rückschritt, Tab, Escape,
-  Pfeile und grundlegende Steuerzeichen gehen direkt zur PTY. Die Pfeile
+  Solange ein Akzent vorgemerkt ist, brechen Rückschritt und Escape
+  nur die Komposition ab. Die App ersetzt keine bereits an die Shell
+  gesendeten Zeichen. Sie fordert beim interaktiven Start über einen
+  flüchtigen Standardwert Tastenwiederholung an. Explizite Einstellungen
+  haben Vorrang. Der echte Tastaturweg bleibt ungeprüft.
+- Return, Rückschritt, Tab, Escape, Pfeile und grundlegende Steuerzeichen
+  gehen direkt zur PTY. Die Pfeile
   folgen dem Cursor-Modus. Unbekannte Funktionstasten senden keine
   U+F7xx-Codes. Komplexe Eingabemethoden mit sichtbarer Vorbearbeitung,
   Zwischenablage, Maussteuerung und eine Oberfläche für den Verlauf fehlen.
@@ -79,9 +84,10 @@ werden. Die App akzeptiert weder Startbefehle noch Eingaben über IPC.
   kann das Fenster bestehen bleiben. Eine bei `exec` geschlossene Pipe
   unterscheidet Startfehler von einem späteren Exit mit Status 126 oder 127.
 - Bei einem Darstellungs- oder Übertragungsfehler der laufenden Sitzung
-  bleibt das Fenster bis zur Bestätigung offen. Nach dem Schließen oder
-  einem Absturz gibt es keinen Wiedereinstieg. Ein dauerhafter
-  Sitzungsdienst fehlt.
+  stoppt HyprTerm Ein- und Ausgabe. Wer das Fenster offen lässt, kann
+  noch das letzte Bild lesen. Vor dem Beenden fragt HyprTerm weiterhin
+  nach. Nach dem Schließen oder einem Absturz gibt es keinen
+  Wiedereinstieg. Ein dauerhafter Sitzungsdienst fehlt.
 
 Die eigenen Texte folgen macOS mit englischem Rückfall. Optional darf
 `~/.config/hyprterm/config.lua` genau eine Sprachoption deklarieren,
