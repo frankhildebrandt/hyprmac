@@ -1,6 +1,10 @@
 import Foundation
 import HyprIPC
 
+package enum LocationTarget: String, CaseIterable, Sendable {
+  case current, new
+}
+
 package enum BrowserCommand: String, CaseIterable, Sendable {
   case viewMode = "browser.window.mode"
   case newWindow = "browser.window.new"
@@ -25,6 +29,9 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   case stop = "browser.stop"
   case edit = "browser.edit"
   case address = "browser.address"
+  case showLocation = "browser.location.show"
+  case openLocation = "browser.location.open"
+  case cancelLocation = "browser.location.cancel"
   case reloadConfig = "browser.config.reload"
   case quit = "browser.quit"
   case activate = "browser.window.activate"
@@ -65,6 +72,14 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .edit:
       spec(["window", "operation"], "Edit the foreground selection using a standard menu action")
     case .address: spec(["window"], "Focus the address field in a browser window")
+    case .showLocation:
+      spec(["window", "destination"], "Show the location bar for the current tab or a new one")
+    case .openLocation:
+      spec(
+        ["window", "destination", "input"],
+        "Open an address or run a web search in the current or a new tab")
+    case .cancelLocation:
+      spec(["window"], "Dismiss the location bar without changing the open tabs")
     case .reloadConfig: spec([], "Reload browser Lua settings and bindings")
     case .quit: spec([], "Quit the browser, preserving open sessions")
     case .activate: spec(["window"], "Open or focus a browser window by name or UUID")

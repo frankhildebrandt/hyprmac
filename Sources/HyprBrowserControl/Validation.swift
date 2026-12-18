@@ -6,6 +6,14 @@ extension BrowserCommand {
 
   func validate(field: String, value: String) throws {
     switch field {
+    case "input":
+      guard !value.isEmpty, value.utf8.count <= 16_384 else {
+        throw CommandError("Expected an address or search query")
+      }
+    case "destination":
+      guard LocationTarget(rawValue: value) != nil else {
+        throw CommandError("Expected current or new")
+      }
     case "operation":
       guard Self.editing.contains(value) else { throw CommandError("Unknown editing operation") }
     case "view":

@@ -370,6 +370,9 @@ durch die ID aus `hyprmacctl browser tab list Docs 0`.
 | `"browser.tab.next", "Docs"` | Zum nächsten Tab wechseln, am Ende zum ersten. |
 | `"browser.tab.previous", "Docs"` | Zum vorherigen Tab wechseln, am Anfang zum letzten. |
 | `"browser.address", "Docs"` | Die Adressleiste fokussieren. |
+| `"browser.location.show", "Docs", "current"` | Schwebende Adressleiste für den aktuellen Tab öffnen. Mit `"new"` erst beim Bestätigen einen Tab anlegen. |
+| `"browser.location.open", "Docs", "new", "swift concurrency"` | Eine Adresse oder eine Websuche öffnen. Mit `"current"` im gewählten Tab navigieren. |
+| `"browser.location.cancel", "Docs"` | Eingabe verwerfen und die Tabs unverändert lassen. |
 | `"browser.navigate", "Docs", "https://swift.org"` | Eine Adresse im ausgewählten Tab öffnen. |
 | `"browser.back", "Docs"` | Im Seitenverlauf zurückgehen. |
 | `"browser.forward", "Docs"` | Im Seitenverlauf vorwärtsgehen. |

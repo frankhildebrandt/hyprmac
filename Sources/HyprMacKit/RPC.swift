@@ -20,7 +20,10 @@ extension Command {
       let type =
         ["enabled", "floating"].contains(field)
         ? "boolean" : ["ratio", "x", "y", "width", "height"].contains(field) ? "number" : "string"
-      if field == "operation" {
+      if field == "destination" {
+        properties[field] =
+          ["type": "string", "enum": LocationTarget.allCases.map(\.rawValue)] as Object
+      } else if field == "operation" {
         properties[field] = ["type": "string", "enum": BrowserCommand.editing] as Object
       } else if field == "view" {
         properties[field] =
