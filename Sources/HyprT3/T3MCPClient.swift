@@ -131,6 +131,10 @@ public actor T3MCPClient: T3Client {
     try await perform { try await $0.projects(cursor: cursor) }
   }
 
+  public func threadSummaries(cursor: Int?) async throws -> T3Page<T3ThreadSummary> {
+    try await perform { try await $0.threadSummaries(cursor: cursor) }
+  }
+
   public func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread> {
     try await perform { try await $0.threads(project: project, cursor: cursor) }
   }
