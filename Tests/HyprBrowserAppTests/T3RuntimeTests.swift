@@ -46,6 +46,48 @@ private let status = ["browser.t3.status", "Docs"]
   }
 }
 
+@Test @MainActor func t3DisconnectWorksFromAWebPageAfterClosingTheLastThread() async throws {
+  try await withRuntime { runtime, client in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let thread = try #require(runtime.session?.windows.first?.selection)
+    try runtime.execute(["browser.tab.open", "Docs", "example.org"])
+    try runtime.execute(["browser.tab.close", "Docs", thread.uuidString])
+    let before = try #require(runtime.session)
+    #expect(before.windows.first?.tabs.map(\.address) == ["https://example.org"])
+    #expect(await client.disconnections == 0)
+    try runtime.execute(["browser.t3.disconnect", "Docs"])
+    let deadline = ContinuousClock.now + .seconds(2)
+    while await client.disconnections == 0 {
+      try #require(ContinuousClock.now < deadline)
+      await Task.yield()
+    }
+    #expect(await client.disconnections == 1)
+    #expect(runtime.session == before)
+    try runtime.execute(open)
+    #expect(try runtime.execute(status)["connected"] as? Bool == false)
+  }
+}
+
+@Test @MainActor func t3StatusOutsideAThreadOnlyReportsTheActiveConnection() async throws {
+  try await withRuntime { runtime, _ in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    try runtime.execute(["browser.t3.refresh", "Docs"])
+    try await waitForT3(runtime)
+    try runtime.execute(["browser.tab.open", "Docs", "example.org"])
+    let online = try runtime.execute(status)
+    #expect(Set(online.keys) == ["connected", "busy", "canResume"])
+    #expect(online["connected"] as? Bool == true)
+    try runtime.execute(["browser.workspace.create", "private"])
+    try runtime.execute(["browser.workspace.switch", "Docs", "private"])
+    #expect(try runtime.execute(status)["connected"] as? Bool == false)
+    try runtime.execute(["browser.t3.disconnect", "Docs"])
+    try runtime.execute(["browser.workspace.switch", "Docs", "default"])
+    #expect(try runtime.execute(status)["connected"] as? Bool == true)
+  }
+}
+
 @Test @MainActor func t3HistoryIsReadOnlyOnRequestAndNeverAppearsInStatus() async throws {
   try await withRuntime { runtime, _ in
     try runtime.execute(connect)

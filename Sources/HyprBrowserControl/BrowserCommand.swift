@@ -71,7 +71,7 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
       spec(["window", "endpoint"], "Request T3 authorization for the active profile")
     case .disconnectT3: spec(["window"], "Disconnect T3 and clear this profile's in-memory content")
     case .statusT3:
-      spec(["window"], "Check the selected T3 view without returning message contents")
+      spec(["window"], "Check the active profile and any selected T3 view without message contents")
     case .refreshT3: spec(["window"], "Read the current T3 thread into the selected native view")
     case .sendT3:
       spec(

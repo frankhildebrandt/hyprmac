@@ -107,16 +107,18 @@ hyprmacctl browser t3 open Docs window 't3-thread://v2/env/thread:123'
 
 Das MCP-Tool `browser_t3_open` nimmt dazu
 `{"window":"Docs","placement":"window","link":"t3-thread://v2/env/thread:123"}`
-entgegen. Für folgende Befehle verwende das zurückgegebene Fenster
+entgegen. Für die Thread-Befehle verwende das zurückgegebene Fenster
 und wähle den T3-Tab im Herkunftsprofil. `Docs` steht hier für das
-Fenster mit dem ausgewählten Thread.
+Fenster mit dem ausgewählten Thread. `disconnect` und `status` arbeiten
+auch ohne ausgewählten Thread im aktiven Profil. In diesem Fall liefert
+`status` nur `connected`, `busy` und `canResume`.
 
 | Nach `hyprmacctl browser t3` | Wirkung |
 | --- | --- |
 | `open Docs tab <Link>` | Thread aktivieren. Mit `window` ein eigenes Fenster öffnen oder wiederverwenden. |
 | `origin Docs` | Zum T3-Pin in seinem Herkunftsprofil wechseln. |
 | `connect Docs https://server.example/mcp` | Die Sitzung am geprüften [Endpunkt](T3Client.md) wiederherstellen oder OAuth für dieses Profil anfordern. |
-| `disconnect Docs` | Alle T3-Ansichten dieses Profils trennen. |
+| `disconnect Docs` | T3 für das aktive Profil dieses Fensters trennen, auch ohne geöffneten Thread. |
 | `status Docs` | Verbindung, laufenden Zugriff, Tab-UUID, Freigaben, Verlaufslänge, Threadstatus, Fehler und Versandstatus abfragen. |
 | `refresh Docs`, `earlier Docs` | Neueste bzw. ältere Nachrichten in der Ansicht laden. `hasEarlier` zeigt weitere Seiten an. |
 | `projects Docs first` | Projekte des Servers laden. Für weitere Seiten `next` verwenden. |

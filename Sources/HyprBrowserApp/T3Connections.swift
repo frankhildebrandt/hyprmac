@@ -12,11 +12,18 @@ import Observation
     _ command: BrowserCommand, _ args: [String], window: BrowserWindow,
     make: BrowserRuntime.MakeT3Client, open: (T3ThreadID, URL) throws -> Message
   ) throws -> Message {
-    guard let tab = window.selectedTab,
-      case .t3(let id) = tab.content, (tab.pin?.workspace ?? window.workspace) == window.workspace
-    else { throw CommandError("Select a T3 tab in its original profile") }
     let profile = window.workspace
+    if command == .disconnectT3 {
+      profiles.removeValue(forKey: profile)?.disconnect()
+      return ["accepted": true]
+    }
     let current = profiles[profile]
+    guard let tab = window.selectedTab,
+      case .t3(let id) = tab.content, (tab.pin?.workspace ?? profile) == profile
+    else {
+      if command == .statusT3 { return connectionStatus(current) }
+      throw CommandError("Select a T3 tab in its original profile")
+    }
     switch command {
     case .receiptT3:
       guard let request = current?.receipt, request.id == UUID(uuidString: args[2]) else {
@@ -28,11 +35,9 @@ import Observation
       return result
     case .statusT3:
       let history = current?.views[tab.id]?.history
-      var result: Message = [
-        "connected": current?.capabilities != nil, "busy": current?.busy == true,
-        "canResume": current?.canResume == true,
-        "loaded": history != nil, "tab": tab.id.uuidString,
-      ]
+      var result = connectionStatus(current)
+      result["loaded"] = history != nil
+      result["tab"] = tab.id.uuidString
       result["requestID"] = current?.receipt?.id.uuidString
       result["canLaunch"] = current?.outstanding == nil && current?.capabilities?.canLaunch == true
       result["canSend"] = current?.canSend(tab.id) == true
@@ -42,8 +47,6 @@ import Observation
       result["state"] = history?.thread.status
       result["error"] = current?.failure.map { String(describing: $0) }
       return result
-    case .disconnectT3:
-      profiles.removeValue(forKey: profile)?.disconnect()
     case .connectT3:
       guard current?.busy != true, current?.capabilities == nil,
         let url = URL(string: args[2], encodingInvalidCharacters: false),
@@ -99,6 +102,13 @@ import Observation
       }
     }
     return ["accepted": true]
+  }
+
+  private func connectionStatus(_ connection: T3Connection?) -> Message {
+    [
+      "connected": connection?.capabilities != nil, "busy": connection?.busy == true,
+      "canResume": connection?.canResume == true,
+    ]
   }
 
   func reconcile(_ session: BrowserSession) {

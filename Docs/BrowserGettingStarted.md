@@ -219,8 +219,9 @@ Anmeldung übernimmt keine alten Belege. Prüfe vor einem weiteren Auftrag
 den Verlauf oder die Threadliste. HyprBrowser wiederholt keine Schreibaktion.
 
 Mit **Trennen** kannst du den Server wechseln. Das betrifft alle Fenster
-dieses Profils. Schließen und Entladen
-entfernen nur die Browseransicht. Die Aufgabe in T3 läuft weiter. Ein
+dieses Profils. Auch nach dem Schließen des letzten T3-Tabs kannst du im
+Workspace-Menü **T3 im aktuellen Profil trennen** wählen. Schließen und
+Entladen entfernen nur die Browseransicht. Die Aufgabe in T3 läuft weiter. Ein
 fensterweiter Pin zeigt in anderen Profilen nur seine Herkunft. Mit
 **Zum Profil wechseln** kehrst du zum Thread zurück. Nach einem Neustart
 musst du die Verbindung ausdrücklich neu herstellen. Entwürfe bleiben

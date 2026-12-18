@@ -12,6 +12,7 @@ actor TestT3Client: T3Client {
   var sent: [T3ThreadID] = []
   var canResume = false
   var connections = 0
+  var disconnections = 0
   private var retainGrantOnFailure: Bool?
   func rejectNextReconnect(retainingGrant: Bool) { retainGrantOnFailure = retainingGrant }
 
@@ -26,7 +27,7 @@ actor TestT3Client: T3Client {
     expired = false
     return .init(canSend: granted, canLaunch: true)
   }
-  func disconnect() {}
+  func disconnect() { disconnections += 1 }
   func projects(cursor: Int?) -> T3Page<T3Project> {
     .init(
       items: [.init(id: .init(environmentID: nil, projectID: "work"), title: "Work")],
