@@ -13,7 +13,7 @@ package enum ThreadLink {
     return (String(parts[0]), String(parts[1]))
   }
 
-  package static func validSegment(_ value: String) -> Bool {
+  private static func validSegment(_ value: String) -> Bool {
     !value.isEmpty && value != "." && value != ".."
       && value.wholeMatch(of: /(?:[a-zA-Z0-9._~!$&'()*+,=:@;-]|%[a-fA-F0-9]{2})+/) != nil
   }

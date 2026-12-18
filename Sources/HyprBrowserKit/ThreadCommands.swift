@@ -52,7 +52,8 @@ extension BrowserTab {
     } else {
       guard let endpoint, endpoint.host != nil, endpoint.user == nil, endpoint.password == nil,
         endpoint.query == nil, endpoint.fragment == nil, endpoint.path == "/mcp",
-        id.threadID.utf8.count <= 16384, ThreadLink.validSegment(id.threadID)
+        !id.threadID.isEmpty, id.threadID.utf8.count <= 16_384,
+        id.threadID.rangeOfCharacter(from: .controlCharacters) == nil
       else { throw CommandError("Invalid local thread reference") }
     }
   }

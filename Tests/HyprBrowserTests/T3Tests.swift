@@ -106,3 +106,38 @@ private let link = "t3-thread://v2/env:one/" + delegated
     #expect(restored.session.windows.first?.tabs.first?.address == old)
   }
 }
+
+@Test func t3MixedWebAndNativeRecordsAreRejectedWithoutRepairingTheFile() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.t3.open", "Docs", "tab", link])
+    let tab = try #require(browser.session.windows[0].selection)
+    try execute(
+      """
+      UPDATE records SET payload = json_set(payload, '$.address', 'https://other.example')
+      WHERE id = '\(tab.uuidString)'
+      """, on: file)
+    let before = try Data(contentsOf: file)
+    #expect(throws: (any Error).self) { try BrowserStore(file: file) }
+    #expect(try Data(contentsOf: file) == before)
+  }
+}
+
+@Test func t3ImplicitTargetRetainsItsLiteralPercentAndEndpointAcrossRestore() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    let window = browser.session.windows[0]
+    let endpoint = try #require(URL(string: "https://t3.example/mcp"))
+    let thread = "task:alpha%3A1:%"
+    _ = try browser.openThread(
+      .init(environmentID: nil, threadID: thread), in: window.id,
+      dedicated: true, endpoint: endpoint)
+    let restored = try BrowserStore(file: file)
+    let tab = try #require(restored.session.windows.last?.selectedTab)
+    #expect(tab.endpoint == endpoint)
+    #expect(tab.address.isEmpty)
+    #expect(tab.content == .t3(.init(environmentID: nil, threadID: thread)))
+  }
+}

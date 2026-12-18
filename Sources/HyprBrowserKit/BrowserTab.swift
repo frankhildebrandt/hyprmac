@@ -52,9 +52,15 @@ package struct BrowserTab: Codable, Equatable, Sendable {
     dedicated = try record.decodeIfPresent(Bool.self, forKey: .dedicated) ?? false
     id = try record.decode(UUID.self, forKey: .id)
     pin = try record.decodeIfPresent(BrowserPin.self, forKey: .pin)
+    let invalid = DecodingError.dataCorrupted(
+      .init(
+        codingPath: decoder.codingPath,
+        debugDescription: "Ambiguous browser tab content"))
     if record.contains(.t3) {
+      guard !record.contains(.address), !record.contains(.title) else { throw invalid }
       content = .t3(try record.decode(T3ThreadID.self, forKey: .t3))
     } else {
+      guard endpoint == nil, !dedicated else { throw invalid }
       content = .web(
         address: try record.decode(String.self, forKey: .address),
         title: try record.decode(String.self, forKey: .title))
