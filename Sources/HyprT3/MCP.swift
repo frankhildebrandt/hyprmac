@@ -1,5 +1,7 @@
 import Foundation
 
+struct ToolRejection: Error {}
+
 struct MCP: Sendable {
   let oauth: OAuth
   let grant: OAuth.Grant
@@ -54,20 +56,37 @@ struct MCP: Sendable {
 
   func call<Result: Decodable>(_ name: String, _ arguments: [String: Any]) async throws -> Result {
     let (result, _) = try await rpc("tools/call", ["name": name, "arguments": arguments])
-    guard result["isError"] as? Bool != true else { throw T3Error.requestFailed }
+    if let marker = result["isError"], CFGetTypeID(marker as AnyObject) != CFBooleanGetTypeID() {
+      throw T3Error.invalidResponse
+    }
+    if result["isError"] as? Bool == true {
+      if let data = Self.textContent(result), let failure = try? data.object(),
+        failure["_tag"] as? String == "OrchestratorMcpFailure",
+        failure["message"] is String, let code = failure["code"] as? String,
+        code == "invalid_request" || code == "capability_denied"
+      {
+        throw ToolRejection()
+      }
+      throw T3Error.requestFailed
+    }
     let data: Data
     if let object = result["structuredContent"] as? [String: Any] {
       data = try JSONSerialization.data(withJSONObject: object)
     } else {
-      guard let blocks = result["content"] as? [[String: Any]], blocks.count == 1,
-        blocks[0]["type"] as? String == "text", let text = blocks[0]["text"] as? String
-      else { throw T3Error.invalidResponse }
-      data = Data(text.utf8)
+      guard let text = Self.textContent(result) else { throw T3Error.invalidResponse }
+      data = text
     }
     guard let output = try? JSONDecoder().decode(Result.self, from: data) else {
       throw T3Error.invalidResponse
     }
     return output
+  }
+
+  private static func textContent(_ result: [String: Any]) -> Data? {
+    guard let blocks = result["content"] as? [[String: Any]], blocks.count == 1,
+      blocks[0]["type"] as? String == "text", let text = blocks[0]["text"] as? String
+    else { return nil }
+    return Data(text.utf8)
   }
 
   private func rpc(_ method: String, _ params: [String: Any], notification: Bool = false)

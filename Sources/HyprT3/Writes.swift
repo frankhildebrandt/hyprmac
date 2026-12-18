@@ -59,7 +59,13 @@ extension MCP {
     request["clientRequestId"] = id.uuidString
     do {
       return try await call(name, request)
-    } catch T3Error.unavailable, T3Error.invalidResponse, is CancellationError {
+    } catch is ToolRejection {
+      throw T3Error.requestFailed
+    } catch let error as T3Error where error == .disconnected || error == .forbidden {
+      throw error
+    } catch let error as MCPSessionExpired {
+      throw error
+    } catch {
       throw T3Error.unconfirmed(clientRequestID: id)
     }
   }

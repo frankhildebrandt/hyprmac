@@ -102,6 +102,7 @@ public actor T3MCPClient: T3Client {
       if error is CancellationError { throw CancellationError() }
       if case T3Error.unconfirmed = error { throw error }
       guard connection.oauth.http === http else { throw T3Error.disconnected }
+      if error is ToolRejection { throw T3Error.requestFailed }
       if error is MCPSessionExpired {
         clear()
         suspendedGrant = connection.grant

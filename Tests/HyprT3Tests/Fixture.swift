@@ -16,7 +16,7 @@ final class Fixture: Sendable {
   private let scope: String
   enum Failure: Sendable {
     case badInitialize, badTools, pauseFirstHandshake, supportsLookup, unauthorized, gatewayTimeout
-    case pauseWrite
+    case pauseWrite, internalError
     case wrongState, wrongIssuer, redirect, lostReply, expired, missingLaunch, pausedLogin
   }
   private let failure: Failure?
@@ -212,6 +212,11 @@ final class Fixture: Sendable {
           let requestID = try #require(args["clientRequestId"] as? String)
           calls.withLock { $0.append(requestID) }
           return nil
+        case .internalError:
+          return try response([
+            "jsonrpc": "2.0", "id": rpc["id"] ?? NSNull(),
+            "error": ["code": -32603, "message": "Synthetic"],
+          ])
         case .gatewayTimeout: return try response(nil, status: 504)
         case .unauthorized: return try response(nil, status: 401)
         case .expired: return try response(nil, status: 404)
