@@ -18,17 +18,25 @@ public struct TerminalInput: Sendable {
     self.control = control
   }
 
-  public init?(committed value: Any) {
-    guard let text = (value as? NSAttributedString)?.string ?? value as? String,
+  /// The PTY can only accept new text. A replacement must target pending composition.
+  public init?(
+    committed value: Any, replacing range: NSRange = NSRange(), markedRange: NSRange = NSRange()
+  ) {
+    guard range.length == 0 || range == markedRange,
+      let text = (value as? NSAttributedString)?.string ?? value as? String,
       !text.isEmpty, Self.needsComposition(text, control: false)
     else { return nil }
     self.init(text)
   }
 
   /// AppKit can already have translated Control-C and Control-H to ETX and BS.
-  public init?(characters: String?, ignoringModifiers: String?, control: Bool, command: Bool) {
+  public init?(
+    characters: String?, ignoringModifiers: String?, control: Bool, command: Bool,
+    hasMarkedText: Bool = false
+  ) {
     guard !command, let text = control ? ignoringModifiers : characters, !text.isEmpty
     else { return nil }
+    if hasMarkedText, !control, ["\u{7F}", "\u{8}", "\u{1B}"].contains(text) { return nil }
     self.init(text, control: control)
   }
 

@@ -24,3 +24,8 @@ import Testing
         String($0.prefix { $0 != "=" }))
     })
 }
+
+@Test func onlyTheInteractiveTerminalRequestsKeyRepeat() {
+  #expect(Launch.interactive.inputDefaults == ["ApplePressAndHoldEnabled": false])
+  #expect(Launch.smoke.inputDefaults.isEmpty)
+}

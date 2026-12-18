@@ -57,13 +57,14 @@ enum WindowError: Error {
       interpretKeyEvents([event])
       return
     }
-    if hasMarkedText() {
+    let composing = hasMarkedText()
+    if composing {
       inputContext?.discardMarkedText()
       unmarkText()
     }
     if let key = TerminalInput(
       characters: event.characters, ignoringModifiers: event.charactersIgnoringModifiers,
-      control: flags.contains(.control), command: false)
+      control: flags.contains(.control), command: false, hasMarkedText: composing)
     {
       input(key)
     }

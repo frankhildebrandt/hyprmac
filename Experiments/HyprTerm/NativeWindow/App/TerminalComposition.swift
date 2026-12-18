@@ -4,8 +4,10 @@ import TerminalWindow
 /// Keep AppKit's dead-key state local. Only committed text reaches the PTY.
 extension TerminalView: @MainActor NSTextInputClient {
   func insertText(_ value: Any, replacementRange: NSRange) {
+    let text = TerminalInput(
+      committed: value, replacing: replacementRange, markedRange: markedRange())
     unmarkText()
-    if let text = TerminalInput(committed: value) { input?(text) }
+    if let text { input?(text) }
   }
 
   func setMarkedText(_ value: Any, selectedRange: NSRange, replacementRange: NSRange) {

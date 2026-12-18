@@ -10,6 +10,7 @@ import TerminalWindow
     guard let mode = Launch(arguments: Array(CommandLine.arguments.dropFirst())) else {
       exit(EX_USAGE)
     }
+    UserDefaults.standard.register(defaults: mode.inputDefaults)
     let app = NSApplication.shared
     NSWindow.allowsAutomaticWindowTabbing = false
     switch mode {

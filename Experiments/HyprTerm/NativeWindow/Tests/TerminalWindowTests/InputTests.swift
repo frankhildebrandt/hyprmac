@@ -69,3 +69,28 @@ import Testing
     #expect(TerminalInput(committed: text) == nil)
   }
 }
+
+@Test func cancellingADeadKeyDoesNotEditTheShellLine() {
+  func encode(_ key: String, marked: Bool, control: Bool = false) -> Data? {
+    TerminalInput(
+      characters: key, ignoringModifiers: key, control: control, command: false,
+      hasMarkedText: marked)?.bytes()
+  }
+  for key in ["\u{7F}", "\u{8}", "\u{1B}"] {
+    #expect(encode(key, marked: true) == nil)
+    #expect(encode(key, marked: false) != nil)
+  }
+  #expect(encode("c", marked: true, control: true) == Data([3]))
+  #expect(encode("h", marked: true, control: true) == Data([8]))
+}
+
+@Test func textCanReplaceAnUncommittedAccentButNeverBytesAlreadySent() {
+  let accent = NSRange(location: 0, length: 1)
+  let insertion = NSRange(location: NSNotFound, length: 0)
+  #expect(TerminalInput(committed: "é", replacing: accent) == nil)
+  #expect(TerminalInput(committed: "é", replacing: insertion)?.bytes() == Data("é".utf8))
+  let composed = TerminalInput(committed: "é", replacing: accent, markedRange: accent)
+  #expect(composed?.bytes() == Data("é".utf8))
+  let beyond = NSRange(location: 0, length: 2)
+  #expect(TerminalInput(committed: "é", replacing: beyond, markedRange: accent) == nil)
+}
