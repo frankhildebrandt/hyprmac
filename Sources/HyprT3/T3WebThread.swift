@@ -29,10 +29,11 @@ public struct T3WebThread: Hashable, Sendable {
 
   /// Recognize even malformed user input without treating T3's other views as threads.
   package static func isThreadPath(_ path: String) -> Bool {
-    let segments = path.dropFirst().split(
-      separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
-    guard segments.count == 2 else { return false }
-    let first = segments[0].removingPercentEncoding?.lowercased() ?? ""
+    let decoded = path.removingPercentEncoding ?? path
+    let segments = decoded.dropFirst().split(separator: "/", omittingEmptySubsequences: false)
+    if decoded.contains("\\") || segments.contains(".") || segments.contains("..") { return true }
+    guard segments.count >= 2 else { return false }
+    let first = segments[0].lowercased()
     return first == "threads" || !reserved.contains(first)
   }
 

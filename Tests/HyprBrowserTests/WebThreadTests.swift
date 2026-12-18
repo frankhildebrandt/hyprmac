@@ -92,6 +92,29 @@ private let desktop = T3Desktop(origin: "http://127.0.0.1:62134", environmentID:
   }
 }
 
+@Test func locationOpenRejectsDisguisedT3RoutesWithoutChangingStoredWebPages() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    let input = "https://app.t3.codes/settings/../threads/sample/live"
+    try browser.execute(["browser.tab.open", "Docs", input])
+    let before = browser.session
+    for address in [
+      input, "https://app.t3.codes/projects/../sample/live",
+      "https://app.t3.codes/settings/%2E%2E/threads/sample/live",
+      "https://app.t3.codes/threads%2Fsample%2Flive",
+    ] {
+      for target in ["new", "current"] {
+        #expect(throws: CommandError.self) {
+          try browser.execute(["browser.location.open", "Docs", target, address])
+        }
+      }
+    }
+    #expect(try BrowserStore(file: file).session == before)
+    #expect(browser.session == before)
+  }
+}
+
 @Test func locationRecognizesOnlyTheCurrentLocalThreadAndLeavesDevelopmentServersAlone() throws {
   try withDatabase { file in
     let browser = try BrowserController(store: BrowserStore(file: file))

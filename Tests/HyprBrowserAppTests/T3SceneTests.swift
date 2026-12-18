@@ -129,6 +129,12 @@ private let link = "t3-thread://v2/environment/thread"
   ) { calls.append($0) }
   for input in [
     "https://app.t3.codes/threads/env/thread?prompt=run",
+    "https://app.t3.codes/settings/../threads/sample/live",
+    "https://app.t3.codes/projects/../sample/live",
+    "https://app.t3.codes/settings/%2E%2E/threads/sample/live",
+    "app.t3.codes.:443/settings/.%2e/sample/live",
+    "https://app.t3.codes/threads%2Fsample%2Flive",
+    "https://app.t3.codes/sample%2flive",
     "https://app.t3.codes/env/thread/", "https://app.t3.codes/env/thread/?prompt=run",
     "https://app.t3.codes/env/thread/#token", "https://app.t3.codes/env/thread/extra",
     "https://app.t3.codes:443/env/thread", "https://APP.T3.CODES/env/thread",
@@ -141,9 +147,11 @@ private let link = "t3-thread://v2/environment/thread"
     "https://app.t3.codes/env/%ZZ", "app.t3.codes/threads/bad", "broken app.t3.codes/threads/id",
     "t3-thread://v2/env/", "@t3 secret",
   ] {
-    scene.showLocation(.new)
-    scene.location?.input = input
-    scene.submitLocation()
+    for mode in [LocationTarget.current, .new] {
+      scene.showLocation(mode)
+      scene.location?.input = input
+      scene.submitLocation()
+    }
     scene.address = input
     scene.submitAddress()
     #expect(throws: CommandError.self) { try BrowserSettings().searchEngine.resolve(input) }
@@ -152,6 +160,7 @@ private let link = "t3-thread://v2/environment/thread"
   for address in [
     "https://app.t3.codes/settings/general", "https://app.t3.codes./settings/general",
     "https://notapp.t3.codes/threads/env/id", "https://example.org/a/b",
+    "https://notapp.t3.codes/settings/../threads/sample/live",
   ] {
     #expect(try BrowserSettings().searchEngine.resolve(address) == address)
   }
