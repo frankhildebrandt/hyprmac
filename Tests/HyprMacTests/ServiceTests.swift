@@ -40,3 +40,59 @@ func concurrentLocalClientsReceiveTheirOwnReplies(_ index: Int) throws {
   #expect((response["error"] as? Message)?["code"] as? Int == -32601)
   #expect(response["id"] as? Int == 9)
 }
+
+@Test @MainActor func stoppingALocalServerImmediatelyReleasesItsEndpointForTheNextOwner() throws {
+  let session = UUID()
+  let directory = Endpoint.browser.directory(session: session)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  var server = try LocalServer(directory: directory) { _ in "initial" }
+  defer { server.stop() }
+  for generation in 1...8 {
+    let previous = server
+    previous.stop()
+    server = try LocalServer(directory: directory) { _ in String(generation) }
+    previous.stop()
+    #expect(try Endpoint.browser.call("status", session: session) == String(generation))
+  }
+}
+
+@Test func stoppingAPreviousOwnerCannotUnlinkAReplacementServersSocket() throws {
+  let session = UUID()
+  let directory = Endpoint.browser.directory(session: session)
+  let previous = Endpoint.browser.directory(session: UUID())
+  defer {
+    for root in [previous, directory] { try? FileManager.default.removeItem(at: root) }
+  }
+  let original = try LocalServer(directory: directory) { _ in "original" }
+  try FileManager.default.moveItem(at: directory, to: previous)
+  let replacement = try LocalServer(directory: directory) { _ in "replacement" }
+  defer { replacement.stop() }
+  original.stop()
+  #expect(throws: CommandError.self) { try LocalServer(directory: directory) { _ in nil } }
+  #expect(try Endpoint.browser.call("status", session: session) == "replacement")
+}
+
+@Test @MainActor func stoppingTheListenerDoesNotWaitForAnAlreadyAcceptedClient() async throws {
+  let session = UUID()
+  let directory = Endpoint.browser.directory(session: session)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let (accepted, signal) = AsyncStream<Void>.makeStream()
+  let resume = DispatchSemaphore(value: 0)
+  let server = try LocalServer(directory: directory) { _ in
+    signal.yield()
+    return resume.wait(timeout: .now() + 5) == .success ? "finished" : "timed out"
+  }
+  defer { server.stop() }
+  let client = Task.detached {
+    defer { signal.finish() }
+    return try Endpoint.browser.call("status", session: session)
+  }
+  var events = accepted.makeAsyncIterator()
+  try #require(await events.next() != nil)
+  server.stop()
+  resume.signal()
+  let replacement = try LocalServer(directory: directory) { _ in "new" }
+  defer { replacement.stop() }
+  #expect(try await client.value == "finished")
+  #expect(try Endpoint.browser.call("status", session: session) == "new")
+}
