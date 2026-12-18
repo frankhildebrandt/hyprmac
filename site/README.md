@@ -22,6 +22,10 @@ zum jeweiligen Kapitel. Die Beispielkonfiguration erreichst du aus `Docs/`
 Links zur `README.md` im Projektstamm führen auf der Website zur Übersicht
 in der Sprache des Kapitels.
 
+Lass die Codeblöcke eines Kapitels in beiden Sprachfassungen identisch.
+So können Leser die gleichen Lua-Beispiele und Befehle übernehmen.
+Der statische Test vergleicht jedes Kapitelpaar nach dem Build.
+
 Die Oberflächentexte stehen in [ui.ts](src/ui.ts) und [agentText.ts](src/agentText.ts).
 [agents.json](src/agents.json) liefert die gemeinsamen Befehle und Beispiele.
 Ergänze für neue Beispiele die englischen Titel in [examples.ts](src/examples.ts).
