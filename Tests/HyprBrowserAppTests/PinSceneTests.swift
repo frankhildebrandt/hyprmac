@@ -109,3 +109,25 @@ import enum HyprBrowserControl.BrowserCommand
   }
   #expect(BrowserScene.message(for: failure, command: .back) == failure.localizedDescription)
 }
+
+@Test @MainActor func anUnpinnedSuggestionCannotBecomeAWebSearchInAnotherProfile() throws {
+  var session = BrowserSession()
+  let window = session.newWindow()
+  let pin = try session.open("work.example/secret", in: window)
+  try session.pin(pin, in: window, scope: .window)
+  try session.createWorkspace("private")
+  try session.switchWorkspace("private", in: window)
+  try session.open("personal.example", in: window)
+  let scene = BrowserScene(
+    window: try session.window(window), settings: BrowserSettings(), profiles: session.workspaces
+  ) { _ in Issue.record("A vanished result must not trigger navigation or a web search") }
+  scene.showLocation(.new)
+  scene.location?.input = "secret"
+  scene.moveLocation(by: 1)
+  #expect(scene.location?.selection == pin)
+  try session.unpin(pin, in: window)
+  try scene.update(
+    window: session.window(window), settings: BrowserSettings(), profiles: session.workspaces)
+  #expect(scene.location == nil)
+  scene.submitLocation()
+}

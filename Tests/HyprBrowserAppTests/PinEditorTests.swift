@@ -82,3 +82,24 @@ import Testing
   #expect(scene.pinEntry == nil)
   scene.submitPin()
 }
+
+@Test @MainActor func thePinEditorIgnoresAStaleMenuItemFromAnotherProfileOrWindow() throws {
+  var session = BrowserSession()
+  let window = session.newWindow()
+  let pin = try session.open("private.example/home", in: window)
+  try session.pin(pin, in: window, scope: .workspace)
+  let hidden = try #require(try session.window(window).tabs.first)
+  try session.createWorkspace("other")
+  try session.switchWorkspace("other", in: window)
+  let another = session.newWindow()
+  let otherPin = try session.open("other.example", in: another)
+  try session.pin(otherPin, in: another, scope: .window)
+  let foreign = try #require(try session.window(another).tabs.first)
+  let scene = BrowserScene(
+    window: try session.window(window), settings: BrowserSettings(), profiles: session.workspaces
+  ) { _ in Issue.record("The hidden pin must remain untouched") }
+  for tab in [hidden, foreign] {
+    scene.editPin(tab)
+    #expect(scene.pinEntry == nil)
+  }
+}
