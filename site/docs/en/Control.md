@@ -84,27 +84,46 @@ starts navigation or a web search directly. For tab queries without web access, 
 
 ### T3 Code
 
-Use `browser.t3.search` with `window` and `query` to search private thread
-titles and project names in the active profile. The MCP tool
+Search and web commands use only the
+[running local T3 desktop](T3Client.md#discover-the-local-desktop).
+A remote native connection stays untouched. Use `browser.t3.search` with
+`window` and `query` to search private thread titles and project names
+through the active profile’s matching MCP connection. The MCP tool
 `browser_t3_search` accepts `{"window":"Docs","query":"@t3 swift"}`.
 Use `@t3` alone for recent threads. The response includes `state` and up to
 six entries in `threads`, each with `key`, `title`, and `project`.
 When `ready`, `partial` indicates whether the index is incomplete. Missing
-links, the page limit, or an invalid page sequence can cause this. You
+links, other environments, the page limit, or an invalid page sequence can cause this. You
 can still open the available results.
 While `loading`, the result list is empty. Repeat the query until loading
-finishes. For `offline`, explicitly connect
-the profile. For `failed`, check the connection and try again after a minute.
+finishes. For `failed`, check the connection and try again after a minute.
 Send these private results only to trusted clients.
+
+When `offline`, `threads` is empty. Check `reason` before proceeding.
+
+| `reason` | Meaning |
+| --- | --- |
+| `desktopUnavailable` | No local desktop could be verified. The reply omits `endpoint`. |
+| `signInRequired` | `endpoint` contains the verified local MCP URL. Use `browser.t3.connect` only on explicit request. |
+| `differentEndpoint` | The profile connection belongs to another address or instance. `endpoint` identifies the current desktop. Disconnect and reconnect only with permission. |
+
+`browser.t3.status` describes the existing native profile connection.
+Even with `connected: true`, local search may be `offline`.
+Neither search nor `open_web` starts sign-in.
 
 Use `browser.t3.open_web` or `browser_t3_open_web` with
 `{"window":"Docs","destination":"new","input":"https://app.t3.codes/threads/env/thread%3A123"}`.
-For `input`, pass a direct or shared web link, a v2 link, or the temporary
+For `input`, pass a plain v2 link, an official HTTPS thread link, a
+thread URL from the current local instance, or the temporary
 `key` from the current search index. Only the key requires the same active
 connection. A thread keeps its key across refreshes as long as it remains
 in the index for the same session.
-Both `current` and `new` reuse an existing web thread in the
-same window and profile. The response identifies the selected `tab`.
+The input provides IDs for the local route. HyprBrowser never visits
+the HTTPS address. Both `current` and `new` reuse the matching local web
+tab in the same window and profile. Otherwise `current` replaces only a
+regular web page. The response identifies the selected `tab`. An unavailable
+desktop, a different environment or an expired key returns an error
+and leaves the tab unchanged.
 
 ```sh
 hyprmacctl browser t3 search Docs "@t3 swift"
@@ -119,7 +138,9 @@ The target is an open browser window. `browser.t3.open` uses its active profile 
 `window` and `tab`. In tab mode, HyprBrowser searches only the target window. In window mode, it
 searches the dedicated T3 window views for this profile. Identity consists of the environment
 and thread ID. Percent sequences such as `%3A` remain part of the ID. `browser.location.open`
-opens v2 links in native tabs and HTTPS thread links as web pages. The
+still opens v2 links in native tabs. Confirmed HTTPS thread links open
+the local web app. Both address fields use `browser.t3.open_web` for
+v2 links in the local web app. The
 [native view](BrowserGettingStarted.md#open-t3-code) requires no macOS protocol handler.
 
 ```sh

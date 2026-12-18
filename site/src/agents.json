@@ -23,7 +23,8 @@
     "Übernimm für ein bestimmtes Desktopfenster die aktuelle ID aus windows[].id. Verwende focused nur, wenn ausdrücklich das gerade fokussierte Fenster gemeint ist.",
     "Prüfe nach einer Änderung erneut den Desktopstatus. accepted bestätigt die Annahme. Kontrolliere je nach Aktion active, layout oder windows[].floating und bei Positionsänderungen windows[].atTarget.",
     "Beginne events since pro HyprMac-Start mit 0. Übergib den letzten cursor als Zeichenkette. Lies bei reset erneut den Desktopstatus.",
-    "Suche mit browser_t3_search nur auf Wunsch nach privaten Threadtiteln und Projekten des aktiven Profils. Prüfe state und bei ready auch partial. Verwende browser_t3_open_web für die Original-Webseite und browser_t3_open für die native Ansicht. Öffne Threads nur auf Wunsch. Starte die Anmeldung, einen Thread oder einen Versand ausschließlich im ausdrücklichen Auftrag. Prüfe browser_t3_status auf busy und error. Frage browser_t3_receipt mit der requestID aus der Schreibantwort ab. Entferne eine Sperre nur nach manueller Prüfung. Wiederhole Schreibaktionen niemals automatisch.",
+    "Suche mit browser_t3_search nur auf Wunsch nach privaten Threadtiteln und Projekten des lokalen T3-Desktops. Prüfe state, bei ready auch partial und bei offline den reason. Verwende nur den frisch angebotenen lokalen endpoint für die Suche. Öffne Threads nur auf Wunsch mit browser_t3_open_web in der lokalen Web-App oder mit browser_t3_open als native Ansicht. browser_location_open öffnet v2-Links nativ. Verwende weder Cloud noch Websuche als Ersatz.",
+    "Die Kopplung der Website und die MCP-Freigabe des Profils sind getrennt. Starte oder trenne eine Verbindung, öffne eine Anmeldung, starte einen Thread oder versende eine Nachricht ausschließlich im ausdrücklichen Auftrag. Prüfe browser_t3_status auf busy und error. Frage browser_t3_receipt mit der requestID aus der Schreibantwort ab. Entferne eine Sperre nur nach manueller Prüfung. Wiederhole Schreibaktionen niemals automatisch.",
     "Für HyprBrowser lies zuerst browser status. Verwende die UUID oder den Namen aus dessen windows. Auch geschlossene benannte Fenster sind aufgeführt. Prüfe open und workspace. Ein Browser-Workspace ist ein Profil.",
     "Aktiviere ein benanntes Fenster nur auf Wunsch. Das kann es neu öffnen und den Fokus wechseln. Lies Tab-Titel und URLs nur bei Bedarf. Sie können vertrauliche Daten enthalten. Nutze bei weiteren Treffern next als offset.",
     "browser_tab_search findet lokale Tabs und alle im selben Fenster sichtbaren Pins. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben.",
@@ -154,31 +155,24 @@
       }
     },
     {
-      "title": "T3-Threads in Docs nach Titel oder Projekt durchsuchen",
+      "title": "Lokale T3-Threads in Docs nach Titel oder Projekt durchsuchen",
       "readOnly": true,
-      "cli": ["browser", "t3", "search", "Docs", "swift"],
+      "cli": ["browser", "t3", "search", "Docs", "@t3 swift"],
       "mcp": {
         "name": "browser_t3_search",
-        "arguments": { "window": "Docs", "query": "swift" }
+        "arguments": { "window": "Docs", "query": "@t3 swift" }
       }
     },
     {
-      "title": "T3-Thread in Docs auf der Original-Webseite öffnen",
+      "title": "T3-Thread in Docs in der lokalen Web-App öffnen",
       "readOnly": false,
-      "cli": [
-        "browser",
-        "t3",
-        "open_web",
-        "Docs",
-        "new",
-        "https://app.t3.codes/threads/env/thread%3A123"
-      ],
+      "cli": ["browser", "t3", "open_web", "Docs", "new", "t3-thread://v2/env/thread:123"],
       "mcp": {
         "name": "browser_t3_open_web",
         "arguments": {
           "window": "Docs",
           "destination": "new",
-          "input": "https://app.t3.codes/threads/env/thread%3A123"
+          "input": "t3-thread://v2/env/thread:123"
         }
       }
     },

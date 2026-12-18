@@ -4,6 +4,18 @@ import Testing
 
 @testable import HyprMacKit
 
+@Test func bothT3WebCommandsAdvertiseTheRunningLocalDesktop() throws {
+  for args in [
+    ["browser.t3.search", "Docs", "@t3"],
+    ["browser.t3.open_web", "Docs", "current", "t3-thread://v2/env/thread"],
+  ] {
+    let command = try Command.parse(args)
+    let description = try #require(command.schema["description"] as? String)
+    #expect(description.contains("local T3 desktop"))
+    #expect(!description.contains("app.t3.codes"))
+  }
+}
+
 @Test func cliAndMcpUseTheSameNamedWindowCommandWithoutExposingItOnTheDesktop() throws {
   let cli = try Client.request(["browser", "window", "activate", "Development"])
   let request = try RPC.decode(cli)
