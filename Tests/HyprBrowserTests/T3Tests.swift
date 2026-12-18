@@ -8,6 +8,8 @@ import Testing
   "t3-thread/v2/env/secret", "t3-thread v2/env/secret", "T3-THREAD //v2/env/id",
   "t3-thread /v2/env/secret", "oops t3-thread:v2/env/id",
   "t3-thread://v2/env/id", "https://example.test/?q=t3-thread://v2/env/id",
+  "t3-thread%3A%2F%2Fv2%2Fenv%2Fsecret%",
+  "https://example.test/?q=t3-thread%3A%2F%2Fv2%2Fe%2Fbad%FF",
 ])
 func noThreadInputCanBecomeAWebSearchOrPage(_ input: String) throws {
   let search = BrowserSettings().searchEngine
