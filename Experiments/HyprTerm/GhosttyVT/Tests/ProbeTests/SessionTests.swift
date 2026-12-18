@@ -96,6 +96,22 @@ private func start() throws -> Session {
   #expect(try client.terminal.text().hasSuffix("READY\n[E1]\n120x40"))
 }
 
+@Test func confirmsDetachDuringOutputAndKeepsTheSessionUsable() throws {
+  let session = try start()
+  do {
+    let client = try session.attach()
+    try client.awaitText("READY")
+    try client.send(UInt8(ascii: "f"))
+    try client.awaitText("[0000]")
+  }
+  try session.waitForDetach()
+  let next = try session.attach()
+  try next.awaitText("[9999]")
+  try next.send(UInt8(ascii: "e"))
+  try next.awaitText("[E1]")
+  #expect(try next.terminal.text().hasSuffix("[9999]\n\n[E1]"))
+}
+
 @Test func floodEndsOnVisibleLastMarkerWithBoundedHistory() throws {
   let session = try start()
   let client = try session.attach()
@@ -107,6 +123,19 @@ private func start() throws -> Session {
   #expect(restored.hasSuffix("[9999]"))
   #expect(restored.contains("[9950]"))
   #expect(!restored.contains("[9000]"))
+}
+
+@Test func normalScreenMarkerEndsTheSetupOutput() throws {
+  let session = try start()
+  let client = try session.attach()
+  try client.awaitText("READY")
+  try client.send(UInt8(ascii: "a"))
+  try client.awaitText("BEFORE")
+  try client.send(UInt8(ascii: "n"))
+  try client.awaitText("NORMAL")
+  try client.send(UInt8(ascii: "e"))
+  try client.awaitText("[E1]")
+  #expect(try client.terminal.text().hasSuffix("NORMAL\n[E1]"))
 }
 
 @Test func releaseWorkloadReportsSamples() throws {

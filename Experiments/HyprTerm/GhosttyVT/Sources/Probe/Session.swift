@@ -31,7 +31,7 @@ public final class Session {
 
   var pid: pid_t { server.processIdentifier }
 
-  func waitForDetach() throws {
+  public func waitForDetach() throws {
     guard try events.fileHandleForReading.read(upToCount: 1) == Data([2]) else {
       throw Failure.closed
     }

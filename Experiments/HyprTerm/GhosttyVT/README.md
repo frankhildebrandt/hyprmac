@@ -49,6 +49,11 @@ wiederholen. Es gibt keine systemweite Installation.
   Alternate Screen bleibt aktiv, Bracketed Paste eingeschaltet und der
   Cursor in Zeile 9, Spalte 17 ausgeblendet. Der normale Bildschirm mit
   der ursprünglichen Startmeldung kehrt beim Verlassen des Vollbilds zurück.
+- Beim Abbruch mitten in einer großen Ausgabe erkennt der Server die
+  Trennung entweder beim Lesen oder beim Schreiben. In beiden Fällen
+  erhält der Treiber eine Bestätigung. Der Regressionstest trennt nach
+  der ersten Marke `[0000]`, verbindet sich erneut, wartet auf `[9999]`
+  und prüft das Echo einer einzelnen Eingabe.
 - Wie im [Snapshot-Leitfaden](https://lib.ghostty.org/vt/guide-snapshots.html)
   beschrieben, aktiviert der Server vor dem ersten Byte die Parserfortsetzung
   mit einem Limit von 64 KiB. Geteiltes UTF-8 für `界` und eine vor dem
@@ -68,7 +73,7 @@ wiederholen. Es gibt keine systemweite Installation.
   Sitzung ein eigenes Verzeichnis mit Modus 0700 und eine Lebensdauer-Pipe.
   Ihr Ende oder 30 Sekunden Inaktivität beenden den Testserver samt Kind.
 
-## Messungen vom 18. Dezember 2026
+## Erste Messungen vom 18. Dezember 2026 (eda47a7)
 
 Apple M5 Pro, arm64, macOS 26.6.2 (25G83), SIP aktiv, Swift 6.4.4 Release,
 libghostty-vt 1.1.0 mit Zig ReleaseFast. Drei aufeinanderfolgende Läufe,
@@ -117,6 +122,29 @@ prüft der Treiber jede erhaltene Zeilenlänge und Nummer. In allen drei Läufen
 blieben 212 nichtleere Zeilen von 9788 bis 9999 in Verlauf und Bildschirm
 zusammen erhalten. Ghostty kürzt den Verlauf seitenweise, daher sind die
 konfigurierten 128 Verlaufszeilen ein Richtwert.
+
+## Kontrollmessungen nach dem Review
+
+Im ersten Aufbau folgte auf die Startmarke `NORMAL` noch ein Zeilenumbruch.
+Bei getrennten PTY-Lesevorgängen konnten dessen Bytes in die Messung der
+800.000 Bytes geraten. Jetzt endet die Vorbereitung exakt mit der Marke.
+Ein Test prüft die Grenze anhand der nächsten Echozeile. Dadurch bleibt
+eine Zeile weniger im Verlauf. Alle sechs Kontrollläufe enthielten 211
+lückenlose Zeilen von 9789 bis 9999.
+
+Zwei Serien zu je drei Läufen auf demselben Mac. Alle Zeiten in ms,
+jeweils p50 und p95 für Echo und Verbindungsaufbau. Die erste Serie startete
+kurz nach dem Start eines anderen Swift-Builds. Die Systemlast war in
+beiden Serien unkontrolliert. Die Streuung erlaubt keine feste Leistungszusage.
+
+| Lauf | Echo | Laufender Client | Neuer CLI-Prozess | 800.000 Bytes | Server-RSS in KiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A1 | 0,034625 / 0,067209 | 0,126000 / 0,251250 | 3,929250 / 12,246458 | 62,043584 | 6.992 |
+| A2 | 0,019750 / 0,055416 | 0,054417 / 0,080667 | 3,738333 / 5,819167 | 21,991375 | 6.928 |
+| A3 | 0,028125 / 0,483375 | 0,086250 / 0,151416 | 3,687417 / 8,122583 | 46,968417 | 6.944 |
+| B1 | 0,019167 / 0,025042 | 0,060875 / 0,087792 | 3,447583 / 4,658625 | 8,587917 | 6.912 |
+| B2 | 0,018166 / 0,025792 | 0,056875 / 0,076875 | 3,618833 / 7,732458 | 6,578583 | 6.944 |
+| B3 | 0,022250 / 0,030167 | 0,072250 / 0,118875 | 4,083542 / 6,065875 | 7,398459 | 6.912 |
 
 ## Grenzen
 

@@ -41,7 +41,7 @@ func fixture() throws -> Int32 {
     case UInt8(ascii: "m"):
       try emit("\u{1B}[HFULL 界 pid=\(getpid())\u{1B}[K\u{1B}[9;17H")
     case UInt8(ascii: "n"):
-      try emit(normal + "NORMAL\r\n")
+      try emit(normal + "NORMAL")
     case UInt8(ascii: "s"):
       try emit(normal)
       for i in 0..<100 {

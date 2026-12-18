@@ -25,6 +25,12 @@ func serve(binary: String, path: String) throws -> Int32 {
   }
   try writeAll(Data([1]), to: STDOUT_FILENO)
   var client: Channel?
+
+  func detach() throws {
+    client = nil
+    try writeAll(Data([2]), to: STDOUT_FILENO)
+  }
+
   var buffer = [UInt8](repeating: 0, count: 16384)
   while true {
     var fds = [STDIN_FILENO, master, listener, client?.fd ?? -1].map {
@@ -44,7 +50,7 @@ func serve(binary: String, path: String) throws -> Int32 {
       let bytes = Data(buffer.prefix(try checked(n)))
       terminal.write(bytes)
       try terminal.flushReplies(to: master)
-      do { try client?.sendFrame(bytes) } catch { client = nil }
+      do { try client?.sendFrame(bytes) } catch { try detach() }
     }
     if fds[3].revents != 0, let peer = client {
       var key: UInt8 = 0
@@ -54,13 +60,12 @@ func serve(binary: String, path: String) throws -> Int32 {
           try checked(ioctl(master, TIOCSWINSZ, &size))
           try terminal.resize()
           try terminal.flushReplies(to: master)
-          do { try peer.sendFrame(Data()) } catch { client = nil }
+          do { try peer.sendFrame(Data()) } catch { try detach() }
         } else {
           try writeAll(Data([key]), to: master)
         }
       } else {
-        client = nil
-        try writeAll(Data([2]), to: STDOUT_FILENO)
+        try detach()
       }
     }
     if fds[2].revents != 0 {
