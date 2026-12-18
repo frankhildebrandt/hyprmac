@@ -31,7 +31,7 @@ private let link = "t3-thread://v2/environment/thread"
     commands.append($0)
   }
   scene.showLocation(.new)
-  scene.location?.input = link + "/bad"
+  scene.location?.input = link + "/.."
   scene.submitLocation()
   #expect(commands.isEmpty)
   scene.location?.input = link
@@ -102,16 +102,20 @@ private let link = "t3-thread://v2/environment/thread"
   let scene = BrowserScene(
     window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
   ) { calls.append($0) }
-  for input in [link, "https://app.t3.codes/threads/env/thread", "https://app.t3.codes/env/thread"] {
+  for input in [
+    link, link + "/child", "https://app.t3.codes/threads/env/thread",
+    "https://app.t3.codes/env/thread",
+  ] {
     calls.removeAll()
     scene.showLocation(.new)
     scene.location?.input = input
     scene.submitLocation()
     scene.address = input
     scene.submitAddress()
-    #expect(calls == [
-      ["browser.t3.open_web", id.uuidString, "new", input],
-      ["browser.t3.open_web", id.uuidString, "current", input],
-    ])
+    #expect(
+      calls == [
+        ["browser.t3.open_web", id.uuidString, "new", input],
+        ["browser.t3.open_web", id.uuidString, "current", input],
+      ])
   }
 }

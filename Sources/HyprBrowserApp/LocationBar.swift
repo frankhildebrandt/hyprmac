@@ -6,7 +6,7 @@ struct LocationBar: View {
   let scene: BrowserScene
   let entry: LocationEntry
 
-  private var connection: T3Connection? { scene.connections?.profiles[scene.window.workspace] }
+  private var connection: T3Connection? { scene.activeConnection }
 
   var body: some View {
     GeometryReader { proxy in
@@ -28,20 +28,20 @@ struct LocationBar: View {
           .frame(height: 52)
           .padding(.horizontal, 16)
           Divider()
-          if SearchEngine.threadQuery(entry.input) != nil {
-            if connection?.capabilities == nil {
-              if scene.selected?.content == .protectedT3 {
-                Text(scene.text("Protected T3 Pin")).padding()
-              } else {
-                if let failure = connection?.failure {
-                  Text(failure.notice(scene.text)).foregroundStyle(.secondary)
-                }
-                T3Login(scene: scene, connection: connection) {
-                  scene.connectForSearch($0, from: entry.id)
-                }
-                .id(entry.id)
-                .frame(maxHeight: 250)
+          if entry.threadsOnly && connection?.capabilities == nil {
+            if scene.selected?.content == .protectedT3 {
+              Text(scene.text("Protected T3 Pin")).padding()
+            } else if connection?.busy == true {
+              ProgressView(scene.text("Loading")).padding()
+            } else {
+              if let failure = connection?.failure, connection?.canResume != true {
+                Text(failure.notice(scene.text)).foregroundStyle(.secondary)
               }
+              T3Login(scene: scene, connection: connection) {
+                scene.connectForSearch($0, from: entry.id)
+              }
+              .id(entry.id)
+              .frame(maxHeight: min(250, max(0, proxy.size.height - margin - 88)))
             }
           } else if entry.webThread != nil {
             VStack {
@@ -58,9 +58,12 @@ struct LocationBar: View {
             }
             .padding()
           } else {
-            suggestions(height: max(0, proxy.size.height - margin - 88))
+            LocationSuggestions(
+              scene: scene, entry: entry, selection: scene.selectedLocationID,
+              height: max(0, proxy.size.height - margin - 88))
           }
         }
+        .onChange(of: connection?.capabilities) { _, _ in scene.refreshThreads() }
         .frame(maxWidth: 620)
         .background(.regularMaterial, in: .rect(cornerRadius: 18))
         .overlay { RoundedRectangle(cornerRadius: 18).stroke(.primary.opacity(0.12)) }
@@ -69,71 +72,5 @@ struct LocationBar: View {
         .padding(.top, margin)
       }
     }
-  }
-
-  private func suggestions(height: CGFloat) -> some View {
-    let matches = scene.locationMatches
-    let input = entry.input.trimmingCharacters(in: .whitespacesAndNewlines)
-    let target = try? scene.settings.searchEngine.resolve(input)
-    let direct = (try? BrowserAddress.resolve(input)) != nil
-    let provider = target.flatMap { URL(string: $0)?.host }
-    let title =
-      direct
-      ? scene.text("Open Address")
-      : provider.map { scene.text("Search with %@", $0) } ?? scene.text("Search the Web")
-    return ScrollViewReader { reader in
-      ScrollView {
-        VStack(spacing: 2) {
-          row(
-            icon: direct ? "arrow.up.right" : "magnifyingglass",
-            title: target == nil
-              ? (input.isEmpty ? scene.text("Address or Search") : scene.text("Invalid Address"))
-              : title,
-            subtitle: input.isEmpty
-              ? scene.text("Use the arrow keys to select an open tab") : input,
-            tab: nil
-          )
-          .disabled(target == nil)
-          .id(entry.id)
-          ForEach(matches, id: \.id) { tab in
-            row(
-              icon: tab.pin == nil ? "square.on.square" : tab.symbol, title: scene.tabTitle(tab),
-              subtitle: tab.address, tab: tab.id)
-          }
-        }
-        .padding(7)
-      }
-      .scrollBounceBehavior(.basedOnSize)
-      .frame(height: min(height, 14 + CGFloat(1 + matches.count) * 50))
-      .onChange(of: entry.selection) { _, selection in reader.scrollTo(selection ?? entry.id) }
-    }
-  }
-
-  private func row(icon: String, title: String, subtitle: String, tab: UUID?) -> some View {
-    let selected = entry.selection == tab
-    return Button {
-      scene.location?.selection = tab
-      scene.submitLocation()
-    } label: {
-      HStack(spacing: 12) {
-        Image(systemName: icon).foregroundStyle(Color.accentColor).frame(width: 20)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(title).fontWeight(.medium)
-          Text(subtitle).font(.caption).foregroundStyle(.secondary)
-        }
-        .lineLimit(1)
-        Spacer(minLength: 4)
-        if tab != nil {
-          Text(scene.text("Switch to Tab")).font(.caption).foregroundStyle(.secondary)
-        }
-        if selected { Image(systemName: "return").foregroundStyle(.secondary) }
-      }
-      .padding(.horizontal, 12)
-      .frame(height: 48)
-      .background(Color.accentColor.opacity(selected ? 0.16 : 0), in: .rect(cornerRadius: 11))
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(selected ? .isSelected : [])
   }
 }

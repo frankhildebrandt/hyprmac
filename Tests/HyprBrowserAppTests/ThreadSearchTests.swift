@@ -101,3 +101,62 @@ private let search = ["browser.t3.search", "Docs"]
     #expect(await client.connections == 1)
   }
 }
+
+@Test @MainActor func threadPrefixDefaultsToTheFirstMatchAndCyclesOnlyThroughThreads() async throws
+{
+  try await withRuntime { runtime, _ in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let matches = try await results(runtime, "@t3")
+    let window = try #require(runtime.session?.windows.first)
+    var calls: [[String]] = []
+    let scene = BrowserScene(
+      window: window, settings: BrowserSettings(),
+      profiles: try #require(runtime.session?.workspaces)
+    ) { calls.append($0) }
+    scene.connections = runtime.connections
+    for step in [0, 1, -1] {
+      scene.showLocation(.new)
+      scene.location?.input = "@t3"
+      if step != 0 { scene.moveLocation(by: step) }
+      scene.submitLocation()
+      let key = try #require(matches[step < 0 ? 5 : step]["key"] as? String)
+      #expect(calls.last == ["browser.t3.open_web", window.id.uuidString, "new", key])
+    }
+  }
+}
+
+@Test @MainActor func openingLocationLoadsThreadsAlongsideTabsWithoutChangingDefaultSearch()
+  async throws
+{
+  try await withRuntime { runtime, client in
+    try runtime.execute(["browser.tab.open", "Docs", "design.example"])
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let session = try #require(runtime.session)
+    let window = session.windows[0]
+    var calls: [[String]] = []
+    let scene = BrowserScene(
+      window: window, settings: BrowserSettings(), profiles: session.workspaces
+    ) { calls.append($0) }
+    scene.connections = runtime.connections
+    scene.showLocation(.current)
+    scene.location?.input = "design"
+    let deadline = ContinuousClock.now + .seconds(2)
+    while scene.threadMatches.isEmpty {
+      try #require(ContinuousClock.now < deadline)
+      await Task.yield()
+    }
+    #expect(scene.locationMatches.count == 1)
+    #expect(scene.threadMatches.count == 6)
+    scene.submitLocation()
+    #expect(calls == [["browser.location.open", window.id.uuidString, "current", "design"]])
+    scene.showLocation(.new)
+    scene.location?.input = "design"
+    scene.moveLocation(by: 1)
+    scene.moveLocation(by: 1)
+    scene.submitLocation()
+    #expect(calls.last?.first == "browser.t3.open_web")
+    #expect(await client.summaryCursors == [nil, 100])
+  }
+}
