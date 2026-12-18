@@ -9,6 +9,7 @@ package enum BrowserEffect: Equatable, Sendable {
   case navigate(UUID, UUID)
   case edit(UUID, String)
   case native(UUID, BrowserCommand)
+  case t3(UUID, BrowserCommand)
   case location(UUID, LocationTarget?)
   case closePrompt(UUID, CloseRequest?)
   case reloadConfig
@@ -48,6 +49,8 @@ package final class BrowserController {
       let id = try resolve(args[1], current: current)
       let target = command == .showLocation ? LocationTarget(rawValue: args[2]) : nil
       return BrowserResult(effect: .location(id, target))
+    case .connectT3, .disconnectT3, .statusT3, .sendT3, .refreshT3:
+      return try BrowserResult(effect: .t3(resolve(args[1], current: current), command))
     case .openT3:
       return try openThread(
         args[3], in: resolve(args[1], current: current), dedicated: args[2] == "window")

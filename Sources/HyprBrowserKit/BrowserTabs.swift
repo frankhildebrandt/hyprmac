@@ -44,13 +44,11 @@ extension BrowserSession {
       pin.isUnloaded = false
       try windows[i].setPin(pin, on: tab)
     }
-    if !tab.isWeb, let pin = tab.pin { windows[i].workspace = pin.workspace }
-    let selectedProfile = windows[i].workspace
-    if let pin = tab.pin, pin.workspace != selectedProfile {
+    if let pin = tab.pin, pin.workspace != workspace {
       windows[i].groups[workspace, default: TabGroup()].sharedSelection = id
     } else {
-      windows[i].groups[selectedProfile]?.selection = id
-      windows[i].groups[selectedProfile]?.sharedSelection = nil
+      windows[i].groups[workspace]?.selection = id
+      windows[i].groups[workspace]?.sharedSelection = nil
     }
   }
 

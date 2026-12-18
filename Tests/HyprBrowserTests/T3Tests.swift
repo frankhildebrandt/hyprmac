@@ -61,7 +61,7 @@ private let link = "t3-thread://v2/env:one/" + delegated
   }
 }
 
-@Test func T3WindowPinReopensInItsOriginalProfileAfterUnloading() throws {
+@Test func T3WindowPinKeepsItsOwnerAndTheActiveProfileAfterUnloading() throws {
   try withDatabase { file in
     let browser = try BrowserController(store: BrowserStore(file: file))
     try browser.execute(["browser.window.activate", "Docs"])
@@ -75,7 +75,8 @@ private let link = "t3-thread://v2/env:one/" + delegated
     let restarted = try BrowserController(store: BrowserStore(file: file))
     try restarted.execute(["browser.tab.select", "Docs", id.uuidString])
     let window = restarted.session.windows[0]
-    #expect(window.workspace == original.workspace)
+    #expect(window.workspace != original.workspace)
+    #expect(window.tabs.first?.pin?.workspace == original.workspace)
     #expect(window.selection == id)
     #expect(window.tabs.first?.pin?.isUnloaded == false)
     #expect(throws: CommandError.self) {
@@ -83,5 +84,23 @@ private let link = "t3-thread://v2/env:one/" + delegated
     }
     try restarted.execute(["browser.navigate", "Docs", "example.org"])
     #expect(restarted.session.windows[0].tabs.map(\.address) == [link, "https://example.org"])
+  }
+}
+
+@Test func T3ExistingWebRecordsWithEncodedLinksRemainReadable() throws {
+  try withDatabase { file in
+    let store = try BrowserStore(file: file)
+    let tab = try store.update { session in
+      let window = session.newWindow()
+      return try session.open("https://example.test", in: window)
+    }
+    let old = "https://example.test/?q=t3-thread%3A%2F%2Fv2%2Fe%2Ft"
+    try execute(
+      """
+      UPDATE records SET payload = json_set(payload, '$.address', '\(old)')
+      WHERE id = '\(tab.uuidString)'
+      """, on: file)
+    let restored = try BrowserStore(file: file)
+    #expect(restored.session.windows.first?.tabs.first?.address == old)
   }
 }

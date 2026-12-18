@@ -2,6 +2,7 @@ import AppKit
 import HyprBrowserKit
 import HyprConfig
 import HyprIPC
+import HyprT3
 
 @MainActor public enum BrowserApplication {
   public static func run() {
@@ -35,6 +36,10 @@ import HyprIPC
     environment: environment, current: { [weak self] in self?.windows.current },
     activity: { [weak self] in self?.windows.activity ?? (0, [], []) },
     register: { [weak self] in try self?.keys.replace($0) },
+    makeT3Client: { [environment] endpoint, profile in
+      guard environment.session == nil else { throw T3Error.unavailable }
+      return try T3MCPClient(endpoint: endpoint, profileID: profile) { NSWorkspace.shared.open($0) }
+    },
     present: { [weak self] session, config, effect in
       guard let self else { return }
       if self.settings != config {

@@ -10,6 +10,11 @@ package enum PinScope: String, CaseIterable, Codable, Sendable {
 }
 
 package enum BrowserCommand: String, CaseIterable, Sendable {
+  case connectT3 = "browser.t3.connect"
+  case disconnectT3 = "browser.t3.disconnect"
+  case statusT3 = "browser.t3.status"
+  case refreshT3 = "browser.t3.refresh"
+  case sendT3 = "browser.t3.send"
   case openT3 = "browser.t3.open"
   case viewMode = "browser.window.mode"
   case newWindow = "browser.window.new"
@@ -52,6 +57,16 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
 
   package var action: Action {
     switch self {
+    case .connectT3:
+      spec(["window", "endpoint"], "Request T3 authorization for the active profile")
+    case .disconnectT3: spec(["window"], "Disconnect T3 and clear this profile's in-memory content")
+    case .statusT3:
+      spec(["window"], "Check the selected T3 view without returning message contents")
+    case .refreshT3: spec(["window"], "Read the current T3 thread into the selected native view")
+    case .sendT3:
+      spec(
+        ["window", "tab", "message"],
+        "Submit one message to the selected T3 tab by UUID. Check status for delivery")
     case .openT3:
       spec(
         ["window", "placement", "link"], "Open a T3 v2 thread in a native tab or dedicated window")

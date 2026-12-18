@@ -25,7 +25,7 @@ extension BrowserSession {
       for (profile, group) in window.groups {
         if let shared = group.sharedSelection {
           guard
-            pins.contains(where: { $0.isWeb && $0.id == shared && $0.pin?.workspace != profile })
+            pins.contains(where: { $0.id == shared && $0.pin?.workspace != profile })
           else {
             throw invalid
           }
@@ -53,12 +53,12 @@ extension BrowserSession {
             try BrowserCommand.checkPinName(pin.name ?? "")
             try BrowserCommand.checkPinIcon(pin.icon ?? "")
             guard pin.workspace == profile, pin.start != "about:blank",
-              try BrowserAddress.resolve(pin.start) == pin.start,
+              try BrowserAddress.storedAddress(pin.start) == pin.start,
               let url = URL(string: tab.address), pin.allows(url),
               !pin.isUnloaded || tab.address == pin.start
             else { throw invalid }
           }
-          guard try BrowserAddress.resolve(tab.address) == tab.address
+          guard try BrowserAddress.storedAddress(tab.address) == tab.address
           else { throw invalid }
         }
       }

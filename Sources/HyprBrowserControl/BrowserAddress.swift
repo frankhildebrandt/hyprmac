@@ -8,8 +8,14 @@ package enum BrowserAddress {
   }
 
   package static func resolve(_ input: String) throws -> String {
+    guard !containsThreadLink(input) else { throw CommandError("Use a native T3 tab") }
+    return try storedAddress(input)
+  }
+
+  /// Legacy HTTP records may contain a link in their query or fragment.
+  package static func storedAddress(_ input: String) throws -> String {
     if input == "about:blank" { return input }
-    guard input.utf8.count <= 16_384, !containsThreadLink(input),
+    guard input.utf8.count <= 16_384,
       input.rangeOfCharacter(from: .controlCharacters) == nil,
       let url = URL(string: withScheme(input)),
       let scheme = url.scheme?.lowercased(), ["https", "http"].contains(scheme),
