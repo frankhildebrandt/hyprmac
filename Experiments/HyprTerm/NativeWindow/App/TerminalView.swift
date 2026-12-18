@@ -46,6 +46,19 @@ enum WindowError: Error {
 
   override var acceptsFirstResponder: Bool { input != nil }
 
+  override func keyDown(with event: NSEvent) {
+    let flags = event.modifierFlags
+    guard let input,
+      let key = TerminalInput(
+        characters: event.characters, ignoringModifiers: event.charactersIgnoringModifiers,
+        control: flags.contains(.control), command: flags.contains(.command))
+    else {
+      super.keyDown(with: event)
+      return
+    }
+    input(key)
+  }
+
   override func setFrameSize(_ newSize: NSSize) {
     super.setFrameSize(newSize)
     updateViewport()

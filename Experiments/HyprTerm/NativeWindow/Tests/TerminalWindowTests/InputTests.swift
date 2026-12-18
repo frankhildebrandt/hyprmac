@@ -30,3 +30,16 @@ import Testing
     #expect(TerminalInput(key, control: true).bytes() == Data([UInt8(byte)]))
   }
 }
+
+@Test func eventTranslationDistinguishesEnterFromControlCAndControlH() {
+  func encode(_ actual: String, _ plain: String, control: Bool) -> Data? {
+    TerminalInput(
+      characters: actual, ignoringModifiers: plain, control: control, command: false)?.bytes()
+  }
+  #expect(encode("\u{3}", "c", control: true) == Data([3]))
+  #expect(encode("\u{8}", "h", control: true) == Data([8]))
+  #expect(encode("\u{3}", "\u{3}", control: false) == Data([13]))
+  #expect(encode("ä", "a", control: false) == Data([195, 164]))
+  #expect(
+    TerminalInput(characters: "w", ignoringModifiers: "w", control: false, command: true) == nil)
+}
