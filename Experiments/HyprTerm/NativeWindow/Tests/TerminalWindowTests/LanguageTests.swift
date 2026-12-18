@@ -12,6 +12,7 @@ private let catalogURL = URL(filePath: #filePath).deletingLastPathComponent()
   let entries = try #require(catalog["strings"] as? [String: [String: Any]])
   #expect(catalog["sourceLanguage"] as? String == "en")
   #expect(entries["End Session"] != nil)
+  #expect(entries["Input buffer full. Some input may be missing."] != nil)
   #expect(entries["Close Window"] != nil)
   for (key, entry) in entries {
     let translations = try #require(

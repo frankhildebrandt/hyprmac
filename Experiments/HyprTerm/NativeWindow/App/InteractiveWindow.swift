@@ -78,9 +78,11 @@ import TerminalWindow
       if let sheet = window.attachedSheet { window.endSheet(sheet) }
       window.close()
       NSApp.terminate(nil)
-    case .failed:
+    case .failed, .inputOverflow:
       failed = true
-      window.title = text("Terminal unavailable")
+      window.title =
+        event == .inputOverflow
+        ? text("Input buffer full. Some input may be missing.") : text("Terminal unavailable")
       confirmClose()
     case .launchFailed:
       close.stopped()
@@ -95,7 +97,7 @@ import TerminalWindow
     guard close.request() else { return }
     if window.isMiniaturized { window.deminiaturize(nil) }
     let alert = NSAlert()
-    alert.messageText = failed ? text("Terminal unavailable") : text("End this temporary session?")
+    alert.messageText = failed ? window.title : text("End this temporary session?")
     alert.informativeText = text(
       "Closing disconnects the shell and may stop running programs. Unsaved work may be lost. You cannot resume this session."
     )

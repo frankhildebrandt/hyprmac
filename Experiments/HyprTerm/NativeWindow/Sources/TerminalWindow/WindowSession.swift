@@ -3,7 +3,7 @@ import VTSession
 
 /// PTY, both terminal states and GPU work share one ordered queue off the main actor.
 public actor WindowSession {
-  public enum Event: Sendable { case stopped, launchFailed, failed }
+  public enum Event: Sendable { case stopped, launchFailed, inputOverflow, failed }
 
   private nonisolated let queue = DispatchSerialQueue(
     label: "HyprTerm.session", qos: .userInitiated, autoreleaseFrequency: .workItem)
@@ -15,6 +15,8 @@ public actor WindowSession {
   private var session: PTYSession?
   private var frame: WindowFrame?
   private var reader: DispatchSourceRead?
+  private var writer: DispatchSourceWrite?
+  private let sources = DispatchGroup()
   private enum Phase { case running, failed, stopping }
   private var phase = Phase.running
 
@@ -28,14 +30,23 @@ public actor WindowSession {
   }
 
   /// Enqueue input and geometry synchronously to preserve AppKit event order.
-  private nonisolated func submit(
-    _ work: @escaping @Sendable (isolated WindowSession) throws -> Void
-  ) {
-    queue.async {
-      self.assumeIsolated { window in
-        guard window.phase == .running else { return }
-        do { try work(window) } catch { window.fail() }
-      }
+  private nonisolated func submit(_ work: @escaping Work) {
+    queue.async { self.assumeIsolated { $0.perform(work) } }
+  }
+
+  private typealias Work = @Sendable (isolated WindowSession) throws -> Void
+
+  private func perform(_ work: Work) {
+    guard phase == .running else { return }
+    do {
+      try work(self)
+      armWriter()
+    } catch Failure.closed {
+      finishChild()
+    } catch is PTYWrites.Overflow {
+      fail(.inputOverflow)
+    } catch {
+      fail()
     }
   }
 
@@ -70,24 +81,44 @@ public actor WindowSession {
     self.session = session
     frame = try WindowFrame(grid: grid, surface: surface, terminal: session.attach())
     let source = DispatchSource.makeReadSource(fileDescriptor: session.master, queue: queue)
-    source.setEventHandler { [weak self] in self?.assumeIsolated { $0.read() } }
     reader = source
+    activate(source) { try $0.read() }
+  }
+
+  private func activate(_ source: DispatchSourceProtocol, work: @escaping Work) {
+    sources.enter()
+    source.setEventHandler { [weak self] in self?.assumeIsolated { $0.perform(work) } }
+    source.setCancelHandler { [sources] in sources.leave() }
     source.activate()
   }
 
-  private func read() {
-    guard let session, let frame, phase == .running else { return }
+  private func armWriter() {
+    guard let session, session.hasPendingWrites, writer == nil else { return }
+    let source = DispatchSource.makeWriteSource(fileDescriptor: session.master, queue: queue)
+    writer = source
+    activate(source) { try $0.write() }
+  }
+
+  private func write() throws {
+    guard let session else { return }
+    try session.flush()
+    if !session.hasPendingWrites {
+      writer?.cancel()
+      writer = nil
+    }
+  }
+
+  private func read() throws {
+    guard let session, let frame else { return }
+    if try session.receiveAvailable() != nil { try display(frame) }
+  }
+
+  private func finishChild() {
     do {
-      if try session.receiveAvailable() != nil { try display(frame) }
-    } catch Failure.closed {
-      do {
-        _ = try session.waitForExit()
-        stop()
-      } catch is PTYSession.LaunchError {
-        fail(.launchFailed)
-      } catch {
-        fail()
-      }
+      _ = try session?.waitForExit()
+      stop()
+    } catch is PTYSession.LaunchError {
+      fail(.launchFailed)
     } catch {
       fail()
     }
@@ -95,26 +126,23 @@ public actor WindowSession {
 
   private func fail(_ reason: Event = .failed) {
     phase = .failed
-    cancelReader()
+    cancelSources()
     event(session == nil ? .launchFailed : reason)
   }
 
   private func stop() {
     guard phase != .stopping else { return }
     phase = .stopping
-    if reader == nil { releaseSession() } else { cancelReader() }
+    cancelSources()
+    sources.notify(queue: queue) { self.assumeIsolated { $0.releaseSession() } }
   }
 
   /// Dispatch may still use the descriptor until its cancellation handler runs.
-  private func cancelReader() {
-    guard let reader, !reader.isCancelled else { return }
-    reader.setCancelHandler {
-      self.assumeIsolated { window in
-        window.reader = nil
-        if window.phase == .stopping { window.releaseSession() }
-      }
-    }
-    reader.cancel()
+  private func cancelSources() {
+    reader?.cancel()
+    writer?.cancel()
+    reader = nil
+    writer = nil
   }
 
   private func releaseSession() {

@@ -176,6 +176,41 @@
         }
       }
     },
+    "Input buffer full. Some input may be missing." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input buffer full. Some input may be missing."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabepuffer voll. Teile der Eingabe können fehlen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampon d’entrée plein. Une partie de la saisie peut manquer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búfer de entrada lleno. Puede faltar parte de la entrada."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buffer di input pieno. Alcuni caratteri potrebbero mancare."
+          }
+        }
+      }
+    },
     "Keep Open" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -7,6 +7,8 @@ public final class PTYSession {
   let master: Int32
   private let owner: Terminal
   private var view: Terminal?
+  private var writes = PTYWrites()
+  var hasPendingWrites: Bool { !writes.isEmpty }
   private var reaped = false
   private let isFixture: Bool
   private let launch = Pipe()
@@ -67,14 +69,16 @@ public final class PTYSession {
     try checked(ioctl(master, TIOCSWINSZ, &size))
     try grid.apply(to: owner)
     if let view { try grid.apply(to: view) }
-    try writeAll(owner.takeReplies(), to: master)
+    try writes.enqueue(owner.takeReplies(), to: master)
   }
 
   public func send(_ input: TerminalInput) throws {
     guard view != nil else { throw Failure.closed }
     let bytes = try input.bytes(applicationCursor: owner.state().applicationCursor)
-    try writeAll(bytes, to: master)
+    try writes.enqueue(bytes, to: master)
   }
+
+  func flush() throws { try writes.flush(to: master) }
 
   /// Dispatch readiness can be stale by the time the event handler runs.
   public func receiveAvailable() throws -> Data? {
@@ -85,7 +89,7 @@ public final class PTYSession {
     try checked(count)
     let data = Data(buffer.prefix(count))
     owner.write(data)
-    try writeAll(owner.takeReplies(), to: master)
+    try writes.enqueue(owner.takeReplies(), to: master)
     view?.write(data)
     return data
   }
@@ -100,10 +104,13 @@ extension PTYSession {
       let remaining = deadline - ContinuousClock.now
       guard remaining > .zero else { throw POSIXError(.ETIMEDOUT) }
       let ms = (remaining / .milliseconds(1)).rounded(.up)
-      var fd = pollfd(fd: master, events: Int16(POLLIN), revents: 0)
+      let events = hasPendingWrites ? POLLIN | POLLOUT : POLLIN
+      var fd = pollfd(fd: master, events: Int16(events), revents: 0)
       let ready = poll(&fd, 1, Int32(exactly: ms) ?? .max)
       if ready < 0 && errno == EINTR { continue }
-      guard try checked(ready) > 0, let data = try receiveAvailable() else { continue }
+      guard try checked(ready) > 0 else { continue }
+      if fd.revents & Int16(POLLOUT) != 0 { try flush() }
+      guard let data = try receiveAvailable() else { continue }
       received.append(data)
       guard expected.starts(with: received) else { throw Failure.invalid }
     }
