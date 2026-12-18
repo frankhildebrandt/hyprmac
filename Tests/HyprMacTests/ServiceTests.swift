@@ -2,6 +2,17 @@ import Foundation
 import HyprIPC
 import Testing
 
+/// Keep one blocking caller per CPU busy while independent servers must still reply.
+@Test(arguments: 0..<ProcessInfo.processInfo.activeProcessorCount)
+func concurrentLocalClientsReceiveTheirOwnReplies(_ index: Int) throws {
+  let session = UUID()
+  let root = Endpoint.browser.directory(session: session)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let server = try LocalServer(directory: root) { _ in String(index) }
+  defer { server.stop() }
+  #expect(try Endpoint.browser.call("status", session: session) == String(index))
+}
+
 @Test func browserAndDesktopDeliverRequestsIndependently() throws {
   let session = UUID()
   let desktop = Endpoint.desktop.directory(session: session)

@@ -19,8 +19,9 @@ package enum LocalSocket {
       }
     }
     guard result == 0 else {
+      let unavailable = !listening && (errno == ENOENT || errno == ECONNREFUSED)
       close(fd)
-      throw CommandError("Cannot open local socket at \(path)")
+      throw CommandError("Cannot open local socket at \(path)", unavailable: unavailable)
     }
     configure(fd)
     return fd

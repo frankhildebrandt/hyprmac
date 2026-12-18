@@ -29,6 +29,39 @@ auslesen. Ein Workspace-Wechsel ist
 in dieser Zeit nicht verfügbar. Ein Befehl für einen Hintergrund-Workspace
 darf in diesem Fall kein Fenster im gerade aktiven Workspace öffnen.
 
+## Browserbefehle
+
+Die CLI bildet `hyprmacctl browser window activate Development` auf
+`browser.window.activate` ab. Das MCP-Tool `browser_window_activate` nimmt
+`{"window":"Development"}` entgegen. Der Aufruf geht direkt an den Browser.
+Die [Befehlsliste](../Sources/HyprBrowserControl/BrowserCommand.swift) erzeugt
+die CLI-Hilfe und die MCP-Werkzeuge. Nur HyprMac-Bindings für ein explizites
+`browser.window.activate` dürfen den Browser bei fehlender Verbindung starten.
+Eine Anfrage, die bereits versendet wurde, wird nicht wiederholt.
+
+| Nach `hyprmacctl browser` | Ziel und Wirkung |
+| --- | --- |
+| `status` | Fenster-IDs, Namen, Profil-IDs, Anzahl der Tabs und aktuelle Auswahl |
+| `window new` | Unbenanntes Fenster erstellen |
+| `window activate Development` | Öffnen oder fokussieren |
+| `window toggle Development` | Sichtbarkeit wechseln oder geschlossenes Fenster wieder öffnen |
+| `window rename current Docs`, `window close Docs` | Umbenennen und schließen |
+| `workspace create work`, `workspace switch Docs work` | Profil anlegen und für ein Fenster wählen |
+| `tab new Docs`, `tab open Docs https://swift.org` | Leeren Tab oder Adresse öffnen |
+| `tab list Docs 0` | Maximal 20 Tabs ab dem angegebenen Index einschließlich Adresse und Titel. Bei weiteren Treffern folgt `next` |
+| `tab select Docs <UUID>`, `tab close Docs current` | Auswählen oder schließen |
+| `tab next Docs`, `tab previous Docs` | Zyklisch wechseln |
+| `navigate Docs https://swift.org` | Im ausgewählten Tab navigieren, bei Bedarf ersten Tab öffnen |
+| `back Docs`, `forward Docs`, `reload Docs`, `stop Docs`, `address Docs` | Verlauf, Ladevorgang und Eingabefeld |
+| `config reload`, `quit` | Browserkonfiguration laden und Browser beenden |
+
+Eine Fenster-ID ist auch nach dem Umbenennen gültig. `current` erfordert ein
+aktuelles Browserfenster. Ein unbekannter UUID-Wert erzeugt kein neues Fenster.
+Namen sind eindeutig, unterscheiden Groß- und Kleinschreibung und dürfen weder
+`current` noch selbst UUIDs sein. HTTP(S)-Adressen und `about:blank` sind
+zulässig. Schemalose Hostnamen mit Punkt verwenden HTTPS, lokale Entwicklung
+auf `localhost`, `127.0.0.1` oder `[::1]` standardmäßig HTTP.
+
 ## Ein Befehl auf vier Wegen
 
 | Zugang | Beispiel für denselben Auftrag |

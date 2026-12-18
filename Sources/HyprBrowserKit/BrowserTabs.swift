@@ -1,4 +1,5 @@
 import Foundation
+import HyprBrowserControl
 import HyprIPC
 
 extension BrowserSession {
@@ -48,5 +49,21 @@ extension TabGroup {
     let removed = tabs.remove(at: index)
     guard selection == removed.id else { return }
     selection = tabs.isEmpty ? nil : tabs[min(index, tabs.count - 1)].id
+  }
+}
+
+extension BrowserWindow {
+  func neighbor(step: Int) throws -> UUID {
+    guard let index = tabs.firstIndex(where: { $0.id == selection }) else {
+      throw CommandError("No current tab")
+    }
+    return tabs[(index + step + tabs.count) % tabs.count].id
+  }
+
+  func tabID(_ target: String) throws -> UUID {
+    guard let id = target == "current" ? selection : UUID(uuidString: target) else {
+      throw CommandError("Expected a tab UUID or current")
+    }
+    return id
   }
 }

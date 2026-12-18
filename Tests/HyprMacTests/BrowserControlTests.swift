@@ -1,0 +1,78 @@
+import Foundation
+import HyprIPC
+import Testing
+
+@testable import HyprMacKit
+
+@Test func cliAndMcpUseTheSameNamedWindowCommandWithoutExposingItOnTheDesktop() throws {
+  let cli = try Client.request(["browser", "window", "activate", "Development"])
+  let request = try RPC.decode(cli)
+  #expect(request["method"] as? String == "browser.window.activate")
+  #expect(request["params"] as? [String: String] == ["window": "Development"])
+  let mcp = """
+    {"jsonrpc":"2.0","id":9,"method":"tools/call",
+    "params":{"name":"browser_window_activate","arguments":{"window":"Development"}}}
+    """.replacingOccurrences(of: "\n", with: "")
+  var received: [[String]] = []
+  let reply = RPC.reply(mcp, mcp: true) {
+    received.append($0)
+    return ["ok": true]
+  }
+  #expect(reply?.contains("result") == true)
+  let rejected = RPC.reply(cli, mcp: false) {
+    received.append($0)
+    return [:]
+  }
+  #expect(rejected?.contains("-32601") == true)
+  #expect(received == [["browser.window.activate", "Development"]])
+}
+
+@Test func aBrowserRequestReachesOnlyItsOwnRunningServer() throws {
+  let session = UUID()
+  let directory = Endpoint.browser.directory(session: session)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let server = try LocalServer(directory: directory) { line in
+    Wire.reply(line, commands: Command.all) { args in ["received": args] }
+  }
+  defer { server.stop() }
+  let reply = try Client.call(["browser", "window", "activate", "Work"], session: session)
+  #expect(reply["received"] as? [String] == ["browser.window.activate", "Work"])
+  #expect(throws: CommandError.self) { try Client.call(["desktop.status"], session: session) }
+}
+
+@Test func browserValidationAcceptsLongWebAddressesButRejectsInvalidLuaArguments() throws {
+  let longURL = "https://example.com/" + String(repeating: "a", count: 1000)
+  let request = try Client.request(["browser", "tab", "open", "Docs", longURL])
+  #expect(request.contains("browser.tab.open"))
+  for invalid in [
+    ["browser.tab.list", "Docs", "-1"], ["browser.tab.select", "Docs", "invalid"],
+    ["browser.tab.open", "Docs", "file:///etc/hosts"], ["browser.window.activate", " bad"],
+    ["browser.workspace.create", "current"], ["browser.window.rename", "Docs", UUID().uuidString],
+  ] {
+    #expect(throws: CommandError.self) { try Command.parse(invalid) }
+  }
+}
+
+@Test @MainActor func onlyExplicitWindowActivationCanAskForBrowserLaunch() async throws {
+  let session = UUID()
+  let directory = Endpoint.browser.directory(session: session)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  var server: LocalServer?
+  defer { server?.stop() }
+  var launches = 0
+  func startTestServer() async throws {
+    launches += 1
+    server = try LocalServer(directory: directory) { line in
+      Wire.reply(line, commands: Command.all) { args in ["accepted": args[1] == "Docs"] }
+    }
+  }
+  await #expect(throws: CommandError.self) {
+    try await BrowserBinding.send(["browser.status"], session: session, launch: startTestServer)
+  }
+  #expect(launches == 0)
+  for _ in 1...2 {
+    try await BrowserBinding.send(
+      ["browser.window.activate", "Docs"], session: session, launch: startTestServer)
+  }
+  #expect(launches == 1)
+}

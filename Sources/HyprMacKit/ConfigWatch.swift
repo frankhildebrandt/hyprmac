@@ -51,6 +51,14 @@ extension Host {
   }
 
   func performCommand(_ args: [String]) {
+    if args.first?.hasPrefix("browser.") == true {
+      Task {
+        do {
+          try await BrowserBinding.send(args, session: Paths.test, launch: BrowserBinding.launch)
+        } catch { failure = error.localizedDescription }
+      }
+      return
+    }
     do { _ = try execute(args) } catch { failure = error.localizedDescription }
   }
 }

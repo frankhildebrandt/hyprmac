@@ -16,7 +16,8 @@ public enum Client {
   static func request(_ arguments: [String]) throws -> String {
     var args = arguments
     if args.count >= 2, !args[0].contains(".") {
-      args = [args[0] + "." + args[1]] + args.dropFirst(2)
+      let count = Command.all.contains { $0.name == args.prefix(2).joined(separator: ".") } ? 2 : 3
+      args = [args.prefix(count).joined(separator: ".")] + args.dropFirst(count)
     }
     let command = try Command.parse(args)
     let params = Dictionary(uniqueKeysWithValues: zip(command.fields, args.dropFirst()))
@@ -24,8 +25,13 @@ public enum Client {
   }
 
   static func call(_ args: [String]) throws -> Object {
+    try call(args, session: Paths.test)
+  }
+
+  static func call(_ args: [String], session: UUID?) throws -> Object {
     let line = try request(args)
-    let response = try Endpoint.desktop.call(line, session: Paths.test)
+    let browser = args.first == "browser" || args.first?.hasPrefix("browser.") == true
+    let response = try (browser ? Endpoint.browser : .desktop).call(line, session: session)
     let message = try RPC.decode(response)
     if let result = message["result"] as? Object { return result }
     let error = message["error"] as? Object
