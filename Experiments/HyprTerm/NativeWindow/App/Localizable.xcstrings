@@ -176,6 +176,41 @@
         }
       }
     },
+    "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein- und Ausgabe sind gestoppt. Bleibt das Fenster offen, siehst du weiterhin die letzte Ausgabe. Beim Beenden können Programme stoppen und ungespeicherte Änderungen verloren gehen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les entrées et les sorties sont interrompues. Garder la fenêtre ouverte permet de consulter le dernier affichage. Mettre fin à la session peut arrêter des programmes et entraîner la perte de modifications non enregistrées."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada y la salida se han detenido. Si mantienes la ventana abierta, podrás ver la última pantalla. Al finalizar la sesión, podrían detenerse programas y perderse cambios sin guardar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’invio e la ricezione dei dati si sono interrotti. Se lasci aperta la finestra, puoi consultare l’ultima schermata. Terminando la sessione potresti interrompere i programmi e perdere le modifiche non salvate."
+          }
+        }
+      }
+    },
     "Input buffer full. Some input may be missing." : {
       "extractionState" : "manual",
       "localizations" : {

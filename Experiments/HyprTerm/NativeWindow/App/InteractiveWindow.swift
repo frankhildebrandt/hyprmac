@@ -99,9 +99,14 @@ import TerminalWindow
     if window.isMiniaturized { window.deminiaturize(nil) }
     let alert = NSAlert()
     alert.messageText = failed ? window.title : text("End this temporary session?")
-    alert.informativeText = text(
-      "Closing disconnects the shell and may stop running programs. Unsaved work may be lost. You cannot resume this session."
-    )
+    alert.informativeText =
+      failed
+      ? text(
+        "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work."
+      )
+      : text(
+        "Closing disconnects the shell and may stop running programs. Unsaved work may be lost. You cannot resume this session."
+      )
     alert.addButton(withTitle: text("Keep Open"))
     alert.addButton(withTitle: text("End Session")).hasDestructiveAction = true
     alert.beginSheetModal(for: window) { [weak self] response in

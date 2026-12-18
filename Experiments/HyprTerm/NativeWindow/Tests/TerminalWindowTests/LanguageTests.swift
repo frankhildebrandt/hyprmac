@@ -13,6 +13,10 @@ private let catalogURL = URL(filePath: #filePath).deletingLastPathComponent()
   #expect(catalog["sourceLanguage"] as? String == "en")
   #expect(entries["End Session"] != nil)
   #expect(entries["Input buffer full. Some input may be missing."] != nil)
+  #expect(
+    entries[
+      "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work."
+    ] != nil)
   #expect(entries["Close Window"] != nil)
   for (key, entry) in entries {
     let translations = try #require(
