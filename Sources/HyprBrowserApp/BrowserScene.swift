@@ -148,6 +148,8 @@ import Observation
     let input = address.trimmingCharacters(in: .whitespacesAndNewlines)
     if T3WebThread(link: input) != nil {
       perform(.openWebT3, "current", input)
+    } else if SearchEngine.localThreadInput(input) != nil {
+      perform(.openLocation, "current", input)
     } else if (try? ThreadLink.parse(input)) != nil {
       perform(.openT3, "tab", input)
     } else if SearchEngine.isThreadInput(input) {

@@ -129,6 +129,13 @@ private let link = "t3-thread://v2/environment/thread"
   ) { calls.append($0) }
   for input in [
     "https://app.t3.codes/threads/env/thread?prompt=run",
+    "https://app.t3.codes/env/thread/", "https://app.t3.codes/env/thread/?prompt=run",
+    "https://app.t3.codes/env/thread/#token", "https://app.t3.codes/env/thread/extra",
+    "https://app.t3.codes:443/env/thread", "https://APP.T3.CODES/env/thread",
+    "https://app.t3.codes/env/", "https://app.t3.codes/env/%2e%2e",
+    "http://app.t3.codes/env/thread", "app.t3.codes/env/thread",
+    "https://app.t3.codes./threads/env/id", "app.t3.codes.:443/env/thread",
+    "app.t3.codes:443/threads/env/id", "https://app.t3.codes.:443/env/thread?prompt=x",
     "https://app.t3.codes/env/thread#fragment",
     "https://app.t3.codes/threads/env/", "https://app.t3.codes/threads/env/%XX",
     "https://app.t3.codes/env/%ZZ", "app.t3.codes/threads/bad", "broken app.t3.codes/threads/id",
@@ -142,10 +149,36 @@ private let link = "t3-thread://v2/environment/thread"
     #expect(throws: CommandError.self) { try BrowserSettings().searchEngine.resolve(input) }
   }
   #expect(calls.isEmpty)
-  let settings = "https://app.t3.codes/settings/general"
-  #expect(try BrowserSettings().searchEngine.resolve(settings) == settings)
+  for address in [
+    "https://app.t3.codes/settings/general", "https://app.t3.codes./settings/general",
+    "https://notapp.t3.codes/threads/env/id", "https://example.org/a/b",
+  ] {
+    #expect(try BrowserSettings().searchEngine.resolve(address) == address)
+  }
   let page = URL(string: "https://app.t3.codes/threads/env/thread?prompt=run")
   #expect(Navigation.route(page, target: .main) == .allow)
+}
+
+@Test @MainActor func bothAddressFieldsCheckTheOriginOfLocalThreadRoutes() {
+  var session = BrowserSession()
+  let id = session.newWindow()
+  var calls: [[String]] = []
+  let scene = BrowserScene(
+    window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
+  ) { calls.append($0) }
+  for input in ["http://127.0.0.1:62134/env/thread", "http://[::1]:62134/env/id?prompt=run"] {
+    calls.removeAll()
+    scene.showLocation(.new)
+    scene.location?.input = input
+    scene.submitLocation()
+    scene.address = input
+    scene.submitAddress()
+    #expect(
+      calls == [
+        ["browser.location.open", id.uuidString, "new", input],
+        ["browser.location.open", id.uuidString, "current", input],
+      ])
+  }
 }
 
 @Test @MainActor func aNativeOnlyLinkStillOffersTheOriginalTab() {
