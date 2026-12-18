@@ -160,3 +160,34 @@ private let search = ["browser.t3.search", "Docs"]
     #expect(await client.summaryCursors == [nil, 100])
   }
 }
+
+@Test @MainActor func expiredSelectionRequiresFreshInputOrAnExplicitArrowBeforeOpening()
+  async throws
+{
+  try await withRuntime { runtime, _ in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    _ = try await results(runtime, "@t3")
+    let session = try #require(runtime.session)
+    var calls: [[String]] = []
+    let scene = BrowserScene(
+      window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
+    ) { calls.append($0) }
+    scene.connections = runtime.connections
+    scene.showLocation(.new)
+    scene.location?.input = "@t3"
+    scene.moveLocation(by: 1)
+    try runtime.execute(["browser.t3.disconnect", "Docs"])
+    #expect(scene.threadMatches.isEmpty)
+    scene.submitLocation()
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let matches = try await results(runtime, "@t3")
+    scene.submitLocation()
+    #expect(calls.isEmpty)
+    scene.moveLocation(by: 1)
+    scene.submitLocation()
+    let key = try #require(matches.first?["key"] as? String)
+    #expect(calls.first?.last == key)
+  }
+}

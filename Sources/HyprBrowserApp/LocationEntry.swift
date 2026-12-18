@@ -41,7 +41,8 @@ extension BrowserScene {
     var options: [UUID?] = location?.threadsOnly == true ? [] : [nil]
     options += locationMatches.map(\.id)
     options += threadMatches.map(\.id)
-    guard let index = options.firstIndex(of: selectedLocationID) else { return }
+    guard !options.isEmpty else { return }
+    let index = options.firstIndex(of: selectedLocationID) ?? (step > 0 ? -1 : 0)
     location?.selection = options[(index + step + options.count) % options.count]
   }
 
