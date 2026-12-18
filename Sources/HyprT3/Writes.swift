@@ -1,7 +1,7 @@
 import Foundation
 
 extension MCP {
-  func send(_ message: String, to id: T3ThreadID) async throws {
+  func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
     guard capabilities.canSend else { throw T3Error.forbidden }
     guard !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
       !id.threadID.isEmpty
@@ -20,14 +20,15 @@ extension MCP {
     }
     var arguments = id.arguments
     arguments["message"] = message
-    arguments["clientRequestId"] = UUID().uuidString
-    let receipt: Receipt = try await call("t3_thread_send", arguments)
+    let receipt: Receipt = try await write("t3_thread_send", arguments, clientRequestID)
     guard receipt.threadId == id.threadID, !receipt.delivery.isEmpty else {
-      throw T3Error.invalidResponse
+      throw T3Error.unconfirmed(clientRequestID: clientRequestID)
     }
   }
 
-  func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID {
+  func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
+    -> T3ThreadID
+  {
     guard capabilities.canLaunch else { throw T3Error.forbidden }
     let title = message.trimmingCharacters(in: .whitespacesAndNewlines)
       .prefix(while: { !$0.isNewline }).prefix(72).trimmingCharacters(in: .whitespaces)
@@ -40,13 +41,27 @@ extension MCP {
     }
     var arguments = [
       "projectId": project.projectID, "title": title, "message": message,
-      "clientRequestId": UUID().uuidString,
+
     ]
     arguments["environmentId"] = project.environmentID
-    let receipt: Receipt = try await call("t3_thread_launch", arguments)
+    let receipt: Receipt = try await write("t3_thread_launch", arguments, clientRequestID)
     guard receipt.projectId == project.projectID, !receipt.threadId.isEmpty else {
-      throw T3Error.invalidResponse
+      throw T3Error.unconfirmed(clientRequestID: clientRequestID)
     }
     return T3ThreadID(environmentID: project.environmentID, threadID: receipt.threadId)
+  }
+
+  /// Once the write starts, a transport failure cannot rule out server-side acceptance.
+  private func write<Receipt: Decodable>(
+    _ name: String, _ arguments: [String: Any], _ id: UUID
+  ) async throws -> Receipt {
+    try Task.checkCancellation()
+    var request = arguments
+    request["clientRequestId"] = id.uuidString
+    do {
+      return try await call(name, request)
+    } catch T3Error.unavailable, T3Error.invalidResponse, is CancellationError {
+      throw T3Error.unconfirmed(clientRequestID: id)
+    }
   }
 }

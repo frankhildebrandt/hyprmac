@@ -15,7 +15,7 @@ final class Fixture: Sendable {
   private let stream: Bool
   private let scope: String
   enum Failure: Sendable {
-    case badInitialize, badTools, pauseFirstHandshake
+    case badInitialize, badTools, pauseFirstHandshake, supportsLookup
     case wrongState, wrongIssuer, redirect, lostReply, expired, missingLaunch, pausedLogin
   }
   private let failure: Failure?
@@ -193,7 +193,13 @@ final class Fixture: Sendable {
         result = [
           "tools": ["project_list", "thread_list", "thread_read", "thread_send", "thread_launch"]
             .filter { failure != .missingLaunch || $0 != "thread_launch" }
-            .map { ["name": "t3_" + $0] }
+            .map { name -> Object in
+              var tool: Object = ["name": "t3_" + name]
+              if name == "thread_list" && failure == .supportsLookup {
+                tool["inputSchema"] = ["properties": ["clientRequestId": ["type": "string"]]]
+              }
+              return tool
+            }
         ]
       default:
         let params = try #require(rpc["params"] as? Object)

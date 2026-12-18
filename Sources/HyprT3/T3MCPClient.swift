@@ -88,6 +88,7 @@ public actor T3MCPClient: T3Client {
       return result
     } catch {
       if error is CancellationError { throw CancellationError() }
+      if case T3Error.unconfirmed = error { throw error }
       guard connection.oauth.http === http else { throw T3Error.disconnected }
       if error as? T3Error == .disconnected { clear() }
       throw error as? T3Error ?? .invalidResponse
@@ -107,10 +108,28 @@ public actor T3MCPClient: T3Client {
   }
 
   public func send(_ message: String, to id: T3ThreadID) async throws {
-    try await perform { try await $0.send(message, to: id) }
+    try await send(message, to: id, clientRequestID: UUID())
+  }
+
+  public func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
+    try await perform { try await $0.send(message, to: id, clientRequestID: clientRequestID) }
+  }
+
+  public func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
+    -> T3LaunchLookup
+  {
+    try await perform { try await $0.lookupLaunch(clientRequestID: clientRequestID, in: project) }
   }
 
   public func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID {
-    try await perform { try await $0.launch(message, in: project) }
+    try await launch(message, in: project, clientRequestID: UUID())
+  }
+
+  public func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
+    -> T3ThreadID
+  {
+    try await perform {
+      try await $0.launch(message, in: project, clientRequestID: clientRequestID)
+    }
   }
 }
