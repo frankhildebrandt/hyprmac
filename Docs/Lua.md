@@ -153,8 +153,9 @@ Jede einzelne Angabe muss gültig sein.
 Ohne Vorgabe gilt die macOS-Sprachwahl für diese App. Für Französisch
 füge in ihrer `config.lua` die Zeile `option("language", "fr")` ein.
 Erlaubt sind `de` (Deutsch), `en` (Englisch), `fr` (Französisch),
-`es` (Spanisch) und `it` (Italienisch). Fehlt eine passende Sprache
-oder ein einzelner Text, verwendet die App Englisch.
+`es` (Spanisch) und `it` (Italienisch). Ohne Lua-Vorgabe verwendet macOS
+die erste unterstützte Sprache deiner Liste. Passt keine davon oder fehlt
+eine einzelne Übersetzung, erscheint der Text auf Englisch.
 
 Beim Speichern wechseln Menüs und Ansichten die Sprache. Bei ungültigen
 Werten bleibt die letzte gültige Konfiguration aktiv. Entferne die Zeile,

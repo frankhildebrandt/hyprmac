@@ -68,10 +68,10 @@ extension Host {
       "nativeSpaces": spaceStatus(), "updatingDisplays": updatingDisplays,
       "layout": desktop.current.layout.rawValue,
       "desktopEdge": desktop.desktopEdge?.width ?? 0,
-      "gap": settings.gap, "configError": configError,
+      "gap": settings.gap, "configError": diagnostics.configError,
       "stream": streams.status(apps: settings.capturedApps),
       "liveResizeApps": settings.liveResizeApps.sorted(),
-      "error": failure ?? refused.map { "Window refused target: " + $0 } ?? "",
+      "error": diagnostics.failure ?? refused.map { "Window refused target: " + $0 } ?? "",
     ]
   }
 }

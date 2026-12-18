@@ -27,3 +27,37 @@ import Testing
         == bundle.localizedString(forKey: "Start Tiling", value: nil, table: nil))
   }
 }
+
+@Test func displayChangesShowALocalizedWaitInsteadOfAnError() throws {
+  try withCatalog("App") { bundle in
+    let text = AppText(.de, bundle: bundle)
+    let diagnostics = HostDiagnostics()
+    let notices = diagnostics.notices(waitingForDisplays: true, text: text)
+    #expect(notices.map(\.title) == ["Warte auf eine stabile Bildschirmkonfiguration"])
+    #expect(diagnostics.notices(waitingForDisplays: false, text: text).isEmpty)
+  }
+}
+
+@Test func reloadErrorsHaveASingleOwnerAndDisappearOnRecovery() {
+  var diagnostics = HostDiagnostics(configError: "Invalid language")
+  diagnostics.commandFailed(["config.reload"], message: "Invalid language")
+  let text = AppText()
+  let notices = diagnostics.notices(waitingForDisplays: false, text: text)
+  #expect(notices.map(\.title) == ["Configuration error · Invalid language"])
+  diagnostics.configError = ""
+  #expect(diagnostics.notices(waitingForDisplays: false, text: text).isEmpty)
+}
+
+@Test func reloadDoesNotReplaceAnUnrelatedFailure() throws {
+  let message = String(repeating: "x", count: 100)
+  var diagnostics = HostDiagnostics()
+  diagnostics.commandFailed(["desktop.enable", "true"], message: message)
+  diagnostics.configError = "Invalid language"
+  diagnostics.commandFailed(["config.reload"], message: diagnostics.configError)
+  diagnostics.configError = ""
+  let notices = diagnostics.notices(waitingForDisplays: false, text: AppText())
+  let notice = try #require(notices.first)
+  #expect(notices.count == 1)
+  #expect(notice.title == "Operation failed · " + String(message.prefix(72)))
+  #expect(notice.detail == message)
+}

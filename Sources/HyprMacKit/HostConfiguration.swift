@@ -11,14 +11,14 @@ extension Host: HotKeyReceiver {
       let languageChanged = candidate.language != settings.language
       settings = candidate
       history.record("config.loaded")
-      configError = ""
+      diagnostics.configError = ""
       if languageChanged {
         updateIcon()
         item.menu?.update()
       }
       if placementChanged { applyWorkspaceRules() } else { apply() }
     } catch {
-      configError = error.localizedDescription
+      diagnostics.configError = error.localizedDescription
       throw error
     }
   }
@@ -28,10 +28,12 @@ extension Host: HotKeyReceiver {
       Task {
         do {
           try await BrowserBinding.send(args, session: Paths.test, launch: BrowserBinding.launch)
-        } catch { failure = error.localizedDescription }
+        } catch { diagnostics.failure = error.localizedDescription }
       }
       return
     }
-    do { _ = try execute(args) } catch { failure = error.localizedDescription }
+    do { _ = try execute(args) } catch {
+      diagnostics.commandFailed(args, message: error.localizedDescription)
+    }
   }
 }

@@ -38,13 +38,9 @@ extension Host: NSMenuDelegate {
         withTitle: text("Allow the login item in System Settings"), action: nil,
         keyEquivalent: "")
     }
-    for (title, message) in [
-      (text("Configuration error"), configError),
-      (text("Operation failed"), spaceError ?? failure ?? ""),
-    ] where !message.isEmpty {
-      let warning = menu.addItem(
-        withTitle: title + " · " + String(message.prefix(72)), action: nil, keyEquivalent: "")
-      warning.toolTip = message
+    for notice in diagnostics.notices(waitingForDisplays: enabled && updatingDisplays, text: text) {
+      let item = menu.addItem(withTitle: notice.title, action: nil, keyEquivalent: "")
+      item.toolTip = notice.detail
     }
     var group = ""
     for entry in MenuActions.entries(
