@@ -5,11 +5,18 @@ Dieses Experiment verbindet ein AppKit-Fenster, eine eigene PTY und
 [XcodeGen-Projekt](project.yml). Der normale Build der Suite braucht weder
 Ghostty noch Zig. Es wird keine App installiert.
 
-**Stand vom 18. Dezember 2026.** Der freigegebene sichtbare Lauf
-mit `34c5a46` endete nach weniger als einer Sekunde mit `noPresentation`.
-App und synthetisches Kind beendeten sich. Es gibt daraus keinen gültigen
-Präsentationszeitpunkt und keine Latenzmessung. Das ist ein vorläufiger
-Befund. Die interaktive Shell wurde bei diesem Lauf nicht gestartet.
+**Stand vom 18. Dezember 2026.** Das interaktive Fenster lässt sich bauen.
+Die beiden bisherigen Versuche mit dem Testfenster lieferten
+keinen gültigen Präsentationszeitpunkt.
+
+- Beim Stand `34c5a46` meldete die Probe `noPresentation`.
+- Beim Diagnose-Build mit CDHash `aaf0dbe9` stimmten beide GPU-Kopien des
+  Startbildes mit der Referenz überein, jeweils alle 640 × 360 Pixel.
+  Metal meldete beide Male `presentedTime = 0`. Der Lauf
+  endete vor Echo, Größenwechsel und neuer VT-Ansicht.
+
+In beiden Läufen beendeten sich die App und das synthetische Kind selbst.
+Die interaktive Shell und die echte Tastatur wurden dabei nicht geprüft.
 
 ## Bauen und fensterlos testen
 
@@ -60,14 +67,17 @@ werden. Die App akzeptiert weder Startbefehle noch Eingaben über IPC.
   folgen dem Cursor-Modus. Unbekannte Funktionstasten senden keine
   U+F7xx-Codes. Komplexe Eingabemethoden mit sichtbarer Vorbearbeitung,
   Zwischenablage, Maussteuerung und eine Oberfläche für den Verlauf fehlen.
+  Schließen und Beenden sind über die Menüs erreichbar. Das Experiment
+  belegt dafür keine Tastenkürzel.
 - Die Sitzung ist **temporär**. Vor dem Schließen des Fensters oder
   Beenden der App fragt HyprTerm nach. Offenlassen ist die sichere Vorgabe.
   Erst nach Bestätigung wird die PTY getrennt. Dies kann Programme durch
   Hangup beenden. Andere können weiterlaufen. Die App listet sie nicht auf
   und sendet ihnen kein zusätzliches Kill-Signal. Vorher Arbeit speichern.
-  Wenn die Shell selbst endet, schließt das Fenster unabhängig vom
-  Exitstatus. Eine bei `exec` geschlossene Pipe unterscheidet Startfehler
-  von einem späteren Exit mit Status 126 oder 127.
+  Wenn die Shell endet und die PTY schließt, schließt das Fenster
+  unabhängig vom Exitstatus. Hält ein Hintergrundprozess die PTY offen,
+  kann das Fenster bestehen bleiben. Eine bei `exec` geschlossene Pipe
+  unterscheidet Startfehler von einem späteren Exit mit Status 126 oder 127.
 - Bei einem Darstellungs- oder Übertragungsfehler der laufenden Sitzung
   bleibt das Fenster bis zur Bestätigung offen. Nach dem Schließen oder
   einem Absturz gibt es keinen Wiedereinstieg. Ein dauerhafter
@@ -155,17 +165,27 @@ prüft beide Abbruchsignale separat am eigenen wartenden Kind.
    Probe vergleicht ihre Pixel mit der Messkopie aus dem zugehörigen
    Drawable. Zum Abschluss muss das eigene Kind regulär enden.
 
-Pro Bild gibt es eine Einzelstichprobe. Die Uhr startet beim Eintritt in
-`main`, vor der synthetischen Eingabe bzw. vor Resize samt erneutem Attach.
-Die Zwischenzeit bis zum kodierten Kopierauftrag enthält bereits den
-synchronen Ghostty-Auftrag. Sie misst keine reine CPU-Zeit.
-Für den Endzeitpunkt zählt ausschließlich
-`presentedTime` aus dem `addPresentedHandler` desselben Drawables auf der
-Zeitbasis von `CACurrentMediaTime()`. Ein fehlender, nullwertiger oder
-unplausibler Zeitpunkt macht den Lauf ungültig. Die Intervalle schließen
-die Arbeit des Testprogramms und die GPU-Messkopie ein. Die CPU liest und vergleicht
-die Kopie erst danach. Das ist weder ein Hardware- noch ein Eingabe-Benchmark.
-Prozessstart vor `main`, echte Tastatur und physische Displaylatenz werden
-nicht gemessen. Die vorläufigen Bezeichnungen für die Auswertung sind
-`main-to-encoded-ms`, `input-to-encoded-ms`, `main-to-present-ms`,
-`input-to-present-ms` und `resize-reattach-to-present-ms`.
+Die Probe bringt das Panel ohne Aktivierungsanforderung nach vorn.
+Sie wartet höchstens eine halbe Sekunde, bis AppKit es als zumindest
+teilweise sichtbar meldet. Bei jedem Schritt prüft sie Größe, Aktivierung
+und Sichtbarkeit auf dem aktiven Schreibtisch. Das Panel kann während
+des Versuchs andere Inhalte verdecken.
+
+Pro Schritt vergleicht die Probe alle Pixel einschließlich des Randes.
+Bei `presentedTime = 0` zeichnet sie dasselbe Bild einmal neu. Die
+Startzeit bleibt erhalten und die PTY erhält die Eingabe nur einmal.
+Meldet Metal erneut null, laufen die folgenden Bildprüfungen weiter.
+Bleibt der Rückruf ganz aus, bricht die Probe nach zwei Sekunden ab.
+Der Gesamtlauf scheitert, wenn eine Zeitmarke oder der Sichtbarkeitsnachweis
+fehlt. Eine erfolgreiche GPU-Kopie allein belegt keine Präsentation.
+
+Die Uhr startet beim Eintritt in `main`, vor dem Schreiben in die PTY
+bzw. vor dem Größenwechsel mit erneuter Übergabe. `*-to-encoded-ms`
+endet nach dem Einreihen der Messkopie, vor dem Aufruf von `present`
+und dem Absenden des Metal-Auftrags. Für `*-to-present-ms` zählt
+ausschließlich [`presentedTime`](https://developer.apple.com/documentation/metal/mtldrawable/presentedtime)
+aus dem `addPresentedHandler` desselben Drawables auf der Zeitbasis von
+`CACurrentMediaTime()`. Die CPU liest die Messkopie erst danach aus.
+Die Werte sind Einzelstichproben einschließlich Testaufwand. Zeiten
+vor `main`, echte Tastaturereignisse und die physische Displaylatenz
+bleiben offen.
