@@ -43,11 +43,13 @@ struct LocationBar: View {
               .id(entry.id)
               .frame(maxHeight: min(250, max(0, proxy.size.height - margin - 88)))
             }
-          } else if entry.webThread != nil {
+          } else if entry.webThread != nil || entry.canOpenNatively {
             VStack {
-              Button(scene.text("Open on app.t3.codes")) { scene.submitLocation() }
-                .buttonStyle(.borderedProminent)
-              if (try? ThreadLink.parse(entry.text)) != nil {
+              if entry.webThread != nil {
+                Button(scene.text("Open on app.t3.codes")) { scene.submitLocation() }
+                  .buttonStyle(.borderedProminent)
+              }
+              if entry.canOpenNatively {
                 HStack {
                   Button(scene.text("Open T3 Tab")) { scene.submitLocation(dedicated: false) }
                   Button(scene.text("Open Separate T3 Window")) {

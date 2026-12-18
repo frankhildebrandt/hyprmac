@@ -184,6 +184,8 @@ oder `t3-thread://v2/env/thread:123` in eines der beiden Adressfelder ein.
 **Return** öffnet `https://app.t3.codes/env/thread%3A123`. Dafür brauchst
 du keine MCP-Verbindung. Melde dich bei Bedarf auf der Website an und
 verbinde dort die Umgebung. Die MCP-Anmeldung gilt nur für den Client.
+Ist ein gültiger v2-Link in der Web-App als anderer Pfad reserviert,
+bleibt der native T3-Tab verfügbar.
 
 Öffne mit **⌘L** oder **⌘T** die schwebende Leiste und gib `@t3` ein.
 Für die Suche verbindest du das aktive Profil einmal über **Anmeldung öffnen**

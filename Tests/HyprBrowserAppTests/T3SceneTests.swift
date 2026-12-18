@@ -147,3 +147,19 @@ private let link = "t3-thread://v2/environment/thread"
   let page = URL(string: "https://app.t3.codes/threads/env/thread?prompt=run")
   #expect(Navigation.route(page, target: .main) == .allow)
 }
+
+@Test @MainActor func aNativeOnlyLinkStillOffersTheOriginalTab() {
+  let link = "t3-thread://v2/settings/general"
+  var session = BrowserSession()
+  let id = session.newWindow()
+  var calls: [[String]] = []
+  let scene = BrowserScene(
+    window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
+  ) { calls.append($0) }
+  scene.showLocation(.current)
+  scene.location?.input = link
+  scene.submitLocation()
+  scene.address = link
+  scene.submitAddress()
+  #expect(calls == Array(repeating: ["browser.t3.open", id.uuidString, "tab", link], count: 2))
+}

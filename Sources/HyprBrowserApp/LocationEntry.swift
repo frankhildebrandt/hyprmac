@@ -9,6 +9,7 @@ package struct LocationEntry: Identifiable {
   var text: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
   var threadsOnly: Bool { SearchEngine.threadQuery(input) != nil }
   var webThread: T3WebThread? { T3WebThread(link: text) }
+  var canOpenNatively: Bool { (try? ThreadLink.parse(text)) != nil }
   package var input: String {
     didSet { selection = nil }
   }
@@ -84,9 +85,9 @@ extension BrowserScene {
     }
     guard !entry.threadsOnly else { return }
     let input = entry.text
-    if let dedicated, (try? ThreadLink.parse(input)) != nil {
+    if entry.canOpenNatively && (dedicated != nil || entry.webThread == nil) {
       location = nil
-      return perform(.openT3, dedicated ? "window" : "tab", input)
+      return perform(.openT3, dedicated == true ? "window" : "tab", input)
     }
     if entry.webThread != nil {
       location = nil

@@ -156,6 +156,8 @@ or `t3-thread://v2/env/thread:123` into either address field.
 **Return** opens `https://app.t3.codes/env/thread%3A123`. This works without
 an MCP connection. If needed, sign in on the website and connect the
 environment there. MCP authorization applies only to the client.
+If a valid v2 link would conflict with a reserved web route, you can
+still open it in a native T3 tab.
 
 Open the floating bar with **⌘L** or **⌘T** and type `@t3`. To enable search,
 connect the active profile using **Open Sign-In Page** and the verified MCP
