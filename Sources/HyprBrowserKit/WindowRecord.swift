@@ -5,6 +5,7 @@ private struct WindowRecord: Codable, Equatable {
   struct Group: Codable, Equatable {
     let order: [UUID]
     let selection: UUID?
+    let sharedSelection: UUID?
   }
 
   let id: UUID
@@ -21,7 +22,7 @@ private struct WindowRecord: Codable, Equatable {
     workspace = window.workspace
     preferredMode = window.preferredMode
     groups = window.groups.mapValues {
-      Group(order: $0.tabs.map(\.id), selection: $0.selection)
+      Group(order: $0.tabs.map(\.id), selection: $0.selection, sharedSelection: $0.sharedSelection)
     }
   }
 }
@@ -38,7 +39,8 @@ extension SQLiteRecords {
         }
         return tab
       }
-      return TabGroup(tabs: tabs, selection: group.selection)
+      return TabGroup(
+        tabs: tabs, selection: group.selection, sharedSelection: group.sharedSelection)
     }
     return BrowserWindow(
       id: id, name: record.name, isOpen: record.isOpen, workspace: record.workspace,

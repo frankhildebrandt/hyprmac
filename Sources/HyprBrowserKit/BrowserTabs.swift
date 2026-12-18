@@ -10,6 +10,7 @@ extension BrowserSession {
     let workspace = windows[index].workspace
     windows[index].groups[workspace, default: TabGroup()].tabs.append(tab)
     windows[index].groups[workspace]?.selection = tab.id
+    windows[index].groups[workspace]?.sharedSelection = nil
     return tab.id
   }
 
@@ -28,16 +29,19 @@ extension BrowserSession {
   package mutating func select(_ id: UUID, in window: UUID) throws {
     let i = try index(of: window)
     let workspace = windows[i].workspace
-    guard windows[i].tabs.contains(where: { $0.id == id }) else {
-      throw CommandError("Unknown tab")
+    let tab = try windows[i].visibleTab(id)
+    if let pin = tab.pin, pin.workspace != workspace {
+      windows[i].groups[workspace, default: TabGroup()].sharedSelection = id
+    } else {
+      windows[i].groups[workspace]?.selection = id
+      windows[i].groups[workspace]?.sharedSelection = nil
     }
-    windows[i].groups[workspace]?.selection = id
   }
 
   package mutating func closeTab(_ id: UUID, in window: UUID) throws {
     let i = try index(of: window)
     let workspace = windows[i].workspace
-    guard let tab = windows[i].tabs.firstIndex(where: { $0.id == id }) else {
+    guard let tab = windows[i].groups[workspace]?.tabs.firstIndex(where: { $0.id == id }) else {
       throw CommandError("Unknown tab")
     }
     windows[i].groups[workspace]?.remove(at: tab)
@@ -53,8 +57,15 @@ extension TabGroup {
 }
 
 extension BrowserWindow {
+  func visibleTab(_ id: UUID) throws -> BrowserTab {
+    guard let tab = tabs.first(where: { $0.id == id }) else { throw CommandError("Unknown tab") }
+    return tab
+  }
+
   func neighbor(step: Int) throws -> UUID {
+    let tabs = self.tabs
     guard let index = tabs.firstIndex(where: { $0.id == selection }) else {
+      if let tab = step > 0 ? tabs.first : tabs.last { return tab.id }
       throw CommandError("No current tab")
     }
     return tabs[(index + step + tabs.count) % tabs.count].id

@@ -5,6 +5,10 @@ package enum LocationTarget: String, CaseIterable, Sendable {
   case current, new
 }
 
+package enum PinScope: String, CaseIterable, Codable, Sendable {
+  case workspace, window
+}
+
 package enum BrowserCommand: String, CaseIterable, Sendable {
   case viewMode = "browser.window.mode"
   case newWindow = "browser.window.new"
@@ -18,6 +22,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   case newTab = "browser.tab.new"
   case open = "browser.tab.open"
   case select = "browser.tab.select"
+  case pin = "browser.tab.pin"
+  case unpin = "browser.tab.unpin"
   case closeTab = "browser.tab.close"
   case next = "browser.tab.next"
   case previous = "browser.tab.previous"
@@ -60,6 +66,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .newTab: spec(["window"], "Select a new blank tab")
     case .open: spec(["window", "address"], "Open an HTTP(S) address in a new tab")
     case .select: spec(["window", "tab"], "Select a tab by UUID")
+    case .pin: spec(["window", "tab", "scope"], "Pin a tab to its workspace or window")
+    case .unpin: spec(["window", "tab"], "Keep the tab as a normal tab in its original workspace")
     case .closeTab:
       spec(["window", "tab"], "Close a tab, closing the window after the last tab of its profile")
     case .next: spec(["window"], "Select the next tab, wrapping at the end")

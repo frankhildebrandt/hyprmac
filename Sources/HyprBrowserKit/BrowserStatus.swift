@@ -26,10 +26,16 @@ extension BrowserWindow {
     }
     let page = tabs.dropFirst(offset).prefix(20)
     let rows: [Message] = page.map { tab in
-      [
+      var row: Message = [
         "id": tab.id.uuidString, "title": String(tab.title.prefix(512)),
         "address": tab.address, "selected": tab.id == selection,
       ]
+      if let pin = tab.pin {
+        row["pin"] = [
+          "scope": pin.scope.rawValue, "workspace": pin.workspace.uuidString, "start": pin.start,
+        ]
+      }
+      return row
     }
     var message: Message = ["tabs": rows, "total": tabs.count]
     if page.endIndex < tabs.count { message["next"] = page.endIndex }

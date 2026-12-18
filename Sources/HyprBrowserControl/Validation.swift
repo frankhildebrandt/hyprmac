@@ -7,6 +7,10 @@ extension BrowserCommand {
 
   func validate(field: String, value: String) throws {
     switch field {
+    case "scope":
+      guard PinScope(rawValue: value) != nil else {
+        throw CommandError("Expected workspace or window")
+      }
     case "request":
       guard UUID(uuidString: value) != nil else { throw CommandError("Expected close request ID") }
     case "decision":

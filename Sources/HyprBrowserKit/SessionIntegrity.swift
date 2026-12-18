@@ -21,7 +21,13 @@ extension BrowserSession {
         try BrowserCommand.checkName(name)
         guard names.insert(name).inserted else { throw invalid }
       }
+      let pins = window.windowPins
       for (profile, group) in window.groups {
+        if let shared = group.sharedSelection {
+          guard pins.contains(where: { $0.id == shared && $0.pin?.workspace != profile }) else {
+            throw invalid
+          }
+        }
         guard profiles.contains(profile),
           group.tabs.isEmpty
             ? group.selection == nil
@@ -30,6 +36,7 @@ extension BrowserSession {
             })
         else { throw invalid }
         for tab in group.tabs {
+          if let pin = tab.pin, pin.workspace != profile { throw invalid }
           guard ids.insert(tab.id).inserted,
             try BrowserAddress.resolve(tab.address) == tab.address
           else { throw invalid }

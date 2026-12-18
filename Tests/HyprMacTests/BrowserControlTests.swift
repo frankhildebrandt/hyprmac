@@ -76,3 +76,14 @@ import Testing
   }
   #expect(launches == 1)
 }
+
+@Test func mcpAdvertisesExactlyTheTwoPinScopesUnderstoodByTheCLI() throws {
+  let command = try Command.parse(["browser.tab.pin", "Docs", "current", "window"])
+  let schema = try #require(command.schema["inputSchema"] as? Object)
+  let fields = try #require(schema["properties"] as? Object)
+  let scope = try #require(fields["scope"] as? Object)
+  #expect(scope["enum"] as? [String] == ["workspace", "window"])
+  #expect(throws: CommandError.self) {
+    try Client.request(["browser", "tab", "pin", "Docs", "current", "global"])
+  }
+}

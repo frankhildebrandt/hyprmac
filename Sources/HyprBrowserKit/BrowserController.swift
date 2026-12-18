@@ -75,6 +75,17 @@ package final class BrowserController {
       return BrowserResult(try window.listTabs(args[command == .search ? 3 : 2], matching: query))
     case .open, .newTab:
       return try openTab(command == .open ? args[2] : nil, in: resolve(args[1], current: current))
+    case .pin, .unpin:
+      let id = try resolve(args[1], current: current)
+      let tab = try session.window(id).tabID(args[2])
+      try store.update { session in
+        if command == .unpin {
+          try session.unpin(tab, in: id)
+        } else if let scope = PinScope(rawValue: args[3]) {
+          try session.pin(tab, in: id, scope: scope)
+        }
+      }
+      return BrowserResult(["tab": tab.uuidString])
     case .closeTab, .closeWindow:
       let id = try resolve(args[1], current: current)
       return try close(session.window(id), tab: command == .closeTab ? args[2] : nil)

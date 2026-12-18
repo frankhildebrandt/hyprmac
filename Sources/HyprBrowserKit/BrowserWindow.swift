@@ -1,9 +1,17 @@
 import Foundation
+import HyprBrowserControl
+
+package struct BrowserPin: Codable, Equatable, Sendable {
+  package let workspace: UUID
+  package internal(set) var scope: PinScope
+  package let start: String
+}
 
 package struct BrowserTab: Codable, Equatable, Sendable {
   package internal(set) var id = UUID()
   package internal(set) var address: String
   package internal(set) var title = ""
+  package internal(set) var pin: BrowserPin?
 }
 
 package struct BrowserWindow: Equatable, Sendable {
@@ -23,12 +31,26 @@ package struct BrowserWindow: Equatable, Sendable {
     return Array(matches.prefix(limit))
   }
 
-  package var tabs: [BrowserTab] { groups[workspace]?.tabs ?? [] }
+  var windowPins: [BrowserTab] {
+    groups.keys.sorted().flatMap { id in
+      groups[id]?.tabs.filter { $0.pin?.scope == .window } ?? []
+    }
+  }
+
+  /// Project pins into the visible list without copying them into another group.
+  package var tabs: [BrowserTab] {
+    let local = groups[workspace]?.tabs ?? []
+    return windowPins + local.filter { $0.pin?.scope == .workspace }
+      + local.filter { $0.pin == nil }
+  }
   package var tabIDs: [UUID] { groups.values.flatMap { $0.tabs.map(\.id) } }
-  package var selection: UUID? { groups[workspace]?.selection }
+  package var selection: UUID? {
+    groups[workspace]?.sharedSelection ?? groups[workspace]?.selection
+  }
 }
 
 struct TabGroup: Equatable, Sendable {
   var tabs: [BrowserTab] = []
   var selection: UUID?
+  var sharedSelection: UUID?
 }
