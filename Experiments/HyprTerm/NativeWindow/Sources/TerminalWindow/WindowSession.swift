@@ -1,0 +1,177 @@
+import Foundation
+import VTSession
+
+/// PTY, both terminal states and GPU work share one ordered queue off the main actor.
+public actor WindowSession {
+  public enum Event: Sendable { case stopped, launchFailed, inputOverflow, failed }
+
+  private nonisolated let queue = DispatchSerialQueue(
+    label: "HyprTerm.session", qos: .userInitiated, autoreleaseFrequency: .workItem)
+  public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
+  /// The raw waitpid status is available only after the child has been reaped.
+  public private(set) var waitStatus: Int32?
+
+  private let program: PTYProgram
+  private let display: @Sendable (WindowFrame) throws -> Void
+  private let event: @Sendable (Event) -> Void
+  private var session: PTYSession?
+  private var frame: WindowFrame?
+  private var visible = true
+  private var reader: DispatchSourceRead?
+  private var writer: DispatchSourceWrite?
+  private let sources = DispatchGroup()
+  private enum Phase { case running, failed, stopping }
+  private var phase = Phase.running
+
+  public init(
+    program: PTYProgram, display: @escaping @Sendable (WindowFrame) throws -> Void,
+    event: @escaping @Sendable (Event) -> Void
+  ) {
+    self.program = program
+    self.display = display
+    self.event = event
+  }
+
+  /// Enqueue input and geometry synchronously to preserve AppKit event order.
+  private nonisolated func submit(_ work: @escaping Work) {
+    queue.async { self.assumeIsolated { $0.perform(work) } }
+  }
+
+  private typealias Work = @Sendable (isolated WindowSession) throws -> Void
+
+  private func perform(_ work: Work) {
+    guard phase == .running else { return }
+    do {
+      try work(self)
+      armWriter()
+    } catch Failure.closed {
+      finishChild()
+    } catch is PTYWrites.Overflow {
+      fail(.inputOverflow)
+    } catch {
+      fail()
+    }
+  }
+
+  public nonisolated func resize(width: Int, height: Int, scale: Double) {
+    submit { try $0.fit(width: width, height: height, scale: scale) }
+  }
+
+  public nonisolated func send(_ input: TerminalInput) {
+    submit { try $0.session?.send(input) }
+  }
+
+  public nonisolated func setVisible(_ visible: Bool) {
+    submit { window in
+      guard window.visible != visible else { return }
+      window.visible = visible
+      if visible, let frame = window.frame { try window.display(frame) }
+    }
+  }
+
+  public nonisolated func close() {
+    queue.async { self.assumeIsolated { $0.stop() } }
+  }
+
+  private func fit(width: Int, height: Int, scale: Double) throws {
+    let surface: TerminalSurface
+    if let current = frame?.surface, current.scale == scale {
+      surface = current
+    } else {
+      surface = try TerminalSurface(scale: scale)
+    }
+    guard let grid = surface.grid(width: width, height: height) else { return }
+    if let session, let current = frame {
+      if current.grid != grid { try session.resize(grid) }
+      let next = WindowFrame(grid: grid, surface: surface, terminal: current.terminal)
+      frame = next
+      if visible { try display(next) }
+      return
+    }
+    let session = try PTYSession(program: program, grid: grid)
+    self.session = session
+    frame = try WindowFrame(grid: grid, surface: surface, terminal: session.attach())
+    let source = DispatchSource.makeReadSource(fileDescriptor: session.master, queue: queue)
+    reader = source
+    activate(source) { try $0.read() }
+  }
+
+  private func activate(_ source: DispatchSourceProtocol, work: @escaping Work) {
+    sources.enter()
+    source.setEventHandler { [weak self] in self?.assumeIsolated { $0.perform(work) } }
+    source.setCancelHandler { [sources] in sources.leave() }
+    source.activate()
+  }
+
+  private func armWriter() {
+    guard let session, session.hasPendingWrites, writer == nil else { return }
+    let source = DispatchSource.makeWriteSource(fileDescriptor: session.master, queue: queue)
+    writer = source
+    activate(source) { try $0.write() }
+  }
+
+  private func write() throws {
+    guard let session else { return }
+    try session.flush()
+    if !session.hasPendingWrites {
+      writer?.cancel()
+      writer = nil
+    }
+  }
+
+  /// Drain at most eight 16 KiB chunks per event so input can run between bursts.
+  private func read() throws {
+    guard let session, let frame else { return }
+    var changed = false
+    var eof = false
+    do {
+      for _ in 0..<8 {
+        guard try session.receiveAvailable() != nil else { break }
+        changed = true
+      }
+    } catch Failure.closed {
+      eof = true
+    }
+    if changed, visible { try display(frame) }
+    if eof { throw Failure.closed }
+  }
+
+  private func finishChild() {
+    do {
+      waitStatus = try session?.waitForExit()
+      stop()
+    } catch is PTYSession.LaunchError {
+      fail(.launchFailed)
+    } catch {
+      fail()
+    }
+  }
+
+  private func fail(_ reason: Event = .failed) {
+    phase = .failed
+    cancelSources()
+    event(session == nil ? .launchFailed : reason)
+  }
+
+  private func stop() {
+    guard phase != .stopping else { return }
+    phase = .stopping
+    cancelSources()
+    sources.notify(queue: queue) { self.assumeIsolated { $0.releaseSession() } }
+  }
+
+  /// Dispatch may still use the descriptor until its cancellation handler runs.
+  private func cancelSources() {
+    reader?.cancel()
+    writer?.cancel()
+    reader = nil
+    writer = nil
+  }
+
+  private func releaseSession() {
+    frame = nil
+    session = nil
+    event(.stopped)
+  }
+}

@@ -1,0 +1,43 @@
+name: HyprTerm
+options:
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "26.0"
+packages:
+  NativeWindow:
+    path: .
+settings:
+  base:
+    ARCHS: arm64
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+targets:
+  HyprTermFixture:
+    type: tool
+    platform: macOS
+    sources: [Sources/HyprTermFixture]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.frankhildebrandt.HyprTerm.experiment.fixture
+  HyprTerm:
+    type: application
+    platform: macOS
+    sources: [App]
+    dependencies:
+      - package: NativeWindow
+        product: TerminalWindow
+      - target: HyprTermFixture
+        link: false
+        embed: true
+        copy:
+          destination: executables
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.frankhildebrandt.HyprTerm.experiment
+        INFOPLIST_KEY_LSUIElement: YES
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../GhosttyVT/.build/vt/include"

@@ -14,7 +14,7 @@ public final class Terminal {
   private var replies = Data()
 
   /// Only the PTY owner registers effects. Restored clients remain passive.
-  func enableReplies() throws {
+  public func enableReplies() throws {
     let append: GhosttyTerminalWritePtyFn = { _, context, data, count in
       guard let context, let data else { return }
       let terminal = Unmanaged<Terminal>.fromOpaque(context).takeUnretainedValue()
@@ -28,10 +28,10 @@ public final class Terminal {
         unsafeBitCast(append, to: UnsafeRawPointer.self)))
   }
 
-  func flushReplies(to master: Int32) throws {
-    guard !replies.isEmpty else { return }
-    try writeAll(replies, to: master)
-    replies.removeAll(keepingCapacity: true)
+  /// Drain replies into the PTY owner's ordered write queue.
+  public func takeReplies() -> Data {
+    defer { replies = Data() }
+    return replies
   }
 
   public init() throws {
@@ -91,8 +91,22 @@ public final class Terminal {
 }
 
 extension Terminal {
-  public func resize() throws {
-    try check(ghostty_terminal_resize(handle, 80, 24, 0, 0))
+  public func setColors(foreground: UInt32, background: UInt32) throws {
+    func rgb(_ value: UInt32) -> GhosttyColorRgb {
+      GhosttyColorRgb(
+        r: UInt8(truncatingIfNeeded: value >> 16), g: UInt8(truncatingIfNeeded: value >> 8),
+        b: UInt8(truncatingIfNeeded: value))
+    }
+    var fg = rgb(foreground)
+    var bg = rgb(background)
+    try check(ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_COLOR_FOREGROUND, &fg))
+    try check(ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_COLOR_BACKGROUND, &bg))
+  }
+
+  public func resize(
+    columns: UInt16 = 80, rows: UInt16 = 24, cellWidth: UInt32 = 0, cellHeight: UInt32 = 0
+  ) throws {
+    try check(ghostty_terminal_resize(handle, columns, rows, cellWidth, cellHeight))
   }
 
   public struct State {
@@ -102,6 +116,7 @@ extension Terminal {
     public fileprivate(set) var y: UInt16 = 0
     public fileprivate(set) var visible = false
     public fileprivate(set) var alternate = false
+    public fileprivate(set) var applicationCursor = false
     public fileprivate(set) var paste = false
     public fileprivate(set) var bold = false
   }
@@ -111,17 +126,22 @@ extension Terminal {
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_COLS, &state.columns))
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_ROWS, &state.rows))
     var screen = GHOSTTY_TERMINAL_SCREEN_PRIMARY
-    var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(2004, false), value: false)
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_X, &state.x))
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_Y, &state.y))
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_VISIBLE, &state.visible))
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &screen))
-    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode))
     state.alternate = screen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE
-    state.paste = mode.value
+    state.applicationCursor = try mode(1)
+    state.paste = try mode(2004)
     var style = GhosttyStyle()
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_SGR_STYLE, &style))
     state.bold = style.flags & bold_flag != 0
     return state
+  }
+
+  private func mode(_ number: UInt16) throws -> Bool {
+    var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(number, false), value: false)
+    try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode))
+    return mode.value
   }
 }

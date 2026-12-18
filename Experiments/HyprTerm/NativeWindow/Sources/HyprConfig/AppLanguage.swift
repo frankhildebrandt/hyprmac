@@ -1,0 +1,1 @@
+../../../../../Sources/HyprConfig/AppLanguage.swift

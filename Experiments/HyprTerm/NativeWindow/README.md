@@ -1,0 +1,216 @@
+# HyprTerm als natives Fenster
+
+Dieses Experiment verbindet ein AppKit-Fenster, eine eigene PTY und
+[Ghosttys Metal-Renderer](../GhosttyMetal/README.md). Es hat ein separates
+[XcodeGen-Projekt](project.yml). Der normale Build der Suite braucht weder
+Ghostty noch Zig. Es wird keine App installiert.
+
+**Stand vom 18. Dezember 2026.** Der dritte Versuch mit dem Testfenster
+bestand auf einem Apple M5 Pro unter macOS 26.6.2. Der Diagnose-Build
+(CDHash `95175caf`) verwendete ein synthetisches PTY-Kind und den
+Bildschirmmaßstab 1×. Die interaktive Shell und echte Tasten blieben
+ungeprüft. Der aktuelle interaktive Build enthält weitere Änderungen
+an Eingabe und PTY.
+
+| Vorgang | Zeit bis zur Präsentation laut Metal |
+| --- | ---: |
+| Startbild ab Eintritt in `main()` | 167,148 ms |
+| Farbiges UTF-8-Echo ab synthetischer Eingabe | 28,473 ms |
+| Größenwechsel mit erneuter Übergabe der VT-Ansicht | 27,691 ms |
+
+Beim ersten Zeichnen meldete Metal wieder `presentedTime = 0`. Die Zeit
+ab `main()` enthält deshalb einen zweiten Zeichenversuch für dasselbe
+Startbild. Echo und Größenwechsel gelangen jeweils beim ersten Versuch.
+Alle vier GPU-Kopien einschließlich der Ränder stimmten pixelgenau mit
+der Referenz überein. Das Panel wechselte von 640 × 360 auf 560 × 300
+Punkte und das Raster von 61 × 16 auf 53 × 13 Zellen. Die neue VT-Ansicht
+lief im selben Prozess. Das PTY-Kind meldete dieselbe PID.
+
+AppKit meldete das Panel bei jeder Prüfung auf dem aktiven Schreibtisch
+als mindestens teilweise sichtbar. Die Probe registrierte keine Aktivierung.
+Die Zeiten sind Einzelwerte mit Prüfaufwand. Die physische Displaylatenz
+bleibt offen.
+
+Bei `34c5a46` endete die Probe mit `noPresentation`. Beim zweiten Lauf
+(CDHash `aaf0dbe9`) stimmten beide GPU-Kopien des Startbildes mit der
+Referenz überein. Beide Zeitstempel blieben null. Der Lauf endete vor
+Echo und Größenwechsel. In allen drei Läufen beendeten sich die App und
+das synthetische Kind selbst.
+
+## Bauen und fensterlos testen
+
+Apple Silicon, macOS ab 26 mit aktivem SIP, Xcode mit Swift ab 6.2,
+XcodeGen und ein für den CLI-Prozess zugängliches Metal-Gerät werden
+benötigt. Im vollständigen Repository vom Stamm aus ausführen.
+
+```sh
+cd Experiments/HyprTerm/NativeWindow
+bash ../GhosttyMetal/prepare.sh
+swift build --scratch-path .build/verify -j 3
+swift test --scratch-path .build/verify -j 3
+swift test --scratch-path .build/verify -j 3 -c release
+xcrun swift-format lint --strict -r Package.swift App Sources Tests
+bash build.sh
+```
+
+Die [Vorbereitung](../GhosttyMetal/prepare.sh) lädt die festgelegten
+Versionen von Ghostty und Zig, prüft die Archive und baut beide nativen
+Bibliotheken. Sie ist einmal nötig, auch nach dem Wechsel von der alten
+Metal-Brücke ohne DPI und Zellmaße. Nach Änderungen an der Brücke oder
+Löschen der Bibliotheken erneut ausführen. Der Build erzeugt und prüft
+das lokal ad hoc signierte `.build/xcode/Build/Products/Release/HyprTerm.app`
+einschließlich `HyprTermFixture`. Keiner dieser Schritte startet die App.
+
+Swift Testing prüft die PTY mit eigenen synthetischen Kindern und den
+Bildweg mit Metal-Texturen ohne Fenster. Es prüft unter anderem geteiltes
+UTF-8, VT-Antworten, Bildinhalt, Rand, Maßstabswechsel, Abbruch und
+explizite Bestätigung vor dem Schließen. AppKit, Fokus, echte Tasten und
+die Präsentation auf einem Display bleiben in diesen Tests ungeprüft.
+
+## Manuelle Variante
+
+Ein separater, ausdrücklich freigegebener Start des Bundles ohne Argumente
+öffnet ein reguläres, aktivierendes Fenster mit 900 × 560 Punkten Inhalt.
+Es startet im Benutzerverzeichnis **eine echte interaktive `/bin/zsh -f -i`**
+mit eigener PTY und den Rechten des Benutzers. Befehle können echte Dateien
+ändern. Es gibt keine Sandbox. Die Umgebung beschränkt sich auf `HOME`,
+`SHELL`, `LANG`, `TERM`, `COLORTERM` und `PATH`. Die Shell überspringt
+persönliche Startdateien. Ein systemweites `/etc/zshenv` kann ausgeführt
+werden. Die App akzeptiert weder Startbefehle noch Eingaben über IPC.
+
+- Für Text und Tottasten nutzt die Ansicht das AppKit-Textsystem.
+  Erst bestätigter Text geht als UTF-8 zur PTY. Beispiele sind Akzente
+  und `~` über `⌥N` und die Leertaste auf deutscher Tastatur.
+  Solange ein Akzent vorgemerkt ist, brechen Rückschritt und Escape
+  nur die Komposition ab. Die App ersetzt keine bereits an die Shell
+  gesendeten Zeichen. Sie fordert beim interaktiven Start über einen
+  flüchtigen Standardwert Tastenwiederholung an. Explizite Einstellungen
+  haben Vorrang. Der echte Tastaturweg bleibt ungeprüft.
+- Return, Rückschritt, Tab, Escape, Pfeile und grundlegende Steuerzeichen
+  gehen direkt zur PTY. Die Pfeile
+  folgen dem Cursor-Modus. Unbekannte Funktionstasten senden keine
+  U+F7xx-Codes. Komplexe Eingabemethoden mit sichtbarer Vorbearbeitung,
+  Zwischenablage, Maussteuerung und eine Oberfläche für den Verlauf fehlen.
+  Schließen und Beenden sind über die Menüs erreichbar. Das Experiment
+  belegt dafür keine Tastenkürzel.
+- Die Sitzung ist **temporär**. Vor dem Schließen des Fensters oder
+  Beenden der App fragt HyprTerm nach. Offenlassen ist die sichere Vorgabe.
+  Erst nach Bestätigung wird die PTY getrennt. Dies kann Programme durch
+  Hangup beenden. Andere können weiterlaufen. Die App listet sie nicht auf
+  und sendet ihnen kein zusätzliches Kill-Signal. Vorher Arbeit speichern.
+  Wenn die Shell endet und die PTY schließt, schließt das Fenster
+  unabhängig vom Exitstatus. Hält ein Hintergrundprozess die PTY offen,
+  kann das Fenster bestehen bleiben. Eine bei `exec` geschlossene Pipe
+  unterscheidet Startfehler von einem späteren Exit mit Status 126 oder 127.
+- Bei einem Darstellungs- oder Übertragungsfehler der laufenden Sitzung
+  stoppt HyprTerm Ein- und Ausgabe. Wer das Fenster offen lässt, kann
+  noch das letzte Bild lesen. Vor dem Beenden fragt HyprTerm weiterhin
+  nach. Nach dem Schließen oder einem Absturz gibt es keinen
+  Wiedereinstieg. Ein dauerhafter Sitzungsdienst fehlt.
+
+Die eigenen Texte folgen macOS mit englischem Rückfall. Optional darf
+`~/.config/hyprterm/config.lua` genau eine Sprachoption deklarieren,
+etwa `option("language", "de")`. Möglich sind `de`, `en`, `fr`, `es` und `it`.
+Ohne LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit` oder bei ungültiger
+Konfiguration gilt die macOS-Wahl. Für die eingeschränkte Lua-Auswertung
+und Übersetzung verweisen vier relative Symlinks auf die gemeinsam
+genutzten Swift-Quellen in `Sources/HyprConfig` und `Sources/HyprIPC`
+des Repositorys.
+
+## PTY und Bildweg
+
+[WindowSession](Sources/TerminalWindow/WindowSession.swift) verarbeitet
+Eingabe, Leseereignisse, Resize und Zeichnen auf einer seriellen Queue.
+Die [PTYSession](Sources/TerminalWindow/PTYSession.swift) behält das
+maßgebliche VT-Terminal. Nur dieses beantwortet Terminalabfragen.
+Eine zweite VT-Instanz lädt einen Snapshot und bekommt anschließend alle
+Bytes in Reihenfolge. Die laufende Ansicht liest mit `receiveAvailable()`
+ohne zu blockieren. Das Testprogramm prüft mit `expect(_:timeout:)` die
+gesamte erwartete Bytefolge über alle Teilstücke mit einer gemeinsamen
+Frist von standardmäßig fünf Sekunden.
+
+Tasten und VT-Antworten teilen sich einen geordneten Schreibpuffer mit
+64 KiB Obergrenze. Nach einer Teilübertragung, `EAGAIN` oder `EINTR`
+sendet ein Schreibereignis ausschließlich die noch ausstehenden Bytes.
+Passt die nächste Eingabe nicht mehr hinein, hält HyprTerm die Verarbeitung
+an und warnt. Ein Teil der bisherigen Eingaben kann bereits bei der Shell
+angekommen sein. Es gibt keine automatische Wiederholung. Der Test hält
+das Lesen im synthetischen Kind bis zu einem Resize an und prüft dann
+32 KiB Muster samt nachfolgender Endmarke bytegenau.
+
+AppKit bestimmt Größe und Maßstab in Backing-Pixeln. Das Raster passt
+ganze Zellen der 16-Punkt-Schrift mit mindestens 12 Punkten Rand pro Seite
+und 10 Punkten oben und unten ein. Die PTY erhält über `TIOCSWINSZ`
+Zellzahlen und Pixelmaße ohne Rand. Bei einem Maßstabswechsel entsteht
+ein neuer Renderer für dieselbe Sitzung.
+
+Ghostty übergibt nach Abschluss seines GPU-Auftrags eine geliehene
+IOSurface-Textur. [TerminalSurface](Sources/TerminalWindow/TerminalSurface.swift)
+löscht das Drawable in der Hintergrundfarbe und kopiert die Zellen per
+Metal-Blit pixelgenau hinein. Bei einer veralteten Größe wird das Bild
+verworfen. Die GPU-Kopie ist vor Rückgabe der geliehenen Textur abgeschlossen.
+`nextDrawable()`, PTY-Zugriffe und GPU-Wartezeiten liegen außerhalb des
+MainActor. Die interaktive Variante liest keine Bilddaten zur CPU zurück.
+Je Leseereignis verarbeitet sie bis zu acht Portionen à 16 KiB vor dem
+nächsten Bild. Danach kann die Queue wieder Eingaben annehmen.
+Bei vollständiger Verdeckung liest die App die PTY weiter und beantwortet
+Terminalabfragen. Sie fordert dann keine neuen Drawables an. Beim
+Sichtbarwerden zeichnet sie den aktuellen Zustand mit der letzten Größe.
+
+## Separater sichtbarer Einzelversuch
+
+**Nur nach ausdrücklicher Freigabe für genau diesen Lauf** im oben
+genannten Verzeichnis `bash smoke.sh` aufrufen. Das Skript startet
+ausschließlich `--smoke` mit privatem temporärem Home und festem
+synthetischem Kind. Keine Shell, Nutzerkonfiguration, globalen Ereignisse,
+Aufnahme oder Zugriffe auf andere Fenster. Ein einziges rahmenloses,
+nicht aktivierendes Panel ignoriert Mausklicks. Es liegt bei (40, 40)
+Punkten ab der linken unteren Ecke des Hauptbildschirms und wechselt von
+640 × 360 auf 560 × 300 Punkte. Bei Erfolg oder Fehler schließt es
+automatisch. Die Laufzeit der App ist auf zehn Sekunden begrenzt.
+Zusätzlich hat das Kind einen eigenen Zwölf-Sekunden-Alarm. Es bleibt
+auch während des Wartens auf Resize für Alarm und Hangup empfänglich.
+
+Im Versuch hatte ein Dispatch-Worker Signale blockiert. Außerdem stellte
+macOS beim Warten mit `sigwait` auf `SIGWINCH` sowohl `SIGHUP` als auch
+`SIGALRM` erst nach einem Resize zu. Das Kind setzt seine Signalmaske
+vor `exec` zurück. Das Testprogramm wartet mit `sigsuspend` und einem
+`sig_atomic_t`-Flag. Der [Regressionstest](Tests/TerminalWindowTests/FixtureSignalTests.swift)
+prüft beide Abbruchsignale separat am eigenen wartenden Kind.
+
+1. Das Kind meldet PID und Zellraster. Die erste Ansicht zeichnet den
+   daraus erzeugten Snapshot.
+2. Synthetische Eingabe mit UTF-8 und einer zufälligen Marke geht an
+   dieselbe PTY. Erst das vollständige farbige Echo löst das Messbild aus.
+3. Im selben Fenster trennt die Probe nur die VT-Ansicht und ändert die
+   Größe. Das Kind meldet dieselbe PID mit dem per `TIOCGWINSZ` gelesenen
+   neuen Raster. Eine neue VT-Ansicht lädt den aktuellen Snapshot im
+   **selben Prozess**. Dies prüft keinen Neustart eines Dienstes.
+4. Eine separate VT-Referenz erhält die erwartete Ausgabe direkt. Die
+   Probe vergleicht ihre Pixel mit der Messkopie aus dem zugehörigen
+   Drawable. Zum Abschluss muss das eigene Kind regulär enden.
+
+Die Probe bringt das Panel ohne Aktivierungsanforderung nach vorn.
+Sie wartet höchstens eine halbe Sekunde, bis AppKit es als zumindest
+teilweise sichtbar meldet. Bei jedem Schritt prüft sie Größe, Aktivierung
+und Sichtbarkeit auf dem aktiven Schreibtisch. Das Panel kann während
+des Versuchs andere Inhalte verdecken.
+
+Pro Schritt vergleicht die Probe alle Pixel einschließlich des Randes.
+Bei `presentedTime = 0` zeichnet sie dasselbe Bild einmal neu. Die
+Startzeit bleibt erhalten und die PTY erhält die Eingabe nur einmal.
+Meldet Metal erneut null, laufen die folgenden Bildprüfungen weiter.
+Bleibt der Rückruf ganz aus, bricht die Probe nach zwei Sekunden ab.
+Der Gesamtlauf scheitert, wenn eine Zeitmarke oder der Sichtbarkeitsnachweis
+fehlt. Eine erfolgreiche GPU-Kopie allein belegt keine Präsentation.
+
+Die Uhr startet beim Eintritt in `main`, vor dem Schreiben in die PTY
+bzw. vor dem Größenwechsel mit erneuter Übergabe. `*-to-encoded-ms`
+endet nach dem Einreihen der Messkopie, vor dem Aufruf von `present`
+und dem Absenden des Metal-Auftrags. Für `*-to-present-ms` zählt
+ausschließlich [`presentedTime`](https://developer.apple.com/documentation/metal/mtldrawable/presentedtime)
+aus dem `addPresentedHandler` desselben Drawables auf der Zeitbasis von
+`CACurrentMediaTime()`. Die CPU liest die Messkopie erst danach aus.
+Die Werte sind Einzelstichproben einschließlich Testaufwand. Zeiten
+vor `main`, echte Tastaturereignisse und die physische Displaylatenz
+bleiben offen.

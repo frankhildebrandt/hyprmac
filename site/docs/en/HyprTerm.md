@@ -2,13 +2,31 @@
 
 [System architecture](Architecture.md) · [Persistence](Persistence.md) · [Command API](Control.md)
 
-HyprTerm is a planned minimalist terminal for Apple Silicon running macOS 26 or later
-with SIP enabled. It will run on its own. Optionally, HyprMac can arrange its windows
-on the desktop. The app and its commands are not yet available.
+HyprTerm is a terminal prototype for Apple Silicon running macOS 26 or later
+with SIP enabled. You can build the first native window separately. The regular
+downloads do not include it yet.
+
+## The first native window
+
+The [window prototype (German)](../../../Experiments/HyprTerm/NativeWindow/README.md)
+connects an AppKit window to a shell through a pseudoterminal (PTY).
+Ghostty draws the terminal using Metal. HyprTerm adjusts the cell grid
+and the PTY when the window size or display scale changes.
+
+**The session is temporary.** Launching the prototype manually starts
+`/bin/zsh -f -i` in your home directory. HyprTerm asks for confirmation if
+you close the window while the session is running. Ending the session may
+stop programs and cause you to lose unsaved work. Avoid using the prototype
+for long-running coding agents for now.
+
+HyprTerm uses its per-app language setting in macOS. To use German, put
+`option("language", "de")` in `~/.config/hyprterm/config.lua` before launch.
+The prototype reads only this single language option. SessionView,
+persistent sessions, and CLI and MCP commands are planned for later.
 
 ## What the experiments show
 
-All three experiments ran without windows and used synthetic output.
+The three preliminary experiments ran without windows and used synthetic output.
 In the first two experiments, the child process kept running when the client
 was killed. A new client saw output written to the alternate screen while disconnected.
 Both experiments tested resizing and returning to the normal screen.
@@ -40,8 +58,14 @@ The child received each test input and the reply to its cursor position query
 exactly once.
 
 The first client had already drawn a frame with the same renderer when the new
-process started. Timing ended at GPU readback. Display latency and time from
-input to a visible response remain unmeasured.
+process started. Timing ended at GPU readback.
+
+On the third run with a test window, Metal reported a presentation
+timestamp for the initial frame after one redraw. The initial frame,
+colored UTF-8 echo, and frame after resizing all matched the reference
+pixel for pixel. The new VT view ran in the same process. The synthetic
+PTY child kept its PID. The time from a physical keystroke to a visible
+response on the display remains unmeasured.
 
 ## Requirements for a Metal handoff
 
@@ -68,10 +92,10 @@ state. Here, a client is the UI that retrieves and displays this state.
    Only the active client may send input. It never automatically retries unacknowledged
    input after a disconnect.
 
-Sessions are **persistent** by default. Closing a tab, a window, or the app just detaches
-the view. The service and session keep running until you end the session or the shell
-exits. An **ephemeral** session also ends when you close its last view. Previews do
-not count as views.
+In the planned service, sessions are **persistent** by default. Closing a tab,
+a window, or the app only detaches the view. The service and session keep running
+until you end the session or the shell exits. An **ephemeral** session also ends
+when you close its last view. Previews do not count as views.
 
 If programs besides the shell are still running, HyprTerm should list them and ask for
 confirmation before ending the session. The same applies if resetting an environment
@@ -151,7 +175,7 @@ HyprTerm does not save previews. The CLI and MCP require the same confirmation w
 data is at risk.
 
 HyprTerm’s own Lua file will support live reload. Only explicit `bind(...)` calls register
-global shortcuts. Without bindings, all keys remain free. The first UI target will support
+global shortcuts. Without bindings, all keys remain free. The first window supports
 German, English, French, Spanish, and Italian. The app uses its per-app macOS language
 with English as the fallback. Lua can override the selection. Machine-readable formats
 remain language-independent.

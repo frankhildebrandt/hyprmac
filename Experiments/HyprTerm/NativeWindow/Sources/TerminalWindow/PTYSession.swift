@@ -1,0 +1,118 @@
+import Foundation
+import NativePTY
+import VTSession
+
+public final class PTYSession {
+  public let pid: pid_t
+  let master: Int32
+  private let owner: Terminal
+  private var view: Terminal?
+  private var writes = PTYWrites()
+  var hasPendingWrites: Bool { !writes.isEmpty }
+  private var reaped = false
+  private let isFixture: Bool
+  private let launch = Pipe()
+  struct LaunchError: Error {}
+
+  public init(program: PTYProgram, grid: Grid) throws {
+    isFixture = program.isFixture
+    owner = try grid.newTerminal()
+    try owner.enableReplies()
+    var fd: Int32 = -1
+    var child: pid_t = -1
+    try program.start(
+      size: grid.windowSize, master: &fd, pid: &child,
+      failure: launch.fileHandleForWriting.fileDescriptor)
+    pid = child
+    master = fd
+    try launch.fileHandleForWriting.close()
+    try checked(fcntl(master, F_SETFL, O_NONBLOCK))
+  }
+
+  deinit {
+    close(master)
+    if isFixture, !reaped, waitpid(pid, nil, WNOHANG) == 0 {
+      kill(pid, SIGKILL)
+      while waitpid(pid, nil, 0) == -1 && errno == EINTR {}
+    }
+  }
+
+  /// Collect this child's wait status without hanging on an unresponsive fixture.
+  public func waitForExit() throws -> Int32 {
+    let deadline = ContinuousClock.now + .seconds(2)
+    repeat {
+      var status: Int32 = 0
+      let result = waitpid(pid, &status, WNOHANG)
+      if result == pid {
+        reaped = true
+        if try launch.fileHandleForReading.read(upToCount: 1)?.isEmpty == false {
+          throw LaunchError()
+        }
+        return status
+      }
+      if result < 0 && errno != EINTR { throw Failure.system(errno) }
+      usleep(1000)
+    } while ContinuousClock.now < deadline
+    throw POSIXError(.ETIMEDOUT)
+  }
+
+  public func attach() throws -> Terminal {
+    let restored = try Terminal(snapshot: owner.snapshot())
+    view = restored
+    return restored
+  }
+
+  public func detach() { view = nil }
+
+  public func resize(_ grid: Grid) throws {
+    var size = grid.windowSize
+    try checked(ioctl(master, TIOCSWINSZ, &size))
+    try grid.apply(to: owner)
+    if let view { try grid.apply(to: view) }
+    try writes.enqueue(owner.takeReplies(), to: master)
+  }
+
+  public func send(_ input: TerminalInput) throws {
+    guard view != nil else { throw Failure.closed }
+    let bytes = try input.bytes(applicationCursor: owner.state().applicationCursor)
+    try writes.enqueue(bytes, to: master)
+  }
+
+  func flush() throws { try writes.flush(to: master) }
+
+  /// Dispatch readiness can be stale by the time the event handler runs.
+  public func receiveAvailable() throws -> Data? {
+    var buffer = [UInt8](repeating: 0, count: 16384)
+    let count = read(master, &buffer, buffer.count)
+    if count < 0 && (errno == EAGAIN || errno == EINTR) { return nil }
+    if count == 0 || (count < 0 && errno == EIO) { throw Failure.closed }
+    try checked(count)
+    let data = Data(buffer.prefix(count))
+    owner.write(data)
+    try writes.enqueue(owner.takeReplies(), to: master)
+    view?.write(data)
+    return data
+  }
+}
+
+extension PTYSession {
+  /// Collect a bounded fixture response, including partial UTF-8 and VT sequences.
+  public func expect(_ expected: Data, timeout: Duration = .seconds(5)) throws {
+    let deadline = ContinuousClock.now + timeout
+    var received = Data()
+    while received.count < expected.count {
+      let remaining = deadline - ContinuousClock.now
+      guard remaining > .zero else { throw POSIXError(.ETIMEDOUT) }
+      let ms = (remaining / .milliseconds(1)).rounded(.up)
+      let events = hasPendingWrites ? POLLIN | POLLOUT : POLLIN
+      var fd = pollfd(fd: master, events: Int16(events), revents: 0)
+      let ready = poll(&fd, 1, Int32(exactly: ms) ?? .max)
+      if ready < 0 && errno == EINTR { continue }
+      guard try checked(ready) > 0 else { continue }
+      if fd.revents & Int16(POLLOUT) != 0 { try flush() }
+      guard let data = try receiveAvailable() else { continue }
+      received.append(data)
+      guard expected.starts(with: received) else { throw Failure.invalid }
+    }
+  }
+}

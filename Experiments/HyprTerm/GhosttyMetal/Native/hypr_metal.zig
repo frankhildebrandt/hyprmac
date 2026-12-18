@@ -11,7 +11,7 @@ const Probe = struct {
     fonts: font.SharedGridSet,
     renderer: render.Renderer,
 
-    fn create(terminal: *vt.ZigTerminal) !*Probe {
+    fn create(terminal: *vt.ZigTerminal, dpi: u16) !*Probe {
         const self = try alloc.create(Probe);
         errdefer alloc.destroy(self);
 
@@ -23,7 +23,7 @@ const Probe = struct {
         const config: Config = .{ .@"window-vsync" = false, .@"window-colorspace" = .@"display-p3" };
         var fonts = try font.SharedGridSet.DerivedConfig.init(alloc, &config);
         defer fonts.deinit();
-        _, const grid = try self.fonts.ref(&fonts, .{ .points = 16 });
+        _, const grid = try self.fonts.ref(&fonts, .{ .points = 16, .xdpi = dpi, .ydpi = dpi });
 
         var options = try render.Renderer.DerivedConfig.init(alloc, &config);
         errdefer options.deinit();
@@ -62,13 +62,15 @@ const Probe = struct {
     }
 };
 
-export fn hypr_metal_new(handle: vt.Terminal) ?*Probe {
+export fn hypr_metal_create(handle: vt.Terminal, dpi: u16, cell: *render.CellSize) ?*Probe {
     const pool = objc.AutoreleasePool.init();
     defer pool.deinit();
-    return Probe.create(vt.zigTerminal(handle) orelse return null) catch |err| {
+    const probe = Probe.create(vt.zigTerminal(handle) orelse return null, dpi) catch |err| {
         std.log.err("Metal init: {t}", .{err});
         return null;
     };
+    cell.* = probe.renderer.size.cell;
+    return probe;
 }
 
 export fn hypr_metal_draw(self: *Probe, handle: vt.Terminal) ?*anyopaque {

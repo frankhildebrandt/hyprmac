@@ -18,8 +18,9 @@ Lua-Datei. Ein Neustart des Window Managers lässt die Browserfenster offen.
 Bei [HyprTerm](HyprTerm.md) soll die Shell auch bei geschlossener Oberfläche
 weiterlaufen. Wir bevorzugen einen eigenen Sitzungsdienst. Die
 [Übergabe an Ghosttys Metal-Renderer](HyprTerm.md#voraussetzungen-für-die-übernahme-mit-metal)
-gelang im fensterlosen Versuch. Die Darstellung in einem App-Fenster
-steht noch aus.
+gelang im fensterlosen Versuch. Der separate
+[Fensterprototyp](HyprTerm.md#das-erste-native-fenster) nutzt eine
+vorübergehende Sitzung im App-Prozess.
 
 ## Zuständigkeiten
 
@@ -27,7 +28,7 @@ steht noch aus.
 | --- | --- | --- |
 | HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
 | [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs, Pins und Navigation | AppKit, SwiftUI und WebKit |
-| HyprTerm (geplant) | Fenster, Tabs, Splits und Auswahl | AppKit und Ghostty mit Metal |
+| [HyprTerm](HyprTerm.md#das-erste-native-fenster) | Ein Fenster mit vorübergehender Sitzung. Tabs und Splits sind geplant. | AppKit und Ghostty mit Metal |
 | [HyprTerm-Sitzungsdienst](HyprTerm.md#trennen-und-wiederverbinden) (bevorzugte Variante) | Prozesse, Terminalzustand, Ein- und Ausgabe | Pseudoterminals (PTYs) |
 
 HyprMac legt die Position des Fensters auf dem Desktop fest.
@@ -93,9 +94,10 @@ die Sprachwahl und Textsuche in `HyprConfig`. Jede App liefert ihren eigenen
 Quellsprache. Jeder Aufruf enthält den englischen Rückfalltext. Pflege alle
 fünf Übersetzungen im Katalog auch für Texte aus Swift-Paketen.
 
-Für HyprTerm gilt dasselbe ab dem ersten UI-Target. Die Experimente
-brauchen keinen Katalog. CLI, MCP, Befehle, Lua-Schlüssel, Statusdaten
-und Diagnosen bleiben sprachunabhängig.
+Der HyprTerm-Fensterprototyp verwendet dieselbe Sprachwahl und einen
+eigenen Katalog. Die fensterlosen Versuche brauchen keinen Katalog.
+CLI, MCP, Befehle, Lua-Schlüssel, Statusdaten und Diagnosen bleiben
+sprachunabhängig.
 
 ## Reihenfolge
 

@@ -56,7 +56,7 @@ public func serve(binary: String, path: String) throws -> Int32 {
       }
       let bytes = Data(buffer.prefix(try checked(n)))
       terminal.write(bytes)
-      try terminal.flushReplies(to: master)
+      try writeAll(terminal.takeReplies(), to: master)
       if reportRemaining > 0 {
         let report = bytes.prefix(reportRemaining)
         try writeAll(report, to: STDOUT_FILENO)
@@ -71,7 +71,7 @@ public func serve(binary: String, path: String) throws -> Int32 {
           var size = winsize(ws_row: 24, ws_col: 80, ws_xpixel: 0, ws_ypixel: 0)
           try checked(ioctl(master, TIOCSWINSZ, &size))
           try terminal.resize()
-          try terminal.flushReplies(to: master)
+          try writeAll(terminal.takeReplies(), to: master)
           do { try peer.sendFrame(Data()) } catch { try detach() }
         } else {
           try writeAll(Data([key]), to: master)

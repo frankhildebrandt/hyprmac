@@ -1,4 +1,5 @@
 import Foundation
+import GhosttySurface
 import MetalProbe
 import Pattern
 import Testing
@@ -49,5 +50,49 @@ extension MetalTests {
     terminal.write(Data(pattern.ready.utf8) + pattern.before + Data(altered.utf8))
     let frame = try Renderer(terminal).draw()
     #expect(throws: Mismatch.unicode) { try frame.checkControls(pattern) }
+  }
+}
+
+extension MetalTests {
+  @Test func retinaDrawsMorePixelsForTheSameGrid() throws {
+    let source = try Terminal()
+    let normal = try Renderer(source).draw()
+    let retina = try Renderer(source, scale: 2).draw()
+    #expect(retina.cell(1, 0).count > normal.cell(1, 0).count * 3)
+    #expect(retina.cell(1, 0).allSatisfy { $0 == 0xFF00_0000 })
+  }
+}
+
+extension MetalTests {
+  @Test func theMeasuredCellMatchesTheBorrowedRetinaTexture() throws {
+    let source = try Terminal()
+    try source.resize(columns: 51, rows: 13)
+    let renderer = try GhosttyRenderer(scale: 2)
+    try renderer.draw(source) { texture in
+      #expect(texture.width == 51 * renderer.cellWidth)
+      #expect(texture.height == 13 * renderer.cellHeight)
+      #expect(texture.iosurface != nil)
+    }
+  }
+}
+
+extension MetalTests {
+  @Test func aNestedDrawCannotInvalidateABorrowedTexture() throws {
+    let source = try Terminal()
+    let renderer = try GhosttyRenderer()
+    try renderer.draw(source) { _ -> Void in
+      #expect(throws: (any Error).self) { try renderer.draw(source) { _ in } }
+    }
+    try renderer.draw(source) { _ in }
+  }
+}
+
+extension MetalTests {
+  @Test func snapshotRendersTheOwnersDefaultBackground() throws {
+    let source = try Terminal()
+    try source.setColors(foreground: 0xE2_E6EF, background: 0x16_181D)
+    let restored = try Terminal(snapshot: source.snapshot())
+    let frame = try Renderer(restored).draw()
+    #expect(frame.cell(2, 0).allSatisfy { $0 == 0xFF16_181D })
   }
 }

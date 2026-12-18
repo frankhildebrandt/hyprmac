@@ -98,7 +98,7 @@ prüft sechs Fenster, die Übergaben und den Abbau der Panels.
 ## Zwei Wege zum selben Layoutziel
 
 **HyprBrowser 0.1** erhält seine Geometrie wie andere Apps über Accessibility.
-Für **HyprBrowser und das geplante [HyprTerm](HyprTerm.md)** ist eine direkte Übergabe
+Für **HyprBrowser und [HyprTerm](HyprTerm.md)** ist eine direkte Übergabe
 vorgesehen. HyprMac soll Ziel, Dauer, Kurve, Revision und einen gemeinsamen
 monotonen Startzeitpunkt per IPC übermitteln.
 Die Apps berechnen ihre Zwischenbilder lokal. Ein neuer Auftrag setzt die

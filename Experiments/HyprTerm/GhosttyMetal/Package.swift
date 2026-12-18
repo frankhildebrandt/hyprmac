@@ -11,6 +11,7 @@ let session = Target.Dependency.product(name: "VTSession", package: "GhosttyVT")
 let package = Package(
   name: "GhosttyMetal",
   platforms: [.macOS(.v26)],
+  products: [.library(name: "GhosttySurface", targets: ["GhosttySurface"])],
   dependencies: [.package(path: "../GhosttyVT")],
   targets: [
     .target(name: "Pattern"),
@@ -19,16 +20,20 @@ let package = Package(
       name: "PTYProbe", dependencies: [session, "Pattern"], swiftSettings: headers,
       linkerSettings: [.unsafeFlags(["\(vt)/lib/libghostty-vt.a"])]
     ),
-    .executableTarget(
-      name: "MetalProbe", dependencies: [session, "Pattern", "MetalBridge"], swiftSettings: headers,
+    .target(
+      name: "GhosttySurface", dependencies: [session, "MetalBridge"], swiftSettings: headers,
       linkerSettings: [
         .unsafeFlags([metal, "-Xlinker", "-dead_strip"]), .linkedLibrary("c++"),
         .linkedFramework("Metal"), .linkedFramework("CoreText"), .linkedFramework("CoreGraphics"),
         .linkedFramework("IOSurface"), .linkedFramework("CoreVideo"),
       ]
     ),
+    .executableTarget(
+      name: "MetalProbe", dependencies: [session, "Pattern", "MetalBridge", "GhosttySurface"],
+      swiftSettings: headers
+    ),
     .testTarget(
-      name: "MetalProbeTests", dependencies: ["MetalProbe", session, "Pattern"],
+      name: "MetalProbeTests", dependencies: ["MetalProbe", session, "Pattern", "GhosttySurface"],
       swiftSettings: headers),
   ]
 )

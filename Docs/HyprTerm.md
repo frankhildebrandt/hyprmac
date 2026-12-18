@@ -2,14 +2,31 @@
 
 [Systemaufbau](Architecture.md) · [Persistenz](Persistence.md) · [Command API](Control.md)
 
-HyprTerm ist als minimalistisches Terminal für Apple Silicon ab macOS 26
-mit aktivem SIP geplant. Die App soll eigenständig laufen. Optional ordnet
-HyprMac ihre Fenster auf dem Desktop an. Die App und ihre Befehle sind
-noch nicht verfügbar.
+HyprTerm ist ein Terminalprototyp für Apple Silicon ab macOS 26 mit aktivem
+SIP. Das erste native Fenster lässt sich separat bauen. Die regulären
+Downloads enthalten es noch nicht.
+
+## Das erste native Fenster
+
+Der [Fensterprototyp](../Experiments/HyprTerm/NativeWindow/README.md)
+verbindet ein AppKit-Fenster mit einer Shell über ein Pseudoterminal (PTY).
+Ghostty zeichnet den Inhalt mit Metal. Beim Ändern der Fenstergröße oder
+der Pixeldichte passt HyprTerm das Textgitter und das Pseudoterminal an.
+
+**Die Sitzung ist vorübergehend.** Der manuelle Start öffnet
+`/bin/zsh -f -i` im persönlichen Ordner. Beim Schließen fragt HyprTerm
+nach, solange die Sitzung läuft. Bestätigst du das Ende, können Programme
+abbrechen und ungespeicherte Daten verloren gehen. Verwende den Prototyp
+deshalb noch nicht für länger laufende Coding-Agents.
+
+Die Sprache folgt der macOS-Einstellung für HyprTerm. Für Deutsch kannst du
+`option("language", "de")` in `~/.config/hyprterm/config.lua` eintragen.
+Beim Start liest der Prototyp nur diese Sprachoption. SessionView,
+dauerhafte Sitzungen und CLI- oder MCP-Befehle sind geplant.
 
 ## Was die Versuche zeigen
 
-Alle drei Versuche liefen ohne Fenster und nutzten synthetische Ausgabe.
+Die drei Vorversuche liefen ohne Fenster und nutzten synthetische Ausgabe.
 In den ersten beiden Versuchen lief der Kindprozess nach dem
 abrupten Abbruch des Clients weiter. Ein neuer Client sah die während der
 Trennung geschriebene Ausgabe im Alternate Screen. Beide Versuche prüften
@@ -45,8 +62,13 @@ Cursorabfrage genau einmal.
 
 Der erste Client hatte bereits mit demselben Renderer gezeichnet, als
 der neue Prozess startete. Die Messung endete beim Auslesen des GPU-Bildes.
-Displaylatenz und die Zeit von der Eingabe bis zur sichtbaren Reaktion
-bleiben offen.
+
+Im dritten Lauf mit einem Testfenster meldete Metal nach einmaligem
+Neuzeichnen einen Präsentationszeitpunkt für das Startbild. Startbild,
+farbiges UTF-8-Echo und das Bild nach dem Größenwechsel stimmten
+pixelgenau mit der Referenz überein. Die neue VT-Ansicht lief im selben
+Prozess. Das synthetische PTY-Kind behielt seine Prozess-ID. Die Zeit vom
+echten Tastendruck bis zur sichtbaren Reaktion auf dem Display bleibt offen.
 
 ## Voraussetzungen für die Übernahme mit Metal
 
@@ -74,9 +96,10 @@ Oberfläche, die diesen Zustand abruft und darstellt.
    und laufenden Änderungen in Reihenfolge. Nur der aktive Client darf Eingaben
    senden. Nach einem Abbruch wiederholt er unbestätigte Eingaben nie automatisch.
 
-Sitzungen sind standardmäßig **persistent**. Wenn du einen Tab, ein Fenster
-oder die App schließt, trennst du nur die Ansicht. Der Dienst und die
-Sitzung laufen weiter, bis du die Sitzung beendest oder die Shell endet.
+Im geplanten Dienst sind Sitzungen standardmäßig **persistent**. Wenn du
+einen Tab, ein Fenster oder die App schließt, trennst du nur die Ansicht.
+Der Dienst und die Sitzung laufen weiter, bis du die Sitzung beendest
+oder die Shell endet.
 Eine kurzlebige Sitzung (**ephemeral**) endet auch, wenn du ihre letzte
 Ansicht schließt. Vorschauen zählen dabei nicht als Ansichten.
 
@@ -171,7 +194,7 @@ MCP gelten dieselben Rückfragen bei drohendem Datenverlust.
 
 Die eigene Lua-Datei unterstützt im Zielbild Live Reload. Globale Kürzel
 entstehen ausschließlich durch explizites `bind(...)`. Ohne Bindings bleiben
-alle Tasten frei. Ab dem ersten UI-Target sind Deutsch, Englisch, Französisch,
-Spanisch und Italienisch vorgesehen. Es gilt die macOS-Sprache der App mit
+alle Tasten frei. Das erste Fenster unterstützt Deutsch, Englisch, Französisch,
+Spanisch und Italienisch. Es gilt die macOS-Sprache der App mit
 englischem Rückfall, optional überschrieben durch Lua. Maschinenformate
 bleiben sprachunabhängig.

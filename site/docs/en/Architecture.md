@@ -16,8 +16,9 @@ their own IPC server and Lua file. Restarting the window manager leaves browser 
 In [HyprTerm](HyprTerm.md), the shell should keep running after the UI closes.
 We prefer a dedicated session service. The
 [handoff to Ghostty’s Metal renderer](HyprTerm.md#requirements-for-a-metal-handoff)
-worked in a headless experiment. Displaying the result in an app window
-remains untested.
+worked in a headless experiment. The separate
+[window prototype](HyprTerm.md#the-first-native-window) runs a temporary session
+in the app process.
 
 ## Responsibilities
 
@@ -25,7 +26,7 @@ remains untested.
 | --- | --- | --- |
 | HyprMac | Workspaces, window assignments, layouts, intended focus | AppKit, Accessibility, display and input events |
 | [HyprBrowser](HyprBrowser.md) | Profiles, named windows, tabs, pins, and navigation | AppKit, SwiftUI, and WebKit |
-| HyprTerm (planned) | Windows, tabs, splits, and selection | AppKit and Ghostty with Metal |
+| [HyprTerm](HyprTerm.md#the-first-native-window) | One window with a temporary session. Tabs and splits are planned. | AppKit and Ghostty with Metal |
 | [HyprTerm session service](HyprTerm.md#detaching-and-reattaching) (preferred approach) | Processes, terminal state, input and output | Pseudoterminals (PTYs) |
 
 HyprMac positions the window on the desktop. The selected [browser
@@ -87,7 +88,8 @@ Each app bundles its own `Localizable.xcstrings` in its Xcode target. English is
 development and source language. Each call includes the English fallback text. Maintain all
 five languages in the catalog, including strings from Swift packages.
 
-The same applies to HyprTerm starting with its first UI target. Experiments need no catalog.
+The HyprTerm window prototype uses the same language selection and its own
+catalog. The headless experiments need no catalog.
 The CLI, MCP, commands, Lua keys, status data, and diagnostics remain language-independent.
 
 ## Implementation order
