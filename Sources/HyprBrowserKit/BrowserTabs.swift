@@ -10,6 +10,7 @@ extension BrowserSession {
     let workspace = windows[index].workspace
     windows[index].groups[workspace, default: TabGroup()].tabs.append(tab)
     windows[index].groups[workspace]?.selection = tab.id
+    windows[index].groups[workspace]?.sharedSelection = nil
     return tab.id
   }
 
@@ -19,7 +20,13 @@ extension BrowserSession {
     let i = try index(of: window)
     for (profile, group) in windows[i].groups {
       guard let tab = group.tabs.firstIndex(where: { $0.id == id }) else { continue }
-      windows[i].groups[profile]?.tabs[tab].address = try BrowserAddress.resolve(address)
+      let address = try BrowserAddress.resolve(address)
+      if let pin = group.tabs[tab].pin {
+        guard !pin.isUnloaded, let url = URL(string: address),
+          pin.allows(url, from: URL(string: group.tabs[tab].address))
+        else { return }
+      }
+      windows[i].groups[profile]?.tabs[tab].address = address
       windows[i].groups[profile]?.tabs[tab].title = title
       return
     }
@@ -28,33 +35,63 @@ extension BrowserSession {
   package mutating func select(_ id: UUID, in window: UUID) throws {
     let i = try index(of: window)
     let workspace = windows[i].workspace
-    guard windows[i].tabs.contains(where: { $0.id == id }) else {
-      throw CommandError("Unknown tab")
+    let tab = try windows[i].visibleTab(id)
+    if var pin = tab.pin, pin.isUnloaded {
+      pin.isUnloaded = false
+      try windows[i].setPin(pin, on: tab)
     }
-    windows[i].groups[workspace]?.selection = id
+    if let pin = tab.pin, pin.workspace != workspace {
+      windows[i].groups[workspace, default: TabGroup()].sharedSelection = id
+    } else {
+      windows[i].groups[workspace]?.selection = id
+      windows[i].groups[workspace]?.sharedSelection = nil
+    }
   }
 
   package mutating func closeTab(_ id: UUID, in window: UUID) throws {
     let i = try index(of: window)
-    let workspace = windows[i].workspace
-    guard let tab = windows[i].tabs.firstIndex(where: { $0.id == id }) else {
+    let tab = try windows[i].visibleTab(id)
+    let owner = tab.pin?.workspace ?? windows[i].workspace
+    guard let index = windows[i].groups[owner]?.tabs.firstIndex(where: { $0.id == id }) else {
       throw CommandError("Unknown tab")
     }
-    windows[i].groups[workspace]?.remove(at: tab)
+    windows[i].groups[owner]?.close(at: index)
+    windows[i].clearSharedSelection(id)
   }
 }
 
 extension TabGroup {
-  mutating func remove(at index: Int) {
-    let removed = tabs.remove(at: index)
-    guard selection == removed.id else { return }
-    selection = tabs.isEmpty ? nil : tabs[min(index, tabs.count - 1)].id
+  mutating func close(at index: Int) {
+    let tab = tabs[index]
+    if selection == tab.id { selection = replacement(for: tab.id) }
+    if let pin = tab.pin {
+      tabs[index].address = pin.start
+      tabs[index].title = ""
+      tabs[index].pin?.isUnloaded = true
+    } else {
+      tabs.remove(at: index)
+    }
+  }
+
+  /// Follow the displayed order without waking a pin or opening another profile's page.
+  private func replacement(for id: UUID) -> UUID? {
+    let order = tabs.filter { $0.pin?.scope == .window } + localTabs
+    guard let index = order.firstIndex(where: { $0.id == id }) else { return nil }
+    return order.dropFirst(index + 1).first { $0.pin?.isUnloaded != true }?.id
+      ?? order.prefix(index).last { $0.pin?.isUnloaded != true }?.id
   }
 }
 
 extension BrowserWindow {
+  func visibleTab(_ id: UUID) throws -> BrowserTab {
+    guard let tab = tab(ifVisible: id) else { throw CommandError("Unknown tab") }
+    return tab
+  }
+
   func neighbor(step: Int) throws -> UUID {
+    let tabs = self.tabs
     guard let index = tabs.firstIndex(where: { $0.id == selection }) else {
+      if let tab = step > 0 ? tabs.first : tabs.last { return tab.id }
       throw CommandError("No current tab")
     }
     return tabs[(index + step + tabs.count) % tabs.count].id

@@ -19,7 +19,7 @@ bind("cmd+n", "browser.window.new")
 bind("cmd+shift+w", "browser.window.close", "current")
 bind("cmd+l", "browser.location.show", "current", "current")
 bind("cmd+t", "browser.location.show", "current", "new")
--- The last tab closes the window. Unnamed windows ask before discarding other profiles' tabs.
+-- Closing a pin unloads it. The last visible ordinary tab closes the window if no pins remain visible.
 bind("cmd+w", "browser.tab.close", "current", "current")
 bind("ctrl+tab", "browser.tab.next", "current")
 bind("ctrl+shift+tab", "browser.tab.previous", "current")
@@ -29,6 +29,12 @@ bind("cmd+r", "browser.reload", "current")
 bind("cmd+1", "browser.workspace.switch", "current", "work")
 bind("cmd+2", "browser.workspace.switch", "current", "private")
 bind("cmd+q", "browser.quit")
+
+-- Optional local shortcuts. Uncomment individual bindings to enable them.
+-- bind("cmd+alt+p", "browser.tab.pin", "current", "current", "workspace")
+-- bind("cmd+alt+shift+p", "browser.tab.pin", "current", "current", "window")
+-- bind("cmd+alt+u", "browser.tab.unpin", "current", "current")
+-- bind("cmd+alt+o", "browser.tab.open_start", "current", "current")
 
 for key, operation in pairs({
   ["cmd+z"] = "undo", ["cmd+shift+z"] = "redo", ["cmd+x"] = "cut",

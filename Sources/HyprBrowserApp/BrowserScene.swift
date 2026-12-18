@@ -16,6 +16,7 @@ import Observation
   var page: WebKitPage?
   var notice: String?
   package var nameEntry: NameEntry?
+  package var pinEntry: PinEntry?
   package var location: LocationEntry?
   package private(set) var closeRequest: CloseRequest?
   var addressFocus = 0
@@ -49,6 +50,7 @@ import Observation
 
   package func focusAddress() {
     location = nil
+    pinEntry = nil
     hoverTask?.cancel()
     if mode == .content { overlay = true }
     editing = true
@@ -60,6 +62,7 @@ import Observation
       guard request.matches(window) else { return }
       location = nil
       nameEntry = nil
+      pinEntry = nil
       editing = false
     }
     closeRequest = request
@@ -81,7 +84,7 @@ import Observation
     address = displayedAddress
   }
 
-  var selected: BrowserTab? { window.tabs.first { $0.id == window.selection } }
+  var selected: BrowserTab? { window.selectedTab }
 
   var displayedAddress: String {
     guard let address = selected?.address, address != "about:blank" else { return "" }
@@ -100,16 +103,31 @@ import Observation
       searching = false
       editing = false
     }
-    if self.window.workspace != window.workspace || window.tabs.count > self.window.tabs.count {
-      search = ""
+    let profileChanged = self.window.workspace != window.workspace
+    let selectionChanged = self.window.selection != window.selection
+    if !search.isEmpty {
+      if profileChanged || window.tabs.count > self.window.tabs.count
+        || (selectionChanged && !window.matching(search).contains { $0.id == window.selection })
+      {
+        search = ""
+      }
     }
-    if self.window.selection != window.selection || self.window.workspace != window.workspace {
+    if selectionChanged || profileChanged {
       editing = false
       location = nil
+      pinEntry = nil
+    }
+    if let entry = pinEntry, let pin = entry.tab.pin,
+      window.pin(for: entry.tab.id, ownedBy: pin.workspace) != pin
+    {
+      pinEntry = nil
     }
     self.window = window
     self.settings = settings
     self.profiles = profiles
+    if let id = location?.selection, !locationMatches.contains(where: { $0.id == id }) {
+      location = nil
+    }
     if !editing { address = displayedAddress }
   }
 

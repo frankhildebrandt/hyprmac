@@ -1,9 +1,20 @@
 import Foundation
+import HyprBrowserControl
+
+package struct BrowserPin: Codable, Equatable, Sendable {
+  package let workspace: UUID
+  package internal(set) var scope: PinScope
+  package internal(set) var start: String
+  package internal(set) var name: String?
+  package internal(set) var icon: String?
+  package internal(set) var isUnloaded = false
+}
 
 package struct BrowserTab: Codable, Equatable, Sendable {
   package internal(set) var id = UUID()
   package internal(set) var address: String
   package internal(set) var title = ""
+  package internal(set) var pin: BrowserPin?
 }
 
 package struct BrowserWindow: Equatable, Sendable {
@@ -19,16 +30,55 @@ package struct BrowserWindow: Equatable, Sendable {
     let matches = tabs.lazy.filter {
       $0.title.localizedCaseInsensitiveContains(query)
         || $0.address.localizedCaseInsensitiveContains(query)
+        || $0.pin?.name?.localizedCaseInsensitiveContains(query) == true
+        || $0.pin?.start.localizedCaseInsensitiveContains(query) == true
     }
     return Array(matches.prefix(limit))
   }
 
-  package var tabs: [BrowserTab] { groups[workspace]?.tabs ?? [] }
+  var windowPins: [BrowserTab] {
+    groups.keys.sorted().flatMap { id in
+      groups[id]?.tabs.filter { $0.pin?.scope == .window } ?? []
+    }
+  }
+
+  /// Project pins into the visible list without copying them into another group.
+  package var tabs: [BrowserTab] {
+    windowPins + (groups[workspace]?.localTabs ?? [])
+  }
+
+  package var selectedTab: BrowserTab? {
+    selection.flatMap { tab(ifVisible: $0) }
+  }
+
+  /// Targeted lookups do not need to sort or materialize the full tab strip.
+  package func tab(ifVisible id: UUID) -> BrowserTab? {
+    if let local = groups[workspace]?.tabs.first(where: { $0.id == id }) { return local }
+    for (profile, group) in groups where profile != workspace {
+      if let tab = group.tabs.first(where: { $0.id == id && $0.pin?.scope == .window }) {
+        return tab
+      }
+    }
+    return nil
+  }
+
   package var tabIDs: [UUID] { groups.values.flatMap { $0.tabs.map(\.id) } }
-  package var selection: UUID? { groups[workspace]?.selection }
+  package var retainedTabIDs: [UUID] {
+    groups.values.flatMap { group in
+      group.tabs.compactMap { $0.pin?.isUnloaded == true ? nil : $0.id }
+    }
+  }
+  package var selection: UUID? {
+    groups[workspace]?.sharedSelection ?? groups[workspace]?.selection
+  }
 }
 
 struct TabGroup: Equatable, Sendable {
   var tabs: [BrowserTab] = []
   var selection: UUID?
+  var sharedSelection: UUID?
+
+  var localTabs: [BrowserTab] {
+    tabs.filter { $0.pin?.scope == .workspace } + tabs.filter { $0.pin == nil }
+  }
 }

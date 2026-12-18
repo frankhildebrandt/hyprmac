@@ -11,7 +11,10 @@ import WebKit
   private lazy var pages: PagePool<WKWebsiteDataStore, WebKitPage> = PagePool(
     makeStore: environment.storage,
     makePage: { [unowned self] request, storage in
-      WebKitPage(request: request, storage: storage, environment: self.environment) {
+      WebKitPage(
+        request: request, storage: storage, environment: self.environment,
+        currentPin: { [weak self] in request.pin(in: self?.previous) }
+      ) {
         [weak self] page, event in
         guard let self, self.pages[page.request.tab] === page else { return }
         self.didReceive?(event, page.request)
@@ -36,13 +39,18 @@ import WebKit
 
   init(environment: BrowserEnvironment) { self.environment = environment }
 
+  func canPin(_ tab: BrowserTab) -> Bool {
+    guard let page = pages[tab.id] else { return true }
+    return page.failure == nil && page.load.canPin(tab.address, displayed: page.view.url)
+  }
+
   func present(_ session: BrowserSession, settings: BrowserSettings, effect: BrowserEffect) throws {
     let plan = WindowPresentation(previous: previous, next: session, effect: effect)
     previous = session
     for id in plan.close { panes.removeValue(forKey: id)?.dispose() }
     pages.discardClosed(in: session)
     if case .navigate(let window, let tab) = effect,
-      let selected = try session.window(window).tabs.first(where: { $0.id == tab })
+      let selected = try session.window(window).tab(ifVisible: tab)
     {
       pages[tab]?.navigate(selected.address)
     }

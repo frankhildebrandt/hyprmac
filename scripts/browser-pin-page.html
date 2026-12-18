@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>loading</title>
+<style>
+  a, button { position: fixed; inset: 0; display: grid; place-items: center; font: 20px system-ui }
+</style>
+<a id="link"></a>
+<form hidden method="post" action="/submit"><button name="test" value="1">POST</button></form>
+<script>
+  const path = location.pathname;
+  const target = "TARGET_ORIGIN";
+  const link = document.querySelector("a");
+  const button = document.querySelector("button");
+  const control = path === "/post" ? button : link;
+  const enter = path === "/enter" || path === "/enter-blank";
+  const middle = path === "/middle";
+  const fragment = path === "/fragment" || path === "/empty-fragment";
+  let destination = target + path;
+  if (path === "/redirect") destination = location.origin + "/go";
+  if (path === "/query") destination += "?filter[state]=A|B";
+  if (fragment) destination = location.href + (path === "/fragment" ? "#usage" : "#");
+  link.href = destination;
+  link.textContent = path;
+  if (path === "/blank" || path === "/enter-blank") link.target = "_blank";
+  if (control === button) {
+    link.remove();
+    button.form.hidden = false;
+  }
+
+  // Observe the actual input and its resulting trusted click, without synthesizing either.
+  let pressed = false;
+  let replay = false;
+  let clicks = 0;
+  control.addEventListener(enter ? "keydown" : "mousedown", event => {
+    pressed = event.isTrusted && (enter ? event.key === "Enter" : event.button === (middle ? 1 : 0));
+  });
+
+  control.addEventListener(middle ? "auxclick" : "click", event => {
+    if (!event.isTrusted) {
+      if (path === "/automatic") document.title = "attempted";
+      if (replay && link.href === destination) document.title = "replayed";
+      return;
+    }
+    if (!pressed || !navigator.userActivation?.isActive || event.defaultPrevented) {
+      document.title = "unconfirmed";
+      return;
+    }
+    if (middle) {
+      document.title = event.button === 1 ? "trusted-middle" : "unconfirmed";
+    } else if (fragment) {
+      document.title = ++clicks === 1 ? "trusted-mouse" : "trusted-repeat";
+    } else if (path === "/replay") {
+      event.preventDefault();
+      replay = event.defaultPrevented;
+      setTimeout(() => link.click(), 50);
+    } else if (path === "/rewrite") {
+      // The target listener runs after the isolated world's capture listener.
+      link.href = target + "/changed";
+      if (link.href === target + "/changed") document.title = "rewritten";
+    } else {
+      document.title = enter ? "trusted-enter" : "trusted-mouse";
+    }
+  });
+
+  window.addEventListener("load", () => {
+    if (enter) link.focus({ preventScroll: true });
+    document.title = "ready";
+    if (navigator.userActivation?.isActive !== false) return;
+    if (path === "/automatic") link.click();
+    if (path === "/popup") {
+      window.open(link.href);
+      document.title = "attempted";
+    }
+  });
+</script>

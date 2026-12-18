@@ -1,8 +1,9 @@
+import HyprBrowserKit
 import SwiftUI
 
 struct ClosePrompt: View {
   let scene: BrowserScene
-  let otherTabs: Int
+  let request: CloseRequest
   @FocusState private var cancelFocused: Bool
 
   var body: some View {
@@ -11,11 +12,16 @@ struct ClosePrompt: View {
       VStack(alignment: .leading, spacing: 14) {
         Label("Fenster und alle Tabs schließen?", systemImage: "exclamationmark.triangle")
           .font(.headline)
-        Text(
-          otherTabs == 1
-            ? "In einem anderen Profil ist noch ein Tab geöffnet."
-            : "In anderen Profilen sind noch \(otherTabs) Tabs geöffnet."
-        )
+        if request.otherTabs == 1 {
+          Text("Ein Tab gehört zu einem anderen Profil.")
+        } else if request.otherTabs > 1 {
+          Text("\(request.otherTabs) Tabs gehören zu anderen Profilen.")
+        }
+        if request.pins == 1 {
+          Text("In diesem Fenster geht ein Pin verloren.")
+        } else if request.pins > 1 {
+          Text("In diesem Fenster gehen \(request.pins) Pins verloren.")
+        }
         Text("Dieses Fenster hat keinen Namen. Beim Schließen gehen alle seine Tabs verloren.")
           .foregroundStyle(.secondary)
         HStack {

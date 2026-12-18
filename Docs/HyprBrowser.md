@@ -1,12 +1,12 @@
 # HyprBrowser
 
-[HyprBrowser 0.1 starten](BrowserGettingStarted.md) · [Systemaufbau](Architecture.md) · [Bedienung](BrowserInteraction.md) · [Command API](Control.md)
+[HyprBrowser starten](BrowserGettingStarted.md) · [Systemaufbau](Architecture.md) · [Bedienung](BrowserInteraction.md) · [Command API](Control.md)
 
 HyprBrowser ist eine eigenständige App für Apple Silicon ab macOS 26.
 Sie startet mit AppKit und WebKit, auch wenn HyprMac beendet ist. SIP bleibt aktiv.
 Dieses Dokument beschreibt das vereinbarte Zielbild und die Reihenfolge der Umsetzung.
 
-## Module in 0.1
+## Module
 
 | Modul | Aufgabe |
 | --- | --- |
@@ -16,9 +16,8 @@ Dieses Dokument beschreibt das vereinbarte Zielbild und die Reihenfolge der Umse
 | `HyprBrowserKit` | Sitzungen, SQLite, Startregeln und Bearbeitung der Befehle |
 | `HyprBrowserApp` | Fenster, SwiftUI-Ansichten, WebKit und Abgleich mit der gespeicherten Sitzung |
 
-Die App benötigt weder den HyprMac-Prozess noch dessen Layoutkern. Die erste
-Version setzt die Fenster, Profile und normalen Tabs des folgenden Modells um.
-Linksammlungen, Pins und eigene Skripte und Stile folgen später.
+Die App benötigt weder den HyprMac-Prozess noch dessen Layoutkern.
+Linksammlungen und eigene Skripte und Stile folgen später.
 
 ## Wer besitzt was?
 
@@ -26,8 +25,8 @@ Linksammlungen, Pins und eigene Skripte und Stile folgen später.
 | --- | --- |
 | Browser-Workspace | Stabile UUID, Name und Website-Daten |
 | Browserfenster | Stabile UUID, optional eindeutiger Name, geöffneter Workspace und eigene Ansicht |
-| Fenster und Workspace | Geordnete Tabs und zuletzt ausgewählter Tab |
-| Tab | UUID, Adresse und Titel. WebKit verwaltet den aktuellen Ladevorgang. |
+| Fenster und Workspace | Geordnete eigene Tabs, lokale Auswahl und optional die ID eines ausgewählten fensterweiten Pins aus einem anderen Profil |
+| Tab | UUID, Adresse, Titel und optional ein Pin mit Herkunftsprofil, Bereich, Startadresse, Name, Icon und Entladezustand |
 | HyprMac | Monitor, nativer Schreibtisch, Tiling-Workspace, Rahmen und gewünschter Fokus |
 
 Ein Browser-Workspace ist ein Profil. Die Schlüssel für die Tab-Sammlung sind
@@ -35,8 +34,14 @@ Ein Browser-Workspace ist ein Profil. Die Schlüssel für die Tab-Sammlung sind
 dieselben Website-Daten. Beide können GitHub mit derselben Anmeldung öffnen
 und unabhängig navigieren. Wechselt nur das erste Fenster zu `private`,
 bleibt die zweite Ansicht bestehen. Bei der Rückkehr stellt das erste Fenster
-seine eigene Auswahl wieder her. Die [geplanten Pins](BrowserInteraction.md#geplante-pins-und-smart-folders)
-sollen über mehrere Profile eines Fensters hinweg sichtbar bleiben.
+seine eigene Auswahl wieder her.
+
+Ein [Pin](BrowserInteraction.md#angeheftete-tabs) bleibt im Datensatz seines
+Tabs. Für die Anzeige stellt das Fenster die fensterweiten Pins aus seinen
+Sammlungen vor die lokalen Pins und normalen Tabs des aktiven Profils.
+So bleibt jede ID eindeutig. Die Auswahl eines fensterweiten Pins aus
+einem anderen Profil überlagert die lokale Auswahl, bis der Benutzer einen
+anderen Tab wählt oder der Pin dort nicht mehr verfügbar ist.
 
 Ein Fenstername ist ein Alias. Umbenennen erhält die ID und die Sammlungen.
 Ein Webseitentitel, eine URL oder eine flüchtige macOS-Fensternummer ist kein
@@ -56,21 +61,57 @@ ein Fenster mit diesem Namen. Schließen bewahrt die benannte Sitzung.
    gleicht danach offene Fenster, sichtbare Tabs und ausgewählte Ansicht ab.
    WebKit-Ereignisse tragen die Tab-ID, damit eine späte Rückmeldung nicht die
    gerade ausgewählte Seite überschreibt.
-4. AppKit stellt die Fenster bereit. Pro sichtbarem Tab entsteht bei Bedarf
-   eine WebView. Ein Browser-Workspace erhält einen persistenten
+4. AppKit stellt die Fenster bereit. Für den ausgewählten Tab entsteht bei
+   Bedarf eine WebView. Ein Browser-Workspace erhält einen persistenten
    [WebKit-Datenspeicher](https://developer.apple.com/documentation/webkit/wkwebsitedatastore)
-   mit seiner UUID. Die Zuweisung erfolgt vor dem Erzeugen der WebView.
+   mit seiner UUID. Der `PagePool` wählt vor dem Erzeugen der WebView
+   stets den Speicher des Herkunftsprofils. Das gilt auch beim ersten
+   Laden eines Pins nach Entladen oder Neustart. Die Tab-ID bleibt der
+   Schlüssel für dieselbe WebView, solange diese geladen ist.
 5. HyprMac kann die Fenster zunächst über seine normale macOS-Integration
    verwalten. Die spätere direkte [Animationsübergabe](Animations.md#zwei-wege-zum-selben-layoutziel)
    verwendet Fenster-ID, Revision, Ziel, gemeinsamen Start, Dauer und Kurve.
    Eine Bewegung hat genau einen Ausführenden. Nach Verbindungsabbruch bleiben
    eigene Fenster und Sitzungen im Browser erreichbar.
 
+## Navigation angehefteter Tabs
+
+Bei einer vorhandenen WebView prüft die gemeinsame Befehlsverarbeitung
+vor dem ersten Anheften, ob die gespeicherte und die angezeigte Adresse
+zur bestätigten Hauptseite gehören. WebKit meldet einen Dokumentwechsel
+über [`didCommit`](https://developer.apple.com/documentation/webkit/wknavigationdelegate/webview%28_%3Adidcommit%3A%29).
+Die zugehörige [`WKNavigation`](https://developer.apple.com/documentation/webkit/wknavigation)
+ordnet verspätete Rückmeldungen dem jeweiligen Ladevorgang zu.
+Für Sprünge innerhalb des Dokuments und die direkte Wiederaufnahme eines
+Verlaufseintrags kann die WebView die erwartete Adresse ohne neuen
+Ladevorgang anzeigen. Ein erneuter Sprung auf denselben Anker, auch
+auf ein leeres `#`, behält das angezeigte Dokument. Sobald WebKit einen
+neuen Ladevorgang meldet, wartet das Anheften wieder auf die Bestätigung.
+
+Zum Öffnen externer Tabs genügt der Typ der
+[`WKNavigationAction`](https://developer.apple.com/documentation/webkit/wknavigationaction)
+allein nicht. Ein Skript in einer getrennten
+[`WKContentWorld`](https://developer.apple.com/documentation/webkit/wkcontentworld)
+merkt sich im Quellframe das genaue Ziel eines
+[vertrauenswürdigen Klicks](https://developer.mozilla.org/en-US/docs/Web/API/Event/isTrusted).
+Die Abfrage im Policy-Callback verbraucht diesen Nachweis genau einmal.
+Der Vergleich verwendet für beide Adressen die URL-Kodierung von Foundation.
+So bleibt etwa `filter[state]=open` als Linkziel gültig, ohne kodierte
+Trennzeichen zu dekodieren oder Parameter zu verändern.
+Sie prüft auch, ob die Seite den Klick abgebrochen oder das Ziel verändert hat.
+Ohne auswertbaren Nachweis öffnet der Pin keinen externen Tab.
+Die [Navigationsregeln](BrowserInteraction.md#links-und-anmeldung) schützen
+die Auswahl, das Profil und die gespeicherte Adresse. Sie sind kein
+Netzwerkfilter. WebKit kann eine Weiterleitung bereits angefragt haben,
+bevor HyprBrowser die Antwort ablehnt.
+
 ## Speicherung und Grenzen
 
 Lua beschreibt Vorgaben. Die Datenbank enthält versionierte Sitzungsdaten und
-die Zuordnung von IDs, Tabs und Auswahl. Eine geänderte Startvorgabe ersetzt
-keine gespeicherte Sitzung. Änderungen schreiben nur betroffene Datensätze für Index, Fenster und Tabs. Ein unbekanntes Schema oder eine beschädigte Sitzung führt zu einer
+die Zuordnung von IDs, Tabs und Auswahl. Beim ersten Anheften wechselt die
+[Browser-Sitzung](Persistence.md#browser-sitzung) auf Schema 2.
+Änderungen schreiben nur betroffene Datensätze für Index, Fenster und Tabs.
+Ein unbekanntes Schema oder eine beschädigte Sitzung führt zu einer
 verständlichen Fehlermeldung. Die Originaldaten bleiben für die Diagnose erhalten.
 
 Cookies, Local Storage, IndexedDB und Caches verwaltet die Engine je Workspace.
@@ -94,11 +135,30 @@ und gezielte Ausnahmen pro Domain oder Tab.
 | Gemeinsames IPC | Zwei lokale Server laufen unabhängig. Bestehende HyprMac-Befehle bleiben kompatibel. |
 | Sitzungskern | Zwei benannte Fenster behalten nach Wechsel, Schließen und Neustart je Workspace ihre eigenen Tabs. |
 | HyprBrowser 0.1 | Eigenes App-Bundle, WebKit, Adressleiste, Tabs, Workspaces, SQLite, Lua mit Live Reload, CLI und MCP. Der Browser funktioniert ohne Window Manager. |
+| Pins | Profilgebundene und fensterweite Pins verwenden auch nach dem Entladen und Neustart ihr Herkunftsprofil. |
 | HyprMac-Integration | Lua-Kürzel erreichen benannte Fenster, direkte Zuordnung und Animationen werden auf mehreren Monitoren geprüft. |
-| Ausbau | [Pins, Smart Folders, Skripte und Speicherregeln](BrowserInteraction.md), Wiederherstellung geschlossener Elemente, benannte Sitzungsstände, lokale Backups, JSON-Export und Import aus Zen und Firefox. |
+| Ausbau | [Smart Folders und Speicherregeln](BrowserInteraction.md), Skripte, Wiederherstellung geschlossener Elemente, benannte Sitzungsstände, lokale Backups, JSON-Export und Import aus Zen und Firefox. |
 
 Die fensterlosen Tests prüfen Modell, Persistenz, Berechtigungsgrenzen am lokalen
 Socket und dieselben Befehle über CLI und MCP. Für die spätere Lastmessung
 dienen 500 und 1.000 gespeicherte Tabs, Startzeit, Speicherbedarf und Zahl
 aktiver WebViews. Jeder sichtbare Systemtest erfordert vorher Franks ausdrückliche
 Freigabe für genau diesen Lauf.
+
+### Separater WebKit-Test für Pins
+
+`swift test` überspringt `webKitPinNavigation()`. Erst nach Franks
+ausdrücklicher Zustimmung für den einzelnen Lauf darf
+`python3 scripts/test-browser-pins.py` den Test aktivieren. Das Skript
+baut die Tests, startet zwei lokale HTTP-Server auf `127.0.0.1` und zeigt
+ein nicht aktivierendes Hilfsfenster mit 360 × 160 Punkten. Maus- und
+Eingabetastenereignisse gehen direkt an die Test-WebView. Der Test
+verwendet temporäre SQLite-Dateien und nicht persistente WebKit-Speicher.
+
+Die 14 Fälle prüfen Klick und Eingabetaste mit und ohne `target="_blank"`,
+Mittelklick, Sonderzeichen in Linkzielen, Umleitungen nach GET und POST,
+synthetische Klicks, Pop-ups sowie abgebrochene und umgeschriebene Links.
+Nach einer Umleitung und nach wiederholten Sprüngen auf `#usage` oder
+`#` prüft der Test auch Änderungen an Titel und Verlauf. Ein Fall deckt
+das Loslösen des Pins ab.
+Nur dieser separate Lauf prüft das Zusammenspiel mit echten WebKit-Rückrufen.

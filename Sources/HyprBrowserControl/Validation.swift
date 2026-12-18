@@ -7,6 +7,16 @@ extension BrowserCommand {
 
   func validate(field: String, value: String) throws {
     switch field {
+    case "start":
+      guard try BrowserAddress.resolve(value) != "about:blank" else {
+        throw CommandError("A pin needs an HTTP(S) URL")
+      }
+    case "name" where self == .configurePin: try Self.checkPinName(value)
+    case "icon": try Self.checkPinIcon(value)
+    case "scope":
+      guard PinScope(rawValue: value) != nil else {
+        throw CommandError("Expected workspace or window")
+      }
     case "request":
       guard UUID(uuidString: value) != nil else { throw CommandError("Expected close request ID") }
     case "decision":
@@ -50,5 +60,19 @@ extension BrowserCommand {
       name == name.trimmingCharacters(in: .whitespacesAndNewlines),
       name.rangeOfCharacter(from: .controlCharacters) == nil
     else { throw CommandError("Invalid browser name") }
+  }
+
+  package static func checkPinName(_ name: String) throws {
+    guard name.utf8.count <= 256, name == name.trimmingCharacters(in: .whitespacesAndNewlines),
+      name.rangeOfCharacter(from: .controlCharacters) == nil
+    else { throw CommandError("Invalid pin name") }
+  }
+
+  package static func checkPinIcon(_ icon: String) throws {
+    if icon.isEmpty { return }
+    guard icon.utf8.count <= 64, icon.count == 1, icon.first?.isWhitespace == false,
+      icon.unicodeScalars.first?.properties.isDefaultIgnorableCodePoint == false,
+      !icon.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
+    else { throw CommandError("Expected one character or emoji as pin icon") }
   }
 }

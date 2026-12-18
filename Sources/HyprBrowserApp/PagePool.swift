@@ -6,6 +6,11 @@ package struct PageRequest: Equatable, Sendable {
   package let tab: UUID
   package let workspace: UUID
   package let address: String
+
+  /// A page can outlive a change of profile, scope or pin state.
+  package func pin(in session: BrowserSession?) -> BrowserPin? {
+    try? session?.window(window).pin(for: tab, ownedBy: workspace)
+  }
 }
 
 @MainActor package final class PagePool<Storage, Page> {
@@ -26,23 +31,22 @@ package struct PageRequest: Equatable, Sendable {
 
   package func discardClosed(in session: BrowserSession) {
     guard !pages.isEmpty else { return }
-    let live = Set(session.windows.filter(\.isOpen).flatMap(\.tabIDs))
+    let live = Set(session.windows.filter(\.isOpen).flatMap(\.retainedTabIDs))
     pages = pages.filter { live.contains($0.key) }
   }
 
   package func page(for window: BrowserWindow) -> Page? {
-    guard window.isOpen, let tab = window.tabs.first(where: { $0.id == window.selection }) else {
-      return nil
-    }
+    guard window.isOpen, let tab = window.selectedTab else { return nil }
     if tab.address == "about:blank" {
       pages[tab.id] = nil
       return nil
     }
     if let page = pages[tab.id] { return page }
+    let workspace = tab.pin?.workspace ?? window.workspace
     let request = PageRequest(
-      window: window.id, tab: tab.id, workspace: window.workspace, address: tab.address)
-    let storage = stores[window.workspace] ?? makeStore(window.workspace)
-    stores[window.workspace] = storage
+      window: window.id, tab: tab.id, workspace: workspace, address: tab.address)
+    let storage = stores[workspace] ?? makeStore(workspace)
+    stores[workspace] = storage
     let page = makePage(request, storage)
     pages[tab.id] = page
     return page

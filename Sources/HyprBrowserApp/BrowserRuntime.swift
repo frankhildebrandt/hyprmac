@@ -9,6 +9,7 @@ import HyprIPC
   private let environment: BrowserEnvironment
   private let activity: () -> Activity
   private let current: () -> UUID?
+  private let canPin: (BrowserTab) -> Bool
   private let register: ([String: [String]]) throws -> Void
   private let present: (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   private let watcher = ConfigWatch()
@@ -20,12 +21,14 @@ import HyprIPC
   package init(
     environment: BrowserEnvironment, current: @escaping () -> UUID? = { nil },
     activity: @escaping () -> Activity = { (0, [], []) },
+    canPin: @escaping (BrowserTab) -> Bool = { _ in true },
     register: @escaping ([String: [String]]) throws -> Void = { _ in },
     present: @escaping (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   ) {
     self.environment = environment
     self.present = present
     self.current = current
+    self.canPin = canPin
     self.activity = activity
     self.register = environment.registerGlobalShortcuts ? register : { _ in }
   }
@@ -39,7 +42,8 @@ import HyprIPC
         }
       }
     }
-    let browser = try BrowserController(store: BrowserStore(file: environment.database))
+    let browser = try BrowserController(
+      store: BrowserStore(file: environment.database), canPin: canPin)
     var settings = BrowserSettings()
     do {
       let candidate = try BrowserSettings.read(environment.config)

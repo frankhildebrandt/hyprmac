@@ -36,10 +36,12 @@ Der separate [Animationsprototyp](Experiments/WindowAnimation/README.md)
 bewegt standardmäßig eigene Testfenster. Der optionale Live-Test steuert
 drei ausgewählte App-Fenster über Accessibility.
 
-## HyprBrowser 0.1
+## HyprBrowser
 
 Der [eigenständige WebKit-Browser](Docs/BrowserGettingStarted.md) hat pro
 Fenster eigene Tabs und teilt Website-Daten nur innerhalb eines Browserprofils.
+[Pins](Docs/BrowserInteraction.md#angeheftete-tabs) bleiben wahlweise in
+einem Profil oder in allen Profilen desselben Fensters sichtbar.
 Vertikale Tabs, horizontale Tabs, eine Minimalleiste und eine ausblendbare
 Seitenleiste lassen sich je Fenster wählen. Die [Lua-Vorlage](Examples/browser.lua)
 enthält alle Beispielkürzel. Die [Browserbefehle](Docs/Control.md#browserbefehle)
@@ -57,6 +59,10 @@ Browserfenster mit lokalen Testseiten. Mit `--tiling` prüft er zusätzlich den
 mit einem isolierten HyprMac-Prozess. Dafür müssen beide Apps gebaut sein
 und HyprMac braucht Zugriff auf Bedienungshilfen. Vor jedem Lauf ist Franks Zustimmung
 erforderlich. Die normalen Swift-Tests erzeugen keine Fenster.
+
+Der [separate WebKit-Test für Pins](Docs/HyprBrowser.md#separater-webkit-test-für-pins)
+öffnet ein sichtbares Hilfsfenster. Auch dafür ist vor jedem einzelnen
+Lauf Franks ausdrückliche Zustimmung erforderlich.
 
 ## Architektur
 

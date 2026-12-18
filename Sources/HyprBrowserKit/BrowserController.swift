@@ -27,11 +27,15 @@ package struct BrowserResult {
 
 package final class BrowserController {
   let store: BrowserStore
+  let canPin: (BrowserTab) -> Bool
   var pendingClosures: [UUID: CloseRequest] = [:]
   package internal(set) var settings = BrowserSettings()
   package var session: BrowserSession { store.session }
 
-  package init(store: BrowserStore) { self.store = store }
+  package init(store: BrowserStore, canPin: @escaping (BrowserTab) -> Bool = { _ in true }) {
+    self.store = store
+    self.canPin = canPin
+  }
 
   package func recordPage(_ tab: UUID, in window: UUID, address: String, title: String) throws {
     try store.update { try $0.pageChanged(tab, in: window, address: address, title: title) }
@@ -75,6 +79,8 @@ package final class BrowserController {
       return BrowserResult(try window.listTabs(args[command == .search ? 3 : 2], matching: query))
     case .open, .newTab:
       return try openTab(command == .open ? args[2] : nil, in: resolve(args[1], current: current))
+    case .pin, .unpin, .configurePin, .openPinStart:
+      return try pinCommand(command, args, in: resolve(args[1], current: current))
     case .closeTab, .closeWindow:
       let id = try resolve(args[1], current: current)
       return try close(session.window(id), tab: command == .closeTab ? args[2] : nil)

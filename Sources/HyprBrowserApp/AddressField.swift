@@ -6,7 +6,24 @@ struct AddressField: View {
 
   var body: some View {
     HStack(spacing: 6) {
-      Image(systemName: "globe").foregroundStyle(.secondary)
+      if let tab = scene.selected, tab.address != "about:blank" {
+        Menu {
+          TabMenuItems(scene: scene, tab: tab)
+        } label: {
+          HStack(spacing: 3) {
+            Image(systemName: tab.symbol)
+            if scene.mode == .minimal, let owner = scene.origin(of: tab) {
+              Text(owner).font(.caption).lineLimit(1).frame(maxWidth: 72)
+            }
+            Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
+          }
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .help("Tab und Pins · \(scene.tabTitle(tab))")
+        .accessibilityLabel("Tab und Pins · \(scene.tabTitle(tab))")
+      } else {
+        Image(systemName: "globe").foregroundStyle(.secondary)
+      }
       TextField("Adresse eingeben", text: $scene.address)
         .textFieldStyle(.plain)
         .focused($focused)
