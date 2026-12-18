@@ -117,18 +117,24 @@ alle Marken schon vor dem Attach verarbeitet wurden, schlägt der Test fehl.
 
 ## Messung vom 18. Dezember 2026
 
-Stand `abc9ee9`, Apple M5 Pro, arm64, macOS 26.6.2 (25G83), SIP aktiv,
-Xcode 27.3, Swift 6.4.4 Release, Zig ReleaseFast. Zehn serielle Aufrufe wie
-oben, je Variante zehn neue Sitzungen und Clients, alle 20 erfolgreich.
-Median und Spannweite in Millisekunden aus der auf 0,001 ms gerundeten
-CLI-Ausgabe, ohne Ausreißerfilter.
+Apple M5 Pro, arm64, macOS 26.6.2 (25G83), SIP aktiv, Xcode 27.3,
+Swift 6.4.4 Release, Zig ReleaseFast. Reihe A lief aus dem Worktree
+(`abc9ee9`), Reihe B nach einem vollständigen Neuaufbau aus einem Git-Export
+beider Pakete (`1f15e47`, identischer Code). Jede Reihe umfasst zehn serielle
+Aufrufe wie oben, je Variante zehn neue Sitzungen und Clients. Alle 40
+Übergaben bestanden. Median und Spannweite in Millisekunden aus der auf
+0,001 ms gerundeten CLI-Ausgabe, ohne Ausreißerfilter.
 
-| Intervall | SGR | UTF-8 |
-| --- | ---: | ---: |
-| `attach` | 0,176 (0,151–0,216) | 0,173 (0,160–0,245) |
-| `first` | 26,528 (24,650–35,387) | 27,149 (24,760–32,544) |
-| `launch-to-frame` | 30,539 (28,265–39,621) | 31,002 (28,595–36,332) |
-| `warm` | 1,275 (1,091–1,536) | 1,376 (1,109–1,982) |
+| Intervall | Reihe | SGR | UTF-8 |
+| --- | :---: | ---: | ---: |
+| `attach` | A | 0,176 (0,151–0,216) | 0,173 (0,160–0,245) |
+| | B | 0,258 (0,226–0,362) | 0,241 (0,208–0,318) |
+| `first` | A | 26,528 (24,650–35,387) | 27,149 (24,760–32,544) |
+| | B | 36,695 (34,812–41,687) | 36,877 (32,717–50,120) |
+| `launch-to-frame` | A | 30,539 (28,265–39,621) | 31,002 (28,595–36,332) |
+| | B | 42,036 (39,635–48,098) | 42,068 (37,572–55,990) |
+| `warm` | A | 1,275 (1,091–1,536) | 1,376 (1,109–1,982) |
+| | B | 1,766 (1,459–2,117) | 1,795 (1,387–2,239) |
 
 - `attach` beginnt direkt vor dem Socket-Aufbau und endet nach dem Dekodieren.
 - `first` läuft ab diesem Zeitpunkt über Renderer-Initialisierung, Zeichnen,
