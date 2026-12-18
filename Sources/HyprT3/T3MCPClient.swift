@@ -25,6 +25,8 @@ public actor T3MCPClient: T3Client {
   private var suspendedGrant: OAuth.Grant?
   private var http: HTTP?
 
+  public var canResume: Bool { suspendedGrant != nil }
+
   public func connect() async throws -> T3Capabilities {
     if let connection { return connection.capabilities }
     guard pending == nil else { throw T3Error.unavailable }
