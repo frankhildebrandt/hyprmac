@@ -67,15 +67,20 @@ private let frame = CGRect(x: 0, y: 0, width: 400, height: 600)
   #expect(WindowDrag.nearestEdge(to: CGPoint(x: 200, y: 40), frames: targets) == nil)
 }
 
-@Test @MainActor func aHeldTitleBarStartsTrackingWithoutAnIntermediateMouseEvent() async throws {
+@Test(.timeLimit(.minutes(1))) @MainActor
+func aHeldTitleBarStartsTrackingWithoutAnIntermediateMouseEvent() async throws {
   let events = WindowEvents()
   var tracked: [String] = []
-  events.press(WindowDrag(id: "a", start: frame), onHold: { drag in tracked.append(drag.id) })
+  let (holds, signal) = AsyncStream<Void>.makeStream()
+  events.press(
+    WindowDrag(id: "a", start: frame),
+    onHold: { drag in
+      tracked.append(drag.id)
+      signal.yield()
+    })
   #expect(tracked.isEmpty)
-  let deadline = ContinuousClock.now + .seconds(3)
-  while tracked.isEmpty && .now < deadline {
-    try await Task.sleep(for: .milliseconds(10))
-  }
+  var iterator = holds.makeAsyncIterator()
+  try #require(await iterator.next() != nil)
   try #require(tracked == ["a"])
   #expect(events.beginDrag() == nil)
   events.release(at: CGPoint(x: 18, y: 23))
