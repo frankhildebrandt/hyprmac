@@ -32,8 +32,17 @@ func resume(path: String, pattern: Pattern, boundary: Boundary) throws -> Sample
   try live.verifyStream()
   try live.verifyPrimary(pid: pattern.pid)
   try live.verifyResize(pid: pattern.pid, original: first)
-  try client.send(UInt8(ascii: "q"))
+  try client.finishTrial()
   return Sample(
     device: first.device, frame: first.description, child: pattern.pid, client: getpid(),
     connect: connect, attached: attached, readback: readback, warm: warm)
+}
+
+extension Client {
+  /// The server must close the stream without sending another frame.
+  package func finishTrial() throws {
+    try send(UInt8(ascii: "q"))
+    do { _ = try receive() } catch Failure.closed { return }
+    throw Mismatch.bytes
+  }
 }

@@ -31,7 +31,7 @@ extension MetalTests {
     let client = try resumedClient(in: session)
     try client.send(UInt8(ascii: "k"))
     try client.awaitText("CPR OK")
-    try client.send(UInt8(ascii: "q"))
+    try client.finishTrial()
     #expect(session.wait() == 17)
     #expect(!FileManager.default.fileExists(atPath: session.path))
   }
@@ -68,6 +68,18 @@ extension MetalTests {
     #expect(try renderer.draw() == bottom)
   }
 
+  @Test func aTrailingResizeFrameInvalidatesTheTrial() throws {
+    let session = try Session(binary: bin.appending(path: "PTYProbe"))
+    let client = try resumedClient(in: session)
+    try client.send(UInt8(ascii: "k"))
+    try client.awaitText("CPR OK")
+    try client.resize()
+    try #require(try client.receive().isEmpty)
+    try client.resize()
+    #expect(throws: Mismatch.bytes) { try client.finishTrial() }
+    #expect(session.wait() == 17)
+  }
+
   @Test func oneResizeUpdatesThePTYAndTheNextMetalTexture() throws {
     let session = try Session(binary: bin.appending(path: "PTYProbe"))
     let client = try resumedClient(in: session)
@@ -93,7 +105,7 @@ extension MetalTests {
     let resized = try renderer.draw()
     #expect(resized.width == original.width / 120 * 80)
     #expect(resized.height == original.height / 40 * 24)
-    try client.send(UInt8(ascii: "q"))
+    try client.finishTrial()
     #expect(session.wait() == 17)
   }
 }

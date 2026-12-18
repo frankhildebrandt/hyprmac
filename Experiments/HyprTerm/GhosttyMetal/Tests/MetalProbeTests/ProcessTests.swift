@@ -32,12 +32,13 @@ private final class Token {}
 
     let move = "\u{1B}[3;9H"
     let markers = (0..<30).map { String(format: "[%02d]", $0) }.joined()
-    try session.stepWhileDetached(UInt8(ascii: "l"), expecting: Data((move + "[02]").utf8))
     let direct = try Terminal()
     direct.write(Data(pattern.ready.utf8) + pattern.before + pattern.after)
     direct.write(split.prefix + split.suffix)
     let reference = try Renderer(direct)
     let prior = try reference.draw()
+
+    try session.stepWhileDetached(UInt8(ascii: "l"), expecting: Data((move + "[02]").utf8))
     let client = try session.attach()
     let rows = try client.terminal.text().split(separator: "\n")
     let prefix = try #require(rows.first { $0.hasPrefix("[00][01][02]") })
@@ -55,7 +56,7 @@ private final class Token {}
     #expect(received == Data(tail.utf8))
     direct.write(Data(tail.utf8))
     #expect(try renderer.draw() == reference.draw())
-    try client.send(UInt8(ascii: "q"))
+    try client.finishTrial()
     #expect(session.wait() == 17)
   }
 }
