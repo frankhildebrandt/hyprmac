@@ -2,6 +2,10 @@ import Foundation
 import HyprBrowserControl
 import HyprIPC
 
+package struct PinPageNotReady: LocalizedError {
+  package var errorDescription: String? { "Wait for the page to load before pinning this tab" }
+}
+
 extension BrowserController {
   func pinCommand(_ command: BrowserCommand, _ args: [String], in id: UUID) throws -> BrowserResult
   {
@@ -10,6 +14,8 @@ extension BrowserController {
     switch command {
     case .pin:
       guard let scope = PinScope(rawValue: args[3]) else { throw CommandError("Invalid pin scope") }
+      let current = try window.visibleTab(tab)
+      guard current.pin != nil || canPin(current) else { throw PinPageNotReady() }
       try store.update { try $0.pin(tab, in: id, scope: scope) }
     case .unpin:
       try store.update { try $0.unpin(tab, in: id) }

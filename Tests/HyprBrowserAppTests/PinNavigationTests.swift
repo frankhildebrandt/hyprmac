@@ -59,7 +59,8 @@ import Testing
   let pin = try #require(try session.window(window).tabs.first?.pin)
   let external = URL(string: "https://login.example/account")
   #expect(
-    Navigation.route(external, target: .main, pin: pin, isLink: true)
+    Navigation.route(
+      external, target: .main, pin: pin, isLink: true, activatedLink: external?.absoluteString)
       == .openTab("https://login.example/account"))
   #expect(Navigation.route(external, target: .main, pin: pin) == .blocked)
   #expect(Navigation.route(external, target: .subframe, pin: pin) == .allow)
@@ -76,11 +77,15 @@ import Testing
   let address = "https://login.example/account"
   let url = URL(string: address)
   #expect(Navigation.route(url, target: .newWindow, pin: pin) == .blocked)
-  #expect(Navigation.route(url, target: .newWindow, pin: pin, isLink: true) == .openTab(address))
+  #expect(
+    Navigation.route(url, target: .newWindow, pin: pin, isLink: true, activatedLink: address)
+      == .openTab(address))
   for target in [Navigation.Target.newWindow, .main] {
     for method in ["POST", "PUT", nil] {
       #expect(
-        Navigation.route(url, target: target, pin: pin, isLink: true, method: method) == .blocked)
+        Navigation.route(
+          url, target: target, pin: pin, isLink: true, method: method, activatedLink: address)
+          == .blocked)
     }
   }
   #expect(Navigation.route(url, target: .newWindow, method: "POST") == .cancel)
@@ -114,13 +119,13 @@ import Testing
   let previous = URL(string: "https://work.example/previous")
   var load = PageLoad(address: start)
   load.begin("https://work.example/authorize?code=private")
-  load.blockPinNavigation(start: start)
+  load.reject(.blocked, pinStart: start)
   #expect(load.retryAddress(current: previous, failed: false) == start)
   #expect(load.retryAddress(current: nil, failed: true) == start)
-  #expect(load.completed(address: "https://login.example/private", title: "Login") == nil)
+  #expect(load.committed(address: "https://login.example/private", title: "Login") == nil)
   load.begin(start)
   #expect(load.retryAddress(current: previous, failed: false) == nil)
-  #expect(load.completed(address: start, title: "Home") == .changed(address: start, title: "Home"))
+  #expect(load.committed(address: start, title: "Home") == .changed(address: start, title: "Home"))
 }
 
 @Test func redirectsAndHistoryCannotDowngradeAnAlreadyUpgradedHTTPPin() throws {
@@ -144,7 +149,7 @@ import Testing
   try session.pin(tab, in: window, scope: .window)
   let pin = try #require(try session.window(window).tabs.first?.pin)
   var load = PageLoad(address: "https://work.example/dashboard")
-  load.blockPinNavigation(start: pin.start)
+  load.reject(.blocked, pinStart: pin.start)
   let downgrade = URL(string: "http://work.example/again")
   #expect(Navigation.route(downgrade, target: .main, pin: pin, source: load.source) == .blocked)
 }
@@ -153,7 +158,7 @@ import Testing
   let previous = "https://work.example/home?state=old"
   let edited = "https://work.example/dashboard"
   var load = PageLoad(address: previous)
-  load.blockPinNavigation(start: previous)
+  load.reject(.blocked, pinStart: previous)
   #expect(load.retryAddress(current: nil, failed: false, pinStart: edited) == edited)
 }
 
@@ -165,9 +170,9 @@ import Testing
   let pin = try #require(try session.window(window).tabs.first?.pin)
   let destination = try #require(URL(string: "https://work.example/finish"))
   var load = PageLoad(address: pin.start)
-  #expect(load.acceptsResponse(destination, in: pin))
-  load.blockPinNavigation(start: pin.start)
-  #expect(!load.acceptsResponse(destination, in: pin))
+  #expect(load.responsePolicy(destination, in: pin) == .allow)
+  load.reject(.blocked, pinStart: pin.start)
+  #expect(load.responsePolicy(destination, in: pin) == .cancel)
   load.begin(pin.start)
-  #expect(load.acceptsResponse(destination, in: pin))
+  #expect(load.responsePolicy(destination, in: pin) == .allow)
 }

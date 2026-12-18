@@ -36,6 +36,7 @@ import enum HyprBrowserControl.BrowserCommand
   private lazy var runtime: BrowserRuntime = BrowserRuntime(
     environment: environment, current: { [weak self] in self?.windows.current },
     activity: { [weak self] in self?.windows.activity ?? (0, [], []) },
+    canPin: { [weak self] in self?.windows.canPin($0) ?? false },
     register: { [weak self] in try self?.keys.replace($0) },
     present: { [weak self] session, config, effect in
       guard let self else { return }

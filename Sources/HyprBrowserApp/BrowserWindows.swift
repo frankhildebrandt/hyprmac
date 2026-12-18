@@ -39,6 +39,11 @@ import WebKit
 
   init(environment: BrowserEnvironment) { self.environment = environment }
 
+  func canPin(_ tab: BrowserTab) -> Bool {
+    guard let page = pages[tab.id] else { return true }
+    return page.failure == nil && page.load.canPin(tab.address, displayed: page.view.url)
+  }
+
   func present(_ session: BrowserSession, settings: BrowserSettings, effect: BrowserEffect) throws {
     let plan = WindowPresentation(previous: previous, next: session, effect: effect)
     previous = session
