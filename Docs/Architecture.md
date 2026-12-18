@@ -13,7 +13,7 @@ Der Layoutkern liefert weiterhin nur Zielrahmen.
 
 Für das Swift-Monorepo planen wir drei eigenständige native Anwendungen. Jede soll
 sich separat starten, bedienen und über ihren eigenen IPC-Server steuern lassen.
-HyprTerm und HyprBrowser sind die Arbeitstitel für Terminal und Browser.
+HyprTerm und [HyprBrowser](HyprBrowser.md) sind die Arbeitstitel für Terminal und Browser.
 Sie behalten ihre Fenster und Sitzungen, wenn nur der Window Manager neu startet.
 
 ## Zuständigkeiten
@@ -22,7 +22,7 @@ Sie behalten ihre Fenster und Sitzungen, wenn nur der Window Manager neu startet
 | --- | --- | --- |
 | HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
 | HyprTerm | Terminalsitzungen, Prozesse, Ein- und Ausgabe | Eigene AppKit-Fenster mit eingebettetem Ghostty |
-| HyprBrowser | Webseiten, Navigation und Browserzustand | Eigene AppKit-Fenster, bevorzugt mit WebKit |
+| HyprBrowser | Profile, benannte Fenster, Tabs und Navigation | Eigene AppKit-Fenster, zuerst WebKit |
 
 Terminal und Browser verwenden eigenständige native Fenster. Die normalen
 macOS-Rahmen reichen für den Einstieg. HyprMac kann auch fremde Anwendungen

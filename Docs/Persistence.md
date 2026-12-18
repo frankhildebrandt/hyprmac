@@ -3,7 +3,8 @@
 [Übersicht](../README.md) · [Workspaces](Workspaces.md) · [Synchronisation](Synchronization.md)
 
 Persistenz gehört zur ersten Version. HyprMac speichert die Organisation des
-Desktops. HyprTerm und HyprBrowser besitzen ihre Sitzungen selbst. Ein Neustart
+Desktops. HyprTerm und [HyprBrowser](HyprBrowser.md#speicherung-und-grenzen)
+besitzen ihre Sitzungen selbst. Ein Neustart
 des Window Managers darf laufende Shells und Browserfenster nicht beenden.
 
 ## Zwei Neustartfälle
