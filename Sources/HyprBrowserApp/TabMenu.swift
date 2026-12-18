@@ -12,9 +12,9 @@ struct TabMenuItems: View {
           scene.setPinScope(.workspace, for: tab)
         } label: {
           if let owner = scene.origin(of: tab) {
-            Label("Nur in „\(owner)“ anheften", systemImage: "pin")
+            Label(scene.text("Pin Only in “%@”", owner), systemImage: "pin")
           } else {
-            Label("In diesem Profil anheften", systemImage: "pin")
+            Label(scene.text("Pin in This Profile"), systemImage: "pin")
           }
         }
       }
@@ -22,20 +22,20 @@ struct TabMenuItems: View {
         Button {
           scene.setPinScope(.window, for: tab)
         } label: {
-          Label("Im ganzen Fenster anheften", systemImage: "pin.circle")
+          Label(scene.text("Pin Across All Profiles in This Window"), systemImage: "pin.circle")
         }
       }
       if tab.pin != nil {
         if tab.isWeb {
-          Button("Pin bearbeiten …") { scene.editPin(tab) }
-          Button("Startseite im normalen Tab öffnen") {
+          Button(scene.text("Edit Pinned Tab…")) { scene.editPin(tab) }
+          Button(scene.text("Open Start Page in a Regular Tab")) {
             scene.perform(.openPinStart, tab.id.uuidString)
           }
         }
         Button {
           scene.setPinScope(nil, for: tab)
         } label: {
-          Label("Pin loslösen", systemImage: "pin.slash")
+          Label(scene.text("Unpin Tab"), systemImage: "pin.slash")
         }
       }
     }
@@ -56,7 +56,7 @@ struct TabMenu: View {
     let pins = tabs.prefix { $0.pin != nil }
     Menu {
       if !pins.isEmpty {
-        Menu("Pins verwalten") {
+        Menu(scene.text("Manage Pinned Tabs")) {
           ForEach(pins, id: \.id) { tab in
             Menu(scene.tabTitle(tab)) { TabMenuItems(scene: scene, tab: tab) }
           }
@@ -75,6 +75,7 @@ struct TabMenu: View {
     } label: {
       Label(String(tabs.count), systemImage: "square.on.square")
     }
-    .menuStyle(.borderlessButton).fixedSize().help("Tabs")
+    .menuStyle(.borderlessButton).fixedSize().help(scene.text("Tabs")).accessibilityLabel(
+      scene.text("Tabs"))
   }
 }

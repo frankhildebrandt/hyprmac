@@ -8,19 +8,20 @@ struct NameEditor: View {
     if let entry = Binding($scene.nameEntry) {
       let renaming = entry.wrappedValue.subject == .window
       VStack(alignment: .leading, spacing: 12) {
-        Text(renaming ? "Fenster benennen" : "Neuer Workspace").font(.headline)
-        TextField("Name", text: entry.value)
+        Text(renaming ? scene.text("Name Window") : scene.text("New Workspace")).font(.headline)
+        TextField(scene.text("Name"), text: entry.value)
           .textFieldStyle(.roundedBorder)
           .focused($focused)
           .onAppear { focused = true }
           .onSubmit { scene.submitName() }
         if !entry.wrappedValue.value.isEmpty, scene.proposedName == nil {
-          Text("Name ungültig oder schon vergeben").font(.caption).foregroundStyle(.secondary)
+          Text(scene.text("Invalid name or name already in use")).font(.caption).foregroundStyle(
+            .secondary)
         }
         HStack {
           Spacer()
-          Button("Abbrechen") { scene.nameEntry = nil }
-          Button(renaming ? "Speichern" : "Anlegen") { scene.submitName() }
+          Button(scene.text("Cancel")) { scene.nameEntry = nil }
+          Button(renaming ? scene.text("Save") : scene.text("Create")) { scene.submitName() }
             .buttonStyle(.borderedProminent)
             .disabled(scene.proposedName == nil)
         }

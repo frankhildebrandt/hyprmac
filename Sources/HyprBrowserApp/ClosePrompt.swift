@@ -10,25 +10,27 @@ struct ClosePrompt: View {
     ZStack {
       Color.black.opacity(0.25).onTapGesture { scene.answerClose(discard: false) }
       VStack(alignment: .leading, spacing: 14) {
-        Label("Fenster und alle Tabs schließen?", systemImage: "exclamationmark.triangle")
+        Label(scene.text("Close the window and all tabs?"), systemImage: "exclamationmark.triangle")
           .font(.headline)
         if request.otherTabs == 1 {
-          Text("Ein Tab gehört zu einem anderen Profil.")
+          Text(scene.text("One tab belongs to another profile."))
         } else if request.otherTabs > 1 {
-          Text("\(request.otherTabs) Tabs gehören zu anderen Profilen.")
+          Text(scene.text("%@ tabs belong to other profiles.", String(request.otherTabs)))
         }
         if request.pins == 1 {
-          Text("In diesem Fenster geht ein Pin verloren.")
+          Text(scene.text("One pinned tab will be lost."))
         } else if request.pins > 1 {
-          Text("In diesem Fenster gehen \(request.pins) Pins verloren.")
+          Text(scene.text("%@ pinned tabs will be lost.", String(request.pins)))
         }
-        Text("Dieses Fenster hat keinen Namen. Beim Schließen gehen alle seine Tabs verloren.")
+        Text(scene.text("This window has no name. Closing it will discard all its tabs."))
           .foregroundStyle(.secondary)
         HStack {
           Spacer()
-          Button("Abbrechen") { scene.answerClose(discard: false) }
+          Button(scene.text("Cancel")) { scene.answerClose(discard: false) }
             .focused($cancelFocused)
-          Button("Alle Tabs verwerfen", role: .destructive) { scene.answerClose(discard: true) }
+          Button(scene.text("Discard All Tabs"), role: .destructive) {
+            scene.answerClose(discard: true)
+          }
         }
       }
       .fixedSize(horizontal: false, vertical: true)

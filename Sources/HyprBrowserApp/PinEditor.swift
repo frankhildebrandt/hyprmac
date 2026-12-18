@@ -9,35 +9,36 @@ struct PinEditor: View {
         Color.black.opacity(0.19).onTapGesture { scene.pinEntry = nil }
         VStack(alignment: .leading, spacing: 12) {
           HStack {
-            Label("Pin bearbeiten", systemImage: entry.wrappedValue.tab.symbol).font(.headline)
+            Label(scene.text("Edit Pinned Tab"), systemImage: entry.wrappedValue.tab.symbol).font(
+              .headline)
             Spacer()
             if let owner = scene.origin(of: entry.wrappedValue.tab) {
-              Text("Profil \(owner)").lineLimit(1).foregroundStyle(.secondary)
+              Text(scene.text("Profile %@", owner)).lineLimit(1).foregroundStyle(.secondary)
             }
           }
           Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
             GridRow {
-              Text("Startadresse")
+              Text(scene.text("Start Address"))
               TextField("https://…", text: entry.start).disableAutocorrection(true)
             }
             GridRow {
-              Text("Name")
-              TextField("Seitentitel verwenden", text: entry.name)
+              Text(scene.text("Name"))
+              TextField(scene.text("Use Page Title"), text: entry.name)
             }
             GridRow {
-              Text("Icon")
-              TextField("Zeichen oder Emoji (optional)", text: entry.icon)
+              Text(scene.text("Icon"))
+              TextField(scene.text("Character or Emoji (Optional)"), text: entry.icon)
             }
           }
           .textFieldStyle(.roundedBorder)
           .onSubmit { scene.submitPin() }
           if let problem = entry.wrappedValue.problem {
-            Text(problem).font(.callout).foregroundStyle(.secondary)
+            Text(scene.text(problem)).font(.callout).foregroundStyle(.secondary)
           }
           HStack {
             Spacer()
-            Button("Abbrechen") { scene.pinEntry = nil }
-            Button("Speichern") { scene.submitPin() }
+            Button(scene.text("Cancel")) { scene.pinEntry = nil }
+            Button(scene.text("Save")) { scene.submitPin() }
               .buttonStyle(.borderedProminent)
               .disabled(entry.wrappedValue.problem != nil)
           }

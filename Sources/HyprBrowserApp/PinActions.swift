@@ -25,11 +25,9 @@ extension BrowserScene {
     guard let pin = selected?.pin,
       let name = profiles.first(where: { $0.id == pin.workspace })?.name
     else { return nil }
-    return String(
-      localized: """
-        Dieses Ziel liegt außerhalb des Pins. Öffne die Startseite als normalen Tab im Profil \
-        „\(name)“, melde dich bei Bedarf dort an und lade den Pin neu.
-        """)
+    return text(
+      "This destination is outside the pinned site. Open the start page in a regular tab in the “%@” profile, sign in if needed, then reload the pinned tab.",
+      name)
   }
 
   package func openPinStart() {

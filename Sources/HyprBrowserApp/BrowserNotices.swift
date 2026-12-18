@@ -3,26 +3,26 @@ import HyprBrowserControl
 import HyprBrowserKit
 
 extension BrowserScene {
+  /// Keep the English key until rendering so visible notices follow language changes.
   package static func message(for error: any Error, command: BrowserCommand?) -> String {
     switch command {
     case .pin where error is PinPageNotReady:
-      String(localized: "Warte, bis die Seite geladen ist, und hefte den Tab dann erneut an.")
-    case .pin: String(localized: "Der Tab konnte nicht angeheftet werden.")
-    case .unpin: String(localized: "Der Pin konnte nicht losgelöst werden.")
-    case .configurePin: String(localized: "Die Änderungen am Pin konnten nicht gespeichert werden.")
-    case .openPinStart: String(localized: "Die Startseite des Pins konnte nicht geöffnet werden.")
+      "Wait for the page to load, then pin the tab again."
+    case .pin: "Could not pin the tab."
+    case .unpin: "Could not unpin the tab."
+    case .configurePin: "Could not save changes to the pinned tab."
+    case .openPinStart: "Could not open the pinned tab’s start page."
     case .connectT3:
-      String(localized: "Prüfe den T3-Endpunkt und trenne eine bestehende Verbindung zuerst.")
+      "Check the T3 endpoint and disconnect any existing session first."
     case .openT3:
-      String(localized: "Der T3-Link konnte nicht geöffnet werden. Prüfe Umgebung und Thread-ID.")
+      "Could not open the T3 link. Check the environment and thread ID."
     case .chooseT3, .threadsT3, .projectsT3, .catalogT3:
-      String(localized: "Die Auswahl ist nicht verfügbar. Lade die Projekte erneut.")
+      "Selection unavailable. Reload the projects."
     case .sendT3, .launchT3:
-      String(
-        localized: "Prüfe Ziel, Nachricht und Schreibfreigabe. Die Anfrage wurde nicht gestartet.")
+      "Check the destination, message and write access. The request was not started."
     case .lookupT3, .reviewedT3, .receiptT3, .statusT3, .refreshT3, .earlierT3, .originT3,
       .disconnectT3:
-      String(localized: "Prüfe die Verbindung und wähle den T3-Tab in seinem Herkunftsprofil.")
+      "Check the connection and select the T3 tab in its original profile."
     default: error.localizedDescription
     }
   }

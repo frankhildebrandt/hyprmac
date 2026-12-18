@@ -15,10 +15,12 @@ struct LocationBar: View {
           HStack(spacing: 12) {
             Image(systemName: entry.target == .new ? "plus.square" : "globe")
               .foregroundStyle(.secondary)
-            LocationField(scene: scene, entry: entry).id(entry.id)
-            Text(entry.target == .new ? scene.text("New Tab") : "Aktueller Tab")
+            LocationField(scene: scene, entry: entry, text: scene.text).id(entry.id)
+            Text(entry.target == .new ? scene.text("New Tab") : scene.text("Current Tab"))
               .font(.caption).foregroundStyle(.secondary).fixedSize()
-            IconButton(title: "Abbrechen", icon: "xmark.circle.fill") { scene.showLocation(nil) }
+            IconButton(title: scene.text("Cancel"), icon: "xmark.circle.fill") {
+              scene.showLocation(nil)
+            }
           }
           .font(.title3)
           .frame(height: 52)
@@ -28,9 +30,11 @@ struct LocationBar: View {
             != nil
           {
             HStack {
-              Button("T3-Tab öffnen") { scene.submitLocation() }
+              Button(scene.text("Open T3 Tab")) { scene.submitLocation() }
                 .buttonStyle(.borderedProminent)
-              Button("Eigenes T3-Fenster öffnen") { scene.submitLocation(dedicated: true) }
+              Button(scene.text("Open Separate T3 Window")) {
+                scene.submitLocation(dedicated: true)
+              }
             }
             .padding()
           } else {
@@ -53,15 +57,20 @@ struct LocationBar: View {
     let target = try? scene.settings.searchEngine.resolve(input)
     let direct = (try? BrowserAddress.resolve(input)) != nil
     let provider = target.flatMap { URL(string: $0)?.host }
-    let title = direct ? "Adresse öffnen" : "Mit \(provider ?? "Websuche") suchen"
+    let title =
+      direct
+      ? scene.text("Open Address")
+      : provider.map { scene.text("Search with %@", $0) } ?? scene.text("Search the Web")
     return ScrollViewReader { reader in
       ScrollView {
         VStack(spacing: 2) {
           row(
             icon: direct ? "arrow.up.right" : "magnifyingglass",
             title: target == nil
-              ? (input.isEmpty ? scene.text("Address or Search") : "Ungültige Adresse") : title,
-            subtitle: input.isEmpty ? "Mit den Pfeiltasten einen offenen Tab wählen" : input,
+              ? (input.isEmpty ? scene.text("Address or Search") : scene.text("Invalid Address"))
+              : title,
+            subtitle: input.isEmpty
+              ? scene.text("Use the arrow keys to select an open tab") : input,
             tab: nil
           )
           .disabled(target == nil)
@@ -94,7 +103,9 @@ struct LocationBar: View {
         }
         .lineLimit(1)
         Spacer(minLength: 4)
-        if tab != nil { Text("Zum Tab").font(.caption).foregroundStyle(.secondary) }
+        if tab != nil {
+          Text(scene.text("Switch to Tab")).font(.caption).foregroundStyle(.secondary)
+        }
         if selected { Image(systemName: "return").foregroundStyle(.secondary) }
       }
       .padding(.horizontal, 12)

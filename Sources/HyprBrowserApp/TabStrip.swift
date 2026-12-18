@@ -21,7 +21,7 @@ struct TabStrip: View {
       .onChange(of: scene.window.workspace) { _, _ in revealSelection(reader) }
       .overlay {
         if scene.matches.isEmpty && !scene.search.isEmpty {
-          Text("Keine Treffer").font(.callout).foregroundStyle(.secondary)
+          Text(scene.text("No Results")).font(.callout).foregroundStyle(.secondary)
         }
       }
     }
@@ -58,7 +58,8 @@ private struct TabItem: View {
             Text(tab.label(scene.text)).font(
               .system(size: 12, weight: selected ? .medium : .regular))
             if let owner = scene.origin(of: tab) {
-              Text("Profil \(owner)").font(.system(size: 10)).foregroundStyle(.secondary)
+              Text(scene.text("Profile %@", owner)).font(.system(size: 10)).foregroundStyle(
+                .secondary)
             }
           }
           .lineLimit(1).truncationMode(.tail)

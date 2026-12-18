@@ -84,7 +84,13 @@ import enum HyprBrowserControl.BrowserCommand
     } catch {
       report(error)
       if environment.registerGlobalShortcuts {
-        NSAlert(error: error).runModal()
+        let text = AppText(
+          settings?.language ?? (try? BrowserSettings.read(environment.config))?.language)
+        let alert = NSAlert()
+        alert.messageText = text("HyprBrowser could not start.")
+        alert.informativeText = error.localizedDescription
+        alert.addButton(withTitle: text("OK"))
+        alert.runModal()
       }
       NSApp.terminate(nil)
     }

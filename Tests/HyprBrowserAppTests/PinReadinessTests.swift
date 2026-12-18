@@ -73,7 +73,7 @@ import Testing
     Issue.record("The stored address still belongs to the previous document")
   } catch let error as PinPageNotReady {
     let notice = BrowserScene.message(for: error, command: .pin)
-    #expect(notice.contains("geladen"))
+    #expect(notice.contains("load"))
     #expect(!notice.contains(destination))
   }
   try browser.receive(change, from: request)

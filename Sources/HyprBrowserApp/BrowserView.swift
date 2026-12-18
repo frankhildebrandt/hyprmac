@@ -34,8 +34,8 @@ struct BrowserView: View {
     .overlay(alignment: .bottom) {
       if let message = scene.notice {
         HStack {
-          Text(message).lineLimit(3)
-          IconButton(title: "Schließen", icon: "xmark") { scene.notice = nil }
+          Text(scene.text(message)).lineLimit(3)
+          IconButton(title: scene.text("Close"), icon: "xmark") { scene.notice = nil }
         }
         .padding(8)
         .background(.thickMaterial, in: .rect(cornerRadius: 12))
@@ -46,9 +46,9 @@ struct BrowserView: View {
         HStack {
           VStack(alignment: .leading, spacing: 6) {
             Text(message).fixedSize(horizontal: false, vertical: true)
-            Button("Startseite im normalen Tab öffnen") { scene.openPinStart() }
+            Button(scene.text("Open Start Page in a Regular Tab")) { scene.openPinStart() }
           }
-          IconButton(title: "Schließen", icon: "xmark") { page.showPinNotice = false }
+          IconButton(title: scene.text("Close"), icon: "xmark") { page.showPinNotice = false }
         }
         .padding(12)
         .frame(maxWidth: 480)
