@@ -10,7 +10,7 @@ private final class Token {}
 
   func start() throws -> PTYSession {
     let grid = try #require(Grid(width: 824, height: 500, scale: 1, cellWidth: 10, cellHeight: 20))
-    let session = try PTYSession(fixture: fixture, grid: grid)
+    let session = try PTYSession(program: .fixture(fixture), grid: grid)
     try session.expect(Data("pid=\(session.pid) 80x24".utf8))
     return session
   }
@@ -89,5 +89,17 @@ private final class Token {}
     try session.expect(Data("1216x680".utf8))
     #expect(try view.state().columns == 64)
     #expect(try view.state().rows == 17)
+  }
+}
+
+extension SessionTests {
+  @Test func theFixtureNeverSharesShellArgumentsOrEnvironment() throws {
+    let program = PTYProgram.fixture(fixture)
+    #expect(program.arguments == [fixture.path])
+    #expect(program.environment == ["TERM=xterm-256color"])
+    #expect(program.directory == nil)
+    let grid = try #require(Grid(width: 824, height: 500, scale: 1, cellWidth: 10, cellHeight: 20))
+    let session = try PTYSession(program: program, grid: grid)
+    try session.expect(Data("pid=\(session.pid) 80x24".utf8))
   }
 }

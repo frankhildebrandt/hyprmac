@@ -1,3 +1,4 @@
+import Foundation
 import TerminalWindow
 import Testing
 
@@ -7,4 +8,19 @@ import Testing
   #expect(Launch(arguments: ["--smok"]) == nil)
   #expect(Launch(arguments: ["--smoke", "command"]) == nil)
   #expect(Launch(arguments: ["-c", "command"]) == nil)
+}
+
+@Test func theInteractiveShellStartsAtHomeWithoutACommandOrInheritedSecrets() {
+  let home = URL(filePath: "/Users/guest fixture")
+  let shell = PTYProgram.shell(home: home)
+  #expect(shell.arguments == ["/bin/zsh", "-f", "-i"])
+  #expect(shell.directory == home)
+  #expect(shell.environment.contains("HOME=/Users/guest fixture"))
+  #expect(shell.environment.contains("LANG=en_US.UTF-8"))
+  #expect(shell.environment.contains("TERM=xterm-256color"))
+  #expect(
+    shell.environment.allSatisfy {
+      ["HOME", "SHELL", "LANG", "TERM", "COLORTERM", "PATH"].contains(
+        String($0.prefix { $0 != "=" }))
+    })
 }

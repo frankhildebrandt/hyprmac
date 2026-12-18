@@ -15,7 +15,7 @@ public final class SmokeProbe {
     surface = try TerminalSurface(scale: scale)
     guard let grid = surface.grid(width: width, height: height) else { throw Failure.invalid }
     self.grid = grid
-    session = try PTYSession(fixture: fixture, grid: grid)
+    session = try PTYSession(program: .fixture(fixture), grid: grid)
     let line = Data("pid=\(session.pid) \(grid.columns)x\(grid.rows)".utf8)
     try session.expect(line)
     view = try session.attach()

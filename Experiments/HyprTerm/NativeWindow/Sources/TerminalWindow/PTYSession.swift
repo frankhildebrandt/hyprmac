@@ -8,21 +8,22 @@ public final class PTYSession {
   private let owner: Terminal
   private var view: Terminal?
   private var reaped = false
+  private let isFixture: Bool
 
-  public init(fixture: URL, grid: Grid) throws {
+  public init(program: PTYProgram, grid: Grid) throws {
+    isFixture = program.isFixture
     owner = try grid.newTerminal()
     try owner.enableReplies()
     var fd: Int32 = -1
     var child: pid_t = -1
-    let error = start_pty(fixture.path, grid.windowSize, &fd, &child)
-    guard error == 0 else { throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO) }
+    try program.start(size: grid.windowSize, master: &fd, pid: &child)
     pid = child
     master = fd
   }
 
   deinit {
     close(master)
-    if !reaped, waitpid(pid, nil, WNOHANG) == 0 {
+    if isFixture, !reaped, waitpid(pid, nil, WNOHANG) == 0 {
       kill(pid, SIGKILL)
       while waitpid(pid, nil, 0) == -1 && errno == EINTR {}
     }
