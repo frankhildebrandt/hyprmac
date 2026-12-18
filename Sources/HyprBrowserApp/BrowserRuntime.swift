@@ -67,7 +67,13 @@ import HyprT3
     let result = try controller.execute(args, current: current())
     if case .t3(let id, let command) = result.effect {
       return try connections.execute(
-        command, args, window: controller.session.window(id), make: makeT3Client)
+        command, args, window: controller.session.window(id), make: makeT3Client
+      ) { target, endpoint in
+        let result = try controller.openThread(
+          target, in: id, dedicated: args[2] == "window", endpoint: endpoint)
+        try present(controller.session, controller.settings, result.effect)
+        return result.message
+      }
     }
     if result.effect == .reloadConfig {
       do {

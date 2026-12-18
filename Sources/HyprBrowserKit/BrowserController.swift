@@ -49,8 +49,20 @@ package final class BrowserController {
       let id = try resolve(args[1], current: current)
       let target = command == .showLocation ? LocationTarget(rawValue: args[2]) : nil
       return BrowserResult(effect: .location(id, target))
-    case .connectT3, .disconnectT3, .statusT3, .sendT3, .refreshT3:
+    case .connectT3, .disconnectT3, .statusT3, .earlierT3, .launchT3, .projectsT3, .threadsT3,
+      .catalogT3, .chooseT3, .sendT3, .refreshT3:
       return try BrowserResult(effect: .t3(resolve(args[1], current: current), command))
+    case .originT3:
+      let id = try resolve(args[1], current: current)
+      let window = try session.window(id)
+      guard let tab = window.tabs.first(where: { $0.id == window.selection }),
+        !tab.isWeb, let pin = tab.pin
+      else { throw CommandError("Expected a T3 pin") }
+      try store.update { session in
+        try session.switchWorkspace(pin.workspace.uuidString, in: id)
+        try session.select(tab.id, in: id)
+      }
+      return BrowserResult(effect: .focus(id))
     case .openT3:
       return try openThread(
         args[3], in: resolve(args[1], current: current), dedicated: args[2] == "window")

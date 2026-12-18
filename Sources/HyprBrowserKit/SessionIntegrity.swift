@@ -40,7 +40,7 @@ extension BrowserSession {
         for tab in group.tabs {
           guard ids.insert(tab.id).inserted else { throw invalid }
           if case .t3 = tab.content {
-            _ = try ThreadLink.parse(tab.address)
+            try tab.validateThread()
             if let pin = tab.pin {
               guard pin.workspace == profile, pin.start.isEmpty, pin.name == nil, pin.icon == nil
               else {

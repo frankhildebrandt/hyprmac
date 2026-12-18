@@ -13,6 +13,7 @@ import Observation
   package var editing = false {
     didSet { if oldValue && !editing { hideIfIdle() } }
   }
+  var connections: T3Connections?
   var page: WebKitPage?
   var notice: String?
   package var nameEntry: NameEntry?

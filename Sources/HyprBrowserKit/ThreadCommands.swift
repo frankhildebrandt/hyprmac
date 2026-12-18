@@ -1,5 +1,6 @@
 import Foundation
 import HyprBrowserControl
+import HyprIPC
 import HyprT3
 
 extension BrowserController {
@@ -10,33 +11,49 @@ extension BrowserController {
   }
 
   /// A dedicated view remains identifiable even if its window is renamed or changes profiles.
-  package func openThread(_ id: T3ThreadID, in source: UUID, dedicated: Bool) throws
-    -> BrowserResult
+  package func openThread(_ id: T3ThreadID, in source: UUID, dedicated: Bool, endpoint: URL? = nil)
+    throws -> BrowserResult
   {
+    let candidate = BrowserTab(
+      content: .t3(id), dedicated: dedicated, endpoint: id.environmentID == nil ? endpoint : nil)
+    try candidate.validateThread()
     let profile = try session.window(source).workspace
+    defer { expireCloseRequests() }
     return try store.update { session in
-      let existing = session.windows.first { window in
-        (dedicated || window.id == source)
-          && window.groups[profile]?.tabs.contains {
-            $0.content == .t3(id) && (!dedicated || $0.dedicated)
-          } == true
+      for window in session.windows where dedicated || window.id == source {
+        guard
+          let tab = window.groups[profile]?.tabs.first(where: {
+            $0.content == candidate.content && $0.endpoint == candidate.endpoint
+              && (!dedicated || $0.dedicated)
+          })
+        else { continue }
+        try session.activate(window.id.uuidString)
+        try session.switchWorkspace(profile.uuidString, in: window.id)
+        try session.select(tab.id, in: window.id)
+        return focused(tab.id, in: window.id)
       }
-      let window = existing?.id ?? (dedicated ? session.newWindow() : source)
-      if dedicated {
-        try session.activate(window.uuidString)
-        try session.switchWorkspace(profile.uuidString, in: window)
-      }
-      let tab: UUID
-      if let found = existing?.groups[profile]?.tabs.first(where: {
-        $0.content == .t3(id) && (!dedicated || $0.dedicated)
-      }) {
-        tab = found.id
-        try session.select(tab, in: window)
-      } else {
-        tab = try session.append(BrowserTab(content: .t3(id), dedicated: dedicated), in: window)
-      }
-      return BrowserResult(
-        ["window": window.uuidString, "tab": tab.uuidString], effect: .focus(window))
+      let window = dedicated ? session.newWindow() : source
+      if dedicated { try session.switchWorkspace(profile.uuidString, in: window) }
+      return try focused(session.append(candidate, in: window), in: window)
+    }
+  }
+
+  private func focused(_ tab: UUID, in window: UUID) -> BrowserResult {
+    BrowserResult(["window": window.uuidString, "tab": tab.uuidString], effect: .focus(window))
+  }
+}
+
+extension BrowserTab {
+  func validateThread() throws {
+    guard case .t3(let id) = content else { return }
+    if id.environmentID != nil {
+      guard endpoint == nil else { throw CommandError("Unexpected local endpoint") }
+      _ = try ThreadLink.parse(address)
+    } else {
+      guard let endpoint, endpoint.host != nil, endpoint.user == nil, endpoint.password == nil,
+        endpoint.query == nil, endpoint.fragment == nil, endpoint.path == "/mcp",
+        id.threadID.utf8.count <= 16384, ThreadLink.validSegment(id.threadID)
+      else { throw CommandError("Invalid local thread reference") }
     }
   }
 }

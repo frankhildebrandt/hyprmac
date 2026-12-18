@@ -87,3 +87,26 @@ import Testing
     try Client.request(["browser", "tab", "pin", "Docs", "current", "global"])
   }
 }
+
+@Test func T3LinkKeepsOpaqueIDsThroughCLIAndMCPAndOffersExactlyTwoPlacements() throws {
+  let link = "t3-thread://v2/env:one/thread:task:command%3Amcp"
+  let cli = try Client.request(["browser", "t3", "open", "Docs", "window", link])
+  let request = try RPC.decode(cli)
+  let params = try #require(request["params"] as? [String: String])
+  #expect(params == ["window": "Docs", "placement": "window", "link": link])
+  let mcp = try RPC.encode([
+    "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+    "params": ["name": "browser_t3_open", "arguments": params] as Object,
+  ])
+  var calls: [[String]] = []
+  _ = RPC.reply(mcp, mcp: true) {
+    calls.append($0)
+    return [:]
+  }
+  #expect(calls == [["browser.t3.open", "Docs", "window", link]])
+  let command = try Command.parse(calls[0])
+  let schema = try #require(command.schema["inputSchema"] as? Object)
+  let fields = try #require(schema["properties"] as? Object)
+  let placement = try #require(fields["placement"] as? Object)
+  #expect(placement["enum"] as? [String] == ["tab", "window"])
+}

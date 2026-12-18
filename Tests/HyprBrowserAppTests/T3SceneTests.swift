@@ -41,3 +41,26 @@ private let link = "t3-thread://v2/environment/thread"
       ["browser.t3.open", window.uuidString, "tab", link],
     ])
 }
+
+@Test @MainActor func T3SharedWindowPinConcealsTheForeignAddressInEveryMode() throws {
+  let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: file) }
+  let browser = try BrowserController(store: BrowserStore(file: file))
+  try browser.execute(["browser.window.activate", "Docs"])
+  try browser.execute(["browser.t3.open", "Docs", "tab", link])
+  let pin = try #require(browser.session.windows[0].selection)
+  try browser.execute(["browser.tab.pin", "Docs", "current", "window"])
+  try browser.execute(["browser.workspace.create", "private"])
+  try browser.execute(["browser.workspace.switch", "Docs", "private"])
+  try browser.execute(["browser.tab.select", "Docs", pin.uuidString])
+  for mode in ["vertical", "horizontal", "minimal", "content"] {
+    try browser.execute(["browser.window.mode", "Docs", mode])
+    let window = browser.session.windows[0]
+    let scene = BrowserScene(
+      window: window, settings: BrowserSettings(), profiles: browser.session.workspaces
+    ) { _ in }
+    #expect(scene.address.isEmpty)
+    #expect(!scene.tabTitle(window.tabs[0]).contains("thread"))
+    #expect(window.matching("environment").isEmpty)
+  }
+}

@@ -5,14 +5,17 @@ package struct BrowserTab: Codable, Equatable, Sendable {
   package enum Content: Equatable, Sendable {
     case web(address: String, title: String)
     case t3(T3ThreadID)
+    case protectedT3
   }
 
+  package let endpoint: URL?
   let dedicated: Bool
   package let id: UUID
   package internal(set) var content: Content
   package internal(set) var pin: BrowserPin?
 
-  init(content: Content, dedicated: Bool = false) {
+  init(content: Content, dedicated: Bool = false, endpoint: URL? = nil) {
+    self.endpoint = endpoint
     self.dedicated = dedicated
     id = UUID()
     self.content = content
@@ -26,6 +29,7 @@ package struct BrowserTab: Codable, Equatable, Sendable {
   package var address: String {
     switch content {
     case .web(let address, _): return address
+    case .protectedT3: return ""
     case .t3(let id):
       guard let environment = id.environmentID else { return "" }
       return "t3-thread://v2/\(environment)/\(id.threadID)"
@@ -35,15 +39,16 @@ package struct BrowserTab: Codable, Equatable, Sendable {
   package var title: String {
     switch content {
     case .web(_, let title): title
-    case .t3: "T3 Code"
+    case .protectedT3, .t3: "T3 Code"
     }
   }
 
   /// Keep the original web record format readable by previous versions.
-  private enum Key: CodingKey { case id, address, title, pin, t3, dedicated }
+  private enum Key: CodingKey { case id, address, title, pin, t3, dedicated, endpoint }
 
   package init(from decoder: any Decoder) throws {
     let record = try decoder.container(keyedBy: Key.self)
+    endpoint = try record.decodeIfPresent(URL.self, forKey: .endpoint)
     dedicated = try record.decodeIfPresent(Bool.self, forKey: .dedicated) ?? false
     id = try record.decode(UUID.self, forKey: .id)
     pin = try record.decodeIfPresent(BrowserPin.self, forKey: .pin)
@@ -58,6 +63,7 @@ package struct BrowserTab: Codable, Equatable, Sendable {
 
   package func encode(to encoder: any Encoder) throws {
     var record = encoder.container(keyedBy: Key.self)
+    try record.encodeIfPresent(endpoint, forKey: .endpoint)
     if dedicated { try record.encode(true, forKey: .dedicated) }
     try record.encode(id, forKey: .id)
     try record.encodeIfPresent(pin, forKey: .pin)
@@ -65,6 +71,11 @@ package struct BrowserTab: Codable, Equatable, Sendable {
     case .web(let address, let title):
       try record.encode(address, forKey: .address)
       try record.encode(title, forKey: .title)
+    case .protectedT3:
+      throw EncodingError.invalidValue(
+        id,
+        .init(
+          codingPath: encoder.codingPath, debugDescription: "A pin projection cannot be persisted"))
     case .t3(let id): try record.encode(id, forKey: .t3)
     }
   }

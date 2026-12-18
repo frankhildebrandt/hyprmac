@@ -37,7 +37,13 @@ package struct BrowserWindow: Equatable, Sendable {
 
   /// Project pins into the visible list without copying them into another group.
   package var tabs: [BrowserTab] {
-    windowPins + (groups[workspace]?.localTabs ?? [])
+    let pins = windowPins.map { tab in
+      guard !tab.isWeb, tab.pin?.workspace != workspace else { return tab }
+      var projection = tab
+      projection.content = .protectedT3
+      return projection
+    }
+    return pins + (groups[workspace]?.localTabs ?? [])
   }
   package var tabIDs: [UUID] { groups.values.flatMap { $0.tabs.map(\.id) } }
   package var retainedTabIDs: [UUID] {

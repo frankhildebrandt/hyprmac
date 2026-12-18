@@ -15,14 +15,24 @@ private actor Client: T3Client {
   var sent: [T3ThreadID] = []
   func connect() -> T3Capabilities { .init(canSend: granted, canLaunch: true) }
   func disconnect() {}
-  func projects(cursor: Int?) -> T3Page<T3Project> { .init(items: [], nextCursor: nil) }
+  func projects(cursor: Int?) -> T3Page<T3Project> {
+    .init(
+      items: [.init(id: .init(environmentID: nil, projectID: "work"), title: "Work")],
+      nextCursor: nil)
+  }
   func threads(project: T3ProjectID, cursor: Int?) -> T3Page<T3Thread> {
-    .init(items: [], nextCursor: nil)
+    .init(
+      items: [
+        .init(
+          id: .init(environmentID: nil, threadID: "abc"), title: "Private", status: "running",
+          readOnly: false)
+      ], nextCursor: nil)
   }
   func read(_ id: T3ThreadID, before: Int?) -> T3History {
     .init(
       thread: .init(id: id, title: "Private", status: "waiting", readOnly: readOnly),
-      messages: [.init(position: 1, role: "user", text: "Confidential")], earlierPosition: nil)
+      messages: [.init(position: before == nil ? 12 : 1, role: "user", text: "Confidential")],
+      earlierPosition: before == 12 ? nil : 12)
   }
   func send(_ message: String, to id: T3ThreadID) { sent.append(id) }
   func launch(_ message: String, in project: T3ProjectID) -> T3ThreadID {
@@ -125,5 +135,86 @@ func T3ReadOnlyThreadsAndMissingGrantsDenyWrites(_ readOnly: Bool) async throws 
     }
     try await waitForT3(runtime)
     #expect(await client.sent.isEmpty)
+  }
+}
+
+private func handle(_ result: Message, _ field: String) throws -> String {
+  let rows = try #require(result[field] as? [Message])
+  return try #require(rows.first?["key"] as? String)
+}
+
+@Test @MainActor func T3ProjectSelectionUsesOpaqueKeysAndBindsLocalThreadsToTheirEndpoint()
+  async throws
+{
+  try await withRuntime { runtime, _ in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let catalog = ["browser.t3.catalog", "Docs"]
+    try runtime.execute(["browser.t3.projects", "Docs", "first"])
+    try await waitForT3(runtime)
+    let project = try handle(runtime.execute(catalog), "projects")
+    try runtime.execute(["browser.t3.threads", "Docs", project, "first"])
+    try await waitForT3(runtime)
+    let thread = try handle(runtime.execute(catalog), "threads")
+    let choose = ["browser.t3.choose", "Docs", "tab", thread]
+    try runtime.execute(choose)
+    #expect(runtime.session?.windows[0].tabs.count == 2)
+    try runtime.execute(["browser.t3.disconnect", "Docs"])
+    try runtime.execute(["browser.t3.connect", "Docs", "https://other.example/mcp"])
+    try await waitForT3(runtime)
+    #expect(throws: CommandError.self) { try runtime.execute(["browser.t3.refresh", "Docs"]) }
+    #expect(throws: CommandError.self) { try runtime.execute(choose) }
+  }
+}
+
+@Test @MainActor func T3LaunchProducesOneSelectableThreadWithoutChangingTheActiveView() async throws
+{
+  try await withRuntime { runtime, _ in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let catalog = ["browser.t3.catalog", "Docs"]
+    try runtime.execute(["browser.t3.projects", "Docs", "first"])
+    try await waitForT3(runtime)
+    let project = try handle(runtime.execute(catalog), "projects")
+    let before = runtime.session
+    let launch = ["browser.t3.launch", "Docs", project, "Start"]
+    try runtime.execute(launch)
+    #expect(throws: CommandError.self) { try runtime.execute(launch) }
+    try await waitForT3(runtime)
+    #expect(runtime.session == before)
+    let key = try #require(try runtime.execute(catalog)["launched"] as? String)
+    try runtime.execute(["browser.t3.choose", "Docs", "tab", key])
+    let tab = try #require(runtime.session?.windows.first?.tabs.last)
+    #expect(tab.content == .t3(.init(environmentID: nil, threadID: "new")))
+    #expect(tab.endpoint?.absoluteString == "https://t3.example/mcp")
+  }
+}
+
+@Test @MainActor func T3EarlierHistoryExtendsTheSameViewUntilExhausted() async throws {
+  try await withRuntime { runtime, _ in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    try runtime.execute(["browser.t3.refresh", "Docs"])
+    try await waitForT3(runtime)
+    let earlier = ["browser.t3.earlier", "Docs"]
+    try runtime.execute(earlier)
+    try await waitForT3(runtime)
+    #expect(try runtime.execute(status)["messageCount"] as? Int == 2)
+    #expect(throws: CommandError.self) { try runtime.execute(earlier) }
+  }
+}
+
+@Test @MainActor func T3ForeignWindowPinRequiresExplicitReturnToOwnerBeforeAccess() async throws {
+  try await withRuntime { runtime, _ in
+    try runtime.execute(["browser.tab.pin", "Docs", "current", "window"])
+    let pin = try #require(runtime.session?.windows.first?.selection)
+    try runtime.execute(["browser.workspace.create", "private"])
+    try runtime.execute(["browser.workspace.switch", "Docs", "private"])
+    try runtime.execute(["browser.tab.select", "Docs", pin.uuidString])
+    #expect(throws: CommandError.self) { try runtime.execute(connect) }
+    try runtime.execute(["browser.t3.origin", "Docs"])
+    #expect(runtime.session?.windows.first?.workspace == runtime.session?.workspaces.first?.id)
+    #expect(runtime.session?.windows.first?.selection == pin)
+    #expect(try runtime.execute(status)["connected"] as? Bool == false)
   }
 }

@@ -2,11 +2,17 @@ import Foundation
 import HyprIPC
 
 extension BrowserCommand {
+  package static let placements = ["tab", "window"]
+  package static let pages = ["first", "next"]
   package static let editing = ["undo", "redo", "cut", "copy", "paste", "select_all"]
   package static let closeDecisions = ["cancel", "discard"]
 
   func validate(field: String, value: String) throws {
     switch field {
+    case "key":
+      guard UUID(uuidString: value) != nil else { throw CommandError("Expected a catalog key") }
+    case "page":
+      guard Self.pages.contains(value) else { throw CommandError("Expected first or next") }
     case "message":
       guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
         value.utf8.count <= 16384, !value.utf8.contains(0)
@@ -18,7 +24,7 @@ extension BrowserCommand {
       else { throw CommandError("Invalid MCP endpoint") }
     case "link": _ = try ThreadLink.parse(value)
     case "placement":
-      guard ["window", "tab"].contains(value) else { throw CommandError("Expected tab or window") }
+      guard Self.placements.contains(value) else { throw CommandError("Expected tab or window") }
     case "start":
       guard try BrowserAddress.resolve(value) != "about:blank" else {
         throw CommandError("A pin needs an HTTP(S) URL")

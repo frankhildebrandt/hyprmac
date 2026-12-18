@@ -82,6 +82,7 @@ private let link = "t3-thread://v2/env:one/" + delegated
     #expect(throws: CommandError.self) {
       try restarted.execute(["browser.tab.configure_pin", "Docs", "current", "example.org", "", ""])
     }
+    try restarted.execute(["browser.t3.origin", "Docs"])
     try restarted.execute(["browser.navigate", "Docs", "example.org"])
     #expect(restarted.session.windows[0].tabs.map(\.address) == [link, "https://example.org"])
   }

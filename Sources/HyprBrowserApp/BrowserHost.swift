@@ -58,6 +58,7 @@ import HyprT3
   func applicationDidFinishLaunching(_ notification: Notification) {
     do {
       if environment.registerGlobalShortcuts { try keys.install() }
+      windows.connections = runtime.connections
       windows.send = { [weak self] in self?.performCommand($0) }
       windows.didReceive = { [weak self] event, request in
         do { try self?.runtime.receive(event, from: request) } catch { self?.report(error) }
