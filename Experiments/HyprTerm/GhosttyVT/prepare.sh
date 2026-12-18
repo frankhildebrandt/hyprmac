@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "${BASH_SOURCE[0]}")"
 mkdir -p .build
 prefix="$PWD/.build/vt"
 work=$(mktemp -d)
@@ -26,4 +26,5 @@ tar xf source.tar.gz
 cd "ghostty-$revision"
 echo 1.1.0 > LIB_VERSION
 export ZIG_GLOBAL_CACHE_DIR="$work/cache"
-"$work/$zig/zig" build -Demit-lib-vt -Doptimize=ReleaseFast -j4 --prefix "$prefix"
+compiler="$work/$zig/zig"
+"$compiler" build -Demit-lib-vt -Doptimize=ReleaseFast -j3 --prefix "$prefix"
