@@ -8,9 +8,14 @@ extension Host: HotKeyReceiver {
       try candidate.reload(Paths.config)
       if testPID == nil && enabled { try keys.replace(candidate.bindings) }
       let placementChanged = candidate.workspaceRules != settings.workspaceRules
+      let languageChanged = candidate.language != settings.language
       settings = candidate
       history.record("config.loaded")
       configError = ""
+      if languageChanged {
+        updateIcon()
+        item.menu?.update()
+      }
       if placementChanged { applyWorkspaceRules() } else { apply() }
     } catch {
       configError = error.localizedDescription

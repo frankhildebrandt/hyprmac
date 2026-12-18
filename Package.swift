@@ -26,6 +26,9 @@ let package = Package(
     .testTarget(
       name: "HyprBrowserAppTests",
       dependencies: ["HyprT3", "HyprBrowserApp", "HyprBrowserKit", "HyprBrowserControl", "HyprIPC"]),
+    .testTarget(
+      name: "LocalizationTests",
+      dependencies: ["HyprConfig", "HyprMacKit", "HyprBrowserKit", "HyprBrowserApp"]),
     .testTarget(name: "HyprMacTests", dependencies: ["HyprMacKit", "HyprIPC"]),
     .testTarget(
       name: "HyprBrowserTests",

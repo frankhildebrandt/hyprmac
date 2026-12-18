@@ -108,9 +108,9 @@ private func tiledDesktop() -> Desktop {
       $0.args == ["window.maximize", "three", "toggle"]
     }?.title
   }
-  #expect(label() == "Fenster maximieren")
+  #expect(label() == "Maximize Window")
   try d.execute(["window.maximize", "focused", "toggle"], frames: d.frames(gap: 8))
-  #expect(label() == "Aufteilung wiederherstellen")
+  #expect(label() == "Restore Layout")
 }
 
 @Test func explicitlyEditingTheLayoutRevealsTheResultImmediately() throws {

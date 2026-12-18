@@ -1,4 +1,5 @@
 import AppKit
+import HyprConfig
 
 extension Host: NSMenuDelegate {
   func installMenu() {
@@ -8,8 +9,14 @@ extension Host: NSMenuDelegate {
     updateIcon()
   }
 
+  private var text: AppText { AppText(settings.language) }
+
+  private var statusTitle: String {
+    enabled ? "HyprMac · " + desktop.name : text("HyprMac · Paused")
+  }
+
   func updateIcon() {
-    let label = enabled ? "HyprMac · " + desktop.name : "HyprMac · pausiert"
+    let label = statusTitle
     let symbol = enabled ? "rectangle.split.2x1" : "pause.rectangle"
     item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
     item.button?.imagePosition = .imageLeading
@@ -21,26 +28,29 @@ extension Host: NSMenuDelegate {
     menu.removeAllItems()
     let trusted = AXIsProcessTrusted()
     menu.addItem(
-      withTitle: enabled ? "HyprMac · " + desktop.name : "HyprMac · pausiert", action: nil,
+      withTitle: statusTitle, action: nil,
       keyEquivalent: "")
     if !trusted {
-      menu.addItem(withTitle: "Zugriff auf Bedienungshilfen fehlt", action: nil, keyEquivalent: "")
+      menu.addItem(withTitle: text("Accessibility access required"), action: nil, keyEquivalent: "")
     }
     if LoginItem.status == "requiresApproval" {
       menu.addItem(
-        withTitle: "Anmeldeobjekt in den Systemeinstellungen erlauben", action: nil,
+        withTitle: text("Allow the login item in System Settings"), action: nil,
         keyEquivalent: "")
     }
-    for message in [configError, spaceError ?? failure ?? ""] where !message.isEmpty {
+    for (title, message) in [
+      (text("Configuration error"), configError),
+      (text("Operation failed"), spaceError ?? failure ?? ""),
+    ] where !message.isEmpty {
       let warning = menu.addItem(
-        withTitle: String(message.prefix(72)), action: nil, keyEquivalent: "")
+        withTitle: title + " · " + String(message.prefix(72)), action: nil, keyEquivalent: "")
       warning.toolTip = message
     }
     var group = ""
     for entry in MenuActions.entries(
       desktop: desktop, enabled: enabled, trusted: trusted,
       needsScreenAccess: streams.needsScreenAccess, loginEnabled: LoginItem.registered,
-      excluding: excluded
+      excluding: excluded, text: text
     ) {
       let domain = String(entry.args[0].prefix(while: { $0 != "." }))
       if group != domain {
