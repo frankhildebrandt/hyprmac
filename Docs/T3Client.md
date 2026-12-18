@@ -80,9 +80,23 @@ und dessen [OAuth-Implementierung](https://github.com/pingdotgg/t3code/blob/11bf
 | --- | --- |
 | `projects(cursor:)` | Liefert Projekte des konfigurierten Endpunkts. Starte mit `nil`, nutze danach `nextCursor` bis zum Ende der Liste. |
 | `threads(project:cursor:)` | Listet Threads eines expliziten Projekts samt Unteragenten, Status und `readOnly`. |
+| `threadSummaries(cursor:)` | Liefert Titel, Projekt-ID und geprüften Weblink für aktive Threads aller Projekte einschließlich Unteragenten. |
 | `read(_:before:)` | Liefert die neueste Seite mit `nil`, ältere Seiten mit `earlierPosition`. Nachrichten stehen chronologisch. |
 | `send(_:to:)` | Prüft die Schreibbarkeit des Threads erneut und sendet eine explizite Textnachricht. |
 | `launch(_:in:)` | Startet einen Thread mit Nachricht im angegebenen Projekt und liefert seine ID. |
+
+Für die lokale Suche fordert der Client über die bestehende Sitzung je
+Seite bis zu 100 Einträge an. Suchtext bleibt lokal, Nachrichten werden
+nicht abgerufen. Projekttitel liefert `projects(cursor:)`. Folge auch bei
+einer leeren Seite dem `nextCursor`. Einträge ohne gültigen Link oder mit
+abweichender Thread-ID entfallen.
+
+`T3WebThread(link:)` akzeptiert den [T3-Freigabelink](https://github.com/pingdotgg/t3code/blob/d3aac481d18e1be3e8ba72257161457acef8a833/packages/shared/src/threadLinks.ts#L188-L215)
+unter `https://app.t3.codes/threads/<env>/<thread>`, die direkte Webadresse
+und reine `t3-thread://v2/<env>/<thread>`-Links. HTTPS-Segmente werden
+einmal dekodiert, V2-IDs bleiben unverändert. `address` baut daraus immer
+`https://app.t3.codes/<env>/<thread>` mit einzeln kodierten IDs.
+Eingabe und Ziel sind auf je 16.384 UTF-8-Bytes begrenzt.
 
 Für den von T3 benötigten Titel übernimmt der Client bis zu 72 Zeichen
 der ersten nicht leeren Zeile. Die Nachricht selbst bleibt unverändert.
