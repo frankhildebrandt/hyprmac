@@ -9,13 +9,13 @@ import Testing
   let next = try #require(URL(string: "https://login.example/sign-in"))
   var load = PageLoad(address: first.absoluteString)
   #expect(!load.canPin(first.absoluteString, displayed: first))
-  _ = load.completed(address: first.absoluteString, title: "Work")
+  _ = load.committed(address: first.absoluteString, title: "Work")
   #expect(load.canPin(first.absoluteString, displayed: first))
   #expect(!load.canPin(first.absoluteString, displayed: next))
   load.begin(next.absoluteString)
   #expect(!load.canPin(first.absoluteString, displayed: first))
   #expect(!load.canPin(next.absoluteString, displayed: next))
-  _ = load.completed(address: next.absoluteString, title: "Login")
+  _ = load.committed(address: next.absoluteString, title: "Login")
   #expect(!load.canPin(first.absoluteString, displayed: next))
   #expect(load.canPin(next.absoluteString, displayed: next))
 }
@@ -25,12 +25,12 @@ import Testing
   let destination = "https://login.example/final"
   var load = PageLoad(address: first)
   #expect(load.observed(address: first, title: "Not ready") == nil)
-  _ = load.completed(address: first, title: "Work")
+  _ = load.committed(address: first, title: "Work")
   load.begin("https://work.example/forward")
   #expect(load.observed(address: first, title: "Previous") == nil)
   #expect(load.observed(address: destination, title: "Loading") == nil)
   #expect(
-    load.completed(address: destination, title: "") == .changed(address: destination, title: ""))
+    load.committed(address: destination, title: "") == .changed(address: destination, title: ""))
   #expect(
     load.observed(address: destination, title: "Login")
       == .changed(address: destination, title: "Login"))
@@ -65,7 +65,7 @@ import Testing
   #expect((error["message"] as? String)?.contains("load") == true)
   #expect(browser.session == before)
   #expect(try BrowserStore(file: env.database).session == before)
-  let event = load.completed(address: destination, title: "")
+  let event = load.committed(address: destination, title: "")
   let change = try #require(event)
   let pin = ["browser.tab.pin", "Docs", "current", "window"]
   do {
