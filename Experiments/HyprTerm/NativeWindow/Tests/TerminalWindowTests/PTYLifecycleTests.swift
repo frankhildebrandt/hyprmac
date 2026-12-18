@@ -33,4 +33,25 @@ extension SessionTests {
       try session.expect(Data("ready".utf8))
     }
   }
+
+  @Test func anEmptyReadDoesNotBlockOrFailTheLiveSession() throws {
+    let session = try start()
+    _ = try session.attach()
+    #expect(try session.receiveAvailable() == nil)
+    try session.send(TerminalInput("ok\r"))
+    try session.expect(Data("\r\n\u{1B}[38;2;117;209;180mok\u{1B}[0m".utf8))
+  }
+
+  @Test func aMissingSuffixReachesTheFixtureDeadline() throws {
+    let session = try start()
+    _ = try session.attach()
+    try session.send(TerminalInput("ok\r"))
+    let incomplete = Data("\r\n\u{1B}[38;2;117;209;180mok\u{1B}[0m???".utf8)
+    let start = ContinuousClock.now
+    let error = try #require(throws: POSIXError.self) {
+      try session.expect(incomplete, timeout: .milliseconds(80))
+    }
+    #expect(error.code == .ETIMEDOUT)
+    #expect(start.duration(to: .now) < .seconds(2))
+  }
 }

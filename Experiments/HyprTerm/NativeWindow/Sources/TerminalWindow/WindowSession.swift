@@ -78,8 +78,7 @@ public actor WindowSession {
   private func read() {
     guard let session, let frame, phase == .running else { return }
     do {
-      _ = try session.receive(timeout: 0)
-      try display(frame)
+      if try session.receiveAvailable() != nil { try display(frame) }
     } catch Failure.closed {
       if (try? session.waitForExit()) == 0 {
         stop()

@@ -68,11 +68,11 @@ public final class PTYSession {
     try writeAll(bytes, to: master)
   }
 
-  public func receive(timeout: Int32) throws -> Data {
-    var fd = pollfd(fd: master, events: Int16(POLLIN), revents: 0)
-    guard try checked(poll(&fd, 1, timeout)) > 0 else { throw POSIXError(.ETIMEDOUT) }
+  /// Dispatch readiness can be stale by the time the event handler runs.
+  public func receiveAvailable() throws -> Data? {
     var buffer = [UInt8](repeating: 0, count: 16384)
     let count = read(master, &buffer, buffer.count)
+    if count < 0 && (errno == EAGAIN || errno == EINTR) { return nil }
     if count == 0 || (count < 0 && errno == EIO) { throw Failure.closed }
     try checked(count)
     let data = Data(buffer.prefix(count))
@@ -80,5 +80,24 @@ public final class PTYSession {
     try writeAll(owner.takeReplies(), to: master)
     view?.write(data)
     return data
+  }
+}
+
+extension PTYSession {
+  /// Collect a bounded fixture response, including partial UTF-8 and VT sequences.
+  public func expect(_ expected: Data, timeout: Duration = .seconds(5)) throws {
+    let deadline = ContinuousClock.now + timeout
+    var received = Data()
+    while received.count < expected.count {
+      let remaining = deadline - ContinuousClock.now
+      guard remaining > .zero else { throw POSIXError(.ETIMEDOUT) }
+      let ms = (remaining / .milliseconds(1)).rounded(.up)
+      var fd = pollfd(fd: master, events: Int16(POLLIN), revents: 0)
+      let ready = poll(&fd, 1, Int32(exactly: ms) ?? .max)
+      if ready < 0 && errno == EINTR { continue }
+      guard try checked(ready) > 0, let data = try receiveAvailable() else { continue }
+      received.append(data)
+      guard expected.starts(with: received) else { throw Failure.invalid }
+    }
   }
 }

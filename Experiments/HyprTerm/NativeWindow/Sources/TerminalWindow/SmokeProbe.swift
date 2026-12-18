@@ -66,18 +66,3 @@ public final class SmokeProbe {
     guard try session.waitForExit() == 0 else { throw Failure.invalid }
   }
 }
-
-extension PTYSession {
-  /// Collect a bounded fixture response, including partial UTF-8 and VT sequences.
-  public func expect(_ expected: Data, timeout: Duration = .seconds(5)) throws {
-    let deadline = ContinuousClock.now + timeout
-    var received = Data()
-    while received.count < expected.count {
-      let remaining = deadline - ContinuousClock.now
-      guard remaining > .zero else { throw POSIXError(.ETIMEDOUT) }
-      let ms = (remaining / .milliseconds(1)).rounded(.up)
-      received.append(try receive(timeout: Int32(exactly: ms) ?? .max))
-      guard expected.starts(with: received) else { throw Failure.invalid }
-    }
-  }
-}
