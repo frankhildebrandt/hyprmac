@@ -73,8 +73,15 @@ public struct T3Message: Equatable, Sendable {
   public let position: Int
   public let role: String
   public let text: String
+  public let createdBy: String?
+  public let senderThreadID: String?
 
-  public init(position: Int, role: String, text: String) {
+  public init(
+    position: Int, role: String, text: String, createdBy: String? = nil,
+    senderThreadID: String? = nil
+  ) {
+    self.createdBy = createdBy
+    self.senderThreadID = senderThreadID
     self.position = position
     self.role = role
     self.text = text
