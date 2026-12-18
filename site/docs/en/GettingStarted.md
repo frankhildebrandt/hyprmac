@@ -8,7 +8,7 @@ Both apps share `hyprmacctl`. Each reads its own Lua file and can run independen
 
 ## System protection and permissions
 
-You can leave [System Integrity Protection](https://support.apple.com/de-de/102149)
+You can leave [System Integrity Protection](https://support.apple.com/en-us/102149)
 (SIP) enabled. It protects critical system files on your Mac from unauthorized changes.
 
 The app needs **Accessibility** access. The optional [SCStream preview](#scstream-per-app)
@@ -405,7 +405,7 @@ Remove the line to clear that selection on the next reload.
 If `stream.permission = "denied"`, tiling continues directly through AX.
 Choose **Open Screen Recording** in the menu or run `hyprmacctl app screen_permissions`
 to open System Settings. Under **Privacy & Security → Screen & System Audio Recording**,
-[add HyprMac and grant access](https://support.apple.com/de-de/guide/mac-help/mchld6aa7d23/mac).
+[add HyprMac and grant access](https://support.apple.com/en-us/guide/mac-help/mchld6aa7d23/mac).
 Restart the app if macOS asks you to. Use **Rescan Windows** or
 `hyprmacctl desktop refresh` to recreate the streams.
 
