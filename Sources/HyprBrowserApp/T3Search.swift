@@ -1,0 +1,88 @@
+import Foundation
+import HyprBrowserKit
+import HyprIPC
+import HyprT3
+import Observation
+
+struct T3Match: Identifiable, Sendable {
+  let id = UUID()
+  let thread: T3WebThread
+  let title: String
+  let project: String
+
+  var message: Message { ["key": id.uuidString, "title": title, "project": project] }
+}
+
+@MainActor @Observable final class T3Search {
+  private(set) var items: [T3Match] = []
+  private(set) var failure: T3Error?
+  private var loaded: ContinuousClock.Instant?
+  private var task: Task<Void, Never>?
+  var loading: Bool { task != nil }
+
+  func cancel() { task?.cancel() }
+
+  func matches(_ input: String) -> [T3Match] {
+    let query =
+      SearchEngine.threadQuery(input) ?? input.trimmingCharacters(in: .whitespacesAndNewlines)
+    let matches = items.lazy.filter {
+      query.isEmpty || $0.title.localizedCaseInsensitiveContains(query)
+        || $0.project.localizedCaseInsensitiveContains(query)
+    }
+    return Array(matches.prefix(6))
+  }
+
+  func response(_ query: String) -> Message {
+    let state = loading ? "loading" : failure == nil ? "ready" : "failed"
+    return ["state": state, "threads": matches(query).map(\.message)]
+  }
+
+  func refresh(on connection: T3Connection) {
+    guard !loading, connection.capabilities != nil else { return }
+    if let loaded, loaded.duration(to: .now) < .seconds(60) { return }
+    task = Task {
+      defer { task = nil }
+      do {
+        let results = try await Self.load(connection.client)
+        try Task.checkCancellation()
+        items = results
+        failure = nil
+      } catch {
+        guard !Task.isCancelled else { return }
+        items = []
+        failure = error as? T3Error ?? .unavailable
+        if failure == .disconnected { connection.searchDisconnected() }
+      }
+      loaded = .now
+    }
+  }
+
+  @concurrent private static func load(_ client: any T3Client) async throws -> [T3Match] {
+    let projects = try await pages(client.projects)
+    let names = Dictionary(
+      projects.map { ($0.id.projectID, $0.title) }, uniquingKeysWith: { first, _ in first })
+    let summaries = try await pages(client.threadSummaries)
+    var seen = Set<T3WebThread>()
+    return summaries.compactMap { row in
+      guard seen.insert(row.thread).inserted else { return nil }
+      return T3Match(
+        thread: row.thread, title: row.title, project: names[row.projectID] ?? row.projectID)
+    }
+  }
+
+  private nonisolated static func pages<Item>(
+    _ fetch: (Int?) async throws -> T3Page<Item>
+  ) async throws -> [Item] {
+    var items: [Item] = []
+    var cursor: Int?
+    var visited = Set<Int>()
+    for _ in 0..<10 {
+      try Task.checkCancellation()
+      let page = try await fetch(cursor)
+      items.append(contentsOf: page.items.prefix(100))
+      guard let next = page.nextCursor, visited.insert(next).inserted else { break }
+      cursor = next
+    }
+    return items
+  }
+}

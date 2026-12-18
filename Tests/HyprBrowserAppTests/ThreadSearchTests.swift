@@ -1,0 +1,103 @@
+import Foundation
+import HyprBrowserKit
+import HyprIPC
+import Testing
+
+@testable import HyprBrowserApp
+
+private let connect = ["browser.t3.connect", "Docs", "https://server.example/mcp"]
+private let search = ["browser.t3.search", "Docs"]
+
+@MainActor private func results(_ runtime: BrowserRuntime, _ query: String) async throws
+  -> [Message]
+{
+  let deadline = ContinuousClock.now + .seconds(2)
+  while true {
+    let response = try runtime.execute(search + [query])
+    guard response["state"] as? String == "loading" else {
+      try #require(response["state"] as? String == "ready")
+      return try #require(response["threads"] as? [Message])
+    }
+    try #require(ContinuousClock.now < deadline)
+    await Task.yield()
+  }
+}
+
+@Test @MainActor func threadSearchLoadsOnceAcrossEmptyPagesAndFiltersLocally() async throws {
+  try await withRuntime { runtime, client in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let before = runtime.session
+    let matches = try await results(runtime, "wORK")
+    #expect(matches.count == 6)
+    let first = try #require(matches.first)
+    #expect(Set(first.keys) == ["key", "project", "title"])
+    #expect(first["project"] as? String == "Work")
+    #expect(first["title"] as? String == "Design 1")
+    let recent = try await results(runtime, "@t3")
+    #expect(first["key"] as? String == recent.first?["key"] as? String)
+    #expect(try await results(runtime, "@t3 design 7").count == 1)
+    #expect(try await results(runtime, "Confidential").isEmpty)
+    #expect(await client.summaryCursors == [nil, 100])
+    #expect(runtime.session == before)
+    #expect(try !Wire.encode(runtime.execute(["browser.status"])).contains("Design"))
+  }
+}
+
+@Test @MainActor func threadSearchKeysOpenOnlyInTheConnectionThatReturnedThem() async throws {
+  try await withRuntime { runtime, _ in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let matches = try await results(runtime, "design 2")
+    let key = try #require(matches.first?["key"] as? String)
+    let open = ["browser.t3.open_web", "Docs", "current", key]
+    try runtime.execute(open)
+    let window = try #require(runtime.session?.windows.first)
+    #expect(
+      window.tabs.map(\.address) == ["t3-thread://v2/env/abc", "https://app.t3.codes/env/task-2"])
+    try runtime.execute(["browser.workspace.create", "other"])
+    try runtime.execute(["browser.workspace.switch", "Docs", "other"])
+    #expect(throws: CommandError.self) { try runtime.execute(open) }
+    try runtime.execute(["browser.workspace.switch", "Docs", "default"])
+    try runtime.execute(["browser.t3.disconnect", "Docs"])
+    try runtime.execute(["browser.t3.connect", "Docs", "https://other.example/mcp"])
+    try await waitForT3(runtime)
+    _ = try await results(runtime, "@t3")
+    #expect(throws: CommandError.self) { try runtime.execute(open) }
+  }
+}
+
+@Test @MainActor func resumingT3InvalidatesPreviousSuggestionsEvenOnTheSameEndpoint() async throws {
+  try await withRuntime { runtime, client in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    let matches = try await results(runtime, "@t3")
+    let key = try #require(matches.first?["key"] as? String)
+    await client.expireSession(resumable: true)
+    try runtime.execute(["browser.t3.refresh", "Docs"])
+    try await waitForT3(runtime)
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    #expect(throws: CommandError.self) {
+      try runtime.execute(["browser.t3.open_web", "Docs", "new", key])
+    }
+  }
+}
+
+@Test @MainActor func threadSearchSessionLossRequiresExplicitReconnect() async throws {
+  try await withRuntime { runtime, client in
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    await client.expireSession(resumable: true)
+    let deadline = ContinuousClock.now + .seconds(2)
+    while try runtime.execute(search + ["@t3"])["state"] as? String == "loading" {
+      try #require(ContinuousClock.now < deadline)
+      await Task.yield()
+    }
+    try await waitForT3(runtime)
+    let status = try runtime.execute(["browser.t3.status", "Docs"])
+    #expect(status["connected"] as? Bool == false)
+    #expect(status["canResume"] as? Bool == true)
+    #expect(await client.connections == 1)
+  }
+}

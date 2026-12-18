@@ -9,7 +9,7 @@ private let open = ["browser.t3.open", "Docs", "tab", "t3-thread://v2/env/abc"]
 private let connect = ["browser.t3.connect", "Docs", "https://t3.example/mcp"]
 private let status = ["browser.t3.status", "Docs"]
 
-@MainActor private func withRuntime(_ run: (BrowserRuntime, TestT3Client) async throws -> Void)
+@MainActor func withRuntime(_ run: (BrowserRuntime, TestT3Client) async throws -> Void)
   async throws
 {
   let env = try BrowserEnvironment(sessionID: UUID().uuidString)
@@ -38,7 +38,7 @@ private let status = ["browser.t3.status", "Docs"]
   }
 }
 
-@MainActor private func waitForT3(_ runtime: BrowserRuntime) async throws {
+@MainActor func waitForT3(_ runtime: BrowserRuntime) async throws {
   let deadline = ContinuousClock.now + .seconds(2)
   while try runtime.execute(status)["busy"] as? Bool == true {
     try #require(ContinuousClock.now < deadline)

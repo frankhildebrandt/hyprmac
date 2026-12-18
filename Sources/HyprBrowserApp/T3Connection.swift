@@ -12,6 +12,7 @@ import Observation
 @MainActor @Observable final class T3Connection {
   var outstanding: T3Write?
   var receipt: T3Receipt?
+  private(set) var search = T3Search()
   private(set) var catalog = T3Catalog()
   private(set) var canResume = false
   let client: any T3Client
@@ -64,13 +65,25 @@ import Observation
         try await operation()
       } catch {
         failure = error as? T3Error ?? .unavailable
-        if failure == .disconnected || capabilities == nil { await endSession() }
       }
+      if failure == .disconnected || capabilities == nil { await endSession() }
+    }
+  }
+
+  /// Finish any pending delivery before reconciling its receipt with the remaining grant.
+  func searchDisconnected() {
+    capabilities = nil
+    failure = .disconnected
+    guard !busy else { return }
+    task = Task {
+      await endSession()
+      task = nil
     }
   }
 
   /// A failed reconnect can revoke the grant even when the error is a transport failure.
   private func endSession() async {
+    invalidateSearch()
     capabilities = nil
     views.removeAll()
     catalog = T3Catalog()
@@ -81,7 +94,13 @@ import Observation
     }
   }
 
+  private func invalidateSearch() {
+    search.cancel()
+    search = T3Search()
+  }
+
   func disconnect() {
+    invalidateSearch()
     task?.cancel()
     Task { await client.disconnect() }
   }

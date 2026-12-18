@@ -44,7 +44,10 @@ package final class BrowserController {
   }
 
   @discardableResult
-  package func execute(_ args: [String], current: UUID? = nil) throws -> BrowserResult {
+  package func execute(
+    _ args: [String], current: UUID? = nil,
+    searchResult: (UUID, UUID) -> T3WebThread? = { _, _ in nil }
+  ) throws -> BrowserResult {
     let command = try BrowserCommand.parse(args)
     defer { expireCloseRequests() }
     switch command {
@@ -56,7 +59,11 @@ package final class BrowserController {
       return BrowserResult(effect: .location(id, target))
     case .openWebT3:
       let id = try resolve(args[1], current: current)
-      guard let thread = T3WebThread(link: args[3]) else { throw CommandError("Invalid T3 link") }
+      let profile = try session.window(id).workspace
+      let match = UUID(uuidString: args[3]).flatMap { searchResult(profile, $0) }
+      guard let thread = match ?? T3WebThread(link: args[3]) else {
+        throw CommandError("Invalid T3 link or expired search result")
+      }
       return try openWebThread(thread, in: id, new: args[2] == "new")
     case .searchT3, .connectT3, .disconnectT3, .statusT3, .lookupT3, .reviewedT3,
       .receiptT3, .earlierT3,

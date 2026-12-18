@@ -19,7 +19,11 @@ import Observation
     }
     let current = profiles[profile]
     if command == .searchT3 {
-      return ["state": "offline", "threads": [Message]()]
+      guard let current, current.capabilities != nil else {
+        return ["state": "offline", "threads": [Message]()]
+      }
+      current.search.refresh(on: current)
+      return current.search.response(args[2])
     }
     if command == .connectT3 {
       guard window.selectedTab?.content != .protectedT3 else {

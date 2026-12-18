@@ -68,7 +68,12 @@ import HyprT3
   package func execute(_ args: [String]) throws -> Message {
     guard let controller else { throw CommandError("Browser is not ready") }
     let previous = controller.session
-    let result = try controller.execute(args, current: current())
+    let result = try controller.execute(args, current: current()) { profile, key in
+      guard let connection = connections.profiles[profile], connection.capabilities != nil else {
+        return nil
+      }
+      return connection.search.items.first { $0.id == key }?.thread
+    }
     if case .t3(let id, let command) = result.effect {
       return try connections.execute(
         command, args, window: controller.session.window(id), make: makeT3Client
