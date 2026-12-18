@@ -75,3 +75,23 @@ import Testing
     window: session.window(id), settings: BrowserSettings(), profiles: session.workspaces)
   #expect(scene.location == nil)
 }
+
+@Test @MainActor func offlineThreadQueriesNeverSelectTabsOrStartSearches() throws {
+  var session = BrowserSession()
+  let id = session.newWindow()
+  try session.open("https://example.org/@t3", in: id)
+  var calls: [[String]] = []
+  let scene = BrowserScene(
+    window: try session.window(id), settings: BrowserSettings(), profiles: session.workspaces
+  ) { calls.append($0) }
+  for input in ["@t3", " @T3 private", "@t3 https://example.org"] {
+    scene.showLocation(.new)
+    scene.location?.input = input
+    #expect(scene.locationMatches.isEmpty)
+    scene.moveLocation(by: 1)
+    scene.submitLocation()
+    #expect(scene.location != nil)
+    scene.showLocation(nil)
+  }
+  #expect(calls.isEmpty)
+}

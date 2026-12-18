@@ -13,7 +13,7 @@ package struct LocationEntry: Identifiable {
 
 extension BrowserScene {
   package var locationMatches: [BrowserTab] {
-    guard let location else { return [] }
+    guard let location, SearchEngine.threadQuery(location.input) == nil else { return [] }
     guard !BrowserAddress.containsThreadLink(location.input) else { return [] }
     return window.matching(location.input.trimmingCharacters(in: .whitespacesAndNewlines), limit: 6)
   }

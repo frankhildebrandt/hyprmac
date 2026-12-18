@@ -20,8 +20,17 @@ package struct SearchEngine: Equatable, Sendable {
     self.template = template
   }
 
+  package static func threadQuery(_ input: String) -> String? {
+    let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard text.prefix(3).lowercased() == "@t3",
+      text.dropFirst(3).first?.isWhitespace != false
+    else { return nil }
+    return text.dropFirst(3).trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
   package func resolve(_ input: String) throws -> String {
     let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard Self.threadQuery(text) == nil else { throw CommandError("Use T3 search") }
     if let url = try? BrowserAddress.resolve(text) { return url }
     guard !text.isEmpty, !BrowserAddress.containsThreadLink(text), text.utf8.count <= 16_384,
       !text.contains("://"),
