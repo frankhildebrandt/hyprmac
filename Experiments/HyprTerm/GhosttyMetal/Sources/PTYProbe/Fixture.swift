@@ -31,10 +31,13 @@ func fixture() throws -> Int32 {
   try writeAll(pattern.after + boundary.prefix, to: STDOUT_FILENO)
   guard try readKey() == UInt8(ascii: "c") else { throw Failure.invalid }
   try writeAll(boundary.suffix, to: STDOUT_FILENO)
-  guard try readKey() == UInt8(ascii: "k") else { throw Failure.invalid }
+  let stream = try readKey()
+  let paced = stream == UInt8(ascii: "l")
+  guard paced || stream == UInt8(ascii: "k") else { throw Failure.invalid }
   try writeAll(Data("\u{1B}[3;9H".utf8), to: STDOUT_FILENO)
   for index in 2..<30 {
     try writeAll(Data(String(format: "[%02d]", index).utf8), to: STDOUT_FILENO)
+    if paced { usleep(20_000) }
   }
   try writeAll(Data("\u{1B}[9;17H\u{1B}[6n".utf8), to: STDOUT_FILENO)
   for byte in "\u{1B}[9;17R".utf8 {
