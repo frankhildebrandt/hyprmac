@@ -4,14 +4,13 @@
 
 HyprTerm is a planned minimalist terminal for Apple Silicon running macOS 26 or later
 with SIP enabled. It will run on its own. Optionally, HyprMac can arrange its windows
-on the desktop. So far, there are two isolated experiments. The app and its commands
-are not yet available.
+on the desktop. The app and its commands are not yet available.
 
 ## What the experiments show
 
-In each experiment, the child process kept running when the client was killed. A new
-client saw output written to the alternate screen while disconnected. Both experiments
-tested resizing and returning to the normal screen.
+In the first two isolated experiments, the child process kept running when the client
+was killed. A new client saw output written to the alternate screen while disconnected.
+Both experiments tested resizing and returning to the normal screen.
 
 - The [custom PTY server with libghostty-vt (German)](../../../Experiments/HyprTerm/GhosttyVT/README.md)
   handed a binary snapshot to a second instance of the same library version. The client
@@ -30,18 +29,25 @@ Neither experiment measured time to a visible frame.
 
 ## Requirements for a Metal handoff
 
-The preferred design uses a dedicated session service with a pseudoterminal (PTY) and
-libghostty-vt. tmux remains the fallback until a test demonstrates that a fresh client can
-take over a live session using Ghostty’s own Metal renderer. Ghostty’s
-[embedding interface](Animations.md#limitations-and-alternatives) is internal, so the
-experiment must record the exact Ghostty version.
+In the third experiment with [Ghostty’s Metal renderer (German)](https://github.com/frankhildebrandt/hyprmac/blob/ea780c14eba6b2b24256740639076110faac3cd2/Experiments/HyprTerm/GhosttyMetal/README.md),
+a new client loaded the PTY server’s snapshot after the observer was killed. The child
+kept the same PID. The first GPU readback, including the cursor, matched the reference
+pixel for pixel. A second Ghostty terminal produced the reference by processing the
+same uninterrupted stream independently of the snapshot.
 
-The first frame must show the correct active screen and cursor. Terminal modes and
-resizing must still work. The handoff must preserve every byte of ongoing output in
-order, without duplication. The test must show that each input and terminal reply
-reaches the child exactly once. Time to first frame and input-to-display latency still
-need to be measured. A GPU readback verifies the frame’s contents. It cannot establish
-when the monitor displays that frame.
+The child paused partway through a UTF-8 character or a control sequence. A separate
+test verified that reattaching during continuous output preserved every byte in order.
+The combination remains untested. Resizing worked, and each input and terminal reply
+reached the child exactly once.
+
+The client required a local patch to Ghostty’s
+[internal renderer](Animations.md#limitations-and-alternatives) tied to the tested
+revision of Ghostty vt-1.1.0. Each client ran in a fresh process on a system where the
+observer had already drawn a frame with the same renderer. Timing ended at GPU readback.
+Display latency and time from input to a visible response remain unmeasured.
+
+The preferred design still uses a dedicated session service with a pseudoterminal
+(PTY) and libghostty-vt. tmux remains an alternative.
 
 ## Detaching and reattaching
 

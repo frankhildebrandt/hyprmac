@@ -4,15 +4,15 @@
 
 HyprTerm ist als minimalistisches Terminal für Apple Silicon ab macOS 26
 mit aktivem SIP geplant. Die App soll eigenständig laufen. Optional ordnet
-HyprMac ihre Fenster auf dem Desktop an. Bisher gibt es zwei isolierte
-Versuche. Die App und ihre Befehle sind noch nicht verfügbar.
+HyprMac ihre Fenster auf dem Desktop an. Die App und ihre Befehle sind
+noch nicht verfügbar.
 
 ## Was die Versuche zeigen
 
-In jedem Versuch lief der Kindprozess nach dem abrupten Abbruch des
-Clients weiter. Ein neuer Client sah auch die während der Trennung geschriebene
-Ausgabe im Alternate Screen. Beide Versuche prüften Größenwechsel und die
-Rückkehr zum normalen Bildschirm.
+In den ersten beiden isolierten Versuchen lief der Kindprozess nach dem
+abrupten Abbruch des Clients weiter. Ein neuer Client sah die während der
+Trennung geschriebene Ausgabe im Alternate Screen. Beide Versuche prüften
+Größenwechsel und die Rückkehr zum normalen Bildschirm.
 
 - Der [eigene PTY-Server mit libghostty-vt](../Experiments/HyprTerm/GhosttyVT/README.md)
   übergab einen binären Snapshot an eine zweite Instanz derselben
@@ -33,19 +33,27 @@ sichtbaren Bild.
 
 ## Voraussetzungen für die Übernahme mit Metal
 
-Vorrang hat ein eigener Sitzungsdienst mit Pseudoterminal (PTY) und
-libghostty-vt. tmux bleibt die Rückfalloption, bis ein neuer Client
-die laufende Sitzung nachweislich mit Ghosttys eigenem Metal-Renderer übernimmt.
-Ghosttys [Einbettungsschnittstelle](Animations.md#grenzen-und-alternativen)
-ist intern. Der Versuch muss deshalb die genaue Ghostty-Version festhalten.
+Im dritten Versuch mit [Ghosttys Metal-Renderer](https://github.com/frankhildebrandt/hyprmac/blob/ea780c14eba6b2b24256740639076110faac3cd2/Experiments/HyprTerm/GhosttyMetal/README.md)
+beendete der Treiber den beobachtenden Client abrupt. Ein neuer Client lud
+den Snapshot des PTY-Servers. Die Kind-PID blieb gleich. Schon das erste von der GPU
+ausgelesene Bild samt Cursor stimmte pixelgenau mit der Referenz überein.
+Ein zweites Ghostty-Terminal erhielt dafür denselben Datenstrom unabhängig
+vom Snapshot und ohne Unterbrechung.
 
-Das erste Bild muss den aktiven Bildschirm samt Cursor korrekt zeigen.
-Terminalmodi und Größenwechsel müssen weiter funktionieren. Bei laufender
-Ausgabe muss der Übergang Reihenfolge und Anzahl der Bytes erhalten. Im Test
-muss das Kind jede Eingabe und jede Terminalantwort genau einmal erhalten.
-Zu messen sind die Zeiten bis zum ersten Bild und von der Eingabe bis zur
-sichtbaren Reaktion. Ein ausgelesenes GPU-Bild belegt den Bildinhalt.
-Wann der Monitor das Bild zeigt, lässt sich daraus allein nicht ableiten.
+Das Kind pausierte mitten in einem UTF-8-Zeichen oder einer Steuersequenz.
+Ein separater Test prüfte die lückenlose Übernahme bei laufender Ausgabe.
+Die Kombination ist noch ungeprüft. Größenwechsel funktionierten. Eingaben
+und Terminalantworten kamen jeweils genau einmal an.
+
+Der lokale Patch für Ghosttys [internen Renderer](Animations.md#grenzen-und-alternativen)
+ist an die getestete Revision von Ghostty vt-1.1.0 gebunden. Der neue
+Clientprozess startete auf einem System, auf dem der Beobachter bereits
+mit demselben Renderer gezeichnet hatte. Die Messung endete beim Auslesen
+des GPU-Bildes. Displaylatenz und die Zeit von der Eingabe bis zur sichtbaren
+Reaktion bleiben offen.
+
+Vorrang hat weiterhin ein eigener Sitzungsdienst mit Pseudoterminal (PTY)
+und libghostty-vt. tmux bleibt eine Alternative.
 
 ## Trennen und wiederverbinden
 
