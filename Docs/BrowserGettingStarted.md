@@ -45,7 +45,40 @@ beiden Befehle öffnen benannte Fenster oder fokussieren sie erneut.
 
 Der Browser akzeptiert HTTP, HTTPS und `about:blank`. Bei Hostnamen mit
 Punkt ergänzt er HTTPS, bei `localhost` und Loopback-Adressen HTTP.
-Die Adressleiste sendet Suchbegriffe an keinen externen Suchdienst.
+Das feste Adressfeld nimmt URLs entgegen. Für die Kombination aus
+Adresse, Tab-Suche und Websuche öffne **Ablage → Adresse oder Suche**.
+
+## Schwebende Adressleiste
+
+Mit der [Lua-Vorlage](#freiwillige-lua-konfiguration) öffnet **⌘L** die
+markierte Adresse des aktuellen Tabs. **⌘T** oder das **+** öffnet
+dieselbe Leiste mit einem leeren Eingabefeld. Erst wenn du eine Adresse
+oder Websuche bestätigst, entsteht bei ⌘T ein neuer Tab. **Escape** oder
+ein Klick außerhalb der Leiste verwirft den Entwurf.
+
+Gib etwa `swift` ein. Unter der ersten Zeile siehst du bis zu sechs
+passende Tabs im aktuellen Fenster und Profil. Wähle mit **↑** oder **↓**
+einen Treffer und drücke **Return**, um zu diesem Tab zu wechseln.
+Das öffnet auch bei ⌘T keine Kopie. Bleibst du in der ersten Zeile,
+öffnet Return eine Adresse oder sucht mit DuckDuckGo nach dem Text.
+Beim Tippen fragt HyprBrowser keinen externen Dienst ab.
+
+### Kürzel und Suchmaschine einstellen
+
+Die folgenden Zeilen gehören in `~/.config/hyprbrowser/config.lua`.
+Wenn du bereits die ältere Vorlage nutzt, ersetze die beiden bisherigen
+Belegungen für ⌘L und ⌘T. Jede Kombination darf nur einmal vorkommen.
+
+```lua
+option("search_engine", "https://duckduckgo.com/?q={query}")
+bind("cmd+l", "browser.location.show", "current", "current")
+bind("cmd+t", "browser.location.show", "current", "new")
+```
+
+Du kannst eine andere HTTPS-Suchadresse mit genau einem Parameterwert
+`{query}` angeben, zum Beispiel `https://www.google.com/search?q={query}`.
+Der Browser kodiert den Suchtext für diesen Parameter. Die Suchadresse
+kann wie jede andere aufgerufene URL in der Sitzung gespeichert werden.
 
 ## Fenster und Profile
 

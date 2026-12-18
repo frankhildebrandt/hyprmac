@@ -14,7 +14,8 @@ window("Development", {
     workspace = "work", mode = "vertical", restore = true, autostart = true
 })
 bind({global = "cmd+ctrl+alt+1"}, "browser.window.activate", "Development")
-bind("cmd+t", "browser.tab.new", "current")
+bind("cmd+l", "browser.location.show", "current", "current")
+bind("cmd+t", "browser.location.show", "current", "new")
 ```
 
 | Aktion | Bedeutung |
@@ -89,6 +90,12 @@ Die Suche filtert gespeicherte Titel und Adressen im aktiven Profil dieses
 Fensters. Beim Anlegen eines Tabs, Wechsel der Darstellung oder Wechsel des
 Profils wird sie zurückgesetzt. `browser.tab.search` verwendet dieselbe
 Suche, ohne die sichtbare Auswahl oder den Suchtext zu ändern.
+
+Die [schwebende Adressleiste](BrowserGettingStarted.md#schwebende-adressleiste)
+nutzt denselben lokalen Filter. Sie zeigt bis zu sechs Treffer und kann
+auch eine Adresse oder Websuche öffnen. Ein Wechsel des gewählten Tabs
+oder Profils verwirft den Entwurf. Die Suchmaschine wird beim Bestätigen
+aus der aktuellen Browserkonfiguration gelesen.
 
 - Eine versteckte Seitenleiste beansprucht keinen Platz. Am Fensterrand
   erscheint sie als Overlay. Die Randzone ist fünf Punkte breit.

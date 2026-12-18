@@ -46,6 +46,9 @@ Eine Anfrage, die bereits versendet wurde, wird nicht wiederholt.
 | `window mode Docs minimal` | `vertical`, `horizontal`, `minimal` oder `content` für das Fenster festlegen. `configured` entfernt die manuelle Wahl |
 | `workspace create work`, `workspace switch Docs work` | Profil anlegen und für ein Fenster wählen |
 | `tab new Docs`, `tab open Docs https://swift.org` | Leeren Tab oder Adresse öffnen |
+| `location show Docs current`, `location show Docs new` | [Schwebende Adressleiste](BrowserGettingStarted.md#schwebende-adressleiste) für den aktuellen oder einen neuen Tab öffnen. Die Tab-Liste bleibt vorerst unverändert. |
+| `location cancel Docs` | Den Entwurf dieses Fensters verwerfen |
+| `location open Docs new "swift concurrency"` | Eine Websuche oder Adresse direkt öffnen. `current` verwendet den aktuellen Tab. |
 | `tab list Docs 0` | Maximal 20 Tabs ab dem angegebenen Index einschließlich Adresse und Titel. Bei weiteren Treffern folgt `next` |
 | `tab search Docs swift 0` | Gespeicherte Titel und Adressen im aktiven Profil dieses Fensters durchsuchen. Gleiche Seiteneinteilung wie bei `list` |
 | `tab select Docs <UUID>`, `tab close Docs current` | Auswählen oder schließen |
@@ -72,6 +75,13 @@ Namen sind eindeutig, unterscheiden Groß- und Kleinschreibung und dürfen weder
 `current` noch selbst UUIDs sein. HTTP(S)-Adressen und `about:blank` sind
 zulässig. Schemalose Hostnamen mit Punkt verwenden HTTPS, lokale Entwicklung
 auf `localhost`, `127.0.0.1` oder `[::1]` standardmäßig HTTP.
+
+`browser_location_show` nimmt zum Beispiel
+`{"window":"Docs","destination":"new"}` entgegen. Mit
+`browser_location_open` und einem zusätzlichen `input` wie `"swift concurrency"`
+startet der Client direkt eine Navigation oder Websuche. Für reine
+Tab-Abfragen ohne Webzugriff verwende `browser_tab_search`. `browser_navigate`
+und `browser_tab_open` akzeptieren weiterhin ausschließlich Adressen.
 
 ### Kachelstatus im Browser
 
