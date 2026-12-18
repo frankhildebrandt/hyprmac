@@ -116,3 +116,22 @@ func restorationRejectsUnusableOrOutOfScopePinAddresses(_ field: String, _ value
     #expect(throws: CommandError.self) { try BrowserStore(file: file) }
   }
 }
+
+@Test(arguments: [("name", " untrimmed"), ("icon", "https://example.org/icon.png")])
+func restoredPinLabelsMustObeyTheSameRulesAsNewOnes(_ key: String, _ value: String) throws {
+  try withDatabase { file in
+    let store = try BrowserStore(file: file)
+    let id = try store.update { session in
+      let window = session.newWindow()
+      let pin = try session.open("work.example", in: window)
+      try session.pin(pin, in: window, scope: .workspace)
+      return pin
+    }
+    try execute(
+      """
+      UPDATE records SET payload = json_set(payload, '$.pin.\(key)', '\(value)')
+      WHERE id = '\(id.uuidString)'
+      """, on: file)
+    #expect(throws: CommandError.self) { try BrowserStore(file: file) }
+  }
+}

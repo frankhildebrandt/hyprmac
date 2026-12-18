@@ -4,7 +4,9 @@ import HyprBrowserControl
 package struct BrowserPin: Codable, Equatable, Sendable {
   package let workspace: UUID
   package internal(set) var scope: PinScope
-  package let start: String
+  package internal(set) var start: String
+  package internal(set) var name: String?
+  package internal(set) var icon: String?
   package internal(set) var isUnloaded = false
 }
 
@@ -28,6 +30,8 @@ package struct BrowserWindow: Equatable, Sendable {
     let matches = tabs.lazy.filter {
       $0.title.localizedCaseInsensitiveContains(query)
         || $0.address.localizedCaseInsensitiveContains(query)
+        || $0.pin?.name?.localizedCaseInsensitiveContains(query) == true
+        || $0.pin?.start.localizedCaseInsensitiveContains(query) == true
     }
     return Array(matches.prefix(limit))
   }

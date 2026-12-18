@@ -75,7 +75,7 @@ package final class BrowserController {
       return BrowserResult(try window.listTabs(args[command == .search ? 3 : 2], matching: query))
     case .open, .newTab:
       return try openTab(command == .open ? args[2] : nil, in: resolve(args[1], current: current))
-    case .pin, .unpin, .openPinStart:
+    case .pin, .unpin, .configurePin, .openPinStart:
       return try pinCommand(command, args, in: resolve(args[1], current: current))
     case .closeTab, .closeWindow:
       let id = try resolve(args[1], current: current)

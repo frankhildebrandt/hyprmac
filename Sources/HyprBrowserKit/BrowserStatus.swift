@@ -31,11 +31,13 @@ extension BrowserWindow {
         "address": tab.address, "selected": tab.id == selection,
       ]
       if let pin = tab.pin {
-        row["pin"] =
-          [
-            "scope": pin.scope.rawValue, "workspace": pin.workspace.uuidString,
-            "start": pin.start, "unloaded": pin.isUnloaded,
-          ] as Message
+        var metadata: Message = [
+          "scope": pin.scope.rawValue, "workspace": pin.workspace.uuidString,
+          "start": pin.start, "unloaded": pin.isUnloaded,
+        ]
+        metadata["name"] = pin.name
+        metadata["icon"] = pin.icon
+        row["pin"] = metadata
       }
       return row
     }

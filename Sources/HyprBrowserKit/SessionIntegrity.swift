@@ -37,6 +37,8 @@ extension BrowserSession {
         }
         for tab in group.tabs {
           if let pin = tab.pin {
+            try BrowserCommand.checkPinName(pin.name ?? "")
+            try BrowserCommand.checkPinIcon(pin.icon ?? "")
             guard pin.workspace == profile, pin.start != "about:blank",
               try BrowserAddress.resolve(pin.start) == pin.start,
               let url = URL(string: tab.address), pin.allows(url),

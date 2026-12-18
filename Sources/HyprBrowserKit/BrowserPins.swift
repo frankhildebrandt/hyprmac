@@ -2,6 +2,19 @@ import Foundation
 import HyprBrowserControl
 import HyprIPC
 
+extension BrowserTab {
+  /// Moving a live pin to another site requires an explicit unload first.
+  package func acceptsPinStart(_ start: String) -> Bool {
+    guard var pin, let url = URL(string: start), let current = URL(string: address) else {
+      return false
+    }
+    if pin.isUnloaded { return true }
+    guard pin.allows(url) else { return false }
+    pin.start = start
+    return pin.allows(current)
+  }
+}
+
 extension BrowserPin {
   package func allows(_ url: URL, from current: URL? = nil) -> Bool {
     guard let home = URL(string: start), let host = home.host,
@@ -45,6 +58,7 @@ extension BrowserWindow {
       throw CommandError("Unknown tab")
     }
     groups[owner]?.tabs[index].pin = pin
+    if let pin, pin.isUnloaded { groups[owner]?.tabs[index].address = pin.start }
     if pin == nil, groups[owner]?.selection == nil { groups[owner]?.selection = tab.id }
     if pin?.scope != .window { clearSharedSelection(tab.id) }
   }
