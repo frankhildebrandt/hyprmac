@@ -205,7 +205,15 @@ prüfe den Gesprächsverlauf. **Manuell geprüft** hebt nur die Sperre auf.
 Ein Agent kann eine Eingabe verfasst haben. Die Ansicht zeigt die Herkunft
 und, wenn verfügbar, die ID des sendenden Threads an.
 
-**Trennen** betrifft alle Fenster dieses Profils. Schließen und Entladen
+Ist nur die Sitzung abgelaufen, wähle **Erneut verbinden**. Die gültige
+Freigabe und ein noch offener Auftrag bleiben bei Erfolg erhalten. Lade
+danach den Verlauf über **Aktualisieren** neu. Scheitert der Wiederaufbau
+oder ist die Freigabe abgelaufen, wähle **Anmeldung öffnen**. Die neue
+Anmeldung übernimmt keine alten Belege. Prüfe vor einem weiteren Auftrag
+den Verlauf oder die Threadliste. HyprBrowser wiederholt keine Schreibaktion.
+
+Mit **Trennen** kannst du den Server wechseln. Das betrifft alle Fenster
+dieses Profils. Schließen und Entladen
 entfernen nur die Browseransicht. Die Aufgabe in T3 läuft weiter. Ein
 fensterweiter Pin zeigt in anderen Profilen nur seine Herkunft. Mit
 **Zum Profil wechseln** kehrst du zum Thread zurück. Nach einem Neustart

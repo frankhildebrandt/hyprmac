@@ -1,0 +1,77 @@
+import Foundation
+import HyprT3
+import Testing
+
+actor TestT3Client: T3Client {
+  var readOnly = false
+  var granted = true
+  func restrictAccess(readOnly: Bool) {
+    self.readOnly = readOnly
+    granted = readOnly
+  }
+  var sent: [T3ThreadID] = []
+  var canResume = false
+  var connections = 0
+  private var failReconnect = false
+  func rejectReconnect() { failReconnect = true }
+
+  func connect() async throws -> T3Capabilities {
+    connections += 1
+    canResume = false
+    if failReconnect { throw T3Error.unavailable }
+    expired = false
+    return .init(canSend: granted, canLaunch: true)
+  }
+  func disconnect() {}
+  func projects(cursor: Int?) -> T3Page<T3Project> {
+    .init(
+      items: [.init(id: .init(environmentID: nil, projectID: "work"), title: "Work")],
+      nextCursor: nil)
+  }
+  func threads(project: T3ProjectID, cursor: Int?) -> T3Page<T3Thread> {
+    .init(
+      items: [
+        .init(
+          id: .init(environmentID: nil, threadID: "abc"), title: "Private", status: "running",
+          readOnly: false)
+      ], nextCursor: nil)
+  }
+  var expired = false
+  func expireSession(resumable: Bool) {
+    expired = true
+    canResume = resumable
+  }
+  func read(_ id: T3ThreadID, before: Int?) throws -> T3History {
+    if expired { throw T3Error.disconnected }
+    return .init(
+      thread: .init(id: id, title: "Private", status: "waiting", readOnly: readOnly),
+      messages: [.init(position: before == nil ? 12 : 1, role: "user", text: "Confidential")],
+      earlierPosition: before == 12 ? nil : 12)
+  }
+  var requests: [UUID] = []
+  var lookups: [UUID] = []
+  func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup {
+    lookups.append(clientRequestID)
+    return .found(.init(environmentID: project.environmentID, threadID: "recovered"))
+  }
+  var loseReceipt = false
+  func dropReceipts() { loseReceipt = true }
+  func checkReceipt(_ request: UUID) throws {
+    requests.append(request)
+    if loseReceipt { throw T3Error.unconfirmed(clientRequestID: request) }
+  }
+  func send(_ message: String, to id: T3ThreadID) { Issue.record("Missing request ID") }
+  func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
+    try checkReceipt(clientRequestID)
+    sent.append(id)
+  }
+  func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
+    -> T3ThreadID
+  {
+    try checkReceipt(clientRequestID)
+    return launch(message, in: project)
+  }
+  func launch(_ message: String, in project: T3ProjectID) -> T3ThreadID {
+    .init(environmentID: project.environmentID, threadID: "new")
+  }
+}

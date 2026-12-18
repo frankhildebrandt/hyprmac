@@ -30,6 +30,7 @@ import Observation
       let history = current?.views[tab.id]?.history
       var result: Message = [
         "connected": current?.capabilities != nil, "busy": current?.busy == true,
+        "canResume": current?.canResume == true,
         "loaded": history != nil, "tab": tab.id.uuidString,
       ]
       result["requestID"] = current?.receipt?.id.uuidString
@@ -45,14 +46,19 @@ import Observation
       profiles.removeValue(forKey: profile)?.disconnect()
     case .connectT3:
       guard current?.busy != true, current?.capabilities == nil,
-        let url = URL(string: args[2], encodingInvalidCharacters: false)
+        let url = URL(string: args[2], encodingInvalidCharacters: false),
+        current == nil || current?.endpoint == url
       else { throw CommandError("Disconnect before changing the T3 endpoint") }
-      let connection: T3Connection
-      do { connection = try T3Connection(client: make(url, profile), endpoint: url) } catch {
-        throw CommandError("Invalid or unavailable T3 endpoint")
+      if let current, current.canResume {
+        current.connect()
+      } else {
+        let connection: T3Connection
+        do { connection = try T3Connection(client: make(url, profile), endpoint: url) } catch {
+          throw CommandError("Invalid or unavailable T3 endpoint")
+        }
+        profiles[profile] = connection
+        connection.connect()
       }
-      profiles[profile] = connection
-      connection.run { connection.capabilities = try await connection.client.connect() }
     default:
       guard let current, current.capabilities != nil, !current.busy else {
         throw CommandError("T3 is disconnected or busy")

@@ -12,7 +12,8 @@ import Observation
 @MainActor @Observable final class T3Connection {
   var outstanding: T3Write?
   var receipt: T3Receipt?
-  let catalog = T3Catalog()
+  private(set) var catalog = T3Catalog()
+  private(set) var canResume = false
   let client: any T3Client
   let endpoint: URL
   var views: [UUID: T3ViewState] = [:]
@@ -24,6 +25,13 @@ import Observation
   init(client: any T3Client, endpoint: URL) {
     self.client = client
     self.endpoint = endpoint
+  }
+
+  func connect() {
+    run {
+      self.capabilities = try await self.client.connect()
+      self.canResume = false
+    }
   }
 
   func read(_ id: T3ThreadID, in view: T3ViewState, earlier: Bool) throws {
@@ -56,8 +64,20 @@ import Observation
         try await operation()
       } catch {
         failure = error as? T3Error ?? .unavailable
-        if failure == .disconnected { capabilities = nil }
+        if failure == .disconnected || capabilities == nil { await endSession() }
       }
+    }
+  }
+
+  /// A failed reconnect can revoke the grant even when the error is a transport failure.
+  private func endSession() async {
+    capabilities = nil
+    views.removeAll()
+    catalog = T3Catalog()
+    canResume = await client.canResume
+    if !canResume {
+      outstanding = nil
+      receipt = nil
     }
   }
 

@@ -115,7 +115,7 @@ Fenster mit dem ausgewählten Thread.
 | --- | --- |
 | `open Docs tab <Link>` | Thread aktivieren. Mit `window` ein eigenes Fenster öffnen oder wiederverwenden. |
 | `origin Docs` | Zum T3-Pin in seinem Herkunftsprofil wechseln. |
-| `connect Docs https://server.example/mcp` | OAuth für dieses Profil anfordern. Den geprüften [Endpunkt](T3Client.md) selbst angeben. |
+| `connect Docs https://server.example/mcp` | Die Sitzung am geprüften [Endpunkt](T3Client.md) wiederherstellen oder OAuth für dieses Profil anfordern. |
 | `disconnect Docs` | Alle T3-Ansichten dieses Profils trennen. |
 | `status Docs` | Verbindung, laufenden Zugriff, Tab-UUID, Freigaben, Verlaufslänge, Threadstatus, Fehler und Versandstatus abfragen. |
 | `refresh Docs`, `earlier Docs` | Neueste bzw. ältere Nachrichten in der Ansicht laden. `hasEarlier` zeigt weitere Seiten an. |
@@ -128,6 +128,14 @@ Fenster mit dem ausgewählten Thread.
 | `reviewed Docs <requestID>` | Nach manueller Prüfung die Schreibsperre lösen. Der Browser sendet dabei nichts. |
 | `send Docs <Tab-UUID> "Bitte prüfen"` | Nach dem Laden genau eine Nachricht in den ausgewählten, beschreibbaren Thread senden. |
 | `launch Docs <Projekt-Key> "Bitte prüfen"` | Einen Thread starten. Anschließend den Schlüssel `launched` aus `catalog` mit `choose` öffnen. |
+
+Ist die Sitzung abgelaufen, zeigt `status` mit `canResume: true` an,
+dass `connect` am selben Endpunkt die bisherige Freigabe verwenden kann.
+Bei erfolgreichem Wiederaufbau bleiben die `requestID` und die Schreibsperre
+eines unbestätigten Auftrags erhalten. Lade Verlauf und Projektliste neu.
+Nach Entzug der Freigabe oder fehlgeschlagenem Wiederaufbau erfordert
+`connect` eine neue Anmeldung. Alte Belege werden dabei verworfen.
+Vor einem Serverwechsel ist `disconnect` erforderlich.
 
 `accepted` bestätigt bei asynchronen Aktionen nur die Annahme. Prüfe
 `browser_t3_status` auf `busy` und `error`. Bei `send` und `launch`

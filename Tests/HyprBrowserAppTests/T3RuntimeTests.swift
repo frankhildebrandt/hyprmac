@@ -5,73 +5,16 @@ import HyprIPC
 import HyprT3
 import Testing
 
-private actor Client: T3Client {
-  var readOnly = false
-  var granted = true
-  func restrictAccess(readOnly: Bool) {
-    self.readOnly = readOnly
-    granted = readOnly
-  }
-  var sent: [T3ThreadID] = []
-  func connect() -> T3Capabilities { .init(canSend: granted, canLaunch: true) }
-  func disconnect() {}
-  func projects(cursor: Int?) -> T3Page<T3Project> {
-    .init(
-      items: [.init(id: .init(environmentID: nil, projectID: "work"), title: "Work")],
-      nextCursor: nil)
-  }
-  func threads(project: T3ProjectID, cursor: Int?) -> T3Page<T3Thread> {
-    .init(
-      items: [
-        .init(
-          id: .init(environmentID: nil, threadID: "abc"), title: "Private", status: "running",
-          readOnly: false)
-      ], nextCursor: nil)
-  }
-  func read(_ id: T3ThreadID, before: Int?) -> T3History {
-    .init(
-      thread: .init(id: id, title: "Private", status: "waiting", readOnly: readOnly),
-      messages: [.init(position: before == nil ? 12 : 1, role: "user", text: "Confidential")],
-      earlierPosition: before == 12 ? nil : 12)
-  }
-  var requests: [UUID] = []
-  var lookups: [UUID] = []
-  func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup {
-    lookups.append(clientRequestID)
-    return .found(.init(environmentID: project.environmentID, threadID: "recovered"))
-  }
-  var loseReceipt = false
-  func dropReceipts() { loseReceipt = true }
-  func checkReceipt(_ request: UUID) throws {
-    requests.append(request)
-    if loseReceipt { throw T3Error.unconfirmed(clientRequestID: request) }
-  }
-  func send(_ message: String, to id: T3ThreadID) { Issue.record("Missing request ID") }
-  func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
-    try checkReceipt(clientRequestID)
-    sent.append(id)
-  }
-  func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
-    -> T3ThreadID
-  {
-    try checkReceipt(clientRequestID)
-    return launch(message, in: project)
-  }
-  func launch(_ message: String, in project: T3ProjectID) -> T3ThreadID {
-    .init(environmentID: project.environmentID, threadID: "new")
-  }
-}
-
 private let open = ["browser.t3.open", "Docs", "tab", "t3-thread://v2/env/abc"]
 private let connect = ["browser.t3.connect", "Docs", "https://t3.example/mcp"]
 private let status = ["browser.t3.status", "Docs"]
 
-@MainActor private func withRuntime(_ run: (BrowserRuntime, Client) async throws -> Void)
+@MainActor private func withRuntime(_ run: (BrowserRuntime, TestT3Client) async throws -> Void)
   async throws
 {
   let env = try BrowserEnvironment(sessionID: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: env.root) }
-  let client = Client()
+  let client = TestT3Client()
   let runtime = BrowserRuntime(
     environment: env, makeT3Client: { _, _ in client }, present: { _, _, _ in })
   try runtime.start(waitingForActivation: true)

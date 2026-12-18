@@ -14,7 +14,7 @@ struct T3Content: View {
       VStack(spacing: 0) {
         header(target)
         Divider()
-        if let failure = connection?.failure {
+        if let failure = connection?.failure, connection?.canResume != true {
           Label(failure.notice, systemImage: "exclamationmark.triangle")
             .foregroundStyle(.orange).padding(8)
         }
@@ -28,6 +28,17 @@ struct T3Content: View {
           } else {
             T3Conversation(scene: scene, connection: connection, tab: tab.id)
               .id(ObjectIdentifier(connection))
+          }
+        } else if let connection, connection.canResume {
+          ContentUnavailableView {
+            Label("T3-Sitzung unterbrochen", systemImage: "network.slash")
+          } description: {
+            Text("Deine Freigabe ist noch gültig. Offene Aufträge bleiben erhalten.")
+          } actions: {
+            Button("Erneut verbinden") {
+              scene.perform(.connectT3, connection.endpoint.absoluteString)
+            }
+            .disabled(connection.busy)
           }
         } else {
           login
@@ -74,12 +85,18 @@ struct T3Content: View {
         Text(
           "Nur einen vertrauten MCP-Endpunkt eingeben. Die Freigabe im Systembrowser gilt für dieses Profil."
         ).foregroundStyle(.secondary)
-        TextField("https://server.example/mcp", text: $endpoint)
-          .textContentType(.URL)
-          .accessibilityLabel("MCP-Endpunkt")
-        Button("Anmeldung öffnen") { scene.perform(.connectT3, endpoint) }
-          .buttonStyle(.borderedProminent)
-          .disabled(connection?.busy == true || endpoint.isEmpty)
+        if connection == nil {
+          TextField("https://server.example/mcp", text: $endpoint)
+            .textContentType(.URL)
+            .accessibilityLabel("MCP-Endpunkt")
+        } else {
+          Text("Um den Server zu wechseln, trenne zuerst die Verbindung.")
+        }
+        Button("Anmeldung öffnen") {
+          scene.perform(.connectT3, connection?.endpoint.absoluteString ?? endpoint)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(connection?.busy == true || (connection == nil && endpoint.isEmpty))
       }
       .frame(maxWidth: 420)
       .padding(24)
