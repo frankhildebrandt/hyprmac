@@ -1,4 +1,4 @@
-# HyprBrowser 0.1 starten
+# HyprBrowser starten
 
 HyprBrowser ist ein eigenständiger WebKit-Browser für Apple Silicon ab
 macOS 26. Jedes Fenster hat seine eigenen Tabs. Über Profile kannst du
@@ -59,7 +59,7 @@ oder Websuche bestätigst, entsteht bei ⌘T ein neuer Tab. **Escape** oder
 ein Klick außerhalb der Leiste verwirft den Entwurf.
 
 Gib etwa `swift` ein. Unter der ersten Zeile siehst du bis zu sechs
-passende Tabs im aktuellen Fenster und Profil. Wähle mit **↑** oder **↓**
+passende Tabs und Pins des aktuellen Fensters und Profils. Wähle mit **↑** oder **↓**
 einen Treffer und drücke **Return**, um zu diesem Tab zu wechseln.
 Das öffnet auch bei ⌘T keine Kopie. Bleibst du in der ersten Zeile,
 öffnet Return eine Adresse oder sucht mit DuckDuckGo nach dem Text.
@@ -108,17 +108,43 @@ Mit `browser window rename <Fenster-ID> <Name>` gibst du ihm vorher
 einen Namen. Die IDs stehen in `browser status`. Beim Beenden der App
 bleiben die noch offenen Sitzungen gespeichert.
 
+### Tab anheften
+
+Klicke auf den Globus im Adressfeld einer Webseite. Wähle **In diesem
+Profil anheften** oder **Im ganzen Fenster anheften**. Ein fensterweiter
+Pin zeigt sein Herkunftsprofil. Öffnest du ihn in einem anderen Profil,
+behält er seine Anmeldung. Ein externer Link öffnet einen normalen Tab im
+Herkunftsprofil und wechselt dorthin. Bei Problemen mit der Anmeldung
+hilft **Startseite im normalen Tab öffnen** im Pin-Menü. Mehr dazu unter
+[Links und Anmeldung](BrowserInteraction.md#links-und-anmeldung).
+
+Über das Pin-Symbol kannst du den Bereich wechseln, die Startadresse,
+den Namen und das Icon bearbeiten oder den Pin loslösen. Beim Loslösen
+bleibt er als normaler Tab im Herkunftsprofil erhalten.
+
+**Vor dem ersten Pin** beachte den [Schemawechsel](Persistence.md#browser-sitzung).
+Ältere Builds, die nur Schema 1 kennen, können die Sitzung danach nicht
+mehr öffnen.
+
+```sh
+./hyprmacctl browser tab pin Docs current workspace
+./hyprmacctl browser tab pin Docs current window
+./hyprmacctl browser tab list Docs 0
+```
+
 ### Tab oder Fenster schließen
 
-Mit der Browser-Lua-Vorlage schließt **⌘W** den ausgewählten Tab. Ist
-das der letzte Tab im aktiven Profil, schließt auch das Fenster. Ein
-bereits leeres Fenster schließt ebenfalls. **⌘⇧W** schließt direkt das
-ganze Fenster.
+Mit der Browser-Lua-Vorlage entlädt **⌘W** einen ausgewählten Pin.
+Speichere vorher offene Eingaben. Beim nächsten Auswählen öffnet sich
+die Startadresse. Auch der letzte Pin bleibt erhalten.
+Bei einem normalen Tab schließt **⌘W** den Tab. Wenn keine weiteren
+Tabs oder Pins sichtbar sind, schließt auch das Fenster. Ein bereits
+leeres Fenster schließt ebenfalls. **⌘⇧W** schließt das ganze Fenster.
 
 Bei einem benannten Fenster bleiben die übrigen Tabs gespeichert.
 Mit `restore = false` verwirft der Browser sie erst beim nächsten Öffnen.
-Hat ein unbenanntes Fenster noch Tabs in anderen Profilen, zeigt HyprBrowser
-zuerst deren Anzahl. **Abbrechen** erhält alle Tabs, auch den aktuellen.
+Hat ein unbenanntes Fenster Pins oder Tabs in anderen Profilen, zeigt
+HyprBrowser zuerst deren Anzahl. **Abbrechen** erhält alle Tabs und Pins.
 Wenn du die Sitzung behalten möchtest, brich ab und benenne das Fenster.
 **Alle Tabs verwerfen** entfernt die Sammlungen dieses Fensters.
 Die Website-Daten der Profile bleiben erhalten.
@@ -142,9 +168,10 @@ Bei Floating, pausiertem Tiling oder ohne HyprMac siehst du die native Titelleis
 
 ### Viele Tabs durchsuchen
 
-Gib in **Tabs durchsuchen** einen Teil des Titels oder der Adresse ein.
-Return wählt den ersten Treffer. Die Suche bleibt auf das aktuelle Fenster
-und dessen gewähltes Profil beschränkt. Über die CLI erhältst du höchstens
+Gib in **Tabs durchsuchen** einen Teil des Titels, der Adresse, des
+Pin-Namens oder der Startadresse ein. Return wählt den ersten Treffer.
+Du findest dabei alle sichtbaren Pins, auch die aus anderen Profilen
+dieses Fensters. Über die CLI erhältst du höchstens
 20 Treffer auf einmal. Falls die Antwort `next` enthält, verwende diesen
 Wert anstelle der `0` für die nächste Seite. Die Abfrage lädt keine Webseite.
 
@@ -178,7 +205,8 @@ einer App. Für einen Start über HyprMac kann die entsprechende Bindung in
 dessen Lua-Datei stehen. Innerhalb des Browsers belegen die Beispiele
 unter anderem ⌘L für die Adresse, ⌘T für einen neuen Tab und ⌘W zum
 [Schließen](#tab-oder-fenster-schließen). Ohne die jeweiligen `bind`-Zeilen
-bleiben die Kürzel frei.
+bleiben die Kürzel frei. Die zusätzlichen Beispiele für Pins sind
+auskommentiert. Entferne das führende `--` bei den gewünschten Kürzeln.
 
 ```lua
 bind("cmd+w", "browser.tab.close", "current", "current")
@@ -202,12 +230,12 @@ Website-Daten getrennt davon. Tab-Listen und Suche können sensible URLs
 ausgeben. Verbinde nur vertrauenswürdige MCP-Clients. Das Beenden des
 Browsers schließt den lokalen Socket `~/.hyprbrowser/control.sock`.
 
-## Umfang der ersten Version
+## Grenzen der Wiederherstellung
 
 Beim Wiederherstellen lädt HyprBrowser nur die ausgewählten Webseiten.
 Einmal geladene Seiten können bis zum Schließen des Tabs oder Fensters
 Speicher belegen. Formularinhalte und der vollständige Verlauf werden
-beim Neustart nicht wiederhergestellt. Pins, Smart Folders, UserScripts,
+beim Neustart nicht wiederhergestellt. Smart Folders, UserScripts,
 UserStyles und automatisches Entladen gehören zu den nächsten Etappen.
 Das Paket ist ein lokaler Entwicklungsbuild für die Erprobung.
 Weitere Details findest du unter [Bedienung](BrowserInteraction.md)
