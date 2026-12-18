@@ -14,11 +14,9 @@ private final class PresentSignal: Sendable {
     ready.signal()
   }
 
-  func sample(start: CFTimeInterval, submitted: CFTimeInterval) throws -> Presentation {
-    guard ready.wait(timeout: .now() + 2) == .success,
-      let sample = Presentation(start: start, submitted: submitted, presented: time.withLock { $0 })
-    else { throw WindowError.noPresentation }
-    return sample
+  func sample(start: CFTimeInterval, encoded: CFTimeInterval) throws -> Presentation {
+    guard ready.wait(timeout: .now() + 2) == .success else { throw WindowError.noPresentation }
+    return try Presentation(start: start, encoded: encoded, presented: time.withLock { $0 })
   }
 }
 
@@ -26,20 +24,28 @@ struct SmokePresenter {
   let drawables: Drawables
   let probe: SmokeProbe
 
-  /// Run only on the dedicated queue. Read the captured pixels after the present callback.
-  func present(since start: CFTimeInterval) throws -> Presentation {
+  func present(since start: CFTimeInterval) throws -> Presentation? {
+    try Presentation.measure { try draw(since: start) }
+  }
+
+  private func draw(since start: CFTimeInterval) throws -> Presentation {
     let signal = PresentSignal()
-    var submitted: CFTimeInterval = 0
+    var encoded: CFTimeInterval = 0
     let frame = try autoreleasepool {
       let drawable = try drawables.next()
       drawable.addPresentedHandler { signal.record($0.presentedTime) }
       return try probe.draw(into: drawable.texture) { command in
-        submitted = CACurrentMediaTime()
+        encoded = CACurrentMediaTime()
         command.present(drawable)
       }
     }
-    let sample = try signal.sample(start: start, submitted: submitted)
+    let sample = Result { try signal.sample(start: start, encoded: encoded) }
     try probe.verify(frame)
-    return sample
+    trace("pixels=ok size=\(probe.grid.width)x\(probe.grid.height) presentation=\(sample)")
+    return try sample.get()
   }
+}
+
+func trace(_ message: String) {
+  FileHandle.standardError.write(Data("HyprTerm smoke \(message)\n".utf8))
 }

@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 app=.build/xcode/Build/Products/Release/HyprTerm.app
 codesign --verify --deep --strict "$app"
 test -x "$app/Contents/MacOS/HyprTermFixture"
+shasum -a 256 "$app/Contents/MacOS/HyprTerm" "$app/Contents/MacOS/HyprTermFixture"
 exec /usr/bin/python3 -IS - "$app/Contents/MacOS/HyprTerm" <<'PY'
 import os
 import subprocess
