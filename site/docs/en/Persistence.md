@@ -49,7 +49,7 @@ WindowServer.
 
 The selected workspace can store the name of its predecessor in `lastWorkspace`. This survives
 app and system restarts. If an older file lacks this field, navigation starts without history.
-**Last** ignores a name that now points to another display or desktop.
+**Last Used** ignores a name that now points to another display or desktop.
 
 At startup, [display rules](Workspaces.md#display-rules) come from Lua. The saved state
 contains the last applied mapping and manually selected layouts. Temporary CLI or MCP rules

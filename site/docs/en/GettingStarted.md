@@ -46,7 +46,7 @@ to create the app icon from the vector layers in `App/AppIcon.icon`. It checks t
 catalog and the ICNS file in the bundle. The menu bar icon still shows the current tiling state.
 
 Tiling starts paused on first launch. Click the pause icon in the menu bar to open the menu.
-If you haven't granted access yet, choose **Open Accessibility**, add the app you built,
+If you haven't granted access yet, choose **Open Accessibility Settings…**, add the app you built,
 and enable it. macOS may ask for permission again after a new local build.
 When you choose **Start Tiling**, HyprMac arranges the windows it detects on all displays.
 This can change their sizes and positions. When you pause or quit normally, HyprMac restores
@@ -104,13 +104,13 @@ active desktops.
 
 ### Switch between workspaces
 
-**Next**, **Previous**, and **Last** stay on the active display and the current macOS
+**Next**, **Previous**, and **Last Used** stay on the active display and the current macOS
 desktop. The menu shows the destination name for each action. **Next** and **Previous**
 wrap around and skip empty workspaces. One floating window is enough to count.
 HyprMac also skips workspaces where you've minimized all the windows yourself or
 hidden the apps.
 
-Use **Last** to toggle between the two most recent workspaces. If there's no destination,
+Use **Last Used** to toggle between the two most recent workspaces. If there's no destination,
 the current workspace stays active. If you already have a configuration, you can add
 these lines individually to `~/.config/hyprmac/config.lua`.
 
@@ -149,7 +149,7 @@ to `dwindle`. Existing layouts stay intact. `workspace(7, ...)` and `workspace("
 refer to the same workspace. Each name can have only one rule.
 
 Saving a changed rule can move the entire visible workspace. On the destination display,
-use **Last** to return to the previous workspace. You can try the following
+use **Last Used** to return to the previous workspace. You can try the following
 [commands](Control.md#workspace-rules) until the next successful reload or app restart.
 
 ```sh
@@ -403,7 +403,7 @@ one line such as `stream("com.example.chat")` per app in `~/.config/hyprmac/conf
 Remove the line to clear that selection on the next reload.
 
 If `stream.permission = "denied"`, tiling continues directly through AX.
-Choose **Open Screen Recording** in the menu or run `hyprmacctl app screen_permissions`
+Choose **Open Screen Recording Settings…** in the menu or run `hyprmacctl app screen_permissions`
 to open System Settings. Under **Privacy & Security → Screen & System Audio Recording**,
 [add HyprMac and grant access](https://support.apple.com/en-us/guide/mac-help/mchld6aa7d23/mac).
 Restart the app if macOS asks you to. Use **Rescan Windows** or

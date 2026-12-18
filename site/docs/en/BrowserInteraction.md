@@ -109,13 +109,13 @@ the transition.
 Open a web page and click the globe on the left of the address field. With vertical and
 horizontal tabs, you can also open a tab's context menu. In **Content Only**, move the pointer
 to the left edge of the window first. In **Compact Bar**, use the tab count to select tabs and
-**Manage Pins** to edit even inactive pins.
+**Manage Pinned Tabs** to edit even inactive pins.
 
 | Action | Visibility |
 | --- | --- |
 | **Pin in This Profile** (`workspace`) | Only in this window and its selected browser profile |
-| **Pin Across Window** (`window`) | In all profiles of this window. The pin shows its origin profile. |
-| **Unpin** | As a regular tab in the origin profile of the same window |
+| **Pin Across All Profiles in This Window** (`window`) | In all profiles of this window. The pin shows its origin profile. |
+| **Unpin Tab** | As a regular tab in the origin profile of the same window |
 
 A browser profile is independent of the window manager's workspace. Even two windows using the
 same profile have separate pins. Select the other scope in the pin menu to change visibility.
@@ -134,7 +134,7 @@ wait until the browser has confirmed the new main page. This also applies to red
 restored tab has no WebView yet, you can pin its saved address directly without loading the
 page.
 
-Choose **Edit Pin…** to enter a start address, a name, and an icon (one character or emoji).
+Choose **Edit Pinned Tab…** to enter a start address, a name, and an icon (one character or emoji).
 Without a name, the pin uses the page title or hostname. To switch to a different website,
 unload the pin first. When pinning, choose a stable address without sensitive sign-in
 parameters whenever possible.
@@ -166,7 +166,7 @@ or passes a rejected address to another profile. The boundary applies to the mai
 Embedded frames can still load resources from other hosts.
 
 There's no blanket exception for single sign-on (SSO). A notice appears when main page
-navigation is blocked. Choose **Open Start Page in Regular Tab** there or in the pin menu.
+navigation is blocked. Choose **Open Start Page in a Regular Tab** there or in the pin menu.
 HyprBrowser opens the saved start address in the origin profile. Sign in there if needed,
 select the pin again, and reload it. If the website requires an external redirect on every
 visit, use the regular tab.

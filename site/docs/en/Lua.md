@@ -144,8 +144,9 @@ multiple times, the last value wins. Every individual value must be valid.
 
 By default, the app uses the language selected for it in macOS. To use French, open the
 app's `config.lua` and add `option("language", "fr")`. Supported values are `de` (German),
-`en` (English), `fr` (French), `es` (Spanish), and `it` (Italian). If no language matches
-or an individual translation is missing, the app falls back to English.
+`en` (English), `fr` (French), `es` (Spanish), and `it` (Italian). Without a Lua override,
+macOS picks the first supported language in your list. The app falls back to English
+if none of your preferred languages are supported or if an individual translation is missing.
 
 Menus and views switch languages when you save the file. If a value is invalid, the last
 valid configuration stays active. Remove the line to return to the macOS language setting.

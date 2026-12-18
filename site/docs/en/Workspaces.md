@@ -41,7 +41,7 @@ desktop arrangement stabilizes. A rule for an existing workspace already on the 
 preserves its macOS desktop binding. A new workspace belongs to the currently active regular
 desktop on the destination display.
 
-- A visible workspace stays visible after moving. **Last** takes you to the previous workspace
+- A visible workspace stays visible after moving. **Last Used** takes you to the previous workspace
   at the destination. The source returns to its last local workspace or gets an unused number
   if there is none.
 - A background workspace moves in the background. HyprMac removes its entry from the previous
@@ -70,14 +70,14 @@ to it. This includes windows minimized by HyprMac. Windows you minimized yoursel
 and windows with uncertain desktop assignments don't count. If the last focused window is
 unavailable, another available window at the destination receives focus.
 
-**Last** switches between the two most recent workspaces for the same display and desktop pair.
+**Last Used** switches between the two most recent workspaces for the same display and desktop pair.
 Empty workspaces count here too. The [history](Persistence.md#mission-control-mapping) changes
 only when the selected workspace changes. Focusing an already visible workspace on another
 display leaves both histories untouched. With no suitable destination, the selection stays
 unchanged.
 
 Suppose `1` and `10` are occupied and `3` is empty. From `3`, **Next** takes you to `10`,
-**Last** back to `3`, and **Previous** to `1`. Another **Previous** takes you to `10`.
+**Last Used** back to `3`, and **Previous** to `1`. Another **Previous** takes you to `10`.
 
 ## Switching and focus
 

@@ -93,10 +93,10 @@ still open remain saved.
 
 ### Pin a tab
 
-Click the globe in a web page's address field. Choose **Pin in This Profile** or **Pin Across
-Window**. A window-wide pin shows its origin profile. If you open it in another profile, it
-keeps its sign-in. An external link opens a regular tab in the origin profile and switches to
-it. If you have trouble signing in, use **Open Start Page in Regular Tab** in the pin menu. See
+Click the globe in a web page's address field. Choose **Pin in This Profile** or
+**Pin Across All Profiles in This Window**. A window-wide pin shows its origin profile and
+keeps its sign-in when you switch profiles. An external link opens a regular tab in the origin profile and switches to
+it. If you have trouble signing in, use **Open Start Page in a Regular Tab** in the pin menu. See
 [Links and sign-in](BrowserInteraction.md#links-and-sign-in).
 
 Use the pin icon to change the scope, edit the start address, name, and icon, or unpin the tab.
@@ -127,7 +127,7 @@ profiles retain their website data.
 ### Choose a view
 
 Use the **Window** menu to bring back a named window with its tabs. The **View** menu controls
-the appearance of each window. A manual selection applies until you choose **Use Lua Default**.
+the appearance of each window. A manual selection applies until you choose **Use Lua Settings**.
 
 | View | Where are my tabs? |
 | --- | --- |
@@ -149,39 +149,40 @@ in place of `0` for the next page. The query loads no web pages.
 
 ## Open T3 Code
 
-1. Copy a thread link in T3 Code. Paste it into the floating address bar, for example `t3-thread://v2/env/thread:123`.
-   **Return** opens the tab in the current profile. **Open Dedicated T3 Window** activates a
-   separate view. Opening the link again finds it even after a rename. If the named window is
-   closed and `restore = false` applies to it, the link opens the thread in a new window. The closed window's
-   other tabs stay closed. The existing web page stays intact.
+1. In the floating address bar, paste a link in the format `t3-thread://v2/env/thread:123`.
+   **Return** opens the thread in a tab in the current profile. **Open Separate T3 Window**
+   displays the thread in its own HyprBrowser window. Opening the link again finds the window
+   even if you renamed it. If the named window is closed and `restore = false` applies to it,
+   the link opens the thread in a new window. The other tabs stay closed. The existing web
+   page stays intact.
 2. Copy the **MCP URL** from **Settings → Sharing & access** in the desired T3 environment.
-   Verify the server, enter the URL in the T3 tab, and choose **Open Sign-In**. In the system
+   Verify the server, enter the URL in the T3 tab, and choose **Open Sign-In Page**. In the system
    browser, allow only the access you need. See [connection details](T3Client.md) for permitted
    endpoints.
-3. **Refresh** loads the latest history and status. For longer conversations, use **Load Older
-   Messages**. Refresh again for tasks in progress. **Projects** shows projects on the
-   connected server. Select a project and open one of its threads as a tab or window.
+3. **Refresh** loads the latest history and status. For longer conversations, use
+   **Load Earlier Messages**. Refresh again for tasks in progress. **Projects** shows projects
+   on the connected server. Select a project and open one of its threads as a tab or window.
 4. With write access, **Send** sends a message to the displayed thread. Read-only subagents
    support viewing only. For a new thread, first select the project under **Projects**, enter
    the first message, and choose **Start New Thread**. Open the result via **Thread Started**.
    If the response is unclear, check the history or project list before trying again.
 
 An unconfirmed request blocks further writes on this connection. You can still read. Use
-**Check Start in T3** to find a thread after losing a response. If the server doesn't support
+**Check Thread Start with T3** to find a thread after losing a response. If the server doesn't support
 this query, check the thread list yourself. If delivery is uncertain, check the conversation
-history. **Checked Manually** only clears the block. An agent may have written an input. The
-view shows its origin and, when available, the sending thread's ID. **Via MCP** identifies
-inputs received through MCP without a known sender thread. This includes messages you wrote in
-HyprBrowser yourself.
+history. **Manually Verified – Allow Writing Again** only clears the block. An agent may have
+written the message. HyprBrowser shows its origin and, when available, the sending thread's ID.
+**Via MCP** identifies inputs received through MCP without a known sender thread. This
+includes messages you wrote in HyprBrowser yourself.
 
 If only the session has expired, choose **Reconnect**. As long as this button appears,
 authorization and any pending request survive a connection error. Try again later and use
-**Refresh** to reload history after reconnecting. If authorization has expired, choose **Open
-Sign-In**. The new sign-in carries over no old receipts. Check history or the thread list
-before another request. HyprBrowser never repeats a write.
+**Refresh** to reload history after reconnecting. If authorization has expired, choose
+**Open Sign-In Page**. The new sign-in carries over no old receipts. Check history or the
+thread list before another request. HyprBrowser never repeats a write.
 
 Use **Disconnect** to switch servers. This affects all windows in this profile. Even after
-closing the last T3 tab, you can choose **Disconnect T3 in Current Profile** in the workspace
+closing the last T3 tab, you can choose **Disconnect T3 in This Profile** in the workspace
 menu. Closing and unloading remove only the browser view. The task keeps running in T3. A
 window-wide pin shows only its origin in other profiles. Use **Switch to Profile** to return to
 the thread. After a restart, you must explicitly reconnect. Drafts aren't saved when switching
@@ -213,17 +214,23 @@ tab, and ⌘W to [close](#close-a-tab-or-window). Without the corresponding `bin
 shortcuts remain free. The additional pin examples are commented out. Remove the leading `--` for
 the shortcuts you want.
 
+Copy (⌘C) and paste (⌘V) also require active bindings. The template sets both in a loop.
+In your own configuration, add only the lines for shortcuts you haven't already assigned.
+
 ```lua
 bind("cmd+w", "browser.tab.close", "current", "current")
 bind("cmd+shift+w", "browser.window.close", "current")
+bind("cmd+c", "browser.edit", "current", "copy")
+bind("cmd+v", "browser.edit", "current", "paste")
 ```
 
 ### Interface language
 
 By default, the app uses the language selected for it in macOS. To use French, open the
 app's `config.lua` and add `option("language", "fr")`. Supported values are `de` (German),
-`en` (English), `fr` (French), `es` (Spanish), and `it` (Italian). If no language matches
-or an individual translation is missing, the app falls back to English.
+`en` (English), `fr` (French), `es` (Spanish), and `it` (Italian). Without a Lua override,
+macOS picks the first supported language in your list. The app falls back to English
+if none of your preferred languages are supported or if an individual translation is missing.
 
 Menus and views switch languages when you save the file. If a value is invalid, the last
 valid configuration stays active. Remove the line to return to the macOS language setting.
