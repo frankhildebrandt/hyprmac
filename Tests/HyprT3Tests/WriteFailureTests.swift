@@ -78,3 +78,19 @@ func onlyFailuresAfterSendPreflightCarryTheWriteID(preflight: Bool) async throws
     _ = try await client.launch("Hi", in: project, clientRequestID: id)
   }
 }
+@Test func anUnknownDeliveryCannotCountAsAReceipt() async throws {
+  let fixture = try await Fixture(write: true) { name, _ in
+    if name == "t3_thread_read" {
+      return [
+        "structuredContent": ["thread": ["threadId": "t", "title": "Test", "status": "idle"]]
+      ]
+    }
+    return ["structuredContent": ["threadId": "t", "delivery": "unknown"]]
+  }
+  let client = try fixture.client()
+  _ = try await client.connect()
+  let id = UUID()
+  await #expect(throws: T3Error.unconfirmed(clientRequestID: id)) {
+    try await client.send("Hi", to: thread, clientRequestID: id)
+  }
+}

@@ -89,12 +89,15 @@ public actor T3MCPClient: T3Client {
     suspendedGrant = nil
   }
 
+  /// Stale reads can be discarded. A validated write receipt already confirms the operation.
   private func perform<Value: Sendable>(
+    preservingReceipt: Bool = false,
     _ action: @Sendable (MCP) async throws -> Value
   ) async throws -> Value {
     guard let connection else { throw T3Error.disconnected }
     do {
       let result = try await action(connection)
+      if preservingReceipt { return result }
       try Task.checkCancellation()
       guard connection.oauth.http === http else { throw T3Error.disconnected }
       return result
@@ -130,7 +133,9 @@ public actor T3MCPClient: T3Client {
   }
 
   public func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
-    try await perform { try await $0.send(message, to: id, clientRequestID: clientRequestID) }
+    try await perform(preservingReceipt: true) {
+      try await $0.send(message, to: id, clientRequestID: clientRequestID)
+    }
   }
 
   public func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
@@ -146,7 +151,7 @@ public actor T3MCPClient: T3Client {
   public func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
     -> T3ThreadID
   {
-    try await perform {
+    try await perform(preservingReceipt: true) {
       try await $0.launch(message, in: project, clientRequestID: clientRequestID)
     }
   }

@@ -16,7 +16,7 @@ final class Fixture: Sendable {
   private let scope: String
   enum Failure: Sendable {
     case badInitialize, badTools, pauseFirstHandshake, supportsLookup, unauthorized, gatewayTimeout
-    case pauseWrite, internalError
+    case pauseWrite, pausePreflight, internalError
     case wrongState, wrongIssuer, redirect, lostReply, expired, missingLaunch, pausedLogin
   }
   private let failure: Failure?
@@ -208,6 +208,9 @@ final class Fixture: Sendable {
         let name = try #require(params["name"] as? String)
         let args = try #require(params["arguments"] as? Object)
         switch failure {
+        case .pausePreflight where name == "t3_thread_read":
+          calls.withLock { $0.append("preflight") }
+          return nil
         case .pauseWrite where name == "t3_thread_send":
           let requestID = try #require(args["clientRequestId"] as? String)
           calls.withLock { $0.append(requestID) }

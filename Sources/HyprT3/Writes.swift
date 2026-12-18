@@ -21,7 +21,9 @@ extension MCP {
     var arguments = id.arguments
     arguments["message"] = message
     let receipt: Receipt = try await write("t3_thread_send", arguments, clientRequestID)
-    guard receipt.threadId == id.threadID, !receipt.delivery.isEmpty else {
+    guard receipt.threadId == id.threadID,
+      ["started", "queued", "steered", "restarted"].contains(receipt.delivery)
+    else {
       throw T3Error.unconfirmed(clientRequestID: clientRequestID)
     }
   }
