@@ -2,6 +2,7 @@ import Foundation
 import HyprBrowserControl
 import HyprBrowserKit
 import HyprConfig
+import HyprT3
 import Observation
 
 @MainActor @Observable package final class BrowserScene {
@@ -144,8 +145,8 @@ import Observation
   package func submitAddress() {
     editing = false
     let input = address.trimmingCharacters(in: .whitespacesAndNewlines)
-    if BrowserAddress.containsThreadLink(input) {
-      perform(.openT3, "tab", input)
+    if T3WebThread(link: input) != nil {
+      perform(.openWebT3, "current", input)
     } else {
       perform(.navigate, input)
     }

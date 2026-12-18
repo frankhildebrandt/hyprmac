@@ -43,15 +43,17 @@ struct LocationBar: View {
                 .frame(maxHeight: 250)
               }
             }
-          } else if (try? ThreadLink.parse(
-            entry.input.trimmingCharacters(in: .whitespacesAndNewlines)))
-            != nil
-          {
-            HStack {
-              Button(scene.text("Open T3 Tab")) { scene.submitLocation() }
+          } else if entry.webThread != nil {
+            VStack {
+              Button(scene.text("Open on app.t3.codes")) { scene.submitLocation() }
                 .buttonStyle(.borderedProminent)
-              Button(scene.text("Open Separate T3 Window")) {
-                scene.submitLocation(dedicated: true)
+              if (try? ThreadLink.parse(entry.text)) != nil {
+                HStack {
+                  Button(scene.text("Open T3 Tab")) { scene.submitLocation(dedicated: false) }
+                  Button(scene.text("Open Separate T3 Window")) {
+                    scene.submitLocation(dedicated: true)
+                  }
+                }
               }
             }
             .padding()

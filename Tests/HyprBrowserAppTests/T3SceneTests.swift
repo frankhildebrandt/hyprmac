@@ -41,7 +41,7 @@ private let link = "t3-thread://v2/environment/thread"
   #expect(
     commands == [
       ["browser.t3.open", window.uuidString, "window", link],
-      ["browser.t3.open", window.uuidString, "tab", link],
+      ["browser.t3.open_web", window.uuidString, "current", link],
     ])
 }
 
@@ -93,4 +93,25 @@ private let link = "t3-thread://v2/environment/thread"
     position: 2, role: "user", text: "Task", createdBy: "agent", senderThreadID: "agent:42",
     creationSource: "mcp")
   #expect(delegated.browserAuthor == .agent)
+}
+
+@Test @MainActor func manualThreadLinksUseTheSameWebActionInBothAddressFields() {
+  var session = BrowserSession()
+  let id = session.newWindow()
+  var calls: [[String]] = []
+  let scene = BrowserScene(
+    window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
+  ) { calls.append($0) }
+  for input in [link, "https://app.t3.codes/threads/env/thread", "https://app.t3.codes/env/thread"] {
+    calls.removeAll()
+    scene.showLocation(.new)
+    scene.location?.input = input
+    scene.submitLocation()
+    scene.address = input
+    scene.submitAddress()
+    #expect(calls == [
+      ["browser.t3.open_web", id.uuidString, "new", input],
+      ["browser.t3.open_web", id.uuidString, "current", input],
+    ])
+  }
 }

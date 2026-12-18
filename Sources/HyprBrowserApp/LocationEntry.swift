@@ -1,10 +1,13 @@
 import Foundation
 import HyprBrowserControl
 import HyprBrowserKit
+import HyprT3
 
 package struct LocationEntry: Identifiable {
   package let id = UUID()
   let target: LocationTarget
+  var text: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
+  var webThread: T3WebThread? { T3WebThread(link: text) }
   package var input: String {
     didSet { selection = nil }
   }
@@ -14,7 +17,7 @@ package struct LocationEntry: Identifiable {
 extension BrowserScene {
   package var locationMatches: [BrowserTab] {
     guard let location, SearchEngine.threadQuery(location.input) == nil else { return [] }
-    guard !BrowserAddress.containsThreadLink(location.input) else { return [] }
+    guard location.webThread == nil, !BrowserAddress.containsThreadLink(location.input) else { return [] }
     return window.matching(location.input.trimmingCharacters(in: .whitespacesAndNewlines), limit: 6)
   }
 
@@ -43,7 +46,7 @@ extension BrowserScene {
     location = LocationEntry(target: target, input: target == .current ? displayedAddress : "")
   }
 
-  package func submitLocation(dedicated: Bool = false) {
+  package func submitLocation(dedicated: Bool? = nil) {
     guard let entry = location else { return }
     if let id = entry.selection {
       guard locationMatches.contains(where: { $0.id == id }) else { return }
@@ -51,11 +54,15 @@ extension BrowserScene {
       return perform(.select, id.uuidString)
     }
     let input = entry.input.trimmingCharacters(in: .whitespacesAndNewlines)
-    if (try? ThreadLink.parse(input)) != nil {
+    if let dedicated, (try? ThreadLink.parse(input)) != nil {
       location = nil
       return perform(.openT3, dedicated ? "window" : "tab", input)
     }
-    guard !dedicated, (try? settings.searchEngine.resolve(input)) != nil else { return }
+    if entry.webThread != nil {
+      location = nil
+      return perform(.openWebT3, entry.target.rawValue, input)
+    }
+    guard dedicated == nil, (try? settings.searchEngine.resolve(input)) != nil else { return }
     location = nil
     perform(.openLocation, entry.target.rawValue, input)
   }
