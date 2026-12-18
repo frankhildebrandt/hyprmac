@@ -67,6 +67,9 @@ import WebKit
     }
     if let id = plan.focus { panes[id]?.focus() }
     switch effect {
+    case .closePrompt(let id, let request):
+      if request != nil { panes[id]?.focus() }
+      panes[id]?.scene.showClosePrompt(request)
     case .location(let id, let target):
       if target != nil { panes[id]?.focus() }
       panes[id]?.scene.showLocation(target)

@@ -3,9 +3,16 @@ import HyprIPC
 
 extension BrowserCommand {
   package static let editing = ["undo", "redo", "cut", "copy", "paste", "select_all"]
+  package static let closeDecisions = ["cancel", "discard"]
 
   func validate(field: String, value: String) throws {
     switch field {
+    case "request":
+      guard UUID(uuidString: value) != nil else { throw CommandError("Expected close request ID") }
+    case "decision":
+      guard Self.closeDecisions.contains(value) else {
+        throw CommandError("Expected cancel or discard")
+      }
     case "input":
       guard !value.isEmpty, value.utf8.count <= 16_384 else {
         throw CommandError("Expected an address or search query")

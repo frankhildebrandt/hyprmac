@@ -17,6 +17,7 @@ import Observation
   var notice: String?
   package var nameEntry: NameEntry?
   package var location: LocationEntry?
+  package private(set) var closeRequest: CloseRequest?
   var addressFocus = 0
   @ObservationIgnored private var hoverTask: Task<Void, Never>?
   var searching = false {
@@ -54,6 +55,21 @@ import Observation
     addressFocus += 1
   }
 
+  package func showClosePrompt(_ request: CloseRequest?) {
+    if let request {
+      guard request.matches(window) else { return }
+      location = nil
+      nameEntry = nil
+      editing = false
+    }
+    closeRequest = request
+  }
+
+  package func answerClose(discard: Bool) {
+    guard let request = closeRequest else { return }
+    perform(.resolveClose, request.id.uuidString, discard ? "discard" : "cancel")
+  }
+
   package init(
     window: BrowserWindow, settings: BrowserSettings, profiles: [BrowserWorkspace],
     send: @escaping ([String]) -> Void
@@ -75,6 +91,7 @@ import Observation
   package func update(
     window: BrowserWindow, settings: BrowserSettings, profiles: [BrowserWorkspace]
   ) {
+    if closeRequest?.matches(window) == false { closeRequest = nil }
     if mode != settings.mode(for: window) {
       hoverTask?.cancel()
       hovering = false

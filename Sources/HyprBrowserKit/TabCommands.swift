@@ -27,13 +27,7 @@ extension BrowserController {
     } else {
       tab = try window.neighbor(step: command == .next ? 1 : -1)
     }
-    try store.update {
-      if command == .closeTab {
-        try $0.closeTab(tab, in: id)
-      } else {
-        try $0.select(tab, in: id)
-      }
-    }
+    try store.update { try $0.select(tab, in: id) }
     return BrowserResult(["tab": tab.uuidString])
   }
 }

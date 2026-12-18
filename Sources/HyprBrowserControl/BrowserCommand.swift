@@ -9,6 +9,7 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   case viewMode = "browser.window.mode"
   case newWindow = "browser.window.new"
   case closeWindow = "browser.window.close"
+  case resolveClose = "browser.window.resolve_close"
   case rename = "browser.window.rename"
   case toggle = "browser.window.toggle"
   case status = "browser.status"
@@ -46,6 +47,10 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
       spec(["window", "view"], "Set the window view or return to the configured mode")
     case .newWindow: spec([], "Open a new unnamed browser window")
     case .closeWindow: spec(["window"], "Close a browser window and keep its named session")
+    case .resolveClose:
+      spec(
+        ["request", "decision"],
+        "Cancel a pending close or explicitly discard the unnamed window's tabs")
     case .rename: spec(["window", "name"], "Set the unique name of a browser window")
     case .toggle: spec(["window"], "Hide or reveal a browser window, reopening it if closed")
     case .status: spec([], "List browser windows and profiles without page contents")
@@ -55,7 +60,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .newTab: spec(["window"], "Select a new blank tab")
     case .open: spec(["window", "address"], "Open an HTTP(S) address in a new tab")
     case .select: spec(["window", "tab"], "Select a tab by UUID")
-    case .closeTab: spec(["window", "tab"], "Close a tab by UUID or current")
+    case .closeTab:
+      spec(["window", "tab"], "Close a tab, closing the window after the last tab of its profile")
     case .next: spec(["window"], "Select the next tab, wrapping at the end")
     case .previous: spec(["window"], "Select the previous tab, wrapping at the start")
     case .search:

@@ -16,6 +16,7 @@ window("Development", {
 bind({global = "cmd+ctrl+alt+1"}, "browser.window.activate", "Development")
 bind("cmd+l", "browser.location.show", "current", "current")
 bind("cmd+t", "browser.location.show", "current", "new")
+bind("cmd+w", "browser.tab.close", "current", "current")
 ```
 
 | Aktion | Bedeutung |
@@ -32,6 +33,12 @@ CLI, MCP und Lua verwenden denselben Befehl, beispielsweise
 eine stabile ID angeben. Ein entsprechendes globales HyprMac-Binding kann bei
 einer Aktivierung den installierten Browser starten. Ein Statusabruf startet keine App.
 Bei einem nicht erreichbaren Ziel darf eine andere Sitzung keine Aktion erben.
+
+`browser.tab.close` schließt mit dem letzten Tab des aktiven Profils auch
+das Fenster. Bei einem benannten Fenster entfernt die Aktion nur diesen
+Tab aus der gespeicherten Sitzung. `browser.window.close` erhält in diesem
+Fall alle Tabs. Vor einem Verlust von Tabs anderer Profile in einem
+unbenannten Fenster gilt für beide Aktionen die [Rückfrage](Control.md#schließen-mit-bestätigung).
 
 ## Konfiguration und Start
 

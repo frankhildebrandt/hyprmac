@@ -24,6 +24,12 @@ struct BrowserView: View {
     .overlay {
       if let entry = scene.location { LocationBar(scene: scene, entry: entry) }
     }
+    .disabled(scene.closeRequest != nil)
+    .overlay {
+      if let request = scene.closeRequest {
+        ClosePrompt(scene: scene, otherTabs: request.otherTabs)
+      }
+    }
     .overlay(alignment: .bottom) {
       if let message = scene.notice {
         HStack {
