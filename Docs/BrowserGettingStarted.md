@@ -22,7 +22,9 @@ bash scripts/build.sh HyprBrowser
 Entpacke `.build/HyprBrowser-arm64.zip`. Der Ordner `HyprBrowser` enthält
 die App, `hyprmacctl`, `browser.lua` und diese Anleitung. Führe die weiteren
 Befehle im Terminal in diesem Ordner aus. Der Build von HyprMac enthält
-dieselbe CLI.
+dieselbe CLI. Im entpackten Ordner verweist diese Anleitung direkt auf
+`browser.lua`. Links zu weiteren Kapiteln führen bei einem Build aus dem
+Git-Repository zum jeweiligen Commit auf GitHub.
 
 ## Erste Schritte
 
