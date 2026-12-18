@@ -19,6 +19,7 @@ bind("cmd+n", "browser.window.new")
 bind("cmd+shift+w", "browser.window.close", "current")
 bind("cmd+l", "browser.location.show", "current", "current")
 bind("cmd+t", "browser.location.show", "current", "new")
+-- The last tab closes the window. Unnamed windows ask before discarding other profiles' tabs.
 bind("cmd+w", "browser.tab.close", "current", "current")
 bind("ctrl+tab", "browser.tab.next", "current")
 bind("ctrl+shift+tab", "browser.tab.previous", "current")

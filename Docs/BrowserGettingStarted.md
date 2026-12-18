@@ -106,6 +106,23 @@ Mit `browser window rename <Fenster-ID> <Name>` gibst du ihm vorher
 einen Namen. Die IDs stehen in `browser status`. Beim Beenden der App
 bleiben die noch offenen Sitzungen gespeichert.
 
+### Tab oder Fenster schließen
+
+Mit der Browser-Lua-Vorlage schließt **⌘W** den ausgewählten Tab. Ist
+das der letzte Tab im aktiven Profil, schließt auch das Fenster. Ein
+bereits leeres Fenster schließt ebenfalls. **⌘⇧W** schließt direkt das
+ganze Fenster.
+
+Bei einem benannten Fenster bleiben die übrigen Tabs gespeichert.
+Mit `restore = false` verwirft der Browser sie erst beim nächsten Öffnen.
+Hat ein unbenanntes Fenster noch Tabs in anderen Profilen, zeigt HyprBrowser
+zuerst deren Anzahl. **Abbrechen** erhält alle Tabs, auch den aktuellen.
+Wenn du die Sitzung behalten möchtest, brich ab und benenne das Fenster.
+**Alle Tabs verwerfen** entfernt die Sammlungen dieses Fensters.
+Die Website-Daten der Profile bleiben erhalten.
+
+### Ansicht wählen
+
 Im Menü **Fenster** holst du ein benanntes Fenster samt Tabs zurück.
 Das Menü **Ansicht** steuert die Darstellung pro Fenster. Eine manuelle
 Auswahl gilt bis **Lua-Vorgabe übernehmen**.
@@ -158,7 +175,13 @@ In der Vorlage aktivieren ⌘⌃⌥1 und ⌘⌃⌥2 die Fenster `Development` un
 einer App. Für einen Start über HyprMac kann die entsprechende Bindung in
 dessen Lua-Datei stehen. Innerhalb des Browsers belegen die Beispiele
 unter anderem ⌘L für die Adresse, ⌘T für einen neuen Tab und ⌘W zum
-Schließen des Tabs. Ohne die jeweiligen `bind`-Zeilen bleiben die Kürzel frei.
+[Schließen](#tab-oder-fenster-schließen). Ohne die jeweiligen `bind`-Zeilen
+bleiben die Kürzel frei.
+
+```lua
+bind("cmd+w", "browser.tab.close", "current", "current")
+bind("cmd+shift+w", "browser.window.close", "current")
+```
 
 ## CLI, MCP und gespeicherte Daten
 
