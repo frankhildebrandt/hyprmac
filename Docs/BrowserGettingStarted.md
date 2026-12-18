@@ -265,6 +265,18 @@ bind("cmd+w", "browser.tab.close", "current", "current")
 bind("cmd+shift+w", "browser.window.close", "current")
 ```
 
+### Sprache der Oberfläche
+
+Ohne Vorgabe gilt die macOS-Sprachwahl für diese App. Für Französisch
+füge in ihrer `config.lua` die Zeile `option("language", "fr")` ein.
+Erlaubt sind `de` (Deutsch), `en` (Englisch), `fr` (Französisch),
+`es` (Spanisch) und `it` (Italienisch). Fehlt eine passende Sprache
+oder ein einzelner Text, verwendet die App Englisch.
+
+Beim Speichern wechseln Menüs und Ansichten die Sprache. Bei ungültigen
+Werten bleibt die letzte gültige Konfiguration aktiv. Entferne die Zeile,
+um zur macOS-Auswahl zurückzukehren. Andere Apps bleiben unverändert.
+
 ## CLI, MCP und gespeicherte Daten
 
 `./hyprmacctl --help` listet die Befehle. Für einen MCP-Client verwende

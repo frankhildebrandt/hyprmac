@@ -1,3 +1,6 @@
+-- Optional app language (de, en, fr, es, it). Omit to follow macOS.
+-- option("language", "fr")
+
 -- HyprMac default config. Copy to ~/.config/hyprmac/config.lua to activate.
 option("gap", 8)
 option("focus_mouse", false)
