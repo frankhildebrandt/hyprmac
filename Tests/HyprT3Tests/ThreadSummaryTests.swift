@@ -42,3 +42,24 @@ import Testing
   #expect(page.items.isEmpty)
   #expect(page.nextCursor == 5)
 }
+
+@Test func threadSummariesKeepValidNeighborsOfMalformedLinks() async throws {
+  let fixture = try await Fixture { _, _ in
+    let text = """
+      {"threads":[
+        {"projectId":"a","threadId":"id","title":"Invalid","link":42},
+        {"projectId":"b","threadId":"id","title":"Valid","link":"https://app.t3.codes/env/id"}
+      ],"nextCursor":null}
+      """
+    return ["content": [["type": "text", "text": text]]]
+  }
+  let client = try fixture.client()
+  _ = try await client.connect()
+  let page = try await client.threadSummaries(cursor: nil)
+  let thread = try #require(T3WebThread(link: "https://app.t3.codes/env/id"))
+  #expect(
+    page
+      == T3Page(
+        items: [.init(thread: thread, projectID: "b", title: "Valid")],
+        nextCursor: nil))
+}
