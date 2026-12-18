@@ -16,8 +16,8 @@ final class Fixture: Sendable {
   private let scope: String
   enum Failure: Sendable {
     case badInitialize, badTools, pauseFirstHandshake, supportsLookup, unauthorized, gatewayTimeout
-    case pauseWrite, pausePreflight, internalError
-    case resumeUnavailable, resumeUnauthorized, pauseResume
+    case pauseWrite, pausePreflight, internalError, wrongTokenType, insufficientScope
+    case resumeUnavailable, resumeUnauthorized, pauseResume, delayToken, lostToken
     case wrongState, wrongIssuer, redirect, lostReply, expired, missingLaunch, pausedLogin
   }
   private let failure: Failure?
@@ -122,6 +122,14 @@ final class Fixture: Sendable {
           }
           return
         }
+        if path == "/oauth/mcp/token" && failure == .delayToken {
+          calls.withLock { $0.append("issuing") }
+          queue.asyncAfter(deadline: .now() + .milliseconds(300)) {
+            connection.send(
+              content: response, completion: .contentProcessed { _ in connection.cancel() })
+          }
+          return
+        }
         connection.send(
           content: response, completion: .contentProcessed { _ in connection.cancel() })
       } catch {
@@ -170,12 +178,18 @@ final class Fixture: Sendable {
         .replacingOccurrences(of: "=", with: "").replacingOccurrences(of: "/", with: "_")
         .replacingOccurrences(of: "+", with: "-")
       #expect(challenge.withLock { $0 } == digest)
+      if failure == .lostToken {
+        calls.withLock { $0.append("issuing") }
+        return nil
+      }
       let number = issued.withLock {
         $0 += 1
         return $0
       }
       return try response([
-        "access_token": "fixture-\(number)", "token_type": "Bearer", "scope": scope,
+        "access_token": "fixture-\(number)",
+        "token_type": failure == .wrongTokenType ? "Other" : "Bearer",
+        "scope": failure == .insufficientScope ? "other" : scope,
       ])
     case "/oauth/mcp/revoke":
       let form = parameters(String(decoding: body, as: UTF8.self))

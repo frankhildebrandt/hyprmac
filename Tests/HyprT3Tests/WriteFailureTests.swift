@@ -78,6 +78,7 @@ func onlyFailuresAfterSendPreflightCarryTheWriteID(preflight: Bool) async throws
     _ = try await client.launch("Hi", in: project, clientRequestID: id)
   }
 }
+
 @Test func anUnknownDeliveryCannotCountAsAReceipt() async throws {
   let fixture = try await Fixture(write: true) { name, _ in
     if name == "t3_thread_read" {

@@ -50,8 +50,8 @@ public actor T3MCPClient: T3Client {
       return capabilities
     } catch {
       transport.cancel()
+      if login.isCancelled || error is CancellationError { throw CancellationError() }
       if error is MCPSessionExpired { throw T3Error.disconnected }
-      if error is CancellationError { throw CancellationError() }
       throw error as? T3Error ?? .invalidResponse
     }
   }
@@ -62,6 +62,7 @@ public actor T3MCPClient: T3Client {
   {
     let grant = if let previous { previous } else { try await oauth.login(open: openBrowser) }
     do {
+      try Task.checkCancellation()
       let mcp = try await MCP.connect(oauth: oauth, grant: grant)
       try Task.checkCancellation()
       guard http === oauth.http else { throw T3Error.disconnected }

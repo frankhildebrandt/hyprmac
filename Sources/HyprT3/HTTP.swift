@@ -5,13 +5,13 @@ struct MCPSessionExpired: Error {}
 final class HTTP: NSObject, URLSessionTaskDelegate {
   private let session: URLSession
 
-  override init() {
+  init(resourceTimeout: TimeInterval = 45) {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.httpCookieStorage = nil
     configuration.urlCredentialStorage = nil
     configuration.urlCache = nil
     configuration.timeoutIntervalForRequest = 15
-    configuration.timeoutIntervalForResource = 45
+    configuration.timeoutIntervalForResource = resourceTimeout
     session = URLSession(configuration: configuration)
   }
 
