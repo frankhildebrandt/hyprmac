@@ -49,6 +49,7 @@ final class HTTP: NSObject, URLSessionTaskDelegate {
       case 404 where request.value(forHTTPHeaderField: "Mcp-Session-Id") != nil:
         throw MCPSessionExpired()
       case 403: throw T3Error.forbidden
+      case 408, 500...599: throw T3Error.unavailable
       default: throw T3Error.requestFailed
       }
       if let rpcID, http.mimeType == "text/event-stream" {
