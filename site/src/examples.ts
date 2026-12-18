@@ -20,6 +20,10 @@ const english: Record<string, string> = {
   'Startseite des Pins in einem normalen Tab des Herkunftsprofils öffnen':
     'Open the pin’s start page in a regular tab in its original profile',
   'Ausgewählten Pin in Docs loslösen': 'Unpin the selected pin in Docs',
+  'T3-Threads in Docs nach Titel oder Projekt durchsuchen':
+    'Search T3 threads by title or project in Docs',
+  'T3-Thread in Docs auf der Original-Webseite öffnen':
+    'Open a T3 thread on the T3 website in Docs',
   'T3-Thread als nativen Tab in Docs öffnen': 'Open a T3 thread as a native tab in Docs',
   'Adressleiste für einen neuen Tab in Docs öffnen': 'Show the address bar for a new tab in Docs',
 }
