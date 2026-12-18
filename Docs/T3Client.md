@@ -80,7 +80,7 @@ und dessen [OAuth-Implementierung](https://github.com/pingdotgg/t3code/blob/11bf
 | --- | --- |
 | `projects(cursor:)` | Liefert Projekte des konfigurierten Endpunkts. Starte mit `nil`, nutze danach `nextCursor` bis zum Ende der Liste. |
 | `threads(project:cursor:)` | Listet Threads eines expliziten Projekts samt Unteragenten, Status und `readOnly`. |
-| `threadSummaries(cursor:)` | Liefert Titel, Projekt-ID und geprüften Weblink für aktive Threads aller Projekte einschließlich Unteragenten. |
+| `threadSummaries(cursor:)` | Liefert Titel, Projekt-ID und geprüften Weblink für Threads aller Projekte der verbundenen Umgebung einschließlich Unteragenten. |
 | `read(_:before:)` | Liefert die neueste Seite mit `nil`, ältere Seiten mit `earlierPosition`. Nachrichten stehen chronologisch. |
 | `send(_:to:)` | Prüft die Schreibbarkeit des Threads erneut und sendet eine explizite Textnachricht. |
 | `launch(_:in:)` | Startet einen Thread mit Nachricht im angegebenen Projekt und liefert seine ID. |
@@ -89,7 +89,10 @@ Für die lokale Suche fordert der Client über die bestehende Sitzung je
 Seite bis zu 100 Einträge an. Suchtext bleibt lokal, Nachrichten werden
 nicht abgerufen. Projekttitel liefert `projects(cursor:)`. Folge auch bei
 einer leeren Seite dem `nextCursor`. Einträge ohne gültigen Link oder mit
-abweichender Thread-ID entfallen.
+abweichender Thread-ID entfallen. In diesem Fall ist `hasOmissions`
+auf der jeweiligen Seite gesetzt. Die anderen Einträge bleiben verfügbar.
+Die Abfrage setzt voraus, dass `t3_thread_list` die Option `allProjects`
+unterstützt. Sie verwendet keinen Statusfilter.
 
 `T3WebThread(link:)` akzeptiert den [T3-Freigabelink](https://github.com/pingdotgg/t3code/blob/d3aac481d18e1be3e8ba72257161457acef8a833/packages/shared/src/threadLinks.ts#L188-L215)
 unter `https://app.t3.codes/threads/<env>/<thread>`, die direkte Webadresse
