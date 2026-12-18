@@ -8,7 +8,7 @@ struct T3Projects: View {
   @State private var visible = false
 
   var body: some View {
-    Button("Projekte", systemImage: "folder") {
+    Button(scene.text("Projects"), systemImage: "folder") {
       visible = true
       if catalog.projects.isEmpty { scene.perform(.projectsT3, "first") }
     }
@@ -16,7 +16,7 @@ struct T3Projects: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 10) {
           HStack {
-            Text("Projekte").font(.headline)
+            Text(scene.text("Projects")).font(.headline)
             Spacer()
             Button(scene.text("Reload")) { scene.perform(.projectsT3, "first") }
           }
@@ -31,15 +31,15 @@ struct T3Projects: View {
             .buttonStyle(.plain)
           }
           if catalog.projectCursor != nil {
-            Button("Weitere Projekte") { scene.perform(.projectsT3, "next") }
+            Button(scene.text("More Projects")) { scene.perform(.projectsT3, "next") }
           }
           if let key = catalog.project {
             Divider()
-            Text("Threads").font(.headline)
+            Text(scene.text("Threads")).font(.headline)
             ForEach(catalog.threads) { thread in
               HStack {
                 if thread.item.readOnly {
-                  Image(systemName: "lock").accessibilityLabel("Nur lesen")
+                  Image(systemName: "lock").accessibilityLabel(scene.text("Read Only"))
                 }
                 Text(verbatim: thread.item.title).lineLimit(2)
                 Spacer()
@@ -47,7 +47,7 @@ struct T3Projects: View {
               }
             }
             if catalog.threadCursor != nil {
-              Button("Weitere Threads") { scene.perform(.threadsT3, key, "next") }
+              Button(scene.text("More Threads")) { scene.perform(.threadsT3, key, "next") }
             }
             if connection.capabilities?.canLaunch == true && connection.outstanding == nil {
               NewThread(scene: scene, key: key).id(key)
@@ -55,12 +55,14 @@ struct T3Projects: View {
           }
           if let launched = catalog.launched {
             HStack {
-              Text("Thread gestartet")
+              Text(scene.text("Thread Started"))
               Spacer()
               openMenu(launched.key)
             }
           }
-          if connection.busy { ProgressView().controlSize(.small) }
+          if connection.busy {
+            ProgressView().controlSize(.small).accessibilityLabel(scene.text("Loading"))
+          }
         }
         .padding()
         .disabled(connection.busy)
@@ -70,9 +72,9 @@ struct T3Projects: View {
   }
 
   private func openMenu(_ key: String) -> some View {
-    Menu("Öffnen") {
-      Button("Als Tab") { choose(key, "tab") }
-      Button("In eigenem Fenster") { choose(key, "window") }
+    Menu(scene.text("Open")) {
+      Button(scene.text("As Tab")) { choose(key, "tab") }
+      Button(scene.text("In Separate Window")) { choose(key, "window") }
     }.fixedSize()
   }
 
@@ -89,8 +91,8 @@ private struct NewThread: View {
 
   var body: some View {
     Divider()
-    TextField("Erste Nachricht", text: $message, axis: .vertical)
-    Button("Neuen Thread starten") {
+    TextField(scene.text("First Message"), text: $message, axis: .vertical)
+    Button(scene.text("Start New Thread")) {
       scene.perform(.launchT3, key, message)
       message = ""
     }

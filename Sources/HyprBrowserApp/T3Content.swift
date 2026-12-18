@@ -1,4 +1,5 @@
 import HyprBrowserKit
+import HyprConfig
 import HyprT3
 import SwiftUI
 
@@ -17,15 +18,15 @@ struct T3Content: View {
         if let failure = connection?.failure,
           failure != .disconnected || connection?.canResume != true
         {
-          Label(failure.notice, systemImage: "exclamationmark.triangle")
+          Label(failure.notice(scene.text), systemImage: "exclamationmark.triangle")
             .foregroundStyle(.orange).padding(8)
         }
         if let connection, connection.capabilities != nil {
           if let original = tab.endpoint, original != connection.endpoint {
             ContentUnavailableView {
-              Label("Anderer T3-Server", systemImage: "lock")
+              Label(scene.text("Different T3 Server"), systemImage: "lock")
             } description: {
-              Text("Trenne die Verbindung und verbinde dich mit \(original.absoluteString).")
+              Text(scene.text("Disconnect, then connect to %@.", original.absoluteString))
             }
           } else {
             T3Conversation(scene: scene, connection: connection, tab: tab.id)
@@ -33,11 +34,11 @@ struct T3Content: View {
           }
         } else if let connection, connection.canResume {
           ContentUnavailableView {
-            Label("T3-Sitzung unterbrochen", systemImage: "network.slash")
+            Label(scene.text("T3 Session Interrupted"), systemImage: "network.slash")
           } description: {
-            Text("Deine Freigabe ist noch gültig. Offene Aufträge bleiben erhalten.")
+            Text(scene.text("Your authorization is still valid. Pending requests are preserved."))
           } actions: {
-            Button("Erneut verbinden") {
+            Button(scene.text("Reconnect")) {
               scene.perform(.connectT3, connection.endpoint.absoluteString)
             }
             .disabled(connection.busy)
@@ -48,11 +49,11 @@ struct T3Content: View {
       }
     } else {
       ContentUnavailableView {
-        Label("Geschützter T3-Pin", systemImage: "lock")
+        Label(scene.text("Protected T3 Pin"), systemImage: "lock")
       } description: {
-        Text("Dieser Thread gehört zum Profil „\(scene.origin(of: tab) ?? "")“.")
+        Text(scene.text("This thread belongs to the “%@” profile.", scene.origin(of: tab) ?? ""))
       } actions: {
-        Button("Zum Profil wechseln") { scene.perform(.originT3) }
+        Button(scene.text("Switch to Profile")) { scene.perform(.originT3) }
       }
     }
   }
@@ -72,9 +73,11 @@ struct T3Content: View {
       }
       .lineLimit(1).truncationMode(.middle)
       Spacer(minLength: 0)
-      if connection?.busy == true { ProgressView().controlSize(.small) }
+      if connection?.busy == true {
+        ProgressView().controlSize(.small).accessibilityLabel(scene.text("Loading"))
+      }
       if connection != nil {
-        Button("Trennen") { scene.perform(.disconnectT3) }
+        Button(scene.text("Disconnect")) { scene.perform(.disconnectT3) }
       }
     }
     .padding(12)
@@ -83,18 +86,20 @@ struct T3Content: View {
   private var login: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
-        Text("Mit T3 Code verbinden").font(.title2.bold())
+        Text(scene.text("Connect to T3 Code")).font(.title2.bold())
         Text(
-          "Nur einen vertrauten MCP-Endpunkt eingeben. Die Freigabe im Systembrowser gilt für dieses Profil."
+          scene.text(
+            "Enter only a trusted MCP endpoint. Authorization in the system browser applies to this profile."
+          )
         ).foregroundStyle(.secondary)
         if connection == nil {
           TextField("https://server.example/mcp", text: $endpoint)
             .textContentType(.URL)
-            .accessibilityLabel("MCP-Endpunkt")
+            .accessibilityLabel(scene.text("MCP Endpoint"))
         } else {
-          Text("Um den Server zu wechseln, trenne zuerst die Verbindung.")
+          Text(scene.text("Disconnect before changing servers."))
         }
-        Button("Anmeldung öffnen") {
+        Button(scene.text("Open Sign-In Page")) {
           scene.perform(.connectT3, connection?.endpoint.absoluteString ?? endpoint)
         }
         .buttonStyle(.borderedProminent)
@@ -108,17 +113,17 @@ struct T3Content: View {
 }
 
 extension T3Error {
-  fileprivate var notice: LocalizedStringKey {
+  func notice(_ text: AppText) -> String {
     switch self {
-    case .unconfirmed: "T3 hat den Auftrag noch nicht bestätigt."
-    case .invalidEndpoint: "Prüfe die Adresse des MCP-Endpunkts."
+    case .unconfirmed: text("T3 has not yet confirmed the request.")
+    case .invalidEndpoint: text("Check the MCP endpoint address.")
     case .authorizationFailed, .disconnected:
-      "Die Verbindung ist nicht autorisiert. Melde dich erneut an."
-    case .forbidden: "Für diese Aktion fehlt die Freigabe."
-    case .invalidResponse: "Die Antwort des Servers ist ungültig."
-    case .invalidInput: "Prüfe die Eingabe."
+      text("This connection is not authorized. Sign in again.")
+    case .forbidden: text("You do not have permission for this action.")
+    case .invalidResponse: text("The server returned an invalid response.")
+    case .invalidInput: text("Check your input.")
     case .requestFailed, .unavailable:
-      "T3 ist nicht erreichbar oder konnte die Anfrage nicht abschließen."
+      text("T3 is unavailable or could not complete the request.")
     }
   }
 }
