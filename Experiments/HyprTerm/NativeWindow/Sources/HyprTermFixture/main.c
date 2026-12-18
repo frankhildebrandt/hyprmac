@@ -1,0 +1,53 @@
+#include <signal.h>
+#include <stdio.h>
+#include <sys/ioctl.h>
+#include <termios.h>
+#include <unistd.h>
+
+static void on_resize(int signal) { (void)signal; }
+
+static int cursor_probe(void) {
+    dprintf(1, "\033[3;5H\033[6n");
+    const char *reply = "\033[3;5R";
+    char key;
+    while (*reply) {
+        if (read(0, &key, 1) != 1 || key != *reply++) return 1;
+    }
+    dprintf(1, "OK");
+    return read(0, &key, 1) == 1 && key == 4 ? 0 : 1;
+}
+
+int main(void) {
+    alarm(12);
+    sigset_t resize;
+    sigemptyset(&resize);
+    sigaddset(&resize, SIGWINCH);
+    if (signal(SIGWINCH, on_resize) == SIG_ERR) return 1;
+    if (sigprocmask(SIG_BLOCK, &resize, NULL)) return 1;
+    struct termios mode;
+    struct winsize size;
+    if (tcgetpgrp(0) != getpid() || tcgetattr(0, &mode) || ioctl(0, TIOCGWINSZ, &size)) return 1;
+    cfmakeraw(&mode);
+    if (tcsetattr(0, TCSANOW, &mode)) return 1;
+    dprintf(1, "pid=%d %ux%u", getpid(), size.ws_col, size.ws_row);
+    char text[128];
+    for (size_t i = 0; i < sizeof(text); i++) {
+        if (read(0, &text[i], 1) != 1) return 1;
+        if (text[i] == 4) return 0;
+        if (text[i] == 5) return cursor_probe();
+        if (text[i] == 16) {
+            if (ioctl(0, TIOCGWINSZ, &size)) return 1;
+            dprintf(1, "%ux%u", size.ws_xpixel, size.ws_ypixel);
+            return 0;
+        }
+        if (text[i] != '\r') continue;
+        text[i] = '\0';
+        dprintf(1, "\r\n\033[38;2;117;209;180m%s\033[0m", text);
+        int signal;
+        if (sigwait(&resize, &signal) || ioctl(0, TIOCGWINSZ, &size)) return 1;
+        dprintf(1, "\r\npid=%d %ux%u", getpid(), size.ws_col, size.ws_row);
+        char key;
+        return read(0, &key, 1) == 1 && key == 4 ? 0 : 1;
+    }
+    return 1;
+}
