@@ -14,6 +14,7 @@ package struct WindowOptions: Equatable, Sendable {
 }
 
 package struct BrowserSettings: Equatable, Sendable {
+  package private(set) var language: AppLanguage?
   package private(set) var mode: BrowserMode = .vertical
   package private(set) var sidebarWidth = 232
   package private(set) var searchEngine = SearchEngine()
@@ -85,7 +86,9 @@ package struct BrowserSettings: Equatable, Sendable {
 
   private mutating func applyOption(_ fields: [String]) throws {
     guard fields.count == 3 else { throw CommandError("Expected option and value") }
-    if fields[1] == "mode", let value = BrowserMode(rawValue: fields[2]) {
+    if fields[1] == "language" {
+      language = try AppLanguage(fields[2])
+    } else if fields[1] == "mode", let value = BrowserMode(rawValue: fields[2]) {
       mode = value
     } else if fields[1] == "search_engine" {
       searchEngine = try SearchEngine(template: fields[2])

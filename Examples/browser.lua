@@ -1,3 +1,6 @@
+-- Optional app language (de, en, fr, es, it). Omit to follow macOS.
+-- option("language", "fr")
+
 -- Copy to ~/.config/hyprbrowser/config.lua to opt in. Reloads on save.
 option("mode", "vertical") -- vertical, horizontal, minimal or content
 option("sidebar_width", 232)

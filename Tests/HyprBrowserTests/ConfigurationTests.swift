@@ -127,3 +127,11 @@ func withConfig(_ source: String, _ run: (URL) throws -> Void) throws {
     }
   }
 }
+
+@Test(arguments: ["de", "en", "fr", "es", "it"])
+func browserLuaAcceptsEachLanguage(_ code: String) throws {
+  try withConfig("option('language','\(code)')") { url in
+    let config = try BrowserSettings.read(url)
+    #expect(config.language?.rawValue == code)
+  }
+}

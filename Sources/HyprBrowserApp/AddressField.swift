@@ -19,12 +19,12 @@ struct AddressField: View {
           }
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .help("Tab und Pins · \(scene.tabTitle(tab))")
-        .accessibilityLabel("Tab und Pins · \(scene.tabTitle(tab))")
+        .help(scene.text("Tab and Pins · %@", scene.tabTitle(tab)))
+        .accessibilityLabel(scene.text("Tab and Pins · %@", scene.tabTitle(tab)))
       } else {
         Image(systemName: "globe").foregroundStyle(.secondary)
       }
-      TextField("Adresse eingeben", text: $scene.address)
+      TextField(scene.text("Enter Address"), text: $scene.address)
         .textFieldStyle(.plain)
         .focused($focused)
         .disableAutocorrection(true)
@@ -45,7 +45,7 @@ struct AddressField: View {
           if !value { scene.address = scene.displayedAddress }
         }
       if scene.page?.loading == true {
-        ProgressView().controlSize(.mini)
+        ProgressView().controlSize(.mini).accessibilityLabel(scene.text("Loading"))
       }
     }
     .padding(.horizontal, 10)

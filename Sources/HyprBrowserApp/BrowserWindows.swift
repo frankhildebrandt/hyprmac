@@ -114,7 +114,7 @@ import WebKit
     try page.perform(action)
   }
 
-  func showError(_ message: String) {
+  func showError(_ message: @escaping BrowserNotice) {
     guard let current else { return }
     panes[current]?.scene.notice = message
   }

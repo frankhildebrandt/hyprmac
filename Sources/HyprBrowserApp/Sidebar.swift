@@ -8,17 +8,19 @@ struct Sidebar: View {
   var body: some View {
     VStack(spacing: 10) {
       HStack(spacing: 2) {
-        if scene.tiled && scene.settings.sidebarWidth >= 190 { WindowGrip() }
+        if scene.tiled && scene.settings.sidebarWidth >= 190 { WindowGrip(scene: scene) }
         HistoryControls(scene: scene)
         Spacer(minLength: 0)
         ModeMenu(scene: scene)
-        IconButton(title: "Neuer Tab", icon: "plus") { scene.perform(.showLocation, "new") }
+        IconButton(title: scene.text("New Tab"), icon: "plus") {
+          scene.perform(.showLocation, "new")
+        }
       }
       .padding(.horizontal, 10)
       AddressField(scene: scene).padding(.horizontal, 10)
       HStack(spacing: 6) {
         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-        TextField("Tabs durchsuchen", text: $scene.search)
+        TextField(scene.text("Search Tabs"), text: $scene.search)
           .textFieldStyle(.plain).focused($searching).font(.callout)
           .onChange(of: searching) { _, new in scene.searching = new }
           .onSubmit {
@@ -33,7 +35,8 @@ struct Sidebar: View {
           } label: {
             Image(systemName: "xmark.circle.fill")
           }
-          .buttonStyle(.plain).help("Suche löschen")
+          .buttonStyle(.plain).help(scene.text("Clear Search")).accessibilityLabel(
+            scene.text("Clear Search"))
         }
       }
       .font(.caption)
@@ -42,15 +45,15 @@ struct Sidebar: View {
       TabStrip(scene: scene, horizontal: false)
       Divider()
       HStack {
-        if scene.tiled && scene.settings.sidebarWidth < 190 { WindowGrip() }
+        if scene.tiled && scene.settings.sidebarWidth < 190 { WindowGrip(scene: scene) }
         ProfileMenu(scene: scene)
         Spacer(minLength: 0)
         if scene.mode == .content {
-          IconButton(title: "Seitenleiste anheften", icon: "pin") {
+          IconButton(title: scene.text("Pin Sidebar"), icon: "pin") {
             scene.perform(.viewMode, "vertical")
           }
         } else {
-          IconButton(title: "Seitenleiste ausblenden", icon: "sidebar.left") {
+          IconButton(title: scene.text("Hide Sidebar"), icon: "sidebar.left") {
             scene.perform(.viewMode, "content")
           }
         }
@@ -81,9 +84,9 @@ struct ProfileMenu: View {
         }
       }
       Divider()
-      Button("Neuer Workspace …") { scene.beginNaming(.workspace) }
+      Button(scene.text("New Workspace…")) { scene.beginNaming(.workspace) }
       if scene.connections?.profiles[scene.window.workspace] != nil {
-        Button("T3 im aktuellen Profil trennen") { scene.perform(.disconnectT3) }
+        Button(scene.text("Disconnect T3 in This Profile")) { scene.perform(.disconnectT3) }
       }
     } label: {
       Label(
@@ -92,6 +95,6 @@ struct ProfileMenu: View {
       ).lineLimit(1)
     }
     .menuStyle(.borderlessButton).frame(maxWidth: 150)
-    .help("Workspace wechseln")
+    .help(scene.text("Switch Workspace"))
   }
 }

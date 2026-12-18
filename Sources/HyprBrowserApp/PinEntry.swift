@@ -8,18 +8,18 @@ package struct PinEntry {
   package var name: String
   package var icon: String
 
-  var problem: LocalizedStringResource? {
+  var problem: BrowserNotice? {
     guard let address = try? BrowserAddress.resolve(start), address != "about:blank" else {
-      return "Gib eine gültige HTTP- oder HTTPS-Adresse ein."
+      return { text in text("Enter a valid HTTP or HTTPS address.") }
     }
     guard tab.acceptsPinStart(address) else {
-      return "Entlade den Pin zuerst, um zu einer anderen Website zu wechseln."
+      return { text in text("Unload the pinned tab before switching to a different website.") }
     }
     guard (try? BrowserCommand.checkPinName(name)) != nil else {
-      return "Entferne Leerzeichen am Rand oder kürze den Namen."
+      return { text in text("Remove leading or trailing spaces or shorten the name.") }
     }
     guard (try? BrowserCommand.checkPinIcon(icon)) != nil else {
-      return "Das Icon kann ein einzelnes Zeichen oder Emoji sein."
+      return { text in text("Use a single character or emoji as the icon.") }
     }
     return nil
   }

@@ -17,19 +17,17 @@ extension BrowserScene {
   }
 
   package func tabTitle(_ tab: BrowserTab) -> String {
-    guard let owner = origin(of: tab) else { return tab.label }
-    return String(localized: "\(tab.label) · \(owner)", comment: "Tab title and origin profile")
+    guard let owner = origin(of: tab) else { return tab.label(text) }
+    return tab.label(text) + " · " + owner
   }
 
   package var pinNavigationHint: String? {
     guard let pin = selected?.pin,
       let name = profiles.first(where: { $0.id == pin.workspace })?.name
     else { return nil }
-    return String(
-      localized: """
-        Dieses Ziel liegt außerhalb des Pins. Öffne die Startseite als normalen Tab im Profil \
-        „\(name)“, melde dich bei Bedarf dort an und lade den Pin neu.
-        """)
+    return text(
+      "This destination is outside the pinned site. Open the start page in a regular tab in the “%@” profile, sign in if needed, then reload the pinned tab.",
+      name)
   }
 
   package func openPinStart() {

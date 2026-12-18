@@ -1,7 +1,9 @@
 import HyprBrowserKit
+import HyprConfig
 import SwiftUI
 
 struct WindowGrip: View {
+  let scene: BrowserScene
   var body: some View {
     Image(systemName: "circle.grid.2x2.fill")
       .font(.caption)
@@ -9,13 +11,13 @@ struct WindowGrip: View {
       .frame(width: 24, height: 26)
       .contentShape(Rectangle())
       .gesture(WindowDragGesture())
-      .accessibilityLabel("Fenster verschieben")
-      .help("Fenster verschieben")
+      .accessibilityLabel(scene.text("Move Window"))
+      .help(scene.text("Move Window"))
   }
 }
 
 struct IconButton: View {
-  let title: LocalizedStringKey
+  let title: String
   let icon: String
   let action: () -> Void
   @State private var hovering = false
@@ -40,14 +42,14 @@ struct HistoryControls: View {
 
   var body: some View {
     HStack(spacing: 1) {
-      IconButton(title: "Zurück", icon: "chevron.left") { scene.perform(.back) }
+      IconButton(title: scene.text("Back"), icon: "chevron.left") { scene.perform(.back) }
         .disabled(scene.page?.canGoBack != true)
-      IconButton(title: "Vor", icon: "chevron.right") { scene.perform(.forward) }
+      IconButton(title: scene.text("Forward"), icon: "chevron.right") { scene.perform(.forward) }
         .disabled(scene.page?.canGoForward != true)
       if scene.page?.loading == true {
-        IconButton(title: "Laden stoppen", icon: "xmark") { scene.perform(.stop) }
+        IconButton(title: scene.text("Stop Loading"), icon: "xmark") { scene.perform(.stop) }
       } else {
-        IconButton(title: "Neu laden", icon: "arrow.clockwise") { scene.perform(.reload) }
+        IconButton(title: scene.text("Reload"), icon: "arrow.clockwise") { scene.perform(.reload) }
           .disabled(scene.page == nil)
       }
     }
@@ -63,28 +65,28 @@ struct ModeMenu: View {
         Button {
           scene.perform(.viewMode, mode.rawValue)
         } label: {
-          Label(mode.label, systemImage: mode.symbol)
+          Label(mode.label(scene.text), systemImage: mode.symbol)
         }
       }
       Divider()
-      Button("Lua-Vorgabe übernehmen") { scene.perform(.viewMode, "configured") }
+      Button(scene.text("Use Lua Settings")) { scene.perform(.viewMode, "configured") }
       Divider()
-      Button("Fenster benennen …") { scene.beginNaming(.window) }
+      Button(scene.text("Name Window…")) { scene.beginNaming(.window) }
     } label: {
       Image(systemName: scene.mode.symbol).frame(width: 24, height: 26)
     }
     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-    .help("Fensteransicht").accessibilityLabel("Fensteransicht")
+    .help(scene.text("Window View")).accessibilityLabel(scene.text("Window View"))
   }
 }
 
 extension BrowserMode {
-  var label: String {
+  func label(_ text: AppText) -> String {
     switch self {
-    case .vertical: "Vertikale Tabs"
-    case .horizontal: "Horizontale Tabs"
-    case .minimal: "Kompakte Leiste"
-    case .content: "Nur Inhalt"
+    case .vertical: text("Vertical Tabs")
+    case .horizontal: text("Horizontal Tabs")
+    case .minimal: text("Compact Bar")
+    case .content: text("Content Only")
     }
   }
 
