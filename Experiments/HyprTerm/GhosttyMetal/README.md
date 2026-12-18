@@ -98,22 +98,29 @@ macOS-Pfad erwartet eine View, eine App-Runtime und einen eigenen Sitzungsaufbau
    `R` oder die ersten beiden UTF-8-Bytes von `界` um `0x8C`. Der
    [laufende Client](Sources/MetalProbe/Live.swift) prüft die Rohbytes und
    das neue Bild. Auf eine Taste folgen `[02]` bis `[29]`
-   genau einmal und `CSI 6n`. Das Kind erwartet genau `CSI 9;17R` vom Server.
-   Eine doppelte Taste oder ein zweites Antwortpräfix lässt es scheitern.
+   genau einmal und `CSI 6n`. Das Kind prüft die Antwort `CSI 9;17R` vom
+   Server byteweise. Danach muss die nächste Steuertaste folgen. Der
+   [Negativtest](Tests/MetalProbeTests/LiveTests.swift) sendet an dieser
+   Stelle eine doppelte Taste oder ein zweites Antwortpräfix. Beides muss
+   das Kind ablehnen.
 5. Der Normalbildschirm und der obere Verlauf müssen jeweils mit der Referenz
    übereinstimmen. Genau ein leerer Rahmen bestätigt den Wechsel auf 80×24.
    Das Kind liest die PTY-Größe per `TIOCGWINSZ` und meldet sie zusammen mit
    der erneut per `getpid()` ermittelten PID.
    10×21 Pixel pro Zelle ergaben hier 1200×840 und danach 800×504 Pixel.
-   Auf `q` folgt Status 17. Der Treiber prüft auch das Entfernen von Socket
-   und Sitzungsverzeichnis.
+   Auf `q` muss der Server den Stream ohne weiteren Datenrahmen schließen.
+   Eine zusätzliche Größenbestätigung macht den Lauf ungültig. Der Treiber
+   prüft den Exitstatus 17 und das Entfernen von Socket und Sitzungsverzeichnis.
 
 Ein [separater Test](Tests/MetalProbeTests/ProcessTests.swift) verbindet sich
 mitten in der bereits laufenden Ausgabe. Er verlangt eine echte Teilfolge
 der Marken im Snapshot und vergleicht den Rest bytegenau sowie beide
-GPU-Bilder mit der Referenz. Nur hier verteilt das Kind die Marken im Abstand
-von 20 ms. Ist der Referenzaufbau so langsam, dass
-alle Marken schon vor dem Attach verarbeitet wurden, schlägt der Test fehl.
+GPU-Bilder mit der Referenz. Das erste Referenzbild entsteht vor dem Start
+der Ausgabe. Nur hier verteilt das Kind die Marken im Abstand von 20 ms.
+Erreicht der Client den Server erst nach der letzten Marke, schlägt der
+Test fehl. Die getrennten SGR- und UTF-8-Tests halten das Kind dagegen an
+der Parsergrenze an. Eine Wiederverbindung mitten in einer unvollständigen
+Sequenz bei gleichzeitig fortlaufender Ausgabe ist noch nicht geprüft.
 
 ## Messung vom 18. Dezember 2026
 
@@ -137,19 +144,26 @@ Aufrufe wie oben, je Variante zehn neue Sitzungen und Clients. Alle 40
 | | B | 1,766 (1,459–2,117) | 1,795 (1,387–2,239) |
 
 - `attach` beginnt direkt vor dem Socket-Aufbau und endet nach dem Dekodieren.
-- `first` läuft ab diesem Zeitpunkt über Renderer-Initialisierung, Zeichnen,
-  GPU-Wartezeit und vollständiges Auslesen. Die Uhr stoppt vor Aufbau und
-  Vergleich der Referenz. Geprüft wird nachträglich genau dieses erste Bild.
+- `first` beginnt direkt danach und umfasst die Renderer-Initialisierung,
+  die Anforderung der Shader-Kompilierung aus dem Quelltext, das Zeichnen,
+  die GPU-Wartezeit und das vollständige Auslesen. Die Uhr stoppt vor Aufbau
+  und Vergleich der Referenz. Geprüft wird nachträglich genau dieses Bild.
 - `launch-to-frame` beginnt im Treiber unmittelbar vor `Process.run()` und
   endet am selben Readback. Es **enthält** `attach` und `first`. Beide Prozesse
   verwenden `DispatchTime.uptimeNanoseconds` auf demselben Mac.
 - `warm` umfasst das nächste Zeichnen und Auslesen im selben Renderer nach
   Verarbeitung der Fortsetzungsbytes. Transport und Parsing liegen davor.
 
-Der Clientprozess war jeweils neu. Treiber-, Schrift- und System-Caches
-konnten warm sein. Die Systemlast war unkontrolliert. In einer früheren
-Reihe vor der direkten CoreVideo-Verlinkung vergingen zwischen Prozessstart
-und Bild bis zu 74 ms. Die Werte sind keine Leistungszusage.
+Jede Messung beginnt mit einem neuen Clientprozess auf einem bereits
+vorbereiteten System. Der Beobachter hat unmittelbar zuvor mit demselben
+Renderer ein Bild gezeichnet. Treiber und CoreText können daher Ergebnisse
+wiederverwenden. Jeder Aufruf prüft zuerst SGR, dann UTF-8. Die Messreihen
+erlauben keine Aussage über den ersten Start nach einem Neustart von macOS
+oder über einen Geschwindigkeitsunterschied zwischen den beiden Varianten.
+
+Die Systemlast war unkontrolliert. In einer früheren Reihe vor der direkten
+CoreVideo-Verlinkung vergingen zwischen Prozessstart und Bild bis zu 74 ms.
+Die Werte sind keine Leistungszusage.
 
 ## Grenzen
 
@@ -161,4 +175,7 @@ Grafikprotokolle und längere Lasttests bleiben offen. Es gelten die
 [Transportgrenzen des VT-Versuchs](../GhosttyVT/README.md#grenzen) mit
 einem Client pro Server, 8 MiB je Rahmen und 64 KiB Parserfortsetzung.
 Der Server beendet sich bei geschlossener Lebensdauer-Pipe oder nach
-30 Sekunden Inaktivität. Ein Serverausfall ist nicht abgedeckt.
+30 Sekunden Inaktivität. Die CLI-Hilfsprozesse `watch` und `resume` setzen
+jeweils einen eigenen 30-Sekunden-Timer. Er begrenzt auch das Warten auf die
+GPU. Ein Abbruch liefert keinen gültigen Messwert. Ein Serverausfall ist
+nicht abgedeckt.
