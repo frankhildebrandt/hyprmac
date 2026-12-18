@@ -3,7 +3,6 @@ import Foundation
 public struct T3WebThread: Hashable, Sendable {
   public let environmentID: String
   public let threadID: String
-  public let address: String
   public let path: String
 
   public func address(on desktop: T3Desktop) -> String? {
@@ -61,7 +60,6 @@ public struct T3WebThread: Hashable, Sendable {
     else { return nil }
     environmentID = environment
     threadID = thread
-    address = Self.origin + first + "/" + second
     path = "/" + first + "/" + second
     guard path.utf8.count <= Self.maximumBytes else { return nil }
   }

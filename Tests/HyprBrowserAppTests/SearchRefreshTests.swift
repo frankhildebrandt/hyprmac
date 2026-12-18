@@ -16,7 +16,7 @@ import Testing
 
 @Test @MainActor func theSameThreadStaysSelectedAcrossARefresh() async throws {
   try await withRuntime { runtime, client in
-    try runtime.execute(["browser.t3.connect", "Docs", "https://server.example/mcp"])
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     let session = try #require(runtime.session)
     let window = session.windows[0]
@@ -28,14 +28,15 @@ import Testing
     let connection = try #require(scene.activeConnection)
     scene.showLocation(.new)
     scene.location?.input = "@t3"
+    try await waitForDesktop(scene)
     try await waitForIndex(connection.search)
     scene.moveLocation(by: 1)
     let selected = try #require(scene.selectedLocationID)
     let second = scene.threadMatches[1].thread
     let newTitle = T3ThreadSummary(thread: second, projectID: "work", title: "Revised")
     await client.supplySearchPages([.init(items: [newTitle], nextCursor: nil)])
-    connection.search.refresh(on: connection, at: .now + .seconds(61))
-    let response = try runtime.execute(["browser.t3.search", "Docs", "@t3"])
+    connection.refreshSearch(on: try #require(testDesktop), at: .now + .seconds(61))
+    let response = try runtime.execute(searchThreads + ["@t3"], desktop: testDesktop)
     #expect(response["state"] as? String == "loading")
     #expect((response["threads"] as? [Message])?.isEmpty == true)
     try await waitForIndex(connection.search)
@@ -45,15 +46,16 @@ import Testing
     scene.submitLocation()
     #expect(actions == [["browser.t3.open_web", window.id.uuidString, "new", selected.uuidString]])
     if let action = actions.first {
-      try runtime.execute(action)
-      #expect(runtime.session?.windows.first?.selectedTab?.address == second.address)
+      try await runtime.perform(action)
+      #expect(
+        runtime.session?.windows.first?.selectedTab?.address == "http://127.0.0.1:62134/env/task-2")
     }
   }
 }
 
 @Test @MainActor func theSearchCanDisconnectOnlyItsOriginalProfileSession() async throws {
   try await withRuntime { runtime, _ in
-    try runtime.execute(["browser.t3.connect", "Docs", "https://server.example/mcp"])
+    try await runtime.perform(connectForSearch)
     try await waitForT3(runtime)
     let session = try #require(runtime.session)
     let window = session.windows[0]

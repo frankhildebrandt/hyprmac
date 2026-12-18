@@ -2,6 +2,7 @@ import AppKit
 import HyprBrowserControl
 import HyprBrowserKit
 import HyprIPC
+import HyprT3
 import WebKit
 
 @MainActor final class BrowserWindows {
@@ -21,7 +22,7 @@ import WebKit
       }
     })
   var connections: T3Connections?
-  var send: (([String]) -> Void)?
+  var send: (([String], T3Desktop?) -> Void)?
   var didReceive: ((PageEvent, PageRequest) -> Void)?
   var current: UUID? { panes.first { $0.value.window.isKeyWindow }?.key }
   var activity: BrowserRuntime.Activity {
@@ -64,7 +65,7 @@ import WebKit
         pane.refresh()
       } else {
         let scene = BrowserScene(window: model, settings: settings, profiles: session.workspaces) {
-          [weak self] args in self?.send?(args)
+          [weak self] args, desktop in self?.send?(args, desktop)
         }
         scene.connections = connections
         scene.page = page

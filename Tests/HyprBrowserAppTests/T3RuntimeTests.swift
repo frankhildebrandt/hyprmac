@@ -9,14 +9,18 @@ private let open = ["browser.t3.open", "Docs", "tab", "t3-thread://v2/env/abc"]
 private let connect = ["browser.t3.connect", "Docs", "https://t3.example/mcp"]
 private let status = ["browser.t3.status", "Docs"]
 
-@MainActor func withRuntime(_ run: (BrowserRuntime, TestT3Client) async throws -> Void)
+@MainActor func withRuntime(
+  discoverT3: @escaping BrowserRuntime.DiscoverT3 = { testDesktop },
+  _ run: (BrowserRuntime, TestT3Client) async throws -> Void
+)
   async throws
 {
   let env = try BrowserEnvironment(sessionID: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: env.root) }
   let client = TestT3Client()
   let runtime = BrowserRuntime(
-    environment: env, makeT3Client: { _, _ in client }, present: { _, _, _ in })
+    environment: env, makeT3Client: { _, _ in client }, discoverT3: discoverT3,
+    present: { _, _, _ in })
   try runtime.start(waitingForActivation: true)
   defer { runtime.stop() }
   try runtime.execute(["browser.window.activate", "Docs"])
@@ -307,8 +311,10 @@ private func handle(_ result: Message, _ field: String) throws -> String {
     try runtime.execute(["browser.workspace.create", "empty"])
     try runtime.execute(["browser.workspace.switch", "Docs", "empty"])
     let before = runtime.session
-    let response = try runtime.execute(["browser.t3.search", "Docs", "@t3"])
+    let response = try await runtime.perform(["browser.t3.search", "Docs", "@t3"])
     #expect(response["state"] as? String == "offline")
+    #expect(response["reason"] as? String == "signInRequired")
+    #expect(response["endpoint"] as? String == "http://127.0.0.1:62134/mcp")
     #expect((response["threads"] as? [Message])?.isEmpty == true)
     #expect(runtime.session == before)
     #expect(await client.connections == 0)

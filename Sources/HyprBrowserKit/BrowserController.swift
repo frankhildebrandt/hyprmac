@@ -45,7 +45,7 @@ package final class BrowserController {
 
   @discardableResult
   package func execute(
-    _ args: [String], current: UUID? = nil,
+    _ args: [String], current: UUID? = nil, desktop: T3Desktop? = nil,
     searchResult: (UUID, UUID) -> T3WebThread? = { _, _ in nil }
   ) throws -> BrowserResult {
     let command = try BrowserCommand.parse(args)
@@ -59,12 +59,16 @@ package final class BrowserController {
       return BrowserResult(effect: .location(id, target))
     case .openWebT3:
       let id = try resolve(args[1], current: current)
+      guard let desktop else { throw T3DesktopUnavailable() }
       let profile = try session.window(id).workspace
       let match = UUID(uuidString: args[3]).flatMap { searchResult(profile, $0) }
-      guard let thread = match ?? T3WebThread(link: args[3]) else {
+      guard
+        let thread = match ?? T3WebThread(link: args[3])
+          ?? T3WebThread(localLink: args[3], on: desktop)
+      else {
         throw CommandError("Invalid T3 link or expired search result")
       }
-      return try openWebThread(thread, in: id, new: args[2] == "new")
+      return try openWebThread(thread, on: desktop, in: id, new: args[2] == "new")
     case .searchT3, .connectT3, .disconnectT3, .statusT3, .lookupT3, .reviewedT3,
       .receiptT3, .earlierT3,
       .launchT3, .projectsT3, .threadsT3,
@@ -88,7 +92,14 @@ package final class BrowserController {
       let id = try resolve(args[1], current: current)
       let input = args[3].trimmingCharacters(in: .whitespacesAndNewlines)
       if input.hasPrefix("https://"), let thread = T3WebThread(link: input) {
-        return try openWebThread(thread, in: id, new: args[2] == "new")
+        guard let desktop else { throw T3DesktopUnavailable() }
+        return try openWebThread(thread, on: desktop, in: id, new: args[2] == "new")
+      }
+      if let desktop, let address = SearchEngine.localThreadInput(input, on: desktop) {
+        guard let thread = T3WebThread(localLink: address, on: desktop) else {
+          throw CommandError("Invalid local T3 thread link")
+        }
+        return try openWebThread(thread, on: desktop, in: id, new: args[2] == "new")
       }
       if BrowserAddress.containsThreadLink(input) {
         return try openThread(input, in: id, dedicated: false)
@@ -163,7 +174,7 @@ extension BrowserController {
     return current.uuidString
   }
 
-  func resolve(_ value: String, current: UUID?) throws -> UUID {
+  package func resolve(_ value: String, current: UUID?) throws -> UUID {
     let name = try target(value, current: current)
     guard let index = session.matchingWindow(name), session.windows[index].isOpen else {
       throw CommandError("Unknown or closed browser window")
