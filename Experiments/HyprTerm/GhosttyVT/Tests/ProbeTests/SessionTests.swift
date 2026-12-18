@@ -1,6 +1,7 @@
 import Foundation
 import Probe
 import Testing
+import VTSession
 
 private final class Token {}
 
@@ -155,4 +156,26 @@ private func start() throws -> Session {
   try client.awaitText("CPR OK")
   try client.send(UInt8(ascii: "d"))
   try client.awaitText("\n120x40")
+}
+
+@Test func detachedOutputIsAlreadyInTheNextSnapshot() throws {
+  let session = try start()
+  try session.attach().awaitText("READY")
+  try session.waitForDetach()
+  try session.stepWhileDetached(UInt8(ascii: "e"), expecting: Data("\r\n[E1]".utf8))
+  let next = try session.attach()
+  #expect(try next.terminal.text().hasSuffix("READY\n[E1]"))
+  try next.send(UInt8(ascii: "e"))
+  var live = Data()
+  while live.count < 6 { live.append(try next.receive()) }
+  #expect(live == Data("\r\n[E2]".utf8))
+}
+
+@Test func detachedOutputAfterTheBarrierCannotOverwriteTheNextEvent() throws {
+  let session = try start()
+  try session.attach().awaitText("READY")
+  try session.waitForDetach()
+  try session.stepWhileDetached(UInt8(ascii: "e"), expecting: Data("\r\n[".utf8))
+  try session.attach().awaitText("[E1]")
+  try session.waitForDetach()
 }

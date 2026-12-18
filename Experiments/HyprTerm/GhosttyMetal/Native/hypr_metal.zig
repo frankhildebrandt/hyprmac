@@ -1,0 +1,89 @@
+const std = @import("std");
+const objc = @import("objc");
+const render = @import("renderer.zig");
+const Config = @import("config.zig").Config;
+const font = @import("font/main.zig");
+const vt = @import("terminal/c/terminal.zig");
+const alloc = std.heap.c_allocator;
+
+const Probe = struct {
+    device: *render.Device,
+    fonts: font.SharedGridSet,
+    renderer: render.Renderer,
+
+    fn create(terminal: *vt.ZigTerminal) !*Probe {
+        const self = try alloc.create(Probe);
+        errdefer alloc.destroy(self);
+
+        self.device = try .init(alloc, .{});
+        errdefer self.device.deinit(alloc);
+        self.fonts = try .init(alloc);
+        errdefer self.fonts.deinit();
+
+        const config: Config = .{ .@"window-vsync" = false, .@"window-colorspace" = .@"display-p3" };
+        var fonts = try font.SharedGridSet.DerivedConfig.init(alloc, &config);
+        defer fonts.deinit();
+        _, const grid = try self.fonts.ref(&fonts, .{ .points = 16 });
+
+        var options = try render.Renderer.DerivedConfig.init(alloc, &config);
+        errdefer options.deinit();
+        self.renderer = try .init(alloc, .{
+            .device = self.device,
+            .config = options,
+            .font_grid = grid,
+            .surface_mailbox = .{},
+            .size = dimensions(terminal, grid.cellSize()),
+        });
+        return self;
+    }
+
+    fn dimensions(terminal: *vt.ZigTerminal, cell: render.CellSize) render.Size {
+        return .{
+            .screen = .{
+                .width = cell.width * terminal.cols,
+                .height = cell.height * terminal.rows,
+            },
+            .padding = .{},
+            .cell = cell,
+        };
+    }
+
+    fn draw(self: *Probe, terminal: *vt.ZigTerminal) !?*anyopaque {
+        const renderer = &self.renderer;
+        const size = dimensions(terminal, renderer.size.cell);
+        renderer.api.offscreen = size.screen;
+        renderer.setScreenSize(size);
+        var mutex: std.Io.Mutex = .init;
+        var state: render.State = .{ .terminal = terminal, .mutex = &mutex };
+        renderer.api.readback = null;
+        try renderer.updateFrame(&state, true);
+        try renderer.drawFrame(true);
+        return renderer.api.readback;
+    }
+};
+
+export fn hypr_metal_new(handle: vt.Terminal) ?*Probe {
+    const pool = objc.AutoreleasePool.init();
+    defer pool.deinit();
+    return Probe.create(vt.zigTerminal(handle) orelse return null) catch |err| {
+        std.log.err("Metal init: {t}", .{err});
+        return null;
+    };
+}
+
+export fn hypr_metal_draw(self: *Probe, handle: vt.Terminal) ?*anyopaque {
+    const pool = objc.AutoreleasePool.init();
+    defer pool.deinit();
+    return self.draw(vt.zigTerminal(handle) orelse return null) catch |err| {
+        std.log.err("Metal draw: {t}", .{err});
+        return null;
+    };
+}
+
+export fn hypr_metal_free(self: *Probe) void {
+    self.renderer.threadExit();
+    self.renderer.deinit();
+    self.fonts.deinit();
+    self.device.deinit(alloc);
+    alloc.destroy(self);
+}

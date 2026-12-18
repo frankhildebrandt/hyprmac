@@ -1,5 +1,6 @@
 import Foundation
 import Native
+import VTSession
 
 public struct Report: CustomStringConvertible {
   public let echo: [Double]

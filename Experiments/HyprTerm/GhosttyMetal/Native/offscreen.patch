@@ -1,0 +1,172 @@
+--- a/build.zig
++++ b/build.zig
+@@ -293,4 +293,7 @@
+         const lib_shared = try buildpkg.GhosttyLib.initShared(b, &deps);
+         const lib_static = try buildpkg.GhosttyLib.initStatic(b, &deps);
++
++        const probe = b.step("hypr-metal", "Build the offscreen Metal probe");
++        probe.dependOn(&b.addInstallLibFile(lib_static.output, "libhypr-metal.a").step);
+
+         // We shouldn't have this guard but we don't currently
+--- a/src/build/GhosttyLib.zig
++++ b/src/build/GhosttyLib.zig
+@@ -28,5 +28,5 @@
+         .name = "ghostty",
+         .root_module = b.createModule(.{
+-            .root_source_file = b.path("src/main_c.zig"),
++            .root_source_file = b.path("src/lib_vt.zig"),
+             .target = deps.config.target,
+             .optimize = deps.config.optimize,
+--- a/src/build/SharedDeps.zig
++++ b/src/build/SharedDeps.zig
+@@ -195,5 +195,8 @@
+
+     // Every exe needs the terminal options
+-    self.config.terminalOptions(.ghostty, optimize).add(b, step.root_module);
++    var vt = self.config.terminalOptions(.ghostty, optimize);
++    vt.c_abi = true;
++    vt.version = self.config.lib_version;
++    vt.add(b, step.root_module);
+
+     // Every exe needs the uucode module
+@@ -508,10 +511,4 @@
+     if (step.rootModuleTarget().os.tag.isDarwin()) {
+         try @import("apple_sdk").addPaths(b, step);
+-
+-        const metallib = self.metallib.?;
+-        metallib.output.addStepDependencies(&step.step);
+-        step.root_module.addAnonymousImport("ghostty_metallib", .{
+-            .root_source_file = metallib.output,
+-        });
+     }
+
+--- a/src/lib_vt.zig
++++ b/src/lib_vt.zig
+@@ -9,4 +9,7 @@
+ //! this in the future.
+ const lib = @This();
++comptime {
++    _ = @import("hypr_metal.zig");
++}
+
+ const std = @import("std");
+--- a/src/apprt.zig
++++ b/src/apprt.zig
+@@ -46,5 +46,5 @@
+         .gtk => gtk,
+     },
+-    .lib => embedded,
++    .lib => none,
+     .wasm_module => browser,
+ };
+--- a/src/apprt/surface.zig
++++ b/src/apprt/surface.zig
+@@ -197,5 +197,9 @@
+
+ /// A surface mailbox.
+-pub const Mailbox = struct {
++pub const Mailbox = if (apprt.runtime == apprt.none) struct {
++    pub fn push(_: @This(), _: Message, _: App.Mailbox.Queue.Timeout) App.Mailbox.Queue.Size {
++        return 1;
++    }
++} else struct {
+     surface: *Surface,
+     app: App.Mailbox,
+--- a/src/global.zig
++++ b/src/global.zig
+@@ -257,4 +257,5 @@
+     if (builtin.is_test) return std.testing.io;
+
++    if (comptime apprt.runtime == apprt.none) return std.Io.Threaded.global_single_threaded.io();
+     return state.?.io();
+ }
+--- a/src/renderer/Options.zig
++++ b/src/renderer/Options.zig
+@@ -23,6 +23,6 @@
+
+ /// The apprt surface.
+-rt_surface: *apprt.Surface,
++rt_surface: ?*apprt.Surface = null,
+
+ /// The renderer thread.
+-thread: *renderer.Thread,
++thread: ?*renderer.Thread = null,
+--- a/src/renderer/Metal.zig
++++ b/src/renderer/Metal.zig
+@@ -40,5 +40,7 @@
+ const log = std.log.scoped(.metal);
+
+-layer: IOSurfaceLayer,
++layer: if (apprt.runtime == apprt.none) void else IOSurfaceLayer,
++offscreen: rendererpkg.ScreenSize = .{ .width = 0, .height = 0 },
++readback: ?*anyopaque = null,
+
+ /// The shared render device.
+@@ -70,4 +72,12 @@
+     const queue = mtl_device.msgSend(objc.Object, objc.sel("newCommandQueue"), .{});
+     errdefer queue.release();
++
++    if (comptime apprt.runtime == apprt.none) return .{
++        .layer = {},
++        .device = device,
++        .queue = queue,
++        .blending = opts.config.blending,
++        .offscreen = opts.size.screen,
++    };
+
+     const ViewInfo = struct {
+@@ -143,5 +153,5 @@
+     // by the render device, not by us.
+
+-    self.layer.release();
++    if (comptime apprt.runtime != apprt.none) self.layer.release();
+ }
+
+@@ -199,4 +209,8 @@
+ /// Get the current size of the runtime surface.
+ pub fn surfaceSize(self: *const Metal) !struct { width: u32, height: u32 } {
++    if (comptime apprt.runtime == apprt.none) return .{
++        .width = self.offscreen.width,
++        .height = self.offscreen.height,
++    };
+     const bounds = self.layer.layer.getProperty(graphics.Rect, "bounds");
+     const scale = self.layer.layer.getProperty(f64, "contentsScale");
+@@ -236,4 +250,9 @@
+ /// Present the provided target.
+ pub inline fn present(self: *Metal, target: Target, sync: bool) !void {
++    if (comptime apprt.runtime == apprt.none) {
++        assert(sync);
++        self.readback = target.texture.value;
++        return;
++    }
+     if (sync) {
+         self.layer.setSurfaceSync(target.surface);
+--- a/src/renderer/metal/shaders.zig
++++ b/src/renderer/metal/shaders.zig
+@@ -337,19 +337,16 @@
+     const start: std.Io.Timestamp = .now(global.io(), .awake);
+
+-    const data = try macos.dispatch.Data.create(
+-        @embedFile("ghostty_metallib"),
+-        macos.dispatch.queue.getMain(),
+-        macos.dispatch.Data.DESTRUCTOR_DEFAULT,
++    const source = try macos.foundation.String.createWithBytes(
++        @embedFile("../shaders/shaders.metal"),
++        .utf8,
++        false,
+     );
+-    defer data.release();
++    defer source.release();
+
+     var err: ?*anyopaque = null;
+     const library = device.msgSend(
+         objc.Object,
+-        objc.sel("newLibraryWithData:error:"),
+-        .{
+-            data,
+-            &err,
+-        },
++        objc.sel("newLibraryWithSource:options:error:"),
++        .{ source, @as(?*anyopaque, null), &err },
+     );
+     try checkError(err);

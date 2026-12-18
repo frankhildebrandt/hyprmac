@@ -3,7 +3,7 @@ import Native
 
 /// Serialize PTY reads, resizes and snapshots. Every read belongs to either
 /// the snapshot or the following stream on a newly accepted socket.
-func serve(binary: String, path: String) throws -> Int32 {
+public func serve(binary: String, path: String) throws -> Int32 {
   let terminal = try Terminal()
   try terminal.enableReplies()
   var master: Int32 = -1
@@ -25,6 +25,7 @@ func serve(binary: String, path: String) throws -> Int32 {
   }
   try writeAll(Data([1]), to: STDOUT_FILENO)
   var client: Channel?
+  var reportRemaining = 0
 
   func detach() throws {
     client = nil
@@ -39,7 +40,13 @@ func serve(binary: String, path: String) throws -> Int32 {
     let count = poll(&fds, 4, 30000)
     if count < 0 && errno == EINTR { continue }
     try checked(count)
-    if count == 0 || fds[0].revents != 0 { return 1 }
+    if count == 0 { return 1 }
+    if fds[0].revents != 0 {
+      var step = [UInt8](repeating: 0, count: 2)
+      guard client == nil, read(STDIN_FILENO, &step, 2) == 2 else { return 1 }
+      reportRemaining = Int(step[1])
+      try writeAll(Data([step[0]]), to: master)
+    }
 
     if fds[1].revents != 0 {
       let n = read(master, &buffer, buffer.count)
@@ -50,6 +57,11 @@ func serve(binary: String, path: String) throws -> Int32 {
       let bytes = Data(buffer.prefix(try checked(n)))
       terminal.write(bytes)
       try terminal.flushReplies(to: master)
+      if reportRemaining > 0 {
+        let report = bytes.prefix(reportRemaining)
+        try writeAll(report, to: STDOUT_FILENO)
+        reportRemaining -= report.count
+      }
       do { try client?.sendFrame(bytes) } catch { try detach() }
     }
     if fds[3].revents != 0, let peer = client {

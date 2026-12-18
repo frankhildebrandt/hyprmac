@@ -1,0 +1,89 @@
+import Foundation
+import MetalProbe
+import Pattern
+import Testing
+import VTSession
+
+extension MetalTests {
+  @Test func initialClientSeesTheChildOnAnAlternateScreen() throws {
+    let session = try Session(binary: bin.appending(path: "PTYProbe"))
+    let client = try session.attach()
+    try client.awaitText("120x40 READY")
+    let pid = try #require(
+      Int32(try client.terminal.text().dropFirst(4).prefix(while: { $0.isNumber })))
+    try client.send(UInt8(ascii: "a"))
+    try client.awaitText("BEFORE pid=\(pid)")
+    #expect(try client.terminal.state().alternate)
+    #expect(kill(pid, 0) == 0)
+  }
+
+  @Test func killingTheMetalClientKeepsTheSameChildRunning() throws {
+    let session = try Session(binary: bin.appending(path: "PTYProbe"))
+    let pid = try interruptClient(in: session, binary: bin.appending(path: "MetalProbe"))
+    #expect(kill(pid, 0) == 0)
+    let next = try session.attach()
+    #expect(try next.terminal.text() == "BEFORE pid=\(pid)")
+  }
+
+  @Test func firstFrameAfterClientLossMatchesTheUninterruptedTerminal() throws {
+    let session = try Session(binary: bin.appending(path: "PTYProbe"))
+    let pid = try interruptClient(in: session, binary: bin.appending(path: "MetalProbe"))
+    let pattern = Pattern(pid: pid)
+    let screen =
+      "\u{1B}[2J\u{1B}[H\u{1B}[38;2;255;96;32;48;2;24;80;128mAFTER Ω界 \u{1B}[0m pid=\(pid)"
+    let offline = Data((screen + "\u{1B}[3;1H[00][01]\u{1B}[9;17H\u{1B}[38;2;0;").utf8)
+    try session.stepWhileDetached(UInt8(ascii: "s"), expecting: offline)
+    let client = try session.attach()
+    let restored = try Renderer(client.terminal).draw()
+    let reference = try Terminal()
+    let renderer = try Renderer(reference)
+    let blank = try renderer.draw()
+    reference.write(Data(pattern.ready.utf8) + pattern.before)
+    let stale = try renderer.draw()
+    reference.write(offline)
+    let uninterrupted = try renderer.draw()
+    #expect(restored == uninterrupted)
+    #expect(restored != blank)
+    #expect(restored != stale)
+    #expect(restored.cell(0, 0) != stale.cell(0, 0))
+    #expect(restored.cell(7, 0) != blank.cell(7, 0))
+    #expect(restored.cell(16, 8).allSatisfy { $0 == 0xFFFF_FFFF })
+    #expect(restored.cell(5, 0).allSatisfy { $0 == 0xFF18_5080 })
+  }
+
+  @Test func splitSGRProducesAGreenGlyphInTheLiveMetalFrame() throws {
+    let session = try Session(binary: bin.appending(path: "PTYProbe"))
+    let pid = try interruptClient(in: session, binary: bin.appending(path: "MetalProbe"))
+    try session.stepWhileDetached(
+      UInt8(ascii: "s"), expecting: Pattern(pid: pid).after + Boundary.sgr.prefix)
+    let client = try session.attach()
+    let renderer = try Renderer(client.terminal)
+    _ = try renderer.draw()
+    try client.send(UInt8(ascii: "c"))
+    let suffix = Data("255;0mR\u{1B}[0m".utf8)
+    var received = Data()
+    while received.count < suffix.count { received.append(try client.receive()) }
+    #expect(received == suffix)
+    let continued = try renderer.draw()
+    #expect(try client.terminal.text().hasSuffix("R"))
+    #expect(continued.cell(16, 8).contains(0xFF00_FF00))
+  }
+
+  @Test func splitUTF8CompletesAWideGlyphInTheLiveMetalFrame() throws {
+    let session = try Session(binary: bin.appending(path: "PTYProbe"))
+    let pid = try interruptClient(in: session, binary: bin.appending(path: "MetalProbe"))
+    let pattern = Pattern(pid: pid)
+    let prefix = pattern.after + Data("界".utf8.prefix(2))
+    try session.stepWhileDetached(UInt8(ascii: "u"), expecting: prefix)
+    let client = try session.attach()
+    let renderer = try Renderer(client.terminal)
+    let first = try renderer.draw()
+    try client.send(UInt8(ascii: "c"))
+    let suffix = try client.receive()
+    #expect(suffix == Data([0x8C]))
+    #expect(try client.terminal.text().hasSuffix("界"))
+    #expect(try client.terminal.state().x == 18)
+    let finished = try renderer.draw()
+    #expect(finished.cell(17, 8) != first.cell(17, 8))
+  }
+}

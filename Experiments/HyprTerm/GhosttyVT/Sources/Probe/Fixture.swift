@@ -1,4 +1,5 @@
 import Foundation
+import VTSession
 
 private func dimensions() throws -> String {
   var size = winsize()

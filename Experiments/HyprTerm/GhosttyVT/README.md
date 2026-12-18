@@ -3,8 +3,9 @@
 **Ein neuer Prozess kann eine laufende Sitzung übernehmen.** Der Server behält
 die PTY und den Terminalzustand. Ein frischer Client bekommt einen binären
 Snapshot und verarbeitet anschließend die laufenden PTY-Bytes. Der Versuch
-prüft die Übergabe mit zwei Instanzen derselben libghostty-vt. Ob Ghosttys
-interner Metal-Renderer diesen Zustand darstellen kann, bleibt offen.
+prüft die Übergabe mit zwei Instanzen derselben libghostty-vt. Der
+[separate Metal-Versuch](../GhosttyMetal/README.md) prüft das erste GPU-Bild
+nach der Übernahme mit Ghosttys internem Renderer.
 
 ## Reproduzieren
 
@@ -17,7 +18,7 @@ cd Experiments/HyprTerm/GhosttyVT
 bash prepare.sh
 swift build --scratch-path .build/verify
 swift test --scratch-path .build/verify
-xcrun swift-format lint --strict Package.swift Sources/Probe/*.swift Tests/ProbeTests/*.swift
+xcrun swift-format lint --strict Package.swift Sources/Probe/*.swift Sources/VTSession/*.swift Tests/ProbeTests/*.swift
 swift build --scratch-path .build/verify -c release
 for trial in 1 2 3; do .build/verify/release/Probe benchmark || exit 1; done
 ```
@@ -72,6 +73,13 @@ wiederholen. Es gibt keine systemweite Installation.
   übernimmt den Status und entfernt den Socket. Der Treiber verwaltet pro
   Sitzung ein eigenes Verzeichnis mit Modus 0700 und eine Lebensdauer-Pipe.
   Ihr Ende oder 30 Sekunden Inaktivität beenden den Testserver samt Kind.
+- Für den fensterlosen Metal-Versuch ist der Sitzungsablauf als lokales
+  SwiftPM-Modul `VTSession` verfügbar. Nach bestätigter Trennung kann der
+  Treiber über die Lebensdauer-Pipe das synthetische Kind mit einem Byte
+  weiterschalten. Das zweite Byte gibt die Länge der erwarteten Ausgabe
+  an (1 bis 255 Byte). Der Server bestätigt diesen Präfix erst nach dem
+  Parsen über seine Ereignis-Pipe. So kann der nächste Snapshot gezielt
+  mitten in einer Sequenz beginnen. Der Client-Socket bleibt unverändert.
 
 ## Erste Messungen vom 18. Dezember 2026 (eda47a7)
 

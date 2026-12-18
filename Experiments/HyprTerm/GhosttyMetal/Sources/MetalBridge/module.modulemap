@@ -1,0 +1,4 @@
+module MetalBridge {
+    header "MetalBridge.h"
+    export *
+}

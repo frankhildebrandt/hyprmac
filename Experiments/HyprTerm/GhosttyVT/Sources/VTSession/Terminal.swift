@@ -59,6 +59,11 @@ public final class Terminal {
 
   deinit { ghostty_terminal_free(handle) }
 
+  /// Borrow the native terminal for a synchronous operation in the linked Ghostty build.
+  public func withHandle<T>(_ body: (GhosttyTerminal) throws -> T) rethrows -> T {
+    try body(handle)
+  }
+
   public func write(_ data: Data) {
     data.withUnsafeBytes { bytes in
       ghostty_terminal_vt_write(handle, bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count)
@@ -86,7 +91,7 @@ public final class Terminal {
 }
 
 extension Terminal {
-  func resize() throws {
+  public func resize() throws {
     try check(ghostty_terminal_resize(handle, 80, 24, 0, 0))
   }
 
