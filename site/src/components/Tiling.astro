@@ -1,0 +1,131 @@
+---
+import { agents, projectLink } from '../links'
+import { shortcuts } from '../shortcuts'
+import Bot from './Bot.astro'
+import Icon from './Icon.astro'
+import Keycaps from './Keycaps.astro'
+import Lua from './Lua.astro'
+import Picker from './Picker.astro'
+import Poster from './Poster.astro'
+import Tile from './Tile.astro'
+import '../styles/desktop.css'
+---
+
+<div class="workspace">
+  <Tile name="stage" title="HyprMac.app" label="HyprMac">
+    <Poster />
+  </Tile>
+  <Tile name="layouts" title="Layout ausprobieren" label="Layoutvorschau">
+    <div class="keyboard">
+      <Keycaps />
+    </div>
+    <div class="picker">
+      <Picker name="layout" label="Layout der Seite auswählen" choices={shortcuts} />
+      <p aria-live="polite">
+        {shortcuts.map(({ name, description }) => (
+          <span class={name}>{description}</span>
+        ))}
+      </p>
+    </div>
+  </Tile>
+  <Tile name="config" title="config.lua" label="Lua-Konfiguration">
+    <div class="editor">
+      {shortcuts.map(({ name, args }) => (
+        <Lua mode={name} args={args} />
+      ))}
+    </div>
+    <a class="tile-link" href={projectLink('Lua.md')}>
+      Tastenkürzel einrichten <Icon name="arrow" size={18} />
+    </a>
+  </Tile>
+  <Tile name="agent" title="CLI & MCP" label="Agents">
+    <a class="agent-link" href={agents + '#mcp'}>
+      <div class="bot">
+        <Bot />
+      </div>
+      <span class="tile-link">
+        Agents einrichten <Icon name="arrow" size={18} />
+      </span>
+    </a>
+  </Tile>
+</div>
+
+<style>
+  .keyboard {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    inset: 46px 0 max(27%, 105px);
+  }
+  .picker {
+    position: absolute;
+    bottom: 5%;
+    inset-inline: 0;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    color: #c1b6d0;
+    font-size: clamp(12px, 2.2cqw, 15px);
+  }
+  .editor {
+    position: absolute;
+    top: 44px;
+    bottom: 56px;
+    padding: 0 4% 0 max(16%, 3.5rem);
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .agent-link {
+    position: absolute;
+    inset: 44px 0 0;
+  }
+  .bot {
+    position: absolute;
+    inset: 2% 5% 62px;
+  }
+  .tile-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    padding: 17px 7%;
+    color: #f9f5ff;
+    font-weight: 520;
+    font-size: 15px;
+    background: #ffffff04;
+    border-top: 1px solid #ffffff10;
+  }
+  .tile-link:hover,
+  .agent-link:hover .tile-link {
+    background: #ffffff0f;
+  }
+  @container (max-height: 340px) {
+    .keyboard {
+      bottom: 90px;
+    }
+    .picker {
+      bottom: 4%;
+      gap: 6px;
+      font-size: 12px;
+    }
+  }
+  @container (max-height: 270px) {
+    .editor {
+      padding-inline: 5%;
+      top: 42px;
+      bottom: 41px;
+    }
+    .tile-link {
+      font-size: 13px;
+      padding: 10px 5%;
+    }
+    .bot {
+      inset: -6px 5% 36px;
+    }
+  }
+</style>

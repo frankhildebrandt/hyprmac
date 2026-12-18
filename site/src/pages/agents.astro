@@ -1,0 +1,198 @@
+---
+import { Code } from 'astro:components'
+import Page from '../layouts/Page.astro'
+import Bot from '../components/Bot.astro'
+import Icon from '../components/Icon.astro'
+import Examples from '../components/Examples.astro'
+import { docs, home } from '../links'
+import guide from '../agents.json'
+import '../styles/prose.css'
+
+const { cli, mcp } = guide
+const { command, args } = mcp
+const config = { mcpServers: { hyprmac: { command, args } } }
+const check = [cli.discovery, guide.examples[0].cli]
+  .map((args) => [cli.executable, ...args].join(' '))
+  .join('\n')
+---
+
+<Page
+  title="HyprMac für Agents · CLI und MCP"
+  description="Verbinde einen lokalen Agenten mit HyprMac. Lies den Desktopstatus, wähle einen Workspace und steuere Fenster über die CLI oder den MCP-Adapter."
+>
+  <div class="guide">
+    <section class="intro">
+      <div>
+        <h1>HyprMac für Agents</h1>
+        <p>
+          Vom Terminal oder deinem MCP-Client aus kannst du Fenster anordnen, Workspaces wechseln
+          und das Ergebnis prüfen.
+        </p>
+        <div class="files">
+          <a href={home + 'agents.json'}>
+            agents.json <Icon name="arrow" size={16} />
+          </a>
+          <a href={home + 'llms.txt'}>
+            llms.txt <Icon name="arrow" size={16} />
+          </a>
+        </div>
+      </div>
+      <div class="bot">
+        <Bot />
+      </div>
+    </section>
+    <section class="prose" id="cli">
+      <h2>
+        <Icon name="terminal" size={23} /> CLI im Terminal
+      </h2>
+      <p>
+        Starte die <a href={docs + '#bauen-und-starten'}>lokal gebaute App</a>. Die Beispiele setzen
+        voraus, dass <code>hyprmacctl</code> im Suchpfad liegt. Im Projekt kannst du stattdessen{' '}
+        <code>{cli.buildPath}</code> verwenden.
+      </p>
+      <Code code={check} lang="sh" theme="rose-pine-moon" />
+      <p>
+        Der zweite Befehl liefert JSON. <code>trusted</code> zeigt die Freigabe für Bedienungshilfen
+        an. <code>enabled</code> zeigt, ob Tiling aktiv ist. Beim ersten Start ist es pausiert.
+      </p>
+      <a href={docs + '#cli-und-mcp'}>CLI in der Dokumentation →</a>
+    </section>
+    <section class="prose" id="mcp">
+      <h2>
+        <Icon name="floating" size={23} /> MCP einrichten
+      </h2>
+      <p>
+        Der Adapter für das Model Context Protocol läuft lokal über <code>stdio</code>. Trage in
+        deinem Client den absoluten Pfad zu <code>hyprmacctl</code> ein. Hier siehst du einen
+        Beispielpfad.
+      </p>
+      <Code code={JSON.stringify(config, null, 2)} lang="json" theme="rose-pine-moon" />
+      <p>
+        Verbinde nur vertrauenswürdige Clients. Rufe nach der Initialisierung{' '}
+        <code>{mcp.discovery}</code> ab. Ein Aufruf über <code>{mcp.method}</code> liefert das
+        Ergebnis als JSON-Text in <code>{mcp.result}</code>.
+      </p>
+    </section>
+    <section class="prose examples" aria-labelledby="examples">
+      <Examples />
+    </section>
+  </div>
+</Page>
+<style>
+  .guide {
+    width: min(97% - 14px, 1310px);
+    margin: 7px auto 42px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  section {
+    background: #15141e;
+    padding: clamp(20px, 3vw, 42px);
+    border-radius: 16px;
+    border: 1px solid #ffffff25;
+    min-width: 0;
+    scroll-margin-top: 20px;
+  }
+  .examples {
+    grid-column: 1/-1;
+  }
+  .intro {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 42% 140% at 81% 110%, #f0427a70, transparent),
+      radial-gradient(ellipse 36% 110% at 86% 30%, #614b974d, transparent),
+      radial-gradient(#ce9dff23 1px, transparent 1px) 50% 50% / 15px 15px,
+      #181421;
+  }
+  .intro p {
+    color: #cec6dc;
+    margin: 18px 0 25px;
+    max-width: 58ch;
+    font-size: clamp(16px, 1.42vw, 19px);
+  }
+  h1 {
+    font: 610 clamp(27px, 4vw, 56px)/1.14 var(--display);
+    letter-spacing: -0.035em;
+  }
+  .bot {
+    width: 30%;
+    height: 100%;
+    margin-left: auto;
+    position: absolute;
+    right: 3%;
+  }
+  .files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .files a {
+    display: inline-flex;
+    gap: 16px;
+    align-items: center;
+    font: 510 14px var(--mono);
+    background: #ffeef6;
+    color: #271421;
+    padding: 11px 15px;
+    border-radius: 8px;
+    border: 1px solid #ffffff30;
+  }
+  .files a + a {
+    background: #ffffff0a;
+    color: white;
+  }
+  .files a:hover {
+    background: #ffd1de;
+    color: #271421;
+  }
+  .prose h2 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: none;
+    padding: 0;
+    margin-top: 0;
+  }
+  .prose h2 :global(svg) {
+    color: #ff91ad;
+  }
+  .prose p:last-child {
+    margin-bottom: 0;
+  }
+  @media (max-width: 980px) {
+    .guide {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .intro p {
+      max-width: 62vw;
+    }
+  }
+  @media (max-width: 650px) {
+    .guide {
+      width: calc(100% - 24px);
+      gap: 10px;
+    }
+    .intro {
+      flex-direction: column-reverse;
+      text-align: center;
+      padding-top: 5px;
+    }
+    .files {
+      justify-content: center;
+    }
+    .bot {
+      position: static;
+      width: 145px;
+      height: 120px;
+      margin: auto;
+    }
+    .intro p {
+      max-width: none;
+    }
+  }
+</style>

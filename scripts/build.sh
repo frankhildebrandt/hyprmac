@@ -3,8 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 target="${1:-HyprMac}"
 case "$target" in
-  HyprMac) config=Examples/config.lua; guide=Docs/GettingStarted.md ;;
-  HyprBrowser) config=Examples/browser.lua; guide=Docs/BrowserGettingStarted.md ;;
+  HyprMac) files=(Examples/config.lua Docs/GettingStarted.md Docs/Lua.md) ;;
+  HyprBrowser) files=(Examples/browser.lua Docs/BrowserGettingStarted.md) ;;
   *) echo "Expected HyprMac or HyprBrowser" >&2; exit 2 ;;
 esac
 swift build -c release --product hyprmacctl
@@ -37,6 +37,6 @@ trap 'rm -rf -- "$package"' EXIT
 if [[ "$target" == HyprBrowser ]]; then bash scripts/check-browser.sh "$bundle" "$cli"; fi
 mkdir "$package/$target"
 ditto "$bundle" "$package/$target/$target.app"
-cp "$cli" "$config" "$guide" "$package/$target/"
+cp "$cli" "${files[@]}" "$package/$target/"
 ditto -c -k --keepParent "$package/$target" ".build/$target-arm64.zip"
 echo ".build/$target-arm64.zip"

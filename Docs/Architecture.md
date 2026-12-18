@@ -39,7 +39,8 @@ liefert die Schreibtische und `SLSCopySpacesForWindows` die Zugehörigkeit
 einer Fensternummer. Als Referenzen dienen die [Deklarationen](https://github.com/asmvik/yabai/blob/master/src/misc/extern.h)
 und die [Fensterabfragen in yabai](https://github.com/asmvik/yabai/blob/master/src/window.c).
 
-Die Integration liest ausschließlich. Ein Test mit aktivem SIP auf
+Die Integration liest ausschließlich. Ein Test mit aktivem
+[Systemintegritätsschutz (SIP)](GettingStarted.md#systemschutz-und-berechtigungen) auf
 macOS 26.6.2 lieferte pro Monitor die aktuelle und die geordnete Liste der
 verfügbaren Schreibtische. Ein minimiertes AppKit-Fenster behielt seine
 Space-ID. Ein an alle Schreibtische angeheftetes Fenster meldete mehrere IDs.

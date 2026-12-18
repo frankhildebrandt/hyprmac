@@ -1,0 +1,91 @@
+---
+import { Code } from 'astro:components'
+import guide from '../agents.json'
+import { docs } from '../links'
+import Picker from './Picker.astro'
+---
+
+<div class="commands">
+  <div class="top">
+    <h2 id="examples">Befehle ausprobieren</h2>
+    <Picker name="format" label="Format der Befehle" choices={[{ name: 'CLI' }, { name: 'MCP' }]} />
+  </div>
+  <p class="cli">Kopiere den Befehl für dein Terminal.</p>
+  <p class="mcp">
+    Verwende das JSON-Objekt als <code>params</code> für <code>tools/call</code>.
+  </p>
+  <p>
+    Lies zuerst den Status. Aktiviere Tiling und ändere Fenster nur mit Zustimmung. Bei einem
+    bestimmten Fenster ersetzt du <code>focused</code> durch die ID aus <code>windows[].id</code>.
+  </p>
+  {guide.examples.map(({ title, cli, mcp, readOnly }) => (
+    <div class="example">
+      <div>
+        <h3>{title}</h3>
+        <span class:list={{ readOnly }}>{readOnly ? 'Nur lesen' : 'Ändert den Desktop'}</span>
+      </div>
+      <div class="cli">
+        <Code code={[guide.cli.executable, ...cli].join(' ')} lang="sh" theme="rose-pine-moon" />
+      </div>
+      <div class="mcp">
+        <Code code={JSON.stringify(mcp, null, 2)} lang="json" theme="rose-pine-moon" />
+      </div>
+    </div>
+  ))}
+  <p>
+    <code>accepted</code> bestätigt die Annahme eines Befehls. Lies danach erneut den Status und
+    prüfe das Ergebnis. Bei einer Größenänderung zeigt <code>windows[].atTarget</code>, ob das
+    Fenster sein Ziel erreicht hat.
+  </p>
+  <a href={docs + 'control/'}>Zur Command API →</a>
+</div>
+<style>
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .top h2 {
+    margin: 0;
+    border-top: 0;
+    padding: 0;
+  }
+  .commands:has([value='CLI']:checked) .mcp,
+  .commands:has([value='MCP']:checked) .cli {
+    display: none;
+  }
+  .example {
+    padding-block: 16px;
+    border-top: 1px solid #ffffff12;
+    display: grid;
+    align-items: center;
+    gap: 12px;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.65fr);
+  }
+  .example h3 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .example :global(pre) {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  span {
+    font-size: 14px;
+    color: #ffa5bb;
+  }
+  span.readOnly {
+    color: #86dbc3;
+  }
+  p {
+    max-width: 82ch;
+  }
+  @media (max-width: 850px) {
+    .example {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

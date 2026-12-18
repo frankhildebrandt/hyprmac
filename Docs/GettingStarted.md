@@ -1,7 +1,15 @@
 # HyprMac ausprobieren
 
 HyprMac 0.2 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
-Sie verwendet normale macOS-Rahmen. SIP kann aktiviert bleiben.
+Sie ordnet die Fenster deiner Apps automatisch an und behält die gewohnten
+macOS-Fensterrahmen bei.
+
+## Systemschutz und Berechtigungen
+
+Den [Systemintegritätsschutz](https://support.apple.com/de-de/102149)
+(System Integrity Protection, kurz SIP) kannst du eingeschaltet lassen.
+Er schützt wichtige Systemdateien deines Mac vor unerlaubten Änderungen.
+
 Die App benötigt Zugriff auf **Bedienungshilfen**. Die optionale
 [SCStream-Vorschau](#scstream-pro-app) benötigt zusätzlich die Freigabe
 für die Bildschirmaufnahme.
@@ -13,6 +21,17 @@ neuer und XcodeGen. Lua-Konfigurationen benötigen das Homebrew-Paket
 `luajit` unter `/opt/homebrew/opt/luajit`. Ohne Konfigurationsdatei
 startet HyprMac ohne globale Tastenkürzel. Menü, CLI und MCP bleiben verfügbar.
 
+Falls du den Quellcode noch nicht lokal hast, öffne das Terminal und lade
+das Projekt herunter.
+
+```sh
+git clone https://github.com/frankhildebrandt/hyprmac.git
+cd hyprmac
+```
+
+Baue und öffne die App im Projektverzeichnis. Der letzte Befehl zeigt
+den aktuellen Status an.
+
 ```sh
 bash scripts/build.sh
 open .build/xcode/Build/Products/Release/HyprMac.app
@@ -20,7 +39,8 @@ open .build/xcode/Build/Products/Release/HyprMac.app
 ```
 
 Der Build erzeugt außerdem `.build/HyprMac-arm64.zip` mit der lokal
-signierten App, CLI, Beispielkonfiguration und dieser Anleitung.
+signierten App, CLI, Beispielkonfiguration, dieser Anleitung und dem
+[Lua-Handbuch](Lua.md).
 Das App-Symbol wird aus den Vektorebenen in `App/AppIcon.icon` mit
 [Icon Composer](https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer)
 gebaut. Der Build prüft den Asset-Katalog und die ICNS-Datei im Bundle.
@@ -37,16 +57,19 @@ Fenstergrößen und Positionen bleiben bestehen.
 
 ## Tastatursteuerung
 
-Alle Belegungen stehen in der [Standardkonfiguration](../Examples/config.lua).
-Im Release liegt sie als `config.lua` neben der App. Du kannst einzelne
-`bind(...)`-Deklarationen in deine bestehende Datei übernehmen. Für einen
-ersten Start aus dem Repository kopiert dieser Befehl die Vorlage nur,
-wenn noch keine Datei existiert.
+In der [Lua-Konfiguration](Lua.md) kannst du mit zwei eigenen Kürzeln
+anfangen. Für alle Belegungen in der Tabelle nutze die
+[Standardkonfiguration](../Examples/config.lua). Im Release liegt sie als
+`config.lua` neben der App. Für einen ersten Start aus dem Repository
+kopiert dieser Befehl die Vorlage nur, wenn noch keine Datei existiert.
 
 ```sh
 mkdir -p ~/.config/hyprmac
 cp -n Examples/config.lua ~/.config/hyprmac/config.lua
 ```
+
+Im entpackten Release-Ordner ersetze `Examples/config.lua` durch `config.lua`.
+Hast du schon eine eigene Datei, übernimm aus der Vorlage nur die fehlenden Belegungen.
 
 | Kürzel in der Lua-Vorlage | Aktion |
 | --- | --- |
@@ -368,29 +391,16 @@ Dauerhafte Abonnements sind noch offen.
 
 ## Lua
 
-Die [Beispielkonfiguration](../Examples/config.lua) zeigt alle Optionen.
-Nur `bind(...)` in `~/.config/hyprmac/config.lua` belegt globale Tastenkürzel.
-Eine leere oder gelöschte Datei gibt alle Tastenkürzel frei.
-Beim Speichern liest HyprMac die Datei neu ein. Ungültige Definitionen
-lassen den letzten gültigen Stand aktiv. Fehler stehen im Menü und in
-`desktop status` unter `configError`. `config reload` lädt manuell neu.
+Das [Lua-Handbuch](Lua.md) führt dich von der ersten `config.lua` zu
+[eigenen Tastenkürzeln](Lua.md#tastenkürzel-mit-bind),
+[Optionen und Animationen](Lua.md#optionen-und-animationen) und
+[Regeln für neue Fenster](Lua.md#fensterregeln).
 
-- `option("gap", 8)` setzt innere und äußere Abstände in Punkten von 0 bis 128.
-- `layout_ms`, `move_ms` und `resize_ms` wählen 0 bis 2000 ms. 0 deaktiviert die
-  jeweilige Animation. `bezier(x1, y1, x2, y2)` erwartet vier Werte von 0 bis 1.
-- `focus_mouse` ist standardmäßig aus. Überdeckt eine Systemebene das
-  Fenster, prüft HyprMac das Ziel zusätzlich per Accessibility.
-  Der Mausfokus aktiviert die Anwendung
-  unter dem Zeiger.
-- `bind` kombiniert `ctrl`, `alt`, `cmd` und optional `shift` mit physischen
-  ANSI-Tasten A bis Z, 0 bis 9, Pfeiltasten, `return`, `tab` oder `space`.
-  Ein Konflikt mit einer bestehenden globalen Belegung kann die Aktivierung
-  verhindern.
-- `rule` prüft die Bundle-ID und optional einen Teil des Fenstertitels.
-  Die erste passende Regel bestimmt bei der ersten Erfassung Workspace und
-  Floating. Ein leerer Workspace-Name verwendet den aktuell sichtbaren.
-  Ein Reload überschreibt keine manuell geänderten Fensterzuordnungen.
-- `workspace` setzt den [Zielmonitor und das Startlayout](#workspaces-monitoren-zuordnen).
+Nur `bind(...)` in `~/.config/hyprmac/config.lua` belegt globale Tastenkürzel.
+Beim Speichern liest HyprMac die Datei neu ein. Ist eine Änderung ungültig,
+bleibt die bisherige Konfiguration aktiv. Hinweise zur
+[Fehlersuche](Lua.md#fehler-finden) findest du im Menü und in
+`hyprmacctl desktop status` unter `configError`.
 
 ## Direktes Resize ohne Bildschirmaufnahme
 

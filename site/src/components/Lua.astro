@@ -1,0 +1,101 @@
+---
+interface Props {
+  mode: string
+  args: string[]
+}
+const { mode, args } = Astro.props
+---
+
+<div class:list={['example', mode]}>
+  <p>-- {mode === 'Floating' ? 'Fenster lösen' : mode + ' aktivieren'}</p>
+  <code>
+    <b>bind(</b>
+    {args.map((arg, index) => (
+      <span>
+        <i>{arg}</i>
+        {index < args.length - 1 ? ', ' : ''}
+      </span>
+    ))}
+    <b>)</b>
+  </code>
+</div>
+
+<style>
+  .example {
+    counter-reset: line;
+    font: 460 clamp(13px, min(4.5cqw, 5.7cqh), 17px)/1.65 var(--mono);
+  }
+  p {
+    color: #aaa1bf;
+  }
+  code {
+    color: #f2e7fa;
+  }
+  b {
+    font-weight: inherit;
+    color: #ff7fa2;
+  }
+  span {
+    padding-left: 1.3em;
+  }
+  b,
+  span {
+    display: block;
+    position: relative;
+  }
+  i {
+    color: #bdb1ff;
+    font-style: normal;
+  }
+  span:first-of-type i {
+    color: #ffbd99;
+  }
+  b:last-child::after {
+    content: '';
+    display: inline-block;
+    vertical-align: middle;
+    width: 0.56em;
+    height: 1.14em;
+    margin-left: 0.3em;
+    background: #fa769d;
+  }
+  span::before,
+  b::before,
+  p::before {
+    counter-increment: line;
+    content: counter(line);
+    color: #9088a2;
+    position: absolute;
+    left: -2.05em;
+    font-weight: 400;
+  }
+  p {
+    position: relative;
+  }
+  @container (max-height: 270px) {
+    .example {
+      font-size: clamp(12px, 3.9cqw, 14px);
+    }
+    span,
+    b {
+      display: inline;
+      padding: 0;
+    }
+    span::before,
+    b::before,
+    p::before {
+      display: none;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+  }
+  @container (max-height: 160px) {
+    p {
+      display: none;
+    }
+    .example {
+      line-height: 1.45;
+    }
+  }
+</style>
