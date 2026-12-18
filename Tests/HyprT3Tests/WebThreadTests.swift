@@ -38,7 +38,8 @@ struct WebThreadTests {
     "https://app.t3.codes/e/a b", "https://app.t3.codes/e/a%00b", "https://app.t3.codes/e/%0A",
     "https://app.t3.codes/./t", "https://app.t3.codes/e/%2E.", "https://app.t3.codes/e/..%2Ft",
     "https://app.t3.codes/threads/e/%5C", "https://app.t3.codes/e/%3Fprompt%3Dx",
-    "t3-thread://v1/t", "t3-thread://v2/e/t?prompt=x", "t3-thread://v2/e/t#fragment",
+    "t3-thread://v2/settings/general", "t3-thread://v1/t", "t3-thread://v2/e/t?prompt=x",
+    "t3-thread://v2/e/t#fragment",
     "t3-thread://v2/e/..", "t3-thread://v2/e/a%", "[title](t3-thread://v2/e/t)",
   ])
   func rejectsInvalidThreadLinks(_ link: String) {
@@ -53,6 +54,41 @@ struct WebThreadTests {
   func rejectsRoutesThatWouldCollideWithTheWebApp(_ route: String) {
     #expect(T3WebThread(link: "https://app.t3.codes/\(route)/x") == nil)
     #expect(T3WebThread(link: "https://app.t3.codes/threads/\(route)/x") == nil)
-    #expect(T3WebThread(link: "t3-thread://v2/settings/general") == nil)
+  }
+
+  @Test func hostedDelegationKeepsAnEmbeddedSlashInsideOneSegment() throws {
+    let thread = try #require(
+      T3WebThread(link: "https://app.t3.codes/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E"))
+    #expect(thread.threadID == "thread:delegated/mcp%3A1.")
+    #expect(thread.address == "https://app.t3.codes/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E")
+    #expect(T3WebThread(link: thread.address) == thread)
+  }
+
+  @Test func unicodeIDsRetainTheirExactUTF8() throws {
+    let composed = try #require(T3WebThread(link: "https://app.t3.codes/threads/%C3%A4/%C3%A9"))
+    let decomposed = try #require(T3WebThread(link: "https://app.t3.codes/%C3%A4/e%CC%81"))
+    #expect(composed.address == "https://app.t3.codes/%C3%A4/%C3%A9")
+    #expect(decomposed.threadID.utf8.elementsEqual([101, 204, 129]))
+    #expect(decomposed.address == "https://app.t3.codes/%C3%A4/e%CC%81")
+    #expect(Set([composed, decomposed]).count == 2)
+  }
+
+  @Test func browserLimitAppliesAfterEscaping() throws {
+    let prefix = "https://app.t3.codes/env/"
+    let id = String(repeating: ":", count: (16_384 - prefix.utf8.count) / 3)
+    let link = "t3-thread://v2/env/" + id
+    let padding = String(repeating: "x", count: 16_384 - prefix.utf8.count - id.utf8.count * 3)
+    let thread = try #require(T3WebThread(link: link + padding))
+    #expect(thread.address.utf8.count == 16_384)
+    #expect(T3WebThread(link: link + padding + "x") == nil)
+    #expect(T3WebThread(link: thread.address + "x") == nil)
+  }
+
+  @Test(arguments: [
+    "env/task.", ".env/task", "env/one%2F..%2Ftwo", "env/%2Ftask", "env/a%2F%2Fb",
+    "env/%23fragment", "env/t%3Fprompt%3Dgo", "env/%E2%80%AE", "env/%C2%85",
+  ])
+  func rejectsAmbiguousHostedPaths(_ path: String) {
+    #expect(T3WebThread(link: "https://app.t3.codes/threads/" + path) == nil)
   }
 }

@@ -63,3 +63,17 @@ import Testing
         items: [.init(thread: thread, projectID: "b", title: "Valid")],
         nextCursor: nil))
 }
+
+@Test func threadSummariesRequireByteIdenticalThreadIDs() async throws {
+  let fixture = try await Fixture { _, _ in
+    let row = [
+      "projectId": "p", "title": "Build", "threadId": "é",
+      "link": "https://app.t3.codes/threads/env/e%CC%81",
+    ]
+    return ["structuredContent": ["threads": [row]]]
+  }
+  let client = try fixture.client()
+  _ = try await client.connect()
+  let page = try await client.threadSummaries(cursor: nil)
+  #expect(page.items.isEmpty)
+}

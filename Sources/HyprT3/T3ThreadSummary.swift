@@ -22,7 +22,7 @@ struct SummaryRow: Decodable {
       let link: String
     }
     guard let row = try? Fields(from: decoder), let thread = T3WebThread(link: row.link),
-      thread.threadID == row.threadId
+      thread.threadID.utf8.elementsEqual(row.threadId.utf8)
     else {
       summary = nil
       return
