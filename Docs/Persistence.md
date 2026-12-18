@@ -166,8 +166,8 @@ wir einen eigenen Wiederherstellungstest.
 
 ## Browser-Sitzung
 
-Der [Sitzungskern](../Sources/HyprBrowserKit/BrowserStore.swift) arbeitet mit
-einer eigenen SQLite-Datei. Schema 1 speichert drei Arten von JSON-Datensätzen
+Der [Sitzungskern](../Sources/HyprBrowserKit/BrowserStore.swift) verwendet
+`~/.hyprbrowser/session.sqlite3`. Schema 1 speichert drei Arten von JSON-Datensätzen
 in `records`. Der Index enthält die Profile und Fensterreihenfolge. Pro Fenster
 gibt es Name, Öffnungszustand, aktives Profil und die geordneten Tab-IDs samt
 Auswahl je Profil. Jede Tab-ID verweist auf einen eigenen Datensatz mit

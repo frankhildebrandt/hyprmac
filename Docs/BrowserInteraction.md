@@ -3,7 +3,7 @@
 [Schnellstart](BrowserGettingStarted.md) · [Architektur und Etappen](HyprBrowser.md) · [Lua und Live Reload](Control.md#lua-und-live-reload)
 
 Die [Beispielkonfiguration](../Examples/browser.lua) und die
-[Command API](Control.md#browserbefehle) beschreiben die erste Version.
+[Command API](Control.md#browserbefehle) beschreiben HyprBrowser 0.1.
 Die Abschnitte zu Pins, Smart Folders und automatischem Entladen beschreiben spätere Etappen.
 
 ## Benannte Fenster
@@ -64,7 +64,8 @@ ein belegtes Kürzel lässt die letzte funktionierende Konfiguration aktiv.
 
 Die vertikale Seitenleiste (`vertical`) enthält Adresse, Tabs, Suche und
 Workspace-Auswahl. `horizontal` setzt Adress- und Tabzeile über die Webseite.
-`minimal` fasst die Tabs in einem Menü zusammen. `content` zeigt die Webseite
+**Kompakte Leiste** (`minimal`) fasst die Tabs in einem Menü zusammen.
+**Nur Inhalt** (`content`) zeigt die Webseite
 mit einer ausblendbaren Leiste am linken Rand. Die Fenstertitelleiste bleibt
 in allen vier Ansichten erhalten. Eine manuelle Auswahl gilt pro Fenster und
 hat bis `configured` Vorrang vor den Lua-Vorgaben.
@@ -82,9 +83,9 @@ Suche, ohne die sichtbare Auswahl oder den Suchtext zu ändern.
   erscheint sie als Overlay. Die Randzone ist fünf Punkte breit.
   Einblenden beginnt nach 150 ms, Ausblenden nach 300 ms. Die Animation
   dauert 180 ms mit der Bézier-Kurve `(0.25, 0.1, 0.25, 1)`.
-- Per Tastenkürzel kann die Leiste ein- und ausgeblendet oder angeheftet
-  werden. Angeheftet reserviert sie Platz innerhalb des Fensters. Die Wahl
-  bleibt pro Fenster erhalten.
+- **Seitenleiste anheften** wechselt zu `vertical`, **Seitenleiste ausblenden**
+  zu `content`. Für eigene Kürzel in der Browser-Lua verwende dafür
+  `browser.window.mode` mit dem Ziel `current` und der jeweiligen Ansicht.
 
 Später soll Lua Position, Abstände, Farben, Transparenz, Radien und Animationen
 für einzelne Elemente steuern. Geplant sind Vorgaben je Workspace, Fenster und

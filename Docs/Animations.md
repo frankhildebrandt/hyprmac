@@ -97,8 +97,10 @@ prüft sechs Fenster, die Übergaben und den Abbau der Panels.
 
 ## Zwei Wege zum selben Layoutziel
 
-**HyprTerm und HyprBrowser** besitzen ihre Fenster. HyprMac übermittelt Ziel,
-Dauer, Kurve, Revision und einen gemeinsamen monotonen Startzeitpunkt per IPC.
+**HyprBrowser 0.1** erhält seine Geometrie wie andere Apps über Accessibility.
+Für **HyprBrowser und das geplante HyprTerm** ist eine direkte Übergabe
+vorgesehen. HyprMac soll Ziel, Dauer, Kurve, Revision und einen gemeinsamen
+monotonen Startzeitpunkt per IPC übermitteln.
 Die Apps berechnen ihre Zwischenbilder lokal. Ein neuer Auftrag setzt die
 Bewegung an der aktuellen Position fort. Ob dabei der Inhalt flüssig mitwächst,
 müssen wir für Terminal und Webseiten separat messen.

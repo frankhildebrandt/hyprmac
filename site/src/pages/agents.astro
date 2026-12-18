@@ -4,29 +4,27 @@ import Page from '../layouts/Page.astro'
 import Bot from '../components/Bot.astro'
 import Icon from '../components/Icon.astro'
 import Examples from '../components/Examples.astro'
-import { docs, home } from '../links'
+import { docs, home, projectLink } from '../links'
 import guide from '../agents.json'
 import '../styles/prose.css'
 
 const { cli, mcp } = guide
 const { command, args } = mcp
 const config = { mcpServers: { hyprmac: { command, args } } }
-const check = [cli.discovery, guide.examples[0].cli]
-  .map((args) => [cli.executable, ...args].join(' '))
-  .join('\n')
+const run = (...args: string[]) => [cli.executable, ...args].join(' ')
 ---
 
 <Page
   title="HyprMac für Agents · CLI und MCP"
-  description="Verbinde einen lokalen Agenten mit HyprMac. Lies den Desktopstatus, wähle einen Workspace und steuere Fenster über die CLI oder den MCP-Adapter."
+  description="Steuere HyprMac und HyprBrowser per CLI oder MCP. Lies den Desktopstatus, öffne benannte Browserfenster und durchsuche Tabs."
 >
   <div class="guide">
     <section class="intro">
       <div>
         <h1>HyprMac für Agents</h1>
         <p>
-          Vom Terminal oder deinem MCP-Client aus kannst du Fenster anordnen, Workspaces wechseln
-          und das Ergebnis prüfen.
+          Mit derselben CLI und demselben MCP-Adapter ordnest du Fenster in HyprMac an und
+          durchsuchst Tabs in HyprBrowser. Beide Apps laufen unabhängig voneinander.
         </p>
         <div class="files">
           <a href={home + 'agents.json'}>
@@ -46,16 +44,22 @@ const check = [cli.discovery, guide.examples[0].cli]
         <Icon name="terminal" size={23} /> CLI im Terminal
       </h2>
       <p>
-        Starte die <a href={docs + '#bauen-und-starten'}>lokal gebaute App</a>. Die Beispiele setzen
-        voraus, dass <code>hyprmacctl</code> im Suchpfad liegt. Im Projekt kannst du stattdessen{' '}
-        <code>{cli.buildPath}</code> verwenden.
+        Starte nur die App, die du steuern möchtest. Die Beispiele setzen <code>hyprmacctl</code>
+        im Suchpfad voraus. Im Projekt kannst du <code>{cli.buildPath}</code> verwenden.
+        <code>{run(...cli.discovery)}</code> listet alle Befehle auf.
       </p>
-      <Code code={check} lang="sh" theme="rose-pine-moon" />
+      <a href={docs + '#bauen-und-starten'}>HyprMac starten</a>
+      <Code code={run('desktop', 'status')} lang="sh" theme="rose-pine-moon" />
       <p>
-        Der zweite Befehl liefert JSON. <code>trusted</code> zeigt die Freigabe für Bedienungshilfen
-        an. <code>enabled</code> zeigt, ob Tiling aktiv ist. Beim ersten Start ist es pausiert.
+        <code>trusted</code> zeigt die Freigabe für Bedienungshilfen an. <code>enabled</code>
+        zeigt, ob Tiling aktiv ist.
       </p>
-      <a href={docs + '#cli-und-mcp'}>CLI in der Dokumentation →</a>
+      <a href={projectLink('BrowserGettingStarted.md')}>HyprBrowser starten</a>
+      <Code code={run('browser', 'status')} lang="sh" theme="rose-pine-moon" />
+      <p>
+        Du erhältst Fenster und Profile ohne Seitentitel oder URLs. Ein Browser-Workspace ist ein
+        Profil. Jedes Fenster hat darin seine eigenen Tabs.
+      </p>
     </section>
     <section class="prose" id="mcp">
       <h2>

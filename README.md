@@ -6,7 +6,8 @@ HyprMac ist ein nativer Tiling Window Manager für macOS, inspiriert von
 Hyprland. Im Mittelpunkt stehen dynamische Layouts, flüssige Animationen und
 eine vollständige Steuerung über Tastatur, CLI und MCP.
 
-**[Basis-App starten](Docs/GettingStarted.md)** · [Lua-Konfiguration](Docs/Lua.md)
+**[HyprMac starten](Docs/GettingStarted.md)** · **[HyprBrowser starten](Docs/BrowserGettingStarted.md)**
+· [Lua-Konfiguration](Docs/Lua.md)
 · [Beispieldatei](Examples/config.lua)
 · [Website](https://frankhildebrandt.github.io/hyprmac/)
 · [Dokumentation](https://frankhildebrandt.github.io/hyprmac/docs/)
@@ -67,8 +68,9 @@ erforderlich. Die normalen Swift-Tests erzeugen keine Fenster.
 | [Command API, IPC und Lua](Docs/Control.md) | Wie steuern Benutzer, Skripte und Agenten dieselben Funktionen? |
 | [Animationen unter macOS](Docs/Animations.md) | Was können wir direkt steuern und was müssen wir messen? |
 
-Die Dokumente unterscheiden vereinbarte Ziele von technischen Vorschlägen
-und offenen Fragen. Befehlsnamen und Datenformate sind Entwürfe.
+Die [Command API](Docs/Control.md) beschreibt die verfügbaren Befehle
+beider Apps. `hyprmacctl --help` listet sie für den installierten Build auf.
+Die Architekturkapitel erläutern auch geplante Erweiterungen.
 
 ## Website
 

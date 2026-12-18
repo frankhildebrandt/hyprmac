@@ -1,7 +1,8 @@
 ---
 import { Code } from 'astro:components'
 import guide from '../agents.json'
-import { docs } from '../links'
+import { examples } from '../examples'
+import { docs, projectLink } from '../links'
 import Picker from './Picker.astro'
 ---
 
@@ -15,14 +16,14 @@ import Picker from './Picker.astro'
     Verwende das JSON-Objekt als <code>params</code> für <code>tools/call</code>.
   </p>
   <p>
-    Lies zuerst den Status. Aktiviere Tiling und ändere Fenster nur mit Zustimmung. Bei einem
-    bestimmten Fenster ersetzt du <code>focused</code> durch die ID aus <code>windows[].id</code>.
+    Lies zuerst den Status der jeweiligen App. Verwende für ein bestimmtes Fenster die ID aus deren{' '}
+    <code>windows[].id</code>. Ändere Fenster, Tabs und Tiling nur mit Zustimmung.
   </p>
-  {guide.examples.map(({ title, cli, mcp, readOnly }) => (
+  {examples.map(({ title, cli, mcp, readOnly, effect }) => (
     <div class="example">
       <div>
         <h3>{title}</h3>
-        <span class:list={{ readOnly }}>{readOnly ? 'Nur lesen' : 'Ändert den Desktop'}</span>
+        <span class:list={{ readOnly }}>{effect}</span>
       </div>
       <div class="cli">
         <Code code={[guide.cli.executable, ...cli].join(' ')} lang="sh" theme="rose-pine-moon" />
@@ -33,11 +34,13 @@ import Picker from './Picker.astro'
     </div>
   ))}
   <p>
-    <code>accepted</code> bestätigt die Annahme eines Befehls. Lies danach erneut den Status und
-    prüfe das Ergebnis. Bei einer Größenänderung zeigt <code>windows[].atTarget</code>, ob das
-    Fenster sein Ziel erreicht hat.
+    Prüfe das Ergebnis im Status. Bei HyprMac zeigt <code>windows[].atTarget</code>, ob ein Fenster
+    sein Ziel erreicht hat. Bei HyprBrowser enthält <code>windows</code> auch geschlossene
+    Sitzungen. Für die Tab-Suche muss das Fenster geöffnet sein (<code>open</code>). Treffer können
+    vertrauliche Titel und URLs enthalten.
   </p>
-  <a href={docs + 'control/'}>Zur Command API →</a>
+  <a href={docs + 'control/'}>Command API</a> ·
+  <a href={projectLink('Control.md#browserbefehle')}>Browserbefehle</a>
 </div>
 <style>
   .top {
@@ -74,8 +77,12 @@ import Picker from './Picker.astro'
     white-space: pre-wrap;
   }
   span {
+    display: block;
     font-size: 14px;
     color: #ffa5bb;
+  }
+  span::first-letter {
+    text-transform: uppercase;
   }
   span.readOnly {
     color: #86dbc3;

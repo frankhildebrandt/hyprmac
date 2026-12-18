@@ -9,6 +9,10 @@ Du hast schon eine Konfiguration? Spring direkt zu den
 [Optionen](#optionen-und-animationen), den [Fensterregeln](#fensterregeln)
 oder der [Befehlsreferenz](#befehle-für-bind).
 
+Für HyprBrowser liegen [Fenstervorgaben und lokale Kürzel](BrowserInteraction.md#konfiguration-und-start)
+in `~/.config/hyprbrowser/config.lua`. Wenn HyprMac den Browser per
+Tastendruck starten soll, verwende [ein globales HyprMac-Kürzel](#hyprbrowser).
+
 ## Erste Einrichtung
 
 HyprMac liest beim Start und nach dem Speichern die Datei
@@ -328,6 +332,10 @@ Ein Tastenkürzel zeigt keine Rückgabewerte an. Für die letzten beiden
 Abfragen nutze [CLI oder MCP](GettingStarted.md#cli-und-mcp).
 
 ### HyprBrowser
+
+Die folgende Belegung gehört in `~/.config/hyprmac/config.lua`.
+Für die separate [Browser-Vorlage](../Examples/browser.lua) findest du
+die Anleitung im [Browser-Schnellstart](BrowserGettingStarted.md#freiwillige-lua-konfiguration).
 
 HyprMac kann ein benanntes Browserfenster mit einem globalen Kürzel
 öffnen. Falls der installierte Browser beendet ist, startet ihn

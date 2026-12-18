@@ -1,19 +1,23 @@
 import type { APIRoute } from 'astro'
 import guide from '../agents.json'
+import { examples } from '../examples'
 import { agents, docs, home, projectLink } from '../links'
 
 export const GET: APIRoute = ({ site }) => {
-  const { cli, mcp, platform, instructions, examples } = guide
+  const { cli, mcp, platform, instructions } = guide
   const lines = [
     '# HyprMac',
     '',
-    '> Lokaler Tiling Window Manager für ' + platform,
+    '> HyprMac ordnet Fenster an. HyprBrowser ist ein eigenständiger WebKit-Browser für ' +
+      platform,
     '',
     '## Einstieg',
     '',
     '- [Anleitung für Agents](' + new URL(agents, site) + ')',
     '- [Maschinenlesbare Anleitung](' + new URL(home + 'agents.json', site) + ')',
-    '- [Einrichtung](' + new URL(docs, site) + ')',
+    '- [HyprMac einrichten](' + new URL(docs, site) + ')',
+    '- [HyprBrowser starten](' + new URL(projectLink('BrowserGettingStarted.md'), site) + ')',
+    '- [Browserfenster und Profile](' + new URL(projectLink('BrowserInteraction.md'), site) + ')',
     '- [Lua-Konfiguration](' + new URL(projectLink('Lua.md'), site) + ')',
     '- [Command API](' + new URL(docs + 'control/', site) + ')',
     '',
@@ -35,9 +39,9 @@ export const GET: APIRoute = ({ site }) => {
     ...instructions.map((line, index) => index + 1 + '. ' + line),
     '',
     '## Beispiele',
-    ...examples.flatMap(({ title, readOnly, cli: args, mcp: tool }) => [
+    ...examples.flatMap(({ title, effect, cli: args, mcp: tool }) => [
       '',
-      '### ' + title + (readOnly ? ' (nur lesen)' : ' (ändert den Desktop)'),
+      '### ' + title + ' (' + effect + ')',
       '',
       '- CLI `' + [cli.executable, ...args].join(' ') + '`',
       '- MCP `' + JSON.stringify(tool) + '`',

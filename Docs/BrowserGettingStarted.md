@@ -1,13 +1,32 @@
 # HyprBrowser 0.1 starten
 
-Das lokale Entwicklungspaket enthält `HyprBrowser.app`, `hyprmacctl` und
-`browser.lua`. Vorausgesetzt werden ein Mac mit Apple Silicon und macOS 26
-oder neuer. Der Browser läuft eigenständig und benötigt weder HyprMac noch
-Zugriff auf Bedienungshilfen oder Bildschirmaufnahme.
+HyprBrowser ist ein eigenständiger WebKit-Browser für Apple Silicon ab
+macOS 26. Jedes Fenster hat seine eigenen Tabs. Über Profile kannst du
+zum Beispiel berufliche und private Anmeldungen trennen. Der Browser
+läuft auch ohne HyprMac und braucht weder Bedienungshilfen noch Bildschirmaufnahme.
+
+## Installierte App oder eigener Build
+
+Ist `HyprBrowser.app` schon in **Programme**, öffne sie dort. Liegt
+`hyprmacctl` im Suchpfad, kannst du in den folgenden Beispielen das `./`
+vor dem Befehl weglassen.
+
+Für einen eigenen Build brauchst du Xcode mit dem macOS-26-SDK, Swift 6.2
+oder neuer und XcodeGen. Führe im [Projekt](https://github.com/frankhildebrandt/hyprmac)
+folgenden Befehl aus.
+
+```sh
+bash scripts/build.sh HyprBrowser
+```
+
+Entpacke `.build/HyprBrowser-arm64.zip`. Der Ordner `HyprBrowser` enthält
+die App, `hyprmacctl`, `browser.lua` und diese Anleitung. Führe die weiteren
+Befehle im Terminal in diesem Ordner aus. Der Build von HyprMac enthält
+dieselbe CLI.
 
 ## Erste Schritte
 
-Öffne `HyprBrowser.app` aus dem entpackten Ordner. Klicke ins Adressfeld
+Starte `HyprBrowser.app`. Klicke ins Adressfeld
 und gib zum Beispiel `swift.org` ein. Ohne Lua-Datei funktioniert die
 Bedienung über die Oberfläche und die Menüleiste. Es sind keine
 Tastenkürzel vorgegeben.
@@ -30,7 +49,9 @@ Die Adressleiste sendet Suchbegriffe an keinen externen Suchdienst.
 
 ## Fenster und Profile
 
-Ein Workspace ist ein Browserprofil. Jedes Fenster behält pro Profil
+Ein Browser-Workspace ist ein Profil. Der Wechsel verschiebt kein Fenster
+auf einen anderen HyprMac-Workspace oder macOS-Schreibtisch.
+Jedes Fenster behält pro Profil
 seine eigene Tab-Liste. Öffnest du in zwei Fenstern dasselbe Profil,
 teilen sich diese Fenster den WebKit-Speicher, etwa die Anmeldung auf
 einer Website. Andere Profile verwenden eigene Website-Daten.
@@ -52,10 +73,24 @@ Mit `browser window rename <Fenster-ID> <Name>` gibst du ihm vorher
 einen Namen. Die IDs stehen in `browser status`. Beim Beenden der App
 bleiben die noch offenen Sitzungen gespeichert.
 
-Wähle im Menü **Ansicht** vertikale oder horizontale Tabs, die
-Minimalleiste oder die Inhaltsansicht. In der Inhaltsansicht öffnet
-sich die Seitenleiste am linken Fensterrand. Eine manuelle Auswahl
-gilt für dieses Fenster bis **Lua-Vorgabe übernehmen**.
+Im Menü **Fenster** holst du ein benanntes Fenster samt Tabs zurück.
+Das Menü **Ansicht** steuert die Darstellung pro Fenster. Eine manuelle
+Auswahl gilt bis **Lua-Vorgabe übernehmen**.
+
+| Ansicht | Wo finde ich meine Tabs? |
+| --- | --- |
+| **Vertikale Tabs** (`vertical`) | In der Seitenleiste mit Suchfeld links. |
+| **Horizontale Tabs** (`horizontal`) | In der Tabzeile über der Seite. |
+| **Kompakte Leiste** (`minimal`) | Im Menü mit der Tab-Anzahl neben der Adresse. |
+| **Nur Inhalt** (`content`) | Bewege den Zeiger zum linken Fensterrand, um die Seitenleiste einzublenden. |
+
+### Viele Tabs durchsuchen
+
+Gib in **Tabs durchsuchen** einen Teil des Titels oder der Adresse ein.
+Return wählt den ersten Treffer. Die Suche bleibt auf das aktuelle Fenster
+und dessen gewähltes Profil beschränkt. Über die CLI erhältst du höchstens
+20 Treffer auf einmal. Falls die Antwort `next` enthält, verwende diesen
+Wert anstelle der `0` für die nächste Seite. Die Abfrage lädt keine Webseite.
 
 ## Freiwillige Lua-Konfiguration
 
@@ -69,6 +104,10 @@ mkdir -p ~/.config/hyprbrowser
 cp -n browser.lua ~/.config/hyprbrowser/config.lua
 ./hyprmacctl browser config reload
 ```
+
+Im Repository liegt die [Vorlage](../Examples/browser.lua) unter
+`Examples/browser.lua`. Verwende dann diesen Pfad als Quelle für `cp -n`
+und `.build/release/hyprmacctl` für die CLI.
 
 Die Vorlage legt `work` und `private` an. Beide speichern Website-Daten
 dauerhaft. Der Name `private` bezeichnet hier keinen Inkognito-Modus.
@@ -90,7 +129,10 @@ Schließen des Tabs. Ohne die jeweiligen `bind`-Zeilen bleiben die Kürzel frei.
 den absoluten Pfad dieser `hyprmacctl` als Programm und `mcp` als
 einziges Argument. Die Verbindung läuft über die Standardein- und
 -ausgabe. Das Tool `browser_window_activate` nimmt beispielsweise
-`{"window":"Docs"}` entgegen. Statusabfragen starten keine Anwendung.
+`{"window":"Docs"}` entgegen. Die [Browserbefehle](Control.md#browserbefehle)
+für CLI und MCP setzen eine laufende Browser-App voraus. Mit
+`browser_status` kannst du zuerst die Fensternamen und IDs abfragen.
+Auch geschlossene benannte Sitzungen stehen in `windows`. Achte auf `open`.
 
 Die Sitzungen einschließlich Titel und URLs liegen in
 `~/.hyprbrowser/session.sqlite3`. WebKit verwaltet Cookies und weitere
@@ -106,3 +148,5 @@ Speicher belegen. Formularinhalte und der vollständige Verlauf werden
 beim Neustart nicht wiederhergestellt. Pins, Smart Folders, UserScripts,
 UserStyles und automatisches Entladen gehören zu den nächsten Etappen.
 Das Paket ist ein lokaler Entwicklungsbuild für die Erprobung.
+Weitere Details findest du unter [Bedienung](BrowserInteraction.md)
+und [Architektur und Etappen](HyprBrowser.md).
