@@ -14,7 +14,7 @@ public final class Terminal {
   private var replies = Data()
 
   /// Only the PTY owner registers effects. Restored clients remain passive.
-  func enableReplies() throws {
+  public func enableReplies() throws {
     let append: GhosttyTerminalWritePtyFn = { _, context, data, count in
       guard let context, let data else { return }
       let terminal = Unmanaged<Terminal>.fromOpaque(context).takeUnretainedValue()
@@ -28,10 +28,10 @@ public final class Terminal {
         unsafeBitCast(append, to: UnsafeRawPointer.self)))
   }
 
-  func flushReplies(to master: Int32) throws {
-    guard !replies.isEmpty else { return }
-    try writeAll(replies, to: master)
-    replies.removeAll(keepingCapacity: true)
+  /// Drain replies into the PTY owner's ordered write queue.
+  public func takeReplies() -> Data {
+    defer { replies = Data() }
+    return replies
   }
 
   public init() throws {
@@ -91,8 +91,10 @@ public final class Terminal {
 }
 
 extension Terminal {
-  public func resize() throws {
-    try check(ghostty_terminal_resize(handle, 80, 24, 0, 0))
+  public func resize(
+    columns: UInt16 = 80, rows: UInt16 = 24, cellWidth: UInt32 = 0, cellHeight: UInt32 = 0
+  ) throws {
+    try check(ghostty_terminal_resize(handle, columns, rows, cellWidth, cellHeight))
   }
 
   public struct State {
