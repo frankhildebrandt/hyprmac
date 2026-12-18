@@ -38,10 +38,16 @@ dieser oder wird er abgebrochen, versucht der Client, genau diesen Token
 zu widerrufen. Eine spätere Anmeldung behält ihren eigenen Token.
 
 Bei HTTP 404 für eine bestehende MCP-Sitzung meldet der Client
-`disconnected` und behält die OAuth-Freigabe. Ein ausdrückliches
-`connect()` startet dann eine neue MCP-Sitzung ohne die alte Sitzungs-ID.
-Bei HTTP 401 verwirft der Client auch die Freigabe. Nach HTTP 401 oder
-einem Neustart ist eine neue Anmeldung erforderlich.
+`disconnected` und behält die OAuth-Freigabe. Mit `await client.canResume`
+kann die Oberfläche prüfen, ob diese Freigabe noch für einen erneuten
+Verbindungsaufbau vorliegt. Nur dann setzt sie dieselbe Anmeldung mit
+demselben Client und etwaigen unbestätigten Aufträgen fort. Ein
+ausdrückliches `connect()` startet eine neue MCP-Sitzung ohne die alte
+Sitzungs-ID. Dabei wird kein Auftrag wiederholt.
+
+Bei HTTP 401 verwirft der Client auch die Freigabe. Nach HTTP 401, nach
+`disconnect()` oder einem Neustart ist `canResume` falsch und eine neue
+Anmeldung erforderlich.
 
 `disconnect()` bricht laufende Anfragen ab und verwirft die lokale
 Sitzung. Der Client versucht auch bei verlorener MCP-Sitzung, die

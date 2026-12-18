@@ -1,6 +1,8 @@
 import Foundation
 
 public protocol T3Client: Sendable {
+  /// Whether an explicit reconnect can reuse the previous authorization without a new login.
+  var canResume: Bool { get async }
   func connect() async throws -> T3Capabilities
   func disconnect() async
   func projects(cursor: Int?) async throws -> T3Page<T3Project>
@@ -14,8 +16,10 @@ public protocol T3Client: Sendable {
   func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup
 }
 
-/// Older conformers must not silently replace an explicit request ID.
+/// Clients must opt in to resuming a grant and supporting explicit request IDs.
 extension T3Client {
+  public var canResume: Bool { false }
+
   public func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
     -> T3LaunchLookup
   {

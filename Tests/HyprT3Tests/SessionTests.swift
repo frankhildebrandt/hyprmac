@@ -115,10 +115,14 @@ func interruptedHandshakeRevokesOnlyItsOwnGrant(disconnect: Bool) async throws {
 @Test(arguments: [Fixture.Failure.expired, .unauthorized])
 func onlySessionLossCanReuseTheGrant(_ failure: Fixture.Failure) async throws {
   let fixture = try await Fixture(failure: failure)
-  let client = try fixture.client()
+  let client: any T3Client = try fixture.client()
+  #expect(await !client.canResume)
   _ = try await client.connect()
+  #expect(await !client.canResume)
   await #expect(throws: T3Error.disconnected) { _ = try await client.projects(cursor: nil) }
+  #expect(await client.canResume == (failure == .expired))
   _ = try await client.connect()
+  #expect(await !client.canResume)
   #expect(fixture.issued.withLock { $0 } == (failure == .expired ? 1 : 2))
   #expect(fixture.calls.withLock { $0.filter { $0 == "initialize" }.count } == 2)
   await client.disconnect()
@@ -126,11 +130,12 @@ func onlySessionLossCanReuseTheGrant(_ failure: Fixture.Failure) async throws {
 }
 @Test func disconnectRevokesASuspendedGrantBeforeANewLogin() async throws {
   let fixture = try await Fixture(failure: .expired)
-  let client = try fixture.client()
+  let client: any T3Client = try fixture.client()
   _ = try await client.connect()
   await #expect(throws: T3Error.disconnected) { _ = try await client.projects(cursor: nil) }
   await client.disconnect()
   await client.disconnect()
+  #expect(await !client.canResume)
   #expect(fixture.revoked.withLock { $0 } == ["fixture-1"])
   _ = try await client.connect()
   #expect(fixture.issued.withLock { $0 } == 2)
