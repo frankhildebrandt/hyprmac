@@ -12,7 +12,7 @@ struct Sidebar: View {
         HistoryControls(scene: scene)
         Spacer(minLength: 0)
         ModeMenu(scene: scene)
-        IconButton(title: "Neuer Tab", icon: "plus") { scene.perform(.newTab) }
+        IconButton(title: "Neuer Tab", icon: "plus") { scene.perform(.showLocation, "new") }
       }
       .padding(.horizontal, 10)
       AddressField(scene: scene).padding(.horizontal, 10)

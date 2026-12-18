@@ -17,8 +17,8 @@ import HyprBrowserKit
 
     let file = section("Ablage")
     add(file, "Neues Fenster", ["browser.window.new"])
-    add(file, "Neuer Tab", ["browser.tab.new", "current"])
-    add(file, "Adresse öffnen", ["browser.address", "current"])
+    add(file, "Neuer Tab", ["browser.location.show", "current", "new"])
+    add(file, "Adresse oder Suche", ["browser.location.show", "current", "current"])
     file.addItem(.separator())
     add(file, "Tab schließen", ["browser.tab.close", "current", "current"])
     add(file, "Fenster schließen", ["browser.window.close", "current"])

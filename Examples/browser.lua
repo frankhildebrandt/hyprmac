@@ -1,6 +1,7 @@
 -- Copy to ~/.config/hyprbrowser/config.lua to opt in. Reloads on save.
 option("mode", "vertical") -- vertical, horizontal, minimal or content
 option("sidebar_width", 232)
+option("search_engine", "https://duckduckgo.com/?q={query}")
 
 workspace("work")
 workspace("private")
@@ -16,8 +17,8 @@ bind({ global = "cmd+ctrl+alt+2" }, "browser.window.activate", "Docs")
 -- These shortcuts apply only to the active browser window.
 bind("cmd+n", "browser.window.new")
 bind("cmd+shift+w", "browser.window.close", "current")
-bind("cmd+l", "browser.address", "current")
-bind("cmd+t", "browser.tab.new", "current")
+bind("cmd+l", "browser.location.show", "current", "current")
+bind("cmd+t", "browser.location.show", "current", "new")
 bind("cmd+w", "browser.tab.close", "current", "current")
 bind("ctrl+tab", "browser.tab.next", "current")
 bind("ctrl+shift+tab", "browser.tab.previous", "current")

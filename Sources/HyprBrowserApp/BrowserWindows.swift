@@ -67,6 +67,9 @@ import WebKit
     }
     if let id = plan.focus { panes[id]?.focus() }
     switch effect {
+    case .location(let id, let target):
+      if target != nil { panes[id]?.focus() }
+      panes[id]?.scene.showLocation(target)
     case .toggle(let id): panes[id]?.toggle()
     case .edit(let id, let operation):
       guard NSApp.isActive, id == current,
