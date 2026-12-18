@@ -42,7 +42,8 @@ Eine Anfrage, die bereits versendet wurde, wird nicht wiederholt.
 | `window new` | Unbenanntes Fenster erstellen |
 | `window activate Development` | Öffnen oder fokussieren |
 | `window toggle Development` | Sichtbarkeit wechseln oder geschlossenes Fenster wieder öffnen |
-| `window rename current Docs`, `window close Docs` | Umbenennen und schließen |
+| `window rename current Docs`, `window close Docs` | Fenster umbenennen oder schließen. Ein benanntes Fenster behält seine Tabs. |
+| `window resolve_close <UUID> cancel` | Eine offene Rückfrage abbrechen. `discard` verwirft nach Bestätigung alle Tabs des unbenannten Fensters. |
 | `window mode Docs minimal` | `vertical`, `horizontal`, `minimal` oder `content` für das Fenster festlegen. `configured` entfernt die manuelle Wahl |
 | `workspace create work`, `workspace switch Docs work` | Profil anlegen und für ein Fenster wählen |
 | `tab new Docs`, `tab open Docs https://swift.org` | Leeren Tab oder Adresse öffnen |
@@ -51,7 +52,7 @@ Eine Anfrage, die bereits versendet wurde, wird nicht wiederholt.
 | `location open Docs new "swift concurrency"` | Eine Websuche oder Adresse direkt öffnen. `current` verwendet den aktuellen Tab. |
 | `tab list Docs 0` | Maximal 20 Tabs ab dem angegebenen Index einschließlich Adresse und Titel. Bei weiteren Treffern folgt `next` |
 | `tab search Docs swift 0` | Gespeicherte Titel und Adressen im aktiven Profil dieses Fensters durchsuchen. Gleiche Seiteneinteilung wie bei `list` |
-| `tab select Docs <UUID>`, `tab close Docs current` | Auswählen oder schließen |
+| `tab select Docs <UUID>`, `tab close Docs current` | Tab auswählen oder schließen. Beim letzten Tab des Profils schließt auch das Fenster. |
 | `tab next Docs`, `tab previous Docs` | Zyklisch wechseln |
 | `navigate Docs https://swift.org` | Im ausgewählten Tab navigieren, bei Bedarf ersten Tab öffnen |
 | `back Docs`, `forward Docs`, `reload Docs`, `stop Docs`, `address Docs` | Verlauf, Ladevorgang und Eingabefeld |
@@ -82,6 +83,22 @@ auf `localhost`, `127.0.0.1` oder `[::1]` standardmäßig HTTP.
 startet der Client direkt eine Navigation oder Websuche. Für reine
 Tab-Abfragen ohne Webzugriff verwende `browser_tab_search`. `browser_navigate`
 und `browser_tab_open` akzeptieren weiterhin ausschließlich Adressen.
+
+### Schließen mit Bestätigung
+
+Wenn beim Schließen eines unbenannten Fensters auch Tabs in anderen
+Profilen verloren gingen, antworten `browser.tab.close` und
+`browser.window.close` mit `confirmationRequired: true`. `window` nennt das
+Fenster, `otherTabs` die Anzahl der betroffenen Tabs in anderen Profilen
+und `request` die einmalige ID der Rückfrage. Alle Tabs sind noch offen.
+Erneutes Schließen desselben Fensters liefert dieselbe offene Rückfrage.
+
+Der Nutzer kann im Fenster entscheiden. Über CLI oder MCP verwendet ein
+Client die ID aus `request` für `browser.window.resolve_close` bzw.
+`browser_window_resolve_close`. `decision` ist `cancel` oder nach
+ausdrücklicher Zustimmung `discard`. Bei geändertem Tab-Bestand,
+Profilwechsel oder Benennung des Fensters verfällt die Rückfrage. Eine
+bereits beantwortete ID ist ungültig.
 
 ### Kachelstatus im Browser
 

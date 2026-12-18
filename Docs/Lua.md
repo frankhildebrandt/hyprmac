@@ -361,12 +361,13 @@ durch die ID aus `hyprmacctl browser tab list Docs 0`.
 | `"browser.window.new"` | Ein unbenanntes Fenster öffnen. |
 | `"browser.window.rename", "current", "Docs"` | Dem aktiven Fenster einen eindeutigen Namen geben. |
 | `"browser.window.close", "Docs"` | Das Fenster schließen. Bei benannten Fenstern bleibt die Sitzung erhalten. |
+| `"browser.window.resolve_close", "4915C343-C86C-4610-B350-A6D5E4E24A8C", "cancel"` | Eine [offene Rückfrage](Control.md#schließen-mit-bestätigung) über ihre einmalige Anforderungs-ID abbrechen. `"discard"` verwirft nach ausdrücklicher Bestätigung alle Tabs des unbenannten Fensters. |
 | `"browser.workspace.create", "work"` | Ein Profil anlegen. |
 | `"browser.workspace.switch", "Docs", "work"` | Nur das Fenster `Docs` ins Profil `work` wechseln. |
 | `"browser.tab.new", "Docs"` | Einen leeren Tab öffnen und die Adressleiste fokussieren. |
 | `"browser.tab.open", "Docs", "https://swift.org"` | Eine Adresse in einem neuen Tab öffnen. |
 | `"browser.tab.select", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Einen Tab anhand seiner UUID auswählen. |
-| `"browser.tab.close", "Docs", "current"` | Den ausgewählten Tab schließen. |
+| `"browser.tab.close", "Docs", "current"` | Den ausgewählten Tab schließen. Mit dem letzten Tab des aktiven Profils schließt auch das Fenster. |
 | `"browser.tab.next", "Docs"` | Zum nächsten Tab wechseln, am Ende zum ersten. |
 | `"browser.tab.previous", "Docs"` | Zum vorherigen Tab wechseln, am Anfang zum letzten. |
 | `"browser.address", "Docs"` | Die Adressleiste fokussieren. |

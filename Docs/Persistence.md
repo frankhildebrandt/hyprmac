@@ -178,8 +178,11 @@ Commit wird sie sichtbar. Beim Start prüft HyprBrowser Schema, IDs, Referenzen,
 Auswahl und Adressen. Ein unbekanntes Schema oder eine inkonsistente Sitzung
 bricht den Start ab. Die App legt darüber keine leere Sitzung an.
 
-Benannte Fenster behalten beim Schließen ihre Tabs. Beim expliziten Schließen
-eines unbenannten Fensters entfernt der Browser seine Sammlung. Die Trennung
+Benannte Fenster behalten beim Schließen ihre Tabs. Das Entfernen des letzten
+Tabs eines Profils und das Schließen des zugehörigen Fensters erfolgen in
+derselben Transaktion. Ein unbenanntes Fenster verliert beim Schließen seine
+Sammlungen. Bei Tabs in anderen Profilen wartet der Browser vor dem Schreiben
+auf die [Bestätigung](Control.md#schließen-mit-bestätigung). Die Trennung
 von Website-Daten und Tab-Metadaten beschreibt die [Browserarchitektur](HyprBrowser.md).
 Adressen können vertrauliche Pfade und Query-Parameter enthalten. Die
 Datenbank liegt im privaten App-Verzeichnis und ist selbst nicht verschlüsselt.

@@ -25,7 +25,8 @@
     "Beginne events since pro HyprMac-Start mit 0. Übergib den letzten cursor als Zeichenkette. Lies bei reset erneut den Desktopstatus.",
     "Für HyprBrowser lies zuerst browser status. Verwende die UUID oder den Namen aus dessen windows. Auch geschlossene benannte Fenster sind aufgeführt. Prüfe open und workspace. Ein Browser-Workspace ist ein Profil.",
     "Aktiviere ein benanntes Fenster nur auf Wunsch. Das kann es neu öffnen und den Fokus wechseln. Lies Tab-Titel und URLs nur bei Bedarf. Sie können vertrauliche Daten enthalten. Nutze bei weiteren Treffern next als offset.",
-    "browser_tab_search durchsucht nur die Tabs im gewählten Profil. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben."
+    "browser_tab_search durchsucht nur die Tabs im gewählten Profil. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben.",
+    "Beim letzten Tab eines Profils schließt auch das Fenster. Wenn confirmationRequired wahr ist, bleiben alle Tabs offen. Verwende browser_window_resolve_close mit der einmaligen request-ID und discard nur mit ausdrücklicher Zustimmung zum Verwerfen der Tabs anderer Profile."
   ],
   "examples": [
     {

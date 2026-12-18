@@ -10,6 +10,7 @@ package enum BrowserEffect: Equatable, Sendable {
   case edit(UUID, String)
   case native(UUID, BrowserCommand)
   case location(UUID, LocationTarget?)
+  case closePrompt(UUID, CloseRequest?)
   case reloadConfig
   case quit
 }
@@ -26,6 +27,7 @@ package struct BrowserResult {
 
 package final class BrowserController {
   let store: BrowserStore
+  var pendingClosures: [UUID: CloseRequest] = [:]
   package internal(set) var settings = BrowserSettings()
   package var session: BrowserSession { store.session }
 
@@ -38,6 +40,7 @@ package final class BrowserController {
   @discardableResult
   package func execute(_ args: [String], current: UUID? = nil) throws -> BrowserResult {
     let command = try BrowserCommand.parse(args)
+    defer { expireCloseRequests() }
     switch command {
     case .reloadConfig: return BrowserResult(effect: .reloadConfig)
     case .quit: return BrowserResult(effect: .quit)
@@ -72,7 +75,12 @@ package final class BrowserController {
       return BrowserResult(try window.listTabs(args[command == .search ? 3 : 2], matching: query))
     case .open, .newTab:
       return try openTab(command == .open ? args[2] : nil, in: resolve(args[1], current: current))
-    case .closeTab, .select, .next, .previous:
+    case .closeTab, .closeWindow:
+      let id = try resolve(args[1], current: current)
+      return try close(session.window(id), tab: command == .closeTab ? args[2] : nil)
+    case .resolveClose:
+      return try resolveClose(request: args[1], discard: args[2] == "discard")
+    case .select, .next, .previous:
       return try changeTab(
         command, target: args.dropFirst(2).first, in: resolve(args[1], current: current))
     case .viewMode:
@@ -85,11 +93,9 @@ package final class BrowserController {
     case .newWindow:
       let id = try store.update { $0.newWindow() }
       return BrowserResult(["window": id.uuidString], effect: .focus(id))
-    case .closeWindow, .rename:
+    case .rename:
       let id = try resolve(args[1], current: current)
-      try store.update {
-        if command == .closeWindow { try $0.close(id) } else { try $0.rename(id, to: args[2]) }
-      }
+      try store.update { try $0.rename(id, to: args[2]) }
       return BrowserResult(["window": id.uuidString])
     case .activate, .toggle:
       let target = try target(args[1], current: current)
