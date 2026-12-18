@@ -40,7 +40,7 @@ private actor DelayedDesktop {
   try await probe.waitForProbe()
   try await runtime.perform(open + ["https://app.t3.codes/threads/env/two"])
   await probe.finish()
-  await #expect(throws: (any Error).self) { try await first.value }
+  await #expect(throws: SupersededDesktopRequest.self) { try await first.value }
   #expect(runtime.session?.windows[0].tabs.map(\.address) == ["http://127.0.0.1:62134/env/two"])
 }
 
@@ -68,17 +68,20 @@ private actor DelayedDesktop {
   }
 }
 
-@Test(arguments: [
-  [["browser.tab.open", "Docs", "example.net"]],
-  [["browser.navigate", "Docs", "example.net"]],
-  [["browser.tab.pin", "Docs", "current", "workspace"]],
-  [["browser.location.show", "Docs", "new"]],
-  [["browser.window.close", "Docs"], ["browser.window.activate", "Docs"]],
-  [
-    ["browser.workspace.switch", "Docs", "other"], ["browser.workspace.switch", "Docs", "default"],
-  ],
-  [["browser.tab.open", "Docs", "example.net"], ["browser.tab.previous", "Docs"]],
-])
+@Test(
+  .serialized,
+  arguments: [
+    [["browser.tab.open", "Docs", "example.net"]],
+    [["browser.navigate", "Docs", "example.net"]],
+    [["browser.tab.pin", "Docs", "current", "workspace"]],
+    [["browser.location.show", "Docs", "new"]],
+    [["browser.window.close", "Docs"], ["browser.window.activate", "Docs"]],
+    [
+      ["browser.workspace.switch", "Docs", "other"],
+      ["browser.workspace.switch", "Docs", "default"],
+    ],
+    [["browser.tab.open", "Docs", "example.net"], ["browser.tab.previous", "Docs"]],
+  ])
 @MainActor func aLateOpenCannotReplaceANewerSelection(_ changes: [[String]]) async throws {
   let session = UUID()
   let environment = try BrowserEnvironment(sessionID: session.uuidString)
