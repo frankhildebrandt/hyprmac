@@ -28,8 +28,8 @@ public struct PTYProgram: Sendable {
     let args = arguments.map { strdup($0) }
     let env = environment.map { strdup($0) }
     defer {
-      args.forEach { free($0) }
-      env.forEach { free($0) }
+      for string in args { free(string) }
+      for string in env { free(string) }
     }
     guard !args.contains(nil), !env.contains(nil) else { throw POSIXError(.ENOMEM) }
     let error = start_pty(args + [nil], env + [nil], directory?.path, size, &master, &pid)

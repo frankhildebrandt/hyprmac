@@ -35,6 +35,14 @@ int main(void) {
         if (read(0, &text[i], 1) != 1) return 1;
         if (text[i] == 4) return 0;
         if (text[i] == 5) return cursor_probe();
+        if (text[i] == 19) {
+            sigset_t mask;
+            if (sigprocmask(SIG_SETMASK, NULL, &mask)) return 1;
+            int blocked = sigismember(&mask, SIGALRM) || sigismember(&mask, SIGHUP)
+                || sigismember(&mask, SIGINT);
+            dprintf(1, "%s", blocked ? "blocked" : "ready");
+            return 0;
+        }
         if (text[i] == 16) {
             if (ioctl(0, TIOCGWINSZ, &size)) return 1;
             dprintf(1, "%ux%u", size.ws_xpixel, size.ws_ypixel);

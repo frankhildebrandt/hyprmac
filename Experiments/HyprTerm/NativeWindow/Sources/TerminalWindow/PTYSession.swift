@@ -4,7 +4,7 @@ import VTSession
 
 public final class PTYSession {
   public let pid: pid_t
-  private let master: Int32
+  let master: Int32
   private let owner: Terminal
   private var view: Terminal?
   private var reaped = false
@@ -19,6 +19,7 @@ public final class PTYSession {
     try program.start(size: grid.windowSize, master: &fd, pid: &child)
     pid = child
     master = fd
+    try checked(fcntl(master, F_SETFL, O_NONBLOCK))
   }
 
   deinit {
@@ -69,10 +70,11 @@ public final class PTYSession {
 
   public func receive(timeout: Int32) throws -> Data {
     var fd = pollfd(fd: master, events: Int16(POLLIN), revents: 0)
-    guard poll(&fd, 1, timeout) > 0 else { throw POSIXError(.ETIMEDOUT) }
+    guard try checked(poll(&fd, 1, timeout)) > 0 else { throw POSIXError(.ETIMEDOUT) }
     var buffer = [UInt8](repeating: 0, count: 16384)
     let count = read(master, &buffer, buffer.count)
-    guard count > 0 else { throw POSIXError(.EIO) }
+    if count == 0 || (count < 0 && errno == EIO) { throw Failure.closed }
+    try checked(count)
     let data = Data(buffer.prefix(count))
     owner.write(data)
     try writeAll(owner.takeReplies(), to: master)
