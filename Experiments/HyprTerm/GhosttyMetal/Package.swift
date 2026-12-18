@@ -24,7 +24,7 @@ let package = Package(
       linkerSettings: [
         .unsafeFlags([metal, "-Xlinker", "-dead_strip"]), .linkedLibrary("c++"),
         .linkedFramework("Metal"), .linkedFramework("CoreText"), .linkedFramework("CoreGraphics"),
-        .linkedFramework("IOSurface"), .linkedFramework("QuartzCore"),
+        .linkedFramework("IOSurface"), .linkedFramework("CoreVideo"),
       ]
     ),
     .testTarget(
