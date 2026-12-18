@@ -19,8 +19,8 @@ struct AddressField: View {
           }
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .help("Tab und Pins · " + scene.tabTitle(tab))
-        .accessibilityLabel("Tab und Pins · " + scene.tabTitle(tab))
+        .help("Tab und Pins · \(scene.tabTitle(tab))")
+        .accessibilityLabel("Tab und Pins · \(scene.tabTitle(tab))")
       } else {
         Image(systemName: "globe").foregroundStyle(.secondary)
       }

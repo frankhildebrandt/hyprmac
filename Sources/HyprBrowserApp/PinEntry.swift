@@ -1,3 +1,4 @@
+import Foundation
 import HyprBrowserControl
 import HyprBrowserKit
 
@@ -7,7 +8,7 @@ package struct PinEntry {
   package var name: String
   package var icon: String
 
-  var problem: String? {
+  var problem: LocalizedStringResource? {
     guard let address = try? BrowserAddress.resolve(start), address != "about:blank" else {
       return "Gib eine gültige HTTP- oder HTTPS-Adresse ein."
     }
