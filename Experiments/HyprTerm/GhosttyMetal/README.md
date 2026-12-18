@@ -69,9 +69,18 @@ macOS-Pfad erwartet eine View, eine App-Runtime und einen eigenen Sitzungsaufbau
 - Die Größe folgt dem Zellraster. Der Versuch erzeugt weder View noch Layer.
   Nach `waitUntilCompleted` stellt Ghosttys `present` bei erfolgreichem Abschluss
   die IOSurface-Textur bis zum nächsten Draw bereit. Der
-  [Swift-Client](Sources/MetalProbe/Renderer.swift) prüft `shared` und
-  `bgra8Unorm` und kopiert die Pixel mit `getBytes` vollständig.
-  Vor jedem Draw wird der vorherige Rückgabewert gelöscht.
+  [GhosttyRenderer](Sources/GhosttySurface/GhosttyRenderer.swift) prüft
+  `shared` und `bgra8Unorm` und verleiht die Textur für einen synchronen
+  Aufruf. Darin kopiert der [Swift-Client](Sources/MetalProbe/Renderer.swift)
+  die Pixel mit `getBytes` vollständig. Vor jedem Draw wird der vorherige
+  Rückgabewert gelöscht.
+
+Für den Fensterversuch meldet die Brücke auch die tatsächliche Zellgröße
+in Pixeln und setzt die CoreText-Auflösung auf 72 dpi mal Skalierungsfaktor.
+Der CLI-Versuch bleibt bei 1×. Nach dem Wechsel von der alten Brücke einmal
+`bash prepare.sh` wiederholen. Wer die Textur für einen GPU-Transfer nutzt,
+muss diesen vor der Rückgabe abschließen. Ein verschachtelter Draw auf
+demselben Renderer schlägt fehl.
 
 ## Was der Versuch prüft
 

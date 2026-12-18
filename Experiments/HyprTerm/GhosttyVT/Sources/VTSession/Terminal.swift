@@ -91,6 +91,18 @@ public final class Terminal {
 }
 
 extension Terminal {
+  public func setColors(foreground: UInt32, background: UInt32) throws {
+    func rgb(_ value: UInt32) -> GhosttyColorRgb {
+      GhosttyColorRgb(
+        r: UInt8(truncatingIfNeeded: value >> 16), g: UInt8(truncatingIfNeeded: value >> 8),
+        b: UInt8(truncatingIfNeeded: value))
+    }
+    var fg = rgb(foreground)
+    var bg = rgb(background)
+    try check(ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_COLOR_FOREGROUND, &fg))
+    try check(ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_COLOR_BACKGROUND, &bg))
+  }
+
   public func resize(
     columns: UInt16 = 80, rows: UInt16 = 24, cellWidth: UInt32 = 0, cellHeight: UInt32 = 0
   ) throws {
