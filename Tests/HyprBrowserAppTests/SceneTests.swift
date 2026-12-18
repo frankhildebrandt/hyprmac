@@ -101,20 +101,28 @@ import Testing
     window: try session.window(id), settings: template,
     profiles: session.workspaces
   ) { _ in }
+  func waitForSidebar(visible: Bool) async throws {
+    let deadline = ContinuousClock.now + .seconds(3)
+    while scene.sidebarVisible != visible && .now < deadline {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    try #require(scene.sidebarVisible == visible)
+  }
+
   scene.hoverEdge(true)
   scene.hoverEdge(false)
   try await Task.sleep(for: .milliseconds(210))
   #expect(!scene.sidebarVisible)
   scene.hoverEdge(true)
-  try await Task.sleep(for: .milliseconds(240))
-  #expect(scene.sidebarVisible)
+  #expect(!scene.sidebarVisible)
+  try await waitForSidebar(visible: true)
   scene.focusAddress()
   scene.hoverEdge(false)
   try await Task.sleep(for: .milliseconds(350))
   #expect(scene.sidebarVisible)
   scene.editing = false
-  try await Task.sleep(for: .milliseconds(350))
-  #expect(!scene.sidebarVisible)
+  #expect(scene.sidebarVisible)
+  try await waitForSidebar(visible: false)
 }
 
 private func modeTemplate() throws -> BrowserSettings {
