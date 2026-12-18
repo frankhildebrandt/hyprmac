@@ -1,3 +1,16 @@
+struct ThreadInfo: Decodable {
+  let threadId: String
+  let title: String
+  let status: String
+  let readOnly: Bool?
+
+  func thread(environmentID: String?) -> T3Thread {
+    T3Thread(
+      id: .init(environmentID: environmentID, threadID: threadId),
+      title: title, status: status, readOnly: readOnly ?? false)
+  }
+}
+
 extension MCP {
   func projects(cursor: Int?) async throws -> T3Page<T3Project> {
     struct Result: Decodable {
@@ -14,22 +27,7 @@ extension MCP {
     }
     return T3Page(items: projects, nextCursor: result.nextCursor)
   }
-}
 
-struct ThreadInfo: Decodable {
-  let threadId: String
-  let title: String
-  let status: String
-  let readOnly: Bool?
-
-  func thread(environmentID: String?) -> T3Thread {
-    T3Thread(
-      id: .init(environmentID: environmentID, threadID: threadId),
-      title: title, status: status, readOnly: readOnly ?? false)
-  }
-}
-
-extension MCP {
   func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread> {
     struct Result: Decodable {
       let threads: [ThreadInfo]

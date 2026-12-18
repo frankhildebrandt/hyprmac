@@ -22,6 +22,7 @@ struct OAuth: Sendable {
       (metadata["code_challenge_methods_supported"] as? [String])?.contains("S256") == true,
       metadata["registration_endpoint"] as? String == issuer + "/oauth/mcp/register",
       metadata["authorization_endpoint"] as? String == issuer + "/oauth/mcp/authorize",
+      metadata["revocation_endpoint"] as? String == issuer + "/oauth/mcp/revoke",
       metadata["token_endpoint"] as? String == issuer + "/oauth/mcp/token"
     else { throw T3Error.authorizationFailed }
 
@@ -66,6 +67,14 @@ struct OAuth: Sendable {
       scopes.contains("orchestration:read")
     else { throw T3Error.authorizationFailed }
     return Grant(token: token, writable: scopes.contains("orchestration:operate"))
+  }
+
+  func revoke(_ grant: Grant) async {
+    guard var request = try? form("/oauth/mcp/revoke", ["token": grant.token]) else { return }
+    request.timeoutInterval = 3
+    let transport = HTTP()
+    defer { transport.cancel() }
+    _ = try? await transport.request(request)
   }
 
   private func metadata(_ path: String) async throws -> [String: Any] {

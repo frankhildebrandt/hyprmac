@@ -28,6 +28,7 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   #expect(
     fixture.calls.withLock { $0 } == ["initialize", "notifications/initialized", "tools/list"])
 }
+
 @Test func projectsUseTheSuppliedCursor() async throws {
   let fixture = try await Fixture { name, args in
     #expect(name == "t3_project_list")
@@ -153,4 +154,14 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   _ = try await client.connect()
   let id = try await client.launch("Hi", in: .init(environmentID: "env:%", projectID: "p:%"))
   #expect(id == T3ThreadID(environmentID: "env:%", threadID: "t%:"))
+}
+
+@Test func streamDeliversMatchingRPCReply() async throws {
+  let fixture = try await Fixture(stream: true) { _, _ in
+    ["structuredContent": ["projects": []]]
+  }
+  let client = try fixture.client()
+  _ = try await client.connect()
+  let page = try await client.projects(cursor: nil)
+  #expect(page.items.isEmpty)
 }

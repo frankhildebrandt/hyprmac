@@ -26,9 +26,7 @@ extension MCP {
       throw T3Error.invalidResponse
     }
   }
-}
 
-extension MCP {
   func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID {
     guard capabilities.canLaunch else { throw T3Error.forbidden }
     guard !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,

@@ -35,7 +35,8 @@ final class HTTP: NSObject, URLSessionTaskDelegate {
     }
   }
 
-  func request(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+  func request(_ request: URLRequest, rpcID: String? = nil) async throws -> (Data, HTTPURLResponse)
+  {
     do {
       try Task.checkCancellation()
       let (bytes, response) = try await session.bytes(for: request, delegate: self)
@@ -43,8 +44,18 @@ final class HTTP: NSObject, URLSessionTaskDelegate {
       switch http.statusCode {
       case 200...299: break
       case 401: throw T3Error.disconnected
+      case 404 where request.value(forHTTPHeaderField: "Mcp-Session-Id") != nil:
+        throw T3Error.disconnected
       case 403: throw T3Error.forbidden
       default: throw T3Error.requestFailed
+      }
+      if let rpcID, http.mimeType == "text/event-stream" {
+        defer { bytes.task.cancel() }
+        var events = EventStream()
+        for try await byte in bytes {
+          if let reply = try events.consume(byte, rpcID: rpcID) { return (reply, http) }
+        }
+        throw T3Error.invalidResponse
       }
       var data = Data()
       for try await byte in bytes {
@@ -75,5 +86,34 @@ extension Data {
       throw T3Error.invalidResponse
     }
     return object
+  }
+}
+
+/// Match the response as soon as its event ends, even if the server keeps streaming.
+private struct EventStream {
+  private var line = Data()
+  private var event = Data()
+  private var remaining = 8_388_608
+
+  mutating func consume(_ byte: UInt8, rpcID: String) throws -> Data? {
+    guard remaining > 0 else { throw T3Error.invalidResponse }
+    remaining -= 1
+    guard byte == 10 else {
+      line.append(byte)
+      return nil
+    }
+    defer { line.removeAll(keepingCapacity: true) }
+    if line.last == 13 { line.removeLast() }
+    if line.isEmpty {
+      defer { event.removeAll(keepingCapacity: true) }
+      guard !event.isEmpty, try event.object()["id"] as? String == rpcID else { return nil }
+      return event
+    }
+    if line.starts(with: "data:".utf8) {
+      let value = line.dropFirst(5)
+      if !event.isEmpty { event.append(10) }
+      event.append(contentsOf: value.dropFirst(value.first == 32 ? 1 : 0))
+    }
+    return nil
   }
 }
