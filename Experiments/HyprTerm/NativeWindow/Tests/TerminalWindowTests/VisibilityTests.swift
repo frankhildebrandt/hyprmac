@@ -30,27 +30,31 @@ extension SessionTests {
     #expect(widths.withLock { $0 } == [800])
   }
 
-  @Test func aHiddenSessionStillAnswersTerminalQueriesWithoutDrawing() throws {
-    let ready = DispatchSemaphore(value: 0)
+  @Test(.timeLimit(.minutes(1)))
+  func aHiddenSessionStillAnswersTerminalQueriesWithoutDrawing() async throws {
+    let (ready, draw) = AsyncStream<Void>.makeStream()
+    let (events, report) = AsyncStream<WindowSession.Event>.makeStream()
     let hiddenDraws = Mutex<Int>(0)
-    let stopped = DispatchSemaphore(value: 0)
     let window = WindowSession(
       program: .fixture(fixture),
       display: { frame in
         if frame.grid.width == 640 {
-          ready.signal()
+          draw.yield(())
         } else {
           hiddenDraws.withLock { $0 += 1 }
         }
       },
-      event: { if $0 == .stopped { stopped.signal() } })
+      event: { report.yield($0) })
     defer { window.close() }
     window.resize(width: 640, height: 360, scale: 1)
-    try #require(ready.wait(timeout: .now() + 5) == .success)
+    var starts = ready.makeAsyncIterator()
+    try #require(await starts.next() != nil)
     window.setVisible(false)
     window.resize(width: 720, height: 480, scale: 1)
     window.send(TerminalInput("g", control: true))
-    try #require(stopped.wait(timeout: .now() + 3) == .success)
+    var outcomes = events.makeAsyncIterator()
+    try #require(await outcomes.next() == .stopped)
+    #expect(await window.waitStatus == 0)
     #expect(hiddenDraws.withLock { $0 } == 0)
   }
 

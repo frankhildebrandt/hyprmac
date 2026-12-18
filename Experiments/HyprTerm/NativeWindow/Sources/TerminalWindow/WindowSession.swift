@@ -9,6 +9,9 @@ public actor WindowSession {
     label: "HyprTerm.session", qos: .userInitiated, autoreleaseFrequency: .workItem)
   public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
+  /// The raw waitpid status is available only after the child has been reaped.
+  public private(set) var waitStatus: Int32?
+
   private let program: PTYProgram
   private let display: @Sendable (WindowFrame) throws -> Void
   private let event: @Sendable (Event) -> Void
@@ -136,7 +139,7 @@ public actor WindowSession {
 
   private func finishChild() {
     do {
-      _ = try session?.waitForExit()
+      waitStatus = try session?.waitForExit()
       stop()
     } catch is PTYSession.LaunchError {
       fail(.launchFailed)
