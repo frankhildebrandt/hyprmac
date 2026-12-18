@@ -119,3 +119,31 @@ private let link = "t3-thread://v2/environment/thread"
       ])
   }
 }
+
+@Test @MainActor func brokenThreadInputsNeverNavigateOrLeakIntoASearch() throws {
+  var session = BrowserSession()
+  _ = session.newWindow()
+  var calls: [[String]] = []
+  let scene = BrowserScene(
+    window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
+  ) { calls.append($0) }
+  for input in [
+    "https://app.t3.codes/threads/env/thread?prompt=run",
+    "https://app.t3.codes/env/thread#fragment",
+    "https://app.t3.codes/threads/env/", "https://app.t3.codes/threads/env/%XX",
+    "https://app.t3.codes/env/%ZZ", "app.t3.codes/threads/bad", "broken app.t3.codes/threads/id",
+    "t3-thread://v2/env/", "@t3 secret",
+  ] {
+    scene.showLocation(.new)
+    scene.location?.input = input
+    scene.submitLocation()
+    scene.address = input
+    scene.submitAddress()
+    #expect(throws: CommandError.self) { try BrowserSettings().searchEngine.resolve(input) }
+  }
+  #expect(calls.isEmpty)
+  let settings = "https://app.t3.codes/settings/general"
+  #expect(try BrowserSettings().searchEngine.resolve(settings) == settings)
+  let page = URL(string: "https://app.t3.codes/threads/env/thread?prompt=run")
+  #expect(Navigation.route(page, target: .main) == .allow)
+}

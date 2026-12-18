@@ -19,8 +19,9 @@ extension BrowserScene {
   var activeConnection: T3Connection? { connections?.profiles[window.workspace] }
 
   var threadMatches: [T3Match] {
-    guard let location, !location.text.isEmpty, location.webThread == nil,
-      !BrowserAddress.containsThreadLink(location.input), let connection = activeConnection,
+    guard let location, !location.text.isEmpty,
+      location.threadsOnly || !SearchEngine.isThreadInput(location.text),
+      let connection = activeConnection,
       connection.capabilities != nil
     else { return [] }
     return connection.search.matches(location.input)
@@ -32,11 +33,8 @@ extension BrowserScene {
   }
 
   package var locationMatches: [BrowserTab] {
-    guard let location, !location.threadsOnly else { return [] }
-    guard location.webThread == nil, !BrowserAddress.containsThreadLink(location.input) else {
-      return []
-    }
-    return window.matching(location.input.trimmingCharacters(in: .whitespacesAndNewlines), limit: 6)
+    guard let location, !SearchEngine.isThreadInput(location.text) else { return [] }
+    return window.matching(location.text, limit: 6)
   }
 
   package func moveLocation(by step: Int) {

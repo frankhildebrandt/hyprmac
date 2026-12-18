@@ -60,3 +60,15 @@ private let direct = "https://app.t3.codes/env/thread%3A123"
     #expect(window.selectedTab?.address == direct)
   }
 }
+
+@Test func locationOpenKeepsHTTPSLinksOnTheWebAndV2LinksNative() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    let action = ["browser.location.open", "Docs", "new"]
+    try browser.execute(action + [link])
+    try browser.execute(action + ["t3-thread://v2/env/thread:123"])
+    #expect(
+      browser.session.windows[0].tabs.map(\.address) == [direct, "t3-thread://v2/env/thread:123"])
+  }
+}

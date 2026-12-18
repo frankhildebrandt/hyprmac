@@ -150,6 +150,10 @@ import Observation
     if T3WebThread(link: input) != nil {
       perform(.openWebT3, "current", input)
     } else {
+      if SearchEngine.isThreadInput(input) {
+        notice = { $0("Could not open the T3 link. Check the environment and thread ID.") }
+        return
+      }
       perform(.navigate, input)
     }
   }

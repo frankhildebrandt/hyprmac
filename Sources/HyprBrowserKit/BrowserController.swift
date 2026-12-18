@@ -87,6 +87,9 @@ package final class BrowserController {
     case .openLocation:
       let id = try resolve(args[1], current: current)
       let input = args[3].trimmingCharacters(in: .whitespacesAndNewlines)
+      if input.hasPrefix("https://"), let thread = T3WebThread(link: input) {
+        return try openWebThread(thread, in: id, new: args[2] == "new")
+      }
       if BrowserAddress.containsThreadLink(input) {
         return try openThread(input, in: id, dedicated: false)
       }
