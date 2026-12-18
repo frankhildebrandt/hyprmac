@@ -35,8 +35,10 @@ import Testing
 @Test @MainActor func pendingNoticesCanBeRedisplayedInANewLanguage() throws {
   try withCatalog("Browser") { bundle in
     let failure = NSError(domain: "Testing", code: 1)
-    let notice = BrowserScene.message(for: failure, command: .pin)
-    #expect(AppText(.fr, bundle: bundle)(notice) == "Impossible d’épingler l’onglet.")
-    #expect(AppText(.es, bundle: bundle)(notice) == "No se ha podido fijar la pestaña.")
+    func notice(_ language: AppLanguage) -> String {
+      BrowserScene.message(for: failure, command: .pin, text: AppText(language, bundle: bundle))
+    }
+    #expect(notice(.fr) == "Impossible d’épingler l’onglet.")
+    #expect(notice(.es) == "No se ha podido fijar la pestaña.")
   }
 }

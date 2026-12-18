@@ -61,3 +61,13 @@ import Testing
     #expect(BrowserMode.minimal.label(AppText(.it, bundle: bundle)) == "Barra compatta")
   }
 }
+
+@Test @MainActor func failedReloadKeepsDiagnosticTextVerbatim() throws {
+  try withCatalog("Browser") { bundle in
+    let failure = NSError(
+      domain: "Testing", code: 1, userInfo: [NSLocalizedDescriptionKey: "New Tab"])
+    let notice = BrowserScene.message(
+      for: failure, command: .reloadConfig, text: AppText(.de, bundle: bundle))
+    #expect(notice == "Konfiguration konnte nicht geladen werden · New Tab")
+  }
+}

@@ -13,7 +13,7 @@ struct PageContent: View {
           ContentUnavailableView {
             Label(scene.text("Page Unavailable"), systemImage: "network.slash")
           } description: {
-            Text(scene.text(message)).textSelection(.enabled).frame(maxWidth: 430)
+            Text(message(scene.text)).textSelection(.enabled).frame(maxWidth: 430)
           } actions: {
             Button(scene.text("Try Again")) { scene.perform(.reload) }
           }

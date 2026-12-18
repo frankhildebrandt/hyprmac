@@ -34,7 +34,7 @@ struct BrowserView: View {
     .overlay(alignment: .bottom) {
       if let message = scene.notice {
         HStack {
-          Text(scene.text(message)).lineLimit(3)
+          Text(message(scene.text)).lineLimit(3)
           IconButton(title: scene.text("Close"), icon: "xmark") { scene.notice = nil }
         }
         .padding(8)

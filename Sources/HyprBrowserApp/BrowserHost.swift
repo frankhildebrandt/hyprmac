@@ -104,7 +104,7 @@ import enum HyprBrowserControl.BrowserCommand
 
   private func report(_ error: any Error, command: BrowserCommand? = nil) {
     NSLog("%@", error.localizedDescription)
-    windows.showError(BrowserScene.message(for: error, command: command))
+    windows.showError { BrowserScene.message(for: error, command: command, text: $0) }
   }
 
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool

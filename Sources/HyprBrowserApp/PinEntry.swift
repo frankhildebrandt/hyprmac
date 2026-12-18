@@ -8,18 +8,18 @@ package struct PinEntry {
   package var name: String
   package var icon: String
 
-  var problem: String? {
+  var problem: BrowserNotice? {
     guard let address = try? BrowserAddress.resolve(start), address != "about:blank" else {
-      return "Enter a valid HTTP or HTTPS address."
+      return { text in text("Enter a valid HTTP or HTTPS address.") }
     }
     guard tab.acceptsPinStart(address) else {
-      return "Unload the pinned tab before switching to a different website."
+      return { text in text("Unload the pinned tab before switching to a different website.") }
     }
     guard (try? BrowserCommand.checkPinName(name)) != nil else {
-      return "Remove leading or trailing spaces or shorten the name."
+      return { text in text("Remove leading or trailing spaces or shorten the name.") }
     }
     guard (try? BrowserCommand.checkPinIcon(icon)) != nil else {
-      return "Use a single character or emoji as the icon."
+      return { text in text("Use a single character or emoji as the icon.") }
     }
     return nil
   }

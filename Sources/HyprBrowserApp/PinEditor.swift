@@ -33,7 +33,7 @@ struct PinEditor: View {
           .textFieldStyle(.roundedBorder)
           .onSubmit { scene.submitPin() }
           if let problem = entry.wrappedValue.problem {
-            Text(scene.text(problem)).font(.callout).foregroundStyle(.secondary)
+            Text(problem(scene.text)).font(.callout).foregroundStyle(.secondary)
           }
           HStack {
             Spacer()

@@ -18,7 +18,7 @@ import Observation
   }
   var connections: T3Connections?
   var page: WebKitPage?
-  var notice: String?
+  var notice: BrowserNotice?
   package var nameEntry: NameEntry?
   package var pinEntry: PinEntry?
   package var location: LocationEntry?

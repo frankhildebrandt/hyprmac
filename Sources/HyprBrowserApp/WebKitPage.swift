@@ -11,7 +11,7 @@ import WebKit
   let environment: BrowserEnvironment
   let currentPin: () -> BrowserPin?
   let send: (WebKitPage, PageEvent) -> Void
-  var failure: String?
+  var failure: BrowserNotice?
   var showPinNotice = false
   var loading = false
   var canGoBack = false
@@ -48,7 +48,7 @@ import WebKit
   func navigate(_ address: String) {
     load.begin(address)
     guard let url = URL(string: address), environment.allows(url) else {
-      failure = "Navigation unavailable in an isolated session."
+      failure = { text in text("Navigation unavailable in an isolated session.") }
       return
     }
     failure = nil
