@@ -32,12 +32,22 @@ Weiterleitungen und verwendet weder einen Cookie- noch einen Passwortspeicher.
 Die Regeln folgen der [MCP-Autorisierung](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 und [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html).
 
-Der Zugriffstoken bleibt ausschließlich im Arbeitsspeicher. `disconnect()`
-bricht laufende Anfragen ab, verwirft die lokale Sitzung und versucht,
-den Token bei T3 zu widerrufen. Bei einem Netzwerkfehler oder nach Ende
-des Prozesses kann die Freigabe auf dem Server weiterbestehen. Sie lässt
-sich unter **Sharing & access** widerrufen. Nach Ablauf der Sitzung oder
-einem Neustart ist eine neue ausdrückliche Anmeldung erforderlich.
+Der Zugriffstoken bleibt ausschließlich im Arbeitsspeicher. Bis zum Abschluss
+von `initialize` und `tools/list` gehört er dem Anmeldeversuch. Scheitert
+dieser oder wird er abgebrochen, versucht der Client, genau diesen Token
+zu widerrufen. Eine spätere Anmeldung behält ihren eigenen Token.
+
+Bei HTTP 404 für eine bestehende MCP-Sitzung meldet der Client
+`disconnected` und behält die OAuth-Freigabe. Ein ausdrückliches
+`connect()` startet dann eine neue MCP-Sitzung ohne die alte Sitzungs-ID.
+Bei HTTP 401 verwirft der Client auch die Freigabe. Nach HTTP 401 oder
+einem Neustart ist eine neue Anmeldung erforderlich.
+
+`disconnect()` bricht laufende Anfragen ab und verwirft die lokale
+Sitzung. Der Client versucht auch bei verlorener MCP-Sitzung, die
+Freigabe bei T3 zu widerrufen. Bei Netzfehlern oder nach Prozessende
+kann sie auf dem Server weiterbestehen. Dort lässt sie sich unter
+**Sharing & access** widerrufen.
 
 ## Lesen und Schreiben
 
@@ -71,12 +81,43 @@ und `thread.status` auswerten. Der Client folgt bei gekürzten Nachrichten
 128 Fortsetzungen je Nachricht oder bei einer HTTP-Antwort über 8 MiB
 scheitert die Anfrage mit `invalidResponse`.
 
+Die Gesprächsrolle `role` folgt dem Nachrichtentyp. Eine Nachricht mit
+`role == "user"` kann von einem Agenten stammen. Die optionalen Felder
+`createdBy` und `senderThreadID` geben Urheber und Absender-Thread an,
+sofern T3 diese Informationen liefert.
+
 Zum Schreiben müssen sowohl der zugehörige Toolname als auch der Scope
 `orchestration:operate` freigegeben sein. Der Client setzt keine
-Berechtigungsstufe und wiederholt Schreibzugriffe nicht. Eine verlorene
-Antwort kann bedeuten, dass der Auftrag bereits angenommen wurde. Prüfe
-vor erneutem Senden die Thread-Liste oder den Verlauf. Fehler erscheinen
+Berechtigungsstufe und wiederholt Schreibzugriffe nicht. Fehler erscheinen
 als `T3Error` oder `CancellationError` ohne fremde Meldungstexte.
+
+## Unbestätigte Aufträge
+
+Für jeden neuen Auftrag erzeugt der Aufrufer eine UUID und übergibt sie
+als `clientRequestID` an `send` oder `launch`. Die Kurzformen erzeugen
+selbst eine UUID. Eine verlorene oder unlesbare Bestätigung kann bedeuten,
+dass T3 den Auftrag bereits angenommen hat. Dann enthält
+`T3Error.unconfirmed(clientRequestID:)` die verwendete UUID. Eine explizite
+Ablehnung des Werkzeugs führt zu `requestFailed`.
+
+Nach einem unbestätigten Start kann der Aufrufer in derselben Anmeldung
+`lookupLaunch(clientRequestID:in:)` mit der ursprünglichen UUID und dem
+ursprünglichen Projekt aufrufen. Der Client verwendet den Filter
+`clientRequestId` nur, wenn ihn das Eingabeschema von `t3_thread_list`
+ausweist. Das [T3-Schema](https://github.com/pingdotgg/t3code/blob/11bf6265d4f81c7c21274c796a63fd4033f9581f/packages/contracts/src/orchestratorMcp.ts#L415-L430)
+kann je nach Installation abweichen.
+
+- `found` liefert die gefundene Thread-ID.
+- `pendingOrUnknown` bedeutet, dass T3 noch keinen Treffer geliefert hat.
+  Der Start kann noch laufen.
+- `unsupported` bedeutet, dass die Nachschau fehlt. Der Client sendet in
+  diesem Fall keine Listenanfrage.
+
+Bei unklarem Ausgang prüfe die Thread-Liste oder den Verlauf. Nur auf
+ausdrücklichen Wunsch darf der Aufrufer den identischen Auftrag mit
+derselben UUID erneut senden. Dafür muss er UUID, Nachricht und Ziel im
+Kontext desselben Profils, Endpunkts und derselben Anmeldung aufbewahren.
+Nach einer neuen Anmeldung kann die Zuordnung bei T3 verloren sein.
 
 ## Prüfung ohne Benutzerkonto
 
