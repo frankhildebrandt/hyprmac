@@ -17,7 +17,7 @@ action once with typed parameters, results, and errors. In the [Lua configuratio
 | --- | --- | --- |
 | HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
-| HyprTerm (planned) | `terminal` | `terminal.read` (draft) |
+| [HyprTerm](HyprTerm.md#control-and-security) (planned) | `terminal` | `terminal.read` (draft) |
 
 CLI and MCP select the server by domain. `browser.status` reaches the running
 [browser](BrowserGettingStarted.md) even when HyprMac is closed. `workspace.focus` switches the
