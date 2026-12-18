@@ -97,6 +97,9 @@ in privaten Threadtiteln und Projektnamen des aktiven Profils. Das MCP-Tool
 `browser_t3_search` nimmt `{"window":"Docs","query":"@t3 swift"}` entgegen.
 Für die jüngsten Threads genügt `@t3`. Die Antwort enthält `state` und bis zu
 sechs Einträge in `threads`, jeweils mit `key`, `title` und `project`.
+Bei `ready` zeigt `partial` an, ob der Index unvollständig ist. Das kann
+durch fehlende Links, das Seitenlimit oder eine ungültige Seitenfolge
+passieren. Auch dann kannst du die verfügbaren Treffer öffnen.
 Bei `loading` wiederhole die Abfrage bis `ready`. Bei `offline` stelle die
 Verbindung für das Profil ausdrücklich her. Bei `failed` prüfe die Verbindung
 und versuche es nach einer Minute erneut. Gib die privaten Treffer nur an

@@ -30,6 +30,8 @@ private let search = ["browser.t3.search", "Docs"]
     let before = runtime.session
     let matches = try await results(runtime, "wORK")
     #expect(matches.count == 6)
+    let summary = try runtime.execute(search + ["@t3 nonexistent"])
+    #expect(summary["partial"] as? Bool == true)
     let first = try #require(matches.first)
     #expect(Set(first.keys) == ["key", "project", "title"])
     #expect(first["project"] as? String == "Work")

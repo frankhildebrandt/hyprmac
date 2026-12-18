@@ -89,6 +89,9 @@ titles and project names in the active profile. The MCP tool
 `browser_t3_search` accepts `{"window":"Docs","query":"@t3 swift"}`.
 Use `@t3` alone for recent threads. The response includes `state` and up to
 six entries in `threads`, each with `key`, `title`, and `project`.
+When `ready`, `partial` indicates whether the index is incomplete. Missing
+links, the page limit, or an invalid page sequence can cause this. You
+can still open the available results.
 For `loading`, repeat the query until `ready`. For `offline`, explicitly connect
 the profile. For `failed`, check the connection and try again after a minute.
 Send these private results only to trusted clients.

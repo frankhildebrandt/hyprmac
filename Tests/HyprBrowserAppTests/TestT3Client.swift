@@ -28,11 +28,14 @@ actor TestT3Client: T3Client {
     return .init(canSend: granted, canLaunch: true)
   }
   func disconnect() { disconnections += 1 }
+  private var searchPages: [T3Page<T3ThreadSummary>] = []
+  func supplySearchPages(_ pages: [T3Page<T3ThreadSummary>]) { searchPages = pages }
   var summaryCursors: [Int?] = []
   func threadSummaries(cursor: Int?) throws -> T3Page<T3ThreadSummary> {
     summaryCursors.append(cursor)
     if expired { throw T3Error.disconnected }
-    if cursor == nil { return .init(items: [], nextCursor: 100) }
+    if !searchPages.isEmpty { return searchPages.removeFirst() }
+    if cursor == nil { return .init(items: [], nextCursor: 100, hasOmissions: true) }
     return try .init(
       items: (1...8).map { number in
         let target = try #require(T3WebThread(link: "https://app.t3.codes/env/task-\(number)"))

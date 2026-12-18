@@ -65,7 +65,9 @@ explains sign-in and usage.
 Opening the location bar or requesting a search can refresh the in-memory
 index for the active profile and endpoint once per minute. This separate
 read uses the existing MCP session and fetches up to ten pages each of
-projects and threads, including pages after empty ones. Search text stays
+projects and threads, including pages after empty ones. If the client skips
+links, pagination stops advancing, or more pages remain after the limit,
+`@t3` warns that some threads may be missing. Search text stays
 local. The index contains only thread and project metadata. Losing the
 session or disconnecting invalidates the index and its keys. Indexing
 does not occupy the native command slot.

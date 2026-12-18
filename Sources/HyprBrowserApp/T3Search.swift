@@ -15,6 +15,7 @@ struct T3Match: Identifiable, Sendable {
 
 @MainActor @Observable final class T3Search {
   private(set) var items: [T3Match] = []
+  private(set) var partial = false
   private(set) var failure: T3Error?
   private var loaded: ContinuousClock.Instant?
   private var task: Task<Void, Never>?
@@ -34,7 +35,7 @@ struct T3Match: Identifiable, Sendable {
 
   func response(_ query: String) -> Message {
     let state = loading ? "loading" : failure == nil ? "ready" : "failed"
-    return ["state": state, "threads": matches(query).map(\.message)]
+    return ["state": state, "partial": partial, "threads": matches(query).map(\.message)]
   }
 
   func refresh(on connection: T3Connection) {
@@ -45,11 +46,13 @@ struct T3Match: Identifiable, Sendable {
       do {
         let results = try await Self.load(connection.client)
         try Task.checkCancellation()
-        items = results
+        items = results.items
+        partial = results.partial
         failure = nil
       } catch {
         guard !Task.isCancelled else { return }
         items = []
+        partial = false
         failure = error as? T3Error ?? .unavailable
         if failure == .disconnected { connection.searchDisconnected() }
       }
@@ -57,32 +60,37 @@ struct T3Match: Identifiable, Sendable {
     }
   }
 
-  @concurrent private static func load(_ client: any T3Client) async throws -> [T3Match] {
+  @concurrent private static func load(_ client: any T3Client) async throws
+    -> (items: [T3Match], partial: Bool)
+  {
     let projects = try await pages(client.projects)
     let names = Dictionary(
-      projects.map { ($0.id.projectID, $0.title) }, uniquingKeysWith: { first, _ in first })
+      projects.items.map { ($0.id.projectID, $0.title) }, uniquingKeysWith: { first, _ in first })
     let summaries = try await pages(client.threadSummaries)
     var seen = Set<T3WebThread>()
-    return summaries.compactMap { row in
+    let matches: [T3Match] = summaries.items.compactMap { row in
       guard seen.insert(row.thread).inserted else { return nil }
       return T3Match(
         thread: row.thread, title: row.title, project: names[row.projectID] ?? row.projectID)
     }
+    return (matches, projects.partial || summaries.partial)
   }
 
   private nonisolated static func pages<Item>(
     _ fetch: (Int?) async throws -> T3Page<Item>
-  ) async throws -> [Item] {
+  ) async throws -> (items: [Item], partial: Bool) {
     var items: [Item] = []
+    var partial = false
     var cursor: Int?
-    var visited = Set<Int>()
     for _ in 0..<10 {
       try Task.checkCancellation()
       let page = try await fetch(cursor)
+      partial = partial || page.hasOmissions || page.items.count > 100
       items.append(contentsOf: page.items.prefix(100))
-      guard let next = page.nextCursor, visited.insert(next).inserted else { break }
+      guard let next = page.nextCursor else { return (items, partial) }
+      guard next > (cursor ?? 0) else { break }
       cursor = next
     }
-    return items
+    return (items, true)
   }
 }

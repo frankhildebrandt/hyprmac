@@ -40,3 +40,18 @@ import Testing
     }
   }
 }
+
+@Test func incompleteThreadSearchIsExplainedInEveryLanguage() throws {
+  try withCatalog("Browser") { bundle in
+    for (language, warning) in [
+      (AppLanguage.de, "In den Ergebnissen können Threads fehlen."),
+      (.en, "Some threads may be missing from the results."),
+      (.es, "Es posible que falten hilos en los resultados."),
+      (.it, "Alcuni thread potrebbero mancare dai risultati."),
+      (.fr, "Certains fils peuvent manquer dans les résultats."),
+    ] {
+      let text = AppText(language, bundle: bundle)
+      #expect(text("Some threads may be missing from the results.") == warning)
+    }
+  }
+}

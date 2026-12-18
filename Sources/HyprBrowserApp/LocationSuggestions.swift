@@ -11,11 +11,19 @@ struct LocationSuggestions: View {
   var body: some View {
     let tabs = scene.locationMatches
     let threads = scene.threadMatches
-    let count = tabs.count + threads.count + (entry.threadsOnly ? 0 : 1)
+    let partial = entry.threadsOnly && scene.activeConnection?.search.partial == true
+    let count = tabs.count + threads.count + (entry.threadsOnly ? 0 : 1) + (partial ? 1 : 0)
     ScrollViewReader { reader in
       ScrollView {
         VStack(spacing: 2) {
           if !entry.threadsOnly { address }
+          if partial {
+            Label(
+              scene.text("Some threads may be missing from the results."),
+              systemImage: "info.circle"
+            )
+            .font(.callout).foregroundStyle(.secondary).frame(height: 48)
+          }
           ForEach(tabs, id: \.id) { tab in
             row(
               icon: tab.pin == nil ? "square.on.square" : tab.symbol, title: scene.tabTitle(tab),

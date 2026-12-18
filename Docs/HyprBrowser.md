@@ -72,7 +72,9 @@ Beim Öffnen der Adressleiste oder bei einer Suchanfrage kann HyprBrowser
 den Index im Arbeitsspeicher für das aktive Profil und den Endpunkt einmal
 pro Minute aktualisieren. Der separate Lesezugriff über die bestehende
 MCP-Sitzung lädt je bis zu zehn Seiten mit Projekten und Threads, auch
-nach leeren Seiten. Der Suchtext bleibt lokal. Der Index enthält nur
+nach leeren Seiten. Bei ausgelassenen Links, einer nicht fortschreitenden
+Seitenfolge oder weiteren Seiten nach dem Limit weist `@t3` auf mögliche
+Lücken hin. Der Suchtext bleibt lokal. Der Index enthält nur
 Thread- und Projektmetadaten. Sitzungsverlust und Trennen machen den Index
 und seine Schlüssel ungültig. Native Befehle bleiben während des Ladens
 verfügbar.
