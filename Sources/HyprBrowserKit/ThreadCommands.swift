@@ -4,6 +4,15 @@ import HyprIPC
 import HyprT3
 
 extension BrowserController {
+  func openWebThread(_ thread: T3WebThread, in id: UUID, new: Bool) throws -> BrowserResult {
+    let window = try session.window(id)
+    if let match = window.groups[window.workspace]?.tabs.first(where: { $0.webThread == thread }) {
+      return try changeTab(.select, target: match.id.uuidString, in: id)
+    }
+    if new || window.selectedTab?.pin != nil { return try openTab(thread.address, in: id) }
+    return try navigate(to: thread.address, in: id)
+  }
+
   func openThread(_ input: String, in source: UUID, dedicated: Bool) throws -> BrowserResult {
     let link = try ThreadLink.parse(input)
     let id = T3ThreadID(environmentID: link.environment, threadID: link.thread)
@@ -45,6 +54,14 @@ extension BrowserController {
 }
 
 extension BrowserTab {
+  /// A panel or anchor on an existing page is not part of its thread identity.
+  fileprivate var webThread: T3WebThread? {
+    guard isWeb else { return nil }
+    var route = address.prefix { $0 != "?" && $0 != "#" }
+    if route.last == "/" { route.removeLast() }
+    return T3WebThread(link: String(route))
+  }
+
   func validateThread() throws {
     guard case .t3(let id) = content else { return }
     if id.environmentID != nil {

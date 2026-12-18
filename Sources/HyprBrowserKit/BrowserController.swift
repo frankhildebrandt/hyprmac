@@ -1,6 +1,7 @@
 import Foundation
 import HyprBrowserControl
 import HyprIPC
+import HyprT3
 
 package enum BrowserEffect: Equatable, Sendable {
   case none
@@ -53,7 +54,11 @@ package final class BrowserController {
       let id = try resolve(args[1], current: current)
       let target = command == .showLocation ? LocationTarget(rawValue: args[2]) : nil
       return BrowserResult(effect: .location(id, target))
-    case .openWebT3, .searchT3, .connectT3, .disconnectT3, .statusT3, .lookupT3, .reviewedT3,
+    case .openWebT3:
+      let id = try resolve(args[1], current: current)
+      guard let thread = T3WebThread(link: args[3]) else { throw CommandError("Invalid T3 link") }
+      return try openWebThread(thread, in: id, new: args[2] == "new")
+    case .searchT3, .connectT3, .disconnectT3, .statusT3, .lookupT3, .reviewedT3,
       .receiptT3, .earlierT3,
       .launchT3, .projectsT3, .threadsT3,
       .catalogT3, .chooseT3, .sendT3, .refreshT3:
