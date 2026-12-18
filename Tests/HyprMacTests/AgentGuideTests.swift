@@ -3,14 +3,22 @@ import Testing
 
 @testable import HyprMacKit
 
-@Test func agentGuideExamplesRequestTheSameCommandOverCLIAndMCP() throws {
+private func agentExamples() throws -> [Object] {
   let guide = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .appendingPathComponent("../../site/src/agents.json")
   let content = try RPC.decode(String(contentsOf: guide, encoding: .utf8))
-  let examples = try #require(content["examples"] as? [Object])
-  #expect(!examples.isEmpty)
+  return try #require(content["examples"] as? [Object])
+}
 
-  for example in examples {
+@Test(arguments: ["desktop", "browser"])
+func agentGuideStartsEachAppWithAReadOnlyStatus(_ domain: String) throws {
+  let first = try #require(agentExamples().first { ($0["cli"] as? [String])?.first == domain })
+  #expect(first["cli"] as? [String] == [domain, "status"])
+  #expect(first["readOnly"] as? Bool == true)
+}
+
+@Test func agentGuideExamplesRequestTheSameCommandOverCLIAndMCP() throws {
+  for example in try agentExamples() {
     let cli = try #require(example["cli"] as? [String])
     let tool = try #require(example["mcp"] as? Object)
     let request = try RPC.encode([

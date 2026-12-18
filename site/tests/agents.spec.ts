@@ -22,6 +22,16 @@ test('agents can read the command guide without rendering HTML', async ({ reques
   expect(guide.instructions.join(' ')).toContain('windows[].atTarget')
 })
 
+test('the plain text guide points to HyprBrowser and distinguishes browser actions', async ({
+  request,
+}) => {
+  const text = await (await request.get('llms.txt')).text()
+  expect(text).toContain('https://frankhildebrandt.github.io/hyprmac/docs/browser-getting-started/')
+  expect(text).toContain('hyprmacctl browser status')
+  expect(text).toContain('browser_tab_search')
+  expect(text).toContain('(ändert den Browser)')
+})
+
 test('the Agents page connects the CLI instructions to a usable stdio setup', async ({ page }) => {
   await page.goto('./')
   await page.getByRole('banner').getByRole('link', { name: 'Agents' }).click()
