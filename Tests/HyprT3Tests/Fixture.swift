@@ -72,22 +72,30 @@ final class Fixture: Sendable {
   private func receive(_ connection: NWConnection, _ partial: Data) {
     connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) {
       [weak self] data, _, _, _ in
-      guard let self, let data else { connection.cancel(); return }
+      guard let self, let data else {
+        connection.cancel()
+        return
+      }
       let bytes = partial + data
       guard let split = bytes.range(of: Data("\r\n\r\n".utf8)) else {
         receive(connection, bytes)
         return
       }
       let header = String(decoding: bytes[..<split.lowerBound], as: UTF8.self)
-      let length = header.components(separatedBy: "\r\n").first {
-        $0.lowercased().hasPrefix("content-length:")
-      }?.split(separator: " ").last.flatMap { Int($0) } ?? 0
+      let length =
+        header.components(separatedBy: "\r\n").first {
+          $0.lowercased().hasPrefix("content-length:")
+        }?.split(separator: " ").last.flatMap { Int($0) } ?? 0
       let body = bytes.suffix(from: split.upperBound)
-      guard body.count >= length else { receive(connection, bytes); return }
+      guard body.count >= length else {
+        receive(connection, bytes)
+        return
+      }
       do {
         let path = String(header.split(separator: " ")[1])
         let response = try reply(path, header, Data(body))
-        connection.send(content: response, completion: .contentProcessed { _ in connection.cancel() })
+        connection.send(
+          content: response, completion: .contentProcessed { _ in connection.cancel() })
       } catch {
         Issue.record(error)
         connection.cancel()
@@ -98,7 +106,8 @@ final class Fixture: Sendable {
   private func parameters(_ query: String?) -> [String: String] {
     var parts = URLComponents()
     parts.percentEncodedQuery = query
-    return Dictionary(uniqueKeysWithValues: (parts.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+    return Dictionary(
+      uniqueKeysWithValues: (parts.queryItems ?? []).map { ($0.name, $0.value ?? "") })
   }
 
   private func reply(_ path: String, _ header: String, _ body: Data) throws -> Data {
@@ -141,7 +150,10 @@ final class Fixture: Sendable {
         result = ["protocolVersion": "2025-11-25", "capabilities": ["tools": Object()]]
       case "notifications/initialized": return try response(nil, status: 202)
       case "tools/list":
-        result = ["tools": ["project_list","thread_list","thread_read","thread_send","thread_launch"].map { ["name": "t3_" + $0] }]
+        result = [
+          "tools": ["project_list", "thread_list", "thread_read", "thread_send", "thread_launch"]
+            .map { ["name": "t3_" + $0] }
+        ]
       default:
         let params = try #require(rpc["params"] as? Object)
         let name = try #require(params["name"] as? String)
@@ -149,7 +161,7 @@ final class Fixture: Sendable {
         result = try respond(name, args)
       }
       if method != "initialize" { #expect(header.lowercased().contains("mcp-session-id: session")) }
-      return try response(["jsonrpc":"2.0", "id":rpc["id"] ?? NSNull(), "result":result])
+      return try response(["jsonrpc": "2.0", "id": rpc["id"] ?? NSNull(), "result": result])
     default:
       Issue.record("Unexpected route")
       return try response(nil, status: 404)
@@ -158,7 +170,8 @@ final class Fixture: Sendable {
 
   private func response(_ object: Object?, status: Int = 200) throws -> Data {
     let body = try object.map { try JSONSerialization.data(withJSONObject: $0) } ?? Data()
-    let header = "HTTP/1.1 \(status) OK\r\nContent-Type: application/json\r\nMcp-Session-Id: session\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+    let header =
+      "HTTP/1.1 \(status) OK\r\nContent-Type: application/json\r\nMcp-Session-Id: session\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
     return Data(header.utf8) + body
   }
 }

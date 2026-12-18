@@ -41,7 +41,8 @@ final class OAuthCallback: Sendable {
         let code = try validate(request, state: state, issuer: issuer)
         var enabled: Int32 = 1
         if setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, 4) == 0 {
-          let reply = "HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+          let reply =
+            "HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
           _ = reply.withCString { write(fd, $0, reply.utf8.count) }
         }
         return code

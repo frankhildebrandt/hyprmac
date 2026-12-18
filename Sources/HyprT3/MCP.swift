@@ -15,10 +15,12 @@ struct MCP: Sendable {
 
   static func connect(oauth: OAuth, open: T3MCPClient.OpenBrowser) async throws -> MCP {
     var mcp = MCP(oauth: oauth, grant: try await oauth.login(open: open))
-    let (result, response) = try await mcp.rpc("initialize", [
-      "protocolVersion": "2025-11-25", "capabilities": [String: String](),
-      "clientInfo": ["name": "HyprBrowser", "version": "0.1"],
-    ])
+    let (result, response) = try await mcp.rpc(
+      "initialize",
+      [
+        "protocolVersion": "2025-11-25", "capabilities": [String: String](),
+        "clientInfo": ["name": "HyprBrowser", "version": "0.1"],
+      ])
     guard let version = result["protocolVersion"] as? String,
       ["2025-11-25", "2025-06-18", "2025-03-26"].contains(version),
       (result["capabilities"] as? [String: Any])?["tools"] != nil
@@ -43,7 +45,26 @@ struct MCP: Sendable {
     return mcp
   }
 
-  private func rpc(_ method: String, _ params: [String: Any], notification: Bool = false) async throws
+  func call<Result: Decodable>(_ name: String, _ arguments: [String: Any]) async throws -> Result {
+    let (result, _) = try await rpc("tools/call", ["name": name, "arguments": arguments])
+    guard result["isError"] as? Bool != true else { throw T3Error.requestFailed }
+    let data: Data
+    if let object = result["structuredContent"] as? [String: Any] {
+      data = try JSONSerialization.data(withJSONObject: object)
+    } else {
+      guard let blocks = result["content"] as? [[String: Any]], blocks.count == 1,
+        blocks[0]["type"] as? String == "text", let text = blocks[0]["text"] as? String
+      else { throw T3Error.invalidResponse }
+      data = Data(text.utf8)
+    }
+    guard let output = try? JSONDecoder().decode(Result.self, from: data) else {
+      throw T3Error.invalidResponse
+    }
+    return output
+  }
+
+  private func rpc(_ method: String, _ params: [String: Any], notification: Bool = false)
+    async throws
     -> ([String: Any], HTTPURLResponse)
   {
     let id = UUID().uuidString

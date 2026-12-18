@@ -38,7 +38,9 @@ public actor T3MCPClient: T3Client {
     do {
       let mcp = try await withTaskCancellationHandler {
         try await login.value
-      } onCancel: { login.cancel() }
+      } onCancel: {
+        login.cancel()
+      }
       try Task.checkCancellation()
       guard http === transport else { throw T3Error.disconnected }
       connection = mcp
@@ -58,23 +60,40 @@ public actor T3MCPClient: T3Client {
     connection = nil
   }
 
+  private func perform<Value: Sendable>(
+    _ action: @Sendable (MCP) async throws -> Value
+  ) async throws -> Value {
+    guard let connection else { throw T3Error.disconnected }
+    do {
+      let result = try await action(connection)
+      try Task.checkCancellation()
+      guard connection.oauth.http === http else { throw T3Error.disconnected }
+      return result
+    } catch {
+      if error is CancellationError { throw CancellationError() }
+      guard connection.oauth.http === http else { throw T3Error.disconnected }
+      if error as? T3Error == .disconnected { disconnect() }
+      throw error as? T3Error ?? .invalidResponse
+    }
+  }
+
   public func projects(cursor: Int?) async throws -> T3Page<T3Project> {
-    throw T3Error.disconnected
+    try await perform { try await $0.projects(cursor: cursor) }
   }
 
   public func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread> {
-    throw T3Error.disconnected
+    try await perform { try await $0.threads(project: project, cursor: cursor) }
   }
 
   public func read(_ id: T3ThreadID, before: Int?) async throws -> T3History {
-    throw T3Error.disconnected
+    try await perform { try await $0.read(id, before: before) }
   }
 
   public func send(_ message: String, to id: T3ThreadID) async throws {
-    throw T3Error.disconnected
+    try await perform { try await $0.send(message, to: id) }
   }
 
   public func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID {
-    throw T3Error.disconnected
+    try await perform { try await $0.launch(message, in: project) }
   }
 }

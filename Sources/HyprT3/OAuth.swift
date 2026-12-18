@@ -26,11 +26,13 @@ struct OAuth: Sendable {
     else { throw T3Error.authorizationFailed }
 
     let callback = try OAuthCallback()
-    let registration = try URLRequest.post(url("/oauth/mcp/register"), json: [
-      "client_name": "HyprBrowser", "redirect_uris": [callback.redirect],
-      "token_endpoint_auth_method": "none", "response_types": ["code"],
-      "grant_types": ["authorization_code"],
-    ])
+    let registration = try URLRequest.post(
+      url("/oauth/mcp/register"),
+      json: [
+        "client_name": "HyprBrowser", "redirect_uris": [callback.redirect],
+        "token_endpoint_auth_method": "none", "response_types": ["code"],
+        "grant_types": ["authorization_code"],
+      ])
     let client = try await http.request(registration).0.object()
     guard let id = client["client_id"] as? String, !id.isEmpty,
       client["redirect_uris"] as? [String] == [callback.redirect]
@@ -51,9 +53,11 @@ struct OAuth: Sendable {
       throw T3Error.authorizationFailed
     }
     let code = try await callback.code(state: state, issuer: issuer)
-    let request = try form("/oauth/mcp/token", common.merging([
-      "grant_type": "authorization_code", "code": code, "code_verifier": verifier,
-    ]) { old, _ in old })
+    let request = try form(
+      "/oauth/mcp/token",
+      common.merging([
+        "grant_type": "authorization_code", "code": code, "code_verifier": verifier,
+      ]) { old, _ in old })
     let result = try await http.request(request).0.object()
     guard let token = result["access_token"] as? String, !token.isEmpty,
       token.utf8.allSatisfy({ (33...126).contains($0) }),
@@ -79,7 +83,8 @@ struct OAuth: Sendable {
     request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
     var parts = URLComponents()
     parts.queryItems = fields.map(URLQueryItem.init)
-    request.httpBody = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+    request.httpBody = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(
+      using: .utf8)
     return request
   }
 
