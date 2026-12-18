@@ -7,11 +7,11 @@ import { home, languages, root, repo, type Language } from '../links'
 import { ui } from '../ui'
 
 interface Props {
-  lang?: Language
+  lang: Language
   title: string
   description: string
 }
-const { title, description, lang = 'de' } = Astro.props
+const { title, description, lang } = Astro.props
 const text = ui[lang]
 const overview = root(lang)
 const docs = overview + 'docs/'

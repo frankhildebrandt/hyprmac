@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { parse } from 'ultrahtml'
-import { querySelector as find } from 'ultrahtml/selector'
+import { parse, renderSync } from 'ultrahtml'
+import { querySelector as find, querySelectorAll as all } from 'ultrahtml/selector'
 
 const base = 'https://frankhildebrandt.github.io/hyprmac/'
 const page = (path) => parse(readFileSync('dist/' + path + 'index.html', 'utf8'))
@@ -56,4 +56,36 @@ test('the English setup guide is served at the docs index with localized Markdow
       'article a[href="https://github.com/frankhildebrandt/hyprmac/blob/main/Examples/config.lua"]',
     ),
   )
+})
+
+test('the English agent guide links to the shared machine formats and English setup', () => {
+  const doc = page('en/agents/')
+  assert.equal(find(doc, 'h1').children[0].value, 'HyprMac for agents')
+  assert.ok(find(doc, 'a[href="/hyprmac/agents.json"]'))
+  assert.ok(find(doc, 'a[href="/hyprmac/llms.txt"]'))
+  assert.ok(find(doc, 'a[href="/hyprmac/en/docs/#build-and-launch"]'))
+  assert.ok(find(doc, 'a[href="/hyprmac/en/docs/browser-getting-started/"]'))
+})
+
+test('all examples keep the shared CLI and MCP payloads while translating their effects and titles', () => {
+  const de = page('agents/')
+  const en = page('en/agents/')
+  const guide = JSON.parse(readFileSync('src/agents.json', 'utf8'))
+  const titles = all(en, 'h3')
+  const rows = all(en, '.example')
+  assert.equal(titles.length, guide.examples.length)
+  assert.equal(titles[0].children[0].value, 'Read desktop status')
+  for (const [index, example] of guide.examples.entries()) {
+    assert.ok(titles[index].children[0].value)
+    assert.notEqual(titles[index].children[0].value, example.title)
+    const effect = example.readOnly
+      ? 'read only'
+      : example.cli[0] === 'browser'
+        ? 'changes the browser'
+        : 'changes the desktop'
+    assert.equal(find(rows[index], 'span').children[0].value, effect)
+  }
+  const commands = (doc) => all(doc, 'pre').map(renderSync)
+  assert.deepEqual(commands(en), commands(de))
+  assert.equal(commands(en).length, 3 + 2 * guide.examples.length)
 })
