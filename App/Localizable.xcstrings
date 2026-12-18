@@ -701,6 +701,41 @@
         }
       }
     },
+    "Waiting for a stable display configuration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for a stable display configuration"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warte auf eine stabile Bildschirmkonfiguration"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente d’une configuration stable des écrans"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando una configuración de pantallas estable"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa di una configurazione stabile degli schermi"
+          }
+        }
+      }
+    },
     "Workspace %@" : {
       "extractionState" : "manual",
       "localizations" : {

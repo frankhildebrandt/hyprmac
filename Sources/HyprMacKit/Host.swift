@@ -13,7 +13,7 @@ import HyprIPC
   var enabled = false
   var resumeTiling = false
   var testPID: pid_t?
-  var failure: String?
+  var diagnostics = HostDiagnostics()
   var desktop = Desktop()
   var recovery = DisplayRecovery()
   var displayRevision = 0
@@ -29,7 +29,6 @@ import HyprIPC
   var history = EventLog()
   var loaded = false
   let watcher = ConfigWatch()
-  var configError = ""
   var scanning = false
   var rescan = false
   var startupAttempts = 0
@@ -112,7 +111,7 @@ import HyprIPC
 
   func save() {
     do { try state.save(desktop, minimized: owned, tiling: resumeTiling) } catch {
-      failure = error.localizedDescription
+      diagnostics.failure = error.localizedDescription
     }
   }
 

@@ -97,10 +97,6 @@ extension Host {
     apply()
   }
 
-  var spaceError: String? {
-    enabled && updatingDisplays ? "Waiting for a stable display configuration" : nil
-  }
-
   func spaceStatus() -> [String: [Object]] {
     var result: [String: [Object]] = [:]
     for (display, spaces) in missionControl?.displays ?? [:] {
