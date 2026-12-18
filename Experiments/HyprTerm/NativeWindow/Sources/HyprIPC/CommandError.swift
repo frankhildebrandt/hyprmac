@@ -1,0 +1,1 @@
+../../../../../Sources/HyprIPC/CommandError.swift

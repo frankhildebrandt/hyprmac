@@ -14,12 +14,15 @@ let package = Package(
   products: [.library(name: "TerminalWindow", targets: ["TerminalWindow"])],
   dependencies: [.package(path: "../GhosttyVT"), .package(path: "../GhosttyMetal")],
   targets: [
+    .target(name: "HyprIPC"),
+    .target(name: "HyprConfig", dependencies: ["HyprIPC"]),
     .target(name: "NativePTY"),
     .executableTarget(name: "HyprTermFixture"),
     .target(
       name: "TerminalWindow",
       dependencies: [
-        "NativePTY", session, .product(name: "GhosttySurface", package: "GhosttyMetal"),
+        "NativePTY", "HyprConfig", session,
+        .product(name: "GhosttySurface", package: "GhosttyMetal"),
       ], swiftSettings: headers
     ),
     .testTarget(
