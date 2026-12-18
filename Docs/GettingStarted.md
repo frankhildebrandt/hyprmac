@@ -44,7 +44,10 @@ open .build/xcode/Build/Products/Release/HyprMac.app
 
 Der Build erzeugt außerdem `.build/HyprMac-arm64.zip` mit der lokal
 signierten App, CLI, Beispielkonfiguration, dieser Anleitung und dem
-[Lua-Handbuch](Lua.md).
+[Lua-Handbuch](Lua.md). Im entpackten Ordner öffnen sich die mitgelieferten
+Dateien lokal. Links zu weiteren Kapiteln führen bei einem Build aus dem
+Git-Repository zum jeweiligen Commit auf GitHub.
+
 Das App-Symbol wird aus den Vektorebenen in `App/AppIcon.icon` mit
 [Icon Composer](https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer)
 gebaut. Der Build prüft den Asset-Katalog und die ICNS-Datei im Bundle.

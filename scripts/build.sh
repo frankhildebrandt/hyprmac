@@ -37,6 +37,8 @@ trap 'rm -rf -- "$package"' EXIT
 if [[ "$target" == HyprBrowser ]]; then bash scripts/check-browser.sh "$bundle" "$cli"; fi
 mkdir "$package/$target"
 ditto "$bundle" "$package/$target/$target.app"
-cp "$cli" "${files[@]}" "$package/$target/"
+cp "$cli" "$package/$target/"
+revision="$(git rev-parse --verify HEAD 2>/dev/null || echo main)"
+python3 scripts/package-guides.py "$revision" "$package/$target" "${files[@]}"
 ditto -c -k --keepParent "$package/$target" ".build/$target-arm64.zip"
 echo ".build/$target-arm64.zip"
