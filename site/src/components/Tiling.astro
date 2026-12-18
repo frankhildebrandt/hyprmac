@@ -1,5 +1,6 @@
 ---
-import { agents, projectLink } from '../links'
+import { ui } from '../ui'
+import { root, projectLink, type Language } from '../links'
 import { shortcuts } from '../shortcuts'
 import Bot from './Bot.astro'
 import Icon from './Icon.astro'
@@ -9,42 +10,47 @@ import Picker from './Picker.astro'
 import Poster from './Poster.astro'
 import Tile from './Tile.astro'
 import '../styles/desktop.css'
+interface Props {
+  lang: Language
+}
+const { lang } = Astro.props
+const text = ui[lang]
 ---
 
 <div class="workspace">
   <Tile name="stage" title="HyprMac.app" label="HyprMac">
-    <Poster />
+    <Poster lang={lang} />
   </Tile>
-  <Tile name="layouts" title="Layout ausprobieren" label="Layoutvorschau">
+  <Tile name="layouts" title={text.tryLayout} label={text.preview}>
     <div class="keyboard">
       <Keycaps />
     </div>
     <div class="picker">
-      <Picker name="layout" label="Layout der Seite auswählen" choices={shortcuts} />
+      <Picker name="layout" label={text.chooseLayout} choices={shortcuts} />
       <p aria-live="polite">
-        {shortcuts.map(({ name, description }) => (
-          <span class={name}>{description}</span>
+        {shortcuts.map(({ name }) => (
+          <span class={name}>{text.layouts[name]}</span>
         ))}
       </p>
     </div>
   </Tile>
-  <Tile name="config" title="config.lua" label="Lua-Konfiguration">
+  <Tile name="config" title="config.lua" label={text.config}>
     <div class="editor">
       {shortcuts.map(({ name, args }) => (
-        <Lua mode={name} args={args} />
+        <Lua comment={text.comments[name]} mode={name} args={args} />
       ))}
     </div>
-    <a class="tile-link" href={projectLink('Lua.md')}>
-      Tastenkürzel einrichten <Icon name="arrow" size={18} />
+    <a class="tile-link" href={projectLink('Lua.md', lang)}>
+      {text.shortcuts} <Icon name="arrow" size={18} />
     </a>
   </Tile>
   <Tile name="agent" title="CLI & MCP" label="Agents">
-    <a class="agent-link" href={agents + '#mcp'}>
+    <a class="agent-link" href={root(lang) + 'agents/#mcp'}>
       <div class="bot">
         <Bot />
       </div>
       <span class="tile-link">
-        Agents einrichten <Icon name="arrow" size={18} />
+        {text.setup} <Icon name="arrow" size={18} />
       </span>
     </a>
   </Tile>

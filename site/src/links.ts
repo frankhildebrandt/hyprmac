@@ -25,3 +25,10 @@ export function projectLink(url: string, lang: Language = 'de') {
   const slug = guideSlug(file)
   return root(lang) + 'docs/' + (slug ? slug + '/' : '') + fragment
 }
+
+export function languagePaths() {
+  return languages.map((lang) => ({
+    params: { lang: lang === 'de' ? undefined : lang },
+    props: { lang },
+  }))
+}
