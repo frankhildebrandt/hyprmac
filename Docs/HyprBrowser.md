@@ -74,6 +74,32 @@ ein Fenster mit diesem Namen. Schließen bewahrt die benannte Sitzung.
    Eine Bewegung hat genau einen Ausführenden. Nach Verbindungsabbruch bleiben
    eigene Fenster und Sitzungen im Browser erreichbar.
 
+## Navigation angehefteter Tabs
+
+Bei einer vorhandenen WebView prüft die gemeinsame Befehlsverarbeitung
+vor dem ersten Anheften, ob die gespeicherte und die angezeigte Adresse
+zur bestätigten Hauptseite gehören. WebKit meldet einen Dokumentwechsel
+über [`didCommit`](https://developer.apple.com/documentation/webkit/wknavigationdelegate/webview%28_%3Adidcommit%3A%29).
+Die zugehörige [`WKNavigation`](https://developer.apple.com/documentation/webkit/wknavigation)
+ordnet verspätete Rückmeldungen dem jeweiligen Ladevorgang zu.
+Für Sprünge innerhalb des Dokuments und die direkte Wiederaufnahme eines
+Verlaufseintrags kann die WebView die erwartete Adresse ohne neuen
+Ladevorgang anzeigen.
+
+Zum Öffnen externer Tabs genügt der Typ der
+[`WKNavigationAction`](https://developer.apple.com/documentation/webkit/wknavigationaction)
+allein nicht. Ein Skript in einer getrennten
+[`WKContentWorld`](https://developer.apple.com/documentation/webkit/wkcontentworld)
+merkt sich im Quellframe das genaue Ziel eines
+[vertrauenswürdigen Klicks](https://developer.mozilla.org/en-US/docs/Web/API/Event/isTrusted).
+Die Abfrage im Policy-Callback verbraucht diesen Nachweis genau einmal.
+Sie prüft auch, ob die Seite den Klick abgebrochen oder das Ziel verändert hat.
+Ohne auswertbaren Nachweis öffnet der Pin keinen externen Tab.
+Die [Navigationsregeln](BrowserInteraction.md#links-und-anmeldung) schützen
+die Auswahl, das Profil und die gespeicherte Adresse. Sie sind kein
+Netzwerkfilter. WebKit kann eine Weiterleitung bereits angefragt haben,
+bevor HyprBrowser die Antwort ablehnt.
+
 ## Speicherung und Grenzen
 
 Lua beschreibt Vorgaben. Die Datenbank enthält versionierte Sitzungsdaten und
@@ -113,3 +139,19 @@ Socket und dieselben Befehle über CLI und MCP. Für die spätere Lastmessung
 dienen 500 und 1.000 gespeicherte Tabs, Startzeit, Speicherbedarf und Zahl
 aktiver WebViews. Jeder sichtbare Systemtest erfordert vorher Franks ausdrückliche
 Freigabe für genau diesen Lauf.
+
+### Separater WebKit-Test für Pins
+
+`swift test` überspringt `webKitPinNavigation()`. Erst nach Franks
+ausdrücklicher Zustimmung für den einzelnen Lauf darf
+`python3 scripts/test-browser-pins.py` den Test aktivieren. Das Skript
+baut die Tests, startet zwei lokale HTTP-Server auf `127.0.0.1` und zeigt
+ein nicht aktivierendes Hilfsfenster mit 360 × 160 Punkten. Maus- und
+Eingabetastenereignisse gehen direkt an die Test-WebView. Der Test
+verwendet temporäre SQLite-Dateien und nicht persistente WebKit-Speicher.
+
+Die zehn Fälle prüfen Klick und Eingabetaste mit und ohne `target="_blank"`,
+Umleitungen nach GET und POST, synthetische Klicks, Pop-ups sowie
+abgebrochene und umgeschriebene Links. Nach der Umleitung prüft der Test
+auch Änderungen an Titel und Verlauf, einmal nach dem Loslösen.
+Nur dieser separate Lauf prüft das Zusammenspiel mit echten WebKit-Rückrufen.

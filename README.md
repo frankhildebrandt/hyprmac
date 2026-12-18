@@ -60,6 +60,10 @@ mit einem isolierten HyprMac-Prozess. Dafür müssen beide Apps gebaut sein
 und HyprMac braucht Zugriff auf Bedienungshilfen. Vor jedem Lauf ist Franks Zustimmung
 erforderlich. Die normalen Swift-Tests erzeugen keine Fenster.
 
+Der [separate WebKit-Test für Pins](Docs/HyprBrowser.md#separater-webkit-test-für-pins)
+öffnet ein sichtbares Hilfsfenster. Auch dafür ist vor jedem einzelnen
+Lauf Franks ausdrückliche Zustimmung erforderlich.
+
 ## Architektur
 
 | Dokument | Leitfrage |

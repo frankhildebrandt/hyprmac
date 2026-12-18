@@ -152,6 +152,11 @@ einem anderen Profil.
 ### Startadresse und Entladen
 
 Beim ersten Anheften übernimmt der Pin die aktuelle HTTP- oder HTTPS-Adresse.
+Während eines Seitenwechsels musst du warten, bis der Browser die neue
+Hauptseite bestätigt hat. Das gilt auch bei Weiterleitungen. Hat ein
+wiederhergestellter Tab noch keine WebView, kannst du seine gespeicherte
+Adresse direkt anheften, ohne die Seite zu laden.
+
 Wähle **Pin bearbeiten …**, um die Startadresse, einen Namen und ein Icon
 (ein Zeichen oder Emoji) einzutragen. Ohne Namen verwendet der Pin den
 Seitentitel oder Hostnamen. Für den Wechsel auf eine andere Website musst
@@ -179,12 +184,17 @@ neuen Tab, entsteht er im aktiven Profil.
 Im Pin kannst du auf demselben Host mit demselben Protokoll und Port
 navigieren. Der Wechsel von HTTP auf Port 80 zu HTTPS auf Port 443 ist
 erlaubt. Subdomains, der Rückweg zu HTTP und andere Portwechsel liegen
-außerhalb des Pins. Normale GET-Links zu solchen Zielen und Links in
-ein neues Fenster öffnen einen normalen Tab im Herkunftsprofil.
+außerhalb des Pins. Aktivierst du einen GET-Link per Klick oder mit der
+Eingabetaste, öffnet HyprBrowser ein solches Ziel in einem normalen Tab
+im Herkunftsprofil. Das gilt auch für Links mit `target="_blank"`.
+Die Aktivierung gilt einmalig für das genaue Linkziel. Ändert ein Skript
+das Ziel, bricht es den Klick ab oder kann HyprBrowser die Aktivierung
+nicht bestätigen, öffnet sich kein neuer Tab.
 
 Automatische Umleitungen über diese Grenze, externe Formularsendungen
-und skriptgesteuerte Pop-ups werden im Pin gesperrt. HyprBrowser spielt
-keine POST-Daten nach und übergibt die abgelehnte Adresse keinem anderen
+und skriptgesteuerte Klicks oder Pop-ups öffnen keinen externen Tab
+und wechseln das Profil nicht. HyprBrowser spielt keine POST-Daten
+nach und übergibt die abgelehnte Adresse keinem anderen
 Profil. Die Grenze gilt für die Hauptseite. Eingebettete Frames dürfen
 weiterhin Ressourcen anderer Hosts laden.
 
@@ -194,6 +204,12 @@ oder im Pin-Menü **Startseite im normalen Tab öffnen**. HyprBrowser
 öffnet die gespeicherte Startadresse im Herkunftsprofil. Melde dich
 bei Bedarf dort an, wähle den Pin wieder aus und lade ihn neu. Verlangt
 die Website bei jedem Aufruf eine externe Umleitung, nutze den normalen Tab.
+
+Die bisherige Seite kann nach der Ablehnung weiterhin Titel und Adresse
+innerhalb ihrer Website aktualisieren. **Neu laden** verwendet im
+gesperrten Pin die Startadresse. Nach dem Loslösen lädt der normale Tab
+wieder die aktuelle Seite. Für nicht unterstützte Ziele wie `mailto:`,
+`tel:` oder `blob:` erscheint kein Anmeldehinweis.
 
 ## Geplante Smart Folders
 
