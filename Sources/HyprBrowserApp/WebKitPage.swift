@@ -1,5 +1,6 @@
 import Foundation
 import HyprBrowserControl
+import HyprBrowserKit
 import HyprIPC
 import Observation
 import WebKit
@@ -8,8 +9,10 @@ import WebKit
   let request: PageRequest
   let view: WKWebView
   let environment: BrowserEnvironment
+  let currentPin: () -> BrowserPin?
   let send: (WebKitPage, PageEvent) -> Void
   var failure: String?
+  var showPinNotice = false
   var loading = false
   var canGoBack = false
   var canGoForward = false
@@ -18,9 +21,11 @@ import WebKit
 
   init(
     request: PageRequest, storage: WKWebsiteDataStore, environment: BrowserEnvironment,
+    currentPin: @escaping () -> BrowserPin?,
     send: @escaping (WebKitPage, PageEvent) -> Void
   ) {
     self.request = request
+    self.currentPin = currentPin
     load = PageLoad(address: request.address)
     self.send = send
     self.environment = environment
@@ -76,7 +81,7 @@ import WebKit
     canGoBack = view.canGoBack
     canGoForward = view.canGoForward
     guard !loading, failure == nil, let url = view.url, url.absoluteString != "about:blank",
-      Navigation.route(url, target: .main) == .allow
+      Navigation.route(url, target: .main, pin: currentPin(), source: load.source) == .allow
     else { return }
     if let event = load.completed(address: url.absoluteString, title: view.title ?? "") {
       send(self, event)

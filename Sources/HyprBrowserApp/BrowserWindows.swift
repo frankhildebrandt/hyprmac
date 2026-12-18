@@ -11,7 +11,10 @@ import WebKit
   private lazy var pages: PagePool<WKWebsiteDataStore, WebKitPage> = PagePool(
     makeStore: environment.storage,
     makePage: { [unowned self] request, storage in
-      WebKitPage(request: request, storage: storage, environment: self.environment) {
+      WebKitPage(
+        request: request, storage: storage, environment: self.environment,
+        currentPin: { [weak self] in request.pin(in: self?.previous) }
+      ) {
         [weak self] page, event in
         guard let self, self.pages[page.request.tab] === page else { return }
         self.didReceive?(event, page.request)

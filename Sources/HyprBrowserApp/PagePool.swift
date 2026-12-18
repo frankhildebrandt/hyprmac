@@ -6,6 +6,11 @@ package struct PageRequest: Equatable, Sendable {
   package let tab: UUID
   package let workspace: UUID
   package let address: String
+
+  /// A page can outlive a change of profile, scope or pin state.
+  package func pin(in session: BrowserSession?) -> BrowserPin? {
+    try? session?.window(window).pin(for: tab, ownedBy: workspace)
+  }
 }
 
 @MainActor package final class PagePool<Storage, Page> {

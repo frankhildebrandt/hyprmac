@@ -39,6 +39,20 @@ struct BrowserView: View {
         .padding(8)
         .background(.thickMaterial, in: .rect(cornerRadius: 12))
         .padding(12)
+      } else if let page = scene.page, page.showPinNotice, let message = scene.pinNavigationHint,
+        scene.closeRequest == nil
+      {
+        HStack {
+          VStack(alignment: .leading, spacing: 6) {
+            Text(message).fixedSize(horizontal: false, vertical: true)
+            Button("Startseite im normalen Tab öffnen") { scene.openPinStart() }
+          }
+          IconButton(title: "Schließen", icon: "xmark") { page.showPinNotice = false }
+        }
+        .padding(12)
+        .frame(maxWidth: 480)
+        .background(.thickMaterial, in: .rect(cornerRadius: 12))
+        .padding(12)
       }
     }
     .ignoresSafeArea(.container, edges: scene.tiled ? .top : [])
