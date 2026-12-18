@@ -43,8 +43,10 @@ actor TestT3Client: T3Client {
       }, nextCursor: nil)
   }
 
+  var projectCursors: [Int?] = []
   func projects(cursor: Int?) -> T3Page<T3Project> {
-    .init(
+    projectCursors.append(cursor)
+    return .init(
       items: [.init(id: .init(environmentID: nil, projectID: "work"), title: "Work")],
       nextCursor: nil)
   }
