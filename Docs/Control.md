@@ -305,6 +305,13 @@ Benutzer und lässt keine Gruppen- oder Fremdzugriffe zu. Der Socket hat Modus
 `0600`. Der Server prüft die Benutzer-ID des Clients. Das unterscheidet
 keine verschiedenen Programme desselben Benutzers.
 
+`LocalServer.stop()` gibt den Socket und die Verzeichnissperre vor der
+Rückkehr frei. Ein neuer Server kann denselben Pfad sofort übernehmen.
+Wiederholtes Stoppen lässt den neuen Besitzer unberührt. Bereits
+angenommene Anfragen dürfen ihre Antwort auf der bestehenden Verbindung
+abschließen. Der Server wartet beim Stoppen nur auf die Freigabe des
+Endpunkts, damit der Hauptthread für diese Antworten verfügbar bleibt.
+
 Der MCP-Adapter spricht über [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports)
 mit dem Agenten und übersetzt [MCP-Tools](https://modelcontextprotocol.io/specification/latest/server/tools)
 in die jeweilige Command API. Ein offener Netzwerkport ist nicht erforderlich.

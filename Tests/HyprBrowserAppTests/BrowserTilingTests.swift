@@ -61,12 +61,6 @@ import os
     try await expectUpdate(value ? [44] : [])
   }
   server.stop()
-  for _ in 0..<100
-  where FileManager.default.fileExists(
-    atPath: directory.appendingPathComponent("control.sock").path)
-  {
-    try await Task.sleep(for: .milliseconds(10))
-  }
   observer.refresh()
   try await expectUpdate([])
 }
