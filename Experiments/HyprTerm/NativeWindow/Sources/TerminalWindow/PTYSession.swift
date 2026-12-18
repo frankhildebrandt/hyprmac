@@ -10,9 +10,8 @@ public final class PTYSession {
   private var reaped = false
 
   public init(fixture: URL, grid: Grid) throws {
-    owner = try Terminal()
+    owner = try grid.newTerminal()
     try owner.enableReplies()
-    try grid.apply(to: owner)
     var fd: Int32 = -1
     var child: pid_t = -1
     let error = start_pty(fixture.path, grid.windowSize, &fd, &child)

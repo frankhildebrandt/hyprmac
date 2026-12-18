@@ -42,7 +42,13 @@ int main(void) {
         }
         if (text[i] != '\r') continue;
         text[i] = '\0';
-        dprintf(1, "\r\n\033[38;2;117;209;180m%s\033[0m", text);
+        if ((unsigned char)text[0] == 0xC3) {
+            dprintf(1, "\r\n\033[38;2;117;209;180m%c", text[0]);
+            usleep(65000);
+            dprintf(1, "%s\033[0m", text + 1);
+        } else {
+            dprintf(1, "\r\n\033[38;2;117;209;180m%s\033[0m", text);
+        }
         int signal;
         if (sigwait(&resize, &signal) || ioctl(0, TIOCGWINSZ, &size)) return 1;
         dprintf(1, "\r\npid=%d %ux%u", getpid(), size.ws_col, size.ws_row);
