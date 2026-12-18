@@ -11,6 +11,7 @@ private struct WindowRecord: Codable, Equatable {
   let name: String?
   let isOpen: Bool
   let workspace: UUID
+  let preferredMode: BrowserMode?
   let groups: [UUID: Group]
 
   init(_ window: BrowserWindow) {
@@ -18,6 +19,7 @@ private struct WindowRecord: Codable, Equatable {
     name = window.name
     isOpen = window.isOpen
     workspace = window.workspace
+    preferredMode = window.preferredMode
     groups = window.groups.mapValues {
       Group(order: $0.tabs.map(\.id), selection: $0.selection)
     }
@@ -39,7 +41,8 @@ extension SQLiteRecords {
       return TabGroup(tabs: tabs, selection: group.selection)
     }
     return BrowserWindow(
-      id: id, name: record.name, isOpen: record.isOpen, workspace: record.workspace, groups: groups)
+      id: id, name: record.name, isOpen: record.isOpen, workspace: record.workspace,
+      preferredMode: record.preferredMode, groups: groups)
   }
 
   func saveWindow(_ window: BrowserWindow?, replacing previous: BrowserWindow?) throws {

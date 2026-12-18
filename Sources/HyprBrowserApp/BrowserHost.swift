@@ -1,0 +1,105 @@
+import AppKit
+import HyprBrowserKit
+import HyprConfig
+import HyprIPC
+
+@MainActor public enum BrowserApplication {
+  public static func run() {
+    do {
+      let environment = try BrowserEnvironment(
+        sessionID: ProcessInfo.processInfo.environment["HYPRMAC_TEST_SESSION"])
+      let app = NSApplication.shared
+      app.setActivationPolicy(environment.registerGlobalShortcuts ? .regular : .accessory)
+      let host = BrowserHost(environment: environment)
+      app.delegate = host
+      withExtendedLifetime(host) { app.run() }
+    } catch {
+      NSLog("%@", error.localizedDescription)
+      exit(1)
+    }
+  }
+}
+
+@MainActor final class BrowserHost: NSObject, NSApplicationDelegate, HotKeyReceiver {
+  let keys = HotKeys()
+  private let environment: BrowserEnvironment
+  private let windows: BrowserWindows
+  private var monitor: Any?
+  private var settings: BrowserSettings?
+  private var shortcuts: BrowserShortcuts?
+  private lazy var menu = BrowserMenu { [weak self] in self?.performCommand($0) }
+  private lazy var runtime: BrowserRuntime = BrowserRuntime(
+    environment: environment, current: { [weak self] in self?.windows.current },
+    activity: { [weak self] in self?.windows.activity ?? (0, []) },
+    register: { [weak self] in try self?.keys.replace($0) },
+    present: { [weak self] session, config, effect in
+      guard let self else { return }
+      if self.settings != config {
+        self.shortcuts = try BrowserShortcuts(settings: config)
+        self.settings = config
+      }
+      self.menu.update(session, config: config)
+      try self.windows.present(session, settings: config, effect: effect)
+    })
+
+  init(environment: BrowserEnvironment) {
+    self.environment = environment
+    windows = BrowserWindows(environment: environment)
+  }
+
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    do {
+      if environment.registerGlobalShortcuts { try keys.install() }
+      windows.send = { [weak self] in self?.performCommand($0) }
+      windows.didReceive = { [weak self] event, request in
+        do { try self?.runtime.receive(event, from: request) } catch { self?.report(error) }
+      }
+      menu.install()
+      try runtime.start(waitingForActivation: CommandLine.arguments.contains("--await-activation"))
+      monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        let code = event.keyCode
+        let flags = event.modifierFlags
+        let repeated = event.isARepeat
+        let handled = MainActor.assumeIsolated {
+          guard let self, self.windows.current != nil,
+            let args = self.shortcuts?.match(code, flags: flags)
+          else { return false }
+          if !repeated { self.performCommand(args) }
+          return true
+        }
+        return handled ? nil : event
+      }
+    } catch {
+      report(error)
+      if environment.registerGlobalShortcuts {
+        NSAlert(error: error).runModal()
+      }
+      NSApp.terminate(nil)
+    }
+  }
+
+  func performCommand(_ args: [String]) {
+    do { try runtime.execute(args) } catch { report(error) }
+  }
+
+  private func report(_ error: any Error) {
+    NSLog("%@", error.localizedDescription)
+    windows.showError(error.localizedDescription)
+  }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
+  {
+    guard !flag else { return true }
+    if let window = runtime.session?.windows.first(where: \.isOpen) {
+      performCommand(["browser.window.activate", window.id.uuidString])
+    } else {
+      performCommand(["browser.window.new"])
+    }
+    return false
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    if let monitor { NSEvent.removeMonitor(monitor) }
+    runtime.stop()
+  }
+}

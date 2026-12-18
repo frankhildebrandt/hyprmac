@@ -46,14 +46,27 @@ Eine Anfrage, die bereits versendet wurde, wird nicht wiederholt.
 | `window activate Development` | Öffnen oder fokussieren |
 | `window toggle Development` | Sichtbarkeit wechseln oder geschlossenes Fenster wieder öffnen |
 | `window rename current Docs`, `window close Docs` | Umbenennen und schließen |
+| `window mode Docs minimal` | `vertical`, `horizontal`, `minimal` oder `content` für das Fenster festlegen. `configured` entfernt die manuelle Wahl |
 | `workspace create work`, `workspace switch Docs work` | Profil anlegen und für ein Fenster wählen |
 | `tab new Docs`, `tab open Docs https://swift.org` | Leeren Tab oder Adresse öffnen |
 | `tab list Docs 0` | Maximal 20 Tabs ab dem angegebenen Index einschließlich Adresse und Titel. Bei weiteren Treffern folgt `next` |
+| `tab search Docs swift 0` | Gespeicherte Titel und Adressen im aktiven Profil dieses Fensters durchsuchen. Gleiche Seiteneinteilung wie bei `list` |
 | `tab select Docs <UUID>`, `tab close Docs current` | Auswählen oder schließen |
 | `tab next Docs`, `tab previous Docs` | Zyklisch wechseln |
 | `navigate Docs https://swift.org` | Im ausgewählten Tab navigieren, bei Bedarf ersten Tab öffnen |
 | `back Docs`, `forward Docs`, `reload Docs`, `stop Docs`, `address Docs` | Verlauf, Ladevorgang und Eingabefeld |
+| `edit current copy` | Nur bei aktivem Browser im fokussierten Fenster. Unterstützt `undo`, `redo`, `cut`, `copy`, `paste` und `select_all` |
 | `config reload`, `quit` | Browserkonfiguration laden und Browser beenden |
+
+`status` nennt in `windows` auch geschlossene benannte Sitzungen.
+`open` gibt an, ob das Fenster existiert. `visible` listet die IDs der
+eingeblendeten, nicht minimierten Fenster. `count` zählt die Tabs im
+jeweils gewählten Profil und `view` beschreibt die wirksame Ansicht.
+`loadedPages` zählt alle aktuell erzeugten WebViews, einschließlich derer
+im Hintergrund. `configError` erscheint bei einem Konfigurationsfehler.
+Erst `tab list` und `tab search` geben Titel und Adressen aus. Darin können
+vertrauliche URL-Parameter stehen. Bearbeitungsbefehle liefern ausschließlich
+die Bestätigung oder einen Fehler. Sie können die Zwischenablage ändern.
 
 Eine Fenster-ID ist auch nach dem Umbenennen gültig. `current` erfordert ein
 aktuelles Browserfenster. Ein unbekannter UUID-Wert erzeugt kein neues Fenster.

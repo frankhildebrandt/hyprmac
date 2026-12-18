@@ -1,14 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-swift build -c release
+target="${1:-HyprMac}"
+case "$target" in
+  HyprMac) files=(Examples/config.lua Docs/GettingStarted.md Docs/Lua.md) ;;
+  HyprBrowser) files=(Examples/browser.lua Docs/BrowserGettingStarted.md) ;;
+  *) echo "Expected HyprMac or HyprBrowser" >&2; exit 2 ;;
+esac
+swift build -c release --product hyprmacctl
 xcodegen generate
-xcodebuild -quiet -project HyprMac.xcodeproj -scheme HyprMac -configuration Release \
+xcodebuild -quiet -project HyprMac.xcodeproj -scheme "$target" -configuration Release \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode build
 
-bundle=.build/xcode/Build/Products/Release/HyprMac.app
+bundle=".build/xcode/Build/Products/Release/$target.app"
 cli=.build/release/hyprmacctl
-bash scripts/check-icon.sh "$bundle"
+if [[ "$target" == HyprMac ]]; then bash scripts/check-icon.sh "$bundle"; fi
 choice="$HOME/.config/hyprmac/signing-identity"
 identity="-"
 if [[ -n "${HYPRMAC_SIGN_IDENTITY+x}" ]]; then
@@ -28,7 +34,9 @@ codesign --verify --strict "$bundle"
 codesign --verify --strict "$cli"
 package="$(mktemp -d .build/package.XXXXXX)"
 trap 'rm -rf -- "$package"' EXIT
-mkdir "$package/HyprMac"
-ditto "$bundle" "$package/HyprMac/HyprMac.app"
-cp "$cli" Examples/config.lua Docs/GettingStarted.md Docs/Lua.md "$package/HyprMac/"
-ditto -c -k --keepParent "$package/HyprMac" .build/HyprMac-arm64.zip
+if [[ "$target" == HyprBrowser ]]; then bash scripts/check-browser.sh "$bundle" "$cli"; fi
+mkdir "$package/$target"
+ditto "$bundle" "$package/$target/$target.app"
+cp "$cli" "${files[@]}" "$package/$target/"
+ditto -c -k --keepParent "$package/$target" ".build/$target-arm64.zip"
+echo ".build/$target-arm64.zip"

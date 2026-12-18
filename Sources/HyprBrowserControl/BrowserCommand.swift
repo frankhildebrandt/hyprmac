@@ -2,6 +2,7 @@ import Foundation
 import HyprIPC
 
 package enum BrowserCommand: String, CaseIterable, Sendable {
+  case viewMode = "browser.window.mode"
   case newWindow = "browser.window.new"
   case closeWindow = "browser.window.close"
   case rename = "browser.window.rename"
@@ -15,12 +16,14 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   case closeTab = "browser.tab.close"
   case next = "browser.tab.next"
   case previous = "browser.tab.previous"
+  case search = "browser.tab.search"
   case listTabs = "browser.tab.list"
   case navigate = "browser.navigate"
   case back = "browser.back"
   case forward = "browser.forward"
   case reload = "browser.reload"
   case stop = "browser.stop"
+  case edit = "browser.edit"
   case address = "browser.address"
   case reloadConfig = "browser.config.reload"
   case quit = "browser.quit"
@@ -32,6 +35,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
 
   package var action: Action {
     switch self {
+    case .viewMode:
+      spec(["window", "view"], "Set the window view or return to the configured mode")
     case .newWindow: spec([], "Open a new unnamed browser window")
     case .closeWindow: spec(["window"], "Close a browser window and keep its named session")
     case .rename: spec(["window", "name"], "Set the unique name of a browser window")
@@ -46,6 +51,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .closeTab: spec(["window", "tab"], "Close a tab by UUID or current")
     case .next: spec(["window"], "Select the next tab, wrapping at the end")
     case .previous: spec(["window"], "Select the previous tab, wrapping at the start")
+    case .search:
+      spec(["window", "query", "offset"], "Filter saved titles and addresses without loading tabs")
     case .listTabs:
       spec(
         ["window", "offset"],
@@ -55,6 +62,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .forward: spec(["window"], "Go forward on the selected page")
     case .reload: spec(["window"], "Reload the selected page")
     case .stop: spec(["window"], "Stop loading the selected page")
+    case .edit:
+      spec(["window", "operation"], "Edit the foreground selection using a standard menu action")
     case .address: spec(["window"], "Focus the address field in a browser window")
     case .reloadConfig: spec([], "Reload browser Lua settings and bindings")
     case .quit: spec([], "Quit the browser, preserving open sessions")

@@ -3,9 +3,7 @@ import HyprBrowserControl
 import HyprConfig
 import HyprIPC
 
-package enum BrowserMode: String, CaseIterable, Sendable {
-  case vertical, horizontal, minimal, content
-}
+package typealias BrowserMode = HyprBrowserControl.BrowserMode
 
 package struct WindowOptions: Equatable, Sendable {
   package let name: String
@@ -25,6 +23,10 @@ package struct BrowserSettings: Equatable, Sendable {
   package private(set) var globalBindings: [String: [String]] = [:]
 
   package init() {}
+
+  package func mode(for window: BrowserWindow) -> BrowserMode {
+    window.preferredMode ?? windows.first { $0.name == window.name }?.mode ?? mode
+  }
 
   package static func read(_ url: URL) throws -> Self {
     var result = Self()

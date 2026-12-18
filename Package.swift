@@ -5,6 +5,7 @@ let package = Package(
   name: "HyprMac",
   platforms: [.macOS(.v26)],
   products: [
+    .library(name: "HyprBrowserApp", targets: ["HyprBrowserApp"]),
     .library(name: "HyprMacKit", targets: ["HyprMacKit"]),
     .executable(name: "hyprmacctl", targets: ["hyprmacctl"]),
   ],
@@ -13,8 +14,14 @@ let package = Package(
     .target(name: "HyprConfig", dependencies: ["HyprIPC"]),
     .target(name: "HyprBrowserControl", dependencies: ["HyprIPC"]),
     .target(name: "HyprBrowserKit", dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig"]),
+    .target(
+      name: "HyprBrowserApp",
+      dependencies: ["HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig"]),
     .target(name: "HyprMacKit", dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig"]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
+    .testTarget(
+      name: "HyprBrowserAppTests",
+      dependencies: ["HyprBrowserApp", "HyprBrowserKit", "HyprBrowserControl", "HyprIPC"]),
     .testTarget(name: "HyprMacTests", dependencies: ["HyprMacKit", "HyprIPC"]),
     .testTarget(
       name: "HyprBrowserTests",

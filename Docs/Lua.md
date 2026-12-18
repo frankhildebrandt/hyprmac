@@ -349,6 +349,7 @@ durch die ID aus `hyprmacctl browser tab list Docs 0`.
 | --- | --- |
 | `"browser.window.activate", "Docs"` | Das Fenster öffnen oder fokussieren. |
 | `"browser.window.toggle", "Docs"` | Fenster aus- oder einblenden, bei Bedarf wieder öffnen. |
+| `"browser.window.mode", "Docs", "minimal"` | Ansicht für dieses Fenster wählen. Weitere Werte sind `"vertical"`, `"horizontal"`, `"content"` und `"configured"` für die Lua-Vorgabe. |
 | `"browser.window.new"` | Ein unbenanntes Fenster öffnen. |
 | `"browser.window.rename", "current", "Docs"` | Dem aktiven Fenster einen eindeutigen Namen geben. |
 | `"browser.window.close", "Docs"` | Das Fenster schließen. Bei benannten Fenstern bleibt die Sitzung erhalten. |
@@ -366,10 +367,12 @@ durch die ID aus `hyprmacctl browser tab list Docs 0`.
 | `"browser.forward", "Docs"` | Im Seitenverlauf vorwärtsgehen. |
 | `"browser.reload", "Docs"` | Die Seite neu laden. |
 | `"browser.stop", "Docs"` | Den Ladevorgang anhalten. |
+| `"browser.edit", "current", "copy"` | Auswahl im aktiven Browserfenster kopieren. Weitere Aktionen sind `"cut"`, `"paste"`, `"select_all"`, `"undo"` und `"redo"`. |
 | `"browser.config.reload"` | Die Lua-Konfiguration des Browsers neu laden. |
 | `"browser.quit"` | HyprBrowser beenden und offene Sitzungen behalten. |
 | `"browser.status"` | Fenster und Profile abfragen. |
 | `"browser.tab.list", "Docs", 0` | Bis zu 20 Tabs ab Index 0 abfragen. |
+| `"browser.tab.search", "Docs", "swift", 0` | Gespeicherte Titel und Adressen durchsuchen und die ersten 20 Treffer abfragen. |
 
 Für Abfragen mit Rückgabewerten eignen sich die
 [Browserbefehle über CLI und MCP](Control.md#browserbefehle).

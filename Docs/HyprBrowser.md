@@ -1,10 +1,24 @@
 # HyprBrowser
 
-[Systemaufbau](Architecture.md) · [Bedienung](BrowserInteraction.md) · [Command API](Control.md)
+[HyprBrowser 0.1 starten](BrowserGettingStarted.md) · [Systemaufbau](Architecture.md) · [Bedienung](BrowserInteraction.md) · [Command API](Control.md)
 
 HyprBrowser ist eine eigenständige App für Apple Silicon ab macOS 26.
 Sie startet mit AppKit und WebKit, auch wenn HyprMac beendet ist. SIP bleibt aktiv.
 Dieses Dokument beschreibt das vereinbarte Zielbild und die Reihenfolge der Umsetzung.
+
+## Module in 0.1
+
+| Modul | Aufgabe |
+| --- | --- |
+| `HyprIPC` | Lokale Sockets, Zugriff und JSON-RPC für die unabhängigen Prozesse |
+| `HyprConfig` | Lua einlesen, Tasten prüfen und Änderungen an Dateien beobachten |
+| `HyprBrowserControl` | Namen, Parameter und Validierung der Browserbefehle für App, CLI, MCP und Lua |
+| `HyprBrowserKit` | Sitzungen, SQLite, Startregeln und Bearbeitung der Befehle |
+| `HyprBrowserApp` | Fenster, SwiftUI-Ansichten, WebKit und Abgleich mit der gespeicherten Sitzung |
+
+Die App benötigt weder den HyprMac-Prozess noch dessen Layoutkern. Die erste
+Version setzt die Fenster, Profile und normalen Tabs des folgenden Modells um.
+Linksammlungen, Pins und eigene Skripte und Stile folgen später.
 
 ## Wer besitzt was?
 
@@ -56,8 +70,7 @@ ein Fenster mit diesem Namen. Schließen bewahrt die benannte Sitzung.
 
 Lua beschreibt Vorgaben. Die Datenbank enthält versionierte Sitzungsdaten und
 die Zuordnung von IDs, Tabs und Auswahl. Eine geänderte Startvorgabe ersetzt
-keine gespeicherte Sitzung. Änderungen sollen nur die betroffenen Daten
-schreiben. Ein unbekanntes Schema oder eine beschädigte Sitzung führt zu einer
+keine gespeicherte Sitzung. Änderungen schreiben nur betroffene Datensätze für Index, Fenster und Tabs. Ein unbekanntes Schema oder eine beschädigte Sitzung führt zu einer
 verständlichen Fehlermeldung. Die Originaldaten bleiben für die Diagnose erhalten.
 
 Cookies, Local Storage, IndexedDB und Caches verwaltet die Engine je Workspace.

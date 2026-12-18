@@ -27,3 +27,10 @@ bind("cmd+r", "browser.reload", "current")
 bind("cmd+1", "browser.workspace.switch", "current", "work")
 bind("cmd+2", "browser.workspace.switch", "current", "private")
 bind("cmd+q", "browser.quit")
+
+for key, operation in pairs({
+  ["cmd+z"] = "undo", ["cmd+shift+z"] = "redo", ["cmd+x"] = "cut",
+  ["cmd+c"] = "copy", ["cmd+v"] = "paste", ["cmd+a"] = "select_all",
+}) do
+  bind(key, "browser.edit", "current", operation)
+end

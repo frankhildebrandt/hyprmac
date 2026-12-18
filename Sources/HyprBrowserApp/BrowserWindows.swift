@@ -1,0 +1,98 @@
+import AppKit
+import HyprBrowserControl
+import HyprBrowserKit
+import HyprIPC
+import WebKit
+
+@MainActor final class BrowserWindows {
+  private let environment: BrowserEnvironment
+  private var previous: BrowserSession?
+  private var panes: [UUID: BrowserPane] = [:]
+  private lazy var pages: PagePool<WKWebsiteDataStore, WebKitPage> = PagePool(
+    makeStore: environment.storage,
+    makePage: { [unowned self] request, storage in
+      WebKitPage(request: request, storage: storage, environment: self.environment) {
+        [weak self] page, event in
+        guard let self, self.pages[page.request.tab] === page else { return }
+        self.didReceive?(event, page.request)
+      }
+    })
+  var send: (([String]) -> Void)?
+  var didReceive: ((PageEvent, PageRequest) -> Void)?
+  var current: UUID? { panes.first { $0.value.window.isKeyWindow }?.key }
+  var activity: (Int, [UUID]) {
+    let visible = panes.compactMap { id, pane in
+      pane.window.isVisible && !pane.window.isMiniaturized && !NSApp.isHidden ? id : nil
+    }
+    return (pages.count, visible)
+  }
+
+  init(environment: BrowserEnvironment) { self.environment = environment }
+
+  func present(_ session: BrowserSession, settings: BrowserSettings, effect: BrowserEffect) throws {
+    let plan = WindowPresentation(previous: previous, next: session, effect: effect)
+    previous = session
+    for id in plan.close { panes.removeValue(forKey: id)?.dispose() }
+    pages.discardClosed(in: session)
+    if case .navigate(let window, let tab) = effect,
+      let selected = try session.window(window).tabs.first(where: { $0.id == tab })
+    {
+      pages[tab]?.navigate(selected.address)
+    }
+    for id in plan.create + plan.update {
+      let model = try session.window(id)
+      let page = pages.page(for: model)
+      if let pane = panes[id] {
+        pane.scene.update(window: model, settings: settings, profiles: session.workspaces)
+        pane.scene.page = page
+        pane.refresh()
+      } else {
+        let scene = BrowserScene(window: model, settings: settings, profiles: session.workspaces) {
+          [weak self] args in self?.send?(args)
+        }
+        scene.page = page
+        let pane = BrowserPane(
+          scene: scene, count: panes.count,
+          saveFrame: environment.persistWebsiteData && model.name != nil)
+        panes[id] = pane
+        pane.window.orderFront(nil)
+      }
+    }
+    if let id = plan.focus { panes[id]?.focus() }
+    switch effect {
+    case .toggle(let id): panes[id]?.toggle()
+    case .edit(let id, let operation):
+      guard NSApp.isActive, id == current,
+        let action = Self.editing[operation],
+        NSApp.sendAction(action, to: nil, from: nil)
+      else {
+        throw CommandError("Editing operation unavailable")
+      }
+    case .native(let id, let action): try perform(action, in: id)
+    case .quit: DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { NSApp.terminate(nil) }
+    default: break
+    }
+  }
+
+  static let editing: [String: Selector] = [
+    "undo": Selector(("undo:")), "redo": Selector(("redo:")), "cut": #selector(NSText.cut(_:)),
+    "copy": #selector(NSText.copy(_:)), "paste": #selector(NSText.paste(_:)),
+    "select_all": #selector(NSText.selectAll(_:)),
+  ]
+
+  private func perform(_ action: BrowserCommand, in id: UUID) throws {
+    guard let pane = panes[id] else { throw CommandError("No such browser window") }
+    if action == .address {
+      pane.focus()
+      pane.scene.focusAddress()
+      return
+    }
+    guard let page = pane.scene.page else { throw CommandError("No page selected") }
+    try page.perform(action)
+  }
+
+  func showError(_ message: String) {
+    guard let current else { return }
+    panes[current]?.scene.notice = message
+  }
+}
