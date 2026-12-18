@@ -18,11 +18,11 @@ struct MCP: Sendable {
     let (result, response) = try await mcp.rpc(
       "initialize",
       [
-        "protocolVersion": "2025-11-25", "capabilities": [String: String](),
+        "protocolVersion": "2025-06-18", "capabilities": [String: String](),
         "clientInfo": ["name": "HyprBrowser", "version": "0.1"],
       ])
     guard let version = result["protocolVersion"] as? String,
-      ["2025-11-25", "2025-06-18", "2025-03-26"].contains(version),
+      version == "2025-06-18",
       (result["capabilities"] as? [String: Any])?["tools"] != nil
     else { throw T3Error.invalidResponse }
     mcp.version = version
@@ -75,7 +75,7 @@ struct MCP: Sendable {
     request.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
     request.setValue(sessionID, forHTTPHeaderField: "Mcp-Session-Id")
     request.setValue(version, forHTTPHeaderField: "MCP-Protocol-Version")
-    let (body, response) = try await oauth.http.request(request)
+    let (body, response) = try await oauth.http.request(request, rpcID: notification ? nil : id)
     if notification { return ([:], response) }
     let reply = try body.object()
     guard reply["jsonrpc"] as? String == "2.0", reply["id"] as? String == id else {

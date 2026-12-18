@@ -52,7 +52,13 @@ public actor T3MCPClient: T3Client {
     }
   }
 
-  public func disconnect() {
+  public func disconnect() async {
+    let previous = connection
+    clear()
+    if let previous { await previous.oauth.revoke(previous.grant) }
+  }
+
+  private func clear() {
     pending?.cancel()
     pending = nil
     http?.cancel()
@@ -72,7 +78,7 @@ public actor T3MCPClient: T3Client {
     } catch {
       if error is CancellationError { throw CancellationError() }
       guard connection.oauth.http === http else { throw T3Error.disconnected }
-      if error as? T3Error == .disconnected { disconnect() }
+      if error as? T3Error == .disconnected { clear() }
       throw error as? T3Error ?? .invalidResponse
     }
   }
