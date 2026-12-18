@@ -6,6 +6,15 @@ public struct T3Desktop: Equatable, Sendable {
   private let pid: pid_t
   public var endpoint: URL { origin.appending(path: "mcp") }
 
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.pid == rhs.pid && lhs.origin == rhs.origin
+      && lhs.environmentID.utf8.elementsEqual(rhs.environmentID.utf8)
+  }
+
+  package static func isLocalEndpoint(_ value: String) -> Bool {
+    value.hasSuffix("/mcp") && loopback(String(value.dropLast(4))) != nil
+  }
+
   package init?(origin: String, environmentID: String, pid: pid_t) {
     guard let url = Self.loopback(origin),
       Self.isIdentifier(environmentID), environmentID != ".", environmentID != "..",

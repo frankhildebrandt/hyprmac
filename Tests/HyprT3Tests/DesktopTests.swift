@@ -18,6 +18,13 @@ private func discover(_ origin: String, pid: pid_t = getpid()) async throws -> T
   #expect(server.issued.withLock { $0 } == 0)
 }
 
+@Test func desktopIdentityIncludesTheExactEnvironmentBytes() throws {
+  let origin = "http://127.0.0.1:62134"
+  let first = try #require(T3Desktop(origin: origin, environmentID: "é", pid: 123))
+  let second = try #require(T3Desktop(origin: origin, environmentID: "e\u{301}", pid: 123))
+  #expect(first != second)
+}
+
 @Test(arguments: [-1, 0, pid_t.max])
 func rejectsStaleRuntimeBeforeContactingAReusedPort(_ pid: pid_t) async throws {
   let server = try await Fixture()

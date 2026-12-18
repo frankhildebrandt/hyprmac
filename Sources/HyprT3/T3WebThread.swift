@@ -4,6 +4,13 @@ public struct T3WebThread: Hashable, Sendable {
   public let environmentID: String
   public let threadID: String
   public let address: String
+  public let path: String
+
+  public func address(on desktop: T3Desktop) -> String? {
+    guard environmentID.utf8.elementsEqual(desktop.environmentID.utf8) else { return nil }
+    let address = desktop.origin.absoluteString + path
+    return address.utf8.count <= Self.maximumBytes ? address : nil
+  }
 
   private static let origin = "https://app.t3.codes/"
   private static let hosted = origin + "threads/"
@@ -21,8 +28,25 @@ public struct T3WebThread: Hashable, Sendable {
     "pair", "guest", "connect", "connect-agent", "approve-agent",
   ]
 
+  /// Recognize even malformed user input without treating T3's other views as threads.
+  package static func isThreadPath(_ path: String) -> Bool {
+    let segments = path.dropFirst().split(
+      separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
+    guard segments.count == 2 else { return false }
+    let first = segments[0].removingPercentEncoding?.lowercased() ?? ""
+    return first == "threads" || !reserved.contains(first)
+  }
+
   public init?(link: String) {
-    let prefixes = [Self.v2, Self.hosted, Self.origin]
+    self.init(link: link, prefixes: [Self.v2, Self.hosted, Self.origin])
+  }
+
+  public init?(localLink: String, on desktop: T3Desktop) {
+    self.init(link: localLink, prefixes: [desktop.origin.absoluteString + "/"])
+    guard address(on: desktop) != nil else { return nil }
+  }
+
+  private init?(link: String, prefixes: [String]) {
     guard link.utf8.count <= Self.maximumBytes,
       let prefix = prefixes.first(where: { link.hasPrefix($0) })
     else { return nil }
@@ -38,7 +62,8 @@ public struct T3WebThread: Hashable, Sendable {
     environmentID = environment
     threadID = thread
     address = Self.origin + first + "/" + second
-    guard address.utf8.count <= Self.maximumBytes else { return nil }
+    path = "/" + first + "/" + second
+    guard path.utf8.count <= Self.maximumBytes else { return nil }
   }
 
   /// V2 IDs already contain literal escapes. Only web routes add a layer of percent encoding.
