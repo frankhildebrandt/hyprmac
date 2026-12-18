@@ -136,3 +136,38 @@ import Testing
   #expect(
     Navigation.route(URL(string: "https://work.example:444"), target: .main, pin: pin) == .blocked)
 }
+
+@Test func blockingANavigationKeepsTheHTTPSBoundaryUntilExplicitReload() throws {
+  var session = BrowserSession()
+  let window = session.newWindow()
+  let tab = try session.open("http://work.example", in: window)
+  try session.pin(tab, in: window, scope: .window)
+  let pin = try #require(try session.window(window).tabs.first?.pin)
+  var load = PageLoad(address: "https://work.example/dashboard")
+  load.blockPinNavigation(start: pin.start)
+  let downgrade = URL(string: "http://work.example/again")
+  #expect(Navigation.route(downgrade, target: .main, pin: pin, source: load.source) == .blocked)
+}
+
+@Test func reloadingABlockedPinUsesTheStartAddressLastSavedByTheUser() {
+  let previous = "https://work.example/home?state=old"
+  let edited = "https://work.example/dashboard"
+  var load = PageLoad(address: previous)
+  load.blockPinNavigation(start: previous)
+  #expect(load.retryAddress(current: nil, failed: false, pinStart: edited) == edited)
+}
+
+@Test func aLateRedirectOrResponseCannotResumeABlockedPinRequest() throws {
+  var session = BrowserSession()
+  let window = session.newWindow()
+  let tab = try session.open("work.example", in: window)
+  try session.pin(tab, in: window, scope: .window)
+  let pin = try #require(try session.window(window).tabs.first?.pin)
+  let destination = try #require(URL(string: "https://work.example/finish"))
+  var load = PageLoad(address: pin.start)
+  #expect(load.acceptsResponse(destination, in: pin))
+  load.blockPinNavigation(start: pin.start)
+  #expect(!load.acceptsResponse(destination, in: pin))
+  load.begin(pin.start)
+  #expect(load.acceptsResponse(destination, in: pin))
+}

@@ -59,7 +59,9 @@ import WebKit
     case .back where view.canGoBack: view.goBack()
     case .forward where view.canGoForward: view.goForward()
     case .reload:
-      if let address = load.retryAddress(current: view.url, failed: failure != nil) {
+      if let address = load.retryAddress(
+        current: view.url, failed: failure != nil, pinStart: currentPin()?.start)
+      {
         navigate(address)
       } else {
         view.reload()

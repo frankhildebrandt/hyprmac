@@ -30,33 +30,38 @@ extension WebKitPage: WKNavigationDelegate {
   func webView(
     _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse
   ) async -> WKNavigationResponsePolicy {
-    if response.isForMainFrame, !allowsDestination(response.response.url) { return .cancel }
+    if response.isForMainFrame, !allowsResponse(response.response.url) { return .cancel }
     return response.canShowMIMEType ? .allow : .cancel
   }
 
   func webView(
     _ webView: WKWebView, shouldGoTo item: WKBackForwardListItem, willUseInstantBack: Bool
   ) async -> Bool {
-    allowsDestination(item.url)
+    guard let pin = currentPin() else { return true }
+    guard environment.allows(item.url),
+      Navigation.route(item.url, target: .main, pin: pin, source: load.source) == .allow
+    else {
+      blockPinNavigation()
+      return false
+    }
+    return true
   }
 
   func webView(
     _ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!
   ) {
     guard let url = webView.url else { return }
-    guard allowsDestination(url) else {
+    guard allowsResponse(url) else {
       webView.stopLoading()
       return
     }
     if currentPin() != nil { load.begin(url.absoluteString) }
   }
 
-  /// History restores and server redirects can bypass the original link decision.
-  private func allowsDestination(_ url: URL?) -> Bool {
+  /// A late redirect or response must never resume a blocked main-frame request.
+  private func allowsResponse(_ url: URL?) -> Bool {
     guard let pin = currentPin() else { return true }
-    guard let url, environment.allows(url),
-      Navigation.route(url, target: .main, pin: pin, source: load.source) == .allow
-    else {
+    guard let url, environment.allows(url), load.acceptsResponse(url, in: pin) else {
       blockPinNavigation()
       return false
     }
