@@ -29,7 +29,7 @@
     var completed: [String] = []
     for scenario in PinScenario.allCases {
       do {
-        let destination = "http://127.0.0.1:\(target)/\(scenario.rawValue)"
+        let destination = "http://127.0.0.1:\(target)/\(scenario.destination)"
         let store = try BrowserStore(
           file: directory.appending(path: "\(scenario.rawValue).sqlite3"))
         try await checkPin(
@@ -42,27 +42,6 @@
     }
     try completed.joined(separator: "\n").write(
       to: directory.appending(path: "finished"), atomically: true, encoding: .utf8)
-  }
-
-  private enum PinScenario: String, CaseIterable {
-    case link, blank, enter
-    case enterBlank = "enter-blank"
-    case redirect, post, automatic, popup, replay, rewrite
-
-    var usesEnter: Bool { self == .enter || self == .enterBlank }
-    var opensTab: Bool { self == .link || self == .blank || usesEnter }
-    var automaticInput: Bool { self == .automatic || self == .popup }
-    var redirects: Bool { self == .redirect || self == .post }
-
-    var evidence: String {
-      switch self {
-      case .link, .blank, .redirect, .post: "trusted-mouse"
-      case .enter, .enterBlank: "trusted-enter"
-      case .automatic, .popup: "attempted"
-      case .replay: "replayed"
-      case .rewrite: "rewritten"
-      }
-    }
   }
 
   @MainActor private func checkPin(
@@ -104,16 +83,29 @@
       panel.contentView = nil
     }
     try await waitFor("fixture to load") {
-      !page.view.isLoading && page.view.title == (scenario.automaticInput ? "attempted" : "ready")
+      !page.view.isLoading && page.view.title == (scenario.input == nil ? "attempted" : "ready")
     }
-    if !scenario.automaticInput {
-      try panel.sendInput(to: page.view, enter: scenario.usesEnter)
+    if let input = scenario.input {
+      try panel.sendInput(to: page.view, input: input)
       try await waitFor("DOM evidence: \(scenario.evidence)") {
         page.view.title == scenario.evidence || page.view.title == "unconfirmed"
       }
       try #require(page.view.title == scenario.evidence, "No trusted DOM gesture")
     }
     print("WebKit \(scenario.rawValue): \(scenario.evidence)")
+
+    if let anchor = scenario.anchor {
+      let section = start + anchor
+      try await waitFor("first fragment") { window.selectedTab?.address == section }
+      try panel.sendInput(to: page.view, input: .primary)
+      try await waitFor("repeat fragment") { page.view.title == "trusted-repeat" }
+      try await waitFor("repeat title") { window.selectedTab?.title == "trusted-repeat" }
+      try #require(page.load.canPin(section, displayed: page.view.url))
+      try #require(window.workspace == personal && window.selection == pin)
+      try #require(!page.showPinNotice && page.failure == nil)
+      try await checkSPAUpdate(scenario, page: page, source: source, browser: browser)
+      return
+    }
 
     if scenario.opensTab {
       try await waitFor("normal tab in Arbeit") { window.selection != pin }
@@ -130,6 +122,7 @@
         !tab.view.isLoading && window.selectedTab?.title == "destination"
       }
       try #require(tab.view.url?.absoluteString == destination)
+      try #require(tab.load.canPin(destination, displayed: tab.view.url))
       return
     }
 
@@ -156,10 +149,17 @@
       try #require(window.selection == pin && window.selectedTab?.pin == nil)
       #expect(pages.page(for: window) === page)
     }
+    try await checkSPAUpdate(scenario, page: page, source: source, browser: browser)
+  }
+
+  @MainActor private func checkSPAUpdate(
+    _ scenario: PinScenario, page: WebKitPage, source: String, browser: BrowserController
+  ) async throws {
     _ = try await page.view.evaluateJavaScript(
       "history.pushState({}, '', '/spa'); document.title = 'updated'; void 0")
     try await waitFor("SPA update after \(scenario.rawValue)") {
-      window.selectedTab?.address == source + "/spa" && window.selectedTab?.title == "updated"
+      let tab = browser.session.windows[0].selectedTab
+      return tab?.address == source + "/spa" && tab?.title == "updated"
     }
   }
 

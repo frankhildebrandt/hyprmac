@@ -155,8 +155,10 @@ ein nicht aktivierendes Hilfsfenster mit 360 × 160 Punkten. Maus- und
 Eingabetastenereignisse gehen direkt an die Test-WebView. Der Test
 verwendet temporäre SQLite-Dateien und nicht persistente WebKit-Speicher.
 
-Die zehn Fälle prüfen Klick und Eingabetaste mit und ohne `target="_blank"`,
-Umleitungen nach GET und POST, synthetische Klicks, Pop-ups sowie
-abgebrochene und umgeschriebene Links. Nach der Umleitung prüft der Test
-auch Änderungen an Titel und Verlauf, einmal nach dem Loslösen.
+Die 14 Fälle prüfen Klick und Eingabetaste mit und ohne `target="_blank"`,
+Mittelklick, Sonderzeichen in Linkzielen, Umleitungen nach GET und POST,
+synthetische Klicks, Pop-ups sowie abgebrochene und umgeschriebene Links.
+Nach einer Umleitung und nach wiederholten Sprüngen auf `#usage` oder
+`#` prüft der Test auch Änderungen an Titel und Verlauf. Ein Fall deckt
+das Loslösen des Pins ab.
 Nur dieser separate Lauf prüft das Zusammenspiel mit echten WebKit-Rückrufen.

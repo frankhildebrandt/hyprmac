@@ -11,10 +11,11 @@ from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = Path(__file__).with_name("browser-pin-page.html").read_text()
-LINKS = {"/link", "/blank", "/enter", "/enter-blank"}
+LINKS = {"/link", "/blank", "/enter", "/enter-blank", "/middle", "/query"}
+FRAGMENTS = {"/fragment", "/empty-fragment"}
 REDIRECTS = {"/redirect", "/post"}
 BLOCKED = {"/automatic", "/popup", "/replay", "/rewrite"}
-SCENARIOS = LINKS | REDIRECTS | BLOCKED
+SCENARIOS = LINKS | REDIRECTS | BLOCKED | FRAGMENTS
 
 
 class Page(BaseHTTPRequestHandler):
@@ -79,8 +80,12 @@ def check_requests(origin, target):
 
     # WebKit may follow a 302 before the app can cancel the response.
     direct = [r for r in target if r[1] not in REDIRECTS]
-    if sorted(direct) != sorted(("GET", path, 200) for path in LINKS):
-        raise SystemExit(f"Expected only the four deliberate links, once each: {direct}")
+    expected = (LINKS - {"/query"}) | {"/query?filter%5Bstate%5D=A%7CB"}
+    if sorted(direct) != sorted(("GET", path, 200) for path in expected):
+        raise SystemExit(f"Expected only the deliberate links, once each: {direct}")
+    for path in FRAGMENTS:
+        if origin.count(("GET", path, 200)) != 1:
+            raise SystemExit(f"Unexpected document reload for {path}")
     if any(method == "POST" for method, _, _ in target):
         raise SystemExit("Unexpected POST on the target port")
 
