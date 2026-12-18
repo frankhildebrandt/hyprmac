@@ -87,7 +87,7 @@ checks six windows, the handoffs, and panel teardown.
 ## Two paths to the same layout target
 
 **HyprBrowser 0.1** receives its geometry through Accessibility like other apps. A direct
-handoff is planned for **HyprBrowser and the upcoming HyprTerm**. HyprMac should send the
+handoff is planned for **HyprBrowser and the planned [HyprTerm](HyprTerm.md)**. HyprMac should send the
 target, duration, curve, revision, and a shared monotonic start time over IPC. The apps compute
 intermediate frames locally. A new operation continues movement from the current position. We
 need separate measurements for terminal content and web pages to determine how smoothly they

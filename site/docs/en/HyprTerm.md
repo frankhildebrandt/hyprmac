@@ -1,0 +1,157 @@
+# HyprTerm
+
+[System architecture](Architecture.md) · [Persistence](Persistence.md) · [Command API](Control.md)
+
+HyprTerm is a planned minimalist terminal for Apple Silicon running macOS 26 or later
+with SIP enabled. It will run on its own. Optionally, HyprMac can arrange its windows
+on the desktop. The app and its commands are not yet available.
+
+## What the experiments show
+
+All three experiments ran without windows and used synthetic output.
+In the first two experiments, the child process kept running when the client
+was killed. A new client saw output written to the alternate screen while disconnected.
+Both experiments tested resizing and returning to the normal screen.
+
+- The [custom PTY server with libghostty-vt (German)](../../../Experiments/HyprTerm/GhosttyVT/README.md)
+  handed a binary snapshot to a second instance of the same library version. The client
+  could finish decoding both a UTF-8 character and a control sequence split across the handoff.
+  All 100 numbered lines arrived in order. The child received exactly one reply to a cursor
+  position query.
+- With the [private tmux server (German)](../../../Experiments/HyprTerm/Tmux/README.md), a new
+  tmux client read the updated screen through an additional PTY. The experiment left open
+  whether every intermediate update reached the client.
+
+The VT reattachment test measured time to verified text in the running process
+and time to a marker received over a pipe for a new CLI client. The tmux
+measurement ended at the client PTY. The different measurement paths and varying
+system load prevent a reliable ranking.
+
+In the third experiment with [Ghostty’s Metal renderer (German)](https://github.com/frankhildebrandt/hyprmac/blob/ea780c14eba6b2b24256740639076110faac3cd2/Experiments/HyprTerm/GhosttyMetal/README.md),
+the driver killed the first client. A new client loaded the PTY server’s snapshot.
+The child kept the same PID. The first GPU readback, including the cursor, matched
+the reference pixel for pixel. A second Ghostty terminal produced the reference
+by processing the same uninterrupted stream independently of the snapshot.
+
+The child paused partway through a UTF-8 character or a control sequence. A separate
+test verified that reattaching during continuous output preserved every byte in order.
+The combination remains untested. Resizing from 120×40 to 80×24 cells succeeded.
+The child received each test input and the reply to its cursor position query
+exactly once.
+
+The first client had already drawn a frame with the same renderer when the new
+process started. Timing ended at GPU readback. Display latency and time from
+input to a visible response remain unmeasured.
+
+## Requirements for a Metal handoff
+
+The client requires a local patch to Ghostty’s
+[internal renderer](Animations.md#limitations-and-alternatives). The patch is tied
+to the tested revision of Ghostty vt-1.1.0. We need to verify the handoff again
+when changing versions.
+
+The preferred design still uses a dedicated session service with a pseudoterminal
+(PTY) and libghostty-vt. tmux remains an alternative.
+
+## Detaching and reattaching
+
+In the proposed design, each **session** has a stable ID. The service owns the shell and
+its running programs, the PTY, the normal and alternate screens, scrollback, and parser
+state. Here, a client is the UI that retrieves and displays this state.
+
+1. On detach, the client loses permission to send input. The service keeps reading the PTY.
+   Only the service answers terminal queries, even while a client is attached.
+2. On attach, the service processes output, size changes, and snapshot creation in a
+   single sequence. The snapshot captures the state up to that point. The service
+   buffers subsequent changes.
+3. The new client loads the snapshot, then applies buffered and live changes in order.
+   Only the active client may send input. It never automatically retries unacknowledged
+   input after a disconnect.
+
+Sessions are **persistent** by default. Closing a tab, a window, or the app just detaches
+the view. The service and session keep running until you end the session or the shell
+exits. An **ephemeral** session also ends when you close its last view. Previews do
+not count as views.
+
+If programs besides the shell are still running, HyprTerm should list them and ask for
+confirmation before ending the session. The same applies if resetting an environment
+would terminate processes. Without confirmation, the session keeps running. How the
+service handles ephemeral sessions after an unexpected client disconnect remains open.
+
+HyprTerm saves session metadata and window layouts separately from live terminal state.
+At startup, the app checks saved IDs against the service. A snapshot transfers terminal
+state to a new view. It cannot bring back a process that has exited. A session may be
+lost if the service crashes. Restarting macOS ends local processes.
+
+The VT experiment has only one active client. Concurrent readers, responsibility for
+resizing, and buffer limits for slow clients remain open. We still need to decide how
+the service starts and shuts down after the last session. Another open question is how
+to handle different snapshot versions when an older service survives an app update.
+
+## Windows and SessionView
+
+In the planned UI, a **pane** displays one session. A tab arranges panes in splits,
+and a window holds tabs. You can move a session out of a split into its own window
+and back without changing its ID or restarting its processes.
+
+You can open **SessionView** as an overlay or in a separate window. Both views share
+the session list, search text, and selection. The list groups sessions by project and
+worktree, showing each worktree’s branch, local changes, and running agents.
+
+You can create, name, pin, attach, detach, and end sessions here. Search covers metadata
+such as name, project, working directory, and worktree. A preview shows current output.
+Activity and unread output indicators remain visible even with previews hidden.
+
+## Lua environments and worktrees
+
+The design calls for reusable Lua templates for named sessions, working directories,
+startup commands, environment variables, windows, tabs, and splits. Each worktree
+gets its own environment based on its template.
+
+For example, the `dev` template opens a shell alongside a test run in each of two
+worktrees, `login` and `sync`. Widening the shell in `login` leaves `sync` untouched.
+Reopening `login` restores the adjusted split. HyprTerm starts only missing sessions
+and skips startup commands in running sessions. You can explicitly restore the
+template’s original layout.
+
+HyprTerm should detect repositories and worktrees automatically, including
+those created by T3 Code. You can create a worktree for a new or existing branch.
+With a matching template, HyprTerm creates the environment automatically. Switching
+worktrees leaves the other sessions running.
+
+Before removal, HyprTerm checks the path, active sessions, local changes, untracked
+and ignored files, and commits reachable only through that worktree. It stops if the
+state is unclear and asks for confirmation if data could be lost. Automatic cleanup
+is limited to worktrees HyprTerm can verify it created. The conditions for running
+cleanup remain open.
+
+## Coding agents
+
+The plan calls for separate adapters for tools such as Codex and Claude Code.
+HyprTerm uses hooks and events to associate a detected agent’s status with its
+session, worktree, and repository. Without those signals, the status stays unknown.
+SessionView shows pending approvals. You respond in the terminal. HyprTerm can
+notify you when a task finishes.
+
+T3 Code stays unchanged. Native task management and project controls across apps
+are options for later.
+
+## Control and security
+
+All user actions should be available to the CLI and MCP through HyprTerm’s own IPC server
+and the [shared Command API](Control.md#independent-ipc-servers). The internal data stream
+between service and view stays separate. The protocol, which process hosts the IPC
+server, and which commands should work while the UI is closed remain open.
+
+Terminal input can execute commands. Previews and output can expose secrets. Sending
+input and reading content require separate permissions enforced by the server. A user ID
+alone [cannot distinguish programs](Control.md#transport-and-results). Status reports,
+search results, and logs exclude terminal content and environment variable values.
+HyprTerm does not save previews. The CLI and MCP require the same confirmation when
+data is at risk.
+
+HyprTerm’s own Lua file will support live reload. Only explicit `bind(...)` calls register
+global shortcuts. Without bindings, all keys remain free. The first UI target will support
+German, English, French, Spanish, and Italian. The app uses its per-app macOS language
+with English as the fallback. Lua can override the selection. Machine-readable formats
+remain language-independent.

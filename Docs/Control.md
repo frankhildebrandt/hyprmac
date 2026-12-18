@@ -18,7 +18,7 @@ Aktionen mit globalen Tastenkürzeln.
 | --- | --- | --- |
 | HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
-| HyprTerm (geplant) | `terminal` | `terminal.read` (Entwurf) |
+| [HyprTerm](HyprTerm.md#steuerung-und-schutz) (geplant) | `terminal` | `terminal.read` (Entwurf) |
 
 CLI und MCP wählen den Server anhand der Domain. `browser.status` erreicht
 den laufenden [Browser](BrowserGettingStarted.md) auch bei beendetem HyprMac.

@@ -2,9 +2,10 @@
 
 [Overview](../../../README.md) · [Workspaces](Workspaces.md) · [Synchronization](Synchronization.md)
 
-Persistence is part of the first release. HyprMac saves the desktop arrangement. HyprTerm and
-[HyprBrowser](HyprBrowser.md#storage-and-boundaries) own their sessions. Restarting the window
-manager must leave running shells and browser windows open.
+Persistence is part of the first release. HyprMac saves the desktop arrangement.
+[HyprBrowser](HyprBrowser.md#storage-and-boundaries) owns its sessions.
+[HyprTerm](HyprTerm.md#detaching-and-reattaching) is designed to do the same.
+Restarting the window manager must leave running shells and browser windows open.
 
 ## Two restart scenarios
 
