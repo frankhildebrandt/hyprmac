@@ -61,3 +61,18 @@ test('a command block copies only the command text', async ({ context, page }) =
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe('git clone https://github.com/frankhildebrandt/hyprmac.git\ncd hyprmac')
 })
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+  test('the language switch keeps the chapter', async ({ page }) => {
+    await page.goto('docs/architecture/')
+    const english = page.getByRole('link', { name: 'English', exact: true })
+    await english.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/hyprmac\/en\/docs\/architecture\/$/)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.getByRole('link', { name: 'Deutsch', exact: true }).click()
+    await expect(page).toHaveURL(/\/hyprmac\/docs\/architecture\/$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Systemaufbau')
+  })
+})

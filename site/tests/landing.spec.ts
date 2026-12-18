@@ -141,3 +141,15 @@ test.describe('mobile without JavaScript', () => {
     expect(await position()).toEqual(before)
   })
 })
+
+test('the English preview announces a copied shortcut', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+  await page.goto('en/')
+  await page.getByRole('radio', { name: 'Master' }).check()
+  const copy = page.getByRole('button', { name: 'Copy code' })
+  await copy.click()
+  await expect(copy.getByText('Copied')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'bind("ctrl+alt+m", "layout.set", "master")',
+  )
+})

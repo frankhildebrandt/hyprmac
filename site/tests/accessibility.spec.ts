@@ -7,7 +7,8 @@ declare global {
   }
 }
 
-for (const path of ['./', 'docs/', 'docs/lua/', 'agents/']) {
+const routes = ['', 'docs/', 'docs/lua/', 'agents/']
+for (const path of routes.flatMap((route) => ['./' + route, 'en/' + route])) {
   test('accessible structure and contrast on ' + path, async ({ page }) => {
     await page.goto(path)
     await page.addScriptTag({ content: axe.source })
