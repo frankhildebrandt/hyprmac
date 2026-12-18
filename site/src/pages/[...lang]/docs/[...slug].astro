@@ -1,42 +1,23 @@
 ---
-import type { MarkdownInstance } from 'astro'
-import Page from '../../layouts/Page.astro'
-import Contents from '../../components/Contents.astro'
-import Icon from '../../components/Icon.astro'
-import { guideSlug, projectLink, repo } from '../../links'
-import '../../styles/prose.css'
+import type { InferGetStaticPropsType } from 'astro'
+import Page from '../../../layouts/Page.astro'
+import Contents from '../../../components/Contents.astro'
+import Icon from '../../../components/Icon.astro'
+import { repo } from '../../../links'
+import '../../../styles/prose.css'
+
+import { chapterPaths } from '../../../chapters'
+import { ui } from '../../../ui'
 
 export function getStaticPaths() {
-  const sources = import.meta.glob<MarkdownInstance<Record<string, unknown>>>(
-    '../../../../Docs/*.md',
-    { eager: true },
-  )
-  const chapters = Object.values(sources).map((document) => {
-    const file = document.file.split('/').pop()!
-    const title = document.getHeadings()[0].text
-    return { document, file, title, href: projectLink(file) }
-  })
-  const priority = [
-    'GettingStarted.md',
-    'Lua.md',
-    'Workspaces.md',
-    'BrowserGettingStarted.md',
-    'BrowserInteraction.md',
-    'HyprBrowser.md',
-    'Control.md',
-    'Architecture.md',
-  ]
-  const order = (file: string) =>
-    priority.includes(file) ? priority.indexOf(file) : priority.length
-  chapters.sort((a, b) => order(a.file) - order(b.file))
-  const links = chapters.map(({ href, title }) => ({ href, text: title }))
-  return chapters.map(({ document, file, title }) => ({
-    params: { slug: guideSlug(file) },
-    props: { document, file, title, links },
-  }))
+  return chapterPaths()
 }
 
-const { document: guide, file, title, links } = Astro.props
+type Props = InferGetStaticPropsType<typeof getStaticPaths>
+
+const { lang, document: guide, file, title, links } = Astro.props
+const text = ui[lang]
+const source = lang === 'de' ? 'Docs/' : 'site/docs/en/'
 const { Content } = guide
 const sections = guide
   .getHeadings()
@@ -44,25 +25,25 @@ const sections = guide
   .map((h) => ({ href: '#' + h.slug, text: h.text }))
 ---
 
-<Page title={title + ' · HyprMac'} description={`HyprMac-Dokumentation für macOS. ${title}`}>
+<Page lang={lang} title={title + ' · HyprMac'} description={text.guide + title}>
   <div class="reader">
-    <Contents name="Dokumentation" links={links} />
-    <Contents name="Auf dieser Seite" links={sections} secondary />
+    <Contents name={text.docs} links={links} />
+    <Contents name={text.sections} links={sections} secondary />
     <article>
       <div class="file">
         <span>
           <Icon name="book" size={16} />
           {file}
         </span>
-        <a href={repo + '/blob/main/Docs/' + file}>
-          Quelltext <Icon name="external" size={13} />
+        <a href={repo + '/blob/main/' + source + file}>
+          {text.source} <Icon name="external" size={13} />
         </a>
       </div>
       <div class="prose">
         <Content />
       </div>
       <a class="back" href="#inhalt">
-        Zurück zum Anfang ↑
+        {text.top} ↑
       </a>
     </article>
   </div>

@@ -41,3 +41,19 @@ test('copy buttons offer localized labels and clipboard feedback', () => {
   assert.equal(button.attributes['data-success'], 'Copied')
   assert.equal(button.attributes['data-failure'], 'Please copy manually')
 })
+
+test('the English setup guide is served at the docs index with localized Markdown links', () => {
+  const doc = page('en/docs/')
+  assert.equal(find(doc, 'article h1').children[0].value, 'Try HyprMac')
+  assert.equal(
+    find(doc, '.file a').attributes.href,
+    'https://github.com/frankhildebrandt/hyprmac/blob/main/site/docs/en/GettingStarted.md',
+  )
+  assert.ok(find(doc, 'article a[href="/hyprmac/en/docs/control/#workspace-navigation"]'))
+  assert.ok(
+    find(
+      doc,
+      'article a[href="https://github.com/frankhildebrandt/hyprmac/blob/main/Examples/config.lua"]',
+    ),
+  )
+})
