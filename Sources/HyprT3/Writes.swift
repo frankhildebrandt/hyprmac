@@ -41,7 +41,6 @@ extension MCP {
     }
     var arguments = [
       "projectId": project.projectID, "title": title, "message": message,
-
     ]
     arguments["environmentId"] = project.environmentID
     let receipt: Receipt = try await write("t3_thread_launch", arguments, clientRequestID)

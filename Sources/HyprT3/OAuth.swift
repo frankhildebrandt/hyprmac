@@ -9,6 +9,18 @@ struct OAuth: Sendable {
   struct Grant: Sendable {
     let token: String
     let writable: Bool
+    let revocationURL: URL
+
+    /// Revocation runs independently of cancellation of the handshake or logout task.
+    func revoke() async {
+      var request = OAuth.form(revocationURL, ["token": token])
+      request.timeoutInterval = 3
+      await Task { [request] in
+        let transport = HTTP()
+        defer { transport.cancel() }
+        _ = try? await transport.request(request)
+      }.value
+    }
   }
 
   /// T3 hosts discovery and all authorization endpoints on the configured MCP origin.
@@ -54,8 +66,8 @@ struct OAuth: Sendable {
       throw T3Error.authorizationFailed
     }
     let code = try await callback.code(state: state, issuer: issuer)
-    let request = try form(
-      "/oauth/mcp/token",
+    let request = try Self.form(
+      url("/oauth/mcp/token"),
       common.merging([
         "grant_type": "authorization_code", "code": code, "code_verifier": verifier,
       ]) { old, _ in old })
@@ -66,18 +78,9 @@ struct OAuth: Sendable {
       let scopes = (result["scope"] as? String)?.split(separator: " "),
       scopes.contains("orchestration:read")
     else { throw T3Error.authorizationFailed }
-    return Grant(token: token, writable: scopes.contains("orchestration:operate"))
-  }
-
-  func revoke(_ grant: Grant) async {
-    guard var request = try? form("/oauth/mcp/revoke", ["token": grant.token]) else { return }
-    request.timeoutInterval = 3
-    // Revocation must outlive cancellation of the handshake or logout task.
-    await Task { [request] in
-      let transport = HTTP()
-      defer { transport.cancel() }
-      _ = try? await transport.request(request)
-    }.value
+    return try Grant(
+      token: token, writable: scopes.contains("orchestration:operate"),
+      revocationURL: url("/oauth/mcp/revoke"))
   }
 
   private func metadata(_ path: String) async throws -> [String: Any] {
@@ -89,8 +92,8 @@ struct OAuth: Sendable {
     return url
   }
 
-  private func form(_ path: String, _ fields: [String: String]) throws -> URLRequest {
-    var request = URLRequest(url: try url(path))
+  private static func form(_ url: URL, _ fields: [String: String]) -> URLRequest {
+    var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
     var parts = URLComponents()

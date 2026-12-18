@@ -1,5 +1,7 @@
 import Foundation
 
+struct MCPSessionExpired: Error {}
+
 final class HTTP: NSObject, URLSessionTaskDelegate {
   private let session: URLSession
 
@@ -45,8 +47,9 @@ final class HTTP: NSObject, URLSessionTaskDelegate {
       case 200...299: break
       case 401: throw T3Error.disconnected
       case 404 where request.value(forHTTPHeaderField: "Mcp-Session-Id") != nil:
-        throw T3Error.disconnected
+        throw MCPSessionExpired()
       case 403: throw T3Error.forbidden
+      case 408, 500...599: throw T3Error.unavailable
       default: throw T3Error.requestFailed
       }
       if let rpcID, http.mimeType == "text/event-stream" {
@@ -65,6 +68,7 @@ final class HTTP: NSObject, URLSessionTaskDelegate {
       return (data, http)
     } catch {
       try Task.checkCancellation()
+      if error is MCPSessionExpired { throw error }
       throw error as? T3Error ?? .unavailable
     }
   }

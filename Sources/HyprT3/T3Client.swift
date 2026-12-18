@@ -1,7 +1,6 @@
 import Foundation
 
 public protocol T3Client: Sendable {
-  func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup
   func connect() async throws -> T3Capabilities
   func disconnect() async
   func projects(cursor: Int?) async throws -> T3Page<T3Project>
@@ -12,6 +11,7 @@ public protocol T3Client: Sendable {
   func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID
   func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
     -> T3ThreadID
+  func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup
 }
 
 /// Older conformers must not silently replace an explicit request ID.

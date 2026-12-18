@@ -76,3 +76,39 @@ private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
   let result = try await client.lookupLaunch(clientRequestID: UUID(), in: project)
   #expect(result == .pendingOrUnknown)
 }
+@Test func aGatewayTimeoutCannotProveTheWriteWasRejected() async throws {
+  let requestID = UUID()
+  let fixture = try await Fixture(write: true, failure: .gatewayTimeout)
+  let client = try fixture.client()
+  _ = try await client.connect()
+  await #expect(throws: T3Error.unconfirmed(clientRequestID: requestID)) {
+    _ = try await client.launch("Hi", in: project, clientRequestID: requestID)
+  }
+}
+@Test func interruptedSendReportsTheIDItActuallySubmitted() async throws {
+  let fixture = try await Fixture(write: true, failure: .pauseWrite) { _, _ in
+    ["structuredContent": ["thread": ["threadId": "t", "title": "Test", "status": "idle"]]]
+  }
+  let client = try fixture.client()
+  _ = try await client.connect()
+  let task = Task { try await client.send("Test", to: thread) }
+  defer { task.cancel() }
+  for _ in 0..<200 {
+    if fixture.calls.withLock({ $0.last.flatMap(UUID.init(uuidString:)) != nil }) { break }
+    try await Task.sleep(for: .milliseconds(10))
+  }
+  let id = try #require(fixture.calls.withLock { $0.last.flatMap(UUID.init(uuidString:)) })
+  await client.disconnect()
+  await #expect(throws: T3Error.unconfirmed(clientRequestID: id)) { try await task.value }
+}
+
+@Test func explicitToolRejectionIsNotAnUncertainWrite() async throws {
+  let fixture = try await Fixture(write: true) { _, _ in
+    ["isError": true, "content": [["type": "text", "text": "Synthetic rejection"]]]
+  }
+  let client = try fixture.client()
+  _ = try await client.connect()
+  await #expect(throws: T3Error.requestFailed) {
+    _ = try await client.launch("Hi", in: project, clientRequestID: UUID())
+  }
+}
