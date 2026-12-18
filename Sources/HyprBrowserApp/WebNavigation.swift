@@ -8,15 +8,71 @@ extension WebKitPage: WKNavigationDelegate {
     guard let url = action.request.url, environment.allows(url) else { return .cancel }
     let target: Navigation.Target =
       action.targetFrame.map { $0.isMainFrame ? .main : .subframe } ?? .newWindow
-    switch Navigation.route(url, target: target) {
+    let policy = Navigation.route(
+      url, target: target, pin: target == .subframe ? nil : currentPin(), source: load.source,
+      isLink: action.navigationType == .linkActivated, method: action.request.httpMethod)
+    switch policy {
     case .allow:
-      if target == .main { load.begin(url.absoluteString) }
+      if target == .main {
+        load.begin(url.absoluteString)
+        showPinNotice = false
+      }
       return .allow
-    case .cancel: return .cancel
+    case .blocked, .cancel:
+      if target == .main { blockPinNavigation() }
+      return .cancel
     case .openTab(let address):
-      if action.request.httpMethod == "GET" { send(self, .open(address)) }
+      send(self, .open(address))
       return .cancel
     }
+  }
+
+  func webView(
+    _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse
+  ) async -> WKNavigationResponsePolicy {
+    if response.isForMainFrame, !allowsResponse(response.response.url) { return .cancel }
+    return response.canShowMIMEType ? .allow : .cancel
+  }
+
+  func webView(
+    _ webView: WKWebView, shouldGoTo item: WKBackForwardListItem, willUseInstantBack: Bool
+  ) async -> Bool {
+    guard let pin = currentPin() else { return true }
+    guard environment.allows(item.url),
+      Navigation.route(item.url, target: .main, pin: pin, source: load.source) == .allow
+    else {
+      blockPinNavigation()
+      return false
+    }
+    return true
+  }
+
+  func webView(
+    _ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!
+  ) {
+    guard let url = webView.url else { return }
+    guard allowsResponse(url) else {
+      webView.stopLoading()
+      return
+    }
+    if currentPin() != nil { load.begin(url.absoluteString) }
+  }
+
+  /// A late redirect or response must never resume a blocked main-frame request.
+  private func allowsResponse(_ url: URL?) -> Bool {
+    guard let pin = currentPin() else { return true }
+    guard let url, environment.allows(url), load.acceptsResponse(url, in: pin) else {
+      blockPinNavigation()
+      return false
+    }
+    return true
+  }
+
+  private func blockPinNavigation() {
+    guard let pin = currentPin() else { return }
+    load.blockPinNavigation(start: pin.start)
+    showPinNotice = true
+    loading = false
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -46,7 +102,7 @@ extension WebKitPage: WKNavigationDelegate {
   }
 
   private func failed(_ error: any Error) {
-    if (error as? URLError)?.code == .cancelled { return }
+    if load.pinBlocked || (error as? URLError)?.code == .cancelled { return }
     failure = error.localizedDescription
     loading = false
   }

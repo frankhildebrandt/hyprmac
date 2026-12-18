@@ -43,7 +43,7 @@ Eine Anfrage, die bereits versendet wurde, wird nicht wiederholt.
 | `window activate Development` | Öffnen oder fokussieren |
 | `window toggle Development` | Sichtbarkeit wechseln oder geschlossenes Fenster wieder öffnen |
 | `window rename current Docs`, `window close Docs` | Fenster umbenennen oder schließen. Ein benanntes Fenster behält seine Tabs. |
-| `window resolve_close <UUID> cancel` | Eine offene Rückfrage abbrechen. `discard` verwirft nach Bestätigung alle Tabs des unbenannten Fensters. |
+| `window resolve_close <UUID> cancel` | Eine offene Rückfrage abbrechen. `discard` verwirft nach Bestätigung alle Tabs und Pins des unbenannten Fensters. |
 | `window mode Docs minimal` | `vertical`, `horizontal`, `minimal` oder `content` für das Fenster festlegen. `configured` entfernt die manuelle Wahl |
 | `workspace create work`, `workspace switch Docs work` | Profil anlegen und für ein Fenster wählen |
 | `tab new Docs`, `tab open Docs https://swift.org` | Leeren Tab oder Adresse öffnen |
@@ -51,8 +51,14 @@ Eine Anfrage, die bereits versendet wurde, wird nicht wiederholt.
 | `location cancel Docs` | Den Entwurf dieses Fensters verwerfen |
 | `location open Docs new "swift concurrency"` | Eine Websuche oder Adresse direkt öffnen. `current` verwendet den aktuellen Tab. |
 | `tab list Docs 0` | Maximal 20 Tabs ab dem angegebenen Index einschließlich Adresse und Titel. Bei weiteren Treffern folgt `next` |
-| `tab search Docs swift 0` | Gespeicherte Titel und Adressen im aktiven Profil dieses Fensters durchsuchen. Gleiche Seiteneinteilung wie bei `list` |
-| `tab select Docs <UUID>`, `tab close Docs current` | Tab auswählen oder schließen. Beim letzten Tab des Profils schließt auch das Fenster. |
+| `tab search Docs swift 0` | Sichtbare Tabs und Pins nach Titel, Adresse, Pin-Name oder Startadresse filtern. Gleiche Seiteneinteilung wie bei `list` |
+| `tab select Docs <UUID>` | Tab auswählen oder einen entladenen Pin mit seinem ursprünglichen Speicher laden |
+| `tab pin Docs current workspace` | Tab in seinem Herkunftsprofil anheften oder einen fensterweiten Pin auf dieses Profil beschränken |
+| `tab pin Docs current window` | Tab in allen Profilen von `Docs` anheften |
+| `tab configure_pin Docs current https://swift.org Swift 📚` | Startadresse, Name und Icon eines Pins setzen |
+| `tab open_start Docs current` | Gespeicherte Startadresse als normalen Tab im Herkunftsprofil öffnen und dorthin wechseln |
+| `tab unpin Docs current` | Pin als normalen Tab im Herkunftsprofil behalten |
+| `tab close Docs current` | Einen Pin entladen oder einen normalen Tab schließen. Ohne weitere sichtbare Tabs oder Pins schließt auch das Fenster. |
 | `tab next Docs`, `tab previous Docs` | Zyklisch wechseln |
 | `navigate Docs https://swift.org` | Im ausgewählten Tab navigieren, bei Bedarf ersten Tab öffnen |
 | `back Docs`, `forward Docs`, `reload Docs`, `stop Docs`, `address Docs` | Verlauf, Ladevorgang und Eingabefeld |
@@ -62,8 +68,8 @@ Eine Anfrage, die bereits versendet wurde, wird nicht wiederholt.
 `status` nennt in `windows` auch geschlossene benannte Sitzungen.
 `open` gibt an, ob das Fenster existiert. `visible` listet die IDs der
 eingeblendeten, nicht minimierten Fenster. `tiled` enthält die Browser-IDs
-der Fenster mit ausgeblendeter Titelleiste. `count` zählt die Tabs im
-jeweils gewählten Profil und `view` beschreibt die wirksame Ansicht.
+der Fenster mit ausgeblendeter Titelleiste. `count` zählt alle im gewählten
+Profil sichtbaren Tabs einschließlich der Pins. `view` beschreibt die wirksame Ansicht.
 `loadedPages` zählt alle aktuell erzeugten WebViews, einschließlich derer
 im Hintergrund. `configError` erscheint bei einem Konfigurationsfehler.
 Erst `tab list` und `tab search` geben Titel und Adressen aus. Darin können
@@ -84,19 +90,55 @@ startet der Client direkt eine Navigation oder Websuche. Für reine
 Tab-Abfragen ohne Webzugriff verwende `browser_tab_search`. `browser_navigate`
 und `browser_tab_open` akzeptieren weiterhin ausschließlich Adressen.
 
+### Pins über CLI und MCP
+
+Für `window` kannst du Name, UUID oder `current` angeben. Für `tab` verwende
+die UUID aus `browser_tab_list` oder `browser_tab_search`. Auch `current` für
+den ausgewählten Tab ist gültig. Ein Tab muss im gewählten Fenster und
+Profil sichtbar sein. Ein fensterweiter Pin erfüllt dies in allen Profilen
+dieses Fensters. Seine Auswahl wechselt das aktive Profil nicht.
+
+| MCP-Tool | Argumente in CLI-Reihenfolge |
+| --- | --- |
+| `browser_tab_list` | `window`, `offset` |
+| `browser_tab_search` | `window`, `query`, `offset` |
+| `browser_tab_select`, `browser_tab_close`, `browser_tab_unpin`, `browser_tab_open_start` | `window`, `tab` |
+| `browser_tab_pin` | `window`, `tab`, `scope` mit `workspace` oder `window` |
+| `browser_tab_configure_pin` | `window`, `tab`, `start`, `name`, `icon` |
+
+Alle Felder außer dem ganzzahligen `offset` sind Zeichenketten.
+`browser_tab_pin` übernimmt beim ersten Anheften die aktuelle HTTP(S)-Adresse.
+Ein erneuter Aufruf ändert nur den Bereich. Für `browser_tab_configure_pin`
+sind alle Felder erforderlich. Leere Strings löschen Name oder Icon.
+Der Name darf höchstens 256 UTF-8-Bytes und keine Steuerzeichen oder
+Leerzeichen am Rand enthalten. Das Icon ist ein Zeichen oder Emoji mit bis
+zu 64 UTF-8-Bytes. Vor einem Wechsel der Website den Pin entladen und
+anschließend seine UUID verwenden.
+
+In `tabs[]` haben angeheftete Tabs ein zusätzliches Objekt `pin` mit
+`scope`, `workspace`, `start`, `unloaded` sowie optional `name` und `icon`.
+`pin.workspace` entspricht der UUID des Herkunftsprofils in
+`browser_status.workspaces[]`. Das aktuelle Profil steht in `windows[].workspace`.
+Bei einer Navigation im Pin über `browser_navigate` oder
+`browser_location_open` mit `destination: "current"` öffnet ein externes
+Ziel einen normalen Tab im Herkunftsprofil. `destination: "new"` öffnet
+einen Tab im aktiven Profil. Die [Navigationsregeln](BrowserInteraction.md#links-und-anmeldung)
+gelten auch für Anmeldeseiten.
+
 ### Schließen mit Bestätigung
 
-Wenn beim Schließen eines unbenannten Fensters auch Tabs in anderen
+Wenn beim Schließen eines unbenannten Fensters Pins oder Tabs in anderen
 Profilen verloren gingen, antworten `browser.tab.close` und
 `browser.window.close` mit `confirmationRequired: true`. `window` nennt das
-Fenster, `otherTabs` die Anzahl der betroffenen Tabs in anderen Profilen
-und `request` die einmalige ID der Rückfrage. Alle Tabs sind noch offen.
+Fenster und `request` die einmalige ID der Rückfrage. `otherTabs` zählt
+die Tabs mit anderem Herkunftsprofil, `pins` alle Pins des Fensters.
+Die beiden Werte können dieselben Tabs enthalten. Alle Tabs sind noch offen.
 Erneutes Schließen desselben Fensters liefert dieselbe offene Rückfrage.
 
 Der Nutzer kann im Fenster entscheiden. Über CLI oder MCP verwendet ein
 Client die ID aus `request` für `browser.window.resolve_close` bzw.
 `browser_window_resolve_close`. `decision` ist `cancel` oder nach
-ausdrücklicher Zustimmung `discard`. Bei geändertem Tab-Bestand,
+ausdrücklicher Zustimmung `discard`. Bei geändertem Tab-Bestand, Änderungen an Pins,
 Profilwechsel oder Benennung des Fensters verfällt die Rückfrage. Eine
 bereits beantwortete ID ist ungültig.
 

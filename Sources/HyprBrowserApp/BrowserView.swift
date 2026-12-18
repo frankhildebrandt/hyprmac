@@ -21,13 +21,14 @@ struct BrowserView: View {
       if scene.mode == .content { edge }
     }
     .overlay(alignment: .top) { NameEditor(scene: scene) }
+    .overlay { PinEditor(scene: scene) }
     .overlay {
       if let entry = scene.location { LocationBar(scene: scene, entry: entry) }
     }
     .disabled(scene.closeRequest != nil)
     .overlay {
       if let request = scene.closeRequest {
-        ClosePrompt(scene: scene, otherTabs: request.otherTabs)
+        ClosePrompt(scene: scene, request: request)
       }
     }
     .overlay(alignment: .bottom) {
@@ -37,6 +38,20 @@ struct BrowserView: View {
           IconButton(title: "Schließen", icon: "xmark") { scene.notice = nil }
         }
         .padding(8)
+        .background(.thickMaterial, in: .rect(cornerRadius: 12))
+        .padding(12)
+      } else if let page = scene.page, page.showPinNotice, let message = scene.pinNavigationHint,
+        scene.closeRequest == nil, scene.pinEntry == nil, scene.location == nil
+      {
+        HStack {
+          VStack(alignment: .leading, spacing: 6) {
+            Text(message).fixedSize(horizontal: false, vertical: true)
+            Button("Startseite im normalen Tab öffnen") { scene.openPinStart() }
+          }
+          IconButton(title: "Schließen", icon: "xmark") { page.showPinNotice = false }
+        }
+        .padding(12)
+        .frame(maxWidth: 480)
         .background(.thickMaterial, in: .rect(cornerRadius: 12))
         .padding(12)
       }
@@ -68,16 +83,7 @@ private struct TopBar: View {
         if scene.tiled { WindowGrip() }
         HistoryControls(scene: scene)
         AddressField(scene: scene).layoutPriority(1)
-        if scene.mode == .minimal {
-          Menu {
-            ForEach(scene.window.tabs, id: \.id) { tab in
-              Button(tab.label) { scene.perform(.select, tab.id.uuidString) }
-            }
-          } label: {
-            Label(String(scene.window.tabs.count), systemImage: "square.on.square")
-          }
-          .menuStyle(.borderlessButton).fixedSize().help("Tabs")
-        }
+        if scene.mode == .minimal { TabMenu(scene: scene) }
         IconButton(title: "Neuer Tab", icon: "plus") { scene.perform(.showLocation, "new") }
         ProfileMenu(scene: scene).frame(maxWidth: 122)
         ModeMenu(scene: scene)

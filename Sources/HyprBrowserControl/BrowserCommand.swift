@@ -5,6 +5,10 @@ package enum LocationTarget: String, CaseIterable, Sendable {
   case current, new
 }
 
+package enum PinScope: String, CaseIterable, Codable, Sendable {
+  case workspace, window
+}
+
 package enum BrowserCommand: String, CaseIterable, Sendable {
   case viewMode = "browser.window.mode"
   case newWindow = "browser.window.new"
@@ -18,6 +22,10 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   case newTab = "browser.tab.new"
   case open = "browser.tab.open"
   case select = "browser.tab.select"
+  case pin = "browser.tab.pin"
+  case unpin = "browser.tab.unpin"
+  case configurePin = "browser.tab.configure_pin"
+  case openPinStart = "browser.tab.open_start"
   case closeTab = "browser.tab.close"
   case next = "browser.tab.next"
   case previous = "browser.tab.previous"
@@ -60,12 +68,22 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .newTab: spec(["window"], "Select a new blank tab")
     case .open: spec(["window", "address"], "Open an HTTP(S) address in a new tab")
     case .select: spec(["window", "tab"], "Select a tab by UUID")
+    case .pin: spec(["window", "tab", "scope"], "Pin a tab to its workspace or window")
+    case .unpin: spec(["window", "tab"], "Keep the tab as a normal tab in its original workspace")
+    case .configurePin:
+      spec(
+        ["window", "tab", "start", "name", "icon"],
+        "Set a pin's start URL, name and icon. Use empty strings to clear its name or icon")
+    case .openPinStart:
+      spec(["window", "tab"], "Open the pin's start URL in a normal tab of its original workspace")
     case .closeTab:
-      spec(["window", "tab"], "Close a tab, closing the window after the last tab of its profile")
+      spec(
+        ["window", "tab"], "Unload a pin or close a tab and its window if no tabs remain visible")
     case .next: spec(["window"], "Select the next tab, wrapping at the end")
     case .previous: spec(["window"], "Select the previous tab, wrapping at the start")
     case .search:
-      spec(["window", "query", "offset"], "Filter saved titles and addresses without loading tabs")
+      spec(
+        ["window", "query", "offset"], "Filter visible tabs and pins locally by name, title or URL")
     case .listTabs:
       spec(
         ["window", "offset"],

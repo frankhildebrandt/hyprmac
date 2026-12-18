@@ -351,7 +351,11 @@ In den Beispielen ist `Docs` ein benanntes Fenster. Als Ziel kannst du
 auch seine UUID oder `"current"` für das aktive Browserfenster verwenden.
 Ein Browser-Workspace ist ein Profil. Jedes Fenster behält pro Profil
 seine eigene Tab-Liste. Ersetze die Beispiel-UUID bei `browser.tab.select`
-durch die ID aus `hyprmacctl browser tab list Docs 0`.
+durch die ID aus `hyprmacctl browser tab list Docs 0`. Die
+[Pin-Kürzel](../Examples/browser.lua) sind auskommentiert. Entferne
+`--` vor den gewünschten Zeilen in deiner Browserkonfiguration.
+Ein [fensterweiter Pin](BrowserInteraction.md#angeheftete-tabs) behält
+beim Profilwechsel seine ursprünglichen Website-Daten.
 
 | Befehl mit Beispielwerten | Wirkung |
 | --- | --- |
@@ -367,7 +371,11 @@ durch die ID aus `hyprmacctl browser tab list Docs 0`.
 | `"browser.tab.new", "Docs"` | Einen leeren Tab öffnen und die Adressleiste fokussieren. |
 | `"browser.tab.open", "Docs", "https://swift.org"` | Eine Adresse in einem neuen Tab öffnen. |
 | `"browser.tab.select", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Einen Tab anhand seiner UUID auswählen. |
-| `"browser.tab.close", "Docs", "current"` | Den ausgewählten Tab schließen. Mit dem letzten Tab des aktiven Profils schließt auch das Fenster. |
+| `"browser.tab.pin", "Docs", "current", "workspace"` | Den Tab in seinem Profil anheften. Mit `"window"` ist er in allen Profilen von `Docs` sichtbar. Erneut aufrufen, um den Bereich zu wechseln. |
+| `"browser.tab.configure_pin", "Docs", "current", "https://swift.org", "Swift", "📚"` | Startadresse, Name und Icon setzen. Ein leerer String löscht den Namen oder das Icon. |
+| `"browser.tab.open_start", "Docs", "current"` | Die Startseite in einem normalen Tab des Herkunftsprofils öffnen und zu diesem Profil wechseln. |
+| `"browser.tab.unpin", "Docs", "current"` | Den Pin loslösen und den Tab im Herkunftsprofil behalten. |
+| `"browser.tab.close", "Docs", "current"` | Einen Pin entladen oder einen normalen Tab schließen. Erst ohne weitere sichtbare Tabs oder Pins schließt auch das Fenster. |
 | `"browser.tab.next", "Docs"` | Zum nächsten Tab wechseln, am Ende zum ersten. |
 | `"browser.tab.previous", "Docs"` | Zum vorherigen Tab wechseln, am Anfang zum letzten. |
 | `"browser.address", "Docs"` | Die Adressleiste fokussieren. |
@@ -384,7 +392,7 @@ durch die ID aus `hyprmacctl browser tab list Docs 0`.
 | `"browser.quit"` | HyprBrowser beenden und offene Sitzungen behalten. |
 | `"browser.status"` | Fenster und Profile abfragen. |
 | `"browser.tab.list", "Docs", 0` | Bis zu 20 Tabs ab Index 0 abfragen. |
-| `"browser.tab.search", "Docs", "swift", 0` | Gespeicherte Titel und Adressen durchsuchen und die ersten 20 Treffer abfragen. |
+| `"browser.tab.search", "Docs", "swift", 0` | Titel, Adressen, Pin-Namen und Startadressen der sichtbaren Tabs durchsuchen und die ersten 20 Treffer abfragen. |
 
 Für Abfragen mit Rückgabewerten eignen sich die
 [Browserbefehle über CLI und MCP](Control.md#browserbefehle).

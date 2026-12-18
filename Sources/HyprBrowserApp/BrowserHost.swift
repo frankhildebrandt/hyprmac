@@ -3,6 +3,8 @@ import HyprBrowserKit
 import HyprConfig
 import HyprIPC
 
+import enum HyprBrowserControl.BrowserCommand
+
 @MainActor public enum BrowserApplication {
   public static func run() {
     do {
@@ -83,12 +85,14 @@ import HyprIPC
   }
 
   func performCommand(_ args: [String]) {
-    do { try runtime.execute(args) } catch { report(error) }
+    do { try runtime.execute(args) } catch {
+      report(error, command: args.first.flatMap(BrowserCommand.init(rawValue:)))
+    }
   }
 
-  private func report(_ error: any Error) {
+  private func report(_ error: any Error, command: BrowserCommand? = nil) {
     NSLog("%@", error.localizedDescription)
-    windows.showError(error.localizedDescription)
+    windows.showError(BrowserScene.message(for: error, command: command))
   }
 
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool

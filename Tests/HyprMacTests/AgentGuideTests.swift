@@ -33,3 +33,20 @@ func agentGuideStartsEachAppWithAReadOnlyStatus(_ domain: String) throws {
     #expect(forwarded == expected)
   }
 }
+
+@Test func theAgentGuideMarksPinActionsAsWritesAndCoversBothScopes() throws {
+  let examples = try agentExamples().filter { example in
+    guard let cli = example["cli"] as? [String], cli.count >= 3,
+      cli.starts(with: ["browser", "tab"])
+    else {
+      return false
+    }
+    return ["pin", "unpin", "configure_pin", "open_start"].contains(cli[2])
+  }
+  let commands = try examples.map { example in
+    #expect(example["readOnly"] as? Bool == false)
+    let cli = try #require(example["cli"] as? [String])
+    return cli[2] == "pin" ? "pin \(cli.last ?? "")" : cli[2]
+  }
+  #expect(Set(commands) == ["pin workspace", "pin window", "configure_pin", "open_start", "unpin"])
+}
