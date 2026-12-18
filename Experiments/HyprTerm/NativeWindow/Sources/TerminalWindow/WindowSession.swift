@@ -3,7 +3,7 @@ import VTSession
 
 /// PTY, both terminal states and GPU work share one ordered queue off the main actor.
 public actor WindowSession {
-  public enum Event: Sendable { case stopped, failed }
+  public enum Event: Sendable { case stopped, launchFailed, failed }
 
   private nonisolated let queue = DispatchSerialQueue(
     label: "HyprTerm.session", qos: .userInitiated, autoreleaseFrequency: .workItem)
@@ -80,9 +80,12 @@ public actor WindowSession {
     do {
       if try session.receiveAvailable() != nil { try display(frame) }
     } catch Failure.closed {
-      if (try? session.waitForExit()) == 0 {
+      do {
+        _ = try session.waitForExit()
         stop()
-      } else {
+      } catch is PTYSession.LaunchError {
+        fail(.launchFailed)
+      } catch {
         fail()
       }
     } catch {
@@ -90,10 +93,10 @@ public actor WindowSession {
     }
   }
 
-  private func fail() {
+  private func fail(_ reason: Event = .failed) {
     phase = .failed
     cancelReader()
-    event(.failed)
+    event(session == nil ? .launchFailed : reason)
   }
 
   private func stop() {

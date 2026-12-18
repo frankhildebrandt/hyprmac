@@ -82,6 +82,12 @@ import TerminalWindow
       failed = true
       window.title = text("Terminal unavailable")
       confirmClose()
+    case .launchFailed:
+      close.stopped()
+      let alert = NSAlert()
+      alert.messageText = text("Terminal unavailable")
+      alert.addButton(withTitle: text("Close Window"))
+      alert.beginSheetModal(for: window) { [weak self] _ in self?.session?.close() }
     }
   }
 

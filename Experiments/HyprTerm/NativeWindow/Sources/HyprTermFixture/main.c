@@ -40,6 +40,10 @@ int main(void) {
     for (size_t i = 0; i < sizeof(text); i++) {
         if (read(0, &text[i], 1) != 1) return 1;
         if (text[i] == 4) return 0;
+        if (text[i] == 24) {
+            unsigned char code;
+            return read(0, &code, 1) == 1 ? code : 1;
+        }
         if (text[i] == 5) return cursor_probe();
         if (text[i] == 19) {
             sigset_t mask;

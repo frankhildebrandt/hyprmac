@@ -24,7 +24,7 @@ public struct PTYProgram: Sendable {
   }
 
   /// Prepare all storage in the parent, before forkpty.
-  func start(size: winsize, master: inout Int32, pid: inout pid_t) throws {
+  func start(size: winsize, master: inout Int32, pid: inout pid_t, failure: Int32) throws {
     let args = arguments.map { strdup($0) }
     let env = environment.map { strdup($0) }
     defer {
@@ -32,7 +32,7 @@ public struct PTYProgram: Sendable {
       for string in env { free(string) }
     }
     guard !args.contains(nil), !env.contains(nil) else { throw POSIXError(.ENOMEM) }
-    let error = start_pty(args + [nil], env + [nil], directory?.path, size, &master, &pid)
+    let error = start_pty(args + [nil], env + [nil], directory?.path, size, &master, &pid, failure)
     guard error == 0 else { throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO) }
   }
 }

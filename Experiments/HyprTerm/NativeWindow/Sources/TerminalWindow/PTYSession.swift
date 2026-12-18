@@ -9,6 +9,8 @@ public final class PTYSession {
   private var view: Terminal?
   private var reaped = false
   private let isFixture: Bool
+  private let launch = Pipe()
+  struct LaunchError: Error {}
 
   public init(program: PTYProgram, grid: Grid) throws {
     isFixture = program.isFixture
@@ -16,9 +18,12 @@ public final class PTYSession {
     try owner.enableReplies()
     var fd: Int32 = -1
     var child: pid_t = -1
-    try program.start(size: grid.windowSize, master: &fd, pid: &child)
+    try program.start(
+      size: grid.windowSize, master: &fd, pid: &child,
+      failure: launch.fileHandleForWriting.fileDescriptor)
     pid = child
     master = fd
+    try launch.fileHandleForWriting.close()
     try checked(fcntl(master, F_SETFL, O_NONBLOCK))
   }
 
@@ -38,6 +43,9 @@ public final class PTYSession {
       let result = waitpid(pid, &status, WNOHANG)
       if result == pid {
         reaped = true
+        if try launch.fileHandleForReading.read(upToCount: 1)?.isEmpty == false {
+          throw LaunchError()
+        }
         return status
       }
       if result < 0 && errno != EINTR { throw Failure.system(errno) }
