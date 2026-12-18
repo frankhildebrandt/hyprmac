@@ -24,7 +24,8 @@
     "Prüfe nach einer Änderung erneut den Desktopstatus. accepted bestätigt die Annahme. Kontrolliere je nach Aktion active, layout oder windows[].floating und bei Positionsänderungen windows[].atTarget.",
     "Beginne events since pro HyprMac-Start mit 0. Übergib den letzten cursor als Zeichenkette. Lies bei reset erneut den Desktopstatus.",
     "Für HyprBrowser lies zuerst browser status. Verwende die UUID oder den Namen aus dessen windows. Auch geschlossene benannte Fenster sind aufgeführt. Prüfe open und workspace. Ein Browser-Workspace ist ein Profil.",
-    "Aktiviere ein benanntes Fenster nur auf Wunsch. Das kann es neu öffnen und den Fokus wechseln. Lies Tab-Titel und URLs nur bei Bedarf. Sie können vertrauliche Daten enthalten. Nutze bei weiteren Treffern next als offset."
+    "Aktiviere ein benanntes Fenster nur auf Wunsch. Das kann es neu öffnen und den Fokus wechseln. Lies Tab-Titel und URLs nur bei Bedarf. Sie können vertrauliche Daten enthalten. Nutze bei weiteren Treffern next als offset.",
+    "browser_tab_search durchsucht nur die Tabs im gewählten Profil. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben."
   ],
   "examples": [
     {
@@ -85,6 +86,15 @@
       "mcp": {
         "name": "browser_tab_search",
         "arguments": { "window": "Docs", "query": "swift", "offset": 0 }
+      }
+    },
+    {
+      "title": "Adressleiste für einen neuen Tab in Docs öffnen",
+      "readOnly": false,
+      "cli": ["browser", "location", "show", "Docs", "new"],
+      "mcp": {
+        "name": "browser_location_show",
+        "arguments": { "window": "Docs", "destination": "new" }
       }
     }
   ]

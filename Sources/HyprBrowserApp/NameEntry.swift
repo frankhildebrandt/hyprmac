@@ -9,6 +9,7 @@ package struct NameEntry {
 
 extension BrowserScene {
   package func beginNaming(_ subject: NameEntry.Subject) {
+    location = nil
     nameEntry = NameEntry(subject: subject, value: subject == .window ? window.name ?? "" : "")
   }
 

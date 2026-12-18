@@ -16,6 +16,7 @@ import Observation
   var page: WebKitPage?
   var notice: String?
   package var nameEntry: NameEntry?
+  package var location: LocationEntry?
   var addressFocus = 0
   @ObservationIgnored private var hoverTask: Task<Void, Never>?
   var searching = false {
@@ -46,6 +47,7 @@ import Observation
   package var sidebarVisible: Bool { mode == .vertical || (mode == .content && overlay) }
 
   package func focusAddress() {
+    location = nil
     hoverTask?.cancel()
     if mode == .content { overlay = true }
     editing = true
@@ -86,6 +88,7 @@ import Observation
     }
     if self.window.selection != window.selection || self.window.workspace != window.workspace {
       editing = false
+      location = nil
     }
     self.window = window
     self.settings = settings

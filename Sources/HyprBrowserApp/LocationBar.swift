@@ -1,0 +1,95 @@
+import HyprBrowserControl
+import HyprBrowserKit
+import SwiftUI
+
+struct LocationBar: View {
+  let scene: BrowserScene
+  let entry: LocationEntry
+
+  var body: some View {
+    GeometryReader { proxy in
+      let margin = min(72, proxy.size.height * 0.1)
+      ZStack(alignment: .top) {
+        Color.black.opacity(0.19).onTapGesture { scene.showLocation(nil) }
+        VStack(spacing: 0) {
+          HStack(spacing: 12) {
+            Image(systemName: entry.target == .new ? "plus.square" : "globe")
+              .foregroundStyle(.secondary)
+            LocationField(scene: scene, entry: entry).id(entry.id)
+            Text(entry.target == .new ? "Neuer Tab" : "Aktueller Tab")
+              .font(.caption).foregroundStyle(.secondary).fixedSize()
+            IconButton(title: "Abbrechen", icon: "xmark.circle.fill") { scene.showLocation(nil) }
+          }
+          .font(.title3)
+          .frame(height: 52)
+          .padding(.horizontal, 16)
+          Divider()
+          suggestions(height: max(0, proxy.size.height - margin - 88))
+        }
+        .frame(maxWidth: 620)
+        .background(.regularMaterial, in: .rect(cornerRadius: 18))
+        .overlay { RoundedRectangle(cornerRadius: 18).stroke(.primary.opacity(0.12)) }
+        .shadow(color: .black.opacity(0.23), radius: 24, y: 10)
+        .padding(.horizontal, 24)
+        .padding(.top, margin)
+      }
+    }
+  }
+
+  private func suggestions(height: CGFloat) -> some View {
+    let matches = scene.locationMatches
+    let input = entry.input.trimmingCharacters(in: .whitespacesAndNewlines)
+    let target = try? scene.settings.searchEngine.resolve(input)
+    let direct = (try? BrowserAddress.resolve(input)) != nil
+    let provider = target.flatMap { URL(string: $0)?.host }
+    let title = direct ? "Adresse öffnen" : "Mit \(provider ?? "Websuche") suchen"
+    return ScrollViewReader { reader in
+      ScrollView {
+        VStack(spacing: 2) {
+          row(
+            icon: direct ? "arrow.up.right" : "magnifyingglass",
+            title: target == nil
+              ? (input.isEmpty ? "Adresse oder Suche" : "Ungültige Adresse") : title,
+            subtitle: input.isEmpty ? "Mit den Pfeiltasten einen offenen Tab wählen" : input,
+            tab: nil
+          )
+          .disabled(target == nil)
+          .id(entry.id)
+          ForEach(matches, id: \.id) { tab in
+            row(icon: "square.on.square", title: tab.label, subtitle: tab.address, tab: tab.id)
+          }
+        }
+        .padding(7)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .frame(height: min(height, 14 + CGFloat(1 + matches.count) * 50))
+      .onChange(of: entry.selection) { _, selection in reader.scrollTo(selection ?? entry.id) }
+    }
+  }
+
+  private func row(icon: String, title: String, subtitle: String, tab: UUID?) -> some View {
+    let selected = entry.selection == tab
+    return Button {
+      scene.location?.selection = tab
+      scene.submitLocation()
+    } label: {
+      HStack(spacing: 12) {
+        Image(systemName: icon).foregroundStyle(Color.accentColor).frame(width: 20)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(title).fontWeight(.medium)
+          Text(subtitle).font(.caption).foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        Spacer(minLength: 4)
+        if tab != nil { Text("Zum Tab").font(.caption).foregroundStyle(.secondary) }
+        if selected { Image(systemName: "return").foregroundStyle(.secondary) }
+      }
+      .padding(.horizontal, 12)
+      .frame(height: 48)
+      .background(Color.accentColor.opacity(selected ? 0.16 : 0), in: .rect(cornerRadius: 11))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}

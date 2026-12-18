@@ -9,6 +9,7 @@ package enum BrowserEffect: Equatable, Sendable {
   case navigate(UUID, UUID)
   case edit(UUID, String)
   case native(UUID, BrowserCommand)
+  case location(UUID, LocationTarget?)
   case reloadConfig
   case quit
 }
@@ -40,6 +41,15 @@ package final class BrowserController {
     switch command {
     case .reloadConfig: return BrowserResult(effect: .reloadConfig)
     case .quit: return BrowserResult(effect: .quit)
+    case .showLocation, .cancelLocation:
+      let id = try resolve(args[1], current: current)
+      let target = command == .showLocation ? LocationTarget(rawValue: args[2]) : nil
+      return BrowserResult(effect: .location(id, target))
+    case .openLocation:
+      let id = try resolve(args[1], current: current)
+      let address = try settings.searchEngine.resolve(args[3])
+      return try args[2] == LocationTarget.new.rawValue
+        ? openTab(address, in: id) : navigate(to: address, in: id)
     case .edit:
       let id = try resolve(args[1], current: current)
       guard current == id else { throw CommandError("Editing requires the active browser window") }

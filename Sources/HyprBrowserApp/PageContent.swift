@@ -25,7 +25,7 @@ struct PageContent: View {
             .foregroundStyle(.teal.gradient)
           Text(scene.window.name ?? "HyprBrowser").font(.title2.weight(.medium))
           Button {
-            scene.perform(.address)
+            scene.perform(.showLocation, "current")
           } label: {
             Label("Adresse eingeben", systemImage: "arrow.up.right")
           }

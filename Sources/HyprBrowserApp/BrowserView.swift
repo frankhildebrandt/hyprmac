@@ -21,6 +21,9 @@ struct BrowserView: View {
       if scene.mode == .content { edge }
     }
     .overlay(alignment: .top) { NameEditor(scene: scene) }
+    .overlay {
+      if let entry = scene.location { LocationBar(scene: scene, entry: entry) }
+    }
     .overlay(alignment: .bottom) {
       if let message = scene.notice {
         HStack {
@@ -69,7 +72,7 @@ private struct TopBar: View {
           }
           .menuStyle(.borderlessButton).fixedSize().help("Tabs")
         }
-        IconButton(title: "Neuer Tab", icon: "plus") { scene.perform(.newTab) }
+        IconButton(title: "Neuer Tab", icon: "plus") { scene.perform(.showLocation, "new") }
         ProfileMenu(scene: scene).frame(maxWidth: 122)
         ModeMenu(scene: scene)
       }
