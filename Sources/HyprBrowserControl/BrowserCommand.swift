@@ -69,7 +69,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     case .pin: spec(["window", "tab", "scope"], "Pin a tab to its workspace or window")
     case .unpin: spec(["window", "tab"], "Keep the tab as a normal tab in its original workspace")
     case .closeTab:
-      spec(["window", "tab"], "Close a tab, closing the window after the last tab of its profile")
+      spec(
+        ["window", "tab"], "Unload a pin or close a tab and its window if no tabs remain visible")
     case .next: spec(["window"], "Select the next tab, wrapping at the end")
     case .previous: spec(["window"], "Select the previous tab, wrapping at the start")
     case .search:

@@ -20,6 +20,7 @@ extension BrowserSession {
     let i = try index(of: window)
     for (profile, group) in windows[i].groups {
       guard let tab = group.tabs.firstIndex(where: { $0.id == id }) else { continue }
+      guard group.tabs[tab].pin?.isUnloaded != true else { return }
       windows[i].groups[profile]?.tabs[tab].address = try BrowserAddress.resolve(address)
       windows[i].groups[profile]?.tabs[tab].title = title
       return
@@ -30,6 +31,10 @@ extension BrowserSession {
     let i = try index(of: window)
     let workspace = windows[i].workspace
     let tab = try windows[i].visibleTab(id)
+    if var pin = tab.pin, pin.isUnloaded {
+      pin.isUnloaded = false
+      try windows[i].setPin(pin, on: tab)
+    }
     if let pin = tab.pin, pin.workspace != workspace {
       windows[i].groups[workspace, default: TabGroup()].sharedSelection = id
     } else {
@@ -40,19 +45,35 @@ extension BrowserSession {
 
   package mutating func closeTab(_ id: UUID, in window: UUID) throws {
     let i = try index(of: window)
-    let workspace = windows[i].workspace
-    guard let tab = windows[i].groups[workspace]?.tabs.firstIndex(where: { $0.id == id }) else {
+    let tab = try windows[i].visibleTab(id)
+    let owner = tab.pin?.workspace ?? windows[i].workspace
+    guard let index = windows[i].groups[owner]?.tabs.firstIndex(where: { $0.id == id }) else {
       throw CommandError("Unknown tab")
     }
-    windows[i].groups[workspace]?.remove(at: tab)
+    windows[i].groups[owner]?.close(at: index)
+    windows[i].clearSharedSelection(id)
   }
 }
 
 extension TabGroup {
-  mutating func remove(at index: Int) {
-    let removed = tabs.remove(at: index)
-    guard selection == removed.id else { return }
-    selection = tabs.isEmpty ? nil : tabs[min(index, tabs.count - 1)].id
+  mutating func close(at index: Int) {
+    let tab = tabs[index]
+    if selection == tab.id { selection = replacement(for: tab.id) }
+    if let pin = tab.pin {
+      tabs[index].address = pin.start
+      tabs[index].title = ""
+      tabs[index].pin?.isUnloaded = true
+    } else {
+      tabs.remove(at: index)
+    }
+  }
+
+  /// Follow the displayed order without waking a pin or opening another profile's page.
+  private func replacement(for id: UUID) -> UUID? {
+    let order = tabs.filter { $0.pin?.scope == .window } + localTabs
+    guard let index = order.firstIndex(where: { $0.id == id }) else { return nil }
+    return order.dropFirst(index + 1).first { $0.pin?.isUnloaded != true }?.id
+      ?? order.prefix(index).last { $0.pin?.isUnloaded != true }?.id
   }
 }
 

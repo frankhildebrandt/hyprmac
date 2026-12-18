@@ -31,9 +31,11 @@ extension BrowserWindow {
         "address": tab.address, "selected": tab.id == selection,
       ]
       if let pin = tab.pin {
-        row["pin"] = [
-          "scope": pin.scope.rawValue, "workspace": pin.workspace.uuidString, "start": pin.start,
-        ]
+        row["pin"] =
+          [
+            "scope": pin.scope.rawValue, "workspace": pin.workspace.uuidString,
+            "start": pin.start, "unloaded": pin.isUnloaded,
+          ] as Message
       }
       return row
     }

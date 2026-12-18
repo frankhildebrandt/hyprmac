@@ -5,6 +5,7 @@ package struct BrowserPin: Codable, Equatable, Sendable {
   package let workspace: UUID
   package internal(set) var scope: PinScope
   package let start: String
+  package internal(set) var isUnloaded = false
 }
 
 package struct BrowserTab: Codable, Equatable, Sendable {
@@ -39,11 +40,14 @@ package struct BrowserWindow: Equatable, Sendable {
 
   /// Project pins into the visible list without copying them into another group.
   package var tabs: [BrowserTab] {
-    let local = groups[workspace]?.tabs ?? []
-    return windowPins + local.filter { $0.pin?.scope == .workspace }
-      + local.filter { $0.pin == nil }
+    windowPins + (groups[workspace]?.localTabs ?? [])
   }
   package var tabIDs: [UUID] { groups.values.flatMap { $0.tabs.map(\.id) } }
+  package var retainedTabIDs: [UUID] {
+    groups.values.flatMap { group in
+      group.tabs.compactMap { $0.pin?.isUnloaded == true ? nil : $0.id }
+    }
+  }
   package var selection: UUID? {
     groups[workspace]?.sharedSelection ?? groups[workspace]?.selection
   }
@@ -53,4 +57,8 @@ struct TabGroup: Equatable, Sendable {
   var tabs: [BrowserTab] = []
   var selection: UUID?
   var sharedSelection: UUID?
+
+  var localTabs: [BrowserTab] {
+    tabs.filter { $0.pin?.scope == .workspace } + tabs.filter { $0.pin == nil }
+  }
 }

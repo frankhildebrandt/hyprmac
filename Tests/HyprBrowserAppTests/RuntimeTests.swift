@@ -140,3 +140,41 @@ func runtimeRoutesCurrentToTheFocusedIDAndSuppressesRealGlobalRegistrationsInTes
   #expect(!FileManager.default.fileExists(atPath: env.root.path))
   #expect(runtime.session == nil)
 }
+
+@Test @MainActor func theRestartedBrowserReportsAndWakesAPinInItsOriginalStore() throws {
+  let env = try BrowserEnvironment(sessionID: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: env.root) }
+  let initial = BrowserRuntime(environment: env) { _, _, _ in }
+  try initial.start(waitingForActivation: true)
+  try initial.execute(["browser.window.activate", "Docs"])
+  try initial.execute(["browser.tab.open", "Docs", "http://127.0.0.1/start"])
+  let state = try #require(initial.session?.windows.first)
+  let pin = try #require(state.selection)
+  try initial.execute(["browser.tab.pin", "Docs", "current", "window"])
+  try initial.execute(["browser.navigate", "Docs", "http://127.0.0.1/docs"])
+  try initial.execute(["browser.workspace.create", "private"])
+  try initial.execute(["browser.workspace.switch", "Docs", "private"])
+  try initial.execute(["browser.tab.select", "Docs", pin.uuidString])
+  try initial.execute(["browser.tab.close", "Docs", "current"])
+  initial.stop()
+
+  let pages = PagePool(makeStore: { $0 }, makePage: { request, store in (request, store) })
+  let runtime = BrowserRuntime(environment: env) { session, _, _ in
+    pages.discardClosed(in: session)
+    _ = try pages.page(for: session.window(state.id))
+  }
+  try runtime.start(waitingForActivation: false)
+  defer { runtime.stop() }
+  let list = try runtime.execute(["browser.tab.list", "Docs", "0"])
+  let rows = try #require(list["tabs"] as? [Message])
+  let metadata = try #require(rows.first?["pin"] as? Message)
+  #expect(metadata["unloaded"] as? Bool == true)
+  #expect(pages.count == 0)
+  try runtime.execute(["browser.tab.select", "Docs", pin.uuidString])
+  let current = try #require(try runtime.session?.window(state.id))
+  let (page, store) = try #require(pages.page(for: current))
+  #expect(store == state.workspace)
+  #expect(store != current.workspace)
+  #expect(page.address == "http://127.0.0.1/start")
+  #expect(try BrowserStore(file: env.database).session.window(state.id).selection == pin)
+}

@@ -26,7 +26,7 @@ package struct PageRequest: Equatable, Sendable {
 
   package func discardClosed(in session: BrowserSession) {
     guard !pages.isEmpty else { return }
-    let live = Set(session.windows.filter(\.isOpen).flatMap(\.tabIDs))
+    let live = Set(session.windows.filter(\.isOpen).flatMap(\.retainedTabIDs))
     pages = pages.filter { live.contains($0.key) }
   }
 
@@ -39,10 +39,11 @@ package struct PageRequest: Equatable, Sendable {
       return nil
     }
     if let page = pages[tab.id] { return page }
+    let workspace = tab.pin?.workspace ?? window.workspace
     let request = PageRequest(
-      window: window.id, tab: tab.id, workspace: window.workspace, address: tab.address)
-    let storage = stores[window.workspace] ?? makeStore(window.workspace)
-    stores[window.workspace] = storage
+      window: window.id, tab: tab.id, workspace: workspace, address: tab.address)
+    let storage = stores[workspace] ?? makeStore(workspace)
+    stores[workspace] = storage
     let page = makePage(request, storage)
     pages[tab.id] = page
     return page

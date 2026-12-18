@@ -69,3 +69,25 @@ import Testing
     #expect(throws: CommandError.self) { try BrowserStore(file: file) }
   }
 }
+
+@Test func aSleepingPinCannotBeRestoredAsAnotherProfilesActivePage() throws {
+  try withDatabase { file in
+    let store = try BrowserStore(file: file)
+    let id = try store.update { session in
+      let window = session.newWindow()
+      let pin = try session.open("swift.org", in: window)
+      try session.pin(pin, in: window, scope: .window)
+      try session.open("example.com", in: window)
+      try session.createWorkspace("private")
+      try session.switchWorkspace("private", in: window)
+      try session.select(pin, in: window)
+      return pin
+    }
+    try execute(
+      """
+      UPDATE records SET payload = json_set(payload, '$.pin.isUnloaded', json('true'))
+      WHERE id = '\(id.uuidString)'
+      """, on: file)
+    #expect(throws: CommandError.self) { try BrowserStore(file: file) }
+  }
+}

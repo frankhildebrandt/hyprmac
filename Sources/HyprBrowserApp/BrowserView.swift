@@ -27,7 +27,7 @@ struct BrowserView: View {
     .disabled(scene.closeRequest != nil)
     .overlay {
       if let request = scene.closeRequest {
-        ClosePrompt(scene: scene, otherTabs: request.otherTabs)
+        ClosePrompt(scene: scene, request: request)
       }
     }
     .overlay(alignment: .bottom) {

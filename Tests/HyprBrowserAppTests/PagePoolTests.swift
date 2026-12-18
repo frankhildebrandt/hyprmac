@@ -98,3 +98,52 @@ private final class Page {
   #expect(try pool.page(for: session.window(window))?.tab == id)
   #expect(pool.count == 1)
 }
+
+@Test @MainActor func aWindowPinFirstLoadedInAnotherProfileUsesItsOriginalStore() throws {
+  try withNavigationSession { browser in
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.tab.open", "Docs", "swift.org"])
+    let original = browser.session.windows[0]
+    let id = try #require(original.selection)
+    try browser.execute(["browser.tab.pin", "Docs", "current", "window"])
+    try browser.execute(["browser.workspace.create", "private"])
+    try browser.execute(["browser.workspace.switch", "Docs", "private"])
+    try browser.execute(["browser.tab.open", "Docs", "personal.example"])
+    let pool = PagePool(makeStore: { $0 }, makePage: { request, store in (request, store) })
+    let (_, personal) = try #require(pool.page(for: browser.session.windows[0]))
+    try browser.execute(["browser.tab.select", "Docs", id.uuidString])
+    let (page, store) = try #require(pool.page(for: browser.session.windows[0]))
+    #expect(page.workspace == original.workspace)
+    #expect(store == original.workspace)
+    #expect(store != personal)
+    #expect(browser.session.windows[0].workspace == personal)
+  }
+}
+
+@Test @MainActor func closingAWindowPinReleasesItsPageUntilTheNextExplicitSelection() throws {
+  var session = BrowserSession()
+  let window = session.newWindow()
+  let pin = try session.open("swift.org", in: window)
+  try session.pin(pin, in: window, scope: .window)
+  let pool = PagePool(makeStore: { _ in Store() }, makePage: { Page(tab: $0.tab, store: $1) })
+  weak var previous: Page?
+  previous = try pool.page(for: session.window(window))
+  let originalStore = try #require(previous?.store)
+  try session.createWorkspace("other")
+  try session.switchWorkspace("other", in: window)
+  try session.select(pin, in: window)
+  #expect(try pool.page(for: session.window(window)) === previous)
+  try session.closeTab(pin, in: window)
+  pool.discardClosed(in: session)
+  #expect(previous == nil)
+  #expect(try pool.page(for: session.window(window)) == nil)
+  try session.switchWorkspace("default", in: window)
+  #expect(try pool.page(for: session.window(window)) == nil)
+  #expect(pool.count == 0)
+  try session.switchWorkspace("other", in: window)
+  try session.select(pin, in: window)
+  let reopened = try #require(pool.page(for: session.window(window)))
+  #expect(reopened.store === originalStore)
+  pool.discardClosed(in: session)
+  #expect(try pool.page(for: session.window(window)) === reopened)
+}

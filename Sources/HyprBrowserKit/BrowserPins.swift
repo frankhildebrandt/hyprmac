@@ -27,10 +27,13 @@ extension BrowserWindow {
       throw CommandError("Unknown tab")
     }
     groups[owner]?.tabs[index].pin = pin
-    if pin?.scope != .window {
-      for profile in groups.keys where groups[profile]?.sharedSelection == tab.id {
-        groups[profile]?.sharedSelection = nil
-      }
+    if pin == nil, groups[owner]?.selection == nil { groups[owner]?.selection = tab.id }
+    if pin?.scope != .window { clearSharedSelection(tab.id) }
+  }
+
+  mutating func clearSharedSelection(_ id: UUID) {
+    for profile in groups.keys where groups[profile]?.sharedSelection == id {
+      groups[profile]?.sharedSelection = nil
     }
   }
 }
