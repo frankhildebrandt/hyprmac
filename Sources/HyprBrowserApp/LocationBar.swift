@@ -35,25 +35,13 @@ struct LocationBar: View {
           .frame(height: 52)
           .padding(.horizontal, 16)
           Divider()
-          if entry.threadsOnly && connection?.capabilities == nil {
-            if scene.selected?.content == .protectedT3 {
-              Text(scene.text("Protected T3 Pin")).padding()
-            } else if connection?.busy == true {
-              ProgressView(scene.text("Loading")).padding()
-            } else {
-              if let failure = connection?.failure, connection?.canResume != true {
-                Text(failure.notice(scene.text)).foregroundStyle(.secondary)
-              }
-              T3Login(scene: scene, connection: connection) {
-                scene.connectForSearch($0, from: entry.id)
-              }
-              .id(entry.id)
+          if entry.threadsOnly && scene.searchConnection?.capabilities == nil {
+            LocalSearchLogin(scene: scene, entry: entry)
               .frame(maxHeight: min(250, max(0, proxy.size.height - margin - 88)))
-            }
           } else if entry.webThread != nil || entry.canOpenNatively {
             VStack {
               if entry.webThread != nil {
-                Button(scene.text("Open on app.t3.codes")) { scene.submitLocation() }
+                Button(scene.text("Open in Local T3")) { scene.submitLocation() }
                   .buttonStyle(.borderedProminent)
               }
               if entry.canOpenNatively {

@@ -1,8 +1,29 @@
+import HyprBrowserControl
+import HyprBrowserKit
 import HyprConfig
 import HyprT3
 import Testing
 
 @testable import HyprBrowserApp
+
+@Test func missingT3DesktopHasActionableInstructionsInEveryLanguage() throws {
+  try withCatalog("Browser") { bundle in
+    for (language, instruction) in [
+      (AppLanguage.de, "Starte T3 Code auf diesem Mac und versuche es erneut."),
+      (.en, "Start T3 Code on this Mac and try again."),
+      (.es, "Inicia T3 Code en este Mac y vuelve a intentarlo."),
+      (.it, "Avvia T3 Code su questo Mac e riprova."),
+      (.fr, "Démarrez T3 Code sur ce Mac et réessayez."),
+    ] {
+      let text = AppText(language, bundle: bundle)
+      for command in [BrowserCommand.openWebT3, .openLocation] {
+        #expect(
+          BrowserScene.message(for: T3DesktopUnavailable(), command: command, text: text)
+            == instruction)
+      }
+    }
+  }
+}
 
 @Test func t3DeliveryMessagesDistinguishConfirmationFromUncertainty() throws {
   try withCatalog("Browser") { bundle in

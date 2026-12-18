@@ -10,7 +10,8 @@ extension BrowserScene {
   package nonisolated static func message(
     for error: any Error, command: BrowserCommand?, text: AppText = AppText()
   ) -> String {
-    switch command {
+    if error is T3DesktopUnavailable { return text("Start T3 Code on this Mac and try again.") }
+    return switch command {
     case .pin where error is PinPageNotReady:
       text("Wait for the page to load, then pin the tab again.")
     case .pin: text("Could not pin the tab.")

@@ -11,7 +11,7 @@ struct LocationSuggestions: View {
   var body: some View {
     let tabs = scene.locationMatches
     let threads = scene.threadMatches
-    let partial = entry.threadsOnly && scene.activeConnection?.search.partial == true
+    let partial = entry.threadsOnly && scene.searchConnection?.search.partial == true
     let count = tabs.count + threads.count + (entry.threadsOnly ? 0 : 1) + (partial ? 1 : 0)
     ScrollViewReader { reader in
       ScrollView {
@@ -33,7 +33,7 @@ struct LocationSuggestions: View {
             row(
               icon: "bubble.left.and.text.bubble.right", title: match.title,
               subtitle: scene.text("T3 Code · Project %@", match.project),
-              id: match.id, action: scene.text("Open on app.t3.codes"))
+              id: match.id, action: scene.text("Open in Local T3"))
           }
           if count == 0 { empty.frame(height: 48) }
         }
@@ -46,7 +46,7 @@ struct LocationSuggestions: View {
   }
 
   @ViewBuilder private var empty: some View {
-    let search = scene.activeConnection?.search
+    let search = scene.searchConnection?.search
     if search?.loading == true {
       ProgressView(scene.text("Loading")).controlSize(.small)
     } else if let failure = search?.failure {

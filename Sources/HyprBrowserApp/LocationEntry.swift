@@ -56,11 +56,22 @@ extension BrowserScene {
     location?.selection = options[(index + step + options.count) % options.count]
   }
 
-  package func connectForSearch(_ endpoint: String, from id: UUID) {
-    guard let location, location.id == id, SearchEngine.threadQuery(location.input) != nil else {
-      return
-    }
-    perform(.connectT3, endpoint)
+  func connectForSearch(from id: UUID) async {
+    let connection = activeConnection
+    guard let entry = location, entry.id == id, entry.threadsOnly, !entry.checkingDesktop,
+      let desktop = entry.desktop, let connections,
+      connection === searchConnection, connection?.capabilities == nil, connection?.busy != true,
+      selected?.content != .protectedT3
+    else { return }
+    location?.checkingDesktop = true
+    let current = await connections.discover()
+    guard location?.id == id else { return }
+    location?.checkingDesktop = false
+    location?.desktop = current
+    guard current == desktop, entry.input == location?.input, connection === activeConnection,
+      selected?.content != .protectedT3
+    else { return }
+    perform(.connectT3, desktop.endpoint.absoluteString, verified: desktop)
   }
 
   func disconnectForSearch(_ connection: T3Connection, from id: UUID) {

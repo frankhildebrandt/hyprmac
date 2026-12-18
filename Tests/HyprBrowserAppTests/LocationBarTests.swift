@@ -95,25 +95,3 @@ import Testing
   }
   #expect(calls.isEmpty)
 }
-
-@Test @MainActor func threadSearchSignInRequiresAnExplicitActionInTheOriginalDraft() throws {
-  var session = BrowserSession()
-  let id = session.newWindow()
-  try session.createWorkspace("other")
-  var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: try session.window(id), settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
-  scene.showLocation(.new)
-  scene.location?.input = "@t3"
-  let entry = try #require(scene.location)
-  let endpoint = "https://server.example/mcp"
-  scene.connectForSearch(endpoint, from: entry.id)
-  try session.switchWorkspace("other", in: id)
-  try scene.update(
-    window: session.window(id), settings: BrowserSettings(), profiles: session.workspaces)
-  scene.showLocation(.new)
-  scene.location?.input = "@t3"
-  scene.connectForSearch(endpoint, from: entry.id)
-  #expect(calls == [["browser.t3.connect", id.uuidString, endpoint]])
-}
