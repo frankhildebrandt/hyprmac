@@ -128,6 +128,7 @@ These defaults apply to any options you omit.
 
 | Option and default | Effect |
 | --- | --- |
+| `language` · macOS | Interface language, for example `option("language", "fr")` for French. |
 | `gap` · `8` | Gap between tiles and along the edge, from 0 to 128 points. |
 | `focus_mouse` · `false` | Activate the window under the pointer as soon as you move the mouse over it. |
 | `drag_preview` · `true` | Show outlines of future tiles when moving or enlarging a window. |
@@ -138,6 +139,17 @@ These defaults apply to any options you omit.
 The three durations are whole milliseconds from `0` to `2000`. A value of `0` disables the
 corresponding animation. For immediate changes, set all three to `0`. If you set the same option
 multiple times, the last value wins. Every individual value must be valid.
+
+### Interface language
+
+By default, the app uses the language selected for it in macOS. To use French, open the
+app's `config.lua` and add `option("language", "fr")`. Supported values are `de` (German),
+`en` (English), `fr` (French), `es` (Spanish), and `it` (Italian). If no language matches
+or an individual translation is missing, the app falls back to English.
+
+Menus and views switch languages when you save the file. If a value is invalid, the last
+valid configuration stays active. Remove the line to return to the macOS language setting.
+Other apps are unaffected.
 
 ### Shorter movements at a steady speed
 

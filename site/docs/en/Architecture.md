@@ -74,6 +74,17 @@ changes. `HyprBrowserControl` defines browser commands for both apps and the sha
 [session model and WebKit integration](HyprBrowser.md#modules) belong exclusively to the
 browser.
 
+## App languages
+
+Each app uses the language selected for it in macOS unless its Lua file specifies a language.
+HyprMac and HyprBrowser share the language selection and string lookup logic in `HyprConfig`.
+Each app bundles its own `Localizable.xcstrings` in its Xcode target. English is the
+development and source language. Each call includes the English fallback text. Maintain all
+five languages in the catalog, including strings from Swift packages.
+
+The same applies to HyprTerm starting with its first UI target. Experiments need no catalog.
+The CLI, MCP, commands, Lua keys, status data, and diagnostics remain language-independent.
+
 ## Implementation order
 
 The first stage covers Dwindle and Master, custom virtual workspaces, persistence, floating
