@@ -21,7 +21,9 @@ extension MCP {
     var arguments = id.arguments
     arguments["message"] = message
     let receipt: Receipt = try await write("t3_thread_send", arguments, clientRequestID)
-    guard receipt.threadId == id.threadID, !receipt.delivery.isEmpty else {
+    guard receipt.threadId == id.threadID,
+      ["started", "queued", "steered", "restarted"].contains(receipt.delivery)
+    else {
       throw T3Error.unconfirmed(clientRequestID: clientRequestID)
     }
   }
@@ -59,7 +61,13 @@ extension MCP {
     request["clientRequestId"] = id.uuidString
     do {
       return try await call(name, request)
-    } catch T3Error.unavailable, T3Error.invalidResponse, is CancellationError {
+    } catch is ToolRejection {
+      throw T3Error.requestFailed
+    } catch let error as T3Error where error == .disconnected || error == .forbidden {
+      throw error
+    } catch let error as MCPSessionExpired {
+      throw error
+    } catch {
       throw T3Error.unconfirmed(clientRequestID: id)
     }
   }

@@ -19,6 +19,7 @@ private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
     #expect(result == thread)
   }
 }
+
 @Test func explicitSendKeepsItsRequestID() async throws {
   let requestID = UUID()
   let fixture = try await Fixture(write: true) { name, args in
@@ -35,6 +36,7 @@ private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
   _ = try await client.connect()
   try await client.send("Test", to: thread, clientRequestID: requestID)
 }
+
 @Test func lostLaunchReceiptReportsItsOriginalID() async throws {
   let requestID = UUID()
   let fixture = try await Fixture(write: true, failure: .lostReply)
@@ -44,6 +46,7 @@ private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
     _ = try await client.launch("Hi", in: project, clientRequestID: requestID)
   }
 }
+
 @Test func lookupOnlyUsesTheAdvertisedRequestFilter() async throws {
   let requestID = UUID()
   let fixture = try await Fixture(failure: .supportsLookup) { name, args in
@@ -58,6 +61,7 @@ private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
   let result = try await client.lookupLaunch(clientRequestID: requestID, in: project)
   #expect(result == .found(thread))
 }
+
 @Test func noLookupWhenTheServerLacksTheFilter() async throws {
   let fixture = try await Fixture()
   let client = try fixture.client()
@@ -76,6 +80,7 @@ private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
   let result = try await client.lookupLaunch(clientRequestID: UUID(), in: project)
   #expect(result == .pendingOrUnknown)
 }
+
 @Test func aGatewayTimeoutCannotProveTheWriteWasRejected() async throws {
   let requestID = UUID()
   let fixture = try await Fixture(write: true, failure: .gatewayTimeout)
@@ -85,6 +90,7 @@ private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
     _ = try await client.launch("Hi", in: project, clientRequestID: requestID)
   }
 }
+
 @Test func interruptedSendReportsTheIDItActuallySubmitted() async throws {
   let fixture = try await Fixture(write: true, failure: .pauseWrite) { _, _ in
     ["structuredContent": ["thread": ["threadId": "t", "title": "Test", "status": "idle"]]]
@@ -102,13 +108,14 @@ private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
   await #expect(throws: T3Error.unconfirmed(clientRequestID: id)) { try await task.value }
 }
 
-@Test func explicitToolRejectionIsNotAnUncertainWrite() async throws {
-  let fixture = try await Fixture(write: true) { _, _ in
-    ["isError": true, "content": [["type": "text", "text": "Synthetic rejection"]]]
-  }
+@Test func cancellationDuringPreflightPreventsDispatch() async throws {
+  let fixture = try await Fixture(write: true, failure: .pausePreflight)
   let client = try fixture.client()
   _ = try await client.connect()
-  await #expect(throws: T3Error.requestFailed) {
-    _ = try await client.launch("Hi", in: project, clientRequestID: UUID())
-  }
+  let task = Task { try await client.send("Test", to: thread) }
+  defer { task.cancel() }
+  try await fixture.waitForCall("preflight")
+  task.cancel()
+  await #expect(throws: CancellationError.self) { try await task.value }
+  #expect(fixture.calls.withLock { $0.filter { $0 == "tools/call" }.count } == 1)
 }

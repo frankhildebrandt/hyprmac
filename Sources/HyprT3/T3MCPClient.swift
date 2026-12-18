@@ -50,7 +50,8 @@ public actor T3MCPClient: T3Client {
       return capabilities
     } catch {
       transport.cancel()
-      if error is CancellationError { throw CancellationError() }
+      if login.isCancelled || error is CancellationError { throw CancellationError() }
+      if error is MCPSessionExpired { throw T3Error.disconnected }
       throw error as? T3Error ?? .invalidResponse
     }
   }
@@ -61,12 +62,22 @@ public actor T3MCPClient: T3Client {
   {
     let grant = if let previous { previous } else { try await oauth.login(open: openBrowser) }
     do {
+      try Task.checkCancellation()
       let mcp = try await MCP.connect(oauth: oauth, grant: grant)
       try Task.checkCancellation()
       guard http === oauth.http else { throw T3Error.disconnected }
       connection = mcp
       return mcp.capabilities
     } catch {
+      if let previous, http === oauth.http {
+        switch error {
+        case T3Error.disconnected: throw error
+        case T3Error.unavailable, is CancellationError, is MCPSessionExpired:
+          suspendedGrant = previous
+          throw error
+        default: break
+        }
+      }
       await grant.revoke()
       throw error
     }
@@ -89,12 +100,15 @@ public actor T3MCPClient: T3Client {
     suspendedGrant = nil
   }
 
+  /// Stale reads can be discarded. A validated write receipt already confirms the operation.
   private func perform<Value: Sendable>(
+    preservingReceipt: Bool = false,
     _ action: @Sendable (MCP) async throws -> Value
   ) async throws -> Value {
     guard let connection else { throw T3Error.disconnected }
     do {
       let result = try await action(connection)
+      if preservingReceipt { return result }
       try Task.checkCancellation()
       guard connection.oauth.http === http else { throw T3Error.disconnected }
       return result
@@ -102,6 +116,7 @@ public actor T3MCPClient: T3Client {
       if error is CancellationError { throw CancellationError() }
       if case T3Error.unconfirmed = error { throw error }
       guard connection.oauth.http === http else { throw T3Error.disconnected }
+      if error is ToolRejection { throw T3Error.requestFailed }
       if error is MCPSessionExpired {
         clear()
         suspendedGrant = connection.grant
@@ -129,7 +144,9 @@ public actor T3MCPClient: T3Client {
   }
 
   public func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
-    try await perform { try await $0.send(message, to: id, clientRequestID: clientRequestID) }
+    try await perform(preservingReceipt: true) {
+      try await $0.send(message, to: id, clientRequestID: clientRequestID)
+    }
   }
 
   public func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
@@ -145,7 +162,7 @@ public actor T3MCPClient: T3Client {
   public func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
     -> T3ThreadID
   {
-    try await perform {
+    try await perform(preservingReceipt: true) {
       try await $0.launch(message, in: project, clientRequestID: clientRequestID)
     }
   }

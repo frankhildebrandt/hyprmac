@@ -3,6 +3,7 @@ import Foundation
 
 package final class LocalServer {
   private let source: DispatchSourceRead
+  private let stopped = DispatchGroup()
 
   /// Each connection gets its own queue so blocked callers on the global pool cannot starve replies.
   package init(directory: URL, handler: @escaping @Sendable (String) -> String?) throws {
@@ -21,7 +22,7 @@ package final class LocalServer {
       throw CommandError("Local server is already running")
     }
     var ready = false
-    defer { if !ready { close(lock) } }
+    defer { if !ready { Self.releaseLock(lock) } }
     if lstat(path, &info) == 0 {
       guard (info.st_mode & S_IFMT) == S_IFSOCK else {
         throw CommandError("Unexpected socket path")
@@ -29,7 +30,9 @@ package final class LocalServer {
       unlink(path)
     }
     let fd = try LocalSocket.open(path, listening: true)
-    guard chmod(path, 0o600) == 0, listen(fd, 16) == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else {
+    guard chmod(path, 0o600) == 0, listen(fd, 16) == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0,
+      lstat(path, &info) == 0
+    else {
       close(fd)
       throw CommandError("Cannot listen")
     }
@@ -58,15 +61,32 @@ package final class LocalServer {
         }
       }
     }
-    source.setCancelHandler {
+    let socket = (info.st_dev, info.st_ino)
+    stopped.enter()
+    source.setCancelHandler { [stopped] in
       close(fd)
-      unlink(path)
-      close(lock)
+      var current = stat()
+      if lstat(path, &current) == 0, (current.st_dev, current.st_ino) == socket {
+        unlink(path)
+      }
+      Self.releaseLock(lock)
+      stopped.leave()
     }
     ready = true
     source.resume()
   }
 
-  package func stop() { source.cancel() }
+  /// A concurrent process launch can briefly retain a duplicate of this descriptor.
+  private static func releaseLock(_ lock: Int32) {
+    flock(lock, LOCK_UN)
+    close(lock)
+  }
+
+  /// Release the endpoint before returning. Existing clients may still need the caller's queue.
+  package func stop() {
+    source.cancel()
+    stopped.wait()
+  }
+
   deinit { source.cancel() }
 }

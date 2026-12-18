@@ -16,7 +16,8 @@ final class Fixture: Sendable {
   private let scope: String
   enum Failure: Sendable {
     case badInitialize, badTools, pauseFirstHandshake, supportsLookup, unauthorized, gatewayTimeout
-    case pauseWrite
+    case pauseWrite, pausePreflight, internalError, wrongTokenType, insufficientScope
+    case resumeUnavailable, resumeUnauthorized, pauseResume, delayToken, lostToken
     case wrongState, wrongIssuer, redirect, lostReply, expired, missingLaunch, pausedLogin
   }
   private let failure: Failure?
@@ -50,6 +51,14 @@ final class Fixture: Sendable {
   }
 
   deinit { listener.cancel() }
+
+  func waitForCall(_ name: String) async throws {
+    for _ in 0..<200 {
+      if calls.withLock({ $0.contains(name) }) { return }
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    try #require(calls.withLock { $0.contains(name) })
+  }
 
   private var origin: String { "http://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
 
@@ -113,6 +122,14 @@ final class Fixture: Sendable {
           }
           return
         }
+        if path == "/oauth/mcp/token" && failure == .delayToken {
+          calls.withLock { $0.append("issuing") }
+          queue.asyncAfter(deadline: .now() + .milliseconds(300)) {
+            connection.send(
+              content: response, completion: .contentProcessed { _ in connection.cancel() })
+          }
+          return
+        }
         connection.send(
           content: response, completion: .contentProcessed { _ in connection.cancel() })
       } catch {
@@ -161,12 +178,18 @@ final class Fixture: Sendable {
         .replacingOccurrences(of: "=", with: "").replacingOccurrences(of: "/", with: "_")
         .replacingOccurrences(of: "+", with: "-")
       #expect(challenge.withLock { $0 } == digest)
+      if failure == .lostToken {
+        calls.withLock { $0.append("issuing") }
+        return nil
+      }
       let number = issued.withLock {
         $0 += 1
         return $0
       }
       return try response([
-        "access_token": "fixture-\(number)", "token_type": "Bearer", "scope": scope,
+        "access_token": "fixture-\(number)",
+        "token_type": failure == .wrongTokenType ? "Other" : "Bearer",
+        "scope": failure == .insufficientScope ? "other" : scope,
       ])
     case "/oauth/mcp/revoke":
       let form = parameters(String(decoding: body, as: UTF8.self))
@@ -185,6 +208,16 @@ final class Fixture: Sendable {
       case "initialize":
         #expect(!header.lowercased().contains("mcp-session-id:"))
         if failure == .badInitialize { return try response(nil, status: 500) }
+        if calls.withLock({ $0.filter { $0 == "initialize" }.count }) == 2 {
+          switch failure {
+          case .resumeUnavailable: return try response(nil, status: 503)
+          case .resumeUnauthorized: return try response(nil, status: 401)
+          case .pauseResume:
+            calls.withLock { $0.append("resuming") }
+            return nil
+          default: break
+          }
+        }
         let params = try #require(rpc["params"] as? Object)
         #expect(params["protocolVersion"] as? String == "2025-06-18")
         result = ["protocolVersion": "2025-06-18", "capabilities": ["tools": Object()]]
@@ -208,13 +241,22 @@ final class Fixture: Sendable {
         let name = try #require(params["name"] as? String)
         let args = try #require(params["arguments"] as? Object)
         switch failure {
+        case .pausePreflight where name == "t3_thread_read":
+          calls.withLock { $0.append("preflight") }
+          return nil
         case .pauseWrite where name == "t3_thread_send":
           let requestID = try #require(args["clientRequestId"] as? String)
           calls.withLock { $0.append(requestID) }
           return nil
+        case .internalError:
+          return try response([
+            "jsonrpc": "2.0", "id": rpc["id"] ?? NSNull(),
+            "error": ["code": -32603, "message": "Synthetic"],
+          ])
         case .gatewayTimeout: return try response(nil, status: 504)
         case .unauthorized: return try response(nil, status: 401)
-        case .expired: return try response(nil, status: 404)
+        case .expired, .resumeUnavailable, .resumeUnauthorized, .pauseResume:
+          return try response(nil, status: 404)
         case .lostReply: return Data()
         case .redirect:
           let location = "Location: " + origin + "/unexpected"

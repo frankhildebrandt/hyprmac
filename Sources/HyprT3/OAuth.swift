@@ -11,15 +11,9 @@ struct OAuth: Sendable {
     let writable: Bool
     let revocationURL: URL
 
-    /// Revocation runs independently of cancellation of the handshake or logout task.
     func revoke() async {
-      var request = OAuth.form(revocationURL, ["token": token])
-      request.timeoutInterval = 3
-      await Task { [request] in
-        let transport = HTTP()
-        defer { transport.cancel() }
-        _ = try? await transport.request(request)
-      }.value
+      let request = OAuth.form(revocationURL, ["token": token])
+      _ = try? await OAuth.finishTokenRequest(request)
     }
   }
 
@@ -61,9 +55,10 @@ struct OAuth: Sendable {
       "response_type": "code", "state": state, "code_challenge_method": "S256",
       "code_challenge": Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8)))),
     ]) { old, _ in old }.map(URLQueryItem.init)
-    try Task.checkCancellation()
-    guard let target = authorization?.url, await open(target) else {
-      throw T3Error.authorizationFailed
+    guard let target = authorization?.url else { throw T3Error.authorizationFailed }
+    try await MainActor.run {
+      try Task.checkCancellation()
+      guard open(target) else { throw T3Error.authorizationFailed }
     }
     let code = try await callback.code(state: state, issuer: issuer)
     let request = try Self.form(
@@ -71,16 +66,29 @@ struct OAuth: Sendable {
       common.merging([
         "grant_type": "authorization_code", "code": code, "code_verifier": verifier,
       ]) { old, _ in old })
-    let result = try await http.request(request).0.object()
+    try Task.checkCancellation()
+    let result = try await Self.finishTokenRequest(request).object()
     guard let token = result["access_token"] as? String, !token.isEmpty,
-      token.utf8.allSatisfy({ (33...126).contains($0) }),
-      result["token_type"] as? String == "Bearer",
-      let scopes = (result["scope"] as? String)?.split(separator: " "),
-      scopes.contains("orchestration:read")
+      token.utf8.allSatisfy({ (33...126).contains($0) })
     else { throw T3Error.authorizationFailed }
-    return try Grant(
+    let scopes = (result["scope"] as? String)?.split(separator: " ") ?? []
+    let grant = try Grant(
       token: token, writable: scopes.contains("orchestration:operate"),
       revocationURL: url("/oauth/mcp/revoke"))
+    guard result["token_type"] as? String == "Bearer", scopes.contains("orchestration:read") else {
+      await grant.revoke()
+      throw T3Error.authorizationFailed
+    }
+    return grant
+  }
+
+  /// Give an initiated exchange or revocation a bounded chance to finish after cancellation.
+  private static func finishTokenRequest(_ request: URLRequest) async throws -> Data {
+    try await Task {
+      let transport = HTTP(resourceTimeout: 3)
+      defer { transport.cancel() }
+      return try await transport.request(request).0
+    }.value
   }
 
   private func metadata(_ path: String) async throws -> [String: Any] {
