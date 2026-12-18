@@ -16,7 +16,7 @@
     let target = try #require(env["PIN_TARGET"].flatMap(UInt16.init))
     try #require(origin != target)
     NSApplication.shared.setActivationPolicy(.accessory)
-    let panel = NSPanel(
+    let panel = PinTestPanel(
       contentRect: NSRect(x: 40, y: 40, width: 360, height: 160),
       styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     panel.isReleasedWhenClosed = false
@@ -25,26 +25,51 @@
     panel.orderFront(nil)
     defer { panel.close() }
 
-    for scenario in ["link", "redirect", "post", "automatic", "popup"] {
+    let source = "http://127.0.0.1:\(origin)"
+    var completed: [String] = []
+    for scenario in PinScenario.allCases {
       do {
-        let source = "http://127.0.0.1:\(origin)"
-        let destination = "http://127.0.0.1:\(target)/\(scenario)"
-        let store = try BrowserStore(file: directory.appending(path: "\(scenario).sqlite3"))
+        let destination = "http://127.0.0.1:\(target)/\(scenario.rawValue)"
+        let store = try BrowserStore(
+          file: directory.appending(path: "\(scenario.rawValue).sqlite3"))
         try await checkPin(
           scenario, source: source, destination: destination, panel: panel,
           browser: BrowserController(store: store))
+        completed.append(scenario.rawValue)
       } catch {
-        Issue.record(error, "WebKit pin case \(scenario)")
+        Issue.record(error, "WebKit pin case \(scenario.rawValue)")
       }
     }
-    try Data().write(to: directory.appending(path: "finished"))
+    try completed.joined(separator: "\n").write(
+      to: directory.appending(path: "finished"), atomically: true, encoding: .utf8)
+  }
+
+  private enum PinScenario: String, CaseIterable {
+    case link, blank, enter
+    case enterBlank = "enter-blank"
+    case redirect, post, automatic, popup, replay, rewrite
+
+    var usesEnter: Bool { self == .enter || self == .enterBlank }
+    var opensTab: Bool { self == .link || self == .blank || usesEnter }
+    var automaticInput: Bool { self == .automatic || self == .popup }
+    var redirects: Bool { self == .redirect || self == .post }
+
+    var evidence: String {
+      switch self {
+      case .link, .blank, .redirect, .post: "trusted-mouse"
+      case .enter, .enterBlank: "trusted-enter"
+      case .automatic, .popup: "attempted"
+      case .replay: "replayed"
+      case .rewrite: "rewritten"
+      }
+    }
   }
 
   @MainActor private func checkPin(
-    _ scenario: String, source: String, destination: String, panel: NSPanel,
+    _ scenario: PinScenario, source: String, destination: String, panel: PinTestPanel,
     browser: BrowserController
   ) async throws {
-    let start = source + "/" + scenario
+    let start = source + "/" + scenario.rawValue
     var window: BrowserWindow { browser.session.windows[0] }
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.workspace.create", "Arbeit"])
@@ -78,47 +103,53 @@
       page.view.stopLoading()
       panel.contentView = nil
     }
-    let automatic = scenario == "automatic" || scenario == "popup"
     try await waitFor("fixture to load") {
-      !page.view.isLoading && page.view.title == (automatic ? "attempted" : "ready")
+      !page.view.isLoading && page.view.title == (scenario.automaticInput ? "attempted" : "ready")
     }
-    if !automatic {
-      try click(page.view)
-      try await waitFor("trusted click and navigation decision") {
-        page.showPinNotice || window.selection != pin || page.view.title == "untrusted"
+    if !scenario.automaticInput {
+      try panel.sendInput(to: page.view, enter: scenario.usesEnter)
+      try await waitFor("DOM evidence: \(scenario.evidence)") {
+        page.view.title == scenario.evidence || page.view.title == "unconfirmed"
       }
-      try #require(page.view.title != "untrusted", "WebKit rejected the local click")
+      try #require(page.view.title == scenario.evidence, "No trusted DOM gesture")
     }
+    print("WebKit \(scenario.rawValue): \(scenario.evidence)")
 
-    if scenario == "link" {
+    if scenario.opensTab {
+      try await waitFor("normal tab in Arbeit") { window.selection != pin }
       try #require(window.workspace == work)
-      #expect(window.tabIDs.count == 2)
-      #expect(window.tabs.map(\.address) == [start, destination])
-      #expect(window.tabs.first?.id == pin && window.tabs.first?.pin?.workspace == work)
-      #expect(window.selectedTab?.pin == nil)
+      try #require(window.tabIDs.count == 2)
+      try #require(window.tabs.map(\.address) == [start, destination])
+      try #require(window.tabs.first?.id == pin && window.tabs.first?.pin?.workspace == work)
+      try #require(window.selectedTab?.pin == nil)
       try #require(window.selectedTab?.address == destination)
       let tab = try #require(pages.page(for: window))
       panel.contentView = tab.view
       defer { tab.view.stopLoading() }
-      try await waitFor("external GET in Arbeit") { window.selectedTab?.title == "destination" }
+      try await waitFor("external GET in Arbeit") {
+        !tab.view.isLoading && window.selectedTab?.title == "destination"
+      }
+      try #require(tab.view.url?.absoluteString == destination)
       return
     }
 
-    if !automatic {
-      try await waitFor("redirect cancellation") { !page.view.isLoading }
-      #expect(page.showPinNotice, "\(scenario)")
+    if scenario.redirects {
+      try await waitFor("redirect decision") {
+        (page.showPinNotice && !page.view.isLoading) || window.selection != pin
+      }
+      #expect(page.showPinNotice, "\(scenario.rawValue)")
     }
     // Include late callbacks and popups suppressed before the delegate is called.
     try await Task.sleep(for: .milliseconds(750))
-    try #require(window.workspace == personal && window.selection == pin, "\(scenario)")
-    #expect(window.tabIDs == [pin], "\(scenario)")
-    #expect(window.selectedTab?.address == start, "\(scenario)")
-    #expect(page.failure == nil, "\(scenario)")
-    #expect(!page.view.isLoading, "\(scenario)")
+    try #require(window.workspace == personal && window.selection == pin, "\(scenario.rawValue)")
+    #expect(window.tabIDs == [pin], "\(scenario.rawValue)")
+    #expect(window.selectedTab?.address == start, "\(scenario.rawValue)")
+    #expect(page.failure == nil, "\(scenario.rawValue)")
+    #expect(!page.view.isLoading, "\(scenario.rawValue)")
     let location = try await page.view.evaluateJavaScript("location.href") as? String
-    #expect(location == start, "\(scenario)")
-    guard !automatic else { return }
-    if scenario == "post" {
+    #expect(location == start, "\(scenario.rawValue)")
+    guard scenario.redirects else { return }
+    if scenario == .post {
       try browser.execute(["browser.tab.unpin", "Docs", "current"])
       #expect(window.workspace == personal && window.tabs.isEmpty)
       try browser.execute(["browser.workspace.switch", "Docs", "Arbeit"])
@@ -127,29 +158,8 @@
     }
     _ = try await page.view.evaluateJavaScript(
       "history.pushState({}, '', '/spa'); document.title = 'updated'; void 0")
-    try await waitFor("SPA update after \(scenario)") {
+    try await waitFor("SPA update after \(scenario.rawValue)") {
       window.selectedTab?.address == source + "/spa" && window.selectedTab?.title == "updated"
-    }
-  }
-
-  /// Send only to this web view's hit target. Never post events to the system or app queue.
-  @MainActor private func click(_ view: WKWebView) throws {
-    let panel = try #require(view.window)
-    let center = NSPoint(x: view.bounds.midX, y: view.bounds.midY)
-    let target = try #require(view.hitTest(center))
-    try #require(target === view || target.isDescendant(of: view))
-    let location = view.convert(center, to: nil)
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let event = try #require(
-        NSEvent.mouseEvent(
-          with: type, location: location, modifierFlags: [],
-          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
-          context: nil, eventNumber: 1, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0))
-      if type == .leftMouseDown {
-        target.mouseDown(with: event)
-      } else {
-        target.mouseUp(with: event)
-      }
     }
   }
 

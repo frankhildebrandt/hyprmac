@@ -10,24 +10,11 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGE = """<!doctype html><meta charset="utf-8"><title>loading</title>
-<style>a,button{position:fixed;inset:0;display:grid;place-items:center;font:20px system-ui}</style>
-<script>
-document.addEventListener('click', event => {
-  if (location.pathname !== '/automatic' && (!event.isTrusted || !navigator.userActivation?.isActive)) {
-    event.preventDefault();
-    document.title = 'untrusted';
-  }
-});
-window.addEventListener('load', () => {
-  document.title = 'ready';
-  if (navigator.userActivation?.isActive !== false) return;
-  if (location.pathname === '/automatic') document.querySelector('a').click();
-  else if (location.pathname === '/popup') window.open(document.querySelector('a').href);
-  else return;
-  document.title = 'attempted';
-});
-</script>"""
+PAGE = Path(__file__).with_name("browser-pin-page.html").read_text()
+LINKS = {"/link", "/blank", "/enter", "/enter-blank"}
+REDIRECTS = {"/redirect", "/post"}
+BLOCKED = {"/automatic", "/popup", "/replay", "/rewrite"}
+SCENARIOS = LINKS | REDIRECTS | BLOCKED
 
 
 class Page(BaseHTTPRequestHandler):
@@ -37,13 +24,8 @@ class Page(BaseHTTPRequestHandler):
             return
         if self.path == "/go":
             self.redirect("/redirect")
-        elif self.path == "/redirect":
-            self.respond(PAGE + '<a href="/go">GET with redirect</a>')
-        elif self.path == "/post":
-            self.respond(PAGE + '<form method="post" action="/submit">'
-                         '<button name="test" value="1">POST</button></form>')
-        elif self.path in ("/link", "/automatic", "/popup"):
-            self.respond(PAGE + f'<a href="{self.server.target}{self.path}">{self.path}</a>')
+        elif self.path in SCENARIOS:
+            self.respond(PAGE.replace("TARGET_ORIGIN", self.server.target))
         else:
             self.send_error(404)
 
@@ -87,6 +69,22 @@ def pages(target=None):
             thread.join()
 
 
+def check_requests(origin, target):
+    for path in SCENARIOS:
+        if ("GET", path, 200) not in origin:
+            raise SystemExit(f"Missing test page: {path}")
+    for request in [("GET", "/go", 302), ("POST", "/submit", 302)]:
+        if origin.count(request) != 1:
+            raise SystemExit(f"Expected exactly one {request}")
+
+    # WebKit may follow a 302 before the app can cancel the response.
+    direct = [r for r in target if r[1] not in REDIRECTS]
+    if sorted(direct) != sorted(("GET", path, 200) for path in LINKS):
+        raise SystemExit(f"Expected only the four deliberate links, once each: {direct}")
+    if any(method == "POST" for method, _, _ in target):
+        raise SystemExit("Unexpected POST on the target port")
+
+
 def run():
     subprocess.run(["swift", "build", "--build-tests"], cwd=ROOT, check=True)
     with TemporaryDirectory() as root, pages() as target, pages(
@@ -97,21 +95,20 @@ def run():
         command = ["swift", "test", "--skip-build", "--disable-xctest", "--filter", "webKitPinNavigation"]
         with subprocess.Popen(command, cwd=ROOT, env=env, start_new_session=True) as test:
             try:
-                status = test.wait(timeout=75)
+                status = test.wait(timeout=120)
             finally:
                 if test.poll() is None:
                     os.killpg(test.pid, signal.SIGKILL)
                 print("Pin origin:", origin.requests)
-                print("Other port:", target.requests)
-        if status or not (Path(root) / "finished").is_file():
+                print("Direct target requests:", [r for r in target.requests if r[1] not in REDIRECTS])
+                print("Redirect target requests:", [r for r in target.requests if r[1] in REDIRECTS])
+        report = Path(root) / "finished"
+        completed = {"/" + name for name in report.read_text().splitlines()} if report.is_file() else set()
+        if completed != SCENARIOS:
+            print("Unconfirmed cases:", sorted(SCENARIOS - completed))
+        check_requests(origin.requests, target.requests)
+        if status or completed != SCENARIOS:
             raise SystemExit("WebKit pin test failed or did not finish")
-        for request in [("GET", "/go", 302), ("POST", "/submit", 302)]:
-            if origin.requests.count(request) != 1:
-                raise SystemExit(f"Expected exactly one {request}")
-        if ("GET", "/link", 200) not in target.requests or any(
-            method == "POST" for method, _, _ in target.requests
-        ):
-            raise SystemExit("Expected the external link and no replayed POST")
 
 
 if __name__ == "__main__":
