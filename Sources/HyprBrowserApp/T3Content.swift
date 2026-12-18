@@ -6,7 +6,6 @@ import SwiftUI
 struct T3Content: View {
   let scene: BrowserScene
   let tab: BrowserTab
-  @State private var endpoint = ""
 
   private var connection: T3Connection? { scene.connections?.profiles[scene.window.workspace] }
 
@@ -44,7 +43,7 @@ struct T3Content: View {
             .disabled(connection.busy)
           }
         } else {
-          login
+          T3Login(scene: scene, connection: connection) { scene.perform(.connectT3, $0) }
         }
       }
     } else {
@@ -82,8 +81,15 @@ struct T3Content: View {
     }
     .padding(12)
   }
+}
 
-  private var login: some View {
+struct T3Login: View {
+  let scene: BrowserScene
+  let connection: T3Connection?
+  let connect: (String) -> Void
+  @State private var endpoint = ""
+
+  var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
         Text(scene.text("Connect to T3 Code")).font(.title2.bold())
@@ -99,8 +105,10 @@ struct T3Content: View {
         } else {
           Text(scene.text("Disconnect before changing servers."))
         }
-        Button(scene.text("Open Sign-In Page")) {
-          scene.perform(.connectT3, connection?.endpoint.absoluteString ?? endpoint)
+        Button(
+          connection?.canResume == true ? scene.text("Reconnect") : scene.text("Open Sign-In Page")
+        ) {
+          connect(connection?.endpoint.absoluteString ?? endpoint)
         }
         .buttonStyle(.borderedProminent)
         .disabled(connection?.busy == true || (connection == nil && endpoint.isEmpty))

@@ -7,7 +7,7 @@ Die [Beispielkonfiguration](../Examples/browser.lua) und die
 die Oberfläche. Smart Folders und automatisches Entladen sind geplant.
 
 [T3 Code öffnen](BrowserGettingStarted.md#t3-code-öffnen) beschreibt die
-native Ansicht. Webadressen aus einem T3-Tab öffnen einen eigenen Web-Tab.
+Webseite und die native Ansicht. Webadressen aus einem T3-Tab öffnen einen eigenen Web-Tab.
 T3-Pins teilen ihre Sichtbarkeit mit anderen Profilen nur im Bereich
 `window`. Dort ist der Inhalt bis zum ausdrücklichen Profilwechsel geschützt.
 
@@ -108,10 +108,13 @@ würde. `browser.tab.search` verwendet dieselbe Suche und lässt die Auswahl
 und den Suchtext im Fenster unverändert.
 
 Die [schwebende Adressleiste](BrowserGettingStarted.md#schwebende-adressleiste)
-nutzt denselben lokalen Filter. Sie zeigt bis zu sechs Treffer und kann
-auch eine Adresse oder Websuche öffnen. Ein Wechsel des gewählten Tabs
-oder Profils verwirft den Entwurf. Die Suchmaschine wird beim Bestätigen
-aus der aktuellen Browserkonfiguration gelesen.
+nutzt denselben lokalen Filter für bis zu sechs Tabs und ergänzt bis zu sechs
+T3-Treffer des aktiven Profils. Mit `@t3` erscheinen ausschließlich Threads.
+Solche Anfragen und defekte Threadlinks gehen nie an die Suchmaschine.
+Ein Wechsel des gewählten Tabs oder Profils verwirft den Entwurf. Die Suchmaschine
+wird beim Bestätigen aus der aktuellen Browserkonfiguration gelesen. Die Auswahl
+eines Threads navigiert nie im Pin und öffnet keine Seite im Profil eines
+fremden Pins.
 
 - Eine versteckte Seitenleiste beansprucht keinen Platz. Am Fensterrand
   erscheint sie als Overlay. Die Randzone ist fünf Punkte breit.

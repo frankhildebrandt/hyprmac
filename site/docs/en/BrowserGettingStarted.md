@@ -149,8 +149,35 @@ in place of `0` for the next page. The query loads no web pages.
 
 ## Open T3 Code
 
+### Open a thread on the website
+
+Paste a shared link such as `https://app.t3.codes/threads/env/thread%3A123`
+or `t3-thread://v2/env/thread:123` into either address field.
+**Return** opens `https://app.t3.codes/env/thread%3A123`. This works without
+an MCP connection. If needed, sign in on the website and connect the
+environment there. MCP authorization applies only to the client.
+If a valid v2 link would conflict with a reserved web route, you can
+still open it in a native T3 tab.
+
+Open the floating bar with **⌘L** or **⌘T** and type `@t3`. To enable search,
+connect the active profile using **Open Sign-In Page** and the verified MCP
+endpoint from step 2 below. This works even without a native tab.
+Once connected, `@t3` shows recent threads. **Disconnect** in the bar ends
+the MCP connection for all windows in this profile. You stay signed in
+on the website. Use `@t3 swift` to filter by
+thread title or project name. **Return** opens the first match. You can
+also select one with the arrow keys or click it. **Escape** discards your input.
+
+Without the prefix, matching threads appear alongside open tabs. The first
+row still opens an address or web search. **⌘L** replaces a regular page,
+while **⌘T** opens a new web tab. Pins and native tabs stay intact.
+If the thread is already open as a web page in the same window and profile,
+the browser switches to it.
+
+### Use the native view
+
 1. In the floating address bar, paste a link in the format `t3-thread://v2/env/thread:123`.
-   **Return** opens the thread in a tab in the current profile. **Open Separate T3 Window**
+   **Open T3 Tab** opens the thread in a tab in the current profile. **Open Separate T3 Window**
    displays the thread in its own HyprBrowser window. Opening the link again finds the window
    even if you renamed it. If the named window is closed and `restore = false` applies to it,
    the link opens the thread in a new window. The other tabs stay closed. The existing web

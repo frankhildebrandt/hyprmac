@@ -23,7 +23,7 @@
     "Übernimm für ein bestimmtes Desktopfenster die aktuelle ID aus windows[].id. Verwende focused nur, wenn ausdrücklich das gerade fokussierte Fenster gemeint ist.",
     "Prüfe nach einer Änderung erneut den Desktopstatus. accepted bestätigt die Annahme. Kontrolliere je nach Aktion active, layout oder windows[].floating und bei Positionsänderungen windows[].atTarget.",
     "Beginne events since pro HyprMac-Start mit 0. Übergib den letzten cursor als Zeichenkette. Lies bei reset erneut den Desktopstatus.",
-    "Öffne T3-Links ausschließlich mit browser_t3_open und nur auf Wunsch. Starte die Anmeldung, einen Thread oder einen Versand ausschließlich im ausdrücklichen Auftrag. Prüfe browser_t3_status auf busy und error. Frage browser_t3_receipt mit der requestID aus der Schreibantwort ab. Entferne eine Sperre nur nach manueller Prüfung. Wiederhole Schreibaktionen niemals automatisch.",
+    "Suche mit browser_t3_search nur auf Wunsch nach privaten Threadtiteln und Projekten des aktiven Profils. Prüfe state und bei ready auch partial. Verwende browser_t3_open_web für die Original-Webseite und browser_t3_open für die native Ansicht. Öffne Threads nur auf Wunsch. Starte die Anmeldung, einen Thread oder einen Versand ausschließlich im ausdrücklichen Auftrag. Prüfe browser_t3_status auf busy und error. Frage browser_t3_receipt mit der requestID aus der Schreibantwort ab. Entferne eine Sperre nur nach manueller Prüfung. Wiederhole Schreibaktionen niemals automatisch.",
     "Für HyprBrowser lies zuerst browser status. Verwende die UUID oder den Namen aus dessen windows. Auch geschlossene benannte Fenster sind aufgeführt. Prüfe open und workspace. Ein Browser-Workspace ist ein Profil.",
     "Aktiviere ein benanntes Fenster nur auf Wunsch. Das kann es neu öffnen und den Fokus wechseln. Lies Tab-Titel und URLs nur bei Bedarf. Sie können vertrauliche Daten enthalten. Nutze bei weiteren Treffern next als offset.",
     "browser_tab_search findet lokale Tabs und alle im selben Fenster sichtbaren Pins. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben.",
@@ -151,6 +151,35 @@
       "mcp": {
         "name": "browser_tab_unpin",
         "arguments": { "window": "Docs", "tab": "current" }
+      }
+    },
+    {
+      "title": "T3-Threads in Docs nach Titel oder Projekt durchsuchen",
+      "readOnly": true,
+      "cli": ["browser", "t3", "search", "Docs", "swift"],
+      "mcp": {
+        "name": "browser_t3_search",
+        "arguments": { "window": "Docs", "query": "swift" }
+      }
+    },
+    {
+      "title": "T3-Thread in Docs auf der Original-Webseite öffnen",
+      "readOnly": false,
+      "cli": [
+        "browser",
+        "t3",
+        "open_web",
+        "Docs",
+        "new",
+        "https://app.t3.codes/threads/env/thread%3A123"
+      ],
+      "mcp": {
+        "name": "browser_t3_open_web",
+        "arguments": {
+          "window": "Docs",
+          "destination": "new",
+          "input": "https://app.t3.codes/threads/env/thread%3A123"
+        }
       }
     },
     {

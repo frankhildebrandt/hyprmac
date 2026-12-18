@@ -84,11 +84,42 @@ starts navigation or a web search directly. For tab queries without web access, 
 
 ### T3 Code
 
+Use `browser.t3.search` with `window` and `query` to search private thread
+titles and project names in the active profile. The MCP tool
+`browser_t3_search` accepts `{"window":"Docs","query":"@t3 swift"}`.
+Use `@t3` alone for recent threads. The response includes `state` and up to
+six entries in `threads`, each with `key`, `title`, and `project`.
+When `ready`, `partial` indicates whether the index is incomplete. Missing
+links, the page limit, or an invalid page sequence can cause this. You
+can still open the available results.
+While `loading`, the result list is empty. Repeat the query until loading
+finishes. For `offline`, explicitly connect
+the profile. For `failed`, check the connection and try again after a minute.
+Send these private results only to trusted clients.
+
+Use `browser.t3.open_web` or `browser_t3_open_web` with
+`{"window":"Docs","destination":"new","input":"https://app.t3.codes/threads/env/thread%3A123"}`.
+For `input`, pass a direct or shared web link, a v2 link, or the temporary
+`key` from the current search index. Only the key requires the same active
+connection. A thread keeps its key across refreshes as long as it remains
+in the index for the same session.
+Both `current` and `new` reuse an existing web thread in the
+same window and profile. The response identifies the selected `tab`.
+
+```sh
+hyprmacctl browser t3 search Docs "@t3 swift"
+hyprmacctl browser t3 open_web Docs new 'https://app.t3.codes/threads/env/thread%3A123'
+```
+
+```lua
+bind("cmd+ctrl+9", "browser.t3.open_web", "current", "new", "t3-thread://v2/env/thread:123")
+```
+
 The target is an open browser window. `browser.t3.open` uses its active profile and returns
 `window` and `tab`. In tab mode, HyprBrowser searches only the target window. In window mode, it
 searches the dedicated T3 window views for this profile. Identity consists of the environment
 and thread ID. Percent sequences such as `%3A` remain part of the ID. `browser.location.open`
-also opens a confirmed T3 link as a tab. The
+opens v2 links in native tabs and HTTPS thread links as web pages. The
 [native view](BrowserGettingStarted.md#open-t3-code) requires no macOS protocol handler.
 
 ```sh
@@ -98,7 +129,7 @@ hyprmacctl browser t3 open Docs window 't3-thread://v2/env/thread:123'
 The corresponding MCP tool `browser_t3_open` accepts
 `{"window":"Docs","placement":"window","link":"t3-thread://v2/env/thread:123"}`. For thread
 commands, use the returned window and select the T3 tab in its origin profile. Here, `Docs`
-stands for the window with the selected thread. `disconnect` and `status` work even without a
+stands for the window with the selected thread. `connect`, `disconnect`, and `status` work even without a
 selected thread in the active profile. In this case, `status` returns only `connected`, `busy`,
 and `canResume`.
 

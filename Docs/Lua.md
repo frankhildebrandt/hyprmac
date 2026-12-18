@@ -417,6 +417,8 @@ Lege keine vertraulichen Nachrichten oder Anmeldedaten in Lua ab.
 
 | Befehl mit Beispielwerten | Wirkung |
 | --- | --- |
+| `"browser.t3.search", "Docs", "@t3 swift"` | Threadtitel und Projektnamen im aktiven Profil durchsuchen. |
+| `"browser.t3.open_web", "Docs", "new", "https://app.t3.codes/threads/env/thread%3A123"` | Thread auf der Website öffnen. Mit `"current"` eine normale Webseite ersetzen. |
 | `"browser.t3.open", "Docs", "tab", "t3-thread://v2/env/thread:123"` | In Docs öffnen. Mit `"window"` ein eigenes Fenster aktivieren. |
 | `"browser.t3.origin", "Docs"` | Zum Herkunftsprofil eines T3-Pins wechseln. |
 | `"browser.t3.connect", "Docs", "https://server.example/mcp"` | Anmeldung für das gewählte Profil anfordern. |

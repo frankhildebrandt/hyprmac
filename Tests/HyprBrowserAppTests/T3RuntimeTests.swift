@@ -9,7 +9,7 @@ private let open = ["browser.t3.open", "Docs", "tab", "t3-thread://v2/env/abc"]
 private let connect = ["browser.t3.connect", "Docs", "https://t3.example/mcp"]
 private let status = ["browser.t3.status", "Docs"]
 
-@MainActor private func withRuntime(_ run: (BrowserRuntime, TestT3Client) async throws -> Void)
+@MainActor func withRuntime(_ run: (BrowserRuntime, TestT3Client) async throws -> Void)
   async throws
 {
   let env = try BrowserEnvironment(sessionID: UUID().uuidString)
@@ -38,7 +38,7 @@ private let status = ["browser.t3.status", "Docs"]
   }
 }
 
-@MainActor private func waitForT3(_ runtime: BrowserRuntime) async throws {
+@MainActor func waitForT3(_ runtime: BrowserRuntime) async throws {
   let deadline = ContinuousClock.now + .seconds(2)
   while try runtime.execute(status)["busy"] as? Bool == true {
     try #require(ContinuousClock.now < deadline)
@@ -287,5 +287,30 @@ private func handle(_ result: Message, _ field: String) throws -> String {
     try runtime.execute(["browser.t3.choose", "Docs", "tab", launched])
     let tab = try #require(runtime.session?.windows[0].selectedTab)
     #expect(tab.content == .t3(.init(environmentID: nil, threadID: "recovered")))
+  }
+}
+
+@Test @MainActor func t3ConnectWithoutANativeTabOnlyAuthorizesTheActiveProfile() async throws {
+  try await withRuntime { runtime, client in
+    try runtime.execute(["browser.tab.open", "Docs", "example.org"])
+    let before = runtime.session
+    try runtime.execute(connect)
+    try await waitForT3(runtime)
+    #expect(await client.connections == 1)
+    #expect(try runtime.execute(status)["connected"] as? Bool == true)
+    #expect(runtime.session == before)
+  }
+}
+
+@Test @MainActor func offlineThreadSearchNeedsNoTabAndNeverConnects() async throws {
+  try await withRuntime { runtime, client in
+    try runtime.execute(["browser.workspace.create", "empty"])
+    try runtime.execute(["browser.workspace.switch", "Docs", "empty"])
+    let before = runtime.session
+    let response = try runtime.execute(["browser.t3.search", "Docs", "@t3"])
+    #expect(response["state"] as? String == "offline")
+    #expect((response["threads"] as? [Message])?.isEmpty == true)
+    #expect(runtime.session == before)
+    #expect(await client.connections == 0)
   }
 }

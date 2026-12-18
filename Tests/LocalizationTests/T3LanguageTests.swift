@@ -27,3 +27,31 @@ import Testing
     }
   }
 }
+
+@Test func t3ThreadSuggestionsKeepProjectNamesVerbatimInAllLanguages() throws {
+  try withCatalog("Browser") { bundle in
+    for (language, title) in [
+      (AppLanguage.de, "T3 Code · Projekt 100% %@"), (.en, "T3 Code · Project 100% %@"),
+      (.es, "T3 Code · Proyecto 100% %@"), (.it, "T3 Code · Progetto 100% %@"),
+      (.fr, "T3 Code · Projet 100% %@"),
+    ] {
+      let text = AppText(language, bundle: bundle)
+      #expect(text("T3 Code · Project %@", "100% %@") == title)
+    }
+  }
+}
+
+@Test func incompleteThreadSearchIsExplainedInEveryLanguage() throws {
+  try withCatalog("Browser") { bundle in
+    for (language, warning) in [
+      (AppLanguage.de, "In den Ergebnissen können Threads fehlen."),
+      (.en, "Some threads may be missing from the results."),
+      (.es, "Es posible que falten hilos en los resultados."),
+      (.it, "Alcuni thread potrebbero mancare dai risultati."),
+      (.fr, "Certains fils peuvent manquer dans les résultats."),
+    ] {
+      let text = AppText(language, bundle: bundle)
+      #expect(text("Some threads may be missing from the results.") == warning)
+    }
+  }
+}

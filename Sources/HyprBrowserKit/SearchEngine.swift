@@ -1,6 +1,7 @@
 import Foundation
 import HyprBrowserControl
 import HyprIPC
+import HyprT3
 
 package struct SearchEngine: Equatable, Sendable {
   private var template = "https://duckduckgo.com/?q={query}"
@@ -20,10 +21,30 @@ package struct SearchEngine: Equatable, Sendable {
     self.template = template
   }
 
+  package static func threadQuery(_ input: String) -> String? {
+    let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard text.prefix(3).lowercased() == "@t3",
+      text.dropFirst(3).first?.isWhitespace != false
+    else { return nil }
+    return text.dropFirst(3).trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  /// Only user input passes through this check. Page navigation retains normal URL semantics.
+  package static func isThreadInput(_ text: String) -> Bool {
+    if threadQuery(text) != nil || BrowserAddress.containsThreadLink(text) { return true }
+    let decoded = (text.removingPercentEncoding ?? text).lowercased()
+    if decoded.contains("app.t3.codes/threads/") { return true }
+    guard decoded.contains("app.t3.codes/") else { return false }
+    guard let url = URL(string: text, encodingInvalidCharacters: false) else { return true }
+    let route = text.prefix { $0 != "?" && $0 != "#" }
+    return url.host == nil || T3WebThread(link: String(route)) != nil
+  }
+
   package func resolve(_ input: String) throws -> String {
     let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !Self.isThreadInput(text) else { throw CommandError("Use T3 search") }
     if let url = try? BrowserAddress.resolve(text) { return url }
-    guard !text.isEmpty, !BrowserAddress.containsThreadLink(text), text.utf8.count <= 16_384,
+    guard !text.isEmpty, text.utf8.count <= 16_384,
       !text.contains("://"),
       !["/", "~/", "./", "../"].contains(where: text.hasPrefix),
       text.firstMatch(of: /^\S+:/) == nil,

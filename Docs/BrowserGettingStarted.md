@@ -177,8 +177,36 @@ Wert anstelle der `0` für die nächste Seite. Die Abfrage lädt keine Webseite.
 
 ## T3 Code öffnen
 
+### Thread auf der Website öffnen
+
+Füge einen Freigabelink wie `https://app.t3.codes/threads/env/thread%3A123`
+oder `t3-thread://v2/env/thread:123` in eines der beiden Adressfelder ein.
+**Return** öffnet `https://app.t3.codes/env/thread%3A123`. Dafür brauchst
+du keine MCP-Verbindung. Melde dich bei Bedarf auf der Website an und
+verbinde dort die Umgebung. Die MCP-Anmeldung gilt nur für den Client.
+Ist ein gültiger v2-Link in der Web-App als anderer Pfad reserviert,
+bleibt der native T3-Tab verfügbar.
+
+Öffne mit **⌘L** oder **⌘T** die schwebende Leiste und gib `@t3` ein.
+Für die Suche verbindest du das aktive Profil einmal über **Anmeldung öffnen**
+mit dem geprüften MCP-Endpunkt aus Schritt 2 unten. Das geht auch ohne
+nativen Tab. Nach der Anmeldung zeigt `@t3` die jüngsten Threads.
+Mit **Trennen** in der Leiste beendest du die MCP-Verbindung für alle
+Fenster dieses Profils. Die Anmeldung auf der Website bleibt erhalten.
+Mit `@t3 swift` filterst du nach Threadtitel oder Projektname. **Return**
+öffnet den ersten Treffer. Du kannst auch mit den Pfeiltasten wählen
+oder einen Treffer anklicken. **Escape** verwirft die Eingabe.
+
+Ohne Präfix erscheinen passende Threads zusätzlich zu offenen Tabs. Die erste
+Zeile bleibt für Adresse oder Websuche reserviert. **⌘L** ersetzt eine normale
+Webseite, **⌘T** öffnet einen neuen Web-Tab. Pins und native Tabs bleiben
+erhalten. Ist der Thread im selben Fenster und Profil bereits als Webseite
+offen, wechselt der Browser dorthin.
+
+### Native Ansicht verwenden
+
 1. Füge einen Thread-Link im Format `t3-thread://v2/env/thread:123` in
-   die schwebende Adressleiste ein. **Eingabe** öffnet den Tab im
+   die schwebende Adressleiste ein. **T3-Tab öffnen** öffnet den Tab im
    aktuellen Profil. **Eigenes T3-Fenster öffnen** zeigt den Thread
    in einem eigenen HyprBrowser-Fenster. Wiederholtes Öffnen findet es auch
    nach einer Umbenennung. Ist das benannte Fenster geschlossen und gilt

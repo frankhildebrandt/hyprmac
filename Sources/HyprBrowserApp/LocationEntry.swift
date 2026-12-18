@@ -1,10 +1,15 @@
 import Foundation
 import HyprBrowserControl
 import HyprBrowserKit
+import HyprT3
 
 package struct LocationEntry: Identifiable {
   package let id = UUID()
   let target: LocationTarget
+  var text: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
+  var threadsOnly: Bool { SearchEngine.threadQuery(input) != nil }
+  var webThread: T3WebThread? { T3WebThread(link: text) }
+  var canOpenNatively: Bool { (try? ThreadLink.parse(text)) != nil }
   package var input: String {
     didSet { selection = nil }
   }
@@ -12,16 +17,52 @@ package struct LocationEntry: Identifiable {
 }
 
 extension BrowserScene {
+  var activeConnection: T3Connection? { connections?.profiles[window.workspace] }
+
+  var threadMatches: [T3Match] {
+    guard let location, !location.text.isEmpty,
+      location.threadsOnly || !SearchEngine.isThreadInput(location.text),
+      let connection = activeConnection,
+      connection.capabilities != nil
+    else { return [] }
+    return connection.search.matches(location.input)
+  }
+
+  var selectedLocationID: UUID? {
+    guard let location else { return nil }
+    return location.selection ?? (location.threadsOnly ? threadMatches.first?.id : nil)
+  }
+
   package var locationMatches: [BrowserTab] {
-    guard let location else { return [] }
-    guard !BrowserAddress.containsThreadLink(location.input) else { return [] }
-    return window.matching(location.input.trimmingCharacters(in: .whitespacesAndNewlines), limit: 6)
+    guard let location, !SearchEngine.isThreadInput(location.text) else { return [] }
+    return window.matching(location.text, limit: 6)
   }
 
   package func moveLocation(by step: Int) {
-    let options: [UUID?] = [nil] + locationMatches.map(\.id)
-    let index = options.firstIndex(of: location?.selection) ?? 0
+    var options: [UUID?] = location?.threadsOnly == true ? [] : [nil]
+    options += locationMatches.map(\.id)
+    options += threadMatches.map(\.id)
+    guard !options.isEmpty else { return }
+    let index = options.firstIndex(of: selectedLocationID) ?? (step > 0 ? -1 : 0)
     location?.selection = options[(index + step + options.count) % options.count]
+  }
+
+  package func connectForSearch(_ endpoint: String, from id: UUID) {
+    guard let location, location.id == id, SearchEngine.threadQuery(location.input) != nil else {
+      return
+    }
+    perform(.connectT3, endpoint)
+  }
+
+  func disconnectForSearch(_ connection: T3Connection, from id: UUID) {
+    guard let location, location.id == id, location.threadsOnly, activeConnection === connection
+    else { return }
+    perform(.disconnectT3)
+  }
+
+  func refreshThreads() {
+    guard location != nil, let connection = activeConnection else { return }
+    connection.search.refresh(on: connection)
   }
 
   package func showLocation(_ target: LocationTarget?) {
@@ -34,21 +75,31 @@ extension BrowserScene {
     pinEntry = nil
     notice = nil
     location = LocationEntry(target: target, input: target == .current ? displayedAddress : "")
+    refreshThreads()
   }
 
-  package func submitLocation(dedicated: Bool = false) {
+  package func submitLocation(dedicated: Bool? = nil) {
     guard let entry = location else { return }
-    if let id = entry.selection {
+    if let id = selectedLocationID {
+      if threadMatches.contains(where: { $0.id == id }) {
+        location = nil
+        return perform(.openWebT3, entry.target.rawValue, id.uuidString)
+      }
       guard locationMatches.contains(where: { $0.id == id }) else { return }
       location = nil
       return perform(.select, id.uuidString)
     }
-    let input = entry.input.trimmingCharacters(in: .whitespacesAndNewlines)
-    if (try? ThreadLink.parse(input)) != nil {
+    guard !entry.threadsOnly else { return }
+    let input = entry.text
+    if entry.canOpenNatively && (dedicated != nil || entry.webThread == nil) {
       location = nil
-      return perform(.openT3, dedicated ? "window" : "tab", input)
+      return perform(.openT3, dedicated == true ? "window" : "tab", input)
     }
-    guard !dedicated, (try? settings.searchEngine.resolve(input)) != nil else { return }
+    if entry.webThread != nil {
+      location = nil
+      return perform(.openWebT3, entry.target.rawValue, input)
+    }
+    guard dedicated == nil, (try? settings.searchEngine.resolve(input)) != nil else { return }
     location = nil
     perform(.openLocation, entry.target.rawValue, input)
   }

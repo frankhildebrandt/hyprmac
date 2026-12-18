@@ -50,3 +50,13 @@ func agentGuideStartsEachAppWithAReadOnlyStatus(_ domain: String) throws {
   }
   #expect(Set(commands) == ["pin workspace", "pin window", "configure_pin", "open_start", "unpin"])
 }
+
+@Test func theAgentGuideDistinguishesThreadSearchFromOpeningAThread() throws {
+  let examples = try agentExamples()
+  for (name, readOnly) in [
+    ("browser_t3_search", true), ("browser_t3_open_web", false), ("browser_t3_open", false),
+  ] {
+    let example = examples.first { ($0["mcp"] as? Object)?["name"] as? String == name }
+    #expect(example?["readOnly"] as? Bool == readOnly, "Check the effect of \(name)")
+  }
+}

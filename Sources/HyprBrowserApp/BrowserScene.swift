@@ -2,6 +2,7 @@ import Foundation
 import HyprBrowserControl
 import HyprBrowserKit
 import HyprConfig
+import HyprT3
 import Observation
 
 @MainActor @Observable package final class BrowserScene {
@@ -127,10 +128,11 @@ import Observation
     {
       pinEntry = nil
     }
+    let suggestedTab = location?.selection.flatMap { self.window.tab(ifVisible: $0) }
     self.window = window
     self.settings = settings
     self.profiles = profiles
-    if let id = location?.selection, !locationMatches.contains(where: { $0.id == id }) {
+    if let suggestedTab, !locationMatches.contains(where: { $0.id == suggestedTab.id }) {
       location = nil
     }
     if !editing { address = displayedAddress }
@@ -144,8 +146,12 @@ import Observation
   package func submitAddress() {
     editing = false
     let input = address.trimmingCharacters(in: .whitespacesAndNewlines)
-    if BrowserAddress.containsThreadLink(input) {
+    if T3WebThread(link: input) != nil {
+      perform(.openWebT3, "current", input)
+    } else if (try? ThreadLink.parse(input)) != nil {
       perform(.openT3, "tab", input)
+    } else if SearchEngine.isThreadInput(input) {
+      notice = { $0("Could not open the T3 link. Check the environment and thread ID.") }
     } else {
       perform(.navigate, input)
     }

@@ -60,11 +60,28 @@ nur bei einer bestätigten Eingabe oder einem [Befehl](Control.md#t3-code)
 aus. WebKit erhält für diesen Tab weder WebView noch Datenspeicher.
 Webnavigation und Weiterleitungen können keine T3-Aktionen anfordern.
 
-Die Verbindung gehört zum Profil. T3-Aufträge laufen asynchron, pro Profil
+Die Verbindung gehört zum Profil. Native T3-Aktionen laufen asynchron, pro Profil
 höchstens einer gleichzeitig. Die Antwort gehört zur ursprünglichen
 Tab-ID und Verbindung. Nach dem Entladen kann sie keine andere Ansicht
 überschreiben. Der [Schnellstart](BrowserGettingStarted.md#t3-code-öffnen)
 erklärt Anmeldung und Bedienung.
+
+### Threadsuche und Web-Tabs
+
+Beim Öffnen der Adressleiste oder bei einer Suchanfrage kann HyprBrowser
+den Index im Arbeitsspeicher für das aktive Profil und den Endpunkt einmal
+pro Minute aktualisieren. Der separate Lesezugriff über die bestehende
+MCP-Sitzung lädt je bis zu zehn Seiten mit Projekten und Threads, auch
+nach leeren Seiten. Bei ausgelassenen Links, einer nicht fortschreitenden
+Seitenfolge oder weiteren Seiten nach dem Limit weist `@t3` auf mögliche
+Lücken hin. Der Suchtext bleibt lokal. Der Index enthält nur
+Thread- und Projektmetadaten. Sitzungsverlust und Trennen machen den Index
+und seine Schlüssel ungültig. Native Befehle bleiben während des Ladens
+verfügbar.
+
+Ein bestätigter Treffer öffnet einen normalen WebKit-Tab. Wie bei anderen
+Webseiten gehören Seitentitel und Adresse dann zur Browsersitzung.
+MCP-Freigaben und Website-Daten in WebKit bleiben getrennt.
 
 ## Weg vom Tastendruck zur Seite
 
