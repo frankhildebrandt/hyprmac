@@ -14,6 +14,7 @@ public struct T3WebThread: Hashable, Sendable {
   private static let allowed = CharacterSet(
     charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
 
+  // T3's NON_THREAD_SEGMENTS and top-level views in its web router share this origin.
   private static let reserved: Set<String> = [
     "api", "assets", "attachments", "draft", "mcp", "oauth", "projects", "settings",
     "threads", "linked", "new", "issues", "workflows", "usage", "pull-requests", "welcome",

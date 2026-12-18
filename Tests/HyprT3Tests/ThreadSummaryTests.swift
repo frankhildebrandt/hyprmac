@@ -21,6 +21,7 @@ import Testing
   let thread = try #require(T3WebThread(link: "t3-thread://v2/env/task%3A1"))
   #expect(page.items == [T3ThreadSummary(thread: thread, projectID: "p:%", title: "Build")])
   #expect(page.nextCursor == 13)
+  #expect(!page.hasOmissions)
 }
 
 @Test func threadSummariesSkipUnverifiedLinksAndPreserveCursor() async throws {
@@ -41,6 +42,7 @@ import Testing
   let page = try await client.threadSummaries(cursor: nil)
   #expect(page.items.isEmpty)
   #expect(page.nextCursor == 5)
+  #expect(page.hasOmissions)
 }
 
 @Test func threadSummariesKeepValidNeighborsOfMalformedLinks() async throws {
@@ -61,7 +63,7 @@ import Testing
     page
       == T3Page(
         items: [.init(thread: thread, projectID: "b", title: "Valid")],
-        nextCursor: nil))
+        nextCursor: nil, hasOmissions: true))
 }
 
 @Test func threadSummariesRequireByteIdenticalThreadIDs() async throws {

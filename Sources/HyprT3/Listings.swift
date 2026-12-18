@@ -59,7 +59,10 @@ extension MCP {
     var arguments: [String: Any] = ["allProjects": true, "includeSubagents": true, "limit": 100]
     arguments["cursor"] = cursor
     let result: Result = try await call("t3_thread_list", arguments)
-    return T3Page(items: result.threads.compactMap(\.summary), nextCursor: result.nextCursor)
+    let items = result.threads.compactMap(\.summary)
+    return T3Page(
+      items: items, nextCursor: result.nextCursor, hasOmissions: items.count != result.threads.count
+    )
   }
 
   func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread> {

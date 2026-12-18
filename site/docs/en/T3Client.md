@@ -65,7 +65,7 @@ implementation](https://github.com/pingdotgg/t3code/blob/11bf6265d4f81c7c21274c7
 | --- | --- |
 | `projects(cursor:)` | Returns projects from the configured endpoint. Start with `nil`, then use `nextCursor` until the end of the list. |
 | `threads(project:cursor:)` | Lists threads in a specified project, including subagents, status, and `readOnly`. |
-| `threadSummaries(cursor:)` | Returns the title, project ID, and validated web link for active threads across all projects, including subagents. |
+| `threadSummaries(cursor:)` | Returns the title, project ID, and validated web link for threads across all projects in the connected environment, including subagents. |
 | `read(_:before:)` | Returns the latest page with `nil` and older pages with `earlierPosition`. Messages are in chronological order. |
 | `send(_:to:)` | Rechecks whether the thread is writable and sends an explicit text message. |
 | `launch(_:in:)` | Starts a thread with a message in the specified project and returns its ID. |
@@ -73,7 +73,9 @@ implementation](https://github.com/pingdotgg/t3code/blob/11bf6265d4f81c7c21274c7
 For local search, the client requests up to 100 entries per page over the existing session.
 Search text stays local. The client fetches no messages. Use `projects(cursor:)` for project
 titles. Follow `nextCursor` even on an empty page. The client skips entries without a valid
-link or with a mismatched thread ID.
+link or with a mismatched thread ID. It sets `hasOmissions` on that page and keeps
+the remaining entries available. This query requires `t3_thread_list` to support
+`allProjects`. It applies no status filter.
 
 `T3WebThread(link:)` accepts the [T3 share link](https://github.com/pingdotgg/t3code/blob/d3aac481d18e1be3e8ba72257161457acef8a833/packages/shared/src/threadLinks.ts#L188-L215)
 at `https://app.t3.codes/threads/<env>/<thread>`, the direct web address, and bare

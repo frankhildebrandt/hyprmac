@@ -144,9 +144,11 @@ public struct T3Capabilities: Equatable, Sendable {
 public struct T3Page<Item: Equatable & Sendable>: Equatable, Sendable {
   public let items: [Item]
   public let nextCursor: Int?
+  public let hasOmissions: Bool
 
-  public init(items: [Item], nextCursor: Int?) {
+  public init(items: [Item], nextCursor: Int?, hasOmissions: Bool = false) {
     self.items = items
     self.nextCursor = nextCursor
+    self.hasOmissions = hasOmissions
   }
 }
