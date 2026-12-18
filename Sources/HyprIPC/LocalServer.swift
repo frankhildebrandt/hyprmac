@@ -4,6 +4,7 @@ import Foundation
 package final class LocalServer {
   private let source: DispatchSourceRead
 
+  /// Each connection gets its own queue so blocked callers on the global pool cannot starve replies.
   package init(directory: URL, handler: @escaping @Sendable (String) -> String?) throws {
     let root = directory.path
     if mkdir(root, 0o700) != 0 && errno != EEXIST {
@@ -42,7 +43,7 @@ package final class LocalServer {
         close(client)
         return
       }
-      DispatchQueue.global().async {
+      DispatchQueue(label: "HyprIPC.client").async {
         defer {
           close(client)
           limit.signal()
