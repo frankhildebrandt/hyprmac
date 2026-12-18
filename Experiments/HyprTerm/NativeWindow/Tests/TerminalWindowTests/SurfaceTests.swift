@@ -24,7 +24,7 @@ extension SessionTests {
   }
 }
 
-private func testTexture(width: Int, height: Int) throws -> MTLTexture {
+func testTexture(width: Int, height: Int) throws -> MTLTexture {
   let device = try #require(MTLCreateSystemDefaultDevice())
   let descriptor = MTLTextureDescriptor.texture2DDescriptor(
     pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
@@ -33,7 +33,7 @@ private func testTexture(width: Int, height: Int) throws -> MTLTexture {
   return try #require(device.makeTexture(descriptor: descriptor))
 }
 
-private func readPixels(_ texture: MTLTexture) -> [UInt32] {
+func readPixels(_ texture: MTLTexture) -> [UInt32] {
   var pixels = [UInt32](repeating: 0, count: texture.width * texture.height)
   texture.getBytes(
     &pixels, bytesPerRow: texture.width * 4,
