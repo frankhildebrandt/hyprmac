@@ -1,4 +1,4 @@
-import guide from './agents.json'
+import guide from './agents.json' with { type: 'json' }
 
 const { cli, mcp } = guide
 const help = [cli.executable, ...cli.discovery].join(' ')

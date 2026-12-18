@@ -1,5 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { ui } from '../src/ui.ts'
+import { agentText } from '../src/agentText.ts'
 import { projectLink } from '../src/links.ts'
 
 test('GettingStarted is the documentation index in each language', () => {
@@ -8,8 +10,8 @@ test('GettingStarted is the documentation index in each language', () => {
     '/hyprmac/docs/#bauen-und-starten',
   )
   assert.equal(
-    projectLink('GettingStarted.md#build-and-run', 'en'),
-    '/hyprmac/en/docs/#build-and-run',
+    projectLink('GettingStarted.md#build-and-launch', 'en'),
+    '/hyprmac/en/docs/#build-and-launch',
   )
 })
 
@@ -23,4 +25,17 @@ test('English Markdown links stay local except for repository files', () => {
     projectLink('../Examples/config.lua', 'en'),
     'https://github.com/frankhildebrandt/hyprmac/blob/main/Examples/config.lua',
   )
+})
+
+test('both languages supply the same nonempty UI and agent text keys', () => {
+  function compare(de, en) {
+    assert.deepEqual(Object.keys(de).sort(), Object.keys(en).sort())
+    for (const [key, value] of Object.entries(de)) {
+      if (typeof value === 'string') {
+        assert.ok(value.trim() && en[key].trim(), key)
+      } else compare(value, en[key])
+    }
+  }
+  compare(ui.de, ui.en)
+  compare(agentText.de, agentText.en)
 })

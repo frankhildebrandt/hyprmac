@@ -25,7 +25,7 @@ const sections = guide
   .map((h) => ({ href: '#' + h.slug, text: h.text }))
 ---
 
-<Page lang={lang} title={title + ' · HyprMac'} description={text.guide + title}>
+<Page lang={lang} title={title + ' · ' + text.guideTitle} description={text.guide + title}>
   <div class="reader">
     <Contents name={text.docs} links={links} />
     <Contents name={text.sections} links={sections} secondary />

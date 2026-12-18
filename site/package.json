@@ -8,7 +8,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "playwright test",
-    "test:static": "node --test tests/*.test.mjs",
+    "test:static": "node --test tests/*.static.mjs",
     "format:check": "prettier --check src tests *.ts *.mjs"
   },
   "overrides": {

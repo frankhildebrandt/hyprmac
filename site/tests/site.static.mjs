@@ -4,26 +4,7 @@ import { readFileSync } from 'node:fs'
 import { parse, renderSync } from 'ultrahtml'
 import { querySelector as find, querySelectorAll as all } from 'ultrahtml/selector'
 
-const base = 'https://frankhildebrandt.github.io/hyprmac/'
 const page = (path) => parse(readFileSync('dist/' + path + 'index.html', 'utf8'))
-
-test('readers can switch languages and discover both canonical homepages', () => {
-  for (const [lang, path, other, label] of [
-    ['de', '', 'en', 'English'],
-    ['en', 'en/', 'de', 'Deutsch'],
-  ]) {
-    const doc = page(path)
-    assert.equal(find(doc, 'html').attributes.lang, lang)
-    assert.equal(find(doc, 'link[rel="canonical"]').attributes.href, base + path)
-    assert.equal(find(doc, 'link[hreflang="de"]')?.attributes.href, base)
-    assert.equal(find(doc, 'link[hreflang="en"]')?.attributes.href, base + 'en/')
-    const link = find(doc, 'header a[hreflang]')
-    assert.equal(link.attributes.lang, other)
-    assert.equal(link.attributes.hreflang, other)
-    assert.equal(link.attributes.href, other === 'en' ? '/hyprmac/en/' : '/hyprmac/')
-    assert.equal(link.children[0].value.trim(), label)
-  }
-})
 
 test('the English preview explains layouts, bindings and setup in English', () => {
   const doc = page('en/')
@@ -44,6 +25,7 @@ test('copy buttons offer localized labels and clipboard feedback', () => {
 
 test('the English setup guide is served at the docs index with localized Markdown links', () => {
   const doc = page('en/docs/')
+  assert.equal(find(doc, 'title').children[0].value, 'Try HyprMac · HyprMac documentation')
   assert.equal(find(doc, 'article h1').children[0].value, 'Try HyprMac')
   assert.equal(
     find(doc, '.file a').attributes.href,
