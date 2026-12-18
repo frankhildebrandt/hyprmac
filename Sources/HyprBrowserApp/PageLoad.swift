@@ -4,6 +4,7 @@ import HyprBrowserKit
 /// WebKit can leave the previous URL in place after a provisional load fails.
 package struct PageLoad {
   private var address: String
+  private var document: URL?
   private var provisional = true
   private var published: PageEvent?
   private var blockedStart: String?
@@ -13,7 +14,7 @@ package struct PageLoad {
   package init(address: String) { self.address = address }
 
   package func canPin(_ expected: String, displayed: URL?) -> Bool {
-    !provisional && address == expected && displayed?.absoluteString == expected
+    !provisional && document?.absoluteString == expected && displayed?.absoluteString == expected
   }
 
   package func acceptsResponse(_ url: URL, in pin: BrowserPin) -> Bool {
@@ -22,6 +23,7 @@ package struct PageLoad {
 
   package mutating func blockPinNavigation(start: String) {
     blockedStart = start
+    provisional = false
   }
 
   package mutating func begin(_ address: String) {
@@ -32,13 +34,20 @@ package struct PageLoad {
   }
 
   package mutating func observed(address: String, title: String) -> PageEvent? {
-    guard !provisional else { return nil }
-    return completed(address: address, title: title)
+    guard !provisional, let document, let url = URL(string: address),
+      document.scheme == url.scheme, document.host == url.host, document.port == url.port
+    else { return nil }
+    return publish(address: address, title: title)
   }
 
   package mutating func completed(address: String, title: String) -> PageEvent? {
     guard !pinBlocked else { return nil }
     provisional = false
+    return publish(address: address, title: title)
+  }
+
+  private mutating func publish(address: String, title: String) -> PageEvent? {
+    document = URL(string: address)
     self.address = address
     let event = PageEvent.changed(address: address, title: String(title.prefix(1024)))
     guard event != published else { return nil }
@@ -47,7 +56,10 @@ package struct PageLoad {
   }
 
   package func retryAddress(current: URL?, failed: Bool, pinStart: String? = nil) -> String? {
-    if let blockedStart { return pinStart ?? blockedStart }
+    if let blockedStart {
+      guard pinStart == nil, let document else { return pinStart ?? blockedStart }
+      return failed || current != document ? document.absoluteString : nil
+    }
     return failed || current == nil ? address : nil
   }
 }
