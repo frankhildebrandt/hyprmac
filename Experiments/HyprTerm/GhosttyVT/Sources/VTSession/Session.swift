@@ -29,7 +29,7 @@ public final class Session {
 
   public func attach() throws -> Client { try Client(path: path) }
 
-  var pid: pid_t { server.processIdentifier }
+  package var pid: pid_t { server.processIdentifier }
 
   public func waitForDetach() throws {
     guard try events.fileHandleForReading.read(upToCount: 1) == Data([2]) else {

@@ -1,19 +1,19 @@
 import Foundation
 import Native
 
-enum Failure: Error {
+public enum Failure: Error {
   case system(Int32)
   case closed
   case invalid
 }
 
 @discardableResult
-func checked<T: SignedInteger>(_ value: T) throws -> T {
+public func checked<T: SignedInteger>(_ value: T) throws -> T {
   guard value >= 0 else { throw Failure.system(errno) }
   return value
 }
 
-func writeAll(_ data: Data, to fd: Int32) throws {
+public func writeAll(_ data: Data, to fd: Int32) throws {
   try data.withUnsafeBytes { bytes in
     var sent = 0
     while sent < bytes.count {

@@ -17,7 +17,7 @@ cd Experiments/HyprTerm/GhosttyVT
 bash prepare.sh
 swift build --scratch-path .build/verify
 swift test --scratch-path .build/verify
-xcrun swift-format lint --strict Package.swift Sources/Probe/*.swift Tests/ProbeTests/*.swift
+xcrun swift-format lint --strict Package.swift Sources/Probe/*.swift Sources/VTSession/*.swift Tests/ProbeTests/*.swift
 swift build --scratch-path .build/verify -c release
 for trial in 1 2 3; do .build/verify/release/Probe benchmark || exit 1; done
 ```

@@ -1,6 +1,6 @@
 import Foundation
-import Probe
 import Testing
+import VTSession
 
 @Test func resumesSplitUnicode() throws {
   let source = try Terminal()

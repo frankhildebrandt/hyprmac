@@ -3,7 +3,7 @@ import Native
 
 /// Serialize PTY reads, resizes and snapshots. Every read belongs to either
 /// the snapshot or the following stream on a newly accepted socket.
-func serve(binary: String, path: String) throws -> Int32 {
+public func serve(binary: String, path: String) throws -> Int32 {
   let terminal = try Terminal()
   try terminal.enableReplies()
   var master: Int32 = -1

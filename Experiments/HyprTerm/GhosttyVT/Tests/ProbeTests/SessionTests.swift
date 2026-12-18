@@ -1,6 +1,7 @@
 import Foundation
 import Probe
 import Testing
+import VTSession
 
 private final class Token {}
 
