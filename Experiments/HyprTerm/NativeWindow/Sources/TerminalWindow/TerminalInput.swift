@@ -1,12 +1,28 @@
 import Foundation
 
 public struct TerminalInput: Sendable {
+  private static let functionKeys: ClosedRange<UInt32> = 0xF700...0xF7FF
   private let characters: String
   private let control: Bool
+
+  /// A dead key may have no characters yet. Keep C0, C1 and function keys out of composition.
+  public static func needsComposition(_ text: String?, control: Bool) -> Bool {
+    !control
+      && (text ?? "").unicodeScalars.allSatisfy {
+        $0.value >= 32 && !(127...159).contains($0.value) && !functionKeys.contains($0.value)
+      }
+  }
 
   public init(_ characters: String, control: Bool = false) {
     self.characters = characters
     self.control = control
+  }
+
+  public init?(committed value: Any) {
+    guard let text = (value as? NSAttributedString)?.string ?? value as? String,
+      !text.isEmpty, Self.needsComposition(text, control: false)
+    else { return nil }
+    self.init(text)
   }
 
   /// AppKit can already have translated Control-C and Control-H to ETX and BS.
@@ -31,7 +47,9 @@ public struct TerminalInput: Sendable {
     case "\u{3}": Data([13])
     case "\u{8}": Data([127])
     case "\u{F728}": Data("\u{1B}[3~".utf8)
-    default: Data(characters.utf8)
+    default:
+      characters.unicodeScalars.contains { Self.functionKeys.contains($0.value) }
+        ? Data() : Data(characters.utf8)
     }
   }
 }

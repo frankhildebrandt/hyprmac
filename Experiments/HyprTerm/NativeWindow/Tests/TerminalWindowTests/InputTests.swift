@@ -43,3 +43,29 @@ import Testing
   #expect(
     TerminalInput(characters: "w", ignoringModifiers: "w", control: false, command: true) == nil)
 }
+
+@Test func unsupportedFunctionKeysNeverWritePrivateUseBytes() {
+  for key in ["\u{F704}", "\u{F710}", "\u{F7FF}"] {
+    #expect(TerminalInput(key).bytes().isEmpty)
+  }
+}
+
+@Test func composingTextAndDeadKeysUseAppKitWhileTTYKeysBypassIt() {
+  for text: String? in [nil, "", " ", "e", "ä", "👩‍💻"] {
+    #expect(TerminalInput.needsComposition(text, control: false))
+  }
+  for key in ["\r", "\u{8}", "\u{7F}", "\u{F700}", "\u{F727}", "\t", "\u{1B}"] {
+    #expect(!TerminalInput.needsComposition(key, control: false))
+  }
+  #expect(!TerminalInput.needsComposition("c", control: true))
+}
+
+@Test func onlyCommittedPrintableTextIsForwardedAsUTF8() {
+  let accent = NSAttributedString(string: "é")
+  #expect(TerminalInput(committed: "~")?.bytes() == Data([126]))
+  #expect(TerminalInput(committed: accent)?.bytes() == Data([195, 169]))
+  #expect(TerminalInput(committed: "e\u{301}")?.bytes() == Data([101, 204, 129]))
+  for text in ["", "\u{3}", "\r", "\u{1B}X", "\u{F700}"] {
+    #expect(TerminalInput(committed: text) == nil)
+  }
+}

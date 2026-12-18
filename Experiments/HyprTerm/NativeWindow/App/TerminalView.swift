@@ -28,6 +28,7 @@ enum WindowError: Error {
   var drawables: Drawables { Drawables(layer: metal) }
   var resized: ((Viewport) -> Void)?
   var input: ((TerminalInput) -> Void)?
+  var marked = NSAttributedString(string: "")
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -48,15 +49,28 @@ enum WindowError: Error {
 
   override func keyDown(with event: NSEvent) {
     let flags = event.modifierFlags
-    guard let input,
-      let key = TerminalInput(
-        characters: event.characters, ignoringModifiers: event.charactersIgnoringModifiers,
-        control: flags.contains(.control), command: flags.contains(.command))
-    else {
+    guard let input, !flags.contains(.command) else {
       super.keyDown(with: event)
       return
     }
-    input(key)
+    if TerminalInput.needsComposition(event.characters, control: flags.contains(.control)) {
+      interpretKeyEvents([event])
+      return
+    }
+    if hasMarkedText() {
+      inputContext?.discardMarkedText()
+      unmarkText()
+    }
+    if let key = TerminalInput(
+      characters: event.characters, ignoringModifiers: event.charactersIgnoringModifiers,
+      control: flags.contains(.control), command: false)
+    {
+      input(key)
+    }
+  }
+
+  override func insertText(_ value: Any) {
+    insertText(value, replacementRange: NSRange(location: NSNotFound, length: 0))
   }
 
   override func setFrameSize(_ newSize: NSSize) {
