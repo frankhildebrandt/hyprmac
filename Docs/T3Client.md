@@ -32,10 +32,18 @@ Weiterleitungen und verwendet weder einen Cookie- noch einen Passwortspeicher.
 Die Regeln folgen der [MCP-Autorisierung](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 und [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html).
 
-Der Zugriffstoken bleibt ausschließlich im Arbeitsspeicher. Bis zum Abschluss
-von `initialize` und `tools/list` gehört er dem Anmeldeversuch. Scheitert
-dieser oder wird er abgebrochen, versucht der Client, genau diesen Token
-zu widerrufen. Eine spätere Anmeldung behält ihren eigenen Token.
+Der Zugriffstoken bleibt ausschließlich im Arbeitsspeicher. Nach einem
+Abbruch öffnet der Client keine weitere Anmeldung. Hat er den Austausch
+des Autorisierungscodes schon begonnen, wartet er noch auf die Antwort,
+um einen neu ausgestellten Token widerrufen zu können. Für Austausch und
+Widerruf gilt jeweils ein Netzwerk-Timeout von drei Sekunden.
+
+Bis zum Abschluss von `initialize` und `tools/list` gehört ein neuer Token
+dem Anmeldeversuch. Scheitert dieser oder wird er abgebrochen, versucht
+der Client, genau diesen Token zu widerrufen. Dasselbe gilt bei falschem
+Tokentyp oder fehlendem Lesezugriff, sofern ein verwertbarer Token vorliegt.
+Geht die Antwort unterwegs verloren oder ist der Token unlesbar, kann der
+Client die Freigabe nicht selbst widerrufen.
 
 Bei HTTP 404 für eine bestehende MCP-Sitzung meldet der Client
 `disconnected` und behält die OAuth-Freigabe. Mit `await client.canResume`
@@ -43,7 +51,10 @@ kann die Oberfläche prüfen, ob diese Freigabe noch für einen erneuten
 Verbindungsaufbau vorliegt. Nur dann setzt sie dieselbe Anmeldung mit
 demselben Client und etwaigen unbestätigten Aufträgen fort. Ein
 ausdrückliches `connect()` startet eine neue MCP-Sitzung ohne die alte
-Sitzungs-ID. Dabei wird kein Auftrag wiederholt.
+Sitzungs-ID. Dabei wird kein Auftrag wiederholt. Bricht der Benutzer diesen
+Wiederaufbau ab oder scheitert er an einem vorübergehenden Verbindungsfehler
+oder HTTP 5xx, bleibt `canResume` für einen weiteren Versuch wahr. Eine
+gleichzeitige Abmeldung beendet die Freigabe auch in diesem Fall.
 
 Bei HTTP 401 verwirft der Client auch die Freigabe. Nach HTTP 401, nach
 `disconnect()` oder einem Neustart ist `canResume` falsch und eine neue
@@ -104,10 +115,19 @@ als `T3Error` oder `CancellationError` ohne fremde Meldungstexte.
 
 Für jeden neuen Auftrag erzeugt der Aufrufer eine UUID und übergibt sie
 als `clientRequestID` an `send` oder `launch`. Die Kurzformen erzeugen
-selbst eine UUID. Eine verlorene oder unlesbare Bestätigung kann bedeuten,
-dass T3 den Auftrag bereits angenommen hat. Dann enthält
-`T3Error.unconfirmed(clientRequestID:)` die verwendete UUID. Eine explizite
-Ablehnung des Werkzeugs führt zu `requestFailed`.
+selbst eine UUID. Solange `send` nur die Schreibbarkeit des Threads prüft,
+hat ein Abbruch oder Lesefehler noch keine Nachricht ausgelöst. Sobald der
+Schreibaufruf begonnen hat, kann T3 den Auftrag bereits angenommen haben.
+Eine gültige Quittung bleibt auch bei einem späteren Abbruch erhalten.
+
+Bei fehlender oder unlesbarer Quittung, `orchestration_error`, internen
+Fehlern und unklaren MCP-Antworten enthält
+`T3Error.unconfirmed(clientRequestID:)` die verwendete UUID.
+Als eindeutige Ablehnung durch das Tool erkennt der Client nur die
+[T3-Fehlercodes](https://github.com/pingdotgg/t3code/blob/11bf6265d4f81c7c21274c796a63fd4033f9581f/packages/contracts/src/orchestratorMcp.ts#L1204-L1227)
+`invalid_request` und `capability_denied` im JSON-Fehlerobjekt
+`OrchestratorMcpFailure`. Sie führen zu `requestFailed`. Eine Meldung
+im Freitext reicht dafür nicht.
 
 Nach einem unbestätigten Start kann der Aufrufer in derselben Anmeldung
 `lookupLaunch(clientRequestID:in:)` mit der ursprünglichen UUID und dem
