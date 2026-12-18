@@ -8,11 +8,13 @@ struct Sidebar: View {
   var body: some View {
     VStack(spacing: 10) {
       HStack(spacing: 2) {
-        if scene.tiled && scene.settings.sidebarWidth >= 190 { WindowGrip() }
+        if scene.tiled && scene.settings.sidebarWidth >= 190 { WindowGrip(scene: scene) }
         HistoryControls(scene: scene)
         Spacer(minLength: 0)
         ModeMenu(scene: scene)
-        IconButton(title: "Neuer Tab", icon: "plus") { scene.perform(.showLocation, "new") }
+        IconButton(title: scene.text("New Tab"), icon: "plus") {
+          scene.perform(.showLocation, "new")
+        }
       }
       .padding(.horizontal, 10)
       AddressField(scene: scene).padding(.horizontal, 10)
@@ -42,7 +44,7 @@ struct Sidebar: View {
       TabStrip(scene: scene, horizontal: false)
       Divider()
       HStack {
-        if scene.tiled && scene.settings.sidebarWidth < 190 { WindowGrip() }
+        if scene.tiled && scene.settings.sidebarWidth < 190 { WindowGrip(scene: scene) }
         ProfileMenu(scene: scene)
         Spacer(minLength: 0)
         if scene.mode == .content {

@@ -1,59 +1,68 @@
 import AppKit
 import HyprBrowserKit
+import HyprConfig
 
 @MainActor final class BrowserMenu: NSObject {
   private let send: ([String]) -> Void
-  private let menu = NSMenu()
-  private let windows = NSMenu(title: "Fenster")
+  private var menu = NSMenu()
+  private var windows = NSMenu()
+  private var language: AppLanguage?
+  private var text: AppText { AppText(language) }
   private var names: [String] = []
 
   init(send: @escaping ([String]) -> Void) { self.send = send }
 
-  func install() {
+  private func install() {
+    menu = NSMenu()
+    windows = NSMenu(title: text("Window"))
     let app = section("HyprBrowser")
-    add(app, "Konfiguration neu laden", ["browser.config.reload"])
+    add(app, text("Reload Configuration"), ["browser.config.reload"])
     app.addItem(.separator())
-    add(app, "HyprBrowser beenden", ["browser.quit"])
+    add(app, text("Quit HyprBrowser"), ["browser.quit"])
 
-    let file = section("Ablage")
-    add(file, "Neues Fenster", ["browser.window.new"])
-    add(file, "Neuer Tab", ["browser.location.show", "current", "new"])
-    add(file, "Adresse oder Suche", ["browser.location.show", "current", "current"])
+    let file = section(text("File"))
+    add(file, text("New Window"), ["browser.window.new"])
+    add(file, text("New Tab"), ["browser.location.show", "current", "new"])
+    add(file, text("Address or Search"), ["browser.location.show", "current", "current"])
     file.addItem(.separator())
-    add(file, "Tab schließen", ["browser.tab.close", "current", "current"])
-    add(file, "Fenster schließen", ["browser.window.close", "current"])
+    add(file, text("Close Tab"), ["browser.tab.close", "current", "current"])
+    add(file, text("Close Window"), ["browser.window.close", "current"])
 
-    let edit = section("Bearbeiten")
+    let edit = section(text("Edit"))
     for (title, verb) in [
-      ("Widerrufen", "undo"), ("Wiederholen", "redo"), ("Ausschneiden", "cut"),
-      ("Kopieren", "copy"), ("Einsetzen", "paste"), ("Alles auswählen", "select_all"),
+      (text("Undo"), "undo"), (text("Redo"), "redo"), (text("Cut"), "cut"),
+      (text("Copy"), "copy"), (text("Paste"), "paste"), (text("Select All"), "select_all"),
     ] {
       add(edit, title, ["browser.edit", "current", verb])
     }
 
-    let view = section("Ansicht")
+    let view = section(text("View"))
     for mode in BrowserMode.allCases {
-      add(view, mode.label, ["browser.window.mode", "current", mode.rawValue])
+      add(view, mode.label(text), ["browser.window.mode", "current", mode.rawValue])
     }
-    add(view, "Lua-Vorgabe übernehmen", ["browser.window.mode", "current", "configured"])
+    add(view, text("Use Lua Settings"), ["browser.window.mode", "current", "configured"])
     view.addItem(.separator())
-    add(view, "Nächster Tab", ["browser.tab.next", "current"])
-    add(view, "Vorheriger Tab", ["browser.tab.previous", "current"])
-    add(view, "Neu laden", ["browser.reload", "current"])
+    add(view, text("Next Tab"), ["browser.tab.next", "current"])
+    add(view, text("Previous Tab"), ["browser.tab.previous", "current"])
+    add(view, text("Reload"), ["browser.reload", "current"])
 
     let windowItem = NSMenuItem()
     menu.addItem(windowItem)
     windowItem.submenu = windows
-    add(windows, "Neues Fenster", ["browser.window.new"])
     NSApp.mainMenu = menu
   }
 
   func update(_ session: BrowserSession, config: BrowserSettings) {
     let all = Set(config.windows.map(\.name) + session.windows.compactMap(\.name)).sorted()
-    guard names != all else { return }
+    if menu.items.isEmpty || language != config.language {
+      language = config.language
+      install()
+    } else if names == all {
+      return
+    }
     names = all
     windows.removeAllItems()
-    add(windows, "Neues Fenster", ["browser.window.new"])
+    add(windows, text("New Window"), ["browser.window.new"])
     if !all.isEmpty { windows.addItem(.separator()) }
     for name in all { add(windows, name, ["browser.window.activate", name]) }
   }

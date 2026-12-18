@@ -16,7 +16,7 @@ struct LocationBar: View {
             Image(systemName: entry.target == .new ? "plus.square" : "globe")
               .foregroundStyle(.secondary)
             LocationField(scene: scene, entry: entry).id(entry.id)
-            Text(entry.target == .new ? "Neuer Tab" : "Aktueller Tab")
+            Text(entry.target == .new ? scene.text("New Tab") : "Aktueller Tab")
               .font(.caption).foregroundStyle(.secondary).fixedSize()
             IconButton(title: "Abbrechen", icon: "xmark.circle.fill") { scene.showLocation(nil) }
           }
@@ -60,7 +60,7 @@ struct LocationBar: View {
           row(
             icon: direct ? "arrow.up.right" : "magnifyingglass",
             title: target == nil
-              ? (input.isEmpty ? "Adresse oder Suche" : "Ungültige Adresse") : title,
+              ? (input.isEmpty ? scene.text("Address or Search") : "Ungültige Adresse") : title,
             subtitle: input.isEmpty ? "Mit den Pfeiltasten einen offenen Tab wählen" : input,
             tab: nil
           )

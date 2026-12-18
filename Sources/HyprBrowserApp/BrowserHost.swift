@@ -66,7 +66,6 @@ import enum HyprBrowserControl.BrowserCommand
       windows.didReceive = { [weak self] event, request in
         do { try self?.runtime.receive(event, from: request) } catch { self?.report(error) }
       }
-      menu.install()
       try runtime.start(waitingForActivation: CommandLine.arguments.contains("--await-activation"))
       tiling.start()
       monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in

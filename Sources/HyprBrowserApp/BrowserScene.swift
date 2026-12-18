@@ -1,12 +1,15 @@
 import Foundation
 import HyprBrowserControl
 import HyprBrowserKit
+import HyprConfig
 import Observation
 
 @MainActor @Observable package final class BrowserScene {
   private(set) var window: BrowserWindow
   private(set) var settings: BrowserSettings
   private(set) var profiles: [BrowserWorkspace]
+  private let bundle: Bundle
+  var text: AppText { AppText(settings.language, bundle: bundle) }
   private let send: ([String]) -> Void
   var tiled = false
   package var address = ""
@@ -76,11 +79,12 @@ import Observation
 
   package init(
     window: BrowserWindow, settings: BrowserSettings, profiles: [BrowserWorkspace],
-    send: @escaping ([String]) -> Void
+    bundle: Bundle = .main, send: @escaping ([String]) -> Void
   ) {
     self.window = window
     self.settings = settings
     self.profiles = profiles
+    self.bundle = bundle
     self.send = send
     address = displayedAddress
   }

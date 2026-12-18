@@ -55,7 +55,8 @@ private struct TabItem: View {
           Image(systemName: tab.symbol)
             .foregroundStyle(selected ? Color.accentColor : Color.secondary)
           VStack(alignment: .leading, spacing: 0) {
-            Text(tab.label).font(.system(size: 12, weight: selected ? .medium : .regular))
+            Text(tab.label(scene.text)).font(
+              .system(size: 12, weight: selected ? .medium : .regular))
             if let owner = scene.origin(of: tab) {
               Text("Profil \(owner)").font(.system(size: 10)).foregroundStyle(.secondary)
             }
@@ -71,7 +72,7 @@ private struct TabItem: View {
       .accessibilityLabel(scene.tabTitle(tab))
       .accessibilityAddTraits(selected ? .isSelected : [])
       if (selected || hovering) && tab.pin?.isUnloaded != true {
-        IconButton(title: tab.closeLabel, icon: "xmark") {
+        IconButton(title: tab.closeLabel(scene.text), icon: "xmark") {
           scene.perform(.closeTab, tab.id.uuidString)
         }
         .padding(.trailing, 3)

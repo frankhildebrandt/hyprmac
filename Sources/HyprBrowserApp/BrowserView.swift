@@ -80,11 +80,13 @@ private struct TopBar: View {
   var body: some View {
     VStack(spacing: 4) {
       HStack(spacing: 6) {
-        if scene.tiled { WindowGrip() }
+        if scene.tiled { WindowGrip(scene: scene) }
         HistoryControls(scene: scene)
         AddressField(scene: scene).layoutPriority(1)
         if scene.mode == .minimal { TabMenu(scene: scene) }
-        IconButton(title: "Neuer Tab", icon: "plus") { scene.perform(.showLocation, "new") }
+        IconButton(title: scene.text("New Tab"), icon: "plus") {
+          scene.perform(.showLocation, "new")
+        }
         ProfileMenu(scene: scene).frame(maxWidth: 122)
         ModeMenu(scene: scene)
       }

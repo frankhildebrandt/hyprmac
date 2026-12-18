@@ -17,8 +17,8 @@ extension BrowserScene {
   }
 
   package func tabTitle(_ tab: BrowserTab) -> String {
-    guard let owner = origin(of: tab) else { return tab.label }
-    return String(localized: "\(tab.label) · \(owner)", comment: "Tab title and origin profile")
+    guard let owner = origin(of: tab) else { return tab.label(text) }
+    return tab.label(text) + " · " + owner
   }
 
   package var pinNavigationHint: String? {

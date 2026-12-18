@@ -18,7 +18,7 @@ struct T3Projects: View {
           HStack {
             Text("Projekte").font(.headline)
             Spacer()
-            Button("Neu laden") { scene.perform(.projectsT3, "first") }
+            Button(scene.text("Reload")) { scene.perform(.projectsT3, "first") }
           }
           ForEach(catalog.projects) { project in
             Button {

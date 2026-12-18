@@ -18,7 +18,7 @@ struct LocationField: NSViewRepresentable {
     field.usesSingleLineMode = true
     field.lineBreakMode = .byTruncatingTail
     field.placeholderString = "Adresse eingeben oder suchen"
-    field.setAccessibilityLabel("Adresse oder Suche")
+    field.setAccessibilityLabel(scene.text("Address or Search"))
     field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     DispatchQueue.main.async { [weak field] in
       guard let field, field.window != nil else { return }
