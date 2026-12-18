@@ -178,8 +178,15 @@ dieses Fensters. Seine Auswahl wechselt das aktive Profil nicht.
 
 Alle Felder außer dem ganzzahligen `offset` sind Zeichenketten.
 `browser_tab_pin` übernimmt beim ersten Anheften die aktuelle HTTP(S)-Adresse.
-Ein erneuter Aufruf ändert nur den Bereich. Für `browser_tab_configure_pin`
-sind alle Felder erforderlich. Leere Strings löschen Name oder Icon.
+Solange die geladene Hauptseite und die Tab-Adresse noch nicht übereinstimmen,
+meldet der Befehl einen Fehler und lässt den Tab unverändert. Warte, bis die
+Navigation abgeschlossen ist, und prüfe vor dem erneuten Aufruf die Adresse
+über `browser_tab_list`. Für wiederhergestellte Tabs ohne WebView genügt die
+gespeicherte Adresse. Bei einem vorhandenen Pin ändert der Befehl nur den
+Bereich, auch während die Seite lädt.
+
+Für `browser_tab_configure_pin` sind alle Felder erforderlich.
+Leere Strings löschen Name oder Icon.
 Der Name darf höchstens 256 UTF-8-Bytes und keine Steuerzeichen oder
 Leerzeichen am Rand enthalten. Das Icon ist ein Zeichen oder Emoji mit bis
 zu 64 UTF-8-Bytes. Vor einem Wechsel der Website den Pin entladen und

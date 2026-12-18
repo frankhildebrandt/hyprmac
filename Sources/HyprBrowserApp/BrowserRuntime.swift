@@ -13,6 +13,7 @@ import HyprT3
   private let environment: BrowserEnvironment
   private let activity: () -> Activity
   private let current: () -> UUID?
+  private let canPin: (BrowserTab) -> Bool
   private let register: ([String: [String]]) throws -> Void
   private let present: (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   private let watcher = ConfigWatch()
@@ -24,6 +25,7 @@ import HyprT3
   package init(
     environment: BrowserEnvironment, current: @escaping () -> UUID? = { nil },
     activity: @escaping () -> Activity = { (0, [], []) },
+    canPin: @escaping (BrowserTab) -> Bool = { _ in true },
     register: @escaping ([String: [String]]) throws -> Void = { _ in },
     makeT3Client: MakeT3Client? = nil,
     present: @escaping (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
@@ -32,6 +34,7 @@ import HyprT3
     self.makeT3Client = makeT3Client ?? { _, _ in throw T3Error.unavailable }
     self.present = present
     self.current = current
+    self.canPin = canPin
     self.activity = activity
     self.register = environment.registerGlobalShortcuts ? register : { _ in }
   }
@@ -45,7 +48,8 @@ import HyprT3
         }
       }
     }
-    let browser = try BrowserController(store: BrowserStore(file: environment.database))
+    let browser = try BrowserController(
+      store: BrowserStore(file: environment.database), canPin: canPin)
     var settings = BrowserSettings()
     do {
       let candidate = try BrowserSettings.read(environment.config)

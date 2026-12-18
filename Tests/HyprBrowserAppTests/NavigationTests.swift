@@ -74,8 +74,8 @@ func withNavigationSession(_ test: (BrowserController) throws -> Void) throws {
   let address = "https://swift.org/"
   var load = PageLoad(address: address)
   let expected = PageEvent.changed(address: address, title: "Swift")
-  #expect(load.completed(address: address, title: "Swift") == expected)
-  #expect(load.completed(address: address, title: "Swift") == nil)
+  #expect(load.committed(address: address, title: "Swift") == expected)
+  #expect(load.committed(address: address, title: "Swift") == nil)
   load.begin(address)
-  #expect(load.completed(address: address, title: "Swift") == expected)
+  #expect(load.committed(address: address, title: "Swift") == expected)
 }
