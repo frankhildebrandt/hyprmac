@@ -14,6 +14,9 @@ extension Host {
     desktop.dismissMaximizedWindows(excluding: unavailable)
     let frames = desktop.frames(
       gap: settings.gap, excluding: unavailable, minimums: minimums)
+    activeTiles = desktop.activeTiles(in: frames).filter {
+      native[$0]?.minimized == false && !pending.contains($0)
+    }
     let animation = override ?? settings.animation
     let previews = streams.prepare(
       native.filter { id, window in
@@ -109,6 +112,7 @@ extension Host {
   }
 
   func restore() {
+    activeTiles.removeAll()
     desktop.dismissMaximizedWindows(paused: true)
     defer { scheduleSave() }
     feedback.finish(in: self)

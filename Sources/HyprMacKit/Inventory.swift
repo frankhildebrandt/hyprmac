@@ -2,7 +2,10 @@ import AppKit
 
 extension Host {
   func refresh() {
-    guard enabled, AXIsProcessTrusted() else { return streams.stop() }
+    guard enabled, AXIsProcessTrusted() else {
+      activeTiles.removeAll()
+      return streams.stop()
+    }
     if mouseDown || feedback.busy { return events.changed() }
     if scanning {
       rescan = true

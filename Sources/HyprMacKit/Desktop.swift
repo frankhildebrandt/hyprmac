@@ -62,6 +62,10 @@ struct Desktop {
     discover(id, on: display, bundle: "", title: "", frame: .zero, rules: [])
   }
 
+  func activeTiles(in frames: [String: CGRect]) -> Set<String> {
+    Set(visible.values.flatMap { spaces[$0]?.order ?? [] }).intersection(frames.keys)
+  }
+
   func frames(gap: Double, excluding: Set<String> = [], minimums: [String: CGSize] = [:])
     -> [String: CGRect]
   {

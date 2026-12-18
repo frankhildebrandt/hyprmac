@@ -4,6 +4,11 @@ package enum Endpoint: String, Sendable {
   case desktop = "hyprmac"
   case browser = "hyprbrowser"
 
+  /// This invalidation carries no state. Clients read the private desktop socket.
+  package static func tilingChanged(session: UUID?) -> Notification.Name {
+    Notification.Name("de.frankhildebrandt.HyprMac.tiling." + (session?.uuidString ?? "user"))
+  }
+
   /// A test session has a separate home for each process, including its own server lock.
   package func directory(session: UUID?) -> URL {
     if let session {

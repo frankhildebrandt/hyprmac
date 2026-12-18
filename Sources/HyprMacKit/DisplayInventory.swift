@@ -44,6 +44,7 @@ extension Host {
   }
 
   func pauseDisplayWork(keepStableTargets: Bool = false) {
+    activeTiles.removeAll()
     clearDesktopEdge()
     feedback.finish(in: self)
     displayRevision &+= 1

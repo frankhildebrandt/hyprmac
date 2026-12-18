@@ -35,6 +35,14 @@ import HyprIPC
   var startupAttempts = 0
   var native: [String: NativeWindow] = [:]
   var targets: [String: CGRect] = [:]
+  var activeTiles = Set<String>() {
+    didSet {
+      guard activeTiles != oldValue else { return }
+      DistributedNotificationCenter.default().postNotificationName(
+        Endpoint.tilingChanged(session: Paths.test), object: nil, userInfo: nil,
+        deliverImmediately: true)
+    }
+  }
   var minimums: [String: CGSize] = [:]
   var jobs: [String: Task<Void, Never>] = [:]
   var owned = Set<String>()
