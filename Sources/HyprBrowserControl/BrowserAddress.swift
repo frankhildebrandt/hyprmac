@@ -4,7 +4,7 @@ import HyprIPC
 package enum BrowserAddress {
   package static func containsThreadLink(_ input: String) -> Bool {
     let text = (input.removingPercentEncoding ?? input).lowercased()
-    return text.contains("t3-thread:") || text.firstMatch(of: /t3-thread\s+[:\/]/) != nil
+    return text.firstMatch(of: /t3-thread\s*(?:[:\\\/]|v[0-9]+\/)/) != nil
   }
 
   private static let maximumBytes = 16_384

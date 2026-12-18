@@ -88,7 +88,7 @@ import Testing
   }
 }
 
-@Test func T3LinkKeepsOpaqueIDsThroughCLIAndMCPAndOffersExactlyTwoPlacements() throws {
+@Test func t3LinkKeepsOpaqueIDsThroughCLIAndMCPAndOffersExactlyTwoPlacements() throws {
   let link = "t3-thread://v2/env:one/thread:task:command%3Amcp"
   let cli = try Client.request(["browser", "t3", "open", "Docs", "window", link])
   let request = try RPC.decode(cli)

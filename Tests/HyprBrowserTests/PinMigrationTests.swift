@@ -60,7 +60,7 @@ private func version(of file: URL) throws -> Int32 {
   }
 }
 
-@Test func T3FirstNativeWriteUpgradesAPinnedSessionAtomically() throws {
+@Test func t3FirstNativeWriteUpgradesAPinnedSessionAtomically() throws {
   try withDatabase { file in
     let browser = try BrowserController(store: BrowserStore(file: file))
     try browser.execute(["browser.window.activate", "Docs"])

@@ -5,7 +5,8 @@ import HyprIPC
 import Testing
 
 @Test(arguments: [
-  "T3-THREAD //v2/env/id", "t3-thread /v2/env/secret", "oops t3-thread:v2/env/id",
+  "t3-thread/v2/env/secret", "t3-thread v2/env/secret", "T3-THREAD //v2/env/id",
+  "t3-thread /v2/env/secret", "oops t3-thread:v2/env/id",
   "t3-thread://v2/env/id", "https://example.test/?q=t3-thread://v2/env/id",
 ])
 func noThreadInputCanBecomeAWebSearchOrPage(_ input: String) throws {
@@ -16,7 +17,7 @@ func noThreadInputCanBecomeAWebSearchOrPage(_ input: String) throws {
 private let delegated = "thread:delegated-task:command%3Amcp%3Aabc%3Adelegate-task%3Axyz"
 private let link = "t3-thread://v2/env:one/" + delegated
 
-@Test func T3LocationOpensOpaqueSegmentsAsNativeContent() throws {
+@Test func t3LocationOpensOpaqueSegmentsAsNativeContent() throws {
   try withDatabase { file in
     let browser = try BrowserController(store: BrowserStore(file: file))
     try browser.execute(["browser.window.activate", "Docs"])
@@ -34,7 +35,7 @@ private let link = "t3-thread://v2/env:one/" + delegated
   }
 }
 
-@Test func T3DedicatedWindowSurvivesRenamingAndReactivationWithoutStealingTabs() throws {
+@Test func t3DedicatedWindowSurvivesRenamingAndReactivationWithoutStealingTabs() throws {
   try withDatabase { file in
     let browser = try BrowserController(store: BrowserStore(file: file))
     try browser.execute(["browser.window.activate", "Docs"])
@@ -61,7 +62,7 @@ private let link = "t3-thread://v2/env:one/" + delegated
   }
 }
 
-@Test func T3WindowPinKeepsItsOwnerAndTheActiveProfileAfterUnloading() throws {
+@Test func t3WindowPinKeepsItsOwnerAndTheActiveProfileAfterUnloading() throws {
   try withDatabase { file in
     let browser = try BrowserController(store: BrowserStore(file: file))
     try browser.execute(["browser.window.activate", "Docs"])
@@ -88,7 +89,7 @@ private let link = "t3-thread://v2/env:one/" + delegated
   }
 }
 
-@Test func T3ExistingWebRecordsWithEncodedLinksRemainReadable() throws {
+@Test func t3ExistingWebRecordsWithEncodedLinksRemainReadable() throws {
   try withDatabase { file in
     let store = try BrowserStore(file: file)
     let tab = try store.update { session in

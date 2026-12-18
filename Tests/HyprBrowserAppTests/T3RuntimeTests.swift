@@ -50,7 +50,8 @@ private let status = ["browser.t3.status", "Docs"]
   let env = try BrowserEnvironment(sessionID: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: env.root) }
   let client = Client()
-  let runtime = BrowserRuntime(environment: env, makeT3Client: { _, _ in client }) { _, _, _ in }
+  let runtime = BrowserRuntime(
+    environment: env, makeT3Client: { _, _ in client }, present: { _, _, _ in })
   try runtime.start(waitingForActivation: true)
   defer { runtime.stop() }
   try runtime.execute(["browser.window.activate", "Docs"])
@@ -58,7 +59,7 @@ private let status = ["browser.t3.status", "Docs"]
   try await run(runtime, client)
 }
 
-@Test @MainActor func T3ConnectionIsExplicitAndBoundToTheProfile() async throws {
+@Test @MainActor func t3ConnectionIsExplicitAndBoundToTheProfile() async throws {
   try await withRuntime { runtime, _ in
     #expect(try runtime.execute(status)["connected"] as? Bool == false)
     #expect(try runtime.execute(connect)["accepted"] as? Bool == true)
@@ -80,7 +81,7 @@ private let status = ["browser.t3.status", "Docs"]
   }
 }
 
-@Test @MainActor func T3HistoryIsReadOnlyOnRequestAndNeverAppearsInStatus() async throws {
+@Test @MainActor func t3HistoryIsReadOnlyOnRequestAndNeverAppearsInStatus() async throws {
   try await withRuntime { runtime, _ in
     try runtime.execute(connect)
     try await waitForT3(runtime)
@@ -95,7 +96,7 @@ private let status = ["browser.t3.status", "Docs"]
   }
 }
 
-@Test @MainActor func T3PendingSendCapturesTheExactTabAndNeverRetries() async throws {
+@Test @MainActor func t3PendingSendCapturesTheExactTabAndNeverRetries() async throws {
   try await withRuntime { runtime, client in
     try runtime.execute(connect)
     try await waitForT3(runtime)
@@ -121,7 +122,7 @@ private let status = ["browser.t3.status", "Docs"]
 }
 
 @Test(arguments: [true, false]) @MainActor
-func T3ReadOnlyThreadsAndMissingGrantsDenyWrites(_ readOnly: Bool) async throws {
+func t3ReadOnlyThreadsAndMissingGrantsDenyWrites(_ readOnly: Bool) async throws {
   try await withRuntime { runtime, client in
     await client.restrictAccess(readOnly: readOnly)
     try runtime.execute(connect)
@@ -143,7 +144,7 @@ private func handle(_ result: Message, _ field: String) throws -> String {
   return try #require(rows.first?["key"] as? String)
 }
 
-@Test @MainActor func T3ProjectSelectionUsesOpaqueKeysAndBindsLocalThreadsToTheirEndpoint()
+@Test @MainActor func t3ProjectSelectionUsesOpaqueKeysAndBindsLocalThreadsToTheirEndpoint()
   async throws
 {
   try await withRuntime { runtime, _ in
@@ -167,7 +168,7 @@ private func handle(_ result: Message, _ field: String) throws -> String {
   }
 }
 
-@Test @MainActor func T3LaunchProducesOneSelectableThreadWithoutChangingTheActiveView() async throws
+@Test @MainActor func t3LaunchProducesOneSelectableThreadWithoutChangingTheActiveView() async throws
 {
   try await withRuntime { runtime, _ in
     try runtime.execute(connect)
@@ -190,7 +191,7 @@ private func handle(_ result: Message, _ field: String) throws -> String {
   }
 }
 
-@Test @MainActor func T3EarlierHistoryExtendsTheSameViewUntilExhausted() async throws {
+@Test @MainActor func t3EarlierHistoryExtendsTheSameViewUntilExhausted() async throws {
   try await withRuntime { runtime, _ in
     try runtime.execute(connect)
     try await waitForT3(runtime)
@@ -204,7 +205,7 @@ private func handle(_ result: Message, _ field: String) throws -> String {
   }
 }
 
-@Test @MainActor func T3ForeignWindowPinRequiresExplicitReturnToOwnerBeforeAccess() async throws {
+@Test @MainActor func t3ForeignWindowPinRequiresExplicitReturnToOwnerBeforeAccess() async throws {
   try await withRuntime { runtime, _ in
     try runtime.execute(["browser.tab.pin", "Docs", "current", "window"])
     let pin = try #require(runtime.session?.windows.first?.selection)

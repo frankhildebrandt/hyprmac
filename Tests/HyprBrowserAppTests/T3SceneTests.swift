@@ -1,11 +1,13 @@
 import Foundation
 import HyprBrowserApp
+import HyprBrowserControl
 import HyprBrowserKit
+import HyprIPC
 import Testing
 
 private let link = "t3-thread://v2/environment/thread"
 
-@Test @MainActor func T3NativeViewsNeverCreateAWebPage() throws {
+@Test @MainActor func t3NativeViewsNeverCreateAWebPage() throws {
   let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: file) }
   let browser = try BrowserController(store: BrowserStore(file: file))
@@ -18,7 +20,7 @@ private let link = "t3-thread://v2/environment/thread"
   }
 }
 
-@Test @MainActor func T3LocationOffersAnExplicitWindowAndNeverSubmitsBrokenLinks() {
+@Test @MainActor func t3LocationOffersAnExplicitWindowAndNeverSubmitsBrokenLinks() {
   var session = BrowserSession()
   let window = session.newWindow()
   var commands: [[String]] = []
@@ -42,7 +44,7 @@ private let link = "t3-thread://v2/environment/thread"
     ])
 }
 
-@Test @MainActor func T3SharedWindowPinConcealsTheForeignAddressInEveryMode() throws {
+@Test @MainActor func t3SharedWindowPinConcealsTheForeignAddressInEveryMode() throws {
   let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: file) }
   let browser = try BrowserController(store: BrowserStore(file: file))
@@ -62,5 +64,13 @@ private let link = "t3-thread://v2/environment/thread"
     #expect(scene.address.isEmpty)
     #expect(!scene.tabTitle(window.tabs[0]).contains("thread"))
     #expect(window.matching("environment").isEmpty)
+  }
+}
+
+@Test @MainActor func t3NoticesDoNotExposeTechnicalFailures() {
+  let failure = CommandError("Private server diagnostic")
+  for command in BrowserCommand.allCases where command.rawValue.hasPrefix("browser.t3.") {
+    let notice = BrowserScene.message(for: failure, command: command)
+    #expect(!notice.contains("diagnostic"))
   }
 }

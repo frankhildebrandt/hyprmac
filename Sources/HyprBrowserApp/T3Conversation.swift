@@ -55,7 +55,7 @@ struct T3Conversation: View {
             Group {
               switch item.role {
               case "assistant": Text("Assistent")
-              case "user": Text("Du")
+              case "user": Text("Eingabe")
               default: Text(verbatim: item.role)
               }
             }
