@@ -13,7 +13,12 @@
   const button = document.querySelector("button");
   const control = path === "/post" ? button : link;
   const enter = path === "/enter" || path === "/enter-blank";
-  const destination = path === "/redirect" ? location.origin + "/go" : target + path;
+  const middle = path === "/middle";
+  const fragment = path === "/fragment" || path === "/empty-fragment";
+  let destination = target + path;
+  if (path === "/redirect") destination = location.origin + "/go";
+  if (path === "/query") destination += "?filter[state]=A|B";
+  if (fragment) destination = location.href + (path === "/fragment" ? "#usage" : "#");
   link.href = destination;
   link.textContent = path;
   if (path === "/blank" || path === "/enter-blank") link.target = "_blank";
@@ -25,11 +30,12 @@
   // Observe the actual input and its resulting trusted click, without synthesizing either.
   let pressed = false;
   let replay = false;
+  let clicks = 0;
   control.addEventListener(enter ? "keydown" : "mousedown", event => {
-    pressed = event.isTrusted && (enter ? event.key === "Enter" : event.button === 0);
+    pressed = event.isTrusted && (enter ? event.key === "Enter" : event.button === (middle ? 1 : 0));
   });
 
-  control.addEventListener("click", event => {
+  control.addEventListener(middle ? "auxclick" : "click", event => {
     if (!event.isTrusted) {
       if (path === "/automatic") document.title = "attempted";
       if (replay && link.href === destination) document.title = "replayed";
@@ -39,7 +45,11 @@
       document.title = "unconfirmed";
       return;
     }
-    if (path === "/replay") {
+    if (middle) {
+      document.title = event.button === 1 ? "trusted-middle" : "unconfirmed";
+    } else if (fragment) {
+      document.title = ++clicks === 1 ? "trusted-mouse" : "trusted-repeat";
+    } else if (path === "/replay") {
       event.preventDefault();
       replay = event.defaultPrevented;
       setTimeout(() => link.click(), 50);
