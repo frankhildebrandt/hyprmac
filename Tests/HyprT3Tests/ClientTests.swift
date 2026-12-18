@@ -19,3 +19,11 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
     _ = try T3MCPClient(endpoint: endpoint, profileID: UUID()) { _ in false }
   }
 }
+
+@Test func connectHonorsReadOnlyGrantDespiteAdvertisedWrites() async throws {
+  let fixture = try await Fixture()
+  let client = try fixture.client()
+  let capabilities = try await client.connect()
+  #expect(capabilities == T3Capabilities(canSend: false, canLaunch: false))
+  #expect(fixture.calls.withLock { $0 } == ["initialize", "notifications/initialized", "tools/list"])
+}

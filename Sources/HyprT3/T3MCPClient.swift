@@ -20,8 +20,43 @@ public actor T3MCPClient: T3Client {
     self.openBrowser = openBrowser
   }
 
-  public func connect() async throws -> T3Capabilities { throw T3Error.unavailable }
-  public func disconnect() {}
+  private var pending: Task<MCP, Error>?
+  private var connection: MCP?
+  private var http: HTTP?
+
+  public func connect() async throws -> T3Capabilities {
+    if let connection { return connection.capabilities }
+    guard pending == nil else { throw T3Error.unavailable }
+    let transport = HTTP()
+    http = transport
+    let oauth = OAuth(endpoint: endpoint, http: transport)
+    let login = Task { [openBrowser] in try await MCP.connect(oauth: oauth, open: openBrowser) }
+    pending = login
+    defer {
+      if http === transport { pending = nil }
+    }
+    do {
+      let mcp = try await withTaskCancellationHandler {
+        try await login.value
+      } onCancel: { login.cancel() }
+      try Task.checkCancellation()
+      guard http === transport else { throw T3Error.disconnected }
+      connection = mcp
+      return mcp.capabilities
+    } catch {
+      transport.cancel()
+      if error is CancellationError { throw CancellationError() }
+      throw error as? T3Error ?? .invalidResponse
+    }
+  }
+
+  public func disconnect() {
+    pending?.cancel()
+    pending = nil
+    http?.cancel()
+    http = nil
+    connection = nil
+  }
 
   public func projects(cursor: Int?) async throws -> T3Page<T3Project> {
     throw T3Error.disconnected
