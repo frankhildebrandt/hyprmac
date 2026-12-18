@@ -28,6 +28,7 @@ import Foundation
         self.pending?.cancel()
         self.pending = Task {
           do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
+          guard !Task.isCancelled else { return }
           let changed = self.previous != (try? Data(contentsOf: url))
           try? self.start(url, reload: reload)
           if changed { reload() }

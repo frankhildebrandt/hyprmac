@@ -5,16 +5,18 @@ package enum PinLink {
   package static let install = """
     (() => {
       let pending = null;
-      addEventListener("click", event => {
+      const capture = event => {
         pending = null;
-        if (!event.isTrusted) return;
+        if (!event.isTrusted || (event.type === "auxclick" && event.button !== 1)) return;
         const link = event.composedPath().find(node =>
           node instanceof HTMLAnchorElement || node instanceof HTMLAreaElement);
         if (!link?.hasAttribute("href") || link.hasAttribute("download")) return;
         const href = link.href;
         pending = () => event.isTrusted && !event.defaultPrevented && link.href === href
           ? href : null;
-      }, true);
+      };
+      addEventListener("click", capture, true);
+      addEventListener("auxclick", capture, true);
       addEventListener("pagehide", () => { pending = null; }, true);
       globalThis.takeActivatedLink = () => {
         const take = pending;

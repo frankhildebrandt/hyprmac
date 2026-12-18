@@ -84,7 +84,9 @@ Die zugehörige [`WKNavigation`](https://developer.apple.com/documentation/webki
 ordnet verspätete Rückmeldungen dem jeweiligen Ladevorgang zu.
 Für Sprünge innerhalb des Dokuments und die direkte Wiederaufnahme eines
 Verlaufseintrags kann die WebView die erwartete Adresse ohne neuen
-Ladevorgang anzeigen.
+Ladevorgang anzeigen. Ein erneuter Sprung auf denselben Anker, auch
+auf ein leeres `#`, behält das angezeigte Dokument. Sobald WebKit einen
+neuen Ladevorgang meldet, wartet das Anheften wieder auf die Bestätigung.
 
 Zum Öffnen externer Tabs genügt der Typ der
 [`WKNavigationAction`](https://developer.apple.com/documentation/webkit/wknavigationaction)
@@ -93,6 +95,9 @@ allein nicht. Ein Skript in einer getrennten
 merkt sich im Quellframe das genaue Ziel eines
 [vertrauenswürdigen Klicks](https://developer.mozilla.org/en-US/docs/Web/API/Event/isTrusted).
 Die Abfrage im Policy-Callback verbraucht diesen Nachweis genau einmal.
+Der Vergleich verwendet für beide Adressen die URL-Kodierung von Foundation.
+So bleibt etwa `filter[state]=open` als Linkziel gültig, ohne kodierte
+Trennzeichen zu dekodieren oder Parameter zu verändern.
 Sie prüft auch, ob die Seite den Klick abgebrochen oder das Ziel verändert hat.
 Ohne auswertbaren Nachweis öffnet der Pin keinen externen Tab.
 Die [Navigationsregeln](BrowserInteraction.md#links-und-anmeldung) schützen
@@ -150,8 +155,10 @@ ein nicht aktivierendes Hilfsfenster mit 360 × 160 Punkten. Maus- und
 Eingabetastenereignisse gehen direkt an die Test-WebView. Der Test
 verwendet temporäre SQLite-Dateien und nicht persistente WebKit-Speicher.
 
-Die zehn Fälle prüfen Klick und Eingabetaste mit und ohne `target="_blank"`,
-Umleitungen nach GET und POST, synthetische Klicks, Pop-ups sowie
-abgebrochene und umgeschriebene Links. Nach der Umleitung prüft der Test
-auch Änderungen an Titel und Verlauf, einmal nach dem Loslösen.
+Die 14 Fälle prüfen Klick und Eingabetaste mit und ohne `target="_blank"`,
+Mittelklick, Sonderzeichen in Linkzielen, Umleitungen nach GET und POST,
+synthetische Klicks, Pop-ups sowie abgebrochene und umgeschriebene Links.
+Nach einer Umleitung und nach wiederholten Sprüngen auf `#usage` oder
+`#` prüft der Test auch Änderungen an Titel und Verlauf. Ein Fall deckt
+das Loslösen des Pins ab.
 Nur dieser separate Lauf prüft das Zusammenspiel mit echten WebKit-Rückrufen.

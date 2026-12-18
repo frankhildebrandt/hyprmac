@@ -19,7 +19,8 @@ package enum Navigation: Equatable {
     if let pin {
       if target == .main, pin.allows(url, from: source) { return .allow }
       guard isLink, method == "GET", let activatedLink,
-        activatedLink.utf8.elementsEqual(address.utf8)
+        let activated = URL(string: activatedLink)?.absoluteString,
+        activated.utf8.elementsEqual(address.utf8)
       else { return .blocked }
       return .openTab(address)
     }
