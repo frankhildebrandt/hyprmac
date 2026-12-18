@@ -5,7 +5,7 @@ package enum BrowserAddress {
   package static func containsThreadLink(_ input: String) -> Bool {
     // A malformed escape can prevent decoding the entire URL, including its scheme.
     let text = (input.removingPercentEncoding ?? input).lowercased()
-    return text.firstMatch(of: /t3-thread\s*(?:[:\\\/%]|v[0-9]+\/)/) != nil
+    return text.firstMatch(of: #/t3-thread\s*(?:[:\\%]|//|/?v[0-9]+/)/#) != nil
   }
 
   private static let maximumBytes = 16_384

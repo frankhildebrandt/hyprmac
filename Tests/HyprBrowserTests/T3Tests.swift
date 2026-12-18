@@ -16,6 +16,13 @@ func noThreadInputCanBecomeAWebSearchOrPage(_ input: String) throws {
   #expect(throws: CommandError.self) { try search.resolve(input) }
 }
 
+@Test(arguments: [
+  "https://example.test/repos/t3-thread/issues", "https://example.test/articles/t3-thread/",
+])
+func aWebPathNamedT3ThreadRemainsNavigable(_ address: String) throws {
+  #expect(try BrowserSettings().searchEngine.resolve(address) == address)
+}
+
 private let delegated = "thread:delegated-task:command%3Amcp%3Aabc%3Adelegate-task%3Axyz"
 private let link = "t3-thread://v2/env:one/" + delegated
 
