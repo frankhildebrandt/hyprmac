@@ -23,14 +23,19 @@ import TerminalWindow
     window = NSWindow(
       contentRect: size, styleMask: [.titled, .closable, .miniaturizable, .resizable],
       backing: .buffered, defer: false)
-    view = TerminalView(frame: size)
+    view = TerminalView(frame: size, settings: settings)
     super.init()
     window.title = "HyprTerm"
     window.isReleasedWhenClosed = false
     window.isRestorable = false
     window.appearance = NSAppearance(named: .darkAqua)
-    window.backgroundColor = NSColor(
-      displayP3Red: 22 / 255, green: 24 / 255, blue: 29 / 255, alpha: 1)
+    if settings.needsBackgroundLayer {
+      window.isOpaque = false
+      window.backgroundColor = .clear
+    } else {
+      window.backgroundColor = NSColor(
+        displayP3Red: 22 / 255, green: 24 / 255, blue: 29 / 255, alpha: 1)
+    }
     window.contentMinSize = NSSize(width: 340, height: 190)
     window.contentView = view
     window.delegate = self
@@ -42,7 +47,7 @@ import TerminalWindow
     NSApp.mainMenu = terminalMenu(settings)
     let drawables = view.drawables
     let session = WindowSession(
-      program: .shell(home: home),
+      program: .shell(home: home), transparentBackground: settings.needsBackgroundLayer,
       display: { frame in
         guard let drawable = try? drawables.next(), drawable.texture.width == frame.grid.width,
           drawable.texture.height == frame.grid.height
@@ -61,6 +66,7 @@ import TerminalWindow
     window.makeFirstResponder(view)
     tiling.start()
     session.setVisible(window.occlusionState.contains(.visible))
+    view.updateClouds()
     view.resized?(view.viewport)
   }
 
@@ -70,6 +76,7 @@ import TerminalWindow
 
   func windowDidChangeOcclusionState(_ notification: Notification) {
     session?.setVisible(window.occlusionState.contains(.visible))
+    view.updateClouds()
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {

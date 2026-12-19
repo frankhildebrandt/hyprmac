@@ -6,6 +6,9 @@ private let catalogURL = URL(filePath: #filePath).deletingLastPathComponent()
   .deletingLastPathComponent().deletingLastPathComponent().appending(
     path: "App/Localizable.xcstrings")
 
+private let template = URL(filePath: #filePath).deletingLastPathComponent()
+  .appending(path: "../../../../../Examples/terminal.lua").standardizedFileURL
+
 @Test func eachMenuAndSessionWarningShipsInAllFiveLanguages() throws {
   let data = try Data(contentsOf: catalogURL)
   let catalog = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -56,9 +59,24 @@ func theLocalCloseKeyRequiresAnExplicitTerminalBinding() throws {
 @Test(
   .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
 func theTerminalExampleBindsCommandWToClose() {
-  let config = URL(filePath: #filePath).deletingLastPathComponent()
-    .appending(path: "../../../../../Examples/terminal.lua").standardizedFileURL
-  #expect(WindowSettings(config: config).closeKey == "w")
+  let settings = WindowSettings(config: template)
+  #expect(settings.closeKey == "w")
+  #expect(!settings.needsBackgroundLayer)
+}
+
+@Test(
+  .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+func theOptionalCloudExampleKeepsTheCloseKey() throws {
+  let config = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: config) }
+  let source = try String(contentsOf: template, encoding: .utf8)
+  let example = source.replacingOccurrences(
+    of: #"-- option("background_"#, with: #"option("background_"#)
+  try example.write(to: config, atomically: true, encoding: .utf8)
+  let enabled = WindowSettings(config: config)
+  #expect(enabled.backgroundShader == .hotPinkClouds)
+  #expect(enabled.backgroundOpacity == 0.8)
+  #expect(enabled.closeKey == "w")
 }
 
 @Test(

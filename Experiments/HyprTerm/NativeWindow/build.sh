@@ -2,7 +2,9 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-if [[ ! -f ../GhosttyMetal/.build/native/lib/libhypr-metal.a || ! -f ../GhosttyVT/.build/vt/include/ghostty/vt.h ]]; then
+bridge=../GhosttyMetal/.build/native/lib/libhypr-metal.a
+if [[ ! -f "$bridge" || ! -f ../GhosttyVT/.build/vt/include/ghostty/vt.h ]] ||
+    ! nm -gU "$bridge" | grep ' _hypr_metal_create_surface$' >/dev/null; then
     echo "Run bash ../GhosttyMetal/prepare.sh first." >&2
     exit 1
 fi

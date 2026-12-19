@@ -365,6 +365,11 @@ in `~/.config/hyprterm/config.lua`. Die [lokale Vorlage](../Examples/terminal.lu
 bindet nur im aktiven HyprTerm-Fenster. Eine Belegung in HyprMac würde
 das Kürzel systemweit reservieren. HyprTerm liest seine Datei beim Start.
 
+In derselben Datei steuern `background_opacity` und `background_shader`
+den [Terminalhintergrund](HyprTerm.md#hintergrund-und-deckkraft).
+Mit `option("background_opacity", 0.8)` erhältst du 80 % Deckkraft.
+Für pinke Wolken ergänze `option("background_shader", "hot-pink-clouds")`.
+
 ### HyprBrowser
 
 Die folgende Belegung gehört in `~/.config/hyprmac/config.lua`.

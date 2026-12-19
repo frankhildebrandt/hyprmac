@@ -13,6 +13,7 @@ public actor WindowSession {
   public private(set) var waitStatus: Int32?
 
   private let program: PTYProgram
+  private let transparentBackground: Bool
   private let display: @Sendable (WindowFrame) throws -> Void
   private let event: @Sendable (Event) -> Void
   private var session: PTYSession?
@@ -25,10 +26,12 @@ public actor WindowSession {
   private var phase = Phase.running
 
   public init(
-    program: PTYProgram, display: @escaping @Sendable (WindowFrame) throws -> Void,
+    program: PTYProgram, transparentBackground: Bool = false,
+    display: @escaping @Sendable (WindowFrame) throws -> Void,
     event: @escaping @Sendable (Event) -> Void
   ) {
     self.program = program
+    self.transparentBackground = transparentBackground
     self.display = display
     self.event = event
   }
@@ -87,7 +90,7 @@ public actor WindowSession {
     if let current = frame?.surface, current.scale == scale {
       surface = current
     } else {
-      surface = try TerminalSurface(scale: scale)
+      surface = try TerminalSurface(scale: scale, transparentBackground: transparentBackground)
     }
     guard let grid = surface.grid(width: width, height: height) else { return }
     if let session, let current = frame {

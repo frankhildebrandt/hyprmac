@@ -44,6 +44,27 @@ Die Sprachoption und das lokale Kürzel können zusammen in der Datei stehen.
 Fenster zu öffnen oder das aktive HyprTerm-Fenster zu schließen. SessionView
 und dauerhafte Sitzungen sind geplant.
 
+## Hintergrund und Deckkraft
+
+Für langsam ziehende Wolken in Hot Pink mit 80 % Deckkraft ergänze diese
+Zeilen in `~/.config/hyprterm/config.lua` und öffne ein neues Terminal.
+Bereits geöffnete Fenster behalten ihre Einstellungen.
+
+```lua
+option("background_opacity", 0.8)
+option("background_shader", "hot-pink-clouds")
+```
+
+Du kannst beide Optionen einzeln verwenden. Die Deckkraft reicht von
+`0` (durchsichtig) bis `1` (deckend, Standard). Der Shader `"none"`
+ist die Voreinstellung für einen einfarbigen Hintergrund. Schrift, Cursor
+und ausdrücklich gefärbte Terminalzellen behalten ihre Deckkraft.
+
+Bei vollständig verdecktem Fenster pausiert die Animation. Mit „Bewegung
+reduzieren“ in macOS siehst du ein Standbild. Gib jede Option höchstens
+einmal an. Bei ungültigen Werten verwirft HyprTerm die ganze Konfiguration
+einschließlich der lokalen Tastenkürzel.
+
 ## Was die Versuche zeigen
 
 Die drei Vorversuche liefen ohne Fenster und nutzten synthetische Ausgabe.
