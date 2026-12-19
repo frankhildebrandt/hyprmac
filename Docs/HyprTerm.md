@@ -3,8 +3,28 @@
 [Systemaufbau](Architecture.md) · [Persistenz](Persistence.md) · [Command API](Control.md)
 
 HyprTerm ist ein Terminalprototyp für Apple Silicon ab macOS 26 mit aktivem
-SIP. Das erste native Fenster lässt sich separat bauen. Die regulären
-Downloads enthalten es noch nicht.
+SIP. Du baust die App separat. [HyprMac](GettingStarted.md) und
+[HyprBrowser](BrowserGettingStarted.md) laufen unabhängig davon.
+
+## Bauen und starten
+
+Du brauchst Xcode mit dem macOS-26-SDK, Swift ab 6.2, XcodeGen und Metal.
+Starte im Stamm des vollständigen [Projekts](https://github.com/frankhildebrandt/hyprmac).
+Die Vorbereitung lädt die festgelegten Versionen von Zig und Ghostty,
+prüft die Archive und baut die Bibliotheken für das Terminal.
+
+```sh
+cd Experiments/HyprTerm/NativeWindow
+bash ../GhosttyMetal/prepare.sh
+bash build.sh
+```
+
+Kopiere aus diesem Verzeichnis `.build/xcode/Build/Products/Release/HyprTerm.app`
+nach `/Applications/HyprTerm.app` und öffne die App in **Programme**. Der Build
+installiert und startet sie nicht automatisch. Für Lua brauchst du das
+Homebrew-Paket `luajit` unter `/opt/homebrew/opt/luajit`. Die gemeinsame CLI
+kannst du bei Bedarf im Projektstamm mit
+`swift build -c release --product hyprmacctl` bauen.
 
 ## Das erste native Fenster
 
@@ -13,7 +33,6 @@ verbindet ein AppKit-Fenster mit einer Shell über ein Pseudoterminal (PTY).
 Ghostty zeichnet den Inhalt mit Metal. Beim Ändern der Fenstergröße oder
 der Pixeldichte passt HyprTerm das Textgitter und das Pseudoterminal an.
 
-Kopiere die separat gebaute App nach `/Applications/HyprTerm.app`.
 Öffne weitere Terminals mit **Ablage → Neues Fenster** oder dem
 [optionalen HyprMac-Kürzel](Lua.md#hyprterm) **⌃⌥⌘↩**. Alle Fenster
 gehören zu einer App mit einem gemeinsamen Symbol im Dock. Jedes neue

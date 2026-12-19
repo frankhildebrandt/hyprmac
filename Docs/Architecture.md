@@ -11,12 +11,14 @@ Geometrieänderungen laufen in separaten Tasks. Die optionale
 macOS-Integration. Sie kapselt ScreenCaptureKit und die Core-Animation-Layer.
 Der Layoutkern liefert weiterhin nur Zielrahmen.
 
-Das Swift-Monorepo enthält zwei eigenständige Apps. [HyprBrowser](BrowserGettingStarted.md)
-öffnet native Fenster mit WebKit und speichert seine Sitzungen in SQLite.
-HyprMac und HyprBrowser haben je einen eigenen IPC-Server und eine eigene
-Lua-Datei. Ein Neustart des Window Managers lässt die Browserfenster offen.
-Bei [HyprTerm](HyprTerm.md) soll die Shell auch bei geschlossener Oberfläche
-weiterlaufen. Wir bevorzugen einen eigenen Sitzungsdienst. Die
+Das Swift-Monorepo enthält drei eigenständige Apps. Jede hat einen separaten
+Build, einen eigenen IPC-Server und eine eigene Lua-Datei.
+[HyprBrowser](BrowserGettingStarted.md) öffnet native Fenster mit WebKit
+und speichert seine Sitzungen in SQLite. Ein Neustart von HyprMac lässt
+Browserfenster und laufende Terminals offen.
+
+Für Sitzungen, die auch das Beenden von [HyprTerm](HyprTerm.md) überleben,
+bevorzugen wir einen eigenen Sitzungsdienst. Die
 [Übergabe an Ghosttys Metal-Renderer](HyprTerm.md#voraussetzungen-für-die-übernahme-mit-metal)
 gelang im fensterlosen Versuch. Der separate
 [Fensterprototyp](HyprTerm.md#das-erste-native-fenster) verwaltet mehrere
@@ -89,9 +91,10 @@ Der Layoutkern kennt Fenster-IDs, Geometrien, Regeln und Layoutzustände.
 Er lässt sich ohne laufenden WindowServer testen. AppKit, Accessibility,
 IPC-Verbindungen und Dateizugriffe bleiben außerhalb dieses Kerns.
 
-Beide Apps verwenden `HyprIPC` für den Transport und `HyprConfig` für
-Lua, Tastenkürzel und Dateiänderungen. `HyprBrowserControl` definiert die
-Browserbefehle für beide Apps und die gemeinsame CLI. Das
+Alle drei Apps verwenden `HyprIPC` für den Transport und `HyprConfig` für
+Lua und Tastenkürzel. HyprMac und HyprBrowser beobachten zusätzlich
+Dateiänderungen. `HyprBrowserControl` definiert die Browserbefehle
+für diese beiden Apps und die gemeinsame CLI. Das
 [Sitzungsmodell und die WebKit-Anbindung](HyprBrowser.md#module)
 gehören ausschließlich zum Browser.
 
