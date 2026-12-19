@@ -76,7 +76,16 @@ Ein separater, ausdrücklich freigegebener Start des Bundles ohne Argumente
 HyprTerm startet als reguläre App und setzt den Tastaturfokus auf die
 Terminalansicht. Die Bundle-Prüfung oben kontrolliert die Startrolle.
 Ob macOS den Fokus übergibt, lässt sich erst beim interaktiven Start prüfen.
-Es startet im Benutzerverzeichnis **eine echte interaktive `/bin/zsh -f -i`**
+
+Für gekachelte Fenster nutzt HyprTerm wie HyprBrowser die gesamte Höhe
+einschließlich der Titelleiste und blendet die drei Fensterknöpfe aus.
+Das Modul [HyprWindowing](../../../Sources/HyprWindowing) liest beim Start,
+bei Aktivierung und nach Kacheländerungen `desktop.status` über den lokalen
+Socket. Nur ein Treffer für die eigene PID und Fensternummer zählt.
+Bei Floating, pausiertem Tiling oder einem fehlgeschlagenen Abgleich
+kehrt die native Leiste zurück. Die äußere Fenstergröße bleibt gleich.
+
+HyprTerm startet im Benutzerverzeichnis **eine echte interaktive `/bin/zsh -f -i`**
 mit eigener PTY und den Rechten des Benutzers. Befehle können echte Dateien
 ändern. Es gibt keine Sandbox. Die Umgebung beschränkt sich auf `HOME`,
 `SHELL`, `LANG`, `TERM`, `COLORTERM` und `PATH`. Die Shell überspringt
@@ -131,9 +140,9 @@ auch `option("language", "de")` möglich. Unterstützt werden `de`, `en`,
 `fr`, `es` und `it`. Ohne LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`
 oder bei ungültiger Konfiguration gelten macOS-Sprachwahl und kein
 Kürzel. Für die eingeschränkte Lua-Auswertung
-und Übersetzung verweisen vier relative Symlinks auf die gemeinsam
-genutzten Swift-Quellen in `Sources/HyprConfig` und `Sources/HyprIPC`
-des Repositorys.
+und Übersetzung verweisen relative Symlinks auf die gemeinsam genutzten
+Quellen in `Sources/HyprConfig`. Zwei weitere verweisen auf die Module
+`Sources/HyprIPC` und `Sources/HyprWindowing` im Repository.
 
 ## PTY und Bildweg
 

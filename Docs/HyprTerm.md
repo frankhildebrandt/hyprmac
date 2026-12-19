@@ -19,6 +19,11 @@ startest du für jedes Fenster einen eigenen Prozess mit eigener PTY.
 Das neue Fenster fordert den Tastaturfokus für die Terminalansicht an.
 Bereits geöffnete Sitzungen laufen weiter.
 
+Wenn HyprMac das Fenster kachelt, nutzt das Terminal auch den Platz der
+Titelleiste. Die drei Fensterknöpfe verschwinden. Sobald das Fenster schwebt
+oder du HyprMac pausierst oder beendest, erscheint die Titelleiste wieder.
+Der Wechsel erhält den äußeren Fensterrahmen und die laufende Shell.
+
 **Die Sitzung ist vorübergehend.** Jedes neue Fenster startet
 `/bin/zsh -f -i` im persönlichen Ordner. Mit der [HyprTerm-Vorlage](../Examples/terminal.lua)
 in `~/.config/hyprterm/config.lua` schließt **⌘W** das aktive Fenster.
