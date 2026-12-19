@@ -1,11 +1,11 @@
 import TerminalWindow
 import Testing
 
-@MainActor struct CloudAnimationTests {
+@MainActor struct BackgroundAnimationTests {
   @Test(.timeLimit(.minutes(1)))
   func reduceMotionKeepsOneStillFrameEvenAfterAResize() async throws {
     let (ticks, output) = AsyncStream<Float>.makeStream()
-    let animation = CloudAnimation { time in output.yield(time) }
+    let animation = BackgroundAnimation { time in output.yield(time) }
     var frames = ticks.makeAsyncIterator()
     for _ in 0..<2 {
       animation.update(visible: true, reduceMotion: true)
@@ -19,7 +19,7 @@ import Testing
   @Test(.timeLimit(.minutes(1)))
   func aVisibleBackdropAdvancesTime() async throws {
     let (ticks, output) = AsyncStream<Float>.makeStream()
-    let animation = CloudAnimation { time in output.yield(time) }
+    let animation = BackgroundAnimation { time in output.yield(time) }
     var frames = ticks.makeAsyncIterator()
     animation.update(visible: true, reduceMotion: false)
     let first = try #require(await frames.next())
@@ -31,7 +31,7 @@ import Testing
   @Test(.timeLimit(.minutes(1)))
   func aHiddenBackdropStopsSchedulingFrames() async throws {
     let (ticks, output) = AsyncStream<Float>.makeStream()
-    let animation = CloudAnimation { time in output.yield(time) }
+    let animation = BackgroundAnimation { time in output.yield(time) }
     animation.update(visible: true, reduceMotion: false)
     var frames = ticks.makeAsyncIterator()
     let first = try #require(await frames.next())

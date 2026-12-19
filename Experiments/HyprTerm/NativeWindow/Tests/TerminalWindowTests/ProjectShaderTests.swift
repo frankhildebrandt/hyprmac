@@ -8,12 +8,12 @@ extension BackgroundSettingsTests {
     let projectOnly = try settings(rule)
     #expect(projectOnly.shaderStyle.shader == .none)
     let layers = TerminalLayers(settings: projectOnly)
-    #expect(layers.clouds == nil)
+    #expect(layers.shaderLayer == nil)
     layers.apply(projectOnly.background(in: URL(filePath: "/A")))
-    #expect(layers.clouds != nil)
+    #expect(layers.shaderLayer != nil)
     let invisible = try settings("option('background_opacity', 0)\n" + rule)
     layers.apply(invisible.background(in: URL(filePath: "/A")))
-    #expect(layers.clouds == nil)
+    #expect(layers.shaderLayer == nil)
     let identical = try settings("option('background_shader', 'amber-clouds')\n" + rule)
     #expect(identical.background(in: nil) == identical.background(in: URL(filePath: "/A")))
     let disabled = try settings(
@@ -21,7 +21,7 @@ extension BackgroundSettingsTests {
       option("background_shader", "hot-pink-clouds")
       project("/Quiet", {background_shader = "none"})
       """)
-    #expect(!disabled.background(in: URL(filePath: "/Quiet")).drawsClouds)
+    #expect(!disabled.background(in: URL(filePath: "/Quiet")).drawsShader)
   }
 
   @Test(arguments: [

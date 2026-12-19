@@ -4,7 +4,7 @@ public struct ShaderStyle: Equatable, Sendable {
   public let settings: [String: Double]
   let uniforms: SIMD4<Float>
 
-  public var drawsClouds: Bool { shader.isEffect && opacity > 0 }
+  public var drawsShader: Bool { shader.isEffect && opacity > 0 }
 
   package init(
     shader: WindowSettings.BackgroundShader, opacity: Double, settings: [String: Double] = [:]

@@ -36,7 +36,7 @@ struct BackgroundSettingsTests {
     #expect(layers.text.opacity == 1)
     #expect(layers.root.opacity == 1)
     #expect(!layers.root.isOpaque)
-    #expect(TerminalLayers(settings: try settings("")).clouds == nil)
+    #expect(TerminalLayers(settings: try settings("")).shaderLayer == nil)
   }
 
   @Test func cloudsCanBeSelectedTogetherWithOpacity() throws {
@@ -60,7 +60,7 @@ struct BackgroundSettingsTests {
     let layers = TerminalLayers(settings: style)
     #expect(style.backgroundShader == .hotPinkClouds)
     #expect(style.backgroundShaderOpacity == 0.6)
-    #expect(layers.clouds?.opacity == 0.8)
+    #expect(layers.shaderLayer?.opacity == 0.8)
     #expect(layers.text.opacity == 1)
     #expect(try settings("").backgroundShaderOpacity == 1)
   }
@@ -72,7 +72,7 @@ struct BackgroundSettingsTests {
   @MainActor func cloudPalettesShareTheSameLayerAndOpacityRules(_ name: String) throws {
     let style = try settings("option('background_shader', '\(name)')")
     #expect(style.backgroundShader.rawValue == name)
-    #expect(TerminalLayers(settings: style).clouds?.opacity == 1)
+    #expect(TerminalLayers(settings: style).shaderLayer?.opacity == 1)
     #expect(style.closeKey == "w")
   }
 
@@ -80,15 +80,15 @@ struct BackgroundSettingsTests {
     let shader = "option('background_shader', 'hot-pink-clouds')\n"
     let style = try settings(shader + "option('background_opacity', 0.8)")
     let layers = TerminalLayers(settings: style)
-    let clouds = try #require(layers.clouds)
+    let clouds = try #require(layers.shaderLayer)
     #expect(layers.root.sublayers?.first === clouds)
     #expect(clouds.opacity == 0.8)
     #expect(layers.text.opacity == 1)
     #expect(clouds.device?.registryID == layers.text.device?.registryID)
     #expect(clouds.pixelFormat == .bgra8Unorm)
     let clear = try settings(shader + "option('background_opacity', 0)")
-    #expect(TerminalLayers(settings: clear).clouds == nil)
-    #expect(TerminalLayers().clouds == nil)
+    #expect(TerminalLayers(settings: clear).shaderLayer == nil)
+    #expect(TerminalLayers().shaderLayer == nil)
   }
 
   @Test @MainActor func zeroStrengthSkipsTheMetalBackground() throws {
@@ -99,7 +99,7 @@ struct BackgroundSettingsTests {
       option("background_shader_opacity", 0)
       """)
     let layers = TerminalLayers(settings: style)
-    #expect(layers.clouds == nil)
+    #expect(layers.shaderLayer == nil)
     #expect(layers.root.sublayers?.first?.opacity == 0.8)
     #expect(style.closeKey == "w")
   }
@@ -107,7 +107,7 @@ struct BackgroundSettingsTests {
   @Test @MainActor func resizingCapsOnlyTheShaderAndMaintainsItsAspectRatio() throws {
     let style = try settings("option('background_shader', 'hot-pink-clouds')")
     let layers = TerminalLayers(settings: style)
-    let clouds = try #require(layers.clouds)
+    let clouds = try #require(layers.shaderLayer)
     for (width, height) in [(900, 560), (2560, 1440), (660, 2200)] {
       let bounds = CGRect(x: 0, y: 0, width: width, height: height)
       let pixels = CGSize(width: width * 2, height: height * 2)
@@ -151,7 +151,7 @@ struct BackgroundSettingsTests {
       "option('background_opacity', 0)",
     ] {
       let layers = TerminalLayers(settings: try settings(options))
-      #expect(layers.clouds == nil)
+      #expect(layers.shaderLayer == nil)
       #expect(layers.root.sublayers?.compactMap { $0 as? CAMetalLayer } == [layers.text])
     }
     #expect(TerminalLayers().root is CAMetalLayer)

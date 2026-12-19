@@ -1,4 +1,4 @@
-extension CloudPipeline {
+extension BackgroundPipeline {
   static let source = """
     #include <metal_stdlib>
     using namespace metal;

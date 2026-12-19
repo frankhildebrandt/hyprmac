@@ -1,7 +1,7 @@
 import QuartzCore
 import os
 
-@MainActor public final class CloudAnimation {
+@MainActor public final class BackgroundAnimation {
   private let start = CACurrentMediaTime()
   private let draw: @MainActor (Float) async throws -> Void
   private var frames: Task<Void, Never>?
@@ -22,7 +22,7 @@ import os
         }
       } catch is CancellationError {
       } catch {
-        Logger().error("Cloud animation stopped: \(error.localizedDescription)")
+        Logger().error("Background animation stopped: \(error.localizedDescription)")
       }
     }
   }

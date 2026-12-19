@@ -25,9 +25,9 @@ enum WindowError: Error {
 
 @MainActor final class TerminalView: NSView {
   private let surfaces: TerminalLayers
-  private let renderer = CloudRenderer()
+  private let renderer = BackgroundRenderer()
   private var background: TerminalWindow.BackgroundStyle?
-  private var animation: CloudAnimation?
+  private var animation: BackgroundAnimation?
   var drawables: Drawables { Drawables(layer: surfaces.text) }
   var resized: ((Viewport) -> Void)?
   var input: ((TerminalInput) -> Void)?
@@ -85,7 +85,7 @@ enum WindowError: Error {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     updateViewport()
-    updateClouds()
+    updateBackground()
   }
 
   override func viewDidChangeBackingProperties() {
@@ -108,11 +108,11 @@ enum WindowError: Error {
       in: bounds, pixels: CGSize(width: pixels.width, height: pixels.height), scale: pixels.scale)
     resized?(pixels)
     if animation != nil, stillBackground {
-      updateClouds()
+      updateBackground()
     }
   }
 
-  @objc private func motionChanged(_ notification: Notification) { updateClouds() }
+  @objc private func motionChanged(_ notification: Notification) { updateBackground() }
 
   private var stillBackground: Bool {
     background?.shaderStyle.settings["speed"] == 0
@@ -125,15 +125,15 @@ enum WindowError: Error {
     animation?.update(visible: false, reduceMotion: false)
     animation = nil
     surfaces.apply(style)
-    guard let clouds = surfaces.clouds else { return }
+    guard let clouds = surfaces.shaderLayer else { return }
     let target = Drawables(layer: clouds)
-    animation = CloudAnimation { [renderer] time in
+    animation = BackgroundAnimation { [renderer] time in
       try await renderer.draw(target, at: time, style: style.shaderStyle)
     }
-    updateClouds()
+    updateBackground()
   }
 
-  func updateClouds() {
+  func updateBackground() {
     animation?.update(
       visible: window?.occlusionState.contains(.visible) == true && !bounds.isEmpty,
       reduceMotion: stillBackground)

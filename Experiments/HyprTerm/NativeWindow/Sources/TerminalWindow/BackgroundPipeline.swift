@@ -1,6 +1,6 @@
 import Metal
 
-public final class CloudPipeline {
+public final class BackgroundPipeline {
   private let queue: MTLCommandQueue
   private let pipeline: MTLRenderPipelineState
 
@@ -27,7 +27,7 @@ public final class CloudPipeline {
       let encoder = command.makeRenderCommandEncoder(descriptor: pass)
     else { throw TerminalSurface.SurfaceError.command }
     var controls = style.uniforms
-    let strength = style.drawsClouds ? Float(style.opacity) : 0
+    let strength = style.drawsShader ? Float(style.opacity) : 0
     var frame = SIMD4<Float>(Float(target.width), Float(target.height), time * controls.x, strength)
     var palette = style.shader.palette
     encoder.setRenderPipelineState(pipeline)

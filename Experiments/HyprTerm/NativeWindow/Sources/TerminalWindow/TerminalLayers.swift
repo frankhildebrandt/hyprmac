@@ -5,7 +5,7 @@ import QuartzCore
   public let root: CALayer
   public let text = CAMetalLayer()
   private var background: CALayer?
-  public var clouds: CAMetalLayer? { background as? CAMetalLayer }
+  public var shaderLayer: CAMetalLayer? { background as? CAMetalLayer }
 
   public init(settings: WindowSettings? = nil) {
     text.pixelFormat = .bgra8Unorm
@@ -32,8 +32,8 @@ import QuartzCore
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     defer { CATransaction.commit() }
-    if background == nil || style.drawsClouds != (clouds != nil) {
-      let layer = style.drawsClouds ? makeSurface() : CALayer()
+    if background == nil || style.drawsShader != (shaderLayer != nil) {
+      let layer = style.drawsShader ? makeSurface() : CALayer()
       layer.backgroundColor = CGColor(
         colorSpace: text.colorspace ?? CGColorSpaceCreateDeviceRGB(),
         components: [22 / 255, 24 / 255, 29 / 255, 1])
@@ -68,7 +68,7 @@ import QuartzCore
 
   private func fitBackground(to bounds: CGRect) {
     background?.frame = bounds
-    guard let clouds, !bounds.isEmpty else { return }
+    guard let clouds = shaderLayer, !bounds.isEmpty else { return }
     let factor = min(1, 1280 / max(bounds.width, bounds.height))
     clouds.drawableSize = CGSize(
       width: max(1, (bounds.width * factor).rounded()),

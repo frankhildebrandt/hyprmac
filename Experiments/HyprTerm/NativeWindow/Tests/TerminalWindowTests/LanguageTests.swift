@@ -61,7 +61,7 @@ func theLocalCloseKeyRequiresAnExplicitTerminalBinding() throws {
 func theTerminalExampleBindsCommandWToClose() {
   let settings = WindowSettings(config: template)
   #expect(settings.closeKey == "w")
-  #expect(!settings.background(in: nil).drawsClouds)
+  #expect(!settings.background(in: nil).drawsShader)
   #expect(settings.backgroundOpacity == 1)
 }
 
