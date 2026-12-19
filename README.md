@@ -99,6 +99,8 @@ Das [Terminalprogramm](Docs/HyprKeepr.md) liest alle Git-Repositories unter
 `~/Repositories` samt ihren Worktrees. Es meldet Änderungen, nicht gepushte
 Commits, Stashes und gemergte Pull Requests. Einen fertig gemergten Worktree
 entfernt es erst nach deiner [Bestätigung](Docs/HyprKeepr.md#einen-erledigten-worktree-entfernen).
+Eine zweite Seite zeigt [große temporäre Dateien, Debug-Builds und
+App-Daten](Docs/HyprKeepr.md#was-viel-platz-belegt), ohne etwas zu löschen.
 Die [Lua-Vorlage](Examples/keepr.lua) enthält Ordner, Farben und Tasten.
 
 ```sh
