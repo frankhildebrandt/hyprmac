@@ -4,7 +4,7 @@ import HyprConfig
 public struct WindowSettings: Sendable {
   public let closeKey: String
   public let backgroundOpacity: Double
-  public let shaderStyle: ShaderStyle
+  public var shaderStyle: ShaderStyle { shaderStyle(in: nil) }
   public var backgroundShader: BackgroundShader { shaderStyle.shader }
   public var backgroundShaderOpacity: Double { shaderStyle.opacity }
   private let translations: AppText
@@ -17,7 +17,7 @@ public struct WindowSettings: Sendable {
     translations = AppText(settings?.language, bundle: bundle)
     closeKey = settings?.key ?? ""
     backgroundOpacity = settings?.opacity ?? 1
-    shaderStyle = ShaderStyle(
+    let shaderStyle = ShaderStyle(
       shader: settings?.shader ?? .none, opacity: settings?.shaderOpacity ?? 1)
     let fallback = BackgroundStyle(opacity: backgroundOpacity, shaderStyle: shaderStyle)
     projects = ProjectShaders(settings?.projects ?? [], fallback: fallback)
@@ -27,7 +27,8 @@ public struct WindowSettings: Sendable {
   public func text(_ english: String) -> String { translations(english) }
 
   public func shaderStyle(in directory: URL?) -> ShaderStyle {
-    projects.match(for: directory?.standardizedFileURL.pathComponents ?? []).style.shaderStyle
+    let rule = projects.match(for: directory?.standardizedFileURL.pathComponents ?? [])
+    return controls.apply(to: rule.style).shaderStyle
   }
 
   /// Resolve the nearest project file off the main actor and the PTY queue.

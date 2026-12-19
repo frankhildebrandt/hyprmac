@@ -47,8 +47,10 @@ extension BackgroundSettingsTests {
       """)
     let global = config.background(in: nil).shaderStyle
     #expect(global.settings == ["speed": 0.4, "scale": 1.6, "coverage": 0.7, "glow": 1])
+    #expect(config.shaderStyle == global)
     let project = config.background(in: URL(filePath: "/Code")).shaderStyle
     #expect(project.settings == ["speed": 0, "scale": 1, "coverage": 0.5, "glow": 0.8])
+    #expect(config.shaderStyle(in: URL(filePath: "/Code")) == project)
     #expect(config.closeKey == "w")
   }
 }
