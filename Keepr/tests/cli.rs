@@ -2,22 +2,10 @@ mod common;
 
 use std::fs;
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::Output;
 
-use common::Sandbox;
+use common::{Sandbox, hyprkeepr};
 use serde_json::Value;
-
-/// Starts the real program with the substitute `gh` first in the search path.
-fn hyprkeepr(sandbox: &Sandbox, args: &[&str]) -> Output {
-    let path = std::env::var("PATH").unwrap();
-    let stub = sandbox.gh().parent().unwrap().to_owned();
-    Command::new(env!("CARGO_BIN_EXE_hyprkeepr"))
-        .args(args)
-        .env("PATH", format!("{}:{path}", stub.display()))
-        .env("HOME", sandbox.outside("home"))
-        .output()
-        .unwrap()
-}
 
 fn json(output: &Output) -> Value {
     assert!(

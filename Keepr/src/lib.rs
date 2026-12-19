@@ -1,9 +1,11 @@
 pub mod command;
 pub mod config;
+pub mod control;
 pub mod discovery;
 pub mod git;
 pub mod github;
 pub mod language;
+pub mod mcp;
 pub mod model;
 pub mod pool;
 pub mod process;

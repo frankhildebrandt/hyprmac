@@ -3,7 +3,7 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 
 use tempfile::TempDir;
 
@@ -141,4 +141,19 @@ pub fn commit(dir: &Path, file: &str) {
 
 pub fn head(dir: &Path) -> String {
     git(dir, &["rev-parse", "HEAD"])
+}
+
+/// The real program with the substitute `gh` first in the search path and a temporary home folder.
+pub fn program(sandbox: &Sandbox) -> Command {
+    let path = std::env::var("PATH").unwrap();
+    let stub = sandbox.gh().parent().unwrap().to_owned();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_hyprkeepr"));
+    command
+        .env("PATH", format!("{}:{path}", stub.display()))
+        .env("HOME", sandbox.outside("home"));
+    command
+}
+
+pub fn hyprkeepr(sandbox: &Sandbox, args: &[&str]) -> Output {
+    program(sandbox).args(args).output().unwrap()
 }
