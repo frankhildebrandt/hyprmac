@@ -4,14 +4,16 @@ HyprMac ist ein nativer Tiling Window Manager für macOS, inspiriert von
 Hyprland. Im Mittelpunkt stehen dynamische Layouts, flüssige Animationen und
 eine vollständige Steuerung über Tastatur, CLI und MCP.
 
-Für Apple Silicon ab macOS 26 gibt es drei eigenständige Apps. Du baust
-und installierst jede einzeln. Alle drei lassen sich per Lua konfigurieren.
+Für Apple Silicon ab macOS 26 gibt es drei eigenständige Apps und ein
+Terminalprogramm. Du baust und installierst jedes Programm einzeln. Die drei
+Apps lassen sich per Lua konfigurieren.
 
 | App | Aufgabe | Lokaler Build |
 | --- | --- | --- |
 | <img src="assets/icon.png" width="44" height="44" alt=""> **HyprMac** | Fenster anordnen und Workspaces verwalten | [HyprMac bauen](Docs/GettingStarted.md#bauen-und-starten) |
 | <img src="assets/browser.png" width="44" height="44" alt=""> **HyprBrowser** | Im WebKit-Browser Profile und Tabs trennen | [HyprBrowser bauen](Docs/BrowserGettingStarted.md#installierte-app-oder-eigener-build) |
 | <img src="assets/terminal.png" width="44" height="44" alt=""> **HyprTerm** | Terminals und Werkzeuge im Hintergrund ausführen (Prototyp) | [HyprTerm bauen](Docs/HyprTerm.md#bauen-und-starten) |
+| **HyprKeepr** | Liegen gebliebene Arbeit in lokalen Git-Repositories finden (Terminalprogramm in Rust) | [HyprKeepr bauen](Docs/HyprKeepr.md#bauen-und-starten) |
 
 [Lua-Konfiguration](Docs/Lua.md)
 · [Beispieldatei](Examples/config.lua)
@@ -91,6 +93,16 @@ Der [eigene Build](Docs/HyprTerm.md#bauen-und-starten) erzeugt
 `NativeWindow`. Für die Anbindung an CLI und HyprMac kopierst du die App
 nach `/Applications/HyprTerm.app`.
 
+## HyprKeepr
+
+Das [Terminalprogramm](Docs/HyprKeepr.md) liest alle Git-Repositories unter
+`~/Repositories` samt ihren Worktrees. Es meldet Änderungen, nicht gepushte
+Commits, Stashes und gemergte Pull Requests, ohne etwas zu verändern.
+
+```sh
+cargo run --release --manifest-path Keepr/Cargo.toml -- scan --json
+```
+
 ## Architektur
 
 | Dokument | Leitfrage |
@@ -98,6 +110,7 @@ nach `/Applications/HyprTerm.app`.
 | [Systemaufbau](Docs/Architecture.md) | Welche Anwendung besitzt welchen Zustand? |
 | [HyprTerm](Docs/HyprTerm.md) | Was kann der Fensterprototyp und wie sollen Sitzungen später weiterlaufen? |
 | [HyprTerm – Shader-Katalog](Docs/HyprTermShaders.md) | Wie stelle ich Animation, Farben und die Zufallsauswahl pro Projekt ein? |
+| [HyprKeepr](Docs/HyprKeepr.md) | Was liest der Scan und wann gilt ein Branch als gemergt? |
 | [HyprBrowser](Docs/HyprBrowser.md) | Wie teilen Fenster Website-Daten und behalten ihre eigenen Tabs? |
 | [Browser-Bedienung](Docs/BrowserInteraction.md) | Wie arbeiten benannte Fenster, Pins, Lua und Seitenleiste zusammen? |
 | [T3-Code-Client](Docs/T3Client.md) | Wie funktionieren Anmeldung, Verlauf und die Bestätigung von Aufträgen über MCP? |

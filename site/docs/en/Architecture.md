@@ -13,7 +13,9 @@ target frames.
 The Swift monorepo contains three standalone apps. Each has a separate build, its own
 IPC server and its own Lua file. [HyprBrowser](BrowserGettingStarted.md) opens
 native windows with WebKit and stores its sessions in SQLite. Restarting HyprMac
-leaves browser windows and running terminals open.
+leaves browser windows and running terminals open. The Rust program
+[HyprKeepr](HyprKeepr.md) lives in its own directory. It runs in a terminal
+and has no IPC server.
 
 We prefer a dedicated session service for sessions that should continue running
 after you quit [HyprTerm](HyprTerm.md). The

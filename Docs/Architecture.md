@@ -15,7 +15,9 @@ Das Swift-Monorepo enthält drei eigenständige Apps. Jede hat einen separaten
 Build, einen eigenen IPC-Server und eine eigene Lua-Datei.
 [HyprBrowser](BrowserGettingStarted.md) öffnet native Fenster mit WebKit
 und speichert seine Sitzungen in SQLite. Ein Neustart von HyprMac lässt
-Browserfenster und laufende Terminals offen.
+Browserfenster und laufende Terminals offen. Das Rust-Programm
+[HyprKeepr](HyprKeepr.md) liegt in einem eigenen Verzeichnis. Es läuft im
+Terminal und hat keinen IPC-Server.
 
 Für Sitzungen, die auch das Beenden von [HyprTerm](HyprTerm.md) überleben,
 bevorzugen wir einen eigenen Sitzungsdienst. Die
