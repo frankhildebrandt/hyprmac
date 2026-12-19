@@ -25,7 +25,7 @@ import QuartzCore
     text.isOpaque = false
     root = CALayer()
     let background: CALayer
-    if settings.backgroundShader == .hotPinkClouds, settings.backgroundOpacity > 0 {
+    if settings.needsCloudLayer {
       let metal = CAMetalLayer()
       metal.device = text.device
       metal.colorspace = text.colorspace

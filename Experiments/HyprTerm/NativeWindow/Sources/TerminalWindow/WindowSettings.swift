@@ -10,9 +10,13 @@ public struct WindowSettings: Sendable {
   public let closeKey: String
   public let backgroundOpacity: Double
   public let backgroundShader: BackgroundShader
+  public let backgroundShaderOpacity: Double
   private let translations: AppText
 
-  public var needsBackgroundLayer: Bool { backgroundOpacity < 1 || backgroundShader != .none }
+  public var needsBackgroundLayer: Bool { backgroundOpacity < 1 || needsCloudLayer }
+  var needsCloudLayer: Bool {
+    backgroundOpacity > 0 && backgroundShader != .none && backgroundShaderOpacity > 0
+  }
 
   /// Read the prototype's local menu binding and window options at launch.
   public init(config: URL, bundle: Bundle = .main) {
@@ -21,6 +25,7 @@ public struct WindowSettings: Sendable {
     closeKey = settings?.key ?? ""
     backgroundOpacity = settings?.opacity ?? 1
     backgroundShader = settings?.shader ?? .none
+    backgroundShaderOpacity = settings?.shaderOpacity ?? 1
   }
 
   public func text(_ english: String) -> String { translations(english) }
@@ -29,6 +34,7 @@ public struct WindowSettings: Sendable {
     var language: AppLanguage?
     var opacity: Double?
     var shader: BackgroundShader?
+    var shaderOpacity: Double?
     var key = ""
   }
 
@@ -50,6 +56,9 @@ public struct WindowSettings: Sendable {
       case ("option", "background_shader") where options.shader == nil:
         guard let value = BackgroundShader(rawValue: fields[2]) else { return nil }
         options.shader = value
+      case ("option", "background_shader_opacity") where options.shaderOpacity == nil:
+        guard let value = Double(fields[2]), (0...1).contains(value) else { return nil }
+        options.shaderOpacity = value
       case ("bind", _) where options.key.isEmpty && fields[2] == "app.close_terminal":
         guard let shortcut = fields[1].lowercased().wholeMatch(of: /cmd\+([a-z])/) else {
           return nil

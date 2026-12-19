@@ -35,10 +35,31 @@ struct CloudTests {
     #expect(pixels.allSatisfy { $0 >> 24 == 255 })
   }
 
-  private func render(_ clouds: HotPinkClouds, into target: MTLTexture, at time: Float) throws
+  @Test func shaderOpacityMixesCloudsWithTheDarkBaseBeforeCompositingTheWindow() throws {
+    let target = try testTexture(width: 180, height: 110)
+    let clouds = try HotPinkClouds(device: target.device)
+    let full = try render(clouds, into: target, at: 5)
+    let mixed = try render(clouds, into: target, at: 5, opacity: 0.6)
+    let plain = try render(clouds, into: target, at: 5, opacity: 0)
+    #expect(plain.allSatisfy { $0 == 0xFF16_181D })
+    #expect(mixed.allSatisfy { $0 >> 24 == 255 })
+    for (shift, base) in [(16, 22), (8, 24), (0, 29)] {
+      let matches = zip(mixed, full).allSatisfy { actual, original in
+        let channel = Int((original >> shift) & 255)
+        let expected = (channel * 3 + base * 2 + 2) / 5
+        return abs(Int((actual >> shift) & 255) - expected) <= 1
+      }
+      #expect(matches)
+    }
+  }
+
+  private func render(
+    _ clouds: HotPinkClouds, into target: MTLTexture, at time: Float,
+    opacity: Double = 1
+  ) throws
     -> [UInt32]
   {
-    let command = try clouds.encode(into: target, at: time)
+    let command = try clouds.encode(into: target, at: time, opacity: opacity)
     command.commit()
     command.waitUntilCompleted()
     try #require(command.status == .completed)

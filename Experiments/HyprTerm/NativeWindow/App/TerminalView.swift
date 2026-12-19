@@ -35,7 +35,8 @@ enum WindowError: Error {
     surfaces = TerminalLayers(settings: settings)
     if let clouds = surfaces.clouds {
       let renderer = CloudRenderer(drawables: Drawables(layer: clouds))
-      animation = CloudAnimation { try await renderer.draw(at: $0) }
+      let opacity = settings?.backgroundShaderOpacity ?? 1
+      animation = CloudAnimation { try await renderer.draw(at: $0, opacity: opacity) }
     } else {
       animation = nil
     }

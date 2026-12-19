@@ -50,6 +50,21 @@ struct BackgroundSettingsTests {
     #expect(style.closeKey == "w")
   }
 
+  @Test @MainActor func shaderStrengthLeavesWindowAndTextOpacityAlone() throws {
+    let style = try settings(
+      """
+      option("background_opacity", 0.8)
+      option("background_shader", "hot-pink-clouds")
+      option("background_shader_opacity", 0.6)
+      """)
+    let layers = TerminalLayers(settings: style)
+    #expect(style.backgroundShader == .hotPinkClouds)
+    #expect(style.backgroundShaderOpacity == 0.6)
+    #expect(layers.clouds?.opacity == 0.8)
+    #expect(layers.text.opacity == 1)
+    #expect(try settings("").backgroundShaderOpacity == 1)
+  }
+
   @Test @MainActor func onlyAVisibleShaderGetsASeparateMetalSurface() throws {
     let shader = "option('background_shader', 'hot-pink-clouds')\n"
     let style = try settings(shader + "option('background_opacity', 0.8)")
@@ -63,6 +78,19 @@ struct BackgroundSettingsTests {
     let clear = try settings(shader + "option('background_opacity', 0)")
     #expect(TerminalLayers(settings: clear).clouds == nil)
     #expect(TerminalLayers().clouds == nil)
+  }
+
+  @Test @MainActor func zeroStrengthSkipsTheMetalBackground() throws {
+    let style = try settings(
+      """
+      option("background_opacity", 0.8)
+      option("background_shader", "hot-pink-clouds")
+      option("background_shader_opacity", 0)
+      """)
+    let layers = TerminalLayers(settings: style)
+    #expect(layers.clouds == nil)
+    #expect(layers.root.sublayers?.first?.opacity == 0.8)
+    #expect(style.closeKey == "w")
   }
 
   @Test @MainActor func resizingCapsOnlyTheShaderAndMaintainsItsAspectRatio() throws {
@@ -94,6 +122,10 @@ struct BackgroundSettingsTests {
     "option('background_opacity', 0.5)\noption('background_opacity', 0.6)",
     "option('background_shader', 'none')\noption('background_shader', 'hot-pink-clouds')",
     "option('background_shader', '/tmp/other.metal')",
+    "option('background_shader_opacity', 0.1)\noption('background_shader_opacity', 0.2)",
+    "option('background_shader_opacity', -0.01)",
+    "option('background_shader_opacity', 1.01)",
+    "option('background_shader_opacity', 0/0)",
   ])
   func repeatedOrUnknownOptionsRejectTheConfiguration(_ options: String) throws {
     let style = try settings(options)

@@ -48,7 +48,9 @@ extension HotPinkClouds {
         return mix(sky, edge, smoothstep(-0.46, -0.30, depth));
     }
 
-    fragment float4 clouds(float4 position [[position]], constant float3& frame [[buffer(0)]]) {
+    fragment float4 clouds(float4 position [[position]], constant float4& frame [[buffer(0)]]) {
+        const float3 base = float3(22, 24, 29) / 255.0;
+        if (frame.w <= 0) return float4(base, 1.0);
         float2 uv = position.xy / frame.xy;
         float2 p = uv * float2(frame.x / frame.y, 1.0);
         float right = (1.0 - uv.x) * frame.x / frame.y;
@@ -59,7 +61,7 @@ extension HotPinkClouds {
         float3 color = bank(sky, p, height, float2(7.7, 18.3) - wind);
         color = bank(color, p, height - 0.19, float2(2.2, 6.7) - 1.4 * wind);
         color = bank(color, p, height - 0.36, float2(15.7, 2.4) - 1.9 * wind);
-        return float4(color, 1.0);
+        return float4(mix(base, saturate(color), frame.w), 1.0);
     }
     """
 }
