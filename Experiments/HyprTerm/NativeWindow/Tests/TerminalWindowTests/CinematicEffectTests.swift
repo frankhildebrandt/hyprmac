@@ -10,4 +10,7 @@ struct CinematicEffectTests {
     "projector-dust", "cathode-roll", "tape-tracking", "anamorphic-drift", "celluloid-burn",
   ])
   func cinema(_ name: String) throws { try checkEffect(name) }
+
+  @Test(arguments: ["blinds-noir", "rain-on-glass", "wet-neon", "night-windows", "long-exposure"])
+  func noir(_ name: String) throws { try checkEffect(name) }
 }

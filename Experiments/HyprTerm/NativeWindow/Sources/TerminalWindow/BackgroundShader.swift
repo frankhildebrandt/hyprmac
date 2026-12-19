@@ -31,6 +31,11 @@ extension WindowSettings {
     case tapeTracking = "tape-tracking"
     case anamorphicDrift = "anamorphic-drift"
     case celluloidBurn = "celluloid-burn"
+    case blindsNoir = "blinds-noir"
+    case rainOnGlass = "rain-on-glass"
+    case wetNeon = "wet-neon"
+    case nightWindows = "night-windows"
+    case longExposure = "long-exposure"
 
     public var isEffect: Bool { self != .none && self != .random }
   }

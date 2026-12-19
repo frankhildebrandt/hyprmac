@@ -70,6 +70,16 @@ extension WindowSettings.BackgroundShader {
       .init(.cinema, 3, .init("streak_length", 0.45, 0.1...1), .init("bokeh_stretch", 1.7, 1...2.5))
     case .celluloidBurn:
       .init(.cinema, 4, .init("edge_glow", 0.4, 0.1...0.8), .init("burn_extent", 0.35, 0.1...0.7))
+    case .blindsNoir:
+      .init(.noir, 0, .init("slat_angle", 0.18, -0.6...0.6), .init("smoke_amount", 0.35, 0...1))
+    case .rainOnGlass:
+      .init(.noir, 1, .init("drop_density", 0.4, 0.1...0.9), .init("refraction", 0.25, 0...0.6))
+    case .wetNeon:
+      .init(.noir, 2, .init("wetness", 0.6, 0.1...1), .init("neon_hue_shift", 0, -0.5...0.5))
+    case .nightWindows:
+      .init(.noir, 3, .init("lit_ratio", 0.18, 0.02...0.6), .init("haze", 0.3, 0...0.8))
+    case .longExposure:
+      .init(.noir, 4, .init("lane_spread", 0.4, 0.1...0.9), .init("curve_bend", 0.35, -1...1))
     }
   }
 }
