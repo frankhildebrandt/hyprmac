@@ -61,7 +61,9 @@ Bibliotheken. Die Schriftauswahl braucht die Metal-Brücke mit
 `hypr_metal_create_font_surface`. Nach Änderungen an der Brücke oder
 Löschen der Bibliotheken erneut ausführen. Der Build erzeugt und prüft
 das lokal ad hoc signierte `.build/xcode/Build/Products/Release/HyprTerm.app`
-einschließlich `HyprTermFixture`. Keiner dieser Schritte startet die App.
+einschließlich `HyprTermFixture` und dem [App-Icon](App/AppIcon.icon).
+Die Pakettests prüfen die ICNS-Datei und das 1024-Pixel-Bild im kompilierten
+Katalog. Keiner dieser Schritte startet die App.
 
 Swift Testing prüft die PTY mit eigenen synthetischen Kindern und den
 Bildweg mit Metal-Texturen ohne Fenster. Es prüft unter anderem geteiltes
@@ -73,9 +75,24 @@ die Präsentation auf einem Display bleiben in diesen Tests ungeprüft.
 
 Ein separater, ausdrücklich freigegebener Start des Bundles ohne Argumente
 öffnet ein reguläres, aktivierendes Fenster mit 900 × 560 Punkten Inhalt.
-HyprTerm startet als reguläre App und setzt den Tastaturfokus auf die
-Terminalansicht. Die Bundle-Prüfung oben kontrolliert die Startrolle.
-Ob macOS den Fokus übergibt, lässt sich erst beim interaktiven Start prüfen.
+**Ablage → Neues Fenster** und `app.new_terminal` öffnen jeweils ein
+weiteres Fenster. [TerminalApplication](App/TerminalApplication.swift)
+verwaltet die Fenster in einer regulären App mit einem Symbol im Dock.
+HyprMac startet die App gegebenenfalls mit `--await-window` und fordert
+anschließend genau ein Fenster über den Socket der zurückgegebenen PID an.
+Eine fehlgeschlagene Verbindung vor dem Versand darf erneut versucht werden.
+Bei verlorener Antwort wird der Auftrag nie wiederholt. Ein zusätzlich
+erzwungener Start ohne Argumente übergibt den Auftrag an die ältere App
+unter demselben Pfad und beendet sich.
+
+Im separaten Dock-Test nutzte eine Testkopie mit eigener Bundle-ID das
+synthetische PTY-Kind anstelle der Login-Shell. Zwei normale Aufträge
+und ein erzwungener Zweitstart ergaben drei Fenster mit jeweils neuem
+Tastaturfokus. Nach jedem Schritt meldete AppKit genau eine reguläre App
+und dieselbe PID. Beim Schließen in umgekehrter Reihenfolge blieben die
+anderen Fensternummern erhalten. Nach dem letzten Fenster waren die App
+und ihre Testprozesse beendet. Der Test zählt reguläre App-Prozesse und
+Fenster, ohne das Dock aufzuzeichnen.
 
 Für gekachelte Fenster nutzt HyprTerm wie HyprBrowser die gesamte Höhe
 einschließlich der Titelleiste und blendet die drei Fensterknöpfe aus.
@@ -94,9 +111,9 @@ Die Startumgebung enthält `HOME`, `SHELL`, `USER`, `LOGNAME`, `LANG`, `TERM`,
 Systemweite und persönliche Startdateien wie `~/.zprofile` und `~/.zshrc`
 laufen mit den Rechten des Benutzers. Es gibt keine Sandbox. Die App
 akzeptiert über IPC keine Startbefehle, Textargumente oder Tastenfolgen.
-Jeder interaktive Prozess nutzt seinen eigenen lokalen Socket für
-`terminal.copy` und `terminal.paste`. Nur im aktiven Terminal ist eine Anfrage
-zulässig. Für jede externe Aktion ist eine Bestätigung am Fenster nötig.
+Alle Fenster teilen den lokalen Socket der App. Für `terminal.copy` und
+`terminal.paste` ist eine Bestätigung im fokussierten Terminal nötig.
+Die Darstellungsbefehle wirken im aktiven Fenster oder in dessen Palette.
 
 Der fensterlose Login-Test startet eine echte zsh in einem temporären
 Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
@@ -144,12 +161,14 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
   nach. Nach dem Schließen oder einem Absturz gibt es keinen
   Wiedereinstieg. Ein dauerhafter Sitzungsdienst fehlt.
 
-Beim Start liest HyprTerm `~/.config/hyprterm/config.lua`. Die
+Jedes neue Fenster liest `~/.config/hyprterm/config.lua`. Die
 [Vorlage](../../../Examples/terminal.lua) enthält `bind("cmd+w", "app.close_terminal")`,
 `bind("cmd+c", "terminal.copy")` und `bind("cmd+v", "terminal.paste")`.
 Jede dieser drei Aktionen darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis
 `z` gebunden sein. Ohne Belegung bleibt das Kürzel frei. Die [Command API](../../../Docs/Control.md#unabhängige-ipc-server)
-kann die aktive Instanz über HyprMac um reguläres Beenden bitten.
+kann über HyprMac das fokussierte Fenster schließen. Die anderen Sitzungen
+bleiben aktiv. Beim Beenden der App prüft HyprTerm die Fenster nacheinander.
+**Geöffnet lassen** bricht den Vorgang für die übrigen Fenster ab.
 
 Die eigenen Texte folgen macOS mit englischem Rückfall. Einmalig ist
 auch `option("language", "de")` möglich. Unterstützt werden `de`, `en`,

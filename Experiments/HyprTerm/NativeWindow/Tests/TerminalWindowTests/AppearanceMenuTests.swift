@@ -65,3 +65,19 @@ func colorControlsUseTheSameDisplayP3BytesAsTheRenderer() {
     #expect(color.terminalHex == expected)
   }
 }
+
+@Test @MainActor
+func fileMenuCanRequestANewWindowWithoutAssigningAShortcut() throws {
+  let app = NSApplication.shared
+  try #require(app.windows.isEmpty)
+  var count = 0
+  let settings = WindowSettings(config: URL(filePath: "/dev/null"))
+  let menu = terminalMenu(settings, newWindow: { count += 1 })
+  let file = try #require(menu.item(withTitle: "File")?.submenu)
+  let item = try #require(file.item(withTitle: "New Window"))
+  #expect(item.keyEquivalent.isEmpty)
+  file.performActionForItem(at: file.index(of: item))
+  #expect(count == 1)
+  #expect(file.item(withTitle: "Close Window")?.action == #selector(NSWindow.performClose(_:)))
+  #expect(app.windows.isEmpty)
+}

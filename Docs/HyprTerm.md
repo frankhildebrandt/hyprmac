@@ -14,10 +14,11 @@ Ghostty zeichnet den Inhalt mit Metal. Beim Ändern der Fenstergröße oder
 der Pixeldichte passt HyprTerm das Textgitter und das Pseudoterminal an.
 
 Kopiere die separat gebaute App nach `/Applications/HyprTerm.app`.
-Mit dem [optionalen HyprMac-Kürzel](Lua.md#hyprterm) **⌃⌥⌘↩**
-startest du für jedes Fenster einen eigenen Prozess mit eigener PTY.
-Das neue Fenster fordert den Tastaturfokus für die Terminalansicht an.
-Bereits geöffnete Sitzungen laufen weiter.
+Öffne weitere Terminals mit **Ablage → Neues Fenster** oder dem
+[optionalen HyprMac-Kürzel](Lua.md#hyprterm) **⌃⌥⌘↩**. Alle Fenster
+gehören zu einer App mit einem gemeinsamen Symbol im Dock. Jedes neue
+Fenster erhält den Tastaturfokus, eine eigene Shell und eine eigene PTY.
+Die anderen Sitzungen und ihre Darstellung bleiben erhalten.
 
 Wenn HyprMac das Fenster kachelt, nutzt das Terminal auch den Platz der
 Titelleiste. Die drei Fensterknöpfe verschwinden. Sobald das Fenster schwebt
@@ -29,15 +30,18 @@ Ordner die interaktive Login-Shell deines macOS-Benutzerkontos. Sie lädt ihre
 üblichen Startdateien, bei zsh etwa `~/.zprofile` und `~/.zshrc`.
 Mit der [HyprTerm-Vorlage](../Examples/terminal.lua)
 in `~/.config/hyprterm/config.lua` schließt **⌘W** das aktive Fenster.
-Das Kürzel gilt nur in HyprTerm und wird beim nächsten Start eingelesen.
+Das Kürzel gilt nur in HyprTerm. Jedes neue Fenster liest die Datei erneut.
 
 Läuft nur die ursprüngliche Shell, schließt das Fenster direkt. Bei
 Vordergrund-, Hintergrund- oder angehaltenen Jobs fragt HyprTerm nach.
 Das gilt auch, wenn ein Programm die Shell mit `exec` ersetzt hat oder der
-Prozesszustand unklar ist. Schließknopf und Beenden verwenden dieselbe
-Prüfung. Bestätigst du das Ende, können Programme abbrechen und ungespeicherte
-Daten verloren gehen. Auch eine noch nicht abgeschickte Zeile am Shell-Prompt
-geht beim Schließen verloren.
+Prozesszustand unklar ist. Bestätigst du das Ende, können Programme
+abbrechen und ungespeicherte Daten verloren gehen. Auch eine noch nicht
+abgeschickte Zeile am Shell-Prompt geht beim Schließen verloren.
+
+**HyprTerm beenden** prüft die Fenster nacheinander. **Geöffnet lassen**
+stoppt den Vorgang. Bereits geschlossene Sitzungen bleiben beendet.
+Wenn du die letzte Sitzung schließt, beendet sich die App automatisch.
 
 Die Sprache folgt der macOS-Einstellung für HyprTerm. Für Deutsch kannst du
 `option("language", "de")` in `~/.config/hyprterm/config.lua` eintragen.

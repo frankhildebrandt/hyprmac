@@ -19,10 +19,11 @@ Bei [HyprTerm](HyprTerm.md) soll die Shell auch bei geschlossener Oberfläche
 weiterlaufen. Wir bevorzugen einen eigenen Sitzungsdienst. Die
 [Übergabe an Ghosttys Metal-Renderer](HyprTerm.md#voraussetzungen-für-die-übernahme-mit-metal)
 gelang im fensterlosen Versuch. Der separate
-[Fensterprototyp](HyprTerm.md#das-erste-native-fenster) nutzt eine
-vorübergehende Sitzung im App-Prozess. Jedes interaktive Fenster nimmt über
-einen eigenen lokalen Socket Anfragen für `terminal.copy` und `terminal.paste`
-entgegen. Diese erfordern eine Bestätigung am Fenster. Die
+[Fensterprototyp](HyprTerm.md#das-erste-native-fenster) verwaltet mehrere
+Fenster in einem App-Prozess. Jedes Fenster besitzt eine temporäre Sitzung
+mit eigener PTY und Shell. Ein gemeinsamer lokaler Socket nimmt Aufträge
+zum Öffnen und Schließen von Fenstern entgegen. `terminal.copy` und
+`terminal.paste` erfordern eine Bestätigung im fokussierten Terminal. Die
 [Darstellung](HyprTerm.md#darstellung-pro-fenster) lässt sich über AppKit
 und `terminal.view.*` direkt ändern. Das Fenster hält die Anpassungen im
 Speicher. Nur `terminal.view.save` schreibt sie in die App-Einstellungen.
@@ -34,7 +35,7 @@ Bei einem Schriftwechsel bleiben PTY und Terminalzustand erhalten.
 | --- | --- | --- |
 | HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
 | [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs, Pins und Navigation | AppKit, SwiftUI und WebKit |
-| [HyprTerm](HyprTerm.md#das-erste-native-fenster) | Ein Fenster mit vorübergehender Sitzung. Tabs und Splits sind geplant. | AppKit, SwiftUI und Ghostty mit Metal |
+| [HyprTerm](HyprTerm.md#das-erste-native-fenster) | Eine temporäre Sitzung pro Fenster. Tabs und Splits sind geplant. | AppKit, SwiftUI und Ghostty mit Metal |
 | [HyprTerm-Sitzungsdienst](HyprTerm.md#trennen-und-wiederverbinden) (bevorzugte Variante) | Prozesse, Terminalzustand, Ein- und Ausgabe | Pseudoterminals (PTYs) |
 
 HyprMac legt die Position des Fensters auf dem Desktop fest.

@@ -3,7 +3,7 @@ import QuartzCore
 import TerminalWindow
 
 @main @MainActor enum HyprTermMain {
-  private static var interactive: InteractiveWindow?
+  private static var interactive: TerminalApplication?
 
   static func main() {
     let start = CACurrentMediaTime()
@@ -18,18 +18,11 @@ import TerminalWindow
       alarm(10)
       app.setActivationPolicy(.accessory)
       Task { await runVisibleProbe(start: start) }
-    case .interactive:
+    case .interactive, .awaitWindow:
+      if mode.redirectIfRunning() { break }
       app.setActivationPolicy(.regular)
-      DispatchQueue.global(qos: .userInitiated).async {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let shell = PTYProgram.shell(home: home)
-        let settings = WindowSettings(config: home.appending(path: ".config/hyprterm/config.lua"))
-        DispatchQueue.main.async {
-          let controller = InteractiveWindow(settings: settings)
-          interactive = controller
-          controller.show(shell: shell)
-        }
-      }
+      interactive = TerminalApplication(mode: mode)
+      app.delegate = interactive
     }
     app.run()
   }

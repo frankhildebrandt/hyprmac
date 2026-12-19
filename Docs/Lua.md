@@ -365,7 +365,8 @@ Zeile der Vorlage in `~/.config/hyprmac/config.lua`.
 bind("ctrl+alt+cmd+return", "app.new_terminal")
 ```
 
-Bei aktivem Tiling öffnet **⌃⌥⌘↩** jedes Mal eine eigene Sitzung.
+Bei aktivem Tiling öffnet **⌃⌥⌘↩** jedes Mal ein neues Fenster mit eigener
+Sitzung. Alle Fenster teilen sich ein Symbol im Dock.
 **⌃⌥↩** behält seine Belegung zum Maximieren.
 
 Für lokale Menükürzel nutzt HyprTerm `~/.config/hyprterm/config.lua`.
@@ -378,7 +379,7 @@ Die [Vorlage](../Examples/terminal.lua) enthält diese drei Zeilen.
 | **⌘W** | `bind("cmd+w", "app.close_terminal")` |
 
 Jede Aktion darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis `z`
-gebunden sein. HyprTerm liest die Datei beim Start. Ohne Eintrag bleibt
+gebunden sein. HyprTerm liest die Datei für jedes neue Fenster. Ohne Eintrag bleibt
 das Kürzel frei. Im aktiven Terminal wirken die lokalen Tasten direkt.
 Ein Binding in HyprMac würde die Taste systemweit reservieren und für
 Kopieren oder Einfügen eine [Rückfrage](Control.md#unabhängige-ipc-server) auslösen.

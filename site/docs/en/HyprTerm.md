@@ -14,9 +14,11 @@ Ghostty draws the terminal using Metal. HyprTerm adjusts the cell grid
 and the PTY when the window size or display scale changes.
 
 Copy the separately built app to `/Applications/HyprTerm.app`.
-The [optional HyprMac shortcut](Lua.md#hyprterm) **⌃⌥⌘↩** starts a
-separate process with its own PTY for each window. The new window requests
-keyboard focus for its terminal view. Existing sessions keep running.
+Open more terminals with **File → New Window** or the
+[optional HyprMac shortcut](Lua.md#hyprterm) **⌃⌥⌘↩**. All windows
+belong to one app with a single Dock icon. Each new window gets keyboard
+focus, its own shell and its own PTY. Other sessions keep running with
+their existing appearance.
 
 When HyprMac tiles the window, the terminal also uses the title bar area.
 The three window controls disappear. The title bar returns when the window
@@ -28,14 +30,18 @@ interactive login shell in your home directory. The shell reads its usual
 startup files, such as `~/.zprofile` and `~/.zshrc` for zsh.
 With the [HyprTerm template](../../../Examples/terminal.lua)
 in `~/.config/hyprterm/config.lua`, **⌘W** closes the active window.
-The shortcut applies only in HyprTerm and takes effect on the next launch.
+The shortcut applies only in HyprTerm. Each new window reads the file again.
 
 If only the original shell is running, the window closes immediately.
 HyprTerm asks for confirmation for foreground, background and suspended
 jobs. It also asks if another program replaced the shell with `exec` or if
-it cannot determine the process state. The close button and Quit use the
-same check. Confirming may stop programs and cause you to lose unsaved work.
-Closing the window also discards any unsubmitted line at the shell prompt.
+it cannot determine the process state. Confirming may stop programs and
+cause you to lose unsaved work. Closing the window also discards any
+unsubmitted line at the shell prompt.
+
+**Quit HyprTerm** checks one window at a time. **Keep Open** stops the
+process. Sessions that have already closed stay closed. When you close
+the last session, the app quits automatically.
 
 HyprTerm uses its per-app language setting in macOS. To use German, put
 `option("language", "de")` in `~/.config/hyprterm/config.lua` before launch.

@@ -25,14 +25,14 @@ import Testing
   #expect(throws: CommandError.self) { try Client.request(["app", "new_terminal", "pwd"]) }
 }
 
-@Test @MainActor func aTerminalRequestStartsAFreshInteractiveInstanceOfTheInstalledApp() throws {
+@Test @MainActor func aTerminalRequestReusesTheInstalledAppWithoutOpeningAnImplicitWindow() throws {
   let launch = try TerminalLaunch(session: nil) { url in
     #expect(url.path == "/Applications/HyprTerm.app")
     return "de.frankhildebrandt.HyprTerm.experiment"
   }
-  #expect(launch.configuration.createsNewApplicationInstance)
+  #expect(!launch.configuration.createsNewApplicationInstance)
   #expect(launch.configuration.activates)
-  #expect(launch.configuration.arguments.isEmpty)
+  #expect(launch.configuration.arguments == ["--await-window"])
 }
 
 @Test @MainActor func isolatedDesktopSessionsCannotLaunchTheUsersShell() {

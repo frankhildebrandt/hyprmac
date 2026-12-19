@@ -11,7 +11,7 @@ public typealias AppearanceSection = TerminalViewCommand.Section
 
 @MainActor public func terminalMenu(
   _ settings: WindowSettings, tabs: AppearanceTabs = AppearanceTabs(),
-  show: @escaping (AppearanceSection) -> Void = { _ in }
+  show: @escaping (AppearanceSection) -> Void = { _ in }, newWindow: @escaping () -> Void = {}
 ) -> NSMenu {
   func choose(_ section: AppearanceSection) {
     tabs.section = section
@@ -19,7 +19,7 @@ public typealias AppearanceSection = TerminalViewCommand.Section
   }
   let menu = NSMenu()
   let application = NSMenu(title: "HyprTerm")
-  application.addItem(AppearanceItem(settings.text("Settings…")) { show(tabs.section) })
+  application.addItem(TerminalMenuItem(settings.text("Settings…")) { show(tabs.section) })
   application.addItem(.separator())
   application.addItem(
     withTitle: settings.text("Quit HyprTerm"), action: #selector(NSApplication.terminate(_:)),
@@ -27,6 +27,7 @@ public typealias AppearanceSection = TerminalViewCommand.Section
   menu.addItem(withTitle: application.title, action: nil, keyEquivalent: "").submenu = application
 
   let file = NSMenu(title: settings.text("File"))
+  file.addItem(TerminalMenuItem(settings.text("New Window"), open: newWindow))
   file.addItem(
     withTitle: settings.text("Close Window"), action: #selector(NSWindow.performClose(_:)),
     keyEquivalent: settings.closeKey)
@@ -41,14 +42,14 @@ public typealias AppearanceSection = TerminalViewCommand.Section
     keyEquivalent: settings.pasteKey)
   menu.addItem(withTitle: edit.title, action: nil, keyEquivalent: "").submenu = edit
   let view = NSMenu(title: settings.text("View"))
-  view.addItem(AppearanceItem(settings.text("Background…")) { choose(.background) })
-  view.addItem(AppearanceItem(settings.text("Colors…")) { choose(.colors) })
-  view.addItem(AppearanceItem(settings.text("Font…")) { choose(.font) })
+  view.addItem(TerminalMenuItem(settings.text("Background…")) { choose(.background) })
+  view.addItem(TerminalMenuItem(settings.text("Colors…")) { choose(.colors) })
+  view.addItem(TerminalMenuItem(settings.text("Font…")) { choose(.font) })
   menu.addItem(withTitle: view.title, action: nil, keyEquivalent: "").submenu = view
   return menu
 }
 
-@MainActor private final class AppearanceItem: NSMenuItem {
+@MainActor private final class TerminalMenuItem: NSMenuItem {
   private var open: (() -> Void)?
 
   convenience init(_ title: String, open: @escaping () -> Void) {

@@ -45,11 +45,22 @@ public final class PTYSession {
   }
 
   deinit {
+    if !isFixture && !reaped { Self.reapOnExit(pid) }
     close(master)
     if isFixture, !reaped, waitpid(pid, nil, WNOHANG) == 0 {
       kill(pid, SIGKILL)
       while waitpid(pid, nil, 0) == -1 && errno == EINTR {}
     }
+  }
+
+  /// The app can outlive a closed window. Reap only its child without blocking another session.
+  private static func reapOnExit(_ pid: pid_t) {
+    let source = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit)
+    source.setEventHandler {
+      while waitpid(pid, nil, 0) == -1 && errno == EINTR {}
+      source.cancel()
+    }
+    source.activate()
   }
 
   /// Only the original foreground program with no outstanding jobs may close silently.
