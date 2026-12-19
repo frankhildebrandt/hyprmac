@@ -24,23 +24,29 @@ enum WindowError: Error {
 }
 
 @MainActor final class TerminalView: NSView {
-  private let metal = CAMetalLayer()
-  var drawables: Drawables { Drawables(layer: metal) }
+  private let surfaces: TerminalLayers
+  private let animation: CloudAnimation?
+  var drawables: Drawables { Drawables(layer: surfaces.text) }
   var resized: ((Viewport) -> Void)?
   var input: ((TerminalInput) -> Void)?
   var marked = NSAttributedString(string: "")
 
-  override init(frame: NSRect) {
+  init(frame: NSRect, settings: WindowSettings? = nil) {
+    surfaces = TerminalLayers(settings: settings)
+    if let clouds = surfaces.clouds {
+      let renderer = CloudRenderer(drawables: Drawables(layer: clouds))
+      animation = CloudAnimation { try await renderer.draw(at: $0) }
+    } else {
+      animation = nil
+    }
     super.init(frame: frame)
-    metal.pixelFormat = .bgra8Unorm
-    metal.device = MTLCreateSystemDefaultDevice()
-    metal.framebufferOnly = false
-    metal.colorspace = CGColorSpace(name: CGColorSpace.displayP3)
-    metal.contentsGravity = .topLeft
-    metal.isOpaque = true
-    metal.allowsNextDrawableTimeout = true
-    layer = metal
+    layer = surfaces.root
     wantsLayer = true
+    if animation != nil {
+      NSWorkspace.shared.notificationCenter.addObserver(
+        self, selector: #selector(motionChanged(_:)),
+        name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
+    }
   }
 
   required init?(coder: NSCoder) { nil }
@@ -82,6 +88,7 @@ enum WindowError: Error {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     updateViewport()
+    updateClouds()
   }
 
   override func viewDidChangeBackingProperties() {
@@ -100,11 +107,19 @@ enum WindowError: Error {
     guard window != nil else { return }
     let pixels = viewport
     guard pixels.width > 0, pixels.height > 0 else { return }
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    metal.contentsScale = pixels.scale
-    metal.drawableSize = CGSize(width: pixels.width, height: pixels.height)
-    CATransaction.commit()
+    surfaces.resize(
+      in: bounds, pixels: CGSize(width: pixels.width, height: pixels.height), scale: pixels.scale)
     resized?(pixels)
+    if animation != nil, NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+      updateClouds()
+    }
+  }
+
+  @objc private func motionChanged(_ notification: Notification) { updateClouds() }
+
+  func updateClouds() {
+    animation?.update(
+      visible: window?.occlusionState.contains(.visible) == true && !bounds.isEmpty,
+      reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
   }
 }
