@@ -1,4 +1,5 @@
 import Foundation
+import QuartzCore
 import TerminalWindow
 import Testing
 
@@ -23,6 +24,21 @@ struct BackgroundSettingsTests {
     #expect(style.closeKey == "w")
   }
 
+  @Test @MainActor func onlyTheBackgroundUsesTheConfiguredOpacity() throws {
+    let style = try settings("option('background_opacity', 0.8)")
+    let layers = TerminalLayers(settings: style)
+    let children = try #require(layers.root.sublayers)
+    try #require(children.count == 2)
+    #expect(children[0].opacity == 0.8)
+    #expect(children[0].backgroundColor?.alpha == 1)
+    #expect(children[1] === layers.text)
+    #expect(!layers.text.isOpaque)
+    #expect(layers.text.opacity == 1)
+    #expect(layers.root.opacity == 1)
+    #expect(!layers.root.isOpaque)
+    #expect(TerminalLayers(settings: try settings("")).root is CAMetalLayer)
+  }
+
   @Test func cloudsCanBeSelectedTogetherWithOpacity() throws {
     let style = try settings(
       """
@@ -32,6 +48,39 @@ struct BackgroundSettingsTests {
     #expect(style.backgroundShader == .hotPinkClouds)
     #expect(style.backgroundOpacity == 0.8)
     #expect(style.closeKey == "w")
+  }
+
+  @Test @MainActor func onlyAVisibleShaderGetsASeparateMetalSurface() throws {
+    let shader = "option('background_shader', 'hot-pink-clouds')\n"
+    let style = try settings(shader + "option('background_opacity', 0.8)")
+    let layers = TerminalLayers(settings: style)
+    let clouds = try #require(layers.clouds)
+    #expect(layers.root.sublayers?.first === clouds)
+    #expect(clouds.opacity == 0.8)
+    #expect(layers.text.opacity == 1)
+    #expect(clouds.device?.registryID == layers.text.device?.registryID)
+    #expect(clouds.pixelFormat == .bgra8Unorm)
+    let clear = try settings(shader + "option('background_opacity', 0)")
+    #expect(TerminalLayers(settings: clear).clouds == nil)
+    #expect(TerminalLayers().clouds == nil)
+  }
+
+  @Test @MainActor func resizingCapsOnlyTheShaderAndMaintainsItsAspectRatio() throws {
+    let style = try settings("option('background_shader', 'hot-pink-clouds')")
+    let layers = TerminalLayers(settings: style)
+    let clouds = try #require(layers.clouds)
+    for (width, height) in [(900, 560), (2560, 1440), (660, 2200)] {
+      let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+      let pixels = CGSize(width: width * 2, height: height * 2)
+      layers.resize(in: bounds, pixels: pixels, scale: 2)
+      #expect(layers.text.frame == bounds)
+      #expect(layers.text.drawableSize == pixels)
+      #expect(layers.text.contentsScale == 2)
+      #expect(clouds.frame == bounds)
+      let size = clouds.drawableSize
+      #expect(max(size.width, size.height) == min(1280, max(bounds.width, bounds.height)))
+      #expect(abs(size.width - size.height * bounds.width / bounds.height) < 1)
+    }
   }
 
   @Test(arguments: ["-0.1", "1.01", "0/0", "1/0", "'eighty'"])
