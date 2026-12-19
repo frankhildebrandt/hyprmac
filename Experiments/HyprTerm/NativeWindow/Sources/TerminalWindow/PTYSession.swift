@@ -17,7 +17,7 @@ public final class PTYSession {
 
   public init(program: PTYProgram, grid: Grid) throws {
     isFixture = program.isFixture
-    executable = URL(filePath: program.arguments[0]).resolvingSymlinksInPath().path
+    executable = URL(filePath: program.executable).resolvingSymlinksInPath().path
     owner = try grid.newTerminal()
     try owner.enableReplies()
     var fd: Int32 = -1

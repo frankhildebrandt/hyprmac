@@ -22,11 +22,12 @@ import TerminalWindow
       app.setActivationPolicy(.regular)
       DispatchQueue.global(qos: .userInitiated).async {
         let home = FileManager.default.homeDirectoryForCurrentUser
+        let shell = PTYProgram.shell(home: home)
         let settings = WindowSettings(config: home.appending(path: ".config/hyprterm/config.lua"))
         DispatchQueue.main.async {
           let controller = InteractiveWindow(settings: settings)
           interactive = controller
-          controller.show(home: home)
+          controller.show(shell: shell)
         }
       }
     }

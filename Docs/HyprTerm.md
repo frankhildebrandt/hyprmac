@@ -24,8 +24,10 @@ Titelleiste. Die drei Fensterknöpfe verschwinden. Sobald das Fenster schwebt
 oder du HyprMac pausierst oder beendest, erscheint die Titelleiste wieder.
 Der Wechsel erhält den äußeren Fensterrahmen und die laufende Shell.
 
-**Die Sitzung ist vorübergehend.** Jedes neue Fenster startet
-`/bin/zsh -f -i` im persönlichen Ordner. Mit der [HyprTerm-Vorlage](../Examples/terminal.lua)
+**Die Sitzung ist vorübergehend.** Jedes neue Fenster öffnet im persönlichen
+Ordner die interaktive Login-Shell deines macOS-Benutzerkontos. Sie lädt ihre
+üblichen Startdateien, bei zsh etwa `~/.zprofile` und `~/.zshrc`.
+Mit der [HyprTerm-Vorlage](../Examples/terminal.lua)
 in `~/.config/hyprterm/config.lua` schließt **⌘W** das aktive Fenster.
 Das Kürzel gilt nur in HyprTerm und wird beim nächsten Start eingelesen.
 
