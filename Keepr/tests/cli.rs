@@ -80,3 +80,41 @@ fn a_missing_root_is_an_error() {
     assert!(output.stdout.is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("/missing/root"));
 }
+
+#[test]
+fn scan_reads_the_configuration_and_arguments_override_its_roots() {
+    let sandbox = Sandbox::new();
+    sandbox.local_repo("one");
+    sandbox.local_repo("archive/old");
+    let root = sandbox.root();
+    let folder = sandbox.outside("home/.config/hyprkeepr");
+    fs::create_dir_all(&folder).unwrap();
+    let source = format!(
+        "option('roots', {{ '{0}' }}) option('exclude', {{ '{0}/archive' }})",
+        root.display()
+    );
+    fs::write(folder.join("config.lua"), source).unwrap();
+    let report = json(&hyprkeepr(&sandbox, &["scan", "--json"]));
+    assert_eq!(report["repos"].as_array().unwrap().len(), 1);
+
+    let other = sandbox.outside("other");
+    fs::create_dir(&other).unwrap();
+    let report = json(&hyprkeepr(
+        &sandbox,
+        &["scan", "--json", other.to_str().unwrap()],
+    ));
+    assert_eq!(report["roots"][0], other.to_str().unwrap());
+}
+
+#[test]
+fn a_broken_configuration_stops_the_scan() {
+    let sandbox = Sandbox::new();
+    let folder = sandbox.outside("home/.config/hyprkeepr");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("config.lua"), "option(").unwrap();
+    let root = sandbox.root();
+    let output = hyprkeepr(&sandbox, &["scan", "--json", root.to_str().unwrap()]);
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("config.lua:1:"));
+}

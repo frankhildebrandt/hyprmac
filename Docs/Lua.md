@@ -13,6 +13,9 @@ Für HyprBrowser liegen [Fenstervorgaben und lokale Kürzel](BrowserInteraction.
 in `~/.config/hyprbrowser/config.lua`. Wenn HyprMac den Browser per
 Tastendruck starten soll, verwende [ein globales HyprMac-Kürzel](#hyprbrowser).
 
+Das Terminalprogramm [HyprKeepr](HyprKeepr.md#konfiguration) liest
+`~/.config/hyprkeepr/config.lua`.
+
 ## Erste Einrichtung
 
 HyprMac liest beim Start und nach dem Speichern die Datei

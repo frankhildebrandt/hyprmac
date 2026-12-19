@@ -16,12 +16,59 @@ cargo install --locked --path Keepr
 ~/.cargo/bin/hyprkeepr scan --json
 ```
 
-Der Scan sucht unter `~/Repositories`. Für andere Ordner gibst du sie als
-Argumente an.
+Der Scan sucht unter `~/Repositories`. Andere Ordner gibst du als Argumente
+oder in der [Konfiguration](#konfiguration) an.
 
 ```sh
 ~/.cargo/bin/hyprkeepr scan --json ~/Code ~/Work
 ```
+
+## Konfiguration
+
+Die persönliche Datei ist `~/.config/hyprkeepr/config.lua`. Ohne sie gelten
+die Vorgaben aus der Tabelle. Für den Einstieg kopierst du im Projektstamm
+die [Vorlage](../Examples/keepr.lua).
+
+```sh
+mkdir -p ~/.config/hyprkeepr
+cp -n Examples/keepr.lua ~/.config/hyprkeepr/config.lua
+```
+
+Schreibweise und [Lua-Umfang](Lua.md) entsprechen den anderen Apps. LuaJIT
+ist im Programm enthalten. Das Homebrew-Paket brauchst du hier nicht.
+
+```lua
+option("roots", { "~/Repositories", "~/Code" })
+option("exclude", { "~/Repositories/archive" })
+```
+
+| Option und Vorgabe | Wirkung |
+| --- | --- |
+| `roots` · `{ "~/Repositories" }` | Ordner für die Suche. Argumente auf der Kommandozeile ersetzen sie. |
+| `exclude` · `{}` | Ordner, die die Suche auslässt. Sie gelten auch für Ordner aus Argumenten. |
+| `language` · macOS | Sprache der Oberfläche, `de`, `en`, `fr`, `es` oder `it`. |
+| `color_mode` · `auto` | Farbumfang, `truecolor`, `256`, `16` oder `none`. |
+| `accent_color`, `good_color`, `warning_color`, `alert_color` | Farben als `#RRGGBB`. |
+
+Pfade beginnen mit `/` oder `~/`. Setzt du eine Option mehrfach, zählt die
+letzte Angabe. **Bei einem Fehler gilt keine einzige Zeile der Datei.**
+Der Scan nennt die Ursache und startet nicht.
+
+### Tasten
+
+`bind("taste", "befehl")` belegt eine Taste innerhalb des Terminalfensters.
+Die Vorlage enthält die vollständige Belegung. Anders als bei den globalen
+Kürzeln von HyprMac darf die Zusatztaste fehlen, und es zählt das **getippte
+Zeichen** statt der Position auf der US-Tastatur.
+
+Möglich sind Buchstaben, Ziffern, Satzzeichen wie `/`, Pfeile, `return`, `tab`,
+`space`, `escape`, `home`, `end`, `pageup` und `pagedown`. Ein Terminal
+überträgt nicht jede Kombination. HyprKeepr lehnt daher unter anderem
+`cmd`, `ctrl+i` (gleich `tab`) und `ctrl+shift` mit Buchstaben ab. `ctrl+c`
+beendet das Programm immer und lässt sich nicht belegen. Für `alt` muss dein
+Terminal die Wahltaste als Meta-Taste senden.
+
+Befehle und Tasten gelten erst für die Oberfläche, die als nächster Schritt folgt.
 
 ## Was der Scan liest
 

@@ -12,6 +12,9 @@ HyprBrowser keeps
 `~/.config/hyprbrowser/config.lua`. To start the browser from HyprMac with a keystroke, use a
 [global HyprMac shortcut](#hyprbrowser).
 
+The terminal program [HyprKeepr](HyprKeepr.md#configuration) reads
+`~/.config/hyprkeepr/config.lua`.
+
 ## Initial setup
 
 HyprMac reads `~/.config/hyprmac/config.lua` at startup and when you save it. The tilde stands
