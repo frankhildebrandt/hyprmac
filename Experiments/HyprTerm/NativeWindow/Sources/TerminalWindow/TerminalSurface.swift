@@ -6,19 +6,34 @@ public final class TerminalSurface {
   private let renderer: GhosttyRenderer
   private let queue: MTLCommandQueue
   private let padding: MTLClearColor
+  private let appearance: TerminalAppearance
   public let scale: Double
 
-  public init(scale: Double, transparentBackground: Bool = false) throws {
+  public init(
+    scale: Double, transparentBackground: Bool = false,
+    appearance: TerminalAppearance = TerminalAppearance()
+  ) throws {
     guard let queue = MTLCreateSystemDefaultDevice()?.makeCommandQueue() else {
       throw SurfaceError.device
     }
     self.queue = queue
     self.scale = scale
+    self.appearance = appearance
+    let color = appearance.backgroundColor
     padding =
       transparentBackground
       ? MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-      : MTLClearColor(red: 22 / 255, green: 24 / 255, blue: 29 / 255, alpha: 1)
-    renderer = try GhosttyRenderer(scale: scale, transparentBackground: transparentBackground)
+      : MTLClearColor(
+        red: Double(color >> 16) / 255, green: Double((color >> 8) & 255) / 255,
+        blue: Double(color & 255) / 255, alpha: 1)
+    renderer = try GhosttyRenderer(
+      scale: scale, transparentBackground: transparentBackground,
+      fontSize: appearance.fontSize, fontFamily: appearance.fontFamily)
+  }
+
+  func matches(_ next: TerminalAppearance) -> Bool {
+    appearance.fontFamily == next.fontFamily && appearance.fontSize == next.fontSize
+      && (padding.alpha == 0 || appearance.backgroundColor == next.backgroundColor)
   }
 
   public func grid(width: Int, height: Int) -> Grid? {

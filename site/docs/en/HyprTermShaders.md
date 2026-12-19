@@ -1,6 +1,10 @@
 # HyprTerm shader reference
 
-An animated background combines an effect and its controls. To try
+Choose **View → Background…** to [try effects and their controls in
+this window](HyprTerm.md#appearance-per-window). The menu, Lua and the
+Command API use the same ranges. Each control’s tooltip shows its Lua name.
+
+To try
 slow-moving, finely layered northern lights, put these lines in
 `~/.config/hyprterm/config.lua` or in your
 [project file](HyprTerm.md#project-directories).

@@ -15,6 +15,7 @@ public actor WindowSession {
 
   private let program: PTYProgram
   private let transparentBackground: Bool
+  private var appearance: TerminalAppearance
   private let display: @Sendable (WindowFrame) throws -> Void
   private let event: @Sendable (Event) -> Void
   private var session: PTYSession?
@@ -28,10 +29,12 @@ public actor WindowSession {
 
   public init(
     program: PTYProgram, transparentBackground: Bool = false,
+    appearance: TerminalAppearance = TerminalAppearance(),
     display: @escaping @Sendable (WindowFrame) throws -> Void,
     event: @escaping @Sendable (Event) -> Void
   ) {
     self.program = program
+    self.appearance = appearance
     self.transparentBackground = transparentBackground
     self.display = display
     self.event = event
@@ -60,6 +63,22 @@ public actor WindowSession {
 
   public nonisolated func resize(width: Int, height: Int, scale: Double) {
     submit { try $0.fit(width: width, height: height, scale: scale) }
+  }
+
+  /// Preserve the live PTY and terminal buffers across font and palette changes.
+  public nonisolated func apply(_ appearance: TerminalAppearance) {
+    submit { window in
+      let previous = window.appearance
+      window.appearance = appearance
+      guard let frame = window.frame, let session = window.session else { return }
+      let colorsChanged =
+        previous.foregroundColor != appearance.foregroundColor
+        || previous.backgroundColor != appearance.backgroundColor
+        || previous.cursorColor != appearance.cursorColor
+      if colorsChanged { try session.setColors(appearance) }
+      guard colorsChanged || !frame.surface.matches(appearance) else { return }
+      try window.fit(width: frame.grid.width, height: frame.grid.height, scale: frame.surface.scale)
+    }
   }
 
   public nonisolated func send(_ input: TerminalInput) {
@@ -120,10 +139,11 @@ public actor WindowSession {
 
   private func fit(width: Int, height: Int, scale: Double) throws {
     let surface: TerminalSurface
-    if let current = frame?.surface, current.scale == scale {
+    if let current = frame?.surface, current.scale == scale, current.matches(appearance) {
       surface = current
     } else {
-      surface = try TerminalSurface(scale: scale, transparentBackground: transparentBackground)
+      surface = try TerminalSurface(
+        scale: scale, transparentBackground: transparentBackground, appearance: appearance)
     }
     guard let grid = surface.grid(width: width, height: height) else { return }
     if let session, let current = frame {
@@ -133,7 +153,7 @@ public actor WindowSession {
       if visible { try display(next) }
       return
     }
-    let session = try PTYSession(program: program, grid: grid)
+    let session = try PTYSession(program: program, grid: grid, appearance: appearance)
     self.session = session
     frame = try WindowFrame(grid: grid, surface: surface, terminal: session.attach())
     let source = DispatchSource.makeReadSource(fileDescriptor: session.master, queue: queue)

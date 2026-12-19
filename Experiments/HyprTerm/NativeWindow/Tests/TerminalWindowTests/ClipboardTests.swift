@@ -70,7 +70,7 @@ extension SessionTests {
     let template = URL(filePath: #filePath).deletingLastPathComponent()
       .appending(path: "../../../../../Examples/terminal.lua").standardizedFileURL
     let menu = terminalMenu(WindowSettings(config: template))
-    let edit = try #require(menu.items.last?.submenu)
+    let edit = try #require(menu.item(withTitle: "Edit")?.submenu)
     for item in edit.items { item.target = view }
     for (key, code) in [("c", UInt16(8)), ("v", UInt16(9))] {
       let press = try #require(

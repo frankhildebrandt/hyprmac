@@ -20,7 +20,13 @@ extension Command {
       let type =
         ["enabled", "floating"].contains(field)
         ? "boolean" : ["ratio", "x", "y", "width", "height"].contains(field) ? "number" : "string"
-      if field == "decision" {
+      if name == "terminal.view.open" && field == "section" {
+        properties[field] =
+          ["type": "string", "enum": TerminalViewCommand.Section.allCases.map(\.rawValue)] as Object
+      } else if name == "terminal.view.set" && field == "key" {
+        properties[field] =
+          ["type": "string", "enum": TerminalViewCommand.Key.allCases.map(\.rawValue)] as Object
+      } else if field == "decision" {
         properties[field] = ["type": "string", "enum": BrowserCommand.closeDecisions] as Object
       } else if field == "placement" {
         properties[field] = ["type": "string", "enum": BrowserCommand.placements] as Object

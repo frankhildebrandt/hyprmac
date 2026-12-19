@@ -1,0 +1,67 @@
+import AppKit
+import TerminalWindow
+import Testing
+
+@Test @MainActor
+func theViewMenuOffersBackgroundColorsAndFontWithoutReservingKeys() throws {
+  let settings = WindowSettings(config: URL(filePath: "/dev/null"))
+  let menu = terminalMenu(settings)
+  let view = try #require(menu.item(withTitle: "View")?.submenu)
+  #expect(view.items.map(\.title) == ["Background…", "Colors…", "Font…"])
+  #expect(view.items.allSatisfy { $0.keyEquivalent.isEmpty && $0.action != nil })
+  let app = try #require(menu.items.first?.submenu)
+  #expect(app.item(withTitle: "Settings…")?.action == view.items.first?.action)
+}
+
+@Test @MainActor
+func theViewMenuOpensEachSectionAndSettingsReturnsToTheLastOne() throws {
+  let app = NSApplication.shared
+  try #require(app.windows.isEmpty)
+  defer { #expect(app.windows.isEmpty) }
+  var chosen: [AppearanceSection] = []
+  let menu = terminalMenu(WindowSettings(config: URL(filePath: "/dev/null"))) { chosen.append($0) }
+  let view = try #require(menu.item(withTitle: "View")?.submenu)
+  let application = try #require(menu.items.first?.submenu)
+  for title in ["Background…", "Colors…", "Font…"] {
+    let index = view.indexOfItem(withTitle: title)
+    try #require(index >= 0)
+    view.performActionForItem(at: index)
+  }
+  let settings = application.indexOfItem(withTitle: "Settings…")
+  try #require(settings >= 0)
+  application.performActionForItem(at: settings)
+  #expect(chosen == [.background, .colors, .font, .font])
+}
+
+@Test @MainActor
+func theShaderPickerGroupsEveryEffectOnceWithoutIncludingOffAndRandom() {
+  let sections = AppearanceChoices.shaders
+  let effects = sections.flatMap(\.effects)
+  #expect(!sections.isEmpty)
+  #expect(sections.allSatisfy { !$0.effects.isEmpty && !$0.title.isEmpty })
+  #expect(Set(effects) == Set(WindowSettings.BackgroundShader.allCases.filter(\.isEffect)))
+  #expect(Set(effects).count == effects.count)
+  #expect(sections.first?.effects.contains(.hotPinkClouds) == true)
+}
+
+@Test @MainActor
+func theFontPickerContainsUsableMonospacedFamiliesOnly() throws {
+  let families = AppearanceChoices.fonts
+  #expect(families.contains("Menlo"))
+  #expect(!families.contains("Helvetica"))
+  #expect(Set(families).count == families.count)
+  var appearance = TerminalAppearance()
+  for family in families {
+    try appearance.set(.family, to: family)
+    #expect(appearance.fontFamily == family)
+  }
+}
+
+@Test @MainActor
+func colorControlsUseTheSameDisplayP3BytesAsTheRenderer() {
+  for (value, expected) in [(0xF74796, "#F74796"), (0x123456, "#123456"), (0, "#000000")] {
+    let color = NSColor(terminalRGB: UInt32(value))
+    #expect(color.colorSpace == .displayP3)
+    #expect(color.terminalHex == expected)
+  }
+}

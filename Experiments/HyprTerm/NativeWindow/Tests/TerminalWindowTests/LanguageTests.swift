@@ -131,3 +131,27 @@ func luaCanOverrideTheSystemLanguageButCannotSupplyArbitraryCommands() throws {
     to: config, atomically: true, encoding: .utf8)
   #expect(WindowSettings(config: config, bundle: bundle).text("End Session") == fallback)
 }
+
+@Test func allViewSectionsShaderNamesAndControlsHaveTranslations() throws {
+  let catalog = try #require(
+    JSONSerialization.jsonObject(with: Data(contentsOf: catalogURL)) as? [String: Any])
+  let entries = try #require(catalog["strings"] as? [String: Any])
+  var keys = Set([
+    "View", "Settings…", "Background…", "Colors…", "Font…", "Appearance",
+    "Background", "Colors", "Font", "Background opacity", "Shader", "Shader opacity",
+    "Text color", "Background color", "Cursor color", "Automatic", "Font family", "Size",
+    "Built-in", "Restore", "Load Saved Default", "Use Lua Settings", "Save as Default",
+    "Saved", "Changes apply to this window. Save to use them in new windows.",
+    "Project settings take precedence.", "Preview", "Preview unavailable",
+    "Choose a new effect once per window and project.", "Unable to apply this setting.",
+  ])
+  for group in AppearanceChoices.shaders { keys.insert(group.title) }
+  for shader in WindowSettings.BackgroundShader.allCases {
+    keys.insert(shader.rawValue.replacingOccurrences(of: "-", with: " ").capitalized)
+    for parameter in shader.parameters {
+      keys.insert(parameter.name.replacingOccurrences(of: "_", with: " ").capitalized)
+    }
+  }
+  let missing = keys.subtracting(entries.keys)
+  #expect(missing.isEmpty)
+}

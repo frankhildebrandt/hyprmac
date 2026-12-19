@@ -25,12 +25,14 @@ struct ProjectShaders: Sendable {
     }
   }
 
+  let rules: [Rule]
   private let fallback: BackgroundStyle
   private var styles: [[String]: BackgroundStyle] = [:]
 
   init(_ rules: [Rule], fallback: BackgroundStyle) {
+    self.rules = rules.sorted { $0.path.count < $1.path.count }
     self.fallback = fallback
-    for rule in rules.sorted(by: { $0.path.count < $1.path.count }) {
+    for rule in self.rules {
       let parent = match(for: rule.path).style
       let shader = ShaderStyle(
         shader: rule.shader ?? parent.shaderStyle.shader,

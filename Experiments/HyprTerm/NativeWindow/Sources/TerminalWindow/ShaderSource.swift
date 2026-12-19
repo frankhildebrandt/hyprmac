@@ -105,8 +105,8 @@ enum ShaderSource {
     fragment float4 backdrop(float4 position [[position]], constant float4& frame [[buffer(0)]],
                              constant uint4& palette [[buffer(1)]],
                              constant float4& controls [[buffer(2)]],
-                             constant uint& mode [[buffer(3)]]) {
-        const float3 base = float3(22, 24, 29) / 255.0;
+                             constant uint& mode [[buffer(3)]],
+                             constant float3& base [[buffer(4)]]) {
         if (frame.w <= 0) return float4(base, 1.0);
         float2 uv = position.xy / frame.xy;
         float aspect = frame.x / frame.y;

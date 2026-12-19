@@ -340,6 +340,12 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"app.close_terminal"` | Das aktive HyprTerm-Fenster schließen. Bei laufenden Jobs fragt HyprTerm nach. |
 | `"terminal.copy"` | Im aktiven HyprTerm-Fenster um das Kopieren der Auswahl bitten. |
 | `"terminal.paste"` | Im aktiven HyprTerm-Fenster um das Einfügen von Text bitten. |
+| `"terminal.view.open", "background"` | Die Darstellung des aktiven Fensters öffnen. Bereiche sind `"background"`, `"colors"` und `"font"`. |
+| `"terminal.view.set", "font_size", "18"` | Nur in diesem Fenster die Schriftgröße ändern. |
+| `"terminal.view.shader", "hot-pink-clouds", "speed", "0.4"` | Einen Regler für ein bestimmtes Motiv ändern. |
+| `"terminal.view.save"` | Die Anpassungen dieses Fensters als Standard für neue Fenster speichern. |
+| `"terminal.view.restore"` | Den gespeicherten Standard für dieses Fenster laden. |
+| `"terminal.view.reset"` | Die beim Start gelesenen Lua-Werte für dieses Fenster verwenden. |
 | `"app.permissions"` | Systemeinstellungen für Bedienungshilfen öffnen. |
 | `"app.screen_permissions"` | Einstellungen zur Bildschirmaufnahme öffnen. |
 | `"app.quit"` | HyprMac beenden. |
@@ -381,6 +387,11 @@ In derselben Datei steuern `background_opacity` und `background_shader`
 den [Terminalhintergrund](HyprTerm.md#hintergrund-und-deckkraft).
 Mit `option("background_opacity", 0.8)` erhältst du 80 % Deckkraft.
 Für pinke Wolken ergänze `option("background_shader", "hot-pink-clouds")`.
+Auch `font_family`, `font_size`, `foreground_color`, `background_color` und
+`cursor_color` gehören in die persönliche Datei. Unter
+[Darstellung](HyprTerm.md#darstellung-pro-fenster) kannst du sie für ein
+Fenster ändern und bei Bedarf als Standard speichern. Die Befehle
+`terminal.view.*` in der Tabelle sind für globale Bindings in HyprMac gedacht.
 
 ### HyprBrowser
 

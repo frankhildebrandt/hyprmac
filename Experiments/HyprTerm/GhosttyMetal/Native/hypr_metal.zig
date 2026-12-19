@@ -11,7 +11,7 @@ const Probe = struct {
     fonts: font.SharedGridSet,
     renderer: render.Renderer,
 
-    fn create(terminal: *vt.ZigTerminal, dpi: u16, transparent: bool) !*Probe {
+    fn create(terminal: *vt.ZigTerminal, dpi: u16, points: u16, family: [:0]const u8, transparent: bool) !*Probe {
         const self = try alloc.create(Probe);
         errdefer alloc.destroy(self);
 
@@ -20,14 +20,25 @@ const Probe = struct {
         self.fonts = try .init(alloc);
         errdefer self.fonts.deinit();
 
-        const config: Config = .{
+        var config: Config = .{
             .@"window-vsync" = false,
             .@"window-colorspace" = .@"display-p3",
             .@"background-opacity" = if (transparent) 0 else 1,
         };
+        // The derived font config copies each family into its own arena.
+        var families = [_][:0]const u8{family};
+        if (family.len > 0) {
+            inline for (.{ "font-family", "font-family-bold", "font-family-italic", "font-family-bold-italic" }) |key| {
+                @field(config, key).list.items = &families;
+            }
+        }
         var fonts = try font.SharedGridSet.DerivedConfig.init(alloc, &config);
         defer fonts.deinit();
-        _, const grid = try self.fonts.ref(&fonts, .{ .points = 16, .xdpi = dpi, .ydpi = dpi });
+        _, const grid = try self.fonts.ref(&fonts, .{
+            .points = @floatFromInt(points),
+            .xdpi = dpi,
+            .ydpi = dpi,
+        });
 
         var options = try render.Renderer.DerivedConfig.init(alloc, &config);
         errdefer options.deinit();
@@ -66,15 +77,23 @@ const Probe = struct {
     }
 };
 
-export fn hypr_metal_create_surface(
+export fn hypr_metal_create_font_surface(
     handle: vt.Terminal,
     dpi: u16,
+    points: u16,
+    family: [*:0]const u8,
     transparent: bool,
     cell: *render.CellSize,
 ) ?*Probe {
     const pool = objc.AutoreleasePool.init();
     defer pool.deinit();
-    const probe = Probe.create(vt.zigTerminal(handle) orelse return null, dpi, transparent) catch |err| {
+    const probe = Probe.create(
+        vt.zigTerminal(handle) orelse return null,
+        dpi,
+        points,
+        std.mem.span(family),
+        transparent,
+    ) catch |err| {
         std.log.err("Metal init: {t}", .{err});
         return null;
     };

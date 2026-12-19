@@ -1,5 +1,11 @@
 -- HyprTerm only. Copy to ~/.config/hyprterm/config.lua and open a new window.
 -- option("language", "de")
+-- The View menu changes one window. Save as Default stores overrides separately.
+-- option("font_family", "Menlo")
+-- option("font_size", 18)
+-- option("foreground_color", "#E2E6EF")
+-- option("background_color", "#16181D")
+-- option("cursor_color", "auto")
 -- option("background_opacity", 0.8)
 -- option("background_shader", "hot-pink-clouds")
 -- option("background_shader_opacity", 0.6)

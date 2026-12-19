@@ -62,6 +62,47 @@ This includes a single line ending in a line break. If the text and
 its control sequences do not fit in the 1 MiB write buffer, HyprTerm
 rejects the entire paste. Try a smaller selection or wait a moment.
 
+## Appearance per window
+
+Activate HyprTerm and choose **View** in the macOS menu bar.
+**HyprTerm → Settings…** opens the last section you used.
+
+- **Background** lets you choose an effect and set background and shader
+  opacity independently. For a specific effect, adjust speed, scale and
+  two other controls. Each shader keeps its own settings.
+- **Colors** changes the text, base and cursor colors. **Automatic** makes
+  the cursor follow the text color again. Colors explicitly set by the
+  running program stay intact.
+- **Font** offers the built-in JetBrains Mono and installed monospaced
+  families at whole sizes from 8 to 48 points. The session keeps running.
+  The shell receives the updated row and column counts.
+
+Changes immediately affect **this window**. The preview uses fixed sample
+text. **Save as Default** applies your adjustments to future windows.
+Other open windows keep their settings. HyprTerm stores the default in
+macOS app preferences and leaves your Lua file untouched. If you return
+a control to its original Lua value before saving, new windows also pick
+up later changes to that value in Lua. Project settings take precedence.
+
+Choose **Restore → Load Saved Default** to discard local changes.
+**Use Lua Settings** returns to the values read when this window opened.
+Then choose **Save as Default** to go back to using only your personal Lua
+file as the starting point for new windows.
+
+You can set the font and colors in `~/.config/hyprterm/config.lua`.
+
+```lua
+option("font_family", "Menlo")
+option("font_size", 18)
+option("foreground_color", "#E2E6EF")
+option("background_color", "#16181D")
+option("cursor_color", "auto")
+```
+
+`"default"` selects the built-in font. The initial size is 16 points.
+Colors use Display P3 `#RRGGBB`. The `cursor_color` setting also accepts
+`"auto"`. These options are available only in the personal file.
+
 ## Background and opacity
 
 For 80% background opacity and a 60% cloud blend, add these lines to
@@ -76,7 +117,7 @@ option("background_shader_opacity", 0.6)
 
 Both values range from `0` to `1` (the default). `background_opacity`
 controls the opacity of the background. `background_shader_opacity` blends
-the effect with the dark base color. Text, the cursor and cells with explicit
+the effect with your selected base color. Text, the cursor and cells with explicit
 colors stay unchanged. The default `"none"` gives you a solid background.
 The [shader reference](HyprTermShaders.md) lists all effects, their Lua
 controls and how to pick a random effect per window and project.
@@ -254,8 +295,10 @@ are options for later.
 
 Each interactive window has its own IPC server. The CLI and MCP can use
 the [shared Command API](Control.md#independent-ipc-servers) to request a
-copy or paste. You confirm each external request in the active window.
-The response contains no terminal or clipboard text. The protocol, server
+copy or paste. You confirm each external clipboard request in the active
+window. The response contains no terminal or clipboard text.
+[Appearance commands](Control.md#hyprterm-appearance) take effect directly.
+Only `terminal.view.save` saves the default. The protocol, server
 ownership and commands available while the UI is closed remain open
 questions for the planned session service.
 
