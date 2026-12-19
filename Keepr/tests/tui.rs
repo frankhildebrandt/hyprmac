@@ -298,6 +298,21 @@ fn a_repository_without_remote_is_labeled() {
 }
 
 #[test]
+fn details_use_the_free_space_of_short_sections() {
+    let mut screen = Screen::new(100, 32);
+    screen.type_keys("jj");
+    let text = screen.text();
+    assert!(text.contains("src/file-2.txt"), "{text}");
+    screen.load(vec![repo("example/shop", 40, 1, vec![])]);
+    let text = screen.text();
+    assert!(text.contains("src/file-3.txt"), "{text}");
+    assert!(
+        text.contains("… +") && text.contains("Try a new idea"),
+        "{text}"
+    );
+}
+
+#[test]
 fn small_windows_collapse_panels() {
     for (width, height, visible, hidden) in [
         (80, 24, "Repositories", "Details"),

@@ -141,31 +141,37 @@ impl Content<'_> {
             .extend(lines.into_iter().map(|line| Line::styled(line, style)));
     }
 
-    /// Distributes the remaining height, so that each section shows some entries.
+    /// Divides the remaining height, so that a long section cannot hide the others.
     fn sections(mut self, sections: Vec<Section>) -> Vec<Line<'static>> {
-        let used = self.lines.len() + sections.len();
-        let mut free = self.height.saturating_sub(used);
-        let mut left = sections.len();
-        for mut section in sections {
-            let available = free / left.max(1);
-            left -= 1;
-            let shown = if section.count > available {
-                available.saturating_sub(1)
-            } else {
-                section.entries.len()
-            };
-            section.entries.truncate(shown);
-            let hidden = section.count - section.entries.len();
+        let free = self
+            .height
+            .saturating_sub(self.lines.len() + sections.len());
+        let counts: Vec<_> = sections.iter().map(|section| section.count).collect();
+        for (mut section, space) in sections.into_iter().zip(share(free, &counts)) {
             self.lines.push(headline(section.title, section.count));
+            if section.count > space {
+                section.entries.truncate(space.saturating_sub(1));
+            }
+            let hidden = section.count - section.entries.len();
             self.lines.append(&mut section.entries);
-            free -= shown;
-            if hidden > 0 && available > 0 {
+            if hidden > 0 && space > 0 {
                 self.lines.push(Line::styled(format!("… +{hidden}"), dim()));
-                free -= 1;
             }
         }
         self.lines
     }
+}
+
+/// Serves the smallest request first and passes its unused space on to the larger ones.
+fn share(mut free: usize, requests: &[usize]) -> Vec<usize> {
+    let mut order: Vec<_> = (0..requests.len()).collect();
+    order.sort_by_key(|&index| requests[index]);
+    let mut shares = vec![0; requests.len()];
+    for (position, index) in order.into_iter().enumerate() {
+        shares[index] = requests[index].min(free / (requests.len() - position));
+        free -= shares[index];
+    }
+    shares
 }
 
 fn headline(title: &str, count: usize) -> Line<'static> {
