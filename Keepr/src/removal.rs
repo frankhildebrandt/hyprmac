@@ -32,9 +32,13 @@ pub enum Refusal {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
-    Removed,
+    Removed {
+        branch: String,
+    },
     /// The worktree is gone, but Git declined to delete the branch.
-    BranchKept { message: String },
+    BranchKept {
+        message: String,
+    },
 }
 
 impl From<anyhow::Error> for Refusal {
@@ -84,7 +88,9 @@ pub fn execute(plan: &Plan, github: &GitHub) -> Result<Outcome, Refusal> {
     }
     git::remove_worktree(&plan.repo, &plan.path)?;
     Ok(match git::delete_branch(&plan.repo, &plan.branch) {
-        Ok(()) => Outcome::Removed,
+        Ok(()) => Outcome::Removed {
+            branch: plan.branch.clone(),
+        },
         Err(error) => Outcome::BranchKept {
             message: format!("{error:#}"),
         },

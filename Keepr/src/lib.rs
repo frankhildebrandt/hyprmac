@@ -10,3 +10,5 @@ pub mod removal;
 pub mod report;
 pub mod scan;
 pub mod shortcut;
+pub mod texts;
+pub mod tui;

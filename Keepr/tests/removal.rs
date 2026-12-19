@@ -36,7 +36,8 @@ fn removes_a_squash_merged_worktree_with_its_local_branch() {
     assert_eq!(plan.ignored, ["cache/", "secret.env"]);
     assert!(done.exists(), "preparing must not change anything");
 
-    assert_eq!(run(&sandbox, &plan), Ok(Outcome::Removed));
+    let outcome = run(&sandbox, &plan).unwrap();
+    assert!(matches!(outcome, Outcome::Removed { branch } if branch == "feat/login"));
     assert!(!done.exists());
     assert!(!has_branch(&app, "feat/login"));
     assert!(git(&app, &["ls-remote", "origin"]).contains("refs/heads/feat/login"));
@@ -96,7 +97,16 @@ fn refuses_everything_that_is_not_done() {
     assert_eq!(plan(&sandbox, &app, &later), Err(Refusal::NotMerged));
 
     let detached = sandbox.outside("detached");
-    git(&app, &["worktree", "add", "-q", "--detach", detached.to_str().unwrap()]);
+    git(
+        &app,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "--detach",
+            detached.to_str().unwrap(),
+        ],
+    );
     assert_eq!(plan(&sandbox, &app, &detached), Err(Refusal::NoBranch));
 }
 
@@ -105,7 +115,16 @@ fn refuses_a_locked_worktree() {
     let sandbox = Sandbox::new();
     let app = sandbox.repo("app");
     let done = sandbox.squashed_worktree(&app, "feat", 12);
-    git(&app, &["worktree", "lock", "--reason", "agent", done.to_str().unwrap()]);
+    git(
+        &app,
+        &[
+            "worktree",
+            "lock",
+            "--reason",
+            "agent",
+            done.to_str().unwrap(),
+        ],
+    );
     assert_eq!(
         plan(&sandbox, &app, &done),
         Err(Refusal::Locked("agent".into()))
@@ -118,7 +137,10 @@ fn refuses_an_unknown_merge_status() {
     let app = sandbox.repo("app");
     let done = sandbox.squashed_worktree(&app, "feat", 12);
     let result = prepare(&app, &done, &GitHub::new("/missing/gh"));
-    assert!(matches!(result, Err(Refusal::UnknownMerge(_))), "{result:?}");
+    assert!(
+        matches!(result, Err(Refusal::UnknownMerge(_))),
+        "{result:?}"
+    );
 }
 
 #[test]
