@@ -89,6 +89,47 @@ Nach einem Squash-Merge kann Git den lokalen Branch behalten, wenn der
 Remote-Branch schon gelöscht und per `git fetch --prune` ausgetragen ist.
 HyprKeepr zeigt dann die Meldung von Git und versucht nichts weiter.
 
+## CLI und MCP
+
+Einen Worktree kannst du auch ohne Oberfläche entfernen, immer in zwei
+Schritten. Es gelten dieselben Bedingungen.
+
+```sh
+hyprkeepr worktree check ~/Code/app-login
+hyprkeepr worktree remove ~/Code/app-login <confirmation>
+```
+
+`check` ändert nichts. Es gibt als JSON aus, was gelöscht würde, samt
+`ignored` für die ignorierten Dateien und `confirmation` für den zweiten
+Schritt. `remove` prüft alles erneut und **löscht ohne weitere Rückfrage**.
+Hat sich der Plan seit `check` geändert, gilt der Wert nicht mehr. Bei einer
+Ablehnung steht der Grund auf der Fehlerausgabe.
+
+Als MCP-Server startet HyprKeepr mit `mcp` über stdio. Trage den absoluten
+Pfad zum Programm in deinen Client ein.
+
+```json
+{
+  "mcpServers": {
+    "hyprkeepr": {
+      "command": "/Users/you/.cargo/bin/hyprkeepr",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+| Werkzeug | Argumente |
+| --- | --- |
+| `scan` | Optional `roots` mit absoluten Pfaden. Anders als die CLI misst es große Dateien nur mit `storage: true`. |
+| `worktree_check` | `path`, der absolute Pfad des Worktrees |
+| `worktree_remove` | `path` und `confirmation` |
+
+Die Beschreibung von `worktree_remove` verlangt, dass der Agent dir den
+Plan zeigt und auf deine Zustimmung wartet. **HyprKeepr selbst kann deine
+Zustimmung nicht prüfen.** Lass dieses Werkzeug im Client deshalb nicht
+automatisch zu.
+
 ## Was viel Platz belegt
 
 Mit `2` öffnest du die Speicherseite, mit `1` kehrst du zu den Repositories
