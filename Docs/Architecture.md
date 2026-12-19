@@ -22,7 +22,11 @@ gelang im fensterlosen Versuch. Der separate
 [Fensterprototyp](HyprTerm.md#das-erste-native-fenster) nutzt eine
 vorübergehende Sitzung im App-Prozess. Jedes interaktive Fenster nimmt über
 einen eigenen lokalen Socket Anfragen für `terminal.copy` und `terminal.paste`
-entgegen. Die Person am Fenster entscheidet über jeden externen Auftrag.
+entgegen. Diese erfordern eine Bestätigung am Fenster. Die
+[Darstellung](HyprTerm.md#darstellung-pro-fenster) lässt sich über AppKit
+und `terminal.view.*` direkt ändern. Das Fenster hält die Anpassungen im
+Speicher. Nur `terminal.view.save` schreibt sie in die App-Einstellungen.
+Bei einem Schriftwechsel bleiben PTY und Terminalzustand erhalten.
 
 ## Zuständigkeiten
 
@@ -30,7 +34,7 @@ entgegen. Die Person am Fenster entscheidet über jeden externen Auftrag.
 | --- | --- | --- |
 | HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
 | [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs, Pins und Navigation | AppKit, SwiftUI und WebKit |
-| [HyprTerm](HyprTerm.md#das-erste-native-fenster) | Ein Fenster mit vorübergehender Sitzung. Tabs und Splits sind geplant. | AppKit und Ghostty mit Metal |
+| [HyprTerm](HyprTerm.md#das-erste-native-fenster) | Ein Fenster mit vorübergehender Sitzung. Tabs und Splits sind geplant. | AppKit, SwiftUI und Ghostty mit Metal |
 | [HyprTerm-Sitzungsdienst](HyprTerm.md#trennen-und-wiederverbinden) (bevorzugte Variante) | Prozesse, Terminalzustand, Ein- und Ausgabe | Pseudoterminals (PTYs) |
 
 HyprMac legt die Position des Fensters auf dem Desktop fest.

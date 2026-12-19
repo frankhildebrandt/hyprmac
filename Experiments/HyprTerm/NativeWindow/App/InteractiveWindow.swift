@@ -6,6 +6,9 @@ import TerminalWindow
 @MainActor final class InteractiveWindow: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private let settings: WindowSettings
   private let window: NSWindow
+  private let preferences: AppearancePreferences
+  private lazy var appearance = AppearancePanel(
+    owner: window, settings: settings, preferences: preferences)
   private let view: TerminalView
   private lazy var tiling = WindowTiling(windowNumber: window.windowNumber) { [weak self] tiled in
     guard let self else { return }
@@ -20,7 +23,10 @@ import TerminalWindow
   private var control: TerminalControl?
   private lazy var alerts = TerminalAlerts(window: window, view: view, settings: settings)
 
-  init(settings: WindowSettings) {
+  init(settings launch: WindowSettings) {
+    let preferences = AppearancePreferences(launch: launch.appearance)
+    self.preferences = preferences
+    let settings = launch.applying(preferences.value)
     self.settings = settings
     let size = NSRect(x: 0, y: 0, width: 900, height: 560)
     window = NSWindow(
@@ -42,10 +48,10 @@ import TerminalWindow
 
   func show(shell: PTYProgram) {
     NSApp.delegate = self
-    NSApp.mainMenu = terminalMenu(settings)
+    NSApp.mainMenu = appearance.menu
     let drawables = view.drawables
     let session = WindowSession(
-      program: shell, transparentBackground: true,
+      program: shell, transparentBackground: true, appearance: preferences.value,
       display: { frame in
         guard let drawable = try? drawables.next(), drawable.texture.width == frame.grid.width,
           drawable.texture.height == frame.grid.height
@@ -57,8 +63,13 @@ import TerminalWindow
       })
     self.session = session
     backgroundMonitor = BackgroundMonitor(settings: settings, session: session) {
-      [weak view] style in
-      view?.setBackground(style)
+      [weak self] style in
+      self?.preferences.resolvedShader = style.shaderStyle.shader
+      self?.view.setBackground(style)
+    }
+    preferences.changed = { [weak self] look in
+      self?.session?.apply(look)
+      self?.backgroundMonitor?.update(look)
     }
     view.editor = TerminalEditor(session: session) { [weak self] warning in
       guard let self, !failed else { return }
@@ -70,10 +81,16 @@ import TerminalWindow
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(view)
     do {
-      control = try TerminalControl { [weak self] command in
-        guard let self, !failed else { return false }
-        return alerts.request(command)
-      }
+      control = try TerminalControl(
+        view: { [weak self] command in
+          guard let self, !failed, appearance.focused else { return false }
+          try preferences.perform(command, open: appearance.show)
+          return true
+        },
+        request: { [weak self] command in
+          guard let self, !failed else { return false }
+          return alerts.request(command)
+        })
     } catch { NSLog("HyprTerm control unavailable: %@", error.localizedDescription) }
     tiling.start()
     updateVisibility()

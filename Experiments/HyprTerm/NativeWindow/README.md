@@ -57,8 +57,8 @@ HYPRTERM_TEST_APP="$PWD/.build/xcode/Build/Products/Release/HyprTerm.app" \
 
 Die [Vorbereitung](../GhosttyMetal/prepare.sh) lädt die festgelegten
 Versionen von Ghostty und Zig, prüft die Archive und baut beide nativen
-Bibliotheken. Sie ist einmal nötig, auch nach dem Wechsel von der alten
-Metal-Brücke ohne transparenten Hintergrund. Nach Änderungen an der Brücke oder
+Bibliotheken. Die Schriftauswahl braucht die Metal-Brücke mit
+`hypr_metal_create_font_surface`. Nach Änderungen an der Brücke oder
 Löschen der Bibliotheken erneut ausführen. Der Build erzeugt und prüft
 das lokal ad hoc signierte `.build/xcode/Build/Products/Release/HyprTerm.app`
 einschließlich `HyprTermFixture`. Keiner dieser Schritte startet die App.
@@ -147,18 +147,40 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
 Beim Start liest HyprTerm `~/.config/hyprterm/config.lua`. Die
 [Vorlage](../../../Examples/terminal.lua) enthält `bind("cmd+w", "app.close_terminal")`,
 `bind("cmd+c", "terminal.copy")` und `bind("cmd+v", "terminal.paste")`.
-Jeder Menübefehl darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis
+Jede dieser drei Aktionen darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis
 `z` gebunden sein. Ohne Belegung bleibt das Kürzel frei. Die [Command API](../../../Docs/Control.md#unabhängige-ipc-server)
 kann die aktive Instanz über HyprMac um reguläres Beenden bitten.
 
 Die eigenen Texte folgen macOS mit englischem Rückfall. Einmalig ist
 auch `option("language", "de")` möglich. Unterstützt werden `de`, `en`,
 `fr`, `es` und `it`. Ohne LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`
-oder bei ungültiger Konfiguration gelten macOS-Sprachwahl, ein deckender
-einfarbiger Hintergrund und kein Kürzel. Für die eingeschränkte Lua-Auswertung
+oder bei ungültiger Konfiguration gelten macOS-Sprachwahl und kein Kürzel.
+Die Grundfarbe bleibt deckend, sofern kein gespeicherter Standard oder
+Projektwert sie überschreibt. Für die eingeschränkte Lua-Auswertung
 und Übersetzung verweisen relative Symlinks auf die gemeinsam genutzten
 Quellen in `Sources/HyprConfig`. Zwei weitere verweisen auf die Module
 `Sources/HyprIPC` und `Sources/HyprWindowing` im Repository.
+
+## Darstellung pro Fenster
+
+Unter **Darstellung** und **HyprTerm → Einstellungen…** öffnet AppKit
+dieselbe frei bewegliche Palette. Die [Bedienungsanleitung](../../../Docs/HyprTerm.md#darstellung-pro-fenster)
+beschreibt Hintergrund, Effektregler, Schrift und Farben in Display P3.
+Die Vorschau zeichnet einen festen Beispieltext und das Motiv mit Ghostty
+und Metal ohne PTY. Die laufende Shell bleibt während der Änderung erhalten.
+
+[AppearancePreferences](Sources/TerminalWindow/AppearancePreferences.swift)
+hält die Änderungen je Fenster im Speicher. **Als Standard speichern**
+schreibt nur die Anpassungen als `HyprTerm.Appearance` in die App-Einstellungen.
+**Zurücksetzen → Lua-Einstellungen verwenden** und anschließend
+**Als Standard speichern** löscht diesen Eintrag. Bestehende Fenster und
+die persönliche Lua-Datei bleiben unberührt. Es gelten weiterhin
+`project(...)` und die nächste gültige Projektdatei.
+
+Menü und [Command API](../../../Docs/Control.md#hyprterm-darstellung)
+nutzen dasselbe Modell. Die fensterlosen Tests prüfen Menüaktionen,
+getrennte Einstellungen, Projektvorrang, Shader-Regler, Farbpixel sowie
+Schriftwechsel in einer Testsitzung. Eine Sichtprüfung der Palette steht aus.
 
 ## Hintergrund
 
@@ -222,9 +244,9 @@ das Lesen im synthetischen Kind bis zu einem Resize an und prüft dann
 32 KiB Muster samt nachfolgender Endmarke bytegenau.
 
 AppKit bestimmt Größe und Maßstab in Backing-Pixeln. Das Raster passt
-ganze Zellen der 16-Punkt-Schrift mit mindestens 12 Punkten Rand pro Seite
+ganze Zellen der gewählten Schrift (Standard 16 Punkt) mit 12 Punkten Mindestrand je Seite
 und 10 Punkten oben und unten ein. Die PTY erhält über `TIOCSWINSZ`
-Zellzahlen und Pixelmaße ohne Rand. Bei einem Maßstabswechsel entsteht
+Zellzahlen und Pixelmaße ohne Rand. Bei einem Maßstabs- oder Schriftwechsel entsteht
 ein neuer Renderer für dieselbe Sitzung.
 
 Ghostty übergibt nach Abschluss seines GPU-Auftrags eine geliehene
