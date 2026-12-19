@@ -336,6 +336,7 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | --- | --- |
 | `"config.reload"` | Die Konfiguration sofort neu laden. |
 | `"app.login", true` | Bei der Anmeldung öffnen. Mit `false` wieder ausschalten. |
+| `"app.new_terminal"` | Ein neues HyprTerm-Fenster mit eigener Shell öffnen. |
 | `"app.permissions"` | Systemeinstellungen für Bedienungshilfen öffnen. |
 | `"app.screen_permissions"` | Einstellungen zur Bildschirmaufnahme öffnen. |
 | `"app.quit"` | HyprMac beenden. |
@@ -344,6 +345,19 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 
 Ein Tastenkürzel zeigt keine Rückgabewerte an. Für die letzten beiden
 Abfragen nutze [CLI oder MCP](GettingStarted.md#cli-und-mcp).
+
+### HyprTerm
+
+Installiere den [Fensterprototyp](HyprTerm.md#das-erste-native-fenster)
+unter `/Applications/HyprTerm.app`. Aktiviere dann diese auskommentierte
+Zeile der Vorlage in `~/.config/hyprmac/config.lua`.
+
+```lua
+bind("ctrl+alt+cmd+return", "app.new_terminal")
+```
+
+Bei aktivem Tiling öffnet **⌃⌥⌘↩** jedes Mal eine eigene Sitzung.
+**⌃⌥↩** behält seine Belegung zum Maximieren.
 
 ### HyprBrowser
 

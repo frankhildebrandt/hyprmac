@@ -309,6 +309,7 @@ successful file reload or restart. For permanent changes, use the declarations a
 | --- | --- |
 | `"config.reload"` | Reload the configuration immediately. |
 | `"app.login", true` | Open at login. Use `false` to disable it again. |
+| `"app.new_terminal"` | Open a new HyprTerm window with its own shell. |
 | `"app.permissions"` | Open Accessibility in System Settings. |
 | `"app.screen_permissions"` | Open Screen Recording settings. |
 | `"app.quit"` | Quit HyprMac. |
@@ -317,6 +318,19 @@ successful file reload or restart. For permanent changes, use the declarations a
 
 Keyboard shortcuts display no return values. For the last two queries, use
 [CLI or MCP](GettingStarted.md#cli-and-mcp).
+
+### HyprTerm
+
+Install the [window prototype](HyprTerm.md#the-first-native-window) at
+`/Applications/HyprTerm.app`. Then uncomment this line from the template
+in `~/.config/hyprmac/config.lua`.
+
+```lua
+bind("ctrl+alt+cmd+return", "app.new_terminal")
+```
+
+While tiling is active, **⌃⌥⌘↩** opens a separate session each time.
+**⌃⌥↩** still toggles maximization.
 
 ### HyprBrowser
 

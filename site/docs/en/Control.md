@@ -24,6 +24,13 @@ CLI and MCP select the server by domain. `browser.status` reaches the running
 tiling workspace. `browser.workspace.switch` selects a profile within a browser window. Each app
 provides its own window IDs in its status response.
 
+Run `hyprmacctl app new_terminal` or call the MCP tool `app_new_terminal`
+without arguments to open a new [HyprTerm window](HyprTerm.md#the-first-native-window)
+through HyprMac. The `app.new_terminal` command requires the prototype installed
+separately at `/Applications/HyprTerm.app`. The `accepted` response acknowledges
+the launch request. Later launch errors appear in the `error` field of
+`desktop.status`. The command cannot send shell input or read output.
+
 ## Browser commands
 
 The CLI maps `hyprmacctl browser window activate Development` to `browser.window.activate`. The

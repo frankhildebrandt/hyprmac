@@ -17,6 +17,14 @@ extension Host {
       }
     case "app.login":
       try LoginItem.set(args[1] == "true")
+    case "app.new_terminal":
+      let launch = try TerminalLaunch(session: Paths.test)
+      Task {
+        do {
+          _ = try await NSWorkspace.shared.openApplication(
+            at: launch.url, configuration: launch.configuration)
+        } catch { diagnostics.failure = error.localizedDescription }
+      }
     case "app.quit":
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
     case "config.reload": try reload()
