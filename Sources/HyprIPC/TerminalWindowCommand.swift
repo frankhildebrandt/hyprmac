@@ -49,11 +49,7 @@ public enum TerminalWindowCommand: Equatable, Sendable {
     var request: Message = ["jsonrpc": "2.0", "id": 1, "method": action.name]
     if case .tool(let tool) = self { request["params"] = ["name": tool.name] }
     let line = try Wire.encode(request)
-    let response: String = try await withCheckedThrowingContinuation { reply in
-      DispatchQueue(label: "HyprIPC.terminal").async {
-        reply.resume(with: Result { try Endpoint.terminal(pid).call(line, session: session) })
-      }
-    }
+    let response = try await Endpoint.terminal(pid).exchange(line, session: session)
     let message = try Wire.decode(response)
     guard message["result"] as? [String: Bool] == ["accepted": true] else {
       let error = message["error"] as? Message

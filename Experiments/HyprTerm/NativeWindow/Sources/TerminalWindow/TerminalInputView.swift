@@ -4,6 +4,7 @@ import VTSession
 /// The focused terminal handles local editing through AppKit's responder chain.
 @MainActor open class TerminalInputView: NSView {
   public var editor: TerminalEditor?
+  private var linkOrigin: CGPoint?
   var marked = NSAttributedString(string: "")
 
   public override var acceptsFirstResponder: Bool { editor != nil }
@@ -45,21 +46,54 @@ import VTSession
     editor?.paste()
   }
 
+  public func linkHint(for event: NSEvent) async -> TerminalLink? {
+    guard event.modifierFlags.contains(.command), !Task.isCancelled else { return nil }
+    return await editor?.link(at: backingLocation(event))
+  }
+
   public override func mouseDown(with event: NSEvent) {
     guard editor != nil else { return }
     window?.makeFirstResponder(self)
-    select(.press(clicks: event.clickCount), at: event)
+    cancelLink()
+    if event.modifierFlags.contains(.command) {
+      let point = backingLocation(event)
+      linkOrigin = point
+      editor?.pressLink(at: point)
+    } else {
+      select(.press(clicks: event.clickCount), at: event)
+    }
   }
 
   public override func mouseDragged(with event: NSEvent) {
+    if let point = linkOrigin {
+      cancelLink()
+      editor?.select(.press(clicks: 1), x: point.x, y: point.y)
+    }
     select(.drag, at: event)
   }
 
   public override func mouseUp(with event: NSEvent) {
+    if linkOrigin != nil {
+      linkOrigin = nil
+      editor?.releaseLink(at: event.modifierFlags.contains(.command) ? backingLocation(event) : nil)
+      return
+    }
     select(.release, at: event)
   }
 
+  public func cancelLink() {
+    guard linkOrigin != nil else { return }
+    linkOrigin = nil
+    editor?.releaseLink(at: nil)
+  }
+
+  public override func resignFirstResponder() -> Bool {
+    cancelLink()
+    return super.resignFirstResponder()
+  }
+
   public override func scrollWheel(with event: NSEvent) {
+    cancelLink()
     editor?.wheel(
       WheelGesture(
         event: event, point: backingLocation(event),

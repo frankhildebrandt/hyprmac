@@ -140,6 +140,13 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
   oder 16 MiB pro Terminalzustand. Die Tests prüfen unter anderem ein lokales
   AppKit-Ereignis ohne Fenster, die Metal-Pixel, die Auswahl im Verlauf und
   die Bytes am PTY.
+- **⌘-Klick** öffnet HTTP- und HTTPS-Links aus der aktuellen Ausgabe oder dem
+  Verlauf in HyprBrowser. Bei abweichendem OSC-8-Linktext fragt HyprTerm
+  vor dem Öffnen nach. Die persönliche Option `link_target` erlaubt
+  `"new_window"` (Standard), `"new_tab"` und `"window:Terminal"`. Details
+  stehen im [Handbuch](../../../Docs/HyprTerm.md#weblinks-öffnen).
+  HyprTerm startet bei Bedarf `/Applications/HyprBrowser.app` und schickt
+  das Ziel über den lokalen Socket. Nach Versand erfolgt kein zweiter Versuch.
 - Ziehen markiert Text, Doppelklick ein Wort und Dreifachklick die logische
   Zeile. Ghostty hebt die Auswahl hervor. **⌘C** kopiert unformatierten Text
   ohne automatische Umbrüche. Ohne Auswahl bleibt die Zwischenablage erhalten.

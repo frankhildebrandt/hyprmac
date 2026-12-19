@@ -46,7 +46,9 @@ extension BrowserRuntime {
     return try complete(args, request: request, desktop: desktop)
   }
 
-  func begin(_ args: [String]) throws -> DesktopRequest {
+  func begin(_ args: [String]) throws -> DesktopRequest? {
+    // An external link always opens a fresh tab. It has no existing tab to replace.
+    if args.first == BrowserCommand.openLink.rawValue { return nil }
     guard let controller else { throw CommandError("Browser is not ready") }
     let id = try controller.resolve(args[1], current: current())
     let command = BrowserCommand(rawValue: args[0])
@@ -77,6 +79,7 @@ extension BrowserRuntime {
   nonisolated static func needsDesktop(_ args: [String]) -> Bool {
     switch args.first.flatMap(BrowserCommand.init(rawValue:)) {
     case .openWebT3, .searchT3: return true
+    case .openLink: return args.last.map(SearchEngine.isThreadInput) == true
     case .connectT3: return args.last.map(T3Desktop.isLocalEndpoint) == true
     case .openLocation:
       let input = args.last?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

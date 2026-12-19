@@ -1,5 +1,8 @@
 -- HyprTerm only. Copy to ~/.config/hyprterm/config.lua and open a new window.
 -- option("language", "de")
+-- Command-click opens each web link in a new HyprBrowser window by default.
+-- Use "new_tab" for the last active window or "window:Terminal" for a named one.
+-- option("link_target", "new_window")
 -- The View menu changes one window. Save as Default stores overrides separately.
 -- option("font_family", "Menlo")
 -- option("font_size", 18)

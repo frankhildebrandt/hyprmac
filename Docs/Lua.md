@@ -398,7 +398,13 @@ dort `bind("cmd+alt+b", "app.open_terminal_tool", "stats")` für das lokale
 Kürzel. Optional trägst du in `~/.config/hyprmac/config.lua` ein globales
 Kürzel ein, etwa `bind("ctrl+alt+cmd+b", "app.open_terminal_tool", "stats")`.
 
-In derselben Datei steuern `background_opacity` und `background_shader`
+In `~/.config/hyprterm/config.lua` wählst du mit
+`option("link_target", "new_window")` das Ziel für den
+[⌘-Klick auf Weblinks](HyprTerm.md#weblinks-öffnen). Standardmäßig öffnet
+sich jedes Mal ein neues HyprBrowser-Fenster. Mit `"new_tab"` nutzt du das
+zuletzt aktive Fenster, mit `"window:Terminal"` ein benanntes Fenster.
+
+In derselben HyprTerm-Datei steuern `background_opacity` und `background_shader`
 den [Terminalhintergrund](HyprTerm.md#hintergrund-und-deckkraft).
 Mit `option("background_opacity", 0.8)` erhältst du 80 % Deckkraft.
 Für pinke Wolken ergänze `option("background_shader", "hot-pink-clouds")`.
@@ -446,6 +452,7 @@ beim Profilwechsel seine ursprünglichen Website-Daten.
 | `"browser.workspace.create", "work"` | Ein Profil anlegen. |
 | `"browser.workspace.switch", "Docs", "work"` | Nur das Fenster `Docs` ins Profil `work` wechseln. |
 | `"browser.tab.new", "Docs"` | Einen leeren Tab öffnen und die Adressleiste fokussieren. |
+| `"browser.link.open", "new_window", "https://swift.org"` | Einen HTTP- oder HTTPS-Link in einem eigenen Fenster öffnen. Auch `"new_tab"` und `"window:Terminal"` sind möglich. |
 | `"browser.tab.open", "Docs", "https://swift.org"` | Eine Adresse in einem neuen Tab öffnen. |
 | `"browser.tab.select", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Einen Tab anhand seiner UUID auswählen. |
 | `"browser.tab.pin", "Docs", "current", "workspace"` | Den Tab in seinem Profil anheften. Mit `"window"` ist er in allen Profilen von `Docs` sichtbar. Erneut aufrufen, um den Bereich zu wechseln. |

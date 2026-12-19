@@ -23,6 +23,7 @@ import WebKit
     })
   var connections: T3Connections?
   var send: (([String], T3Desktop?) -> Void)?
+  var didFocus: ((UUID) -> Void)?
   var didReceive: ((PageEvent, PageRequest) -> Void)?
   var current: UUID? { panes.first { $0.value.window.isKeyWindow }?.key }
   var activity: BrowserRuntime.Activity {
@@ -72,6 +73,7 @@ import WebKit
         let pane = BrowserPane(
           scene: scene, count: panes.count,
           saveFrame: environment.persistWebsiteData && model.name != nil)
+        pane.didFocus = didFocus
         panes[id] = pane
         pane.window.orderFront(nil)
       }

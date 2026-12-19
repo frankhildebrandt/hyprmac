@@ -153,6 +153,34 @@ Pfeiltastenmodus für das Mausrad aktivieren. Mit **Umschalt** scrollst du
 ausschließlich im Verlauf des aktuellen Bildschirms. Das Programm erhält dabei
 keine Eingabe.
 
+## Weblinks öffnen
+
+Halte **⌘** gedrückt und klicke auf eine HTTP- oder HTTPS-Adresse. HyprTerm
+erkennt auch automatisch umgebrochene Links und Links im Verlauf. Bei
+beschrifteten Links (OSC 8) zeigt es dir das Ziel vor dem Öffnen, falls
+die Beschriftung abweicht. Normales Klicken und Ziehen bleiben für die
+Textauswahl reserviert.
+
+Für jeden Link öffnet sich standardmäßig ein neues HyprBrowser-Fenster.
+HyprTerm startet HyprBrowser bei Bedarf aus `/Applications`. In
+`~/.config/hyprterm/config.lua` kannst du das Ziel für neue Terminalfenster
+ändern. Ein Projekt kann diese Einstellung nicht überschreiben.
+
+```lua
+option("link_target", "new_window")
+```
+
+| Wert | Ziel |
+| --- | --- |
+| `new_window` | Bei jedem Klick ein neues Fenster. Das gilt auch ohne Lua-Eintrag. |
+| `new_tab` | Ein neuer Tab im aktiven Profil des zuletzt verwendeten Fensters. Ist keines verfügbar, öffnet sich ein Fenster. |
+| `window:Terminal` | Ein neuer Tab im Fenster **Terminal**. HyprBrowser öffnet es bei Bedarf. Du kannst einen anderen Fensternamen einsetzen. |
+
+Ein Link ersetzt keinen offenen Tab oder Pin. Für geschlossene benannte
+Fenster gilt die Einstellung `restore` von HyprBrowser. Bei T3-Threadlinks
+greift die [lokale Suche](Control.md#browserbefehle). Ohne passende lokale
+Instanz öffnet HyprBrowser keinen Cloud-Thread.
+
 ## Kopieren und Einfügen
 
 Mit der [lokalen Vorlage](Lua.md#hyprterm) gelten die Kürzel ab dem nächsten

@@ -18,6 +18,7 @@ extension BackgroundSettingsTests {
       "bind('cmd+c', 'terminal.copy')",
       "bind('cmd+v', 'terminal.paste')",
       "option('language', 'es')",
+      "option('link_target', 'window:Private')",
       "option('background_shader', '/tmp/other.metal')",
       "option('background_opacity', 0.1)",
       "option('background_shader_opacity', 1.1)",

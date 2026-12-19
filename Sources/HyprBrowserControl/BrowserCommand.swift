@@ -29,6 +29,7 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   case lookupT3 = "browser.t3.lookup"
   case openT3 = "browser.t3.open"
   case viewMode = "browser.window.mode"
+  case openLink = "browser.link.open"
   case newWindow = "browser.window.new"
   case closeWindow = "browser.window.close"
   case resolveClose = "browser.window.resolve_close"
@@ -119,6 +120,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
         ["window", "placement", "link"], "Open a T3 v2 thread in a native tab or dedicated window")
     case .viewMode:
       spec(["window", "view"], "Set the window view or return to the configured mode")
+    case .openLink:
+      spec(["target", "url"], "Open an HTTP(S) link in new_window, new_tab or window:<name>")
     case .newWindow: spec([], "Open a new unnamed browser window")
     case .closeWindow: spec(["window"], "Close a browser window and keep its named session")
     case .resolveClose:

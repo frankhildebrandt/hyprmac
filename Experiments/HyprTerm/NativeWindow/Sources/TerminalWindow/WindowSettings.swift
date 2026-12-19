@@ -5,6 +5,7 @@ import HyprIPC
 public struct WindowSettings: Sendable {
   public private(set) var appearance = TerminalAppearance()
   let toolKeys: [String: ToolShortcut]
+  public let linkTarget: BrowserLinkTarget
   public let tools: [TerminalTool]
   public let sessionKey: String
   public let backgroundKey: String
@@ -22,6 +23,7 @@ public struct WindowSettings: Sendable {
   public init(config: URL, bundle: Bundle = .main) {
     let settings = Self.read(config)
     translations = AppText(settings?.language, bundle: bundle)
+    linkTarget = settings?.linkTarget ?? .newWindow
     toolKeys = settings?.toolKeys ?? [:]
     tools = settings?.tools ?? []
     sessionKey = settings?.keys[TerminalSessionCommand.showName] ?? ""

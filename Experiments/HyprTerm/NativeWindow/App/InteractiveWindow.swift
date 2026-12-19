@@ -52,6 +52,7 @@ import TerminalWindow
     let content = NSView(frame: size)
     view.autoresizingMask = [.width, .height]
     content.addSubview(view)
+    window.acceptsMouseMovedEvents = true
     window.contentView = content
     window.delegate = self
     window.center()
@@ -87,10 +88,16 @@ import TerminalWindow
       self?.session?.apply(look)
       self?.backgroundMonitor?.update(look)
     }
-    view.editor = TerminalEditor(session: session) { [weak self] warning in
-      guard let self, !failed else { return }
-      alerts.showPasteWarning(warning)
-    }
+    view.editor = TerminalEditor(
+      session: session,
+      openLink: { [weak self] link in
+        guard let self, !failed, focused else { return }
+        alerts.openLink(link)
+      },
+      warning: { [weak self] warning in
+        guard let self, !failed else { return }
+        alerts.showPasteWarning(warning)
+      })
     view.resized = { session.resize(width: $0.width, height: $0.height, scale: $0.scale) }
     window.initialFirstResponder = view
     NSApp.activate()
@@ -126,6 +133,8 @@ import TerminalWindow
   func refreshTiling() { tiling.refresh() }
 
   func windowDidBecomeKey(_ notification: Notification) { application?.focused(self) }
+
+  func windowDidResignKey(_ notification: Notification) { view.cancelLink() }
 
   func windowDidChangeOcclusionState(_ notification: Notification) {
     updateVisibility()

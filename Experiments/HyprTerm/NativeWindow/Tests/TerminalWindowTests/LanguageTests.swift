@@ -23,6 +23,11 @@ private let template = URL(filePath: #filePath).deletingLastPathComponent()
   #expect(entries["Close Window"] != nil)
   #expect(entries["New Window"] != nil)
   for key in [
+    "Open this link in HyprBrowser?",
+    "The link text differs from its destination. Check the address before opening it.",
+    "Open in HyprBrowser",
+    "HyprBrowser did not confirm opening the link.",
+    "Check whether a window opened and whether the latest HyprBrowser is installed.",
     "Tools", "Cannot start tool",
     "Check the program and working directory in your HyprTerm configuration.",
     "Sessions…", "Move to Background", "Sessions", "Search sessions", "No Results",

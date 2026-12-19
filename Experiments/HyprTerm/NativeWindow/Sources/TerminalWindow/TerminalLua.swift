@@ -5,6 +5,7 @@ import HyprIPC
 extension WindowSettings {
   struct Options {
     var language: AppLanguage?
+    var linkTarget: BrowserLinkTarget?
     var appearance = TerminalAppearance()
     var projects: [ProjectShaders.Rule] = []
     var keys: [String: String] = [:]
@@ -89,6 +90,9 @@ extension WindowSettings {
       case ("option", "language") where options.language == nil:
         guard let value = AppLanguage(rawValue: fields[2]) else { return nil }
         options.language = value
+      case ("option", "link_target") where options.linkTarget == nil:
+        guard let target = BrowserLinkTarget(rawValue: fields[2]) else { return nil }
+        options.linkTarget = target
       case ("option", _):
         guard let key = TerminalViewCommand.Key(rawValue: fields[1]), seen.insert(key).inserted,
           (try? options.appearance.set(key, to: fields[2])) != nil

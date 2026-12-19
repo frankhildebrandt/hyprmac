@@ -114,14 +114,21 @@ Your Lua file stays intact.
 The CLI maps `hyprmacctl browser window activate Development` to `browser.window.activate`. The
 MCP tool `browser_window_activate` accepts `{"window":"Development"}`. The call goes directly to
 the browser. The [command list](../../../Sources/HyprBrowserControl/BrowserCommand.swift)
-generates CLI help and MCP tools. Only HyprMac bindings for an explicit
-`browser.window.activate` may launch the browser when there's no connection. Once sent, a
-request is never repeated.
+generates CLI help and MCP tools. When there's no connection, HyprMac starts the
+browser only for an explicit `browser.window.activate`. HyprTerm can also start
+it when you [Command-click a web link](HyprTerm.md#opening-web-links).
+Neither app repeats a request after sending it.
+
+`browser.link.open` and the MCP tool `browser_link_open` accept arguments such as
+`{"target":"new_window","url":"https://swift.org"}`. Use a complete HTTP or
+HTTPS address without credentials. The response includes the `window` and
+`tab` IDs. It confirms the tab has opened. The page may still be loading.
 
 | After `hyprmacctl browser` | Target and effect |
 | --- | --- |
 | `status` | Window IDs, names, profile IDs, tab counts, and current selection |
 | `window new` | Create an unnamed window |
+| `link open new_window https://swift.org` | Open one window per link. `new_tab` uses the most recently active window and `window:Terminal` uses the named window. |
 | `window activate Development` | Open or focus the window |
 | `window toggle Development` | Toggle visibility or reopen a closed window |
 | `window rename current Docs`, `window close Docs` | Rename or close a window. A named window keeps its tabs. |

@@ -23,6 +23,15 @@ package enum Endpoint: Sendable {
     return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("." + name)
   }
 
+  /// The peer may need the main actor or a Swift worker before it can reply.
+  package func exchange(_ line: String, session: UUID?) async throws -> String {
+    try await withCheckedThrowingContinuation { reply in
+      DispatchQueue(label: "HyprIPC.client").async {
+        reply.resume(with: Result { try call(line, session: session) })
+      }
+    }
+  }
+
   package func call(_ line: String, session: UUID?) throws -> String {
     let socket = directory(session: session).appendingPathComponent("control.sock")
     return try LocalSocket.call(socket.path, line: line)

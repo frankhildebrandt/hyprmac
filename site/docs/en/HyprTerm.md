@@ -148,6 +148,33 @@ position. On the alternate screen, it can request arrow keys for the wheel
 instead. Hold **Shift** to scroll only the current screen's history without
 sending input to the program.
 
+## Opening web links
+
+Hold **⌘** and click an HTTP or HTTPS address. HyprTerm also recognizes links
+across soft wraps and in scrollback. If the label of an OSC 8 link differs
+from its destination, HyprTerm shows the address for confirmation before
+opening it. Ordinary clicks and drags still select text.
+
+Each link opens in a new HyprBrowser window by default. HyprTerm starts
+HyprBrowser from `/Applications` if needed. Set the destination for new
+terminal windows in `~/.config/hyprterm/config.lua`. Project files cannot
+override this setting.
+
+```lua
+option("link_target", "new_window")
+```
+
+| Value | Destination |
+| --- | --- |
+| `new_window` | A new window for each click. This also applies without a Lua setting. |
+| `new_tab` | A new tab in the active profile of the most recently used window. If none is available, a window opens. |
+| `window:Terminal` | A new tab in the **Terminal** window. HyprBrowser opens it if needed. You can substitute a different window name. |
+
+A link never replaces an open tab or pin. HyprBrowser's `restore` setting
+applies to closed named windows. T3 thread links still follow the
+[local search rules](Control.md#browser-commands). Without a matching local
+instance, HyprBrowser won't open the thread in the cloud.
+
 ## Copy and paste
 
 With the [local template](Lua.md#hyprterm), shortcuts take effect in the
