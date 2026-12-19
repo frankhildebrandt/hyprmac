@@ -16,5 +16,7 @@
 -- project("~/Code/Demo", { background_shader = "turquoise-clouds" })
 -- project("~/Code/Demo/docs", { background_shader_opacity = 0.3 })
 bind("cmd+w", "app.close_terminal")
+bind("cmd+p", "terminal.session.show")
+-- bind("cmd+b", "terminal.session.background")
 bind("cmd+c", "terminal.copy")
 bind("cmd+v", "terminal.paste")

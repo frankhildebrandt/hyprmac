@@ -104,7 +104,8 @@ enum WindowError: Error {
 
   func updateBackground() {
     animation?.update(
-      visible: window?.occlusionState.contains(.visible) == true && !bounds.isEmpty,
+      visible: window?.isVisible == true && window?.occlusionState.contains(.visible) == true
+        && !bounds.isEmpty,
       reduceMotion: stillBackground)
   }
 }

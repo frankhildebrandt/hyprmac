@@ -55,3 +55,44 @@ import TerminalWindow
     }
   }
 }
+
+extension TerminalAlerts {
+  func confirmClose(
+    choices: [SessionClose.Choice], failed: Bool, respond: @escaping (SessionClose.Choice) -> Void
+  ) {
+    let alert = NSAlert()
+    let canHide = !failed && choices.contains(.background)
+    if failed {
+      alert.messageText = window.title
+      alert.informativeText = settings.text(
+        "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work."
+      )
+    } else if canHide {
+      alert.messageText = settings.text("Keep this session running?")
+      alert.informativeText = settings.text(
+        "You can return to this terminal from Sessions. Ending the session may stop programs and discard unsaved work."
+      )
+    } else {
+      alert.messageText = settings.text("End this temporary session?")
+      alert.informativeText = settings.text(
+        "Closing disconnects the shell and may stop running programs. Unsaved work may be lost. You cannot resume this session."
+      )
+    }
+
+    let actions = canHide ? choices : choices.filter { $0 != .background }
+    for action in actions {
+      switch action {
+      case .background: alert.addButton(withTitle: settings.text("Keep Running in Background"))
+      case .cancel:
+        let title = canHide ? settings.text("Cancel") : settings.text("Keep Open")
+        alert.addButton(withTitle: title).keyEquivalent = "\u{1b}"
+      case .end:
+        alert.addButton(withTitle: settings.text("End Session")).hasDestructiveAction = true
+      }
+    }
+    alert.beginSheetModal(for: window) { response in
+      let index = response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+      respond(actions.indices.contains(index) ? actions[index] : .cancel)
+    }
+  }
+}

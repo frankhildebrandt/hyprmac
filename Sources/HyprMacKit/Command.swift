@@ -9,6 +9,7 @@ extension Command {
 
   static let all =
     desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
+    + TerminalSessionCommand.actions
   static let desktop = [
     Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
     Command(
@@ -86,6 +87,7 @@ extension Command {
     else {
       throw CommandError("Unknown command or invalid arguments")
     }
+    if command.name.hasPrefix("terminal.session.") { _ = try TerminalSessionCommand(args) }
     if command.name.hasPrefix("terminal.view.") { _ = try TerminalViewCommand(args) }
     for (field, value) in zip(command.fields, args.dropFirst()) {
       switch field {

@@ -25,30 +25,47 @@ The three window controls disappear. The title bar returns when the window
 floats or you pause or quit HyprMac. The outer window frame stays in place
 and your shell keeps running.
 
-**The session is temporary.** Each new window opens your macOS account's
-interactive login shell in your home directory. The shell reads its usual
-startup files, such as `~/.zprofile` and `~/.zshrc` for zsh.
-With the [HyprTerm template](../../../Examples/terminal.lua)
-in `~/.config/hyprterm/config.lua`, **⌘W** closes the active window.
-The shortcut applies only in HyprTerm. Each new window reads the file again.
+Each new window starts your macOS account’s interactive login shell in
+your home directory. The shell reads its usual startup files, such as
+`~/.zprofile` and `~/.zshrc` for zsh. The local shortcuts come from the
+[HyprTerm template](../../../Examples/terminal.lua) for `~/.config/hyprterm/config.lua`.
+Each new window reads the file again.
 
-If only the original shell is running, the window closes immediately.
-HyprTerm asks for confirmation for foreground, background and suspended
-jobs. It also asks if another program replaced the shell with `exec` or if
-it cannot determine the process state. Confirming may stop programs and
-cause you to lose unsaved work. Closing the window also discards any
-unsubmitted line at the shell prompt.
+## Background sessions
 
-**Quit HyprTerm** checks one window at a time. **Keep Open** stops the
-process. Sessions that have already closed stay closed. When you close
-the last session, the app quits automatically.
+**⌘W** and the red close button close an idle shell immediately. You lose
+any unsent text at the prompt. If jobs are running or suspended, a program
+has replaced the shell with `exec`, or HyprTerm cannot determine the process
+state, you have three options.
+
+- **Keep Running in Background** removes the window from your desktop.
+  The shell and its programs keep running. HyprTerm processes their output
+  and pauses rendering and the background shader.
+- **Cancel** leaves everything open.
+- **End Session** may stop programs and discard unsaved work.
+
+**File → Move to Background** also keeps an idle shell running.
+Press **⌘P** or choose **File → Sessions…** to find open and hidden terminals.
+The most recently used alternative comes first. Search by program, shell
+working directory or number, such as `#3`. Use ↑ and ↓ and press Return,
+or click a result. Escape closes the picker. The selected window receives
+keyboard focus and displays the current output.
+
+When all sessions are in the background, clicking the Dock icon opens the
+picker without starting a shell. **⌃⌥⌘↩** still opens a new terminal.
+
+**Sessions live in the running app.** When the shell exits and the PTY
+closes, the entry disappears. **Quit HyprTerm** checks each session,
+including hidden ones. **Keep Open** stops this process. Sessions that have
+already ended stay closed. HyprTerm quits when the last session ends.
+Restarting the app or the Mac cannot restore running processes.
 
 HyprTerm uses its per-app language setting in macOS. To use German, put
 `option("language", "de")` in `~/.config/hyprterm/config.lua` before launch.
 The language option and the local shortcuts can share the same file.
 The [CLI and MCP](Control.md#independent-ipc-servers) can ask HyprMac to open
-a window or close the active HyprTerm window. SessionView and persistent
-sessions are planned for later.
+a window or close the active HyprTerm window. An expanded SessionView and a separate
+session service are planned.
 
 ## Copy and paste
 
@@ -299,7 +316,7 @@ are options for later.
 
 ## Control and security
 
-Each interactive window has its own IPC server. The CLI and MCP can use
+All windows share the app’s IPC server. The CLI and MCP can use
 the [shared Command API](Control.md#independent-ipc-servers) to request a
 copy or paste. You confirm each external clipboard request in the active
 window. The response contains no terminal or clipboard text.

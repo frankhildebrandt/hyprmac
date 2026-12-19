@@ -21,7 +21,10 @@ weiterlaufen. Wir bevorzugen einen eigenen Sitzungsdienst. Die
 gelang im fensterlosen Versuch. Der separate
 [Fensterprototyp](HyprTerm.md#das-erste-native-fenster) verwaltet mehrere
 Fenster in einem App-Prozess. Jedes Fenster besitzt eine temporäre Sitzung
-mit eigener PTY und Shell. Ein gemeinsamer lokaler Socket nimmt Aufträge
+mit eigener PTY und Shell. [Sitzungen im Hintergrund](HyprTerm.md#sitzungen-im-hintergrund)
+behalten ihre PTY und verarbeiten weiter Ausgaben. Die Sitzungsauswahl und
+die Adressleiste des Browsers teilen Suchfeld und Trefferzeilen in
+`HyprWindowing`. Ein gemeinsamer lokaler Socket nimmt Aufträge
 zum Öffnen und Schließen von Fenstern entgegen. `terminal.copy` und
 `terminal.paste` erfordern eine Bestätigung im fokussierten Terminal. Die
 [Darstellung](HyprTerm.md#darstellung-pro-fenster) lässt sich über AppKit

@@ -4,6 +4,8 @@ import HyprIPC
 
 public struct WindowSettings: Sendable {
   public private(set) var appearance = TerminalAppearance()
+  public let sessionKey: String
+  public let backgroundKey: String
   public let closeKey: String
   public let copyKey: String
   public let pasteKey: String
@@ -18,6 +20,8 @@ public struct WindowSettings: Sendable {
   public init(config: URL, bundle: Bundle = .main) {
     let settings = Self.read(config)
     translations = AppText(settings?.language, bundle: bundle)
+    sessionKey = settings?.keys[TerminalSessionCommand.showName] ?? ""
+    backgroundKey = settings?.keys[TerminalSessionCommand.backgroundName] ?? ""
     closeKey = settings?.keys["app.close_terminal"] ?? ""
     copyKey = settings?.keys[TerminalCommand.copy.rawValue] ?? ""
     pasteKey = settings?.keys[TerminalCommand.paste.rawValue] ?? ""

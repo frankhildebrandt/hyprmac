@@ -65,7 +65,10 @@ extension WindowSettings {
         else { return nil }
       case ("bind", _):
         let action = fields[2]
-        guard action == "app.close_terminal" || TerminalCommand(rawValue: action) != nil,
+        guard
+          action == "app.close_terminal" || TerminalCommand(rawValue: action) != nil
+            || action == TerminalSessionCommand.showName
+            || action == TerminalSessionCommand.backgroundName,
           options.keys[action] == nil,
           let shortcut = fields[1].lowercased().wholeMatch(of: /cmd\+([a-z])/),
           !options.keys.values.contains(String(shortcut.1))

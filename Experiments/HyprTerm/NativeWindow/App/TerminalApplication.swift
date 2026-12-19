@@ -1,10 +1,12 @@
 import AppKit
+import HyprIPC
 import TerminalWindow
 
 /// The app owns the process socket. Each window owns its shell, editor and appearance.
 @MainActor final class TerminalApplication: NSObject, NSApplicationDelegate {
   private let mode: Launch
   private let group = TerminalWindows<InteractiveWindow>()
+  private let picker = SessionPresentation()
   private let loader = DispatchQueue(label: "HyprTerm.launch", qos: .userInitiated)
   private var control: TerminalControl?
 
@@ -19,16 +21,19 @@ import TerminalWindow
           guard let self else { return false }
           switch command {
           case .new: return openWindow()
-          case .close: return group.closeFocused()
+          case .close: return cancelPicker() || group.closeFocused()
           }
         },
+        sessions: { [weak self] command in self?.perform(command) },
         view: { [weak self] command in
-          guard let window = self?.group.focused, !window.failed else { return false }
+          guard self?.picker.isOpen == false, let window = self?.group.focused, !window.failed
+          else { return false }
           try window.preferences.perform(command, open: window.appearance.show)
           return true
         },
         request: { [weak self] command in
-          guard let window = self?.group.focused, !window.failed else { return false }
+          guard self?.picker.isOpen == false, let window = self?.group.focused, !window.failed
+          else { return false }
           return window.alerts.request(command)
         })
     } catch { NSLog("HyprTerm control unavailable: %@", error.localizedDescription) }
@@ -43,6 +48,7 @@ import TerminalWindow
 
   @discardableResult func openWindow() -> Bool {
     guard group.beginOpening() else { return false }
+    picker.dismiss()
     loader.async {
       let home = FileManager.default.homeDirectoryForCurrentUser
       let shell = PTYProgram.shell(home: home)
@@ -57,14 +63,41 @@ import TerminalWindow
     return true
   }
 
+  func perform(_ command: TerminalSessionCommand) -> TerminalControl.SessionReply? {
+    if command != .show && command != .list { picker.dismiss() }
+    return group.perform(command) { picker.show(group) }
+  }
+
+  func cancelPicker() -> Bool {
+    guard picker.isOpen else { return false }
+    picker.dismiss()
+    return true
+  }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    guard group.shouldShowPickerOnReopen else { return true }
+    _ = perform(.show)
+    return false
+  }
+
+  func applicationDidResignActive(_ notification: Notification) { picker.dismiss() }
+
   func focused(_ window: InteractiveWindow) {
+    group.didFocus(window)
+    if !picker.isOwner(window) { picker.dismiss() }
     for other in group.windows where other !== window { other.appearance.dismiss() }
     if NSApp.mainMenu !== window.menu { NSApp.mainMenu = window.menu }
   }
 
   func closed(_ window: InteractiveWindow) {
+    if let id = group.id(for: window) {
+      picker.removed(window, id: id)
+    }
     group.closed(window)
-    if group.isEmpty { NSApp.terminate(nil) }
+    if group.isEmpty {
+      picker.dismiss()
+      NSApp.terminate(nil)
+    }
   }
 
   func keptOpen(_ window: InteractiveWindow) { group.keptOpen(window) }
@@ -76,7 +109,8 @@ import TerminalWindow
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    group.requestQuit() ? .terminateNow : .terminateCancel
+    picker.dismiss()
+    return group.requestQuit() ? .terminateNow : .terminateCancel
   }
 
   func applicationWillTerminate(_ notification: Notification) { control?.stop() }

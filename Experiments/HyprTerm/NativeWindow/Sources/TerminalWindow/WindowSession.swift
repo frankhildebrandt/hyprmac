@@ -11,6 +11,9 @@ public actor WindowSession {
 
   /// The raw waitpid status is available only after the child has been reaped.
   public private(set) var waitStatus: Int32?
+  public var foregroundProgram: String {
+    session?.foregroundProgram ?? URL(filePath: program.executable).lastPathComponent
+  }
   public var workingDirectory: URL? { phase == .running ? session?.workingDirectory : nil }
 
   private let program: PTYProgram

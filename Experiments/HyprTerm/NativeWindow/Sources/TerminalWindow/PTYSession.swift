@@ -15,6 +15,18 @@ public final class PTYSession {
   private let launch = Pipe()
   struct LaunchError: Error {}
 
+  /// Only the executable name of the foreground process group belongs in the local picker.
+  public var foregroundProgram: String? {
+    guard !reaped else { return nil }
+    let foreground = tcgetpgrp(master)
+    guard foreground > 0 else { return nil }
+    return withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(MAXPATHLEN)) { buffer in
+      guard let name = buffer.baseAddress, proc_name(foreground, name, UInt32(buffer.count)) > 0
+      else { return nil }
+      return String(validatingCString: name)
+    }
+  }
+
   /// macOS reports a physical path, including aliases such as /private/var.
   public var workingDirectory: URL? {
     guard !reaped else { return nil }

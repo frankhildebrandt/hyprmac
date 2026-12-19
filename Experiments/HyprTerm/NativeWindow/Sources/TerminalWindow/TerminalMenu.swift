@@ -11,7 +11,8 @@ public typealias AppearanceSection = TerminalViewCommand.Section
 
 @MainActor public func terminalMenu(
   _ settings: WindowSettings, tabs: AppearanceTabs = AppearanceTabs(),
-  show: @escaping (AppearanceSection) -> Void = { _ in }, newWindow: @escaping () -> Void = {}
+  show: @escaping (AppearanceSection) -> Void = { _ in }, newWindow: @escaping () -> Void = {},
+  session: @escaping (TerminalSessionCommand) -> Void = { _ in }
 ) -> NSMenu {
   func choose(_ section: AppearanceSection) {
     tabs.section = section
@@ -28,6 +29,12 @@ public typealias AppearanceSection = TerminalViewCommand.Section
 
   let file = NSMenu(title: settings.text("File"))
   file.addItem(TerminalMenuItem(settings.text("New Window"), open: newWindow))
+  let sessions = TerminalMenuItem(settings.text("Sessions…")) { session(.show) }
+  sessions.keyEquivalent = settings.sessionKey
+  file.addItem(sessions)
+  let background = TerminalMenuItem(settings.text("Move to Background")) { session(.background) }
+  background.keyEquivalent = settings.backgroundKey
+  file.addItem(background)
   file.addItem(
     withTitle: settings.text("Close Window"), action: #selector(NSWindow.performClose(_:)),
     keyEquivalent: settings.closeKey)

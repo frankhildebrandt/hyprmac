@@ -1,12 +1,29 @@
+import Foundation
 import TerminalWindow
 import Testing
 
-@MainActor private final class TestWindow: ManagedTerminalWindow {
+@MainActor final class TestWindow: ManagedTerminalWindow {
   var focused = false
   var requested = 0
   var canRequest = true
+  var quitting = false
+  var inBackground = false
 
-  func requestClose() -> Bool {
+  func sendToBackground() -> Bool {
+    guard focused else { return false }
+    inBackground = true
+    focused = false
+    return true
+  }
+
+  func reveal() -> Bool {
+    inBackground = false
+    focused = true
+    return true
+  }
+
+  func requestClose(quitting: Bool) -> Bool {
+    self.quitting = quitting
     requested += 1
     return canRequest
   }

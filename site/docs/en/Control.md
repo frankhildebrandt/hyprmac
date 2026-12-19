@@ -51,6 +51,23 @@ HyprTerm rejects the request if the terminal lacks focus or a prompt is
 already open. The socket carries no terminal text, clipboard data or keystrokes.
 [Local shortcuts](Lua.md#hyprterm) work independently.
 
+## HyprTerm sessions
+
+Use `hyprmacctl terminal session` followed by a subcommand to control the
+running app at `/Applications/HyprTerm.app`. Only `background` requires a
+focused terminal. You can open the picker even with all windows hidden.
+
+| CLI | MCP | Effect |
+| --- | --- | --- |
+| `show` | `terminal_session_show` | Opens the searchable picker. |
+| `background` | `terminal_session_background` | Hides the focused window and keeps its session running. |
+| `list` | `terminal_session_list` | Returns `sessions` with `id`, `number` and `state` (`current`, `open`, `background`). |
+| `activate <id>` | `terminal_session_activate` with `id` | Brings a live session to the front. |
+
+Use the UUID from `list`. It expires when the session ends. The program,
+directory and terminal output stay local. These commands cannot approve
+ending a session.
+
 ## HyprTerm appearance
 
 These commands target the active instance installed at

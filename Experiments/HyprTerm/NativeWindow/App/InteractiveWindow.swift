@@ -5,13 +5,16 @@ import TerminalWindow
 
 @MainActor final class InteractiveWindow: NSObject, NSWindowDelegate, ManagedTerminalWindow {
   private weak var application: TerminalApplication?
-  private let settings: WindowSettings
+  let settings: WindowSettings
   private let window: NSWindow
   let preferences: AppearancePreferences
   private(set) lazy var appearance = AppearancePanel(
     owner: window, settings: settings, preferences: preferences)
-  private(set) lazy var menu = appearance.menu { [weak application] in application?.openWindow() }
-  var focused: Bool { appearance.focused }
+  private(set) lazy var menu = appearance.menu(
+    newWindow: { [weak application] in application?.openWindow() },
+    session: { [weak application] action in _ = application?.perform(action) })
+  var focused: Bool { !inBackground && appearance.focused }
+  var inBackground: Bool { close.inBackground }
   private let view: TerminalView
   private lazy var tiling = WindowTiling(windowNumber: window.windowNumber) { [weak self] tiled in
     guard let self else { return }
@@ -44,7 +47,10 @@ import TerminalWindow
     window.isOpaque = false
     window.backgroundColor = .clear
     window.contentMinSize = NSSize(width: 340, height: 190)
-    window.contentView = view
+    let content = NSView(frame: size)
+    view.autoresizingMask = [.width, .height]
+    content.addSubview(view)
+    window.contentView = content
     window.delegate = self
     window.center()
   }
@@ -93,6 +99,28 @@ import TerminalWindow
     view.resized?(view.viewport)
   }
 
+  func describe(in picker: SessionPicker, id: UUID) {
+    guard let session else { return }
+    Task { [weak picker] in
+      let program = await session.foregroundProgram
+      let path = await session.workingDirectory?.path ?? ""
+      picker?.describe(
+        id, program: program, directory: (path as NSString).abbreviatingWithTildeInPath)
+    }
+  }
+
+  func showOverlay(_ overlay: NSView) {
+    guard let content = window.contentView else { return }
+    window.makeFirstResponder(nil)
+    overlay.frame = content.bounds
+    content.addSubview(overlay)
+    window.makeKeyAndOrderFront(nil)
+  }
+
+  func returnToTerminal() {
+    if window.isKeyWindow { window.makeFirstResponder(view) }
+  }
+
   func refreshTiling() { tiling.refresh() }
 
   func windowDidBecomeKey(_ notification: Notification) { application?.focused(self) }
@@ -102,15 +130,40 @@ import TerminalWindow
   }
 
   private func updateVisibility() {
-    let visible = window.occlusionState.contains(.visible)
+    let visible = !inBackground && window.isVisible && window.occlusionState.contains(.visible)
     session?.setVisible(visible)
     backgroundMonitor?.setVisible(visible)
     view.updateBackground()
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {
+    if application?.cancelPicker() == true { return false }
     requestClose()
     return close.canTerminate
+  }
+
+  func sendToBackground() -> Bool {
+    guard focused, !failed, close.request(), close.respond(.background) != nil else { return false }
+    hideWindow()
+    return true
+  }
+
+  private func hideWindow() {
+    appearance.dismiss()
+    window.orderOut(nil)
+    updateVisibility()
+  }
+
+  @discardableResult func reveal() -> Bool {
+    guard !close.canTerminate, window.attachedSheet == nil else { return false }
+    close.reveal()
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    NSApp.activate()
+    window.makeKeyAndOrderFront(nil)
+    window.makeFirstResponder(view)
+    refreshTiling()
+    updateVisibility()
+    return true
   }
 
   private func handle(_ event: WindowSession.Event) {
@@ -133,6 +186,7 @@ import TerminalWindow
         : settings.text("Terminal unavailable")
       requestClose()
     case .launchFailed:
+      if inBackground { reveal() }
       close.stopped()
       let alert = NSAlert()
       alert.messageText = settings.text("Terminal unavailable")
@@ -141,11 +195,13 @@ import TerminalWindow
     }
   }
 
-  @discardableResult func requestClose() -> Bool {
-    guard let session, window.attachedSheet == nil, close.request() else { return false }
+  @discardableResult func requestClose(quitting: Bool = false) -> Bool {
+    guard let session, window.attachedSheet == nil,
+      close.request(allowBackground: !quitting && !failed)
+    else { return false }
     Task {
       if await session.closeIfIdle() {
-        _ = close.respond(end: true)
+        _ = close.respond(.end)
       } else if !close.canTerminate {
         confirmClose()
       }
@@ -154,25 +210,13 @@ import TerminalWindow
   }
 
   private func confirmClose() {
-    if window.isMiniaturized { window.deminiaturize(nil) }
-    let alert = NSAlert()
-    alert.messageText = failed ? window.title : settings.text("End this temporary session?")
-    alert.informativeText =
-      failed
-      ? settings.text(
-        "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work."
-      )
-      : settings.text(
-        "Closing disconnects the shell and may stop running programs. Unsaved work may be lost. You cannot resume this session."
-      )
-    alert.addButton(withTitle: settings.text("Keep Open"))
-    alert.addButton(withTitle: settings.text("End Session")).hasDestructiveAction = true
-    alert.beginSheetModal(for: window) { [weak self] response in
-      guard let self, !close.canTerminate else { return }
-      if close.respond(end: response == .alertSecondButtonReturn) {
-        session?.close()
-      } else {
-        application?.keptOpen(self)
+    if !window.isVisible || window.isMiniaturized { reveal() }
+    alerts.confirmClose(choices: close.choices, failed: failed) { [weak self] choice in
+      guard let self, let accepted = close.respond(choice) else { return }
+      switch accepted {
+      case .background: hideWindow()
+      case .end: session?.close()
+      case .cancel: application?.keptOpen(self)
       }
     }
   }

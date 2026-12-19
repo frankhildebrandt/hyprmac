@@ -16,6 +16,25 @@ import HyprIPC
     return pid
   }
 
+  nonisolated static func requiresFocus(_ method: String) -> Bool {
+    !["terminal.session.list", "terminal.session.show", "terminal.session.activate"].contains(
+      method)
+  }
+
+  nonisolated static func targetPID(for method: String) throws -> pid_t {
+    if requiresFocus(method) { return try activePID() }
+    let candidates = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+      .filter {
+        $0.isFinishedLaunching && !$0.isTerminated && $0.activationPolicy == .regular
+          && $0.bundleURL?.path == installed.path
+      }
+    guard candidates.count == 1, let app = candidates.first else {
+      throw CommandError("No unique running HyprTerm app")
+    }
+    return try installedPID(
+      app.processIdentifier, session: nil, url: app.bundleURL, identifier: app.bundleIdentifier)
+  }
+
   nonisolated static func activePID(session: UUID? = nil) throws -> pid_t {
     guard let app = NSWorkspace.shared.frontmostApplication, app.isActive, app.isFinishedLaunching
     else { throw CommandError("No active HyprTerm window") }

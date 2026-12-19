@@ -1,5 +1,6 @@
 import HyprBrowserControl
 import HyprBrowserKit
+import HyprWindowing
 import SwiftUI
 
 struct LocationSuggestions: View {
@@ -87,23 +88,7 @@ struct LocationSuggestions: View {
       scene.location?.selection = id
       scene.submitLocation()
     } label: {
-      HStack(spacing: 12) {
-        Image(systemName: icon).foregroundStyle(Color.accentColor).frame(width: 20)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(title).fontWeight(.medium)
-          Text(subtitle).font(.caption).foregroundStyle(.secondary)
-        }
-        .lineLimit(1)
-        Spacer(minLength: 4)
-        if let action {
-          Text(action).font(.caption).foregroundStyle(.secondary)
-        }
-        if selected { Image(systemName: "return").foregroundStyle(.secondary) }
-      }
-      .padding(.horizontal, 12)
-      .frame(height: 48)
-      .background(Color.accentColor.opacity(selected ? 0.16 : 0), in: .rect(cornerRadius: 11))
-      .contentShape(Rectangle())
+      PickerLabel(icon: icon, title: title, subtitle: subtitle, action: action, selected: selected)
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(selected ? .isSelected : [])

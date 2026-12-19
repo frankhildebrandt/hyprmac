@@ -1,4 +1,5 @@
 import AppKit
+import HyprIPC
 import SwiftUI
 import TerminalWindow
 
@@ -16,10 +17,12 @@ import TerminalWindow
     self.preferences = preferences
   }
 
-  func menu(newWindow: @escaping () -> Void) -> NSMenu {
+  func menu(newWindow: @escaping () -> Void, session: @escaping (TerminalSessionCommand) -> Void)
+    -> NSMenu
+  {
     terminalMenu(
       settings, tabs: tabs, show: { [weak self] section in self?.show(section) },
-      newWindow: newWindow)
+      newWindow: newWindow, session: session)
   }
 
   func dismiss() { panel?.close() }
@@ -30,7 +33,7 @@ import TerminalWindow
   }
 
   func show(_ section: AppearanceSection) {
-    guard owner.attachedSheet == nil else { return }
+    guard owner.isVisible, owner.attachedSheet == nil else { return }
     tabs.section = section
     if panel == nil { panel = makePanel() }
     panel?.makeKeyAndOrderFront(nil)

@@ -19,7 +19,10 @@ We prefer a dedicated session service. The
 worked in a headless experiment. The separate
 [window prototype](HyprTerm.md#the-first-native-window) manages multiple
 windows in one app process. Each window owns a temporary session with its
-own PTY and shell. A shared local socket accepts requests to open or close
+own PTY and shell. [Background sessions](HyprTerm.md#background-sessions)
+keep their PTYs and continue processing output. The session picker and
+browser address bar share a search field and result rows in
+`HyprWindowing`. A shared local socket accepts requests to open or close
 windows. Both `terminal.copy` and `terminal.paste` require confirmation in
 the focused terminal. AppKit and `terminal.view.*` change the
 [appearance](HyprTerm.md#appearance-per-window) directly. Each window keeps
