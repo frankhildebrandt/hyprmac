@@ -24,7 +24,7 @@ static _Noreturn void failed(int fd, unsigned char status) {
 }
 
 // forkpty establishes the controlling terminal. Only use async-signal-safe calls in the child.
-int start_pty(char *const args[], char *const env[], const char *directory,
+int start_pty(const char *executable, char *const args[], char *const env[], const char *directory,
               struct winsize size, int *master, pid_t *child, int failure) {
     if (fcntl(failure, F_SETFD, FD_CLOEXEC) < 0) return errno;
     int limit = getdtablesize();
@@ -35,7 +35,7 @@ int start_pty(char *const args[], char *const env[], const char *directory,
             if (fd != failure) close(fd);
         }
         if (directory && chdir(directory)) failed(failure, 126);
-        execve(args[0], args, env);
+        execve(executable, args, env);
         failed(failure, 127);
     }
     return *child < 0 ? errno : 0;

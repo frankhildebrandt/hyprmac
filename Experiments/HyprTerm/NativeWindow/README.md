@@ -85,12 +85,19 @@ Socket. Nur ein Treffer für die eigene PID und Fensternummer zählt.
 Bei Floating, pausiertem Tiling oder einem fehlgeschlagenen Abgleich
 kehrt die native Leiste zurück. Die äußere Fenstergröße bleibt gleich.
 
-HyprTerm startet im Benutzerverzeichnis **eine echte interaktive `/bin/zsh -f -i`**
-mit eigener PTY und den Rechten des Benutzers. Befehle können echte Dateien
-ändern. Es gibt keine Sandbox. Die Umgebung beschränkt sich auf `HOME`,
-`SHELL`, `LANG`, `TERM`, `COLORTERM` und `PATH`. Die Shell überspringt
-persönliche Startdateien. Ein systemweites `/etc/zshenv` kann ausgeführt
-werden. Die App akzeptiert weder Startbefehle noch Eingaben über IPC.
+HyprTerm startet im Benutzerverzeichnis **die interaktive Login-Shell des
+macOS-Kontos** mit eigener PTY. Die App liest den Pfad mit `getpwuid_r`.
+Falls kein absoluter Pfad ermittelbar ist, verwendet sie `/bin/zsh`.
+Ein vorangestellter Bindestrich im Aufrufnamen kennzeichnet die Login-Shell.
+Die Startumgebung enthält `HOME`, `SHELL`, `USER`, `LOGNAME`, `LANG`, `TERM`,
+`COLORTERM` und `PATH`. Die Shell kann diese Werte beim Start verändern.
+Systemweite und persönliche Startdateien wie `~/.zprofile` und `~/.zshrc`
+laufen mit den Rechten des Benutzers. Es gibt keine Sandbox. Die App
+akzeptiert weder Startbefehle noch Eingaben über IPC.
+
+Der fensterlose Login-Test startet eine echte zsh in einem temporären
+Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
+`.zprofile` und `.zshrc`, Login-Modus, interaktive PTY und Arbeitsordner.
 
 - Für Text und Tottasten nutzt die Ansicht das AppKit-Textsystem.
   Erst bestätigter Text geht als UTF-8 zur PTY. Beispiele sind Akzente

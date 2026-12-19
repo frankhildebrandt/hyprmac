@@ -23,8 +23,10 @@ The three window controls disappear. The title bar returns when the window
 floats or you pause or quit HyprMac. The outer window frame stays in place
 and your shell keeps running.
 
-**The session is temporary.** Each new window starts
-`/bin/zsh -f -i` in your home directory. With the [HyprTerm template](../../../Examples/terminal.lua)
+**The session is temporary.** Each new window opens your macOS account's
+interactive login shell in your home directory. The shell reads its usual
+startup files, such as `~/.zprofile` and `~/.zshrc` for zsh.
+With the [HyprTerm template](../../../Examples/terminal.lua)
 in `~/.config/hyprterm/config.lua`, **⌘W** closes the active window.
 The shortcut applies only in HyprTerm and takes effect on the next launch.
 

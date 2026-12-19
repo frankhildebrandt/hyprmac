@@ -42,12 +42,12 @@ import TerminalWindow
     window.center()
   }
 
-  func show(home: URL) {
+  func show(shell: PTYProgram) {
     NSApp.delegate = self
     NSApp.mainMenu = terminalMenu(settings)
     let drawables = view.drawables
     let session = WindowSession(
-      program: .shell(home: home), transparentBackground: settings.needsBackgroundLayer,
+      program: shell, transparentBackground: settings.needsBackgroundLayer,
       display: { frame in
         guard let drawable = try? drawables.next(), drawable.texture.width == frame.grid.width,
           drawable.texture.height == frame.grid.height

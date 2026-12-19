@@ -23,17 +23,35 @@ func theInstalledWindowLaunchesAsAForegroundApplication() throws {
 
 @Test func theInteractiveShellStartsAtHomeWithoutACommandOrInheritedSecrets() {
   let home = URL(filePath: "/Users/guest fixture")
-  let shell = PTYProgram.shell(home: home)
-  #expect(shell.arguments == ["/bin/zsh", "-f", "-i"])
+  let shell = PTYProgram.shell(home: home, loginShell: "/bin/zsh")
+  #expect(shell.arguments == ["-zsh"])
   #expect(shell.directory == home)
   #expect(shell.environment.contains("HOME=/Users/guest fixture"))
   #expect(shell.environment.contains("LANG=en_US.UTF-8"))
   #expect(shell.environment.contains("TERM=xterm-256color"))
   #expect(
     shell.environment.allSatisfy {
-      ["HOME", "SHELL", "LANG", "TERM", "COLORTERM", "PATH"].contains(
+      ["HOME", "SHELL", "USER", "LOGNAME", "LANG", "TERM", "COLORTERM", "PATH"].contains(
         String($0.prefix { $0 != "=" }))
     })
+}
+
+@Test func aDifferentAccountShellSetsBothTheExecutableAndShellVariable() {
+  let shell = PTYProgram.shell(home: URL(filePath: "/Users/test"), loginShell: "/bin/bash")
+  #expect(shell.executable == "/bin/bash")
+  #expect(shell.arguments == ["-bash"])
+  #expect(shell.environment.contains("SHELL=/bin/bash"))
+}
+
+@Test func shellAndUserComeFromTheMacOSAccount() throws {
+  let account = try #require(getpwuid(getuid())?.pointee)
+  let path = String(cString: account.pw_shell)
+  let name = String(cString: account.pw_name)
+  let program = PTYProgram.shell(home: URL(filePath: "/Users/test"))
+  #expect(program.executable == path)
+  #expect(program.environment.contains("SHELL=\(path)"))
+  #expect(program.environment.contains("USER=\(name)"))
+  #expect(program.environment.contains("LOGNAME=\(name)"))
 }
 
 @Test func onlyTheInteractiveTerminalRequestsKeyRepeat() {
