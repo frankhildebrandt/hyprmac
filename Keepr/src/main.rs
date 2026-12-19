@@ -1,9 +1,10 @@
 use std::env;
 use std::io::{Write, stdout};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use clap::{Args, Parser, Subcommand};
+use hyprkeepr::config::ConfigFile;
 use hyprkeepr::discovery::Search;
 use hyprkeepr::github::GitHub;
 use hyprkeepr::report::Report;
@@ -27,7 +28,7 @@ struct Scan {
     /// Write the result as JSON to standard output
     #[arg(long, required = true)]
     json: bool,
-    /// Folders to search [default: ~/Repositories]
+    /// Folders to search instead of the configured roots [default: ~/Repositories]
     roots: Vec<PathBuf>,
 }
 
@@ -36,16 +37,13 @@ fn main() -> Result<()> {
         command: Command::Scan(scan),
     } = Cli::parse();
     let home = env::home_dir().context("no home folder")?;
-    let roots = roots(scan.roots, &home);
-    print_json(&Search::new(&roots, &[])?, &GitHub::new("gh"))
-}
-
-fn roots(arguments: Vec<PathBuf>, home: &Path) -> Vec<PathBuf> {
-    if arguments.is_empty() {
-        vec![home.join("Repositories")]
+    let config = ConfigFile::in_home(&home).read()?;
+    let roots = if scan.roots.is_empty() {
+        config.roots
     } else {
-        arguments
-    }
+        scan.roots
+    };
+    print_json(&Search::new(&roots, &config.exclude)?, &GitHub::new("gh"))
 }
 
 fn print_json(search: &Search, github: &GitHub) -> Result<()> {
