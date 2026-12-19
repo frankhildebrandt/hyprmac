@@ -20,3 +20,15 @@ bind("cmd+p", "terminal.session.show")
 -- bind("cmd+b", "terminal.session.background")
 bind("cmd+c", "terminal.copy")
 bind("cmd+v", "terminal.paste")
+
+-- Only enable tools you want to make available by name from the menu, CLI and MCP.
+-- Each tool reuses its running window by default, even in the background.
+-- tool("stats", { program = "btop" })
+-- tool("notes", {
+--   program = "nvim",
+--   args = { "notes.md" },
+--   directory = "~/Documents",
+--   reuse = false,
+-- })
+-- bind("cmd+alt+b", "app.open_terminal_tool", "stats")
+-- bind("cmd+alt+n", "app.open_terminal_tool", "notes")

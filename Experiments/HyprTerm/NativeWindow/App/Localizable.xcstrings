@@ -1051,6 +1051,41 @@
         }
       }
     },
+    "Cannot start tool" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot start tool"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeug konnte nicht gestartet werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de démarrer l’outil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede iniciar la herramienta"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile avviare lo strumento"
+          }
+        }
+      }
+    },
     "Cathode Roll" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1187,6 +1222,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le modifiche valgono per questa finestra. Salvale per usarle nelle nuove finestre."
+          }
+        }
+      }
+    },
+    "Check the program and working directory in your HyprTerm configuration." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the program and working directory in your HyprTerm configuration."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe das Programm und den Arbeitsordner in deiner HyprTerm-Konfiguration."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez le programme et le répertoire de travail dans la configuration de HyprTerm."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba el programa y el directorio de trabajo en la configuración de HyprTerm."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica il programma e la cartella di lavoro nella configurazione di HyprTerm."
           }
         }
       }
@@ -7382,6 +7452,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Colore del testo"
+          }
+        }
+      }
+    },
+    "Tools" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeuge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outils"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramientas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti"
           }
         }
       }

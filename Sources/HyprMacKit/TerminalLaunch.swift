@@ -23,12 +23,18 @@ import HyprIPC
 
   nonisolated static func targetPID(for method: String) throws -> pid_t {
     if requiresFocus(method) { return try activePID() }
+    guard let pid = try runningPID() else { throw CommandError("No running HyprTerm app") }
+    return pid
+  }
+
+  nonisolated static func runningPID() throws -> pid_t? {
     let candidates = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
       .filter {
         $0.isFinishedLaunching && !$0.isTerminated && $0.activationPolicy == .regular
           && $0.bundleURL?.path == installed.path
       }
-    guard candidates.count == 1, let app = candidates.first else {
+    guard let app = candidates.first else { return nil }
+    guard candidates.count == 1 else {
       throw CommandError("No unique running HyprTerm app")
     }
     return try installedPID(
@@ -52,11 +58,25 @@ import HyprIPC
     configuration.arguments = TerminalWindowCommand.launchArguments
   }
 
-  func openWindow() async throws {
+  func openWindow(
+    _ action: TerminalWindowCommand = .new,
+    running: () throws -> pid_t? = Self.runningPID,
+    start: (() async throws -> pid_t)? = nil,
+    send: (TerminalWindowCommand, pid_t) async throws -> Void = { try await $0.send(to: $1) }
+  ) async throws {
+    let pid: pid_t
+    if let current = try running() {
+      pid = current
+    } else {
+      pid = try await (start ?? launch)()
+    }
+    try await send(action, pid)
+  }
+
+  private func launch() async throws -> pid_t {
     let app = try await NSWorkspace.shared.openApplication(
       at: Self.installed, configuration: configuration)
-    let pid = try Self.installedPID(
+    return try Self.installedPID(
       app.processIdentifier, session: nil, url: app.bundleURL, identifier: app.bundleIdentifier)
-    try await TerminalWindowCommand.new.send(to: pid)
   }
 }

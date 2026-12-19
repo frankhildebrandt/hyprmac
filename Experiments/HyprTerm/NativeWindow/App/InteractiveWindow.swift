@@ -12,7 +12,8 @@ import TerminalWindow
     owner: window, settings: settings, preferences: preferences)
   private(set) lazy var menu = appearance.menu(
     newWindow: { [weak application] in application?.openWindow() },
-    session: { [weak application] action in _ = application?.perform(action) })
+    session: { [weak application] action in _ = application?.perform(action) },
+    tool: { [weak application] name in application?.openWindow(tool: name) })
   var focused: Bool { !inBackground && appearance.focused }
   var inBackground: Bool { close.inBackground }
   private let view: TerminalView
@@ -55,7 +56,7 @@ import TerminalWindow
     window.center()
   }
 
-  func show(shell: PTYProgram, after previous: InteractiveWindow?) {
+  func show(program: PTYProgram, after previous: InteractiveWindow?) {
     if let prior = previous?.window, prior.isVisible, !prior.isMiniaturized {
       let top = NSPoint(x: prior.frame.minX + 24, y: prior.frame.maxY - 24)
       if let screen = prior.screen, screen.visibleFrame.contains(top) {
@@ -65,7 +66,7 @@ import TerminalWindow
     application?.focused(self)
     let drawables = view.drawables
     let session = WindowSession(
-      program: shell, transparentBackground: true, appearance: preferences.value,
+      program: program, transparentBackground: true, appearance: preferences.value,
       display: { frame in
         guard let drawable = try? drawables.next(), drawable.texture.width == frame.grid.width,
           drawable.texture.height == frame.grid.height

@@ -67,6 +67,7 @@ extension Command {
     Command("config.reload", [], "Reload local Lua configuration"),
     Command("app.login", ["enabled"], "Register or remove HyprMac as a macOS login item"),
     TerminalWindowCommand.new.action,
+    TerminalToolCommand.action,
     TerminalWindowCommand.close.action,
     Command("app.permissions", [], "Open macOS Accessibility settings"),
     Command("app.screen_permissions", [], "Open macOS Screen Recording settings"),
@@ -87,6 +88,7 @@ extension Command {
     else {
       throw CommandError("Unknown command or invalid arguments")
     }
+    if command.name == TerminalToolCommand.action.name { _ = try TerminalToolCommand(args[1]) }
     if command.name.hasPrefix("terminal.session.") { _ = try TerminalSessionCommand(args) }
     if command.name.hasPrefix("terminal.view.") { _ = try TerminalViewCommand(args) }
     for (field, value) in zip(command.fields, args.dropFirst()) {

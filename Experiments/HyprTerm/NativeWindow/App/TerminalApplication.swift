@@ -2,7 +2,7 @@ import AppKit
 import HyprIPC
 import TerminalWindow
 
-/// The app owns the process socket. Each window owns its shell, editor and appearance.
+/// The app owns the process socket. Each window owns its program, editor and appearance.
 @MainActor final class TerminalApplication: NSObject, NSApplicationDelegate {
   private let mode: Launch
   private let group = TerminalWindows<InteractiveWindow>()
@@ -21,6 +21,7 @@ import TerminalWindow
           guard let self else { return false }
           switch command {
           case .new: return openWindow()
+          case .tool(let tool): return openWindow(tool: tool.name)
           case .close: return cancelPicker() || group.closeFocused()
           }
         },
@@ -46,18 +47,27 @@ import TerminalWindow
     }
   }
 
-  @discardableResult func openWindow() -> Bool {
+  @discardableResult func openWindow(tool name: String? = nil) -> Bool {
     guard group.beginOpening() else { return false }
     picker.dismiss()
     loader.async {
       let home = FileManager.default.homeDirectoryForCurrentUser
-      let shell = PTYProgram.shell(home: home)
       let settings = WindowSettings(config: home.appending(path: ".config/hyprterm/config.lua"))
+      let launch = settings.launch(tool: name, home: home)
       DispatchQueue.main.async {
-        let window = InteractiveWindow(settings: settings, application: self)
         let previous = self.group.focused ?? self.group.windows.last
-        self.group.opened(window)
-        window.show(shell: shell, after: previous)
+        let window = self.group.finishOpening(for: launch.tool) {
+          guard launch.program != nil else {
+            TerminalAlerts.cannotLaunchTool(settings)
+            return nil
+          }
+          return InteractiveWindow(settings: settings, application: self)
+        }
+        if let window, let program = launch.program {
+          window.show(program: program, after: previous)
+        } else if self.group.isEmpty {
+          NSApp.terminate(nil)
+        }
       }
     }
     return true

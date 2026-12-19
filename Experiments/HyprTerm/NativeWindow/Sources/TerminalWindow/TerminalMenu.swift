@@ -12,7 +12,8 @@ public typealias AppearanceSection = TerminalViewCommand.Section
 @MainActor public func terminalMenu(
   _ settings: WindowSettings, tabs: AppearanceTabs = AppearanceTabs(),
   show: @escaping (AppearanceSection) -> Void = { _ in }, newWindow: @escaping () -> Void = {},
-  session: @escaping (TerminalSessionCommand) -> Void = { _ in }
+  session: @escaping (TerminalSessionCommand) -> Void = { _ in },
+  tool: @escaping (String) -> Void = { _ in }
 ) -> NSMenu {
   func choose(_ section: AppearanceSection) {
     tabs.section = section
@@ -48,6 +49,18 @@ public typealias AppearanceSection = TerminalViewCommand.Section
     withTitle: settings.text("Paste"), action: #selector(NSText.paste(_:)),
     keyEquivalent: settings.pasteKey)
   menu.addItem(withTitle: edit.title, action: nil, keyEquivalent: "").submenu = edit
+  if !settings.tools.isEmpty {
+    let tools = NSMenu(title: settings.text("Tools"))
+    for entry in settings.tools {
+      let item = TerminalMenuItem(entry.name) { tool(entry.name) }
+      if let shortcut = settings.toolKeys[entry.name] {
+        item.keyEquivalent = shortcut.key
+        item.keyEquivalentModifierMask = shortcut.modifiers
+      }
+      tools.addItem(item)
+    }
+    menu.addItem(withTitle: tools.title, action: nil, keyEquivalent: "").submenu = tools
+  }
   let view = NSMenu(title: settings.text("View"))
   view.addItem(TerminalMenuItem(settings.text("Background…")) { choose(.background) })
   view.addItem(TerminalMenuItem(settings.text("Colors…")) { choose(.colors) })

@@ -18,12 +18,12 @@ import HyprIPC
     request: @escaping @MainActor @Sendable (Command) -> Bool
   ) throws {
     let directory = Endpoint.terminal(getpid()).directory(session: session)
-    let windows = [TerminalWindowCommand.new.action, TerminalWindowCommand.close.action]
     let actions =
-      Command.actions + TerminalViewCommand.actions + TerminalSessionCommand.actions + windows
+      Command.actions + TerminalViewCommand.actions + TerminalSessionCommand.actions
+      + TerminalWindowCommand.actions
     server = try LocalServer(directory: directory, temporary: true) { line in
       Wire.reply(line, commands: actions) { args in
-        if let action = TerminalWindowCommand(rawValue: args[0]) {
+        if let action = try TerminalWindowCommand(args) {
           guard let window, DispatchQueue.main.sync(execute: { window(action) }) else {
             throw CommandError("HyprTerm window request declined")
           }

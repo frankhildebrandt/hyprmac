@@ -6,6 +6,15 @@ import TerminalWindow
   let view: TerminalView
   let settings: WindowSettings
 
+  static func cannotLaunchTool(_ settings: WindowSettings) {
+    let alert = NSAlert()
+    alert.messageText = settings.text("Cannot start tool")
+    alert.informativeText = settings.text(
+      "Check the program and working directory in your HyprTerm configuration.")
+    NSApp.activate()
+    alert.runModal()
+  }
+
   /// Remote callers request one decision. Only the person at this window can approve it.
   func request(_ command: TerminalControl.Command) -> Bool {
     guard NSApp.isActive, window.isKeyWindow, window.firstResponder === view,
