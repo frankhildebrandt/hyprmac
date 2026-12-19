@@ -43,16 +43,3 @@ import Foundation
 
   deinit { monitor?.cancel() }
 }
-
-/// Never perform filesystem traversal on the PTY, UI or cooperative executor.
-actor BackgroundResolver {
-  private nonisolated let queue = DispatchSerialQueue(label: "HyprTerm.projects", qos: .utility)
-  nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
-
-  private let settings: WindowSettings
-  init(settings: WindowSettings) { self.settings = settings }
-
-  func background(in directory: URL?) -> BackgroundStyle {
-    settings.background(in: directory)
-  }
-}

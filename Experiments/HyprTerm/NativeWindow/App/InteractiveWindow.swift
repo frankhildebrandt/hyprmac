@@ -84,7 +84,7 @@ import TerminalWindow
     let visible = window.occlusionState.contains(.visible)
     session?.setVisible(visible)
     backgroundMonitor?.setVisible(visible)
-    view.updateClouds()
+    view.updateBackground()
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {

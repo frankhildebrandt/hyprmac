@@ -61,9 +61,9 @@ option("background_shader_opacity", 0.6)
 Beide Werte reichen von `0` bis `1` (Standard). `background_opacity` bestimmt
 die Deckkraft der Fläche. `background_shader_opacity` mischt den Effekt mit
 dem dunklen Grundton. Schrift, Cursor und explizit gefärbte Zellen bleiben
-unverändert. Der Standard `"none"` ist einfarbig. Weitere Wolkenfarben sind
-`turquoise-clouds`, `violet-clouds`, `blue-clouds`, `green-clouds`,
-`amber-clouds` und `red-clouds`.
+unverändert. Der Standard `"none"` ist einfarbig. Im
+[Shader-Katalog](HyprTermShaders.md) findest du alle Motive, die Lua-Regler
+und die Zufallsauswahl pro Fenster und Projekt.
 
 Bei vollständig verdecktem Fenster pausiert die Animation. Mit „Bewegung
 reduzieren“ in macOS siehst du ein Standbild. Gib jede Option höchstens
@@ -82,8 +82,9 @@ option("background_shader", "turquoise-clouds")
 option("background_opacity", 0.9)
 ```
 
-In der Projektdatei sind nur wörtliche Hintergrundoptionen zulässig, ein
-Aufruf pro Zeile. HyprTerm führt daraus keinen Code aus. Bei einer
+Die Projektdatei akzeptiert nur wörtliche Hintergrundwerte in `option(...)`
+und Zahlentabellen in `shader(...)`. Beginne jeden Aufruf in einer neuen
+Zeile. HyprTerm führt daraus keinen Code aus. Bei einer
 ungültigen Datei, einem symbolischen Link oder mehr als 16 KiB bleiben
 deine persönlichen Werte aktiv. Zum erneuten Einlesen wechsle den Ordner.
 

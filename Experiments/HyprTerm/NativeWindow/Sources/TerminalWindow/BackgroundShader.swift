@@ -1,0 +1,27 @@
+extension WindowSettings {
+  public enum BackgroundShader: String, CaseIterable, Sendable {
+    case none, random
+    case hotPinkClouds = "hot-pink-clouds"
+    case turquoiseClouds = "turquoise-clouds"
+    case violetClouds = "violet-clouds"
+    case blueClouds = "blue-clouds"
+    case greenClouds = "green-clouds"
+    case amberClouds = "amber-clouds"
+    case redClouds = "red-clouds"
+    case rainbowClouds = "rainbow-clouds"
+    case sunsetClouds = "sunset-clouds"
+    case aurora
+    case auroraIce = "aurora-ice"
+    case auroraRose = "aurora-rose"
+    case auroraAmber = "aurora-amber"
+    case water
+    case starfield
+    case rainbow
+    case psychedelic
+    case fireflies
+    case contours
+    case silk
+
+    public var isEffect: Bool { self != .none && self != .random }
+  }
+}
