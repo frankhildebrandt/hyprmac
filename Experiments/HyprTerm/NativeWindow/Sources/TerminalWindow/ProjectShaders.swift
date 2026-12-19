@@ -27,9 +27,6 @@ struct ProjectShaders: Sendable {
 
   private let fallback: BackgroundStyle
   private var styles: [[String]: BackgroundStyle] = [:]
-  var changesAppearance: Bool {
-    styles.values.contains { $0 != fallback && ($0.drawsClouds || fallback.drawsClouds) }
-  }
 
   init(_ rules: [Rule], fallback: BackgroundStyle) {
     self.fallback = fallback

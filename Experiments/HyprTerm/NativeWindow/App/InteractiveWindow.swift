@@ -29,13 +29,8 @@ import TerminalWindow
     window.isReleasedWhenClosed = false
     window.isRestorable = false
     window.appearance = NSAppearance(named: .darkAqua)
-    if settings.needsBackgroundLayer {
-      window.isOpaque = false
-      window.backgroundColor = .clear
-    } else {
-      window.backgroundColor = NSColor(
-        displayP3Red: 22 / 255, green: 24 / 255, blue: 29 / 255, alpha: 1)
-    }
+    window.isOpaque = false
+    window.backgroundColor = .clear
     window.contentMinSize = NSSize(width: 340, height: 190)
     window.contentView = view
     window.delegate = self
@@ -47,7 +42,7 @@ import TerminalWindow
     NSApp.mainMenu = terminalMenu(settings)
     let drawables = view.drawables
     let session = WindowSession(
-      program: shell, transparentBackground: settings.needsBackgroundLayer,
+      program: shell, transparentBackground: true,
       display: { frame in
         guard let drawable = try? drawables.next(), drawable.texture.width == frame.grid.width,
           drawable.texture.height == frame.grid.height

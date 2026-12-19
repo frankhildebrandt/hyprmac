@@ -8,14 +8,9 @@ actor CloudRenderer {
     label: "HyprTerm.clouds", qos: .utility, autoreleaseFrequency: .workItem)
   nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
-  private let drawables: Drawables
   private var shader: CloudPipeline?
 
-  init(drawables: Drawables) {
-    self.drawables = drawables
-  }
-
-  func draw(at time: Float, style: ShaderStyle) throws {
+  func draw(_ drawables: Drawables, at time: Float, style: ShaderStyle) throws {
     guard !Task.isCancelled, let drawable = try? drawables.next() else { return }
     let clouds = try shader ?? CloudPipeline(device: drawable.texture.device)
     shader = clouds

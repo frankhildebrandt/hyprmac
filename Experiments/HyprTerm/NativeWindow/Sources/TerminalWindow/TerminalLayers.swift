@@ -4,42 +4,53 @@ import QuartzCore
 @MainActor public final class TerminalLayers {
   public let root: CALayer
   public let text = CAMetalLayer()
-  private let background: CALayer?
+  private var background: CALayer?
   public var clouds: CAMetalLayer? { background as? CAMetalLayer }
 
   public init(settings: WindowSettings? = nil) {
     text.pixelFormat = .bgra8Unorm
     text.device = MTLCreateSystemDefaultDevice()
     text.framebufferOnly = false
-    let space = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
-    text.colorspace = space
+    text.colorspace = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
     text.contentsGravity = .topLeft
     text.allowsNextDrawableTimeout = true
-    guard let settings, settings.needsBackgroundLayer else {
+    guard let settings else {
       text.isOpaque = true
       root = text
-      background = nil
       return
     }
 
     text.isOpaque = false
     root = CALayer()
-    let background: CALayer
-    if settings.needsCloudLayer {
-      let metal = CAMetalLayer()
-      metal.device = text.device
-      metal.colorspace = text.colorspace
-      metal.pixelFormat = .bgra8Unorm
-      background = metal
-    } else {
-      background = CALayer()
-    }
-    self.background = background
-    background.backgroundColor = CGColor(
-      colorSpace: space, components: [22 / 255, 24 / 255, 29 / 255, 1])
-    background.opacity = Float(settings.backgroundOpacity)
-    root.addSublayer(background)
     root.addSublayer(text)
+    apply(settings.background(in: nil))
+  }
+
+  /// Keep the terminal drawable alive when a directory changes the backdrop.
+  public func apply(_ style: BackgroundStyle) {
+    guard root !== text else { return }
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    defer { CATransaction.commit() }
+    if background == nil || style.drawsClouds != (clouds != nil) {
+      let layer = style.drawsClouds ? makeSurface() : CALayer()
+      layer.backgroundColor = CGColor(
+        colorSpace: text.colorspace ?? CGColorSpaceCreateDeviceRGB(),
+        components: [22 / 255, 24 / 255, 29 / 255, 1])
+      background?.removeFromSuperlayer()
+      root.insertSublayer(layer, below: text)
+      background = layer
+      fitBackground(to: text.frame)
+    }
+    background?.opacity = Float(style.opacity)
+  }
+
+  private func makeSurface() -> CAMetalLayer {
+    let metal = CAMetalLayer()
+    metal.device = text.device
+    metal.colorspace = text.colorspace
+    metal.pixelFormat = .bgra8Unorm
+    return metal
   }
 
   /// Always present the terminal at native resolution. Bound only the moving backdrop.
@@ -47,17 +58,20 @@ import QuartzCore
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     defer { CATransaction.commit() }
-    if let background {
-      background.frame = bounds
+    if background != nil {
       text.frame = bounds
+      fitBackground(to: bounds)
     }
     text.contentsScale = scale
     text.drawableSize = pixels
-    if let clouds {
-      let factor = min(1, 1280 / max(bounds.width, bounds.height))
-      clouds.drawableSize = CGSize(
-        width: max(1, (bounds.width * factor).rounded()),
-        height: max(1, (bounds.height * factor).rounded()))
-    }
+  }
+
+  private func fitBackground(to bounds: CGRect) {
+    background?.frame = bounds
+    guard let clouds, !bounds.isEmpty else { return }
+    let factor = min(1, 1280 / max(bounds.width, bounds.height))
+    clouds.drawableSize = CGSize(
+      width: max(1, (bounds.width * factor).rounded()),
+      height: max(1, (bounds.height * factor).rounded()))
   }
 }

@@ -21,12 +21,6 @@ public struct WindowSettings: Sendable {
   private let translations: AppText
   private let projects: ProjectShaders
 
-  public var needsBackgroundLayer: Bool { backgroundOpacity < 1 || needsCloudLayer }
-  public var followsShellDirectory: Bool { backgroundOpacity > 0 && projects.changesAppearance }
-  var needsCloudLayer: Bool {
-    (backgroundOpacity > 0 && shaderStyle.drawsClouds) || followsShellDirectory
-  }
-
   /// Read the prototype's local menu binding and window options at launch.
   public init(config: URL, bundle: Bundle = .main) {
     let settings = Self.read(config)

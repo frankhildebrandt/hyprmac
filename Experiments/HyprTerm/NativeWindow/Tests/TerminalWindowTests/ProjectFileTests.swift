@@ -1,8 +1,40 @@
 import Foundation
+import QuartzCore
 import TerminalWindow
 import Testing
 
 extension BackgroundSettingsTests {
+  @Test @MainActor func enteringAndLeavingAProjectPreservesInkAndMetalSizing() throws {
+    let plain = try settings("")
+    let active = try settings(
+      """
+      option("background_opacity", 0.4)
+      option("background_shader", "amber-clouds")
+      """)
+    let layers = TerminalLayers(settings: plain)
+    let root = layers.root
+    let text = layers.text
+    let bounds = CGRect(x: 0, y: 0, width: 900, height: 560)
+    layers.resize(in: bounds, pixels: CGSize(width: 1800, height: 1120), scale: 2)
+    #expect(layers.clouds == nil)
+    layers.apply(active.background(in: nil))
+    let first = try #require(layers.clouds)
+    #expect(first.drawableSize == bounds.size)
+    #expect(first.opacity == 0.4)
+    #expect(layers.text.opacity == 1)
+    #expect(!layers.text.isOpaque)
+    #expect(layers.root.sublayers?.last === text)
+    layers.apply(BackgroundStyle(opacity: 0.9, shaderStyle: active.shaderStyle))
+    #expect(first === layers.clouds)
+    #expect(first.opacity == 0.9)
+    layers.apply(plain.background(in: nil))
+    #expect(layers.clouds == nil)
+    #expect(first.superlayer == nil)
+    #expect(layers.root.sublayers?.first?.opacity == 1)
+    #expect(root === layers.root && text === layers.text)
+    #expect(text.drawableSize == CGSize(width: 1800, height: 1120))
+  }
+
   @Test func aLocalFileInheritsTheFolderRuleBeforeTheGlobalDefaults() throws {
     let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     let folder = root.appending(path: "App")

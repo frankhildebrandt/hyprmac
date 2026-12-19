@@ -36,7 +36,7 @@ struct BackgroundSettingsTests {
     #expect(layers.text.opacity == 1)
     #expect(layers.root.opacity == 1)
     #expect(!layers.root.isOpaque)
-    #expect(TerminalLayers(settings: try settings("")).root is CAMetalLayer)
+    #expect(TerminalLayers(settings: try settings("")).clouds == nil)
   }
 
   @Test func cloudsCanBeSelectedTogetherWithOpacity() throws {
@@ -145,11 +145,15 @@ struct BackgroundSettingsTests {
     #expect(style.closeKey.isEmpty)
   }
 
-  @Test func aPlainOpaqueWindowDoesNotNeedALayerBehindTheText() throws {
-    #expect(try !settings("").needsBackgroundLayer)
-    #expect(try !settings("option('background_shader', 'none')").needsBackgroundLayer)
-    #expect(try !settings("option('background_opacity', 1)").needsBackgroundLayer)
-    #expect(try settings("option('background_opacity', 0)").needsBackgroundLayer)
-    #expect(try settings("option('background_shader', 'hot-pink-clouds')").needsBackgroundLayer)
+  @Test @MainActor func aPlainBackgroundDoesNotNeedAnExtraMetalLayer() throws {
+    for options in [
+      "", "option('background_shader', 'none')", "option('background_opacity', 1)",
+      "option('background_opacity', 0)",
+    ] {
+      let layers = TerminalLayers(settings: try settings(options))
+      #expect(layers.clouds == nil)
+      #expect(layers.root.sublayers?.compactMap { $0 as? CAMetalLayer } == [layers.text])
+    }
+    #expect(TerminalLayers().root is CAMetalLayer)
   }
 }
