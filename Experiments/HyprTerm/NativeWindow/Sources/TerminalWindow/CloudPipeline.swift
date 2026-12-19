@@ -1,6 +1,6 @@
 import Metal
 
-public final class HotPinkClouds {
+public final class CloudPipeline {
   private let queue: MTLCommandQueue
   private let pipeline: MTLRenderPipelineState
 
@@ -16,7 +16,7 @@ public final class HotPinkClouds {
   }
 
   /// The caller can present the drawable on this command buffer without a CPU round-trip.
-  public func encode(into target: MTLTexture, at time: Float, opacity: Double = 1) throws
+  public func encode(into target: MTLTexture, at time: Float, style: ShaderStyle) throws
     -> MTLCommandBuffer
   {
     let pass = MTLRenderPassDescriptor()
@@ -27,9 +27,12 @@ public final class HotPinkClouds {
       let encoder = command.makeRenderCommandEncoder(descriptor: pass)
     else { throw TerminalSurface.SurfaceError.command }
     let phase = time.truncatingRemainder(dividingBy: 256) * (.pi / 128)
-    var frame = SIMD4<Float>(Float(target.width), Float(target.height), phase, Float(opacity))
+    let strength = style.drawsClouds ? Float(style.opacity) : 0
+    var frame = SIMD4<Float>(Float(target.width), Float(target.height), phase, strength)
+    var palette = style.shader.palette
     encoder.setRenderPipelineState(pipeline)
     encoder.setFragmentBytes(&frame, length: MemoryLayout.size(ofValue: frame), index: 0)
+    encoder.setFragmentBytes(&palette, length: MemoryLayout.size(ofValue: palette), index: 1)
     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
     encoder.endEncoding()
     return command

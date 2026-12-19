@@ -65,6 +65,17 @@ struct BackgroundSettingsTests {
     #expect(try settings("").backgroundShaderOpacity == 1)
   }
 
+  @Test(arguments: [
+    "turquoise-clouds", "violet-clouds", "blue-clouds", "green-clouds", "amber-clouds",
+    "red-clouds",
+  ])
+  @MainActor func cloudPalettesShareTheSameLayerAndOpacityRules(_ name: String) throws {
+    let style = try settings("option('background_shader', '\(name)')")
+    #expect(style.backgroundShader.rawValue == name)
+    #expect(TerminalLayers(settings: style).clouds?.opacity == 1)
+    #expect(style.closeKey == "w")
+  }
+
   @Test @MainActor func onlyAVisibleShaderGetsASeparateMetalSurface() throws {
     let shader = "option('background_shader', 'hot-pink-clouds')\n"
     let style = try settings(shader + "option('background_opacity', 0.8)")

@@ -5,17 +5,24 @@ public struct WindowSettings: Sendable {
   public enum BackgroundShader: String, Sendable {
     case none
     case hotPinkClouds = "hot-pink-clouds"
+    case turquoiseClouds = "turquoise-clouds"
+    case violetClouds = "violet-clouds"
+    case blueClouds = "blue-clouds"
+    case greenClouds = "green-clouds"
+    case amberClouds = "amber-clouds"
+    case redClouds = "red-clouds"
   }
 
   public let closeKey: String
   public let backgroundOpacity: Double
-  public let backgroundShader: BackgroundShader
-  public let backgroundShaderOpacity: Double
+  public let shaderStyle: ShaderStyle
+  public var backgroundShader: BackgroundShader { shaderStyle.shader }
+  public var backgroundShaderOpacity: Double { shaderStyle.opacity }
   private let translations: AppText
 
   public var needsBackgroundLayer: Bool { backgroundOpacity < 1 || needsCloudLayer }
   var needsCloudLayer: Bool {
-    backgroundOpacity > 0 && backgroundShader != .none && backgroundShaderOpacity > 0
+    backgroundOpacity > 0 && shaderStyle.drawsClouds
   }
 
   /// Read the prototype's local menu binding and window options at launch.
@@ -24,8 +31,8 @@ public struct WindowSettings: Sendable {
     translations = AppText(settings?.language, bundle: bundle)
     closeKey = settings?.key ?? ""
     backgroundOpacity = settings?.opacity ?? 1
-    backgroundShader = settings?.shader ?? .none
-    backgroundShaderOpacity = settings?.shaderOpacity ?? 1
+    shaderStyle = ShaderStyle(
+      shader: settings?.shader ?? .none, opacity: settings?.shaderOpacity ?? 1)
   }
 
   public func text(_ english: String) -> String { translations(english) }
