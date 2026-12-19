@@ -3,7 +3,7 @@
 [Overview](../../../README.md) · [System architecture](Architecture.md) · [HyprTerm](HyprTerm.md)
 
 HyprKeepr shows where unfinished work is waiting in your local Git
-repositories. The terminal program is written in Rust and runs independently
+repositories and removes merged worktrees after you confirm. The terminal program is written in Rust and runs independently
 of HyprMac, HyprTerm and HyprBrowser.
 
 ## Build and launch
@@ -13,7 +13,7 @@ You need Rust and Git. HyprKeepr uses the [GitHub CLI](https://cli.github.com)
 
 ```sh
 cargo install --locked --path Keepr
-~/.cargo/bin/hyprkeepr scan --json
+~/.cargo/bin/hyprkeepr
 ```
 
 The scan searches `~/Repositories`. Choose other folders with arguments or
@@ -22,6 +22,66 @@ in the [configuration](#configuration).
 ```sh
 ~/.cargo/bin/hyprkeepr scan --json ~/Code ~/Work
 ```
+
+## Interface and keys
+
+Run `hyprkeepr` without a command to open the interface. You can pass folders
+as arguments here too. Results appear while the scan is still running.
+
+- **At the top**, bars show how many repositories have changes, unpushed
+  commits or stashes, and how many worktrees are done.
+- **On the left** are the repositories. `Δ` counts changed and new files in
+  the main checkout, `↑` unpushed commits, `≡` stashes and `✓` finished
+  worktrees. `local` means that a remote is missing, `!` marks an error.
+- **On the right** are files, commits and stashes for the selection.
+- **At the bottom** are the linked worktrees, finished ones first.
+
+In small windows, HyprKeepr shows only the active panel. Below 36×10
+characters, it displays a notice.
+
+| Key | Effect |
+| --- | --- |
+| `j`, `k`, arrows | Move the selection. `g` and `⇧G` jump to the start and end. |
+| `Tab`, `h`, `l` | Switch between repositories and worktrees. |
+| `/` | Filter by name or branch. `Return` keeps the filter, `Esc` clears it. |
+| `?` | Help with your current shortcuts. |
+| `q`, `Ctrl+C` | Quit. |
+| `s` | Change the order. Only with `bind`. |
+| `r` | Scan again. Only with `bind`. |
+| `Ctrl+R` | Reload the configuration. Only with `bind`. |
+| `d` | Remove the selected worktree. Only with `bind`. |
+
+**The last four keys need the [template](../../../Examples/keepr.lua) or your own
+`bind` lines.** Mouse clicks and the scroll wheel work as well.
+
+You can add HyprKeepr to [HyprTerm](HyprTerm.md#launching-tools) as a tool.
+
+```lua
+tool("keepr", { program = "~/.cargo/bin/hyprkeepr" })
+```
+
+## Remove a finished worktree
+
+Press `Tab` to switch to the lower list, select an entry with `✓` and press
+`d`. The dialog shows the path, branch, pull request and all ignored files.
+**Cancel is preselected.** Press `Tab` to switch to Remove and confirm with
+`Return`. These keys are fixed.
+
+The removal requires all of these conditions. HyprKeepr checks them again
+after you confirm.
+
+- The branch commit is the last commit of a merged pull request.
+- There are no changed or new files.
+- The worktree is not locked and is not the main checkout.
+- Nothing has changed since the dialog appeared, including ignored files.
+
+HyprKeepr uses `git worktree remove` and `git branch -d`, never with force.
+**The folder does not go to the Trash.** This includes ignored files such as
+`.env`. Remote branches stay untouched.
+
+After a squash merge, Git may keep the local branch if the remote branch was
+already deleted and pruned with `git fetch --prune`. HyprKeepr then shows
+Git’s message and does not try anything else.
 
 ## Configuration
 
@@ -47,12 +107,14 @@ option("exclude", { "~/Repositories/archive" })
 | `roots` · `{ "~/Repositories" }` | Folders to search. Command-line arguments replace them. |
 | `exclude` · `{}` | Folders to skip. They also apply to folders passed as arguments. |
 | `language` · macOS | Interface language, `de`, `en`, `fr`, `es` or `it`. |
-| `color_mode` · `auto` | Color range, `truecolor`, `256`, `16` or `none`. |
+| `color_mode` · `auto` | Color range, `truecolor`, `256`, `16` or `none`. `auto` follows the terminal and `NO_COLOR`. |
 | `accent_color`, `good_color`, `warning_color`, `alert_color` | Colors as `#RRGGBB`. |
 
 Paths start with `/` or `~/`. If you set an option more than once, the last
 value wins. **If there is an error, no line of the file takes effect.** The
-scan reports the cause and does not start.
+message names the cause. At startup, no scan begins. While running, the last
+valid configuration stays active. The interface reads the file again after
+each save.
 
 ### Keys
 
@@ -68,9 +130,9 @@ same as `tab`) and `ctrl+shift` with letters, among others. `ctrl+c` always
 closes the program and cannot be assigned. For `alt`, your terminal must send
 the Option key as Meta.
 
-Commands and keys only apply to the interface, which follows as the next step.
-
 ## What the scan reads
+
+For scripts, `scan --json` writes the same data without the interface.
 
 The search does not follow symbolic links and stops at each repository.
 A repository inside another one, for example under `vendor`, is therefore

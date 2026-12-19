@@ -27,6 +27,7 @@ bind("cmd+v", "terminal.paste")
 -- Only enable tools you want to make available by name from the menu, CLI and MCP.
 -- Each tool reuses its running window by default, even in the background.
 -- tool("stats", { program = "btop" })
+-- tool("keepr", { program = "~/.cargo/bin/hyprkeepr" })
 -- tool("notes", {
 --   program = "nvim",
 --   args = { "notes.md" },

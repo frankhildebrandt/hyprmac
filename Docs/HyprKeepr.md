@@ -3,7 +3,8 @@
 [Übersicht](../README.md) · [Systemaufbau](Architecture.md) · [HyprTerm](HyprTerm.md)
 
 HyprKeepr zeigt, in welchen lokalen Git-Repositories Arbeit liegen geblieben
-ist. Das Terminalprogramm ist in Rust geschrieben und läuft unabhängig
+ist, und entfernt fertig gemergte Worktrees nach deiner Bestätigung. Das
+Terminalprogramm ist in Rust geschrieben und läuft unabhängig
 von HyprMac, HyprTerm und HyprBrowser.
 
 ## Bauen und starten
@@ -13,7 +14,7 @@ HyprKeepr die [GitHub CLI](https://cli.github.com) (`gh`) mit deiner Anmeldung.
 
 ```sh
 cargo install --locked --path Keepr
-~/.cargo/bin/hyprkeepr scan --json
+~/.cargo/bin/hyprkeepr
 ```
 
 Der Scan sucht unter `~/Repositories`. Andere Ordner gibst du als Argumente
@@ -22,6 +23,69 @@ oder in der [Konfiguration](#konfiguration) an.
 ```sh
 ~/.cargo/bin/hyprkeepr scan --json ~/Code ~/Work
 ```
+
+## Oberfläche und Tasten
+
+`hyprkeepr` ohne weiteren Befehl öffnet die Oberfläche. Ordner kannst du
+auch hier als Argumente angeben. Ergebnisse erscheinen schon während des
+Scans.
+
+- **Oben** zeigen Balken, wie viele Repositories Änderungen, ungepushte
+  Commits oder Stashes haben und wie viele Worktrees erledigt sind.
+- **Links** stehen die Repositories. `Δ` zählt geänderte und neue Dateien im
+  Haupt-Checkout, `↑` ungepushte Commits, `≡` Stashes und `✓` erledigte
+  Worktrees. `local` heißt, dass ein Remote fehlt, `!` steht für einen Fehler.
+- **Rechts** siehst du Dateien, Commits und Stashes zur Auswahl.
+- **Unten** stehen die verknüpften Worktrees, erledigte zuerst.
+
+In kleinen Fenstern zeigt HyprKeepr nur den aktiven Bereich. Unter 36×10
+Zeichen erscheint ein Hinweis.
+
+| Taste | Wirkung |
+| --- | --- |
+| `j`, `k`, Pfeile | Auswahl bewegen. `g` und `⇧G` springen an Anfang und Ende. |
+| `Tab`, `h`, `l` | Zwischen Repositories und Worktrees wechseln. |
+| `/` | Nach Name oder Branch filtern. `Return` behält den Filter, `Esc` löscht ihn. |
+| `?` | Hilfe mit deiner aktuellen Belegung. |
+| `q`, `Ctrl+C` | Beenden. |
+| `s` | Sortierung wechseln. Nur mit `bind`. |
+| `r` | Neu einlesen. Nur mit `bind`. |
+| `Ctrl+R` | Konfiguration neu laden. Nur mit `bind`. |
+| `d` | Ausgewählten Worktree entfernen. Nur mit `bind`. |
+
+**Die letzten vier Tasten gelten erst mit der [Vorlage](../Examples/keepr.lua)
+oder eigenen `bind`-Zeilen.** Mausklick und Mausrad funktionieren ebenfalls.
+
+In [HyprTerm](HyprTerm.md#werkzeuge-starten) kannst du HyprKeepr als Werkzeug
+eintragen.
+
+```lua
+tool("keepr", { program = "~/.cargo/bin/hyprkeepr" })
+```
+
+## Einen erledigten Worktree entfernen
+
+Wechsle mit `Tab` in die untere Liste, wähle einen Eintrag mit `✓` und
+drücke `d`. Der Dialog nennt Pfad, Branch, Pull Request und alle ignorierten
+Dateien. **Vorausgewählt ist Abbrechen.** Mit `Tab` wechselst du zu
+Entfernen und bestätigst mit `Return`. Diese Tasten sind fest eingestellt.
+
+Entfernt wird nur, wenn alle Bedingungen erfüllt sind. HyprKeepr prüft sie
+nach deiner Bestätigung noch einmal.
+
+- Der Branch-Commit ist der letzte Commit eines gemergten Pull Requests.
+- Es gibt keine geänderten oder neuen Dateien.
+- Der Worktree ist nicht gesperrt und nicht der Haupt-Checkout.
+- Seit der Anzeige des Dialogs hat sich nichts geändert, auch nicht an den
+  ignorierten Dateien.
+
+HyprKeepr verwendet `git worktree remove` und `git branch -d`, niemals mit
+Zwang. **Der Ordner landet nicht im Papierkorb.** Das gilt auch für ignorierte
+Dateien wie `.env`. Remote-Branches bleiben unberührt.
+
+Nach einem Squash-Merge kann Git den lokalen Branch behalten, wenn der
+Remote-Branch schon gelöscht und per `git fetch --prune` ausgetragen ist.
+HyprKeepr zeigt dann die Meldung von Git und versucht nichts weiter.
 
 ## Konfiguration
 
@@ -47,12 +111,14 @@ option("exclude", { "~/Repositories/archive" })
 | `roots` · `{ "~/Repositories" }` | Ordner für die Suche. Argumente auf der Kommandozeile ersetzen sie. |
 | `exclude` · `{}` | Ordner, die die Suche auslässt. Sie gelten auch für Ordner aus Argumenten. |
 | `language` · macOS | Sprache der Oberfläche, `de`, `en`, `fr`, `es` oder `it`. |
-| `color_mode` · `auto` | Farbumfang, `truecolor`, `256`, `16` oder `none`. |
+| `color_mode` · `auto` | Farbumfang, `truecolor`, `256`, `16` oder `none`. `auto` richtet sich nach dem Terminal und nach `NO_COLOR`. |
 | `accent_color`, `good_color`, `warning_color`, `alert_color` | Farben als `#RRGGBB`. |
 
 Pfade beginnen mit `/` oder `~/`. Setzt du eine Option mehrfach, zählt die
 letzte Angabe. **Bei einem Fehler gilt keine einzige Zeile der Datei.**
-Der Scan nennt die Ursache und startet nicht.
+Die Meldung nennt die Ursache. Beim Start beginnt dann kein Scan, im
+laufenden Betrieb bleibt die letzte gültige Konfiguration aktiv. Die
+Oberfläche liest die Datei nach jedem Speichern neu ein.
 
 ### Tasten
 
@@ -68,9 +134,9 @@ Möglich sind Buchstaben, Ziffern, Satzzeichen wie `/`, Pfeile, `return`, `tab`,
 beendet das Programm immer und lässt sich nicht belegen. Für `alt` muss dein
 Terminal die Wahltaste als Meta-Taste senden.
 
-Befehle und Tasten gelten erst für die Oberfläche, die als nächster Schritt folgt.
-
 ## Was der Scan liest
+
+Für Skripte schreibt `scan --json` dieselben Daten ohne Oberfläche.
 
 Die Suche folgt keinen symbolischen Links und endet an jedem Repository.
 Ein Repository innerhalb eines anderen, etwa unter `vendor`, erscheint
