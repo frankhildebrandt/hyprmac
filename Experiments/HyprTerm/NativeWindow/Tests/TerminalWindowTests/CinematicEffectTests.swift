@@ -18,4 +18,9 @@ struct CinematicEffectTests {
     "synth-horizon", "light-corridor", "monolith-dawn", "hologram-solids", "reactor-shaft",
   ])
   func futurism(_ name: String) throws { try checkEffect(name) }
+
+  @Test(arguments: [
+    "event-horizon", "ringed-giant", "total-eclipse", "brass-orrery", "orbital-night",
+  ])
+  func cosmos(_ name: String) throws { try checkEffect(name) }
 }

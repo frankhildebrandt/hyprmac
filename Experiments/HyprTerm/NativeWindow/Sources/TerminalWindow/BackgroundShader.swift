@@ -41,6 +41,11 @@ extension WindowSettings {
     case monolithDawn = "monolith-dawn"
     case hologramSolids = "hologram-solids"
     case reactorShaft = "reactor-shaft"
+    case eventHorizon = "event-horizon"
+    case ringedGiant = "ringed-giant"
+    case totalEclipse = "total-eclipse"
+    case brassOrrery = "brass-orrery"
+    case orbitalNight = "orbital-night"
 
     public var isEffect: Bool { self != .none && self != .random }
   }

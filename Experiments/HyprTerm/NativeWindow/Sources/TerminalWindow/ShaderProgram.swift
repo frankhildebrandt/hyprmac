@@ -96,6 +96,16 @@ extension WindowSettings.BackgroundShader {
         .init("scan_strength", 0.2, 0...0.6))
     case .reactorShaft:
       .init(.futurism, 4, .init("ring_count", 9, 4...18), .init("core_glow", 0.35, 0.1...0.7))
+    case .eventHorizon:
+      .init(.cosmos, 0, .init("disk_tilt", 0.22, 0.05...0.6), .init("doppler_bias", 0.5, 0...1))
+    case .ringedGiant:
+      .init(.cosmos, 1, .init("ring_tilt", 0.28, 0.05...0.8), .init("band_turbulence", 0.3, 0...1))
+    case .totalEclipse:
+      .init(.cosmos, 2, .init("corona_reach", 0.45, 0.15...1), .init("filament_detail", 5, 2...10))
+    case .brassOrrery:
+      .init(.cosmos, 3, .init("orbit_tilt", 0.45, 0.1...1), .init("brass_sheen", 0.3, 0...0.7))
+    case .orbitalNight:
+      .init(.cosmos, 4, .init("city_density", 0.3, 0.05...0.8), .init("limb_glow", 0.35, 0.1...0.7))
     }
   }
 }
