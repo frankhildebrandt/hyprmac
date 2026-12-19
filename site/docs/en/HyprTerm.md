@@ -15,8 +15,8 @@ and the PTY when the window size or display scale changes.
 
 Copy the separately built app to `/Applications/HyprTerm.app`.
 The [optional HyprMac shortcut](Lua.md#hyprterm) **⌃⌥⌘↩** starts a
-separate process with its own PTY for each window. Existing sessions
-keep running.
+separate process with its own PTY for each window. The new window requests
+keyboard focus for its terminal view. Existing sessions keep running.
 
 **The session is temporary.** Each new window starts
 `/bin/zsh -f -i` in your home directory. HyprTerm asks for confirmation if

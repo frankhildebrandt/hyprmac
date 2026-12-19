@@ -16,6 +16,7 @@ der Pixeldichte passt HyprTerm das Textgitter und das Pseudoterminal an.
 Kopiere die separat gebaute App nach `/Applications/HyprTerm.app`.
 Mit dem [optionalen HyprMac-Kürzel](Lua.md#hyprterm) **⌃⌥⌘↩**
 startest du für jedes Fenster einen eigenen Prozess mit eigener PTY.
+Das neue Fenster fordert den Tastaturfokus für die Terminalansicht an.
 Bereits geöffnete Sitzungen laufen weiter.
 
 **Die Sitzung ist vorübergehend.** Jedes neue Fenster startet

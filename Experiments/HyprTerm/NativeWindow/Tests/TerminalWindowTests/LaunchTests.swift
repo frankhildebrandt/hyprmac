@@ -2,6 +2,17 @@ import Foundation
 import TerminalWindow
 import Testing
 
+private let builtApp = ProcessInfo.processInfo.environment["HYPRTERM_TEST_APP"]
+
+@Test(.enabled(if: builtApp != nil))
+func theInstalledWindowLaunchesAsAForegroundApplication() throws {
+  let path = try #require(builtApp)
+  let app = try #require(Bundle(path: path))
+  #expect(app.bundleIdentifier == "de.frankhildebrandt.HyprTerm.experiment")
+  #expect(app.object(forInfoDictionaryKey: "LSUIElement") as? Bool != true)
+  #expect(app.object(forInfoDictionaryKey: "LSBackgroundOnly") as? Bool != true)
+}
+
 @Test func unknownOrIncompleteSmokeArgumentsNeverLaunchAShell() {
   #expect(Launch(arguments: []) == .interactive)
   #expect(Launch(arguments: ["--smoke"]) == .smoke)

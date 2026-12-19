@@ -50,9 +50,10 @@ import TerminalWindow
     self.session = session
     view.input = { session.send($0) }
     view.resized = { session.resize(width: $0.width, height: $0.height, scale: $0.scale) }
-    window.makeFirstResponder(view)
-    window.makeKeyAndOrderFront(nil)
+    window.initialFirstResponder = view
     NSApp.activate()
+    window.makeKeyAndOrderFront(nil)
+    window.makeFirstResponder(view)
     session.setVisible(window.occlusionState.contains(.visible))
     view.resized?(view.viewport)
   }
