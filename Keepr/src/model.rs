@@ -85,3 +85,52 @@ pub enum PullRequest {
     NotMerged,
     Unknown { reason: String },
 }
+
+impl Worktree {
+    pub fn work(&self) -> Option<&Work> {
+        match &self.state {
+            WorktreeState::Scanned(work) => Some(work),
+            WorktreeState::Failed { .. } => None,
+        }
+    }
+
+    /// Whether the last scan found nothing that prevents the removal.
+    pub fn is_done(&self) -> bool {
+        !self.main
+            && self.locked.is_none()
+            && matches!(self.pull_request, Some(PullRequest::Merged { .. }))
+            && self.work().is_some_and(Work::is_clean)
+    }
+}
+
+impl Work {
+    pub fn is_clean(&self) -> bool {
+        self.changed + self.untracked == 0
+    }
+}
+
+impl RepoReport {
+    pub fn repo(&self) -> Option<&Repo> {
+        match &self.state {
+            RepoState::Scanned(repo) => Some(repo),
+            RepoState::Failed { .. } => None,
+        }
+    }
+}
+
+impl Repo {
+    /// Changed and untracked files in the main checkout.
+    pub fn files(&self) -> usize {
+        let main = self.worktrees.first().and_then(Worktree::work);
+        main.map_or(0, |work| work.changed + work.untracked)
+    }
+
+    pub fn linked(&self) -> &[Worktree] {
+        self.worktrees.get(1..).unwrap_or_default()
+    }
+
+    pub fn has_open_work(&self) -> bool {
+        let dirty = |worktree: &Worktree| worktree.work().is_none_or(|work| !work.is_clean());
+        self.unpushed.count > 0 || !self.stashes.is_empty() || self.worktrees.iter().any(dirty)
+    }
+}

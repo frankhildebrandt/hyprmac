@@ -1,3 +1,5 @@
+use std::fmt;
+
 use anyhow::{Result, bail, ensure};
 use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
@@ -36,29 +38,50 @@ impl Shortcut {
     }
 }
 
-fn key(name: &str) -> Option<KeyCode> {
-    Some(match name {
-        "return" => KeyCode::Enter,
-        "tab" => KeyCode::Tab,
-        "space" => KeyCode::Char(' '),
-        "escape" => KeyCode::Esc,
-        "left" => KeyCode::Left,
-        "right" => KeyCode::Right,
-        "up" => KeyCode::Up,
-        "down" => KeyCode::Down,
-        "home" => KeyCode::Home,
-        "end" => KeyCode::End,
-        "pageup" => KeyCode::PageUp,
-        "pagedown" => KeyCode::PageDown,
-        _ => {
-            let mut characters = name.chars();
-            let character = characters.next().filter(char::is_ascii_graphic)?;
-            characters
-                .next()
-                .is_none()
-                .then_some(KeyCode::Char(character))?
+/// Uses the notation of the configuration file.
+impl fmt::Display for Shortcut {
+    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        for (modifier, name) in [
+            (KeyModifiers::CONTROL, "ctrl+"),
+            (KeyModifiers::ALT, "alt+"),
+            (KeyModifiers::SHIFT, "shift+"),
+        ] {
+            if self.modifiers.contains(modifier) {
+                formatter.write_str(name)?;
+            }
         }
-    })
+        match (NAMED.iter().find(|(_, code)| *code == self.code), self.code) {
+            (Some((name, _)), _) => formatter.write_str(name),
+            (None, KeyCode::Char(character)) => write!(formatter, "{character}"),
+            (None, code) => write!(formatter, "{code}"),
+        }
+    }
+}
+
+const NAMED: [(&str, KeyCode); 12] = [
+    ("return", KeyCode::Enter),
+    ("tab", KeyCode::Tab),
+    ("space", KeyCode::Char(' ')),
+    ("escape", KeyCode::Esc),
+    ("left", KeyCode::Left),
+    ("right", KeyCode::Right),
+    ("up", KeyCode::Up),
+    ("down", KeyCode::Down),
+    ("home", KeyCode::Home),
+    ("end", KeyCode::End),
+    ("pageup", KeyCode::PageUp),
+    ("pagedown", KeyCode::PageDown),
+];
+
+fn key(name: &str) -> Option<KeyCode> {
+    if let Some((_, code)) = NAMED.iter().find(|(known, _)| *known == name) {
+        return Some(*code);
+    }
+    let mut characters = name.chars();
+    match (characters.next(), characters.next()) {
+        (Some(character), None) if character.is_ascii_graphic() => Some(KeyCode::Char(character)),
+        _ => None,
+    }
 }
 
 fn problem(code: KeyCode, modifiers: KeyModifiers) -> Option<&'static str> {

@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use crate::model::{Commit, Commits, FileChange};
 use crate::process::git;
@@ -132,6 +132,19 @@ pub fn unpushed(dir: &Path, revisions: &[&str]) -> Result<Commits> {
             })
             .collect(),
     })
+}
+
+/// Git refuses on its own if the worktree is dirty or locked.
+pub fn remove_worktree(repo: &Path, path: &Path) -> Result<()> {
+    let path = path.to_str().context("the path is not valid UTF-8")?;
+    git(repo, &["worktree", "remove", "--", path])?;
+    Ok(())
+}
+
+/// Git refuses on its own if the branch is not merged into its upstream or HEAD.
+pub fn delete_branch(repo: &Path, branch: &str) -> Result<()> {
+    git(repo, &["branch", "-d", "--", branch])?;
+    Ok(())
 }
 
 fn lines(text: &str) -> Vec<String> {
