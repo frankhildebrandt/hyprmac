@@ -5,8 +5,24 @@ import Testing
   var focused = false
   var requested = 0
   var canRequest = true
+  var quitting = false
+  var inBackground = false
 
-  func requestClose() -> Bool {
+  func sendToBackground() -> Bool {
+    guard focused else { return false }
+    inBackground = true
+    focused = false
+    return true
+  }
+
+  func reveal() -> Bool {
+    inBackground = false
+    focused = true
+    return true
+  }
+
+  func requestClose(quitting: Bool) -> Bool {
+    self.quitting = quitting
     requested += 1
     return canRequest
   }
@@ -103,4 +119,49 @@ func aWindowWithAnotherConfirmationDoesNotLockTheApplicationInQuit() throws {
   busy.canRequest = false
   #expect(!group.requestQuit())
   #expect(group.beginOpening())
+}
+
+@Test @MainActor
+func theLastWindowCanLeaveTheDesktopAndReopenWithTheSameSession() throws {
+  let group = TerminalWindows<TestWindow>()
+  let window = TestWindow()
+  try #require(group.beginOpening())
+  group.opened(window)
+  window.focused = true
+  let first = try #require(group.sessions.first)
+  #expect(first.state == .current)
+  #expect(!group.shouldShowPickerOnReopen)
+  try #require(group.backgroundFocused())
+  #expect(group.focused == nil)
+  #expect(!group.isEmpty)
+  #expect(group.shouldShowPickerOnReopen)
+  #expect(group.sessions.first?.state == .background)
+  #expect(group.sessions.first?.id == first.id)
+  try #require(group.activate(first.id))
+  #expect(group.focused === window)
+  #expect(group.sessions == [first])
+  #expect(!group.shouldShowPickerOnReopen)
+  #expect(window.requested == 0)
+  group.closed(window)
+  #expect(!group.shouldShowPickerOnReopen)
+  #expect(!group.activate(first.id))
+}
+
+@Test @MainActor
+func appQuitChecksHiddenJobsAndDoesNotLetTheDockInterceptTheDecision() throws {
+  let group = TerminalWindows<TestWindow>()
+  let window = TestWindow()
+  try #require(group.beginOpening())
+  group.opened(window)
+  window.focused = true
+  try #require(group.backgroundFocused())
+  let session = try #require(group.sessions.first)
+  #expect(!group.requestQuit())
+  #expect(window.quitting)
+  #expect(!group.shouldShowPickerOnReopen)
+  #expect(!group.activate(session.id))
+  group.keptOpen(window)
+  #expect(group.activate(session.id))
+  #expect(group.closeFocused())
+  #expect(!window.quitting)
 }
