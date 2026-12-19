@@ -1,4 +1,5 @@
 import Foundation
+import HyprIPC
 import VTSession
 
 /// PTY, both terminal states and GPU work share one ordered queue off the main actor.
@@ -24,6 +25,7 @@ public actor WindowSession {
   private var session: PTYSession?
   private var frame: WindowFrame?
   private var visible = true
+  private var motion = WheelMotion()
   private var reader: DispatchSourceRead?
   private var writer: DispatchSourceWrite?
   private let sources = DispatchGroup()
@@ -87,7 +89,7 @@ public actor WindowSession {
   public nonisolated func send(_ input: TerminalInput) {
     submit { window in
       try window.session?.send(input)
-      try window.dismissSelection()
+      try window.resumeOutput()
     }
   }
 
@@ -109,15 +111,51 @@ public actor WindowSession {
     submit { window in
       guard let session = window.session else { return }
       switch try session.paste(text, confirmed: confirmed) {
-      case .sent: try window.dismissSelection()
+      case .sent: try window.resumeOutput()
       case .tooLarge: DispatchQueue.main.async { warning(.tooLarge) }
       case .confirmationRequired: DispatchQueue.main.async { warning(.confirm(text)) }
       }
     }
   }
 
-  private func dismissSelection() throws {
-    if let frame, try frame.terminal.clearSelection(), visible { try display(frame) }
+  private func resumeOutput() throws {
+    guard let frame else { return }
+    let cleared = try frame.terminal.clearSelection()
+    let moved = try frame.terminal.followOutput()
+    if visible && (cleared || moved) { try display(frame) }
+  }
+
+  nonisolated func scroll(_ command: TerminalScrollCommand) {
+    submit { window in
+      guard let frame = window.frame else { return }
+      let moved =
+        switch command {
+        case .top: try frame.terminal.scrollToTop()
+        case .bottom: try frame.terminal.followOutput()
+        case .rows(let rows): try frame.terminal.scrollViewport(by: rows)
+        }
+      if window.visible && moved { try window.display(frame) }
+    }
+  }
+
+  nonisolated func wheel(_ gesture: WheelGesture) {
+    submit { window in
+      guard let frame = window.frame, let session = window.session else { return }
+      let rows = window.motion.rows(
+        deltaY: gesture.delta, precise: gesture.precise,
+        cellHeight: Double(frame.grid.cellHeight), began: gesture.began)
+      guard rows != 0 else { return }
+      let changed =
+        if gesture.modifiers.contains(.shift) {
+          try frame.terminal.scrollViewport(by: rows)
+        } else {
+          try session.wheel(
+            rows: rows, grid: frame.grid, x: gesture.point.x, y: gesture.point.y,
+            control: gesture.modifiers.contains(.control),
+            option: gesture.modifiers.contains(.option))
+        }
+      if window.visible && changed { try window.display(frame) }
+    }
   }
 
   public nonisolated func setVisible(_ visible: Bool) {

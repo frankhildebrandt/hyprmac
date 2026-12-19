@@ -26,6 +26,9 @@ import TerminalWindow
           }
         },
         sessions: { [weak self] command in self?.perform(command) },
+        scroll: { [weak self] command in
+          self?.picker.isOpen == false && self?.group.focused?.scroll(command) == true
+        },
         view: { [weak self] command in
           guard self?.picker.isOpen == false, let window = self?.group.focused, !window.failed
           else { return false }

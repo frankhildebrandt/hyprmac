@@ -59,9 +59,21 @@ import VTSession
     select(.release, at: event)
   }
 
+  public override func scrollWheel(with event: NSEvent) {
+    editor?.wheel(
+      WheelGesture(
+        event: event, point: backingLocation(event),
+        scale: Double(window?.backingScaleFactor ?? 1)))
+  }
+
   private func select(_ action: Terminal.SelectionEvent, at event: NSEvent) {
+    let point = backingLocation(event)
+    editor?.select(action, x: point.x, y: point.y)
+  }
+
+  func backingLocation(_ event: NSEvent) -> CGPoint {
     let point = convertToBacking(convert(event.locationInWindow, from: nil))
     let pixels = convertToBacking(bounds)
-    editor?.select(action, x: point.x - pixels.minX, y: pixels.maxY - point.y)
+    return CGPoint(x: point.x - pixels.minX, y: pixels.maxY - point.y)
   }
 }
