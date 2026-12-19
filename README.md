@@ -70,6 +70,7 @@ Lauf Franks ausdrückliche Zustimmung erforderlich.
 | --- | --- |
 | [Systemaufbau](Docs/Architecture.md) | Welche Anwendung besitzt welchen Zustand? |
 | [HyprTerm](Docs/HyprTerm.md) | Was kann der Fensterprototyp und wie sollen Sitzungen später weiterlaufen? |
+| [HyprTerm – Shader-Katalog](Docs/HyprTermShaders.md) | Wie stelle ich Animation, Farben und die Zufallsauswahl pro Projekt ein? |
 | [HyprBrowser](Docs/HyprBrowser.md) | Wie teilen Fenster Website-Daten und behalten ihre eigenen Tabs? |
 | [Browser-Bedienung](Docs/BrowserInteraction.md) | Wie arbeiten benannte Fenster, Pins, Lua und Seitenleiste zusammen? |
 | [T3-Code-Client](Docs/T3Client.md) | Wie funktionieren Anmeldung, Verlauf und die Bestätigung von Aufträgen über MCP? |

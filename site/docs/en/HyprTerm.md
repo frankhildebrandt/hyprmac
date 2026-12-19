@@ -60,8 +60,8 @@ Both values range from `0` to `1` (the default). `background_opacity`
 controls the opacity of the background. `background_shader_opacity` blends
 the effect with the dark base color. Text, the cursor and cells with explicit
 colors stay unchanged. The default `"none"` gives you a solid background.
-Other cloud colors are `turquoise-clouds`, `violet-clouds`, `blue-clouds`,
-`green-clouds`, `amber-clouds` and `red-clouds`.
+The [shader reference](HyprTermShaders.md) lists all effects, their Lua
+controls and how to pick a random effect per window and project.
 
 Animation pauses when the window is fully obscured. Turn on Reduce Motion
 in macOS for a still image. Set each option at most once. Invalid values
@@ -79,7 +79,8 @@ option("background_shader", "turquoise-clouds")
 option("background_opacity", 0.9)
 ```
 
-The project file accepts only literal background options, one call per line.
+The project file accepts only literal background values in `option(...)` and
+tables of numbers in `shader(...)`. Start each call on a new line.
 HyprTerm never executes code from it. Invalid files, symbolic links and files
 larger than 16 KiB leave your personal settings in effect. Change directories
 to reload the file.

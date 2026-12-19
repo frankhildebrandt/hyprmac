@@ -174,11 +174,16 @@ funktioniert mit leerem Prompt, ohne Shell-Erweiterung und ohne OSC 7.
 Die Projektdatei wird ausschließlich als Deklaration gelesen. Ein
 verspätetes Ergebnis für einen bereits verlassenen Ordner entfällt.
 
+Der [Shader-Katalog](../../../Docs/HyprTermShaders.md) beschreibt die
+Regler und `random`. Ein [Resolver](Sources/TerminalWindow/BackgroundResolver.swift)
+pro Fenster merkt sich die Auswahl je Projekt. Die Metal-Pipeline wird beim
+ersten Einsatz einer Motivgruppe kompiliert und im Fenster wiederverwendet.
+
 [TerminalLayers](Sources/TerminalWindow/TerminalLayers.swift) legt die
-Deckkraft nur für die hintere Ebene fest. Die Wolken bewegen sich mit bis
-zu 15 Bildern pro Sekunde auf einer eigenen Queue. Ihre längste Seite
+Deckkraft nur für die hintere Ebene fest. Die Animation läuft mit bis
+zu 15 Bildern pro Sekunde auf einer eigenen Queue. Die längste Seite
 bleibt auf 1.280 Pixel begrenzt. Die Schrift nutzt die volle Auflösung.
-Bei „Bewegung reduzieren“ genügt ein Standbild pro Größe, bei vollständiger
+Bei „Bewegung reduzieren“ oder `speed = 0` genügt ein Standbild pro Größe, bei vollständiger
 Verdeckung pausiert die Animation. Der fensterlose Test prüft Ebenen,
 Deckkraft, Shader-Pixel, Zeitverlauf und explizite Zellfarben bei 1× und 2×.
 Die sichtbare Kombination mit dem Schreibtisch bleibt ein manueller Test.
