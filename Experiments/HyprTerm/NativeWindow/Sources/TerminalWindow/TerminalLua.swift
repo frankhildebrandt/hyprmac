@@ -5,11 +5,8 @@ import HyprIPC
 extension WindowSettings {
   struct Options {
     var language: AppLanguage?
-    var opacity: Double?
-    var shader: BackgroundShader?
-    var shaderOpacity: Double?
+    var appearance = TerminalAppearance()
     var projects: [ProjectShaders.Rule] = []
-    var controls = ShaderOptions()
     var keys: [String: String] = [:]
   }
 
@@ -42,9 +39,11 @@ extension WindowSettings {
     guard let lines = try? LuaReader.read(file, declarations: declarations) else { return nil }
     var options = Options()
     var paths = Set<[String]>()
+    var seen = Set<TerminalViewCommand.Key>()
     for fields in lines {
       if fields.first == "shader" {
-        guard fields.count > 2, options.controls.add(fields[1], fields: Array(fields.dropFirst(2)))
+        guard fields.count > 2,
+          options.appearance.controls.add(fields[1], fields: Array(fields.dropFirst(2)))
         else { return nil }
         continue
       }
@@ -60,15 +59,10 @@ extension WindowSettings {
       case ("option", "language") where options.language == nil:
         guard let value = AppLanguage(rawValue: fields[2]) else { return nil }
         options.language = value
-      case ("option", "background_opacity") where options.opacity == nil:
-        guard let value = Double(fields[2]), (0...1).contains(value) else { return nil }
-        options.opacity = value
-      case ("option", "background_shader") where options.shader == nil:
-        guard let value = BackgroundShader(rawValue: fields[2]) else { return nil }
-        options.shader = value
-      case ("option", "background_shader_opacity") where options.shaderOpacity == nil:
-        guard let value = Double(fields[2]), (0...1).contains(value) else { return nil }
-        options.shaderOpacity = value
+      case ("option", _):
+        guard let key = TerminalViewCommand.Key(rawValue: fields[1]), seen.insert(key).inserted,
+          (try? options.appearance.set(key, to: fields[2])) != nil
+        else { return nil }
       case ("bind", _):
         let action = fields[2]
         guard action == "app.close_terminal" || TerminalCommand(rawValue: action) != nil,

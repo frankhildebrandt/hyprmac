@@ -3,16 +3,16 @@ import HyprConfig
 import HyprIPC
 
 public struct WindowSettings: Sendable {
+  public private(set) var appearance = TerminalAppearance()
   public let closeKey: String
   public let copyKey: String
   public let pasteKey: String
-  public let backgroundOpacity: Double
+  public var backgroundOpacity: Double { appearance.opacity }
   public var shaderStyle: ShaderStyle { shaderStyle(in: nil) }
   public var backgroundShader: BackgroundShader { shaderStyle.shader }
   public var backgroundShaderOpacity: Double { shaderStyle.opacity }
   private let translations: AppText
-  private let projects: ProjectShaders
-  private let controls: ShaderOptions
+  private var projects: ProjectShaders
 
   /// Read local menu bindings and window options at launch.
   public init(config: URL, bundle: Bundle = .main) {
@@ -21,19 +21,26 @@ public struct WindowSettings: Sendable {
     closeKey = settings?.keys["app.close_terminal"] ?? ""
     copyKey = settings?.keys[TerminalCommand.copy.rawValue] ?? ""
     pasteKey = settings?.keys[TerminalCommand.paste.rawValue] ?? ""
-    backgroundOpacity = settings?.opacity ?? 1
-    let shaderStyle = ShaderStyle(
-      shader: settings?.shader ?? .none, opacity: settings?.shaderOpacity ?? 1)
-    let fallback = BackgroundStyle(opacity: backgroundOpacity, shaderStyle: shaderStyle)
-    projects = ProjectShaders(settings?.projects ?? [], fallback: fallback)
-    controls = settings?.controls ?? ShaderOptions()
+    appearance = settings?.appearance ?? TerminalAppearance()
+    projects = ProjectShaders(settings?.projects ?? [], fallback: appearance.backdrop)
+  }
+
+  /// Rebuild only the inherited project defaults, preserving bindings and shader controls.
+  public func applying(_ appearance: TerminalAppearance) -> Self {
+    var updated = self
+    updated.appearance = appearance
+    if self.appearance.backdrop != appearance.backdrop {
+      updated.projects = ProjectShaders(projects.rules, fallback: appearance.backdrop)
+    }
+    return updated
   }
 
   public func text(_ english: String) -> String { translations(english) }
 
   public func shaderStyle(in directory: URL?) -> ShaderStyle {
     let rule = projects.match(for: directory?.standardizedFileURL.pathComponents ?? [])
-    return controls.apply(to: rule.style).shaderStyle
+    return appearance.controls.apply(to: rule.style, baseColor: appearance.backgroundColor)
+      .shaderStyle
   }
 
   /// Resolve the nearest project file off the main actor and the PTY queue.
@@ -51,6 +58,7 @@ public struct WindowSettings: Sendable {
       let shader = ShaderStyle(shader: pick(scope), opacity: style.shaderStyle.opacity)
       style = BackgroundStyle(opacity: style.opacity, shaderStyle: shader)
     }
-    return controls.apply(to: style, overrides: file?.declarations.controls)
+    return appearance.controls.apply(
+      to: style, baseColor: appearance.backgroundColor, overrides: file?.declarations.controls)
   }
 }

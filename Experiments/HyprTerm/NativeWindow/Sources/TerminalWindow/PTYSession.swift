@@ -26,10 +26,12 @@ public final class PTYSession {
     }
   }
 
-  public init(program: PTYProgram, grid: Grid) throws {
+  public init(
+    program: PTYProgram, grid: Grid, appearance: TerminalAppearance = TerminalAppearance()
+  ) throws {
     isFixture = program.isFixture
     executable = URL(filePath: program.executable).resolvingSymlinksInPath().path
-    owner = try grid.newTerminal()
+    owner = try grid.newTerminal(appearance)
     try owner.enableReplies()
     var fd: Int32 = -1
     var child: pid_t = -1
@@ -81,6 +83,11 @@ public final class PTYSession {
   }
 
   public func detach() { view = nil }
+
+  func setColors(_ appearance: TerminalAppearance) throws {
+    try appearance.applyColors(to: owner)
+    if let view { try appearance.applyColors(to: view) }
+  }
 
   public func resize(_ grid: Grid) throws {
     var size = grid.windowSize

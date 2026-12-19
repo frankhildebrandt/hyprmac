@@ -46,9 +46,9 @@ public struct Grid: Equatable, Sendable {
       event, x: x - Double(left), y: y - Double(top), cellWidth: cellWidth, cellHeight: cellHeight)
   }
 
-  func newTerminal() throws -> Terminal {
+  func newTerminal(_ appearance: TerminalAppearance = TerminalAppearance()) throws -> Terminal {
     let terminal = try Terminal()
-    try terminal.setColors(foreground: 0xE2_E6EF, background: 0x16_181D)
+    try appearance.applyColors(to: terminal)
     try apply(to: terminal)
     return terminal
   }

@@ -60,3 +60,38 @@ extension SessionTests {
     #expect(await session.waitStatus == 0)
   }
 }
+
+extension SessionTests {
+  @Test(.timeLimit(.minutes(1))) @MainActor
+  func updatingTheBackdropPreservesTheRandomChoiceAcrossVisibilityChanges() async throws {
+    let source = WindowSettings(config: URL(filePath: "/dev/null"))
+    var look = source.appearance
+    try look.set(.shader, to: "random")
+    let session = WindowSession(program: .fixture(fixture), display: { _ in }, event: { _ in })
+    let (styles, updates) = AsyncStream<BackgroundStyle>.makeStream()
+    let monitor = BackgroundMonitor(settings: source.applying(look), session: session) {
+      updates.yield($0)
+    }
+    defer {
+      monitor.setVisible(false)
+      session.close()
+    }
+    var changes = styles.makeAsyncIterator()
+    monitor.setVisible(true)
+    let first = try #require(await changes.next())
+    try #require(first.shaderStyle.shader.isEffect)
+    monitor.setVisible(false)
+    try look.set(.shaderOpacity, to: "0.37")
+    monitor.update(look)
+    monitor.setVisible(true)
+    let next = try #require(await changes.next())
+    try #require(next.shaderStyle.opacity == 0.37)
+    #expect(next.shaderStyle.shader == first.shaderStyle.shader)
+    try look.set(.shader, to: "water")
+    monitor.update(look)
+    #expect(await changes.next()?.shaderStyle.shader == .water)
+    try look.set(.shader, to: "random")
+    monitor.update(look)
+    #expect(await changes.next()?.shaderStyle.shader == first.shaderStyle.shader)
+  }
+}

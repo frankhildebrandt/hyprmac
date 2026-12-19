@@ -40,11 +40,13 @@ public final class BackgroundPipeline {
     var frame = SIMD4<Float>(Float(target.width), Float(target.height), time * controls.x, strength)
     var palette = style.shader.palette
     var mode = program.variant
+    var base = style.base
     encoder.setRenderPipelineState(pipeline)
     encoder.setFragmentBytes(&frame, length: MemoryLayout.size(ofValue: frame), index: 0)
     encoder.setFragmentBytes(&palette, length: MemoryLayout.size(ofValue: palette), index: 1)
     encoder.setFragmentBytes(&controls, length: MemoryLayout.size(ofValue: controls), index: 2)
     encoder.setFragmentBytes(&mode, length: MemoryLayout.size(ofValue: mode), index: 3)
+    encoder.setFragmentBytes(&base, length: MemoryLayout.size(ofValue: base), index: 4)
     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
     encoder.endEncoding()
     return command

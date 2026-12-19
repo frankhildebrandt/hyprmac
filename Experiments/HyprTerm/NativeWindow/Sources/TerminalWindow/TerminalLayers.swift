@@ -34,14 +34,15 @@ import QuartzCore
     defer { CATransaction.commit() }
     if background == nil || style.drawsShader != (shaderLayer != nil) {
       let layer = style.drawsShader ? makeSurface() : CALayer()
-      layer.backgroundColor = CGColor(
-        colorSpace: text.colorspace ?? CGColorSpaceCreateDeviceRGB(),
-        components: [22 / 255, 24 / 255, 29 / 255, 1])
       background?.removeFromSuperlayer()
       root.insertSublayer(layer, below: text)
       background = layer
       fitBackground(to: text.frame)
     }
+    let color = style.shaderStyle.base
+    background?.backgroundColor = CGColor(
+      colorSpace: text.colorspace ?? CGColorSpaceCreateDeviceRGB(),
+      components: [CGFloat(color.x), CGFloat(color.y), CGFloat(color.z), 1])
     background?.opacity = Float(style.opacity)
   }
 
