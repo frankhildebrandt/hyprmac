@@ -36,6 +36,7 @@ struct LuaGuideTests {
     #expect(settings.bindings["ctrl+alt+m"] == ["layout.set", "master"])
     #expect(settings.bindings["ctrl+alt+shift+3"] == ["window.move", "focused", "3"])
     #expect(settings.bindings["ctrl+alt+c"] == ["workspace.focus", "code"])
+    #expect(settings.bindings["ctrl+alt+cmd+return"] == ["app.new_terminal"])
     #expect(settings.workspaceRules["code"]?.layout == .master)
   }
 

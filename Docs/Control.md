@@ -26,6 +26,13 @@ den laufenden [Browser](BrowserGettingStarted.md) auch bei beendetem HyprMac.
 wählt ein Profil innerhalb eines Browserfensters. Die Fenster-IDs der
 beiden Apps stammen jeweils aus ihrer eigenen Statusantwort.
 
+Mit `hyprmacctl app new_terminal` oder dem MCP-Werkzeug `app_new_terminal`
+ohne Argumente öffnet HyprMac ein neues [HyprTerm-Fenster](HyprTerm.md#das-erste-native-fenster).
+Der Befehl `app.new_terminal` setzt den separat installierten Prototyp unter
+`/Applications/HyprTerm.app` voraus. `accepted` bestätigt den Startauftrag.
+Spätere Startfehler meldet `desktop.status` unter `error`. Der Befehl kann
+weder Eingaben an die Shell senden noch Ausgaben lesen.
+
 ## Browserbefehle
 
 Die CLI bildet `hyprmacctl browser window activate Development` auf

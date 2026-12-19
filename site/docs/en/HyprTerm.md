@@ -13,7 +13,12 @@ connects an AppKit window to a shell through a pseudoterminal (PTY).
 Ghostty draws the terminal using Metal. HyprTerm adjusts the cell grid
 and the PTY when the window size or display scale changes.
 
-**The session is temporary.** Launching the prototype manually starts
+Copy the separately built app to `/Applications/HyprTerm.app`.
+The [optional HyprMac shortcut](Lua.md#hyprterm) **⌃⌥⌘↩** starts a
+separate process with its own PTY for each window. Existing sessions
+keep running.
+
+**The session is temporary.** Each new window starts
 `/bin/zsh -f -i` in your home directory. HyprTerm asks for confirmation if
 you close the window while the session is running. Ending the session may
 stop programs and cause you to lose unsaved work. Avoid using the prototype
@@ -22,7 +27,8 @@ for long-running coding agents for now.
 HyprTerm uses its per-app language setting in macOS. To use German, put
 `option("language", "de")` in `~/.config/hyprterm/config.lua` before launch.
 The prototype reads only this single language option. SessionView,
-persistent sessions, and CLI and MCP commands are planned for later.
+persistent sessions, and control of running sessions via CLI or MCP are
+planned for later.
 
 ## What the experiments show
 
