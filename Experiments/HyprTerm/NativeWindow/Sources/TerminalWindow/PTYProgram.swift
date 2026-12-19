@@ -6,7 +6,11 @@ public struct PTYProgram: Sendable {
   public let arguments: [String]
   public let environment: [String]
   public let directory: URL?
-  let isFixture: Bool
+  enum Kind: Sendable { case shell, tool, fixture }
+  let kind: Kind
+
+  private static let systemPath = "/usr/bin:/bin:/usr/sbin:/sbin"
+  private static let toolPath = "/opt/homebrew/bin:/usr/local/bin:\(systemPath)"
 
   public static func shell(home: URL) -> Self {
     shell(home: home, loginShell: accountShell() ?? "/bin/zsh")
@@ -14,15 +18,19 @@ public struct PTYProgram: Sendable {
 
   /// Login shells use a leading dash in argv[0]. The PTY supplies interactive standard input.
   package static func shell(home: URL, loginShell path: String) -> Self {
-    let user = NSUserName()
-    return Self(
+    Self(
       executable: path, arguments: ["-" + URL(filePath: path).lastPathComponent],
-      environment: [
-        "HOME=\(home.path)", "SHELL=\(path)", "USER=\(user)", "LOGNAME=\(user)",
-        "LANG=en_US.UTF-8", "TERM=xterm-256color",
-        "COLORTERM=truecolor", "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-      ],
-      directory: home, isFixture: false)
+      environment: environment(
+        home: home, shell: path, searchPath: "/opt/homebrew/bin:\(systemPath)"),
+      directory: home, kind: .shell)
+  }
+
+  private static func environment(home: URL, shell: String, searchPath: String) -> [String] {
+    let user = NSUserName()
+    return [
+      "HOME=\(home.path)", "SHELL=\(shell)", "USER=\(user)", "LOGNAME=\(user)",
+      "LANG=en_US.UTF-8", "TERM=xterm-256color", "COLORTERM=truecolor", "PATH=\(searchPath)",
+    ]
   }
 
   /// Resolve the account before forking. A GUI process can inherit a stale SHELL.
@@ -44,7 +52,7 @@ public struct PTYProgram: Sendable {
   public static func fixture(_ binary: URL) -> Self {
     Self(
       executable: binary.path, arguments: [binary.path], environment: ["TERM=xterm-256color"],
-      directory: nil, isFixture: true)
+      directory: nil, kind: .fixture)
   }
 
   /// Prepare all storage in the parent, before forkpty.
@@ -59,5 +67,39 @@ public struct PTYProgram: Sendable {
     let error = start_pty(
       executable, args + [nil], env + [nil], directory?.path, size, &master, &pid, failure)
     guard error == 0 else { throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO) }
+  }
+}
+
+extension PTYProgram {
+  /// Resolve paths before fork. Arguments go directly to execve without shell expansion.
+  public static func tool(_ tool: TerminalTool, home: URL) -> Self? {
+    func resolve(_ path: String) -> URL {
+      if path == "~" { return home }
+      if path.hasPrefix("~/") { return home.appending(path: String(path.dropFirst(2))) }
+      return URL(filePath: path)
+    }
+    let directory = tool.directory.map(resolve) ?? home
+    guard
+      (try? directory.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey])
+        .isDirectory) == true
+    else { return nil }
+    let candidates =
+      tool.program.contains("/")
+      ? [resolve(tool.program)]
+      : toolPath.split(separator: ":").map {
+        URL(filePath: String($0)).appending(path: tool.program)
+      }
+    guard
+      let path = candidates.first(where: { url in
+        FileManager.default.isExecutableFile(atPath: url.path)
+          && (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey])
+            .isRegularFile) == true
+      })?.path
+    else { return nil }
+    return Self(
+      executable: path, arguments: [path] + tool.arguments,
+      environment: environment(
+        home: home, shell: accountShell() ?? "/bin/zsh", searchPath: toolPath),
+      directory: directory, kind: .tool)
   }
 }
