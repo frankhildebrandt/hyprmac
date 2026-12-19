@@ -7,7 +7,7 @@ typealias Command = HyprIPC.Action
 extension Command {
   static let modes = ["on", "off", "toggle"]
 
-  static let all = desktop + BrowserCommand.actions
+  static let all = desktop + BrowserCommand.actions + TerminalCommand.actions
   static let desktop = [
     Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
     Command(
@@ -79,7 +79,7 @@ extension Command {
 
   static func parse(_ args: [String]) throws -> Command {
     if args.first?.hasPrefix("browser.") == true { return try BrowserCommand.parse(args).action }
-    guard let command = desktop.first(where: { $0.name == args.first }),
+    guard let command = all.first(where: { $0.name == args.first }),
       args.count == command.fields.count + 1,
       args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 })
     else {

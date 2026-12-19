@@ -17,7 +17,7 @@ action once with typed parameters, results, and errors. In the [Lua configuratio
 | --- | --- | --- |
 | HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
-| [HyprTerm](HyprTerm.md#control-and-security) (planned) | `terminal` | `terminal.read` (draft) |
+| [HyprTerm](HyprTerm.md#control-and-security) | `terminal` | `terminal.copy` |
 
 CLI and MCP select the server by domain. `browser.status` reaches the running
 [browser](BrowserGettingStarted.md) even when HyprMac is closed. `workspace.focus` switches the
@@ -38,6 +38,16 @@ ID. Each instance owns one window. The `accepted` response acknowledges
 delivery of a normal quit request. HyprTerm decides whether to ask for
 confirmation for running jobs. The command cannot answer the prompt or
 force the app to quit.
+
+`hyprmacctl terminal copy`, `hyprmacctl terminal paste` and the MCP tools
+`terminal_copy` and `terminal_paste` go directly to the active installed
+HyprTerm instance. Each window has its own socket. The commands
+`terminal.copy` and `terminal.paste` take no arguments.
+`accepted` means HyprTerm has opened a confirmation prompt.
+It copies the selection or pastes the clipboard text only after you confirm.
+HyprTerm rejects the request if the terminal lacks focus or a prompt is
+already open. The socket carries neither text nor keystrokes.
+[Local shortcuts](Lua.md#hyprterm) work independently.
 
 ## Browser commands
 

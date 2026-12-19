@@ -22,7 +22,7 @@ let package = Package(
     .target(
       name: "TerminalWindow",
       dependencies: [
-        "NativePTY", "HyprConfig", session,
+        "NativePTY", "HyprConfig", "HyprIPC", session,
         .product(name: "GhosttySurface", package: "GhosttyMetal"),
       ], swiftSettings: headers
     ),

@@ -30,8 +30,15 @@ public enum Client {
 
   static func call(_ args: [String], session: UUID?) throws -> Object {
     let line = try request(args)
-    let browser = args.first == "browser" || args.first?.hasPrefix("browser.") == true
-    let response = try (browser ? Endpoint.browser : .desktop).call(line, session: session)
+    let endpoint: Endpoint
+    switch args.first?.split(separator: ".").first {
+    case "browser": endpoint = .browser
+    case "terminal":
+      let pid = try session == nil ? TerminalLaunch.activePID() : getpid()
+      endpoint = .terminal(pid)
+    default: endpoint = .desktop
+    }
+    let response = try endpoint.call(line, session: session)
     let message = try RPC.decode(response)
     if let result = message["result"] as? Object { return result }
     let error = message["error"] as? Object

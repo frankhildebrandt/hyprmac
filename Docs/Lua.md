@@ -338,6 +338,8 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"app.login", true` | Bei der Anmeldung öffnen. Mit `false` wieder ausschalten. |
 | `"app.new_terminal"` | Ein neues HyprTerm-Fenster mit eigener Shell öffnen. |
 | `"app.close_terminal"` | Das aktive HyprTerm-Fenster schließen. Bei laufenden Jobs fragt HyprTerm nach. |
+| `"terminal.copy"` | Im aktiven HyprTerm-Fenster um das Kopieren der Auswahl bitten. |
+| `"terminal.paste"` | Im aktiven HyprTerm-Fenster um das Einfügen von Text bitten. |
 | `"app.permissions"` | Systemeinstellungen für Bedienungshilfen öffnen. |
 | `"app.screen_permissions"` | Einstellungen zur Bildschirmaufnahme öffnen. |
 | `"app.quit"` | HyprMac beenden. |
@@ -360,10 +362,20 @@ bind("ctrl+alt+cmd+return", "app.new_terminal")
 Bei aktivem Tiling öffnet **⌃⌥⌘↩** jedes Mal eine eigene Sitzung.
 **⌃⌥↩** behält seine Belegung zum Maximieren.
 
-Für **⌘W** im Terminal gehört `bind("cmd+w", "app.close_terminal")`
-in `~/.config/hyprterm/config.lua`. Die [lokale Vorlage](../Examples/terminal.lua)
-bindet nur im aktiven HyprTerm-Fenster. Eine Belegung in HyprMac würde
-das Kürzel systemweit reservieren. HyprTerm liest seine Datei beim Start.
+Für lokale Menükürzel nutzt HyprTerm `~/.config/hyprterm/config.lua`.
+Die [Vorlage](../Examples/terminal.lua) enthält diese drei Zeilen.
+
+| Kürzel | Eintrag in HyprTerm |
+| --- | --- |
+| **⌘C** | `bind("cmd+c", "terminal.copy")` |
+| **⌘V** | `bind("cmd+v", "terminal.paste")` |
+| **⌘W** | `bind("cmd+w", "app.close_terminal")` |
+
+Jede Aktion darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis `z`
+gebunden sein. HyprTerm liest die Datei beim Start. Ohne Eintrag bleibt
+das Kürzel frei. Im aktiven Terminal wirken die lokalen Tasten direkt.
+Ein Binding in HyprMac würde die Taste systemweit reservieren und für
+Kopieren oder Einfügen eine [Rückfrage](Control.md#unabhängige-ipc-server) auslösen.
 
 In derselben Datei steuern `background_opacity` und `background_shader`
 den [Terminalhintergrund](HyprTerm.md#hintergrund-und-deckkraft).
