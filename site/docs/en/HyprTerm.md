@@ -67,6 +67,56 @@ The [CLI and MCP](Control.md#independent-ipc-servers) can ask HyprMac to open
 a window or close the active HyprTerm window. An expanded SessionView and a separate
 session service are planned.
 
+## Launching tools
+
+Add the programs you want to open directly to `~/.config/hyprterm/config.lua`.
+With these examples, the **Tools** menu appears in the next window you open.
+The programs and the selected directory must already exist.
+
+```lua
+tool("stats", { program = "btop" })
+tool("notes", {
+  program = "nvim",
+  args = { "notes.md" },
+  directory = "~/Documents",
+  reuse = false,
+})
+bind("cmd+alt+b", "app.open_terminal_tool", "stats")
+bind("cmd+alt+n", "app.open_terminal_tool", "notes")
+```
+
+- **⌘⌥B** opens `btop` in a dedicated terminal. Press it again to focus
+  the same session, even in the background. HyprTerm matches the name
+  `stats`. An instance of `btop` you started manually in a shell stays
+  independent.
+- **⌘⌥N** opens `notes.md` in `nvim` in a new window every time because
+  `reuse = false`. **⌘P** can also find this window by the name `notes`.
+  Use **⌘W** to move a running tool to the background. The session closes
+  when the program exits.
+
+For a system-wide shortcut, add the following line to **HyprMac** in
+`~/.config/hyprmac/config.lua`. With tiling enabled, **⌃⌥⌘B** starts the
+installed HyprTerm app if needed.
+
+```lua
+bind("ctrl+alt+cmd+b", "app.open_terminal_tool", "stats")
+```
+
+Use unique names of up to 64 characters. Use ASCII letters and digits.
+After the first character you can also use `-`, `_` and `.`. HyprTerm looks
+up program names in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`,
+`/bin`, `/usr/sbin` and `/sbin`. Use an absolute path or `~/` for custom
+paths and for `directory`. The default directory is your home folder.
+Each entry in `args` is one literal argument. No shell expansion occurs
+and no text is sent to an existing terminal.
+
+HyprTerm reads the definition again on each launch. Shortcuts come from
+the configuration at the time the window opened. Assign each combination
+only once and use different shortcuts for local and global bindings.
+The [CLI and MCP](Control.md#independent-ipc-servers) can also open tools
+without a key binding. Enable only entries you want to make available
+this way. Project files such as `.hyprterm.lua` cannot affect these tools.
+
 ## Copy and paste
 
 With the [local template](Lua.md#hyprterm), shortcuts take effect in the

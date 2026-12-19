@@ -337,6 +337,7 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"config.reload"` | Die Konfiguration sofort neu laden. |
 | `"app.login", true` | Bei der Anmeldung öffnen. Mit `false` wieder ausschalten. |
 | `"app.new_terminal"` | Ein neues HyprTerm-Fenster mit eigener Shell öffnen. |
+| `"app.open_terminal_tool", "stats"` | Das in HyprTerm definierte Werkzeug starten oder zurückholen. |
 | `"app.close_terminal"` | Das aktive HyprTerm-Fenster schließen. Bei laufenden Jobs fragt HyprTerm nach. |
 | `"terminal.session.show"` | Die Sitzungsauswahl öffnen. |
 | `"terminal.session.background"` | Das aktive Terminal in den Hintergrund legen. |
@@ -389,6 +390,12 @@ gebunden sein. HyprTerm liest die Datei für jedes neue Fenster. Ohne Eintrag bl
 das Kürzel frei. Im aktiven Terminal wirken die lokalen Tasten direkt.
 Ein Binding in HyprMac würde die Taste systemweit reservieren und für
 Kopieren oder Einfügen eine [Rückfrage](Control.md#unabhängige-ipc-server) auslösen.
+
+Für [direkte Programmstarts](HyprTerm.md#werkzeuge-starten) definierst du in der persönlichen
+HyprTerm-Datei zum Beispiel `tool("stats", { program = "btop" })`. Ergänze
+dort `bind("cmd+alt+b", "app.open_terminal_tool", "stats")` für das lokale
+Kürzel. Optional trägst du in `~/.config/hyprmac/config.lua` ein globales
+Kürzel ein, etwa `bind("ctrl+alt+cmd+b", "app.open_terminal_tool", "stats")`.
 
 In derselben Datei steuern `background_opacity` und `background_shader`
 den [Terminalhintergrund](HyprTerm.md#hintergrund-und-deckkraft).

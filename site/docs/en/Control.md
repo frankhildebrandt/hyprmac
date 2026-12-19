@@ -32,6 +32,15 @@ or starts it, then requests one window over its private socket.
 `accepted` means HyprMac accepted the request. Later launch errors appear in the `error` field of
 `desktop.status`. The command cannot send shell input or read output.
 
+Use `hyprmacctl app open_terminal_tool stats` or the MCP tool
+`app_open_terminal_tool` with `name` to ask HyprMac to open a
+[personally configured tool](HyprTerm.md#launching-tools) in HyprTerm. Only the name
+crosses the socket. Define only programs you want callers to be able to
+launch. HyprTerm reads the program, arguments, directory and `reuse` from
+`~/.config/hyprterm/config.lua`. HyprMac acknowledges the request with
+`accepted`. An unknown name or missing program produces a warning in
+HyprTerm without starting a fallback shell.
+
 `hyprmacctl app close_terminal` and the MCP tool `app_close_terminal` take no
 arguments and ask HyprMac to close the active HyprTerm window.
 `app.close_terminal` checks the foreground app, installation path and bundle

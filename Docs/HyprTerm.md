@@ -68,6 +68,58 @@ Die Sprachoption und die lokalen Kürzel können zusammen in der Datei stehen.
 Fenster zu öffnen oder das aktive HyprTerm-Fenster zu schließen. Die erweiterte SessionView
 und ein dauerhafter Sitzungsdienst sind geplant.
 
+## Werkzeuge starten
+
+Trage die Programme, die du direkt öffnen möchtest, in
+`~/.config/hyprterm/config.lua` ein. Mit diesen Beispielen erscheint beim
+nächsten neuen Fenster das Menü **Werkzeuge**. Die Programme und der
+gewählte Ordner müssen bereits vorhanden sein.
+
+```lua
+tool("stats", { program = "btop" })
+tool("notes", {
+  program = "nvim",
+  args = { "notes.md" },
+  directory = "~/Documents",
+  reuse = false,
+})
+bind("cmd+alt+b", "app.open_terminal_tool", "stats")
+bind("cmd+alt+n", "app.open_terminal_tool", "notes")
+```
+
+- **⌘⌥B** öffnet `btop` in einem eigenen Terminal. Ein erneuter Aufruf
+  holt dieselbe Sitzung nach vorn, auch aus dem Hintergrund. Für die
+  Zuordnung zählt der Name `stats`. Ein manuell in der Shell gestartetes
+  `btop` bleibt unabhängig davon.
+- **⌘⌥N** öffnet dank `reuse = false` jedes Mal ein neues Fenster mit
+  `nvim` und der Datei `notes.md`. **⌘P** findet das Fenster auch unter
+  `notes`. Mit **⌘W** kannst du ein laufendes Werkzeug in den Hintergrund legen.
+  Beendest du das Programm, schließt die Sitzung.
+
+Für ein systemweites Kürzel ergänze in **HyprMac** unter
+`~/.config/hyprmac/config.lua` folgende Zeile. Bei aktivem Tiling startet
+**⌃⌥⌘B** die installierte HyprTerm-App bei Bedarf automatisch.
+
+```lua
+bind("ctrl+alt+cmd+b", "app.open_terminal_tool", "stats")
+```
+
+Verwende eindeutige Namen mit bis zu 64 Zeichen. Erlaubt sind
+ASCII-Buchstaben und Ziffern, ab dem zweiten Zeichen auch `-`, `_` und `.`.
+Der Programmname wird in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`,
+`/bin`, `/usr/sbin` und `/sbin` gesucht. Für eigene Pfade und für `directory`
+nutze einen absoluten Pfad oder `~/`. Ohne Ordner gilt dein Benutzerordner.
+Jeder Eintrag in `args` ist ein einzelnes wörtliches Argument. Es gibt
+keine Shell-Erweiterung und keine Ausgabe an ein vorhandenes Terminal.
+
+Die App liest die Definition bei jedem Aufruf erneut. Die Kürzel kommen
+aus der Konfiguration beim Öffnen des Fensters. Vergib jede Kombination
+nur einmal und verwende verschiedene Tasten für lokale und globale
+Bindings. Über [CLI und MCP](Control.md#unabhängige-ipc-server) sind
+auch Werkzeuge ohne Kürzel aufrufbar. Aktiviere nur Einträge, die so
+gestartet werden dürfen. Projektdateien wie `.hyprterm.lua` haben darauf
+keinen Einfluss.
+
 ## Kopieren und Einfügen
 
 Mit der [lokalen Vorlage](Lua.md#hyprterm) gelten die Kürzel ab dem nächsten

@@ -35,6 +35,15 @@ startet sie und fordert genau ein Fenster über ihren privaten Socket an.
 Spätere Startfehler meldet `desktop.status` unter `error`. Der Befehl kann
 weder Eingaben an die Shell senden noch Ausgaben lesen.
 
+`hyprmacctl app open_terminal_tool stats` und das MCP-Werkzeug
+`app_open_terminal_tool` mit `name` bitten HyprMac, das
+[persönlich definierte Werkzeug](HyprTerm.md#werkzeuge-starten) in HyprTerm zu öffnen.
+Nur der Name wird übertragen. Lege nur Programme an, die über diese
+Schnittstellen gestartet werden dürfen. Programm, Argumente, Ordner und
+`reuse` kommen aus `~/.config/hyprterm/config.lua`. HyprMac bestätigt
+mit `accepted` die Anfrage. Ein unbekannter Name oder ein fehlendes Programm
+führt in HyprTerm zu einem Hinweis. Es wird keine Ersatz-Shell gestartet.
+
 `hyprmacctl app close_terminal` und das MCP-Werkzeug `app_close_terminal`
 fordern HyprMac ohne Argumente auf, das aktive HyprTerm-Fenster zu schließen.
 `app.close_terminal` prüft die Vordergrund-App, den Installationspfad und die
