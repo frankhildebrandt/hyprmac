@@ -6,7 +6,7 @@ import Testing
 @Suite(
   .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
 struct BackgroundSettingsTests {
-  private func settings(_ options: String) throws -> WindowSettings {
+  func settings(_ options: String) throws -> WindowSettings {
     let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: file) }
     let source = """
@@ -36,7 +36,7 @@ struct BackgroundSettingsTests {
     #expect(layers.text.opacity == 1)
     #expect(layers.root.opacity == 1)
     #expect(!layers.root.isOpaque)
-    #expect(TerminalLayers(settings: try settings("")).root is CAMetalLayer)
+    #expect(TerminalLayers(settings: try settings("")).clouds == nil)
   }
 
   @Test func cloudsCanBeSelectedTogetherWithOpacity() throws {
@@ -47,6 +47,32 @@ struct BackgroundSettingsTests {
       """)
     #expect(style.backgroundShader == .hotPinkClouds)
     #expect(style.backgroundOpacity == 0.8)
+    #expect(style.closeKey == "w")
+  }
+
+  @Test @MainActor func shaderStrengthLeavesWindowAndTextOpacityAlone() throws {
+    let style = try settings(
+      """
+      option("background_opacity", 0.8)
+      option("background_shader", "hot-pink-clouds")
+      option("background_shader_opacity", 0.6)
+      """)
+    let layers = TerminalLayers(settings: style)
+    #expect(style.backgroundShader == .hotPinkClouds)
+    #expect(style.backgroundShaderOpacity == 0.6)
+    #expect(layers.clouds?.opacity == 0.8)
+    #expect(layers.text.opacity == 1)
+    #expect(try settings("").backgroundShaderOpacity == 1)
+  }
+
+  @Test(arguments: [
+    "turquoise-clouds", "violet-clouds", "blue-clouds", "green-clouds", "amber-clouds",
+    "red-clouds",
+  ])
+  @MainActor func cloudPalettesShareTheSameLayerAndOpacityRules(_ name: String) throws {
+    let style = try settings("option('background_shader', '\(name)')")
+    #expect(style.backgroundShader.rawValue == name)
+    #expect(TerminalLayers(settings: style).clouds?.opacity == 1)
     #expect(style.closeKey == "w")
   }
 
@@ -63,6 +89,19 @@ struct BackgroundSettingsTests {
     let clear = try settings(shader + "option('background_opacity', 0)")
     #expect(TerminalLayers(settings: clear).clouds == nil)
     #expect(TerminalLayers().clouds == nil)
+  }
+
+  @Test @MainActor func zeroStrengthSkipsTheMetalBackground() throws {
+    let style = try settings(
+      """
+      option("background_opacity", 0.8)
+      option("background_shader", "hot-pink-clouds")
+      option("background_shader_opacity", 0)
+      """)
+    let layers = TerminalLayers(settings: style)
+    #expect(layers.clouds == nil)
+    #expect(layers.root.sublayers?.first?.opacity == 0.8)
+    #expect(style.closeKey == "w")
   }
 
   @Test @MainActor func resizingCapsOnlyTheShaderAndMaintainsItsAspectRatio() throws {
@@ -94,6 +133,10 @@ struct BackgroundSettingsTests {
     "option('background_opacity', 0.5)\noption('background_opacity', 0.6)",
     "option('background_shader', 'none')\noption('background_shader', 'hot-pink-clouds')",
     "option('background_shader', '/tmp/other.metal')",
+    "option('background_shader_opacity', 0.1)\noption('background_shader_opacity', 0.2)",
+    "option('background_shader_opacity', -0.01)",
+    "option('background_shader_opacity', 1.01)",
+    "option('background_shader_opacity', 0/0)",
   ])
   func repeatedOrUnknownOptionsRejectTheConfiguration(_ options: String) throws {
     let style = try settings(options)
@@ -102,11 +145,15 @@ struct BackgroundSettingsTests {
     #expect(style.closeKey.isEmpty)
   }
 
-  @Test func aPlainOpaqueWindowDoesNotNeedALayerBehindTheText() throws {
-    #expect(try !settings("").needsBackgroundLayer)
-    #expect(try !settings("option('background_shader', 'none')").needsBackgroundLayer)
-    #expect(try !settings("option('background_opacity', 1)").needsBackgroundLayer)
-    #expect(try settings("option('background_opacity', 0)").needsBackgroundLayer)
-    #expect(try settings("option('background_shader', 'hot-pink-clouds')").needsBackgroundLayer)
+  @Test @MainActor func aPlainBackgroundDoesNotNeedAnExtraMetalLayer() throws {
+    for options in [
+      "", "option('background_shader', 'none')", "option('background_opacity', 1)",
+      "option('background_opacity', 0)",
+    ] {
+      let layers = TerminalLayers(settings: try settings(options))
+      #expect(layers.clouds == nil)
+      #expect(layers.root.sublayers?.compactMap { $0 as? CAMetalLayer } == [layers.text])
+    }
+    #expect(TerminalLayers().root is CAMetalLayer)
   }
 }

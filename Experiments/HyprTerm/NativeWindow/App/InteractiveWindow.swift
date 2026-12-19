@@ -15,6 +15,7 @@ import TerminalWindow
   }
   private let close = SessionClose()
   private var session: WindowSession?
+  private var backgroundMonitor: BackgroundMonitor?
   private var failed = false
 
   init(settings: WindowSettings) {
@@ -29,13 +30,8 @@ import TerminalWindow
     window.isReleasedWhenClosed = false
     window.isRestorable = false
     window.appearance = NSAppearance(named: .darkAqua)
-    if settings.needsBackgroundLayer {
-      window.isOpaque = false
-      window.backgroundColor = .clear
-    } else {
-      window.backgroundColor = NSColor(
-        displayP3Red: 22 / 255, green: 24 / 255, blue: 29 / 255, alpha: 1)
-    }
+    window.isOpaque = false
+    window.backgroundColor = .clear
     window.contentMinSize = NSSize(width: 340, height: 190)
     window.contentView = view
     window.delegate = self
@@ -47,7 +43,7 @@ import TerminalWindow
     NSApp.mainMenu = terminalMenu(settings)
     let drawables = view.drawables
     let session = WindowSession(
-      program: shell, transparentBackground: settings.needsBackgroundLayer,
+      program: shell, transparentBackground: true,
       display: { frame in
         guard let drawable = try? drawables.next(), drawable.texture.width == frame.grid.width,
           drawable.texture.height == frame.grid.height
@@ -58,6 +54,10 @@ import TerminalWindow
         Task { @MainActor in self?.handle(event) }
       })
     self.session = session
+    backgroundMonitor = BackgroundMonitor(settings: settings, session: session) {
+      [weak view] style in
+      view?.setBackground(style)
+    }
     view.input = { session.send($0) }
     view.resized = { session.resize(width: $0.width, height: $0.height, scale: $0.scale) }
     window.initialFirstResponder = view
@@ -65,17 +65,25 @@ import TerminalWindow
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(view)
     tiling.start()
-    session.setVisible(window.occlusionState.contains(.visible))
-    view.updateClouds()
+    updateVisibility()
     view.resized?(view.viewport)
   }
 
   func applicationDidBecomeActive(_ notification: Notification) { tiling.refresh() }
 
-  func applicationWillTerminate(_ notification: Notification) { tiling.stop() }
+  func applicationWillTerminate(_ notification: Notification) {
+    backgroundMonitor?.setVisible(false)
+    tiling.stop()
+  }
 
   func windowDidChangeOcclusionState(_ notification: Notification) {
-    session?.setVisible(window.occlusionState.contains(.visible))
+    updateVisibility()
+  }
+
+  private func updateVisibility() {
+    let visible = window.occlusionState.contains(.visible)
+    session?.setVisible(visible)
+    backgroundMonitor?.setVisible(visible)
     view.updateClouds()
   }
 

@@ -61,7 +61,8 @@ func theLocalCloseKeyRequiresAnExplicitTerminalBinding() throws {
 func theTerminalExampleBindsCommandWToClose() {
   let settings = WindowSettings(config: template)
   #expect(settings.closeKey == "w")
-  #expect(!settings.needsBackgroundLayer)
+  #expect(!settings.background(in: nil).drawsClouds)
+  #expect(settings.backgroundOpacity == 1)
 }
 
 @Test(
@@ -76,6 +77,7 @@ func theOptionalCloudExampleKeepsTheCloseKey() throws {
   let enabled = WindowSettings(config: config)
   #expect(enabled.backgroundShader == .hotPinkClouds)
   #expect(enabled.backgroundOpacity == 0.8)
+  #expect(enabled.backgroundShaderOpacity == 0.6)
   #expect(enabled.closeKey == "w")
 }
 

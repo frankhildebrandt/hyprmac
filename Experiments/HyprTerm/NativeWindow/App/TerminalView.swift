@@ -25,7 +25,9 @@ enum WindowError: Error {
 
 @MainActor final class TerminalView: NSView {
   private let surfaces: TerminalLayers
-  private let animation: CloudAnimation?
+  private let renderer = CloudRenderer()
+  private var background: TerminalWindow.BackgroundStyle?
+  private var animation: CloudAnimation?
   var drawables: Drawables { Drawables(layer: surfaces.text) }
   var resized: ((Viewport) -> Void)?
   var input: ((TerminalInput) -> Void)?
@@ -33,16 +35,11 @@ enum WindowError: Error {
 
   init(frame: NSRect, settings: WindowSettings? = nil) {
     surfaces = TerminalLayers(settings: settings)
-    if let clouds = surfaces.clouds {
-      let renderer = CloudRenderer(drawables: Drawables(layer: clouds))
-      animation = CloudAnimation { try await renderer.draw(at: $0) }
-    } else {
-      animation = nil
-    }
     super.init(frame: frame)
     layer = surfaces.root
     wantsLayer = true
-    if animation != nil {
+    if let settings {
+      setBackground(settings.background(in: nil))
       NSWorkspace.shared.notificationCenter.addObserver(
         self, selector: #selector(motionChanged(_:)),
         name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
@@ -116,6 +113,20 @@ enum WindowError: Error {
   }
 
   @objc private func motionChanged(_ notification: Notification) { updateClouds() }
+
+  func setBackground(_ style: TerminalWindow.BackgroundStyle) {
+    guard background != style else { return }
+    background = style
+    animation?.update(visible: false, reduceMotion: false)
+    animation = nil
+    surfaces.apply(style)
+    guard let clouds = surfaces.clouds else { return }
+    let target = Drawables(layer: clouds)
+    animation = CloudAnimation { [renderer] time in
+      try await renderer.draw(target, at: time, style: style.shaderStyle)
+    }
+    updateClouds()
+  }
 
   func updateClouds() {
     animation?.update(

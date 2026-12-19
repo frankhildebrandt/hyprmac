@@ -153,19 +153,26 @@ Quellen in `Sources/HyprConfig`. Zwei weitere verweisen auf die Module
 
 ## Hintergrund
 
-Für 80 % Deckkraft und langsam ziehende Wolken in Hot Pink in der
-[Lua-Vorlage](../../../Examples/terminal.lua) diese beiden Zeilen aktivieren
+Für 80 % Deckkraft und einen Wolkenanteil von 60 % in Hot Pink in der
+[Lua-Vorlage](../../../Examples/terminal.lua) diese drei Zeilen aktivieren
 und ein neues Fenster öffnen.
 
 ```lua
 option("background_opacity", 0.8)
 option("background_shader", "hot-pink-clouds")
+option("background_shader_opacity", 0.6)
 ```
 
 Jede Option ist einmal zulässig. Die Deckkraft reicht von `0` bis `1`
 (Vorgabe). Der Shader `"none"` (Vorgabe) lässt die Fläche einfarbig.
-Bei `0` entfällt der Shader. HyprTerm lädt ausschließlich den eingebauten
-[Metal-Shader](Sources/TerminalWindow/CloudShader.swift).
+Bei `0` entfällt der Shader. Die [Bedienungsanleitung](../../../Docs/HyprTerm.md#projektordner)
+zeigt die Auswahl pro Ordner. Die persönliche Lua-Datei wird beim Start
+gelesen. In sichtbaren Fenstern fragt HyprTerm ungefähr alle 300 ms mit
+`PROC_PIDVNODEPATHINFO` das Arbeitsverzeichnis des eigenen PTY-Kindes ab.
+Beim Wechsel sucht eine separate Queue die nächste `.hyprterm.lua`. Das
+funktioniert mit leerem Prompt, ohne Shell-Erweiterung und ohne OSC 7.
+Die Projektdatei wird ausschließlich als Deklaration gelesen. Ein
+verspätetes Ergebnis für einen bereits verlassenen Ordner entfällt.
 
 [TerminalLayers](Sources/TerminalWindow/TerminalLayers.swift) legt die
 Deckkraft nur für die hintere Ebene fest. Die Wolken bewegen sich mit bis

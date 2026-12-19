@@ -15,6 +15,17 @@ public final class PTYSession {
   private let launch = Pipe()
   struct LaunchError: Error {}
 
+  /// macOS reports a physical path, including aliases such as /private/var.
+  public var workingDirectory: URL? {
+    guard !reaped else { return nil }
+    return withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(MAXPATHLEN)) { buffer in
+      guard let path = buffer.baseAddress, pty_working_directory(pid, path, buffer.count),
+        let directory = String(validatingCString: path)
+      else { return nil }
+      return URL(filePath: directory, directoryHint: .isDirectory)
+    }
+  }
+
   public init(program: PTYProgram, grid: Grid) throws {
     isFixture = program.isFixture
     executable = URL(filePath: program.executable).resolvingSymlinksInPath().path
