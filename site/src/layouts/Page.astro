@@ -10,8 +10,9 @@ interface Props {
   lang: Language
   title: string
   description: string
+  pageIcon?: typeof icon
 }
-const { title, description, lang } = Astro.props
+const { title, description, lang, pageIcon = icon } = Astro.props
 const text = ui[lang]
 const overview = root(lang)
 const docs = overview + 'docs/'
@@ -34,7 +35,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
     <meta name="theme-color" content="#090a0d" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" type="image/png" href={icon.src} />
+    <link rel="icon" type="image/png" href={pageIcon.src} />
     <link rel="canonical" href={canonical} />
     {languages.map((language) => (
       <link rel="alternate" hreflang={language} href={new URL(root(language) + path, Astro.site)} />
@@ -50,7 +51,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content={new URL(icon.src, Astro.site)} />
+    <meta property="og:image" content={new URL(pageIcon.src, Astro.site)} />
   </head>
   <body>
     <a class="skip" href="#inhalt">

@@ -5,6 +5,15 @@ Die deutsche Übersicht liegt unter `/hyprmac/`, die englische unter
 Wechsel beginnt das Kapitel oben, da die Abschnittsüberschriften und ihre
 Anker je nach Sprache verschieden sind.
 
+## Apps und Icons
+
+Die Übersicht verlinkt für jede App die eigene Bauanleitung. [apps.ts](src/apps.ts)
+enthält beide Sprachfassungen der Kurztexte und die Anker für die Builds.
+[assets](../assets) enthält die Original-Icons von HyprMac, HyprBrowser und
+HyprTerm als `icon.png`, `browser.png` und `terminal.png`. Verwende nach einer
+Icon-Änderung jeweils `icon_128x128@2x.png` aus dem mit `iconutil -c iconset`
+entpackten ICNS des zugehörigen Release-Builds.
+
 ## Kapitel pflegen
 
 Lege jedes Kapitel in [Docs](../Docs) auf Deutsch und in [docs/en](docs/en)

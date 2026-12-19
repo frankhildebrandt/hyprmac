@@ -8,6 +8,7 @@ const english: Record<string, string> = {
   'Zum Workspace code wechseln': 'Switch to the code workspace',
   'Master-Layout wählen': 'Select the Master layout',
   'Fokussiertes Fenster aus dem Raster lösen': 'Float the focused window',
+  'Laufende HyprTerm-Sitzungen auflisten': 'List running HyprTerm sessions',
   'Browserfenster und Profile abfragen': 'List browser windows and profiles',
   'Browserfenster Docs öffnen oder fokussieren': 'Open or focus the Docs browser window',
   'Tabs im Fenster Docs nach swift durchsuchen': 'Search tabs in Docs for swift',

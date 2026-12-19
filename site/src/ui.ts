@@ -18,9 +18,9 @@ const de = {
   licenses: 'Lizenzen',
   title: 'HyprMac – Dynamisches Tiling für macOS',
   description:
-    'HyprMac ordnet deine Fenster auf dem Mac automatisch an. HyprBrowser bietet eigene Tabs pro Fenster und getrennte Profile. Beide Apps lassen sich per Lua, CLI und MCP steuern.',
-  browser:
-    'Der eigenständige WebKit-Browser mit benannten Fenstern, eigenen Tab-Listen und getrennten Profilen.',
+    'HyprMac ordnet Fenster an, HyprBrowser trennt Browserprofile und HyprTerm hält Terminals im Hintergrund offen. Alle drei macOS-Apps lassen sich separat bauen und nutzen.',
+  appGuides: 'Eigenständige Apps und Bauanleitungen',
+  buildApp: 'Separat bauen',
   startBrowser: 'HyprBrowser starten',
   landscape: 'Hauptfenster mit Sonnenuntergang im Gebirge',
   tagline: 'Ordnet deine Fenster auf dem Mac automatisch an.',
@@ -63,9 +63,9 @@ const en: typeof de = {
   licenses: 'Licenses',
   title: 'HyprMac – Dynamic tiling for macOS',
   description:
-    'HyprMac automatically arranges windows on your Mac. HyprBrowser keeps separate profiles and gives each window its own tabs. Control both apps with Lua, the CLI or MCP.',
-  browser:
-    'A standalone WebKit browser with named windows, a separate tab list for each window and independent profiles.',
+    'HyprMac tiles windows, HyprBrowser separates browsing profiles and HyprTerm keeps terminals running in the background. Build and run each macOS app independently.',
+  appGuides: 'Standalone apps and build guides',
+  buildApp: 'Build separately',
   startBrowser: 'Start HyprBrowser',
   landscape: 'Main window with a mountain sunset',
   tagline: 'Automatically arranges windows on your Mac.',

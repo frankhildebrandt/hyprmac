@@ -6,6 +6,7 @@ import Icon from '../../../components/Icon.astro'
 import { repo } from '../../../links'
 import '../../../styles/prose.css'
 
+import { guideIcon } from '../../../apps'
 import { chapterPaths } from '../../../chapters'
 import { ui } from '../../../ui'
 
@@ -17,6 +18,7 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>
 
 const { lang, document: guide, file, title, links } = Astro.props
 const text = ui[lang]
+const icon = guideIcon(file)
 const source = lang === 'de' ? 'Docs/' : 'site/docs/en/'
 const { Content } = guide
 const sections = guide
@@ -25,7 +27,12 @@ const sections = guide
   .map((h) => ({ href: '#' + h.slug, text: h.text }))
 ---
 
-<Page lang={lang} title={title + ' · ' + text.guideTitle} description={text.guide + title}>
+<Page
+  lang={lang}
+  pageIcon={icon}
+  title={title + ' · ' + text.guideTitle}
+  description={text.guide + title}
+>
   <div class="reader">
     <Contents name={text.docs} links={links} />
     <Contents name={text.sections} links={sections} secondary />
@@ -40,6 +47,7 @@ const sections = guide
         </a>
       </div>
       <div class="prose">
+        <img class="app-icon" src={icon.src} alt="" width="68" height="68" />
         <Content />
       </div>
       <a class="back" href="#inhalt">
@@ -85,6 +93,10 @@ const sections = guide
   .prose {
     width: min(88%, 74ch);
     margin: clamp(24px, 3.6vw, 55px) auto;
+  }
+  .app-icon {
+    display: block;
+    margin: 0 0 14px -6px;
   }
   .back {
     display: block;

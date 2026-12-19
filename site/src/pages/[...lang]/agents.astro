@@ -64,6 +64,11 @@ const run = (...args: string[]) => [cli.executable, ...args].join(' ')
       <p>
         <Inline text={text.browser} />
       </p>
+      <a href={projectLink('HyprTerm.md', lang)}>{text.startTerminal}</a>
+      <Code code={run('terminal', 'session', 'list')} lang="sh" theme="rose-pine-moon" />
+      <p>
+        <Inline text={text.sessions} />
+      </p>
     </section>
     <section class="prose" id="mcp">
       <h2>

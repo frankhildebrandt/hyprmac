@@ -1,0 +1,39 @@
+import mac from '../../assets/icon.png'
+import browser from '../../assets/browser.png'
+import terminal from '../../assets/terminal.png'
+
+export const apps = [
+  {
+    name: 'HyprMac',
+    icon: mac,
+    guide: 'GettingStarted.md',
+    de: { summary: 'Fenstermanager mit dynamischen Layouts', anchor: 'bauen-und-starten' },
+    en: { summary: 'Window manager with dynamic tiling', anchor: 'build-and-launch' },
+  },
+  {
+    name: 'HyprBrowser',
+    icon: browser,
+    guide: 'BrowserGettingStarted.md',
+    de: {
+      summary: 'WebKit-Browser mit getrennten Profilen',
+      anchor: 'installierte-app-oder-eigener-build',
+    },
+    en: {
+      summary: 'WebKit browser with separate profiles',
+      anchor: 'installed-app-or-local-build',
+    },
+  },
+  {
+    name: 'HyprTerm',
+    icon: terminal,
+    guide: 'HyprTerm.md',
+    de: { summary: 'Terminal mit Hintergrundsitzungen · Prototyp', anchor: 'bauen-und-starten' },
+    en: { summary: 'Terminal with background sessions · Prototype', anchor: 'build-and-launch' },
+  },
+]
+
+export function guideIcon(file: string) {
+  if (file.startsWith('HyprTerm')) return terminal
+  if (file.includes('Browser') || file === 'T3Client.md') return browser
+  return mac
+}
