@@ -12,7 +12,8 @@ import HyprIPC
     request: @escaping @MainActor @Sendable (Command) -> Bool
   ) throws {
     let directory = Endpoint.terminal(getpid()).directory(session: session)
-    let actions = Command.actions + TerminalViewCommand.actions + TerminalWindowCommand.actions
+    let windows = [TerminalWindowCommand.new.action, TerminalWindowCommand.close.action]
+    let actions = Command.actions + TerminalViewCommand.actions + windows
     server = try LocalServer(directory: directory, temporary: true) { line in
       Wire.reply(line, commands: actions) { args in
         if let action = TerminalWindowCommand(rawValue: args[0]) {

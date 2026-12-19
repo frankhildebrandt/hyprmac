@@ -6,10 +6,12 @@ public enum TerminalWindowCommand: String, Sendable {
   case close = "app.close_terminal"
 
   package static let launchArguments = ["--await-window"]
-  package static let actions = [
-    Action(new.rawValue, [], "Open a new HyprTerm window with its own temporary shell"),
-    Action(close.rawValue, [], "Request a normal close of the active HyprTerm window"),
-  ]
+  package var action: Action {
+    switch self {
+    case .new: Action(rawValue, [], "Open a new HyprTerm window with its own temporary shell")
+    case .close: Action(rawValue, [], "Request a normal close of the active HyprTerm window")
+    }
+  }
 
   /// Only retry a failed connection before delivery. A lost reply might mean a window already opened.
   package func send(to pid: pid_t, session: UUID? = nil) async throws {

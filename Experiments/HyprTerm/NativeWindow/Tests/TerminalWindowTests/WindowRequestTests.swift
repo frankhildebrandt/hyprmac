@@ -1,5 +1,6 @@
 import Foundation
 import HyprIPC
+import Synchronization
 import TerminalWindow
 import Testing
 
@@ -16,19 +17,23 @@ func eachExplicitRequestOpensOneWindowOnTheSameTerminalEndpoint() async throws {
   #expect(requests.received == [.new, .new, .new])
 }
 
-@Test @MainActor
-func aColdLaunchCanRegisterItsEndpointAfterTheRequestStarts() async throws {
+@Test func aColdLaunchCanRegisterItsEndpointAfterTheRequestStarts() async throws {
   let session = UUID()
-  let requests = WindowRequests()
+  let directory = Endpoint.terminal(getpid()).directory(session: session)
+  let received = Mutex<[[String]]>([])
   let sending = Task.immediate {
     try await TerminalWindowCommand.new.send(to: getpid(), session: session)
   }
   try await Task.sleep(for: .milliseconds(50))
-  let control = try TerminalControl(
-    session: session, window: { requests.receive($0) }, request: { _ in false })
-  defer { control.stop() }
+  let server = try LocalServer(directory: directory, temporary: true) { line in
+    Wire.reply(line, commands: [TerminalWindowCommand.new.action]) { args in
+      received.withLock { $0.append(args) }
+      return ["accepted": true]
+    }
+  }
+  defer { server.stop() }
   try await sending.value
-  #expect(requests.received == [.new])
+  #expect(received.withLock { $0 } == [["app.new_terminal"]])
 }
 
 @Test @MainActor
