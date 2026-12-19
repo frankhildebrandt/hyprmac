@@ -42,6 +42,26 @@ The [CLI and MCP](Control.md#independent-ipc-servers) can ask HyprMac to open
 a window or close the active HyprTerm window. SessionView and persistent
 sessions are planned for later.
 
+## Background and opacity
+
+For slowly drifting hot pink clouds at 80% opacity, add these lines to
+`~/.config/hyprterm/config.lua` and open a new terminal. Existing windows
+keep their settings.
+
+```lua
+option("background_opacity", 0.8)
+option("background_shader", "hot-pink-clouds")
+```
+
+You can use either option on its own. Opacity ranges from `0` (transparent)
+to `1` (opaque, the default). The default shader setting `"none"` gives
+you a solid background. Text, the cursor and terminal cells with explicit
+background colors keep their opacity.
+
+Animation pauses when the window is fully obscured. Turn on Reduce Motion
+in macOS for a still image. Set each option at most once. Invalid values
+cause HyprTerm to ignore the entire configuration, including local shortcuts.
+
 ## What the experiments show
 
 The three preliminary experiments ran without windows and used synthetic output.

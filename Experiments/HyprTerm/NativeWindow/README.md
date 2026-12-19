@@ -58,7 +58,7 @@ HYPRTERM_TEST_APP="$PWD/.build/xcode/Build/Products/Release/HyprTerm.app" \
 Die [Vorbereitung](../GhosttyMetal/prepare.sh) lädt die festgelegten
 Versionen von Ghostty und Zig, prüft die Archive und baut beide nativen
 Bibliotheken. Sie ist einmal nötig, auch nach dem Wechsel von der alten
-Metal-Brücke ohne DPI und Zellmaße. Nach Änderungen an der Brücke oder
+Metal-Brücke ohne transparenten Hintergrund. Nach Änderungen an der Brücke oder
 Löschen der Bibliotheken erneut ausführen. Der Build erzeugt und prüft
 das lokal ad hoc signierte `.build/xcode/Build/Products/Release/HyprTerm.app`
 einschließlich `HyprTermFixture`. Keiner dieser Schritte startet die App.
@@ -138,11 +138,36 @@ kann die aktive Instanz über HyprMac um reguläres Beenden bitten.
 Die eigenen Texte folgen macOS mit englischem Rückfall. Einmalig ist
 auch `option("language", "de")` möglich. Unterstützt werden `de`, `en`,
 `fr`, `es` und `it`. Ohne LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`
-oder bei ungültiger Konfiguration gelten macOS-Sprachwahl und kein
-Kürzel. Für die eingeschränkte Lua-Auswertung
+oder bei ungültiger Konfiguration gelten macOS-Sprachwahl, ein deckender
+einfarbiger Hintergrund und kein Kürzel. Für die eingeschränkte Lua-Auswertung
 und Übersetzung verweisen relative Symlinks auf die gemeinsam genutzten
 Quellen in `Sources/HyprConfig`. Zwei weitere verweisen auf die Module
 `Sources/HyprIPC` und `Sources/HyprWindowing` im Repository.
+
+## Hintergrund
+
+Für 80 % Deckkraft und langsam ziehende Wolken in Hot Pink in der
+[Lua-Vorlage](../../../Examples/terminal.lua) diese beiden Zeilen aktivieren
+und ein neues Fenster öffnen.
+
+```lua
+option("background_opacity", 0.8)
+option("background_shader", "hot-pink-clouds")
+```
+
+Jede Option ist einmal zulässig. Die Deckkraft reicht von `0` bis `1`
+(Vorgabe). Der Shader `"none"` (Vorgabe) lässt die Fläche einfarbig.
+Bei `0` entfällt der Shader. HyprTerm lädt ausschließlich den eingebauten
+[Metal-Shader](Sources/TerminalWindow/CloudShader.swift).
+
+[TerminalLayers](Sources/TerminalWindow/TerminalLayers.swift) legt die
+Deckkraft nur für die hintere Ebene fest. Die Wolken bewegen sich mit bis
+zu 15 Bildern pro Sekunde auf einer eigenen Queue. Ihre längste Seite
+bleibt auf 1.280 Pixel begrenzt. Die Schrift nutzt die volle Auflösung.
+Bei „Bewegung reduzieren“ genügt ein Standbild pro Größe, bei vollständiger
+Verdeckung pausiert die Animation. Der fensterlose Test prüft Ebenen,
+Deckkraft, Shader-Pixel, Zeitverlauf und explizite Zellfarben bei 1× und 2×.
+Die sichtbare Kombination mit dem Schreibtisch bleibt ein manueller Test.
 
 ## PTY und Bildweg
 
@@ -173,8 +198,9 @@ ein neuer Renderer für dieselbe Sitzung.
 
 Ghostty übergibt nach Abschluss seines GPU-Auftrags eine geliehene
 IOSurface-Textur. [TerminalSurface](Sources/TerminalWindow/TerminalSurface.swift)
-löscht das Drawable in der Hintergrundfarbe und kopiert die Zellen per
-Metal-Blit pixelgenau hinein. Bei einer veralteten Größe wird das Bild
+löscht das Drawable in der Hintergrundfarbe oder bei separater
+Hintergrundebene transparent. Es kopiert die Zellen per Metal-Blit
+pixelgenau hinein. Bei einer veralteten Größe wird das Bild
 verworfen. Die GPU-Kopie ist vor Rückgabe der geliehenen Textur abgeschlossen.
 `nextDrawable()`, PTY-Zugriffe und GPU-Wartezeiten liegen außerhalb des
 MainActor. Die interaktive Variante liest keine Bilddaten zur CPU zurück.

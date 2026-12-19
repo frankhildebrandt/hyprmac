@@ -338,6 +338,11 @@ in `~/.config/hyprterm/config.lua`. The [local template](../../../Examples/termi
 binds the key only in the active HyprTerm window. A HyprMac binding would
 reserve the shortcut system-wide. HyprTerm reads the file at startup.
 
+In the same file, `background_opacity` and `background_shader` control
+the [terminal background](HyprTerm.md#background-and-opacity).
+Use `option("background_opacity", 0.8)` for 80% opacity. For pink
+clouds, add `option("background_shader", "hot-pink-clouds")`.
+
 ### HyprBrowser
 
 The following binding belongs in `~/.config/hyprmac/config.lua`. For the separate
