@@ -23,15 +23,13 @@ enum WindowError: Error {
   case noDrawable, noPresentation, invalidSize, missingFixture, activated
 }
 
-@MainActor final class TerminalView: NSView {
+@MainActor final class TerminalView: TerminalInputView {
   private let surfaces: TerminalLayers
   private let renderer = BackgroundRenderer()
   private var background: TerminalWindow.BackgroundStyle?
   private var animation: BackgroundAnimation?
   var drawables: Drawables { Drawables(layer: surfaces.text) }
   var resized: ((Viewport) -> Void)?
-  var input: ((TerminalInput) -> Void)?
-  var marked = NSAttributedString(string: "")
 
   init(frame: NSRect, settings: WindowSettings? = nil) {
     surfaces = TerminalLayers(settings: settings)
@@ -47,35 +45,6 @@ enum WindowError: Error {
   }
 
   required init?(coder: NSCoder) { nil }
-
-  override var acceptsFirstResponder: Bool { input != nil }
-
-  override func keyDown(with event: NSEvent) {
-    let flags = event.modifierFlags
-    guard let input, !flags.contains(.command) else {
-      super.keyDown(with: event)
-      return
-    }
-    if TerminalInput.needsComposition(event.characters, control: flags.contains(.control)) {
-      interpretKeyEvents([event])
-      return
-    }
-    let composing = hasMarkedText()
-    if composing {
-      inputContext?.discardMarkedText()
-      unmarkText()
-    }
-    if let key = TerminalInput(
-      characters: event.characters, ignoringModifiers: event.charactersIgnoringModifiers,
-      control: flags.contains(.control), command: false, hasMarkedText: composing)
-    {
-      input(key)
-    }
-  }
-
-  override func insertText(_ value: Any) {
-    insertText(value, replacementRange: NSRange(location: NSNotFound, length: 0))
-  }
 
   override func setFrameSize(_ newSize: NSSize) {
     super.setFrameSize(newSize)

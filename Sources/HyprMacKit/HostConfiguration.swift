@@ -24,6 +24,14 @@ extension Host: HotKeyReceiver {
   }
 
   package func performCommand(_ args: [String]) {
+    if args.first?.hasPrefix("terminal.") == true {
+      Task {
+        do {
+          try await Task.detached { _ = try Client.call(args) }.value
+        } catch { diagnostics.failure = error.localizedDescription }
+      }
+      return
+    }
     if args.first?.hasPrefix("browser.") == true {
       Task {
         do {

@@ -38,6 +38,14 @@ public struct Grid: Equatable, Sendable {
       columns: columns, rows: rows, cellWidth: UInt32(cellWidth), cellHeight: UInt32(cellHeight))
   }
 
+  /// The text layer is centered inside the drawable, independently of its backing scale.
+  public func select(
+    _ event: Terminal.SelectionEvent, x: Double, y: Double, in terminal: Terminal
+  ) throws {
+    try terminal.select(
+      event, x: x - Double(left), y: y - Double(top), cellWidth: cellWidth, cellHeight: cellHeight)
+  }
+
   func newTerminal() throws -> Terminal {
     let terminal = try Terminal()
     try terminal.setColors(foreground: 0xE2_E6EF, background: 0x16_181D)

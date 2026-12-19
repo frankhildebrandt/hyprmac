@@ -20,7 +20,9 @@ weiterlaufen. Wir bevorzugen einen eigenen Sitzungsdienst. Die
 [Übergabe an Ghosttys Metal-Renderer](HyprTerm.md#voraussetzungen-für-die-übernahme-mit-metal)
 gelang im fensterlosen Versuch. Der separate
 [Fensterprototyp](HyprTerm.md#das-erste-native-fenster) nutzt eine
-vorübergehende Sitzung im App-Prozess.
+vorübergehende Sitzung im App-Prozess. Jedes interaktive Fenster nimmt über
+einen eigenen lokalen Socket Anfragen für `terminal.copy` und `terminal.paste`
+entgegen. Die Person am Fenster entscheidet über jeden externen Auftrag.
 
 ## Zuständigkeiten
 

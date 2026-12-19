@@ -18,7 +18,7 @@ Aktionen mit globalen Tastenkürzeln.
 | --- | --- | --- |
 | HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
-| [HyprTerm](HyprTerm.md#steuerung-und-schutz) (geplant) | `terminal` | `terminal.read` (Entwurf) |
+| [HyprTerm](HyprTerm.md#steuerung-und-schutz) | `terminal` | `terminal.copy` |
 
 CLI und MCP wählen den Server anhand der Domain. `browser.status` erreicht
 den laufenden [Browser](BrowserGettingStarted.md) auch bei beendetem HyprMac.
@@ -40,6 +40,16 @@ Bundle-ID. Die Instanz verwaltet genau ein Fenster. `accepted` bestätigt den
 Versand der regulären Bitte zum Beenden. HyprTerm entscheidet selbst über
 die Rückfrage bei laufenden Jobs. Der Befehl kann sie weder bestätigen
 noch das Ende erzwingen.
+
+`hyprmacctl terminal copy` und `hyprmacctl terminal paste` sowie die MCP-Tools
+`terminal_copy` und `terminal_paste` gehen direkt an die aktive installierte
+HyprTerm-Instanz. Jedes Fenster hat einen eigenen Socket. Die Befehle
+`terminal.copy` und `terminal.paste` nehmen keine Argumente an.
+`accepted` bedeutet, dass HyprTerm die Rückfrage geöffnet hat.
+Erst nach deiner Bestätigung kopiert es die Auswahl oder fügt den Text
+der Zwischenablage ein. Fehlt der Fokus oder ist eine Rückfrage offen,
+lehnt HyprTerm die Anfrage ab. Über den Socket fließen weder Text noch
+Tastenfolgen. Die [lokalen Kürzel](Lua.md#hyprterm) funktionieren unabhängig davon.
 
 ## Browserbefehle
 

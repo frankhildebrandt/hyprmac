@@ -93,7 +93,10 @@ Die Startumgebung enthält `HOME`, `SHELL`, `USER`, `LOGNAME`, `LANG`, `TERM`,
 `COLORTERM` und `PATH`. Die Shell kann diese Werte beim Start verändern.
 Systemweite und persönliche Startdateien wie `~/.zprofile` und `~/.zshrc`
 laufen mit den Rechten des Benutzers. Es gibt keine Sandbox. Die App
-akzeptiert weder Startbefehle noch Eingaben über IPC.
+akzeptiert über IPC keine Startbefehle, Textargumente oder Tastenfolgen.
+Jeder interaktive Prozess nutzt seinen eigenen lokalen Socket für
+`terminal.copy` und `terminal.paste`. Nur im aktiven Terminal ist eine Anfrage
+zulässig. Für jede externe Aktion ist eine Bestätigung am Fenster nötig.
 
 Der fensterlose Login-Test startet eine echte zsh in einem temporären
 Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
@@ -111,8 +114,14 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
   gehen direkt zur PTY. Die Pfeile
   folgen dem Cursor-Modus. Unbekannte Funktionstasten senden keine
   U+F7xx-Codes. Komplexe Eingabemethoden mit sichtbarer Vorbearbeitung,
-  Zwischenablage, Maussteuerung und eine Oberfläche für den Verlauf fehlen.
+  Mausereignisse für Terminalprogramme und eine Oberfläche für den Verlauf fehlen.
   Schließen und Beenden sind über die Menüs erreichbar.
+- Ziehen markiert Text, Doppelklick ein Wort und Dreifachklick die logische
+  Zeile. Ghostty hebt die Auswahl hervor. **⌘C** kopiert unformatierten Text
+  ohne automatische Umbrüche. Ohne Auswahl bleibt die Zwischenablage erhalten.
+  **⌘V** fügt Text entsprechend dem aktuellen Bracketed-Paste-Modus ein.
+  Ohne diesen Modus fragt HyprTerm bei Zeilenumbrüchen vorher nach.
+  **Ctrl+C** sendet weiterhin das Steuerzeichen für den Abbruch.
 - Die Sitzung ist **temporär**. Beim Schließen oder Beenden prüft
   [HyprTerm](Sources/NativePTY/Jobs.c) die ursprüngliche Shell, die
   Vordergrundgruppe, direkte Kindprozesse und weitere Prozesse mit
@@ -136,10 +145,10 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
   Wiedereinstieg. Ein dauerhafter Sitzungsdienst fehlt.
 
 Beim Start liest HyprTerm `~/.config/hyprterm/config.lua`. Die
-[Vorlage](../../../Examples/terminal.lua) enthält das lokale Menükürzel
-`bind("cmd+w", "app.close_terminal")`. Für Schließen ist einmalig
-`cmd` mit einem Buchstaben von `a` bis `z` möglich. Ohne Belegung bleibt
-das Kürzel frei. Die [Command API](../../../Docs/Control.md#unabhängige-ipc-server)
+[Vorlage](../../../Examples/terminal.lua) enthält `bind("cmd+w", "app.close_terminal")`,
+`bind("cmd+c", "terminal.copy")` und `bind("cmd+v", "terminal.paste")`.
+Jeder Menübefehl darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis
+`z` gebunden sein. Ohne Belegung bleibt das Kürzel frei. Die [Command API](../../../Docs/Control.md#unabhängige-ipc-server)
 kann die aktive Instanz über HyprMac um reguläres Beenden bitten.
 
 Die eigenen Texte folgen macOS mit englischem Rückfall. Einmalig ist
@@ -200,10 +209,13 @@ ohne zu blockieren. Das Testprogramm prüft mit `expect(_:timeout:)` die
 gesamte erwartete Bytefolge über alle Teilstücke mit einer gemeinsamen
 Frist von standardmäßig fünf Sekunden.
 
-Tasten und VT-Antworten teilen sich einen geordneten Schreibpuffer mit
-64 KiB Obergrenze. Nach einer Teilübertragung, `EAGAIN` oder `EINTR`
+Tasten, VT-Antworten und eingefügter Text teilen sich einen geordneten
+Schreibpuffer. Eine Einfügung darf ihn auf höchstens 1 MiB füllen.
+Größere Einfügungen werden vor der ersten Übertragung abgewiesen.
+Für nachfolgende Tasten und Antworten bleiben 64 KiB reserviert.
+Nach einer Teilübertragung, `EAGAIN` oder `EINTR`
 sendet ein Schreibereignis ausschließlich die noch ausstehenden Bytes.
-Passt die nächste Eingabe nicht mehr hinein, hält HyprTerm die Verarbeitung
+Passt eine Taste oder VT-Antwort nicht mehr hinein, hält HyprTerm die Verarbeitung
 an und warnt. Ein Teil der bisherigen Eingaben kann bereits bei der Shell
 angekommen sein. Es gibt keine automatische Wiederholung. Der Test hält
 das Lesen im synthetischen Kind bis zu einem Resize an und prüft dann

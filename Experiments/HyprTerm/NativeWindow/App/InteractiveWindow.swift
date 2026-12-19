@@ -17,6 +17,8 @@ import TerminalWindow
   private var session: WindowSession?
   private var backgroundMonitor: BackgroundMonitor?
   private var failed = false
+  private var control: TerminalControl?
+  private lazy var alerts = TerminalAlerts(window: window, view: view, settings: settings)
 
   init(settings: WindowSettings) {
     self.settings = settings
@@ -58,12 +60,21 @@ import TerminalWindow
       [weak view] style in
       view?.setBackground(style)
     }
-    view.input = { session.send($0) }
+    view.editor = TerminalEditor(session: session) { [weak self] warning in
+      guard let self, !failed else { return }
+      alerts.showPasteWarning(warning)
+    }
     view.resized = { session.resize(width: $0.width, height: $0.height, scale: $0.scale) }
     window.initialFirstResponder = view
     NSApp.activate()
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(view)
+    do {
+      control = try TerminalControl { [weak self] command in
+        guard let self, !failed else { return false }
+        return alerts.request(command)
+      }
+    } catch { NSLog("HyprTerm control unavailable: %@", error.localizedDescription) }
     tiling.start()
     updateVisibility()
     view.resized?(view.viewport)
@@ -73,6 +84,7 @@ import TerminalWindow
 
   func applicationWillTerminate(_ notification: Notification) {
     backgroundMonitor?.setVisible(false)
+    control?.stop()
     tiling.stop()
   }
 

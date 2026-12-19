@@ -6,7 +6,9 @@ package final class LocalServer {
   private let stopped = DispatchGroup()
 
   /// Each connection gets its own queue so blocked callers on the global pool cannot starve replies.
-  package init(directory: URL, handler: @escaping @Sendable (String) -> String?) throws {
+  package init(
+    directory: URL, temporary: Bool = false, handler: @escaping @Sendable (String) -> String?
+  ) throws {
     let root = directory.path
     if mkdir(root, 0o700) != 0 && errno != EEXIST {
       throw CommandError("Cannot create runtime directory")
@@ -16,7 +18,8 @@ package final class LocalServer {
       info.st_mode & 0o077 == 0
     else { throw CommandError("Expected private directory with mode 0700") }
     let path = directory.appendingPathComponent("control.sock").path
-    let lock = Darwin.open(root + "/server.lock", O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
+    let lockPath = root + "/server.lock"
+    let lock = Darwin.open(lockPath, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
     guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else {
       if lock >= 0 { close(lock) }
       throw CommandError("Local server is already running")
@@ -67,7 +70,15 @@ package final class LocalServer {
       close(fd)
       var current = stat()
       if lstat(path, &current) == 0, (current.st_dev, current.st_ino) == socket {
-        unlink(path)
+        if unlink(path) == 0, temporary {
+          var owned = stat()
+          if fstat(lock, &owned) == 0, lstat(lockPath, &current) == 0,
+            (current.st_dev, current.st_ino) == (owned.st_dev, owned.st_ino)
+          {
+            unlink(lockPath)
+            rmdir(root)
+          }
+        }
       }
       Self.releaseLock(lock)
       stopped.leave()

@@ -41,10 +41,29 @@ geht beim Schließen verloren.
 
 Die Sprache folgt der macOS-Einstellung für HyprTerm. Für Deutsch kannst du
 `option("language", "de")` in `~/.config/hyprterm/config.lua` eintragen.
-Die Sprachoption und das lokale Kürzel können zusammen in der Datei stehen.
+Die Sprachoption und die lokalen Kürzel können zusammen in der Datei stehen.
 [CLI und MCP](Control.md#unabhängige-ipc-server) können HyprMac bitten, ein
 Fenster zu öffnen oder das aktive HyprTerm-Fenster zu schließen. SessionView
 und dauerhafte Sitzungen sind geplant.
+
+## Kopieren und Einfügen
+
+Mit der [lokalen Vorlage](Lua.md#hyprterm) gelten die Kürzel ab dem nächsten
+Fenster. Ziehe mit der Maus über den gewünschten Text. Ein Doppelklick
+markiert ein Wort, ein Dreifachklick die ganze logische Zeile.
+**⌘C** kopiert die Auswahl als Klartext. Automatisch umgebrochene Zeilen
+fügt HyprTerm wieder zusammen. Echte Zeilenumbrüche bleiben erhalten.
+Ohne Auswahl bleibt die Zwischenablage unverändert. **Ctrl+C** unterbricht
+weiterhin das laufende Programm, sofern es das Signal verarbeitet.
+
+**⌘V** fügt Text an der aktuellen Eingabeposition ein. Du findest beide
+Aktionen auch unter **Bearbeiten**. Unterstützt das Programm den geschützten
+Einfügemodus (Bracketed Paste), erhält es den Text als zusammenhängende
+Eingabe. Sonst fragt HyprTerm bei Zeilenumbrüchen nach, weil sie Befehle
+sofort ausführen können. Dies gilt auch für eine einzelne Zeile mit
+abschließendem Umbruch. Passt der Text einschließlich Steuersequenzen
+nicht in den 1-MiB-Schreibpuffer, verwirft HyprTerm den Einfügevorgang
+vollständig. Du kannst einen kürzeren Abschnitt wählen oder kurz warten.
 
 ## Hintergrund und Deckkraft
 
@@ -252,12 +271,12 @@ Projektsteuerung über mehrere Apps sind spätere Optionen.
 
 ## Steuerung und Schutz
 
-Alle Benutzeraktionen sollen über HyprTerms eigenen IPC-Server und die
-[gemeinsame Command API](Control.md#unabhängige-ipc-server) für CLI und MCP
-erreichbar sein. Der interne Datenstrom zwischen Dienst und Ansicht bleibt
-davon getrennt. Offen sind das Protokoll, die Zuständigkeit für den
-IPC-Server und die Befehle, die bei geschlossener Oberfläche verfügbar
-sein sollen.
+Jedes interaktive Fenster hat einen eigenen IPC-Server. Über die
+[gemeinsame Command API](Control.md#unabhängige-ipc-server) können CLI und
+MCP um Kopieren oder Einfügen bitten. Du bestätigst jeden externen Auftrag
+im aktiven Fenster. Die Antwort enthält keinen Terminal- oder Zwischenablagetext.
+Für den geplanten Sitzungsdienst bleiben Protokoll, Zuständigkeit und
+die bei geschlossener Oberfläche verfügbaren Befehle offen.
 
 Terminaleingaben können Befehle ausführen. Vorschauen und Ausgaben können
 Geheimnisse enthalten. Für Eingaben und das Lesen von Inhalten braucht ein

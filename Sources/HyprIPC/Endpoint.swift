@@ -1,8 +1,8 @@
 import Foundation
 
-package enum Endpoint: String, Sendable {
-  case desktop = "hyprmac"
-  case browser = "hyprbrowser"
+package enum Endpoint: Sendable {
+  case desktop, browser
+  case terminal(pid_t)
 
   /// This invalidation carries no state. Clients read the private desktop socket.
   package static func tilingChanged(session: UUID?) -> Notification.Name {
@@ -11,10 +11,16 @@ package enum Endpoint: String, Sendable {
 
   /// A test session has a separate home for each process, including its own server lock.
   package func directory(session: UUID?) -> URL {
-    if let session {
-      return URL(fileURLWithPath: "/private/tmp/\(rawValue)-\(session.uuidString)")
+    let name: String
+    switch self {
+    case .desktop: name = "hyprmac"
+    case .browser: name = "hyprbrowser"
+    case .terminal(let pid):
+      let owner = session?.uuidString ?? String(getuid())
+      return URL(fileURLWithPath: "/private/tmp/hyprterm-\(owner)-\(pid)")
     }
-    return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("." + rawValue)
+    if let session { return URL(fileURLWithPath: "/private/tmp/\(name)-\(session.uuidString)") }
+    return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("." + name)
   }
 
   package func call(_ line: String, session: UUID?) throws -> String {

@@ -5,12 +5,13 @@ private struct VTError: Error {
   let code: GhosttyResult
 }
 
-private func check(_ result: GhosttyResult) throws {
+func check(_ result: GhosttyResult) throws {
   guard result == GHOSTTY_SUCCESS else { throw VTError(code: result) }
 }
 
 public final class Terminal {
   private let handle: GhosttyTerminal
+  var gesture: GhosttySelectionGesture?
   private var replies = Data()
 
   /// Only the PTY owner registers effects. Restored clients remain passive.
@@ -57,7 +58,10 @@ public final class Terminal {
     }
   }
 
-  deinit { ghostty_terminal_free(handle) }
+  deinit {
+    ghostty_selection_gesture_free(gesture, handle)
+    ghostty_terminal_free(handle)
+  }
 
   /// Borrow the native terminal for a synchronous operation in the linked Ghostty build.
   public func withHandle<T>(_ body: (GhosttyTerminal) throws -> T) rethrows -> T {
@@ -78,10 +82,17 @@ public final class Terminal {
     return Data(bytes: buffer!, count: count)
   }
 
-  public func text() throws -> String {
+  public func text() throws -> String { try formatted(selection: nil) }
+
+  func formatted(selection: GhosttySelection?) throws -> String {
     var formatter: GhosttyFormatter?
     try check(ghostty_formatter_terminal_new(nil, &formatter, handle))
     defer { ghostty_formatter_free(formatter) }
+    if var selection {
+      var unwrap = true
+      try check(ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_SELECTION, &selection))
+      try check(ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_UNWRAP, &unwrap))
+    }
     var buffer: UnsafeMutablePointer<UInt8>?
     var count = 0
     try check(ghostty_formatter_format_alloc(formatter, nil, &buffer, &count))

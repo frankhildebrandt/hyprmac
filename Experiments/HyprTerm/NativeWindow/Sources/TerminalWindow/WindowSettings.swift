@@ -1,8 +1,11 @@
 import Foundation
 import HyprConfig
+import HyprIPC
 
 public struct WindowSettings: Sendable {
   public let closeKey: String
+  public let copyKey: String
+  public let pasteKey: String
   public let backgroundOpacity: Double
   public var shaderStyle: ShaderStyle { shaderStyle(in: nil) }
   public var backgroundShader: BackgroundShader { shaderStyle.shader }
@@ -11,11 +14,13 @@ public struct WindowSettings: Sendable {
   private let projects: ProjectShaders
   private let controls: ShaderOptions
 
-  /// Read the prototype's local menu binding and window options at launch.
+  /// Read local menu bindings and window options at launch.
   public init(config: URL, bundle: Bundle = .main) {
     let settings = Self.read(config)
     translations = AppText(settings?.language, bundle: bundle)
-    closeKey = settings?.key ?? ""
+    closeKey = settings?.keys["app.close_terminal"] ?? ""
+    copyKey = settings?.keys[TerminalCommand.copy.rawValue] ?? ""
+    pasteKey = settings?.keys[TerminalCommand.paste.rawValue] ?? ""
     backgroundOpacity = settings?.opacity ?? 1
     let shaderStyle = ShaderStyle(
       shader: settings?.shader ?? .none, opacity: settings?.shaderOpacity ?? 1)

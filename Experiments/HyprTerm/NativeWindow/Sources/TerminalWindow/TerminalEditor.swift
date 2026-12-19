@@ -1,0 +1,66 @@
+import AppKit
+import VTSession
+
+/// Read the pasteboard only on an explicit paste, and leave it alone on an empty copy.
+@MainActor public final class TerminalEditor {
+  public enum Warning: Sendable {
+    case confirm(String)
+    case tooLarge
+  }
+
+  private let session: WindowSession
+  private let pasteboard: NSPasteboard
+  private let warning: @MainActor @Sendable (Warning) -> Void
+  private var last: Task<Void, Never>?
+
+  public init(
+    session: WindowSession, pasteboard: NSPasteboard = .general,
+    warning: @MainActor @escaping @Sendable (Warning) -> Void
+  ) {
+    self.session = session
+    self.pasteboard = pasteboard
+    self.warning = warning
+  }
+
+  /// A copy crosses to the PTY queue. A following paste or keystroke must not overtake it.
+  @discardableResult
+  private func enqueue(_ action: @MainActor @escaping () async -> Void) -> Task<Void, Never> {
+    let task = Task.immediate { [last] in
+      await last?.value
+      await action()
+    }
+    last = task
+    return task
+  }
+
+  public func select(_ action: Terminal.SelectionEvent, x: Double, y: Double) {
+    enqueue { [session] in session.select(action, x: x, y: y) }
+  }
+
+  public func send(_ input: TerminalInput) {
+    enqueue { [session] in session.send(input) }
+  }
+
+  @discardableResult
+  public func copy() -> Task<Void, Never> {
+    enqueue { [session, pasteboard] in
+      let previous = pasteboard.changeCount
+      guard let text = await session.selectedText, !text.isEmpty,
+        pasteboard.changeCount == previous
+      else { return }
+      pasteboard.clearContents()
+      pasteboard.setString(text, forType: .string)
+    }
+  }
+
+  public func paste() {
+    enqueue { [session, pasteboard, warning] in
+      guard let text = pasteboard.string(forType: .string), !text.isEmpty else { return }
+      session.paste(text, confirmed: false, warning: warning)
+    }
+  }
+
+  public func confirmPaste(_ text: String) {
+    session.paste(text, confirmed: true, warning: warning)
+  }
+}
