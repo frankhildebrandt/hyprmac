@@ -63,13 +63,13 @@ import TerminalWindow
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {
-    confirmClose()
+    requestClose()
     return close.canTerminate
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     if close.canTerminate { return .terminateNow }
-    confirmClose()
+    requestClose()
     return .terminateCancel
   }
 
@@ -85,7 +85,7 @@ import TerminalWindow
       window.title =
         event == .inputOverflow
         ? text("Input buffer full. Some input may be missing.") : text("Terminal unavailable")
-      confirmClose()
+      requestClose()
     case .launchFailed:
       close.stopped()
       let alert = NSAlert()
@@ -95,8 +95,18 @@ import TerminalWindow
     }
   }
 
+  private func requestClose() {
+    guard let session, close.request() else { return }
+    Task {
+      if await session.closeIfIdle() {
+        _ = close.respond(end: true)
+      } else if !close.canTerminate {
+        confirmClose()
+      }
+    }
+  }
+
   private func confirmClose() {
-    guard close.request() else { return }
     if window.isMiniaturized { window.deminiaturize(nil) }
     let alert = NSAlert()
     alert.messageText = failed ? window.title : text("End this temporary session?")
