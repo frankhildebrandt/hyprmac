@@ -26,6 +26,11 @@ extension WindowSettings {
     case punchedTape = "punched-tape"
     case circuitPulse = "circuit-pulse"
     case mainframeLamps = "mainframe-lamps"
+    case projectorDust = "projector-dust"
+    case cathodeRoll = "cathode-roll"
+    case tapeTracking = "tape-tracking"
+    case anamorphicDrift = "anamorphic-drift"
+    case celluloidBurn = "celluloid-burn"
 
     public var isEffect: Bool { self != .none && self != .random }
   }

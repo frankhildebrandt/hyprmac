@@ -60,6 +60,16 @@ extension WindowSettings.BackgroundShader {
       )
     case .mainframeLamps:
       .init(.glyphs, 4, .init("lamp_activity", 0.25, 0...0.8), .init("filament_lag", 0.7, 0.4...2))
+    case .projectorDust:
+      .init(.cinema, 0, .init("beam_width", 0.32, 0.1...0.8), .init("dust_amount", 0.5, 0...1))
+    case .cathodeRoll:
+      .init(.cinema, 1, .init("curvature", 0.12, 0...0.35), .init("roll_strength", 0.25, 0...0.6))
+    case .tapeTracking:
+      .init(.cinema, 2, .init("tracking_error", 0.3, 0...1), .init("chroma_shift", 0.006, 0...0.02))
+    case .anamorphicDrift:
+      .init(.cinema, 3, .init("streak_length", 0.45, 0.1...1), .init("bokeh_stretch", 1.7, 1...2.5))
+    case .celluloidBurn:
+      .init(.cinema, 4, .init("edge_glow", 0.4, 0.1...0.8), .init("burn_extent", 0.35, 0.1...0.7))
     }
   }
 }
