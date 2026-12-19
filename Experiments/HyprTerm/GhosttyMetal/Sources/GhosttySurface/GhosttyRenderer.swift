@@ -9,14 +9,17 @@ public final class GhosttyRenderer {
   private let renderer: HyprMetal
   private var borrowed = false
 
-  public init(scale: Double = 1, initial: Terminal? = nil, transparentBackground: Bool = false)
-    throws
-  {
+  public init(
+    scale: Double = 1, initial: Terminal? = nil, transparentBackground: Bool = false,
+    fontSize: Int = 16, fontFamily: String = ""
+  ) throws {
     let terminal = try initial ?? Terminal()
     var cell = HyprCell()
-    guard (1...4).contains(scale), let dpi = UInt16(exactly: (scale * 72).rounded()),
+    guard (8...48).contains(fontSize), fontFamily.utf8.count <= 256, !fontFamily.utf8.contains(0),
+      (1...4).contains(scale), let dpi = UInt16(exactly: (scale * 72).rounded()),
       let handle = terminal.withHandle({
-        hypr_metal_create_surface($0, dpi, transparentBackground, &cell)
+        hypr_metal_create_font_surface(
+          $0, dpi, UInt16(fontSize), fontFamily, transparentBackground, &cell)
       })
     else { throw RenderError.initialization }
     renderer = handle

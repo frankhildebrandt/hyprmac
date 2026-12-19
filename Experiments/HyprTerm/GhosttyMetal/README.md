@@ -77,10 +77,12 @@ macOS-Pfad erwartet eine View, eine App-Runtime und einen eigenen Sitzungsaufbau
 
 Für den [Fensterversuch](../NativeWindow/README.md) meldet die Brücke die
 tatsächliche Zellgröße in Pixeln und setzt die CoreText-Auflösung auf
-72 dpi mal Skalierungsfaktor. Auf Wunsch lässt Ghostty den normalen
-Zellhintergrund transparent. Explizite Zellfarben bleiben deckend. Der
-CLI-Versuch bleibt bei 1× und deckendem Hintergrund. Nach dem Wechsel zur
-Brücke mit `hypr_metal_create_surface` einmal
+72 dpi mal Skalierungsfaktor. Eine persönliche Monospace-Schrift und ihre
+Größe werden bei der Erzeugung des Rasters an Ghostty übergeben. Die
+eingebettete Schrift bleibt als Rückfall erhalten. Auf Wunsch lässt Ghostty
+den normalen Zellhintergrund transparent. Explizite Zellfarben bleiben
+deckend. Der CLI-Versuch bleibt bei 16 Punkt, 1× und deckendem Hintergrund.
+Nach dem Wechsel zur Brücke mit `hypr_metal_create_font_surface` einmal
 `bash prepare.sh` wiederholen. Wer die Textur für einen GPU-Transfer nutzt,
 muss diesen vor der Rückgabe abschließen. Ein verschachtelter Draw auf
 demselben Renderer schlägt fehl.
