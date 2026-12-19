@@ -17,10 +17,11 @@ In [HyprTerm](HyprTerm.md), the shell should keep running after the UI closes.
 We prefer a dedicated session service. The
 [handoff to Ghostty’s Metal renderer](HyprTerm.md#requirements-for-a-metal-handoff)
 worked in a headless experiment. The separate
-[window prototype](HyprTerm.md#the-first-native-window) runs a temporary session
-in the app process. Each interactive window handles `terminal.copy` and
-`terminal.paste` requests over its own local socket. Both require confirmation
-in that window. AppKit and `terminal.view.*` change the
+[window prototype](HyprTerm.md#the-first-native-window) manages multiple
+windows in one app process. Each window owns a temporary session with its
+own PTY and shell. A shared local socket accepts requests to open or close
+windows. Both `terminal.copy` and `terminal.paste` require confirmation in
+the focused terminal. AppKit and `terminal.view.*` change the
 [appearance](HyprTerm.md#appearance-per-window) directly. Each window keeps
 its adjustments in memory. Only `terminal.view.save` writes to app preferences.
 Changing the font preserves the PTY and terminal state.
@@ -31,7 +32,7 @@ Changing the font preserves the PTY and terminal state.
 | --- | --- | --- |
 | HyprMac | Workspaces, window assignments, layouts, intended focus | AppKit, Accessibility, display and input events |
 | [HyprBrowser](HyprBrowser.md) | Profiles, named windows, tabs, pins, and navigation | AppKit, SwiftUI, and WebKit |
-| [HyprTerm](HyprTerm.md#the-first-native-window) | One window with a temporary session. Tabs and splits are planned. | AppKit, SwiftUI and Ghostty with Metal |
+| [HyprTerm](HyprTerm.md#the-first-native-window) | One temporary session per window. Tabs and splits are planned. | AppKit, SwiftUI and Ghostty with Metal |
 | [HyprTerm session service](HyprTerm.md#detaching-and-reattaching) (preferred approach) | Processes, terminal state, input and output | Pseudoterminals (PTYs) |
 
 HyprMac positions the window on the desktop. The selected [browser

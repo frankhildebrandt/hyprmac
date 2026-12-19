@@ -338,7 +338,8 @@ in `~/.config/hyprmac/config.lua`.
 bind("ctrl+alt+cmd+return", "app.new_terminal")
 ```
 
-While tiling is active, **⌃⌥⌘↩** opens a separate session each time.
+While tiling is active, **⌃⌥⌘↩** opens a new window with its own session
+each time. All windows share one Dock icon.
 **⌃⌥↩** still toggles maximization.
 
 HyprTerm reads local menu shortcuts from `~/.config/hyprterm/config.lua`.
@@ -351,7 +352,7 @@ The [template](../../../Examples/terminal.lua) contains these three lines.
 | **⌘W** | `bind("cmd+w", "app.close_terminal")` |
 
 Bind each action once to `cmd` and a distinct letter from `a` to `z`.
-HyprTerm reads the file at startup. Keys without a binding stay free.
+HyprTerm reads the file for each new window. Keys without a binding stay free.
 Local shortcuts act directly in the active terminal. A HyprMac binding
 would reserve the shortcut system-wide and
 [ask for confirmation](Control.md#independent-ipc-servers) before copying or pasting.

@@ -27,21 +27,23 @@ provides its own window IDs in its status response.
 Run `hyprmacctl app new_terminal` or call the MCP tool `app_new_terminal`
 without arguments to open a new [HyprTerm window](HyprTerm.md#the-first-native-window)
 through HyprMac. The `app.new_terminal` command requires the prototype installed
-separately at `/Applications/HyprTerm.app`. The `accepted` response acknowledges
-the launch request. Later launch errors appear in the `error` field of
+separately at `/Applications/HyprTerm.app`. HyprMac reuses the running app
+or starts it, then requests one window over its private socket.
+`accepted` means HyprMac accepted the request. Later launch errors appear in the `error` field of
 `desktop.status`. The command cannot send shell input or read output.
 
 `hyprmacctl app close_terminal` and the MCP tool `app_close_terminal` take no
 arguments and ask HyprMac to close the active HyprTerm window.
 `app.close_terminal` checks the foreground app, installation path and bundle
-ID. Each instance owns one window. The `accepted` response acknowledges
-delivery of a normal quit request. HyprTerm decides whether to ask for
-confirmation for running jobs. The command cannot answer the prompt or
-force the app to quit.
+ID. `accepted` means HyprMac accepted the request. HyprTerm checks focus
+again on receipt and asks for confirmation in the affected window if jobs
+are running. The command cannot answer the prompt or force a session to
+end. Other sessions keep running.
 
 `hyprmacctl terminal copy`, `hyprmacctl terminal paste` and the MCP tools
 `terminal_copy` and `terminal_paste` go directly to the active installed
-HyprTerm instance. Each window has its own socket. The commands
+HyprTerm app. Its shared socket routes the request to the focused window.
+The commands
 `terminal.copy` and `terminal.paste` take no arguments.
 `accepted` means HyprTerm has opened a confirmation prompt.
 It copies the selection or pastes the clipboard text only after you confirm.
@@ -305,7 +307,8 @@ remains authoritative. When disconnected or tiling is inactive, the browser show
 title bar.
 
 [HyprTerm](HyprTerm.md#the-first-native-window) uses the same `HyprWindowing`
-module. Each instance checks only its own window number.
+module. All windows share the process ID. Each window also checks its own
+window number.
 
 ## One command through four interfaces
 

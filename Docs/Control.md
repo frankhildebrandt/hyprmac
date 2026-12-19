@@ -29,21 +29,24 @@ beiden Apps stammen jeweils aus ihrer eigenen Statusantwort.
 Mit `hyprmacctl app new_terminal` oder dem MCP-Werkzeug `app_new_terminal`
 ohne Argumente öffnet HyprMac ein neues [HyprTerm-Fenster](HyprTerm.md#das-erste-native-fenster).
 Der Befehl `app.new_terminal` setzt den separat installierten Prototyp unter
-`/Applications/HyprTerm.app` voraus. `accepted` bestätigt den Startauftrag.
+`/Applications/HyprTerm.app` voraus. HyprMac verwendet die laufende App oder
+startet sie und fordert genau ein Fenster über ihren privaten Socket an.
+`accepted` bestätigt, dass HyprMac den Auftrag angenommen hat.
 Spätere Startfehler meldet `desktop.status` unter `error`. Der Befehl kann
 weder Eingaben an die Shell senden noch Ausgaben lesen.
 
 `hyprmacctl app close_terminal` und das MCP-Werkzeug `app_close_terminal`
 fordern HyprMac ohne Argumente auf, das aktive HyprTerm-Fenster zu schließen.
 `app.close_terminal` prüft die Vordergrund-App, den Installationspfad und die
-Bundle-ID. Die Instanz verwaltet genau ein Fenster. `accepted` bestätigt den
-Versand der regulären Bitte zum Beenden. HyprTerm entscheidet selbst über
-die Rückfrage bei laufenden Jobs. Der Befehl kann sie weder bestätigen
-noch das Ende erzwingen.
+Bundle-ID. `accepted` bestätigt die Annahme durch HyprMac. HyprTerm prüft
+beim Empfang erneut den Fokus und fragt bei laufenden Jobs im betroffenen
+Fenster nach. Der Befehl kann die Rückfrage weder bestätigen noch das
+Ende erzwingen. Andere Sitzungen laufen weiter.
 
 `hyprmacctl terminal copy` und `hyprmacctl terminal paste` sowie die MCP-Tools
 `terminal_copy` und `terminal_paste` gehen direkt an die aktive installierte
-HyprTerm-Instanz. Jedes Fenster hat einen eigenen Socket. Die Befehle
+HyprTerm-App. Ihr gemeinsamer Socket leitet die Anfrage an das fokussierte
+Fenster weiter. Die Befehle
 `terminal.copy` und `terminal.paste` nehmen keine Argumente an.
 `accepted` bedeutet, dass HyprTerm die Rückfrage geöffnet hat.
 Erst nach deiner Bestätigung kopiert es die Auswahl oder fügt den Text
@@ -335,7 +338,8 @@ bleibt die jeweilige `id` maßgeblich. Bei fehlender Verbindung oder inaktivem
 Tiling zeigt der Browser die native Titelleiste.
 
 [HyprTerm](HyprTerm.md#das-erste-native-fenster) nutzt dafür dasselbe Modul
-`HyprWindowing`. Jede Instanz gleicht nur die eigene Fensternummer ab.
+`HyprWindowing`. Alle Fenster teilen sich die Prozess-ID. Jedes Fenster
+prüft zusätzlich seine eigene Fensternummer.
 
 ## Ein Befehl auf vier Wegen
 
