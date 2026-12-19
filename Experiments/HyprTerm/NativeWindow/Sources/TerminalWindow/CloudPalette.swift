@@ -2,7 +2,7 @@ extension WindowSettings.BackgroundShader {
   /// Display P3 colors for the shadow, horizon, cloud body and sunlit edge.
   var palette: SIMD4<UInt32> {
     switch self {
-    case .none: .zero
+    case .none, .random: .zero
     case .hotPinkClouds: SIMD4(0x160830, 0x360C45, 0xA6096E, 0xF74796)
     case .turquoiseClouds: SIMD4(0x041C2B, 0x063D4B, 0x009E9D, 0x37EEE0)
     case .violetClouds: SIMD4(0x140A35, 0x270F52, 0x611CCC, 0xAE68FF)

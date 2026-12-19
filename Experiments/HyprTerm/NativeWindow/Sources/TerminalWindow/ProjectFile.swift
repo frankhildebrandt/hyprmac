@@ -5,6 +5,18 @@ struct ProjectFile {
   let declarations: ProjectDeclarations
   private static let limit = 16 * 1024
 
+  /// Both standalone checkouts and Git worktrees have a .git entry.
+  static func repository(at directory: URL?) -> [String] {
+    guard var folder = directory else { return [] }
+    while folder.path != "/" {
+      if FileManager.default.fileExists(atPath: folder.appending(path: ".git").path) {
+        return folder.pathComponents
+      }
+      folder.deleteLastPathComponent()
+    }
+    return []
+  }
+
   static func nearest(to directory: URL, fallback: BackgroundStyle) -> Self? {
     var folder = directory
     while true {

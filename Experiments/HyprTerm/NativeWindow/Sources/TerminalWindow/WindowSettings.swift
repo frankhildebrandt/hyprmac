@@ -2,8 +2,9 @@ import Foundation
 import HyprConfig
 
 public struct WindowSettings: Sendable {
-  public enum BackgroundShader: String, Sendable {
+  public enum BackgroundShader: String, CaseIterable, Sendable {
     case none
+    case random
     case hotPinkClouds = "hot-pink-clouds"
     case turquoiseClouds = "turquoise-clouds"
     case violetClouds = "violet-clouds"
@@ -11,6 +12,8 @@ public struct WindowSettings: Sendable {
     case greenClouds = "green-clouds"
     case amberClouds = "amber-clouds"
     case redClouds = "red-clouds"
+
+    public var isEffect: Bool { self != .none && self != .random }
   }
 
   public let closeKey: String
@@ -38,17 +41,25 @@ public struct WindowSettings: Sendable {
   public func text(_ english: String) -> String { translations(english) }
 
   public func shaderStyle(in directory: URL?) -> ShaderStyle {
-    projects.style(for: directory?.standardizedFileURL.pathComponents ?? []).shaderStyle
+    projects.match(for: directory?.standardizedFileURL.pathComponents ?? []).style.shaderStyle
   }
 
   /// Resolve the nearest project file off the main actor and the PTY queue.
   public func background(in directory: URL?) -> BackgroundStyle {
-    guard let directory else { return controls.apply(to: projects.style(for: [])) }
-    let root = directory.resolvingSymlinksInPath().standardizedFileURL
-    let base = projects.style(for: root.pathComponents)
-    let file = ProjectFile.nearest(to: root, fallback: base)
-    return controls.apply(
-      to: file?.declarations.background ?? base, overrides: file?.declarations.controls)
+    background(in: directory, pick: { _ in .random })
+  }
+
+  func background(in directory: URL?, pick: ([String]) -> BackgroundShader) -> BackgroundStyle {
+    let root = directory?.resolvingSymlinksInPath().standardizedFileURL
+    let rule = projects.match(for: root?.pathComponents ?? [])
+    let file = root.flatMap { ProjectFile.nearest(to: $0, fallback: rule.style) }
+    var style = file?.declarations.background ?? rule.style
+    if style.shaderStyle.shader == .random {
+      let scope = file?.root.pathComponents ?? rule.path ?? ProjectFile.repository(at: root)
+      let shader = ShaderStyle(shader: pick(scope), opacity: style.shaderStyle.opacity)
+      style = BackgroundStyle(opacity: style.opacity, shaderStyle: shader)
+    }
+    return controls.apply(to: style, overrides: file?.declarations.controls)
   }
 
   private struct Options {

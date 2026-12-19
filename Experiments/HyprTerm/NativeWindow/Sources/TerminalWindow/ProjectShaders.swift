@@ -31,7 +31,7 @@ struct ProjectShaders: Sendable {
   init(_ rules: [Rule], fallback: BackgroundStyle) {
     self.fallback = fallback
     for rule in rules.sorted(by: { $0.path.count < $1.path.count }) {
-      let parent = style(for: rule.path)
+      let parent = match(for: rule.path).style
       let shader = ShaderStyle(
         shader: rule.shader ?? parent.shaderStyle.shader,
         opacity: rule.shaderOpacity ?? parent.shaderStyle.opacity)
@@ -40,12 +40,12 @@ struct ProjectShaders: Sendable {
     }
   }
 
-  func style(for components: [String]) -> BackgroundStyle {
+  func match(for components: [String]) -> (path: [String]?, style: BackgroundStyle) {
     var path = components
     while !path.isEmpty {
-      if let style = styles[path] { return style }
+      if let style = styles[path] { return (path, style) }
       path.removeLast()
     }
-    return fallback
+    return (nil, fallback)
   }
 }

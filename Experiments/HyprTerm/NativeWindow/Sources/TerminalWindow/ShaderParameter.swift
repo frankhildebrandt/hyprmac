@@ -12,7 +12,7 @@ public struct ShaderParameter: Sendable {
 
 extension WindowSettings.BackgroundShader {
   public var parameters: [ShaderParameter] {
-    guard self != .none else { return [] }
+    guard isEffect else { return [] }
     return [
       ShaderParameter("speed", 1, 0...4),
       ShaderParameter("scale", 1, 0.25...4),
