@@ -6,6 +6,7 @@ pub mod github;
 pub mod language;
 pub mod model;
 pub mod process;
+pub mod removal;
 pub mod report;
 pub mod scan;
 pub mod shortcut;
