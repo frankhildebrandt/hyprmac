@@ -96,6 +96,22 @@ public final class PTYSession {
     try writes.enqueue(bytes, to: master)
   }
 
+  public enum PasteResult: Sendable { case sent, confirmationRequired, tooLarge }
+
+  public func paste(_ text: String, confirmed: Bool = false) throws -> PasteResult {
+    guard view != nil else { throw Failure.closed }
+    guard text.utf8.count <= PTYWrites.pasteLimit else { return .tooLarge }
+    guard let bytes = try owner.pasteBytes(text, allowLineBreaks: confirmed) else {
+      return .confirmationRequired
+    }
+    do {
+      try writes.enqueue(bytes, to: master, paste: true)
+      return .sent
+    } catch is PTYWrites.Overflow {
+      return .tooLarge
+    }
+  }
+
   func flush() throws { try writes.flush(to: master) }
 
   /// Dispatch readiness can be stale by the time the event handler runs.
