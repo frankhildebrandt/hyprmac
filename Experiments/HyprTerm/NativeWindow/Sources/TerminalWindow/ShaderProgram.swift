@@ -131,6 +131,23 @@ extension WindowSettings.BackgroundShader {
     case .stainedGlass:
       .init(
         .artwork, 4, .init("lead_width", 0.06, 0.02...0.14), .init("glass_saturation", 0.6, 0...1))
+    case .magneticFilings:
+      .init(
+        .mechanics, 0, .init("filing_length", 0.7, 0.3...1.2), .init("pole_distance", 0.5, 0.2...1))
+    case .zenRake:
+      .init(
+        .mechanics, 1, .init("groove_spacing", 0.035, 0.015...0.08),
+        .init("stone_influence", 0.3, 0.1...0.7))
+    case .clockworkDepth:
+      .init(
+        .mechanics, 2, .init("tooth_depth", 0.08, 0.03...0.16),
+        .init("balance_swing", 0.6, 0.1...1.2))
+    case .vinylGroove:
+      .init(
+        .mechanics, 3, .init("groove_contrast", 0.3, 0.05...0.7),
+        .init("highlight_width", 0.16, 0.05...0.4))
+    case .harmonograph:
+      .init(.mechanics, 4, .init("frequency_ratio", 1.5, 1...3), .init("trace_decay", 0.5, 0.1...1))
     }
   }
 }

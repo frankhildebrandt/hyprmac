@@ -56,6 +56,11 @@ extension WindowSettings {
     case decoFans = "deco-fans"
     case kintsugiVeins = "kintsugi-veins"
     case stainedGlass = "stained-glass"
+    case magneticFilings = "magnetic-filings"
+    case zenRake = "zen-rake"
+    case clockworkDepth = "clockwork-depth"
+    case vinylGroove = "vinyl-groove"
+    case harmonograph
 
     public var isEffect: Bool { self != .none && self != .random }
   }

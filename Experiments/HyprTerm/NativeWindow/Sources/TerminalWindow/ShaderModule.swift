@@ -1,6 +1,6 @@
 enum ShaderModule: Hashable, Sendable {
   case clouds, aurora, atmosphere, landscape, glyphs, cinema, noir, futurism, cosmos, nature,
-    artwork
+    artwork, mechanics
 
   var source: String {
     let effect =
@@ -16,6 +16,7 @@ enum ShaderModule: Hashable, Sendable {
       case .cosmos: ShaderSource.cosmos
       case .nature: ShaderSource.nature
       case .artwork: ShaderSource.artwork
+      case .mechanics: ShaderSource.mechanics
       }
     return ShaderSource.common + "\n" + effect + "\n" + ShaderSource.fragment
   }

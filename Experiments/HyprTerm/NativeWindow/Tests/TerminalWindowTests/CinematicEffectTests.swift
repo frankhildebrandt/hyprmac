@@ -33,4 +33,9 @@ struct CinematicEffectTests {
     "halftone-tide", "paper-canyon", "deco-fans", "kintsugi-veins", "stained-glass",
   ])
   func artwork(_ name: String) throws { try checkEffect(name) }
+
+  @Test(arguments: [
+    "magnetic-filings", "zen-rake", "clockwork-depth", "vinyl-groove", "harmonograph",
+  ])
+  func mechanics(_ name: String) throws { try checkEffect(name) }
 }
