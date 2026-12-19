@@ -106,6 +106,19 @@ extension WindowSettings.BackgroundShader {
       .init(.cosmos, 3, .init("orbit_tilt", 0.45, 0.1...1), .init("brass_sheen", 0.3, 0...0.7))
     case .orbitalNight:
       .init(.cosmos, 4, .init("city_density", 0.3, 0.05...0.8), .init("limb_glow", 0.35, 0.1...0.7))
+    case .lamplightSnow:
+      .init(.nature, 0, .init("flake_density", 0.45, 0.1...0.9), .init("wind_drift", 0.2, -1...1))
+    case .pineParallax:
+      .init(.nature, 1, .init("tree_density", 0.6, 0.2...1), .init("mist_height", 0.35, 0...0.8))
+    case .lavaCrust:
+      .init(.nature, 2, .init("crack_width", 0.07, 0.02...0.2), .init("heat", 0.4, 0.1...0.8))
+    case .deepJellies:
+      .init(
+        .nature, 3, .init("pulse_depth", 0.25, 0.05...0.5), .init("tentacle_length", 0.4, 0.1...0.8)
+      )
+    case .starlingSwarm:
+      .init(
+        .nature, 4, .init("flock_density", 0.6, 0.2...1), .init("fold_strength", 0.45, 0.1...0.9))
     }
   }
 }

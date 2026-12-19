@@ -46,6 +46,11 @@ extension WindowSettings {
     case totalEclipse = "total-eclipse"
     case brassOrrery = "brass-orrery"
     case orbitalNight = "orbital-night"
+    case lamplightSnow = "lamplight-snow"
+    case pineParallax = "pine-parallax"
+    case lavaCrust = "lava-crust"
+    case deepJellies = "deep-jellies"
+    case starlingSwarm = "starling-swarm"
 
     public var isEffect: Bool { self != .none && self != .random }
   }
