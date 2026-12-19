@@ -1261,6 +1261,41 @@
         }
       }
     },
+    "Check whether a window opened and whether the latest HyprBrowser is installed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check whether a window opened and whether the latest HyprBrowser is installed."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe, ob sich ein Fenster geöffnet hat und ob die aktuelle Version von HyprBrowser installiert ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez si une fenêtre s’est ouverte et si la dernière version de HyprBrowser est installée."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba si se ha abierto una ventana y si está instalada la última versión de HyprBrowser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla se si è aperta una finestra e se è installata l’ultima versione di HyprBrowser."
+          }
+        }
+      }
+    },
     "Choose a new effect once per window and project." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3746,6 +3781,41 @@
         }
       }
     },
+    "HyprBrowser did not confirm opening the link." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprBrowser did not confirm opening the link."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprBrowser hat das Öffnen des Links nicht bestätigt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprBrowser n’a pas confirmé l’ouverture du lien."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprBrowser no confirmó la apertura del enlace."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprBrowser non ha confermato l’apertura del link."
+          }
+        }
+      }
+    },
     "In Background" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5072,6 +5142,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aperta"
+          }
+        }
+      }
+    },
+    "Open in HyprBrowser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in HyprBrowser"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In HyprBrowser öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans HyprBrowser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en HyprBrowser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri in HyprBrowser"
+          }
+        }
+      }
+    },
+    "Open this link in HyprBrowser?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open this link in HyprBrowser?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Link in HyprBrowser öffnen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir ce lien dans HyprBrowser ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Abrir este enlace en HyprBrowser?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprire questo link in HyprBrowser?"
           }
         }
       }
@@ -7452,6 +7592,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Colore del testo"
+          }
+        }
+      }
+    },
+    "The link text differs from its destination. Check the address before opening it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The link text differs from its destination. Check the address before opening it."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Linktext weicht vom Ziel ab. Prüfe die Adresse vor dem Öffnen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte du lien diffère de sa destination. Vérifiez l’adresse avant de l’ouvrir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto del enlace no coincide con su destino. Comprueba la dirección antes de abrirlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il testo del link è diverso dalla destinazione. Controlla l’indirizzo prima di aprirlo."
           }
         }
       }

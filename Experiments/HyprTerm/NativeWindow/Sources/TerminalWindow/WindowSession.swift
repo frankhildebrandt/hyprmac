@@ -93,6 +93,11 @@ public actor WindowSession {
     }
   }
 
+  func link(at point: CGPoint) -> TerminalLink? {
+    guard visible, phase == .running, let frame else { return nil }
+    return try? frame.grid.link(x: point.x, y: point.y, in: frame.terminal)
+  }
+
   public var selectedText: String? { try? frame?.terminal.selectedText() }
 
   nonisolated func select(_ action: Terminal.SelectionEvent, x: Double, y: Double) {

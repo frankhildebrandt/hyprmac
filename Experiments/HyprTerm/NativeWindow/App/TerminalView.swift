@@ -24,6 +24,7 @@ enum WindowError: Error {
 }
 
 @MainActor final class TerminalView: TerminalInputView {
+  private var links: LinkHover?
   private let surfaces: TerminalLayers
   private let renderer = BackgroundRenderer()
   private var background: TerminalWindow.BackgroundStyle?
@@ -37,6 +38,7 @@ enum WindowError: Error {
     layer = surfaces.root
     wantsLayer = true
     if let settings {
+      links = LinkHover(self)
       setBackground(settings.background(in: nil))
       NSWorkspace.shared.notificationCenter.addObserver(
         self, selector: #selector(motionChanged(_:)),
@@ -45,6 +47,11 @@ enum WindowError: Error {
   }
 
   required init?(coder: NSCoder) { nil }
+
+  override func flagsChanged(with event: NSEvent) {
+    links?.update(event)
+    super.flagsChanged(with: event)
+  }
 
   override func setFrameSize(_ newSize: NSSize) {
     super.setFrameSize(newSize)
