@@ -35,13 +35,22 @@ public struct WindowSettings: Sendable {
     backgroundOpacity = settings?.opacity ?? 1
     shaderStyle = ShaderStyle(
       shader: settings?.shader ?? .none, opacity: settings?.shaderOpacity ?? 1)
-    projects = ProjectShaders(settings?.projects ?? [], fallback: shaderStyle)
+    let fallback = BackgroundStyle(opacity: backgroundOpacity, shaderStyle: shaderStyle)
+    projects = ProjectShaders(settings?.projects ?? [], fallback: fallback)
   }
 
   public func text(_ english: String) -> String { translations(english) }
 
   public func shaderStyle(in directory: URL?) -> ShaderStyle {
-    projects.style(for: directory?.standardizedFileURL.pathComponents ?? [])
+    projects.style(for: directory?.standardizedFileURL.pathComponents ?? []).shaderStyle
+  }
+
+  /// Resolve the nearest project file off the main actor and the PTY queue.
+  public func background(in directory: URL?) -> BackgroundStyle {
+    guard let directory else { return projects.style(for: []) }
+    let root = directory.resolvingSymlinksInPath().standardizedFileURL
+    let base = projects.style(for: root.pathComponents)
+    return ProjectFile.background(in: root, fallback: base)
   }
 
   private struct Options {
@@ -60,11 +69,12 @@ public struct WindowSettings: Sendable {
       local function project(path, options, ...)
         assert(type(path) == "string" and select("#", ...) == 0, "Expected a project path and options")
         assert(type(options) == "table" and next(options), "Expected shader options")
-        local types = {background_shader="string", background_shader_opacity="number"}
+        local types = {background_shader="string", background_shader_opacity="number", background_opacity="number"}
         for key, value in pairs(options) do
           assert(types[key] == type(value) and value ~= "", "Invalid project shader option")
         end
-        record("project")(path, options.background_shader or "", options.background_shader_opacity or "")
+        record("project")(path, options.background_shader or "",
+          options.background_shader_opacity or "", options.background_opacity or "")
       end
       setfenv(config, {option=record("option"), bind=record("bind"), project=project})
       """#
