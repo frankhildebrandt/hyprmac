@@ -80,6 +80,22 @@ extension WindowSettings.BackgroundShader {
       .init(.noir, 3, .init("lit_ratio", 0.18, 0.02...0.6), .init("haze", 0.3, 0...0.8))
     case .longExposure:
       .init(.noir, 4, .init("lane_spread", 0.4, 0.1...0.9), .init("curve_bend", 0.35, -1...1))
+    case .synthHorizon:
+      .init(
+        .futurism, 0, .init("horizon_height", 0.55, 0.3...0.8), .init("sun_size", 0.18, 0.05...0.35)
+      )
+    case .lightCorridor:
+      .init(
+        .futurism, 1, .init("frame_spacing", 1.6, 0.6...4), .init("corridor_roll", 0, -0.5...0.5))
+    case .monolithDawn:
+      .init(
+        .futurism, 2, .init("slab_height", 0.5, 0.2...0.8), .init("shaft_strength", 0.35, 0...0.8))
+    case .hologramSolids:
+      .init(
+        .futurism, 3, .init("wire_width", 0.004, 0.002...0.012),
+        .init("scan_strength", 0.2, 0...0.6))
+    case .reactorShaft:
+      .init(.futurism, 4, .init("ring_count", 9, 4...18), .init("core_glow", 0.35, 0.1...0.7))
     }
   }
 }

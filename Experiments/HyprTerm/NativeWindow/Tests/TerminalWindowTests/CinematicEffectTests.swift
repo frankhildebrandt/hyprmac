@@ -13,4 +13,9 @@ struct CinematicEffectTests {
 
   @Test(arguments: ["blinds-noir", "rain-on-glass", "wet-neon", "night-windows", "long-exposure"])
   func noir(_ name: String) throws { try checkEffect(name) }
+
+  @Test(arguments: [
+    "synth-horizon", "light-corridor", "monolith-dawn", "hologram-solids", "reactor-shaft",
+  ])
+  func futurism(_ name: String) throws { try checkEffect(name) }
 }

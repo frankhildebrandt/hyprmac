@@ -36,6 +36,11 @@ extension WindowSettings {
     case wetNeon = "wet-neon"
     case nightWindows = "night-windows"
     case longExposure = "long-exposure"
+    case synthHorizon = "synth-horizon"
+    case lightCorridor = "light-corridor"
+    case monolithDawn = "monolith-dawn"
+    case hologramSolids = "hologram-solids"
+    case reactorShaft = "reactor-shaft"
 
     public var isEffect: Bool { self != .none && self != .random }
   }
