@@ -6,7 +6,7 @@ import Testing
 @Suite(
   .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
 struct BackgroundSettingsTests {
-  private func settings(_ options: String) throws -> WindowSettings {
+  func settings(_ options: String) throws -> WindowSettings {
     let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: file) }
     let source = """

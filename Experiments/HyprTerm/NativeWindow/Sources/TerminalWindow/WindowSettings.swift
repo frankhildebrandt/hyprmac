@@ -19,10 +19,12 @@ public struct WindowSettings: Sendable {
   public var backgroundShader: BackgroundShader { shaderStyle.shader }
   public var backgroundShaderOpacity: Double { shaderStyle.opacity }
   private let translations: AppText
+  private let projects: ProjectShaders
 
   public var needsBackgroundLayer: Bool { backgroundOpacity < 1 || needsCloudLayer }
+  public var followsShellDirectory: Bool { backgroundOpacity > 0 && projects.changesAppearance }
   var needsCloudLayer: Bool {
-    backgroundOpacity > 0 && shaderStyle.drawsClouds
+    (backgroundOpacity > 0 && shaderStyle.drawsClouds) || followsShellDirectory
   }
 
   /// Read the prototype's local menu binding and window options at launch.
@@ -33,25 +35,50 @@ public struct WindowSettings: Sendable {
     backgroundOpacity = settings?.opacity ?? 1
     shaderStyle = ShaderStyle(
       shader: settings?.shader ?? .none, opacity: settings?.shaderOpacity ?? 1)
+    projects = ProjectShaders(settings?.projects ?? [], fallback: shaderStyle)
   }
 
   public func text(_ english: String) -> String { translations(english) }
+
+  public func shaderStyle(in directory: URL?) -> ShaderStyle {
+    projects.style(for: directory?.standardizedFileURL.pathComponents ?? [])
+  }
 
   private struct Options {
     var language: AppLanguage?
     var opacity: Double?
     var shader: BackgroundShader?
     var shaderOpacity: Double?
+    var projects: [ProjectShaders.Rule] = []
     var key = ""
   }
 
   private static func read(_ file: URL) -> Options? {
     guard (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
     else { return nil }
-    let declarations = #"setfenv(config, {option=record("option"), bind=record("bind")})"#
+    let declarations = #"""
+      local function project(path, options, ...)
+        assert(type(path) == "string" and select("#", ...) == 0, "Expected a project path and options")
+        assert(type(options) == "table" and next(options), "Expected shader options")
+        local types = {background_shader="string", background_shader_opacity="number"}
+        for key, value in pairs(options) do
+          assert(types[key] == type(value) and value ~= "", "Invalid project shader option")
+        end
+        record("project")(path, options.background_shader or "", options.background_shader_opacity or "")
+      end
+      setfenv(config, {option=record("option"), bind=record("bind"), project=project})
+      """#
     guard let lines = try? LuaReader.read(file, declarations: declarations) else { return nil }
     var options = Options()
+    var paths = Set<[String]>()
     for fields in lines {
+      if fields.first == "project" {
+        guard let rule = ProjectShaders.Rule(fields), paths.insert(rule.path).inserted else {
+          return nil
+        }
+        options.projects.append(rule)
+        continue
+      }
       guard fields.count == 3 else { return nil }
       switch (fields[0], fields[1]) {
       case ("option", "language") where options.language == nil:
