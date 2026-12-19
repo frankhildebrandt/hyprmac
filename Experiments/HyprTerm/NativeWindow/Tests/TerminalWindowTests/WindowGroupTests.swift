@@ -1,0 +1,106 @@
+import TerminalWindow
+import Testing
+
+@MainActor private final class TestWindow: ManagedTerminalWindow {
+  var focused = false
+  var requested = 0
+  var canRequest = true
+
+  func requestClose() -> Bool {
+    requested += 1
+    return canRequest
+  }
+}
+
+@Test @MainActor
+func closingTargetsOnlyTheFocusedWindowAndKeepsItsSibling() throws {
+  let group = TerminalWindows<TestWindow>()
+  let first = TestWindow()
+  let other = TestWindow()
+  try #require(group.beginOpening())
+  group.opened(first)
+  try #require(group.beginOpening())
+  group.opened(other)
+  #expect(group.focused == nil)
+  #expect(!group.closeFocused())
+  first.focused = true
+  #expect(group.closeFocused())
+  #expect(first.requested == 1)
+  #expect(other.requested == 0)
+  group.closed(first)
+  #expect(!group.isEmpty)
+  other.focused = true
+  #expect(group.focused === other)
+  group.closed(other)
+  #expect(group.isEmpty)
+}
+
+@Test @MainActor
+func inFlightOpensKeepTheAppAliveAfterTheLastWindowExits() throws {
+  let group = TerminalWindows<TestWindow>()
+  let first = TestWindow()
+  let next = TestWindow()
+  try #require(group.beginOpening())
+  try #require(group.beginOpening())
+  group.opened(first)
+  group.closed(first)
+  #expect(!group.isEmpty)
+  group.opened(next)
+  group.closed(next)
+  #expect(group.isEmpty)
+}
+
+@Test @MainActor
+func quittingClosesWindowsOneAtATimeAndHonorsKeepOpen() throws {
+  let group = TerminalWindows<TestWindow>()
+  let first = TestWindow()
+  let other = TestWindow()
+  for window in [first, other] {
+    try #require(group.beginOpening())
+    group.opened(window)
+  }
+  first.focused = true
+  #expect(!group.requestQuit())
+  #expect(!group.requestQuit())
+  #expect(first.requested == 1)
+  #expect(other.requested == 0)
+  #expect(!group.beginOpening())
+  group.keptOpen(first)
+  group.closed(first)
+  #expect(other.requested == 0)
+  #expect(!group.requestQuit())
+  #expect(other.requested == 1)
+  group.closed(other)
+  #expect(group.requestQuit())
+}
+
+@Test @MainActor
+func quittingAdvancesOnlyWhenTheRequestedWindowFinishes() throws {
+  let group = TerminalWindows<TestWindow>()
+  let target = TestWindow()
+  let other = TestWindow()
+  let exited = TestWindow()
+  for window in [target, other, exited] {
+    try #require(group.beginOpening())
+    group.opened(window)
+  }
+  target.focused = true
+  #expect(!group.requestQuit())
+  group.closed(exited)
+  #expect(other.requested == 0)
+  group.closed(target)
+  #expect(other.requested == 1)
+  group.closed(other)
+  #expect(group.isEmpty)
+}
+
+@Test @MainActor
+func aWindowWithAnotherConfirmationDoesNotLockTheApplicationInQuit() throws {
+  let group = TerminalWindows<TestWindow>()
+  let busy = TestWindow()
+  try #require(group.beginOpening())
+  group.opened(busy)
+  busy.canRequest = false
+  #expect(!group.requestQuit())
+  #expect(group.beginOpening())
+}
