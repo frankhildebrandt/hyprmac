@@ -119,6 +119,18 @@ extension WindowSettings.BackgroundShader {
     case .starlingSwarm:
       .init(
         .nature, 4, .init("flock_density", 0.6, 0.2...1), .init("fold_strength", 0.45, 0.1...0.9))
+    case .halftoneTide:
+      .init(.artwork, 0, .init("dot_contrast", 0.5, 0.1...1), .init("misregister", 0.12, 0...0.4))
+    case .paperCanyon:
+      .init(.artwork, 1, .init("layer_count", 7, 3...10), .init("shadow_depth", 0.4, 0...0.8))
+    case .decoFans:
+      .init(.artwork, 2, .init("fan_rings", 5, 2...10), .init("sheen_width", 0.35, 0.1...0.8))
+    case .kintsugiVeins:
+      .init(
+        .artwork, 3, .init("vein_width", 0.025, 0.01...0.07), .init("shard_tint", 0.15, 0...0.5))
+    case .stainedGlass:
+      .init(
+        .artwork, 4, .init("lead_width", 0.06, 0.02...0.14), .init("glass_saturation", 0.6, 0...1))
     }
   }
 }

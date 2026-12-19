@@ -51,6 +51,11 @@ extension WindowSettings {
     case lavaCrust = "lava-crust"
     case deepJellies = "deep-jellies"
     case starlingSwarm = "starling-swarm"
+    case halftoneTide = "halftone-tide"
+    case paperCanyon = "paper-canyon"
+    case decoFans = "deco-fans"
+    case kintsugiVeins = "kintsugi-veins"
+    case stainedGlass = "stained-glass"
 
     public var isEffect: Bool { self != .none && self != .random }
   }

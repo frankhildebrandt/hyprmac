@@ -28,4 +28,9 @@ struct CinematicEffectTests {
     "lamplight-snow", "pine-parallax", "lava-crust", "deep-jellies", "starling-swarm",
   ])
   func nature(_ name: String) throws { try checkEffect(name) }
+
+  @Test(arguments: [
+    "halftone-tide", "paper-canyon", "deco-fans", "kintsugi-veins", "stained-glass",
+  ])
+  func artwork(_ name: String) throws { try checkEffect(name) }
 }
