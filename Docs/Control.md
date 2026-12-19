@@ -33,6 +33,14 @@ Der Befehl `app.new_terminal` setzt den separat installierten Prototyp unter
 Spätere Startfehler meldet `desktop.status` unter `error`. Der Befehl kann
 weder Eingaben an die Shell senden noch Ausgaben lesen.
 
+`hyprmacctl app close_terminal` und das MCP-Werkzeug `app_close_terminal`
+fordern HyprMac ohne Argumente auf, das aktive HyprTerm-Fenster zu schließen.
+`app.close_terminal` prüft die Vordergrund-App, den Installationspfad und die
+Bundle-ID. Die Instanz verwaltet genau ein Fenster. `accepted` bestätigt den
+Versand der regulären Bitte zum Beenden. HyprTerm entscheidet selbst über
+die Rückfrage bei laufenden Jobs. Der Befehl kann sie weder bestätigen
+noch das Ende erzwingen.
+
 ## Browserbefehle
 
 Die CLI bildet `hyprmacctl browser window activate Development` auf

@@ -65,8 +65,8 @@ einschließlich `HyprTermFixture`. Keiner dieser Schritte startet die App.
 
 Swift Testing prüft die PTY mit eigenen synthetischen Kindern und den
 Bildweg mit Metal-Texturen ohne Fenster. Es prüft unter anderem geteiltes
-UTF-8, VT-Antworten, Bildinhalt, Rand, Maßstabswechsel, Abbruch und
-explizite Bestätigung vor dem Schließen. AppKit, Fokus, echte Tasten und
+UTF-8, VT-Antworten, Bildinhalt, Rand, Maßstabswechsel, Abbruch und den
+Schließpfad mit und ohne Jobs. AppKit, Fokus, echte Tasten und
 die Präsentation auf einem Display bleiben in diesen Tests ungeprüft.
 
 ## Manuelle Variante
@@ -96,13 +96,19 @@ werden. Die App akzeptiert weder Startbefehle noch Eingaben über IPC.
   folgen dem Cursor-Modus. Unbekannte Funktionstasten senden keine
   U+F7xx-Codes. Komplexe Eingabemethoden mit sichtbarer Vorbearbeitung,
   Zwischenablage, Maussteuerung und eine Oberfläche für den Verlauf fehlen.
-  Schließen und Beenden sind über die Menüs erreichbar. Das Experiment
-  belegt dafür keine Tastenkürzel.
-- Die Sitzung ist **temporär**. Vor dem Schließen des Fensters oder
-  Beenden der App fragt HyprTerm nach. Offenlassen ist die sichere Vorgabe.
-  Erst nach Bestätigung wird die PTY getrennt. Dies kann Programme durch
-  Hangup beenden. Andere können weiterlaufen. Die App listet sie nicht auf
-  und sendet ihnen kein zusätzliches Kill-Signal. Vorher Arbeit speichern.
+  Schließen und Beenden sind über die Menüs erreichbar.
+- Die Sitzung ist **temporär**. Beim Schließen oder Beenden prüft
+  [HyprTerm](Sources/NativePTY/Jobs.c) die ursprüngliche Shell, die
+  Vordergrundgruppe, direkte Kindprozesse und weitere Prozesse mit
+  derselben kontrollierenden PTY. Läuft nur die ursprüngliche Shell
+  und ist der Schreibpuffer leer, schließt das Fenster direkt.
+  Ein angefangener Befehl am Prompt geht dabei verloren.
+- Bei laufenden oder angehaltenen Jobs, einem per `exec` eingewechselten
+  anderen Programm und bei unklarem Zustand fragt HyprTerm nach.
+  Offenlassen ist voreingestellt. Die Prüfung ist eine Momentaufnahme.
+  Sie erkennt weder ungespeicherte Eingaben noch jeden Shell-Builtin.
+  Eine bestätigte Trennung der PTY kann Programme durch Hangup beenden.
+  Die App sendet ihnen kein zusätzliches Kill-Signal.
   Wenn die Shell endet und die PTY schließt, schließt das Fenster
   unabhängig vom Exitstatus. Hält ein Hintergrundprozess die PTY offen,
   kann das Fenster bestehen bleiben. Eine bei `exec` geschlossene Pipe
@@ -113,11 +119,18 @@ werden. Die App akzeptiert weder Startbefehle noch Eingaben über IPC.
   nach. Nach dem Schließen oder einem Absturz gibt es keinen
   Wiedereinstieg. Ein dauerhafter Sitzungsdienst fehlt.
 
-Die eigenen Texte folgen macOS mit englischem Rückfall. Optional darf
-`~/.config/hyprterm/config.lua` genau eine Sprachoption deklarieren,
-etwa `option("language", "de")`. Möglich sind `de`, `en`, `fr`, `es` und `it`.
-Ohne LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit` oder bei ungültiger
-Konfiguration gilt die macOS-Wahl. Für die eingeschränkte Lua-Auswertung
+Beim Start liest HyprTerm `~/.config/hyprterm/config.lua`. Die
+[Vorlage](../../../Examples/terminal.lua) enthält das lokale Menükürzel
+`bind("cmd+w", "app.close_terminal")`. Für Schließen ist einmalig
+`cmd` mit einem Buchstaben von `a` bis `z` möglich. Ohne Belegung bleibt
+das Kürzel frei. Die [Command API](../../../Docs/Control.md#unabhängige-ipc-server)
+kann die aktive Instanz über HyprMac um reguläres Beenden bitten.
+
+Die eigenen Texte folgen macOS mit englischem Rückfall. Einmalig ist
+auch `option("language", "de")` möglich. Unterstützt werden `de`, `en`,
+`fr`, `es` und `it`. Ohne LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`
+oder bei ungültiger Konfiguration gelten macOS-Sprachwahl und kein
+Kürzel. Für die eingeschränkte Lua-Auswertung
 und Übersetzung verweisen vier relative Symlinks auf die gemeinsam
 genutzten Swift-Quellen in `Sources/HyprConfig` und `Sources/HyprIPC`
 des Repositorys.
