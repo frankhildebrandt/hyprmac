@@ -32,7 +32,8 @@ pub fn run(program: &OsStr, dir: &Path, args: &[&str]) -> Result<String> {
     output(command)
 }
 
-fn output(mut command: Command) -> Result<String> {
+/// Returns the standard output, or standard error as the reason for a failure.
+pub fn output(mut command: Command) -> Result<String> {
     let name = command.get_program().to_string_lossy().into_owned();
     let output = command
         .stdin(Stdio::null())

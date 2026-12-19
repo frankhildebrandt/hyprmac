@@ -2,6 +2,11 @@
 -- Folders passed on the command line replace "roots".
 -- option("roots", { "~/Repositories", "~/Code" })
 -- option("exclude", { "~/Repositories/archive" })
+-- Newer entries are never suggested for removal. At least 1 day.
+-- option("tmp_min_age_days", 7)
+-- option("build_min_age_days", 2)
+-- option("app_min_age_days", 30)
+-- option("storage_exclude", { "~/Library/Application Support/Example" })
 -- Optional app language (de, en, fr, es, it). Omit to follow macOS.
 -- option("language", "de")
 -- auto, truecolor, 256, 16 or none
@@ -29,6 +34,8 @@ bind("l", "panel.next")
 bind("h", "panel.previous")
 bind("tab", "panel.next")
 bind("shift+tab", "panel.previous")
+bind("1", "view.repositories")
+bind("2", "view.storage")
 bind("/", "list.filter")
 bind("?", "app.help")
 bind("escape", "app.cancel")

@@ -6,7 +6,7 @@ use crate::command::Command;
 use crate::shortcut::Shortcut;
 
 /// Keys that keep the interface usable without a configuration file.
-const BUILT_IN: [(&str, Command); 20] = [
+const BUILT_IN: [(&str, Command); 22] = [
     ("j", Command::Next),
     ("k", Command::Previous),
     ("down", Command::Next),
@@ -23,6 +23,8 @@ const BUILT_IN: [(&str, Command); 20] = [
     ("h", Command::PreviousPanel),
     ("tab", Command::NextPanel),
     ("shift+tab", Command::PreviousPanel),
+    ("1", Command::ShowRepos),
+    ("2", Command::ShowStorage),
     ("/", Command::Filter),
     ("?", Command::Help),
     ("escape", Command::Cancel),

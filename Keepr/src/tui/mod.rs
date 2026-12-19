@@ -3,12 +3,13 @@ mod inventory;
 mod keymap;
 mod overlay;
 pub mod palette;
+mod storage;
 pub mod view;
 mod worker;
 
 use std::io::{IsTerminal, stdout};
-use std::path::PathBuf;
-use std::sync::mpsc;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, ensure};
@@ -27,7 +28,7 @@ const INPUT_WAIT: Duration = Duration::from_millis(60);
 const CONFIG_WAIT: Duration = Duration::from_millis(500);
 
 /// Runs the interface until the user quits. Root arguments take precedence over the file.
-pub fn run(roots: &[PathBuf], file: ConfigFile, github: GitHub) -> Result<()> {
+pub fn run(home: &Path, roots: &[PathBuf], file: ConfigFile, github: GitHub) -> Result<()> {
     ensure!(
         stdout().is_terminal(),
         "the interface needs a terminal, use `hyprkeepr scan --json` instead"
@@ -37,7 +38,11 @@ pub fn run(roots: &[PathBuf], file: ConfigFile, github: GitHub) -> Result<()> {
     let mut terminal = ratatui::try_init()?;
     let result = execute!(stdout(), EnableMouseCapture)
         .map_err(Into::into)
-        .and_then(|()| run_loop(&mut terminal, roots, file, github));
+        .and_then(|()| {
+            let (sender, messages) = mpsc::channel();
+            let worker = Worker::new(sender, github, home.to_owned());
+            run_loop(&mut terminal, roots, file, &worker, &messages)
+        });
     // Restoring the screen matters even if the mouse mode cannot be reset.
     let _ = execute!(stdout(), DisableMouseCapture);
     ratatui::try_restore()?;
@@ -48,10 +53,9 @@ fn run_loop(
     terminal: &mut DefaultTerminal,
     roots: &[PathBuf],
     mut file: ConfigFile,
-    github: GitHub,
+    worker: &Worker,
+    messages: &Receiver<Message>,
 ) -> Result<()> {
-    let (sender, messages) = mpsc::channel();
-    let worker = Worker::new(sender, github);
     let system = System {
         language: Language::system(),
         depth: Depth::detect(ColorMode::Auto, &Environment::current()),
@@ -67,7 +71,7 @@ fn run_loop(
         pending.extend(messages.try_iter());
         for message in pending {
             if let Some(effect) = app.message(message) {
-                perform(effect, &mut app, &file, roots, &worker);
+                perform(effect, &mut app, &file, roots, worker);
             }
         }
         terminal.draw(|frame| view::draw(frame, &mut app))?;
@@ -84,7 +88,7 @@ fn run_loop(
         };
         match effect {
             Some(Effect::Quit) => return Ok(()),
-            Some(effect) => perform(effect, &mut app, &file, roots, &worker),
+            Some(effect) => perform(effect, &mut app, &file, roots, worker),
             None => {}
         }
     }
@@ -93,6 +97,11 @@ fn run_loop(
 fn perform(effect: Effect, app: &mut App, file: &ConfigFile, roots: &[PathBuf], worker: &Worker) {
     match effect {
         Effect::Scan(folders) => worker.scan(folders),
+        Effect::ScanStorage {
+            roots,
+            projects,
+            limits,
+        } => worker.scan_storage(roots, projects, limits),
         Effect::Prepare { repo, path } => worker.prepare(repo, path),
         Effect::Remove(plan) => worker.remove(plan),
         Effect::ReloadConfig => {

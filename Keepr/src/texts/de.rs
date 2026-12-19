@@ -1,4 +1,4 @@
-use super::{Refusals, Texts};
+use super::{Refusals, Texts, storage};
 
 pub const TEXTS: Texts = Texts {
     repos: "Repositories",
@@ -55,6 +55,7 @@ pub const TEXTS: Texts = Texts {
         changed: "Der Worktree hat sich seit der Bestätigung geändert. Es wurde nichts entfernt.",
         git: "Git: {}",
     },
+    storage: &storage::DE,
     commands: [
         "Nächster Eintrag",
         "Vorheriger Eintrag",
@@ -64,6 +65,8 @@ pub const TEXTS: Texts = Texts {
         "Seite nach oben",
         "Nächster Bereich",
         "Vorheriger Bereich",
+        "Repositories und Worktrees zeigen",
+        "Speicher zeigen",
         "Nach Name oder Branch filtern",
         "Sortierung wechseln",
         "Neu einlesen",

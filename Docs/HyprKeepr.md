@@ -3,9 +3,10 @@
 [Übersicht](../README.md) · [Systemaufbau](Architecture.md) · [HyprTerm](HyprTerm.md)
 
 HyprKeepr zeigt, in welchen lokalen Git-Repositories Arbeit liegen geblieben
-ist, und entfernt fertig gemergte Worktrees nach deiner Bestätigung. Das
-Terminalprogramm ist in Rust geschrieben und läuft unabhängig
-von HyprMac, HyprTerm und HyprBrowser.
+ist, und entfernt fertig gemergte Worktrees nach deiner Bestätigung. Eine
+zweite Seite zeigt, welche Dateien viel Platz belegen. Das
+Terminalprogramm ist in Rust geschrieben und läuft unabhängig von HyprMac,
+HyprTerm und HyprBrowser.
 
 ## Bauen und starten
 
@@ -45,6 +46,7 @@ Zeichen erscheint ein Hinweis.
 | --- | --- |
 | `j`, `k`, Pfeile | Auswahl bewegen. `g` und `⇧G` springen an Anfang und Ende. |
 | `Tab`, `h`, `l` | Zwischen Repositories und Worktrees wechseln. |
+| `1`, `2` | Repositories oder [Speicher](#was-viel-platz-belegt) zeigen. |
 | `/` | Nach Name oder Branch filtern. `Return` behält den Filter, `Esc` löscht ihn. |
 | `?` | Hilfe mit deiner aktuellen Belegung. |
 | `q`, `Ctrl+C` | Beenden. |
@@ -86,6 +88,57 @@ Dateien wie `.env`. Remote-Branches bleiben unberührt.
 Nach einem Squash-Merge kann Git den lokalen Branch behalten, wenn der
 Remote-Branch schon gelöscht und per `git fetch --prune` ausgetragen ist.
 HyprKeepr zeigt dann die Meldung von Git und versucht nichts weiter.
+
+## Was viel Platz belegt
+
+Mit `2` öffnest du die Speicherseite, mit `1` kehrst du zu den Repositories
+zurück. Der erste Besuch startet die Suche, sobald alle Repositories
+gelesen sind. **Die Seite zeigt nur an. HyprKeepr entfernt hier nichts.**
+
+| Bereich | Was erscheint |
+| --- | --- |
+| Temporär | Deine Einträge in `/private/tmp` und im temporären Ordner deines Benutzers. Bei Claude Code zählt jede Sitzung einzeln. |
+| Builds | Debug-Builds von Cargo, Swift Package Manager und Xcode in den Suchordnern, in allen bekannten Worktrees und in `DerivedData`. Ordner namens `build`, `dist` oder `out` siehst du nur zur Information. |
+| App-Daten | Ordner in `~/Library/Application Support`, auch die von installierten Apps. |
+
+Die Liste beginnt mit dem größten Eintrag. Einträge unter 1 MB werden nur
+gezählt. Ein `✓` kennzeichnet Kandidaten zum Aufräumen, `!` Daten ohne
+bekannte App und `·` geschützte Einträge. Rechts stehen der Grund und die
+Einschätzung.
+
+**Ein `!` beweist nicht, dass die Daten überflüssig sind.** HyprKeepr vergleicht
+Namen mit installierten Apps, Werkzeugen, Hintergrunddiensten und deinen
+Projekten. Ein Programm mit völlig anderem Ordnernamen erkennt es nicht.
+
+### Schutzregeln
+
+Ein Eintrag ist geschützt, sobald eine dieser Regeln zutrifft. Keine Option
+schaltet sie ab.
+
+- Ein Prozess hat darin eine Datei geöffnet oder arbeitet dort. Bei
+  Debug-Builds zählt auch der Projektordner.
+- Die letzte Änderung irgendeiner Datei darin ist zu neu.
+- Er enthält einen Worktree, ein Repository mit offener Arbeit oder ein
+  Repository mit ungewöhnlichen Git-Einstellungen.
+- Die Sitzung von Claude Code läuft oder ihr Ende ist nicht belegt.
+- Die App ist installiert, oder der Name passt zu einem Werkzeug oder Projekt.
+- Ein Teil ist nicht lesbar oder liegt auf einem anderen Volume.
+
+Schlägt eine Prüfung fehl, gilt der Eintrag als geschützt. Prozesse anderer
+Benutzer kann HyprKeepr nicht sehen. Symbolischen Links folgt es nicht.
+
+### Altersgrenzen und Ausnahmen
+
+```lua
+option("tmp_min_age_days", 7)
+option("build_min_age_days", 2)
+option("app_min_age_days", 30)
+option("storage_exclude", { "~/Library/Application Support/Example" })
+```
+
+Die Werte sind ganze Tage von 1 bis 3650, die gezeigten Zahlen sind die
+Vorgaben. `storage_exclude` blendet Ordner auf der Speicherseite aus. Die
+Ordner aus `exclude` fehlen dort ebenfalls.
 
 ## Konfiguration
 
@@ -136,7 +189,8 @@ Terminal die Wahltaste als Meta-Taste senden.
 
 ## Was der Scan liest
 
-Für Skripte schreibt `scan --json` dieselben Daten ohne Oberfläche.
+Für Skripte schreibt `scan --json` dieselben Daten ohne Oberfläche. Mit
+`--no-storage` entfällt die Suche nach großen Dateien.
 
 Die Suche folgt keinen symbolischen Links und endet an jedem Repository.
 Ein Repository innerhalb eines anderen, etwa unter `vendor`, erscheint
@@ -151,6 +205,9 @@ auch wenn sie außerhalb der durchsuchten Ordner liegen.
 | `worktrees` | Der Haupt-Checkout (`main`) und danach die verknüpften Worktrees mit Branch und Sperre. |
 | `changed`, `untracked` | Anzahl der geänderten und der neuen Dateien. `files` nennt die ersten 200. |
 | `pull_request` | `merged`, `not_merged` oder `unknown` mit einer Begründung. |
+| `storage` | Platz auf dem Volume (`volume`), die Funde (`findings`) und die Summe der kleinen Einträge (`small`). |
+| `allocated`, `modified` | Belegter Platz eines Funds in Byte und seine letzte Änderung in Unix-Sekunden. |
+| `protections` | Alle Gründe gegen das Entfernen. Eine leere Liste kennzeichnet einen Kandidaten. |
 | `error` | Die Meldung von Git, falls sich ein Repository oder Worktree nicht lesen lässt. Die übrigen Ergebnisse bleiben erhalten. |
 
 **Der Scan ändert nichts** und ruft kein `git fetch` auf. Die Angaben zu

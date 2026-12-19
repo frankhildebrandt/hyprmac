@@ -1,22 +1,29 @@
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::thread;
+use std::time::SystemTime;
 
 use super::app::{Folders, Message};
 use crate::discovery::Search;
 use crate::github::GitHub;
 use crate::removal::{self, Plan};
 use crate::scan::{scan_all, scan_repo};
+use crate::storage::{self, Limits, Places};
 
 /// Runs slow work on background threads. Results no longer matter once the interface has closed.
 pub struct Worker {
     sender: Sender<Message>,
     github: GitHub,
+    home: PathBuf,
 }
 
 impl Worker {
-    pub fn new(sender: Sender<Message>, github: GitHub) -> Self {
-        Self { sender, github }
+    pub fn new(sender: Sender<Message>, github: GitHub, home: PathBuf) -> Self {
+        Self {
+            sender,
+            github,
+            home,
+        }
     }
 
     pub fn scan(&self, folders: Folders) {
@@ -27,6 +34,17 @@ impl Worker {
                 })
                 .map_err(|error| format!("{error:#}"));
             send(sender, Message::ScanFinished(result));
+        });
+    }
+
+    pub fn scan_storage(&self, roots: Vec<PathBuf>, projects: Vec<PathBuf>, limits: Limits) {
+        let home = self.home.clone();
+        self.spawn(move |sender, _| {
+            let places = Places::of_user(&home, roots);
+            storage::scan(&places, &limits, &projects, SystemTime::now(), &|event| {
+                send(sender, Message::Storage(event));
+            });
+            send(sender, Message::StorageFinished);
         });
     }
 

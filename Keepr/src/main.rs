@@ -1,6 +1,6 @@
 use std::env;
 use std::io::{Write, stdout};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use clap::{Args, Parser, Subcommand};
@@ -8,6 +8,7 @@ use hyprkeepr::config::ConfigFile;
 use hyprkeepr::discovery::Search;
 use hyprkeepr::github::GitHub;
 use hyprkeepr::report::Report;
+use hyprkeepr::storage::Places;
 use hyprkeepr::tui;
 
 /// Find unfinished work in local Git repositories and remove merged worktrees.
@@ -31,6 +32,9 @@ struct Scan {
     /// Write the result as JSON to standard output
     #[arg(long, required = true)]
     json: bool,
+    /// Skip temporary files, debug builds and Application Support
+    #[arg(long)]
+    no_storage: bool,
     /// Folders to search instead of the configured roots [default: ~/Repositories]
     roots: Vec<PathBuf>,
 }
@@ -41,19 +45,24 @@ fn main() -> Result<()> {
     let file = ConfigFile::in_home(&home);
     let github = GitHub::new("gh");
     match cli.command {
-        Some(Command::Scan(scan)) => print_json(scan.roots, &file, &github),
-        None => tui::run(&cli.roots, file, github),
+        Some(Command::Scan(scan)) => print_json(scan, &home, &file, &github),
+        None => tui::run(&home, &cli.roots, file, github),
     }
 }
 
-fn print_json(arguments: Vec<PathBuf>, file: &ConfigFile, github: &GitHub) -> Result<()> {
+fn print_json(arguments: Scan, home: &Path, file: &ConfigFile, github: &GitHub) -> Result<()> {
     let config = file.read()?;
-    let roots = if arguments.is_empty() {
+    let limits = config.storage_limits();
+    let roots = if arguments.roots.is_empty() {
         config.roots
     } else {
-        arguments
+        arguments.roots
     };
-    let report = Report::collect(&Search::new(&roots, &config.exclude)?, github);
+    let search = Search::new(&roots, &config.exclude)?;
+    let mut report = Report::collect(&search, github);
+    if !arguments.no_storage {
+        report.add_storage(&Places::of_user(home, search.roots), &limits);
+    }
     let mut out = stdout().lock();
     serde_json::to_writer_pretty(&mut out, &report)?;
     writeln!(out)?;

@@ -62,6 +62,10 @@ impl Inventory {
         }
     }
 
+    pub fn all(&self) -> &[RepoReport] {
+        &self.repos
+    }
+
     pub fn scanned(&self) -> usize {
         self.seen.len()
     }

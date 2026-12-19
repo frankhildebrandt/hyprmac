@@ -35,3 +35,14 @@ pub fn shorten(text: &str, width: usize) -> String {
 pub fn columns(text: &str) -> usize {
     Span::raw(text).width()
 }
+
+/// Decimal units like in the Finder.
+pub fn bytes(size: u64, decimal: &str) -> String {
+    let (unit, name) = match size {
+        0..1_000_000 => (1_000, "kB"),
+        1_000_000..1_000_000_000 => (1_000_000, "MB"),
+        _ => (1_000_000_000, "GB"),
+    };
+    let text = format!("{:.1} {name}", size as f64 / f64::from(unit));
+    text.replace('.', decimal)
+}

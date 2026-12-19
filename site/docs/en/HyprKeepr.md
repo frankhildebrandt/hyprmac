@@ -3,8 +3,9 @@
 [Overview](../../../README.md) · [System architecture](Architecture.md) · [HyprTerm](HyprTerm.md)
 
 HyprKeepr shows where unfinished work is waiting in your local Git
-repositories and removes merged worktrees after you confirm. The terminal program is written in Rust and runs independently
-of HyprMac, HyprTerm and HyprBrowser.
+repositories and removes merged worktrees after you confirm. A second page
+shows which files use a lot of space. The terminal program is written in
+Rust and runs independently of HyprMac, HyprTerm and HyprBrowser.
 
 ## Build and launch
 
@@ -43,6 +44,7 @@ characters, it displays a notice.
 | --- | --- |
 | `j`, `k`, arrows | Move the selection. `g` and `⇧G` jump to the start and end. |
 | `Tab`, `h`, `l` | Switch between repositories and worktrees. |
+| `1`, `2` | Show repositories or [storage](#what-uses-a-lot-of-space). |
 | `/` | Filter by name or branch. `Return` keeps the filter, `Esc` clears it. |
 | `?` | Help with your current shortcuts. |
 | `q`, `Ctrl+C` | Quit. |
@@ -82,6 +84,56 @@ HyprKeepr uses `git worktree remove` and `git branch -d`, never with force.
 After a squash merge, Git may keep the local branch if the remote branch was
 already deleted and pruned with `git fetch --prune`. HyprKeepr then shows
 Git’s message and does not try anything else.
+
+## What uses a lot of space
+
+Press `2` to open the storage page and `1` to return to the repositories.
+Your first visit starts the search as soon as all repositories have been
+read. **This page only displays. HyprKeepr removes nothing here.**
+
+| Area | What appears |
+| --- | --- |
+| Temporary | Your entries in `/private/tmp` and in the temporary folder of your user. For Claude Code, each session counts on its own. |
+| Builds | Debug builds by Cargo, Swift Package Manager and Xcode in the search folders, in all known worktrees and in `DerivedData`. Folders named `build`, `dist` or `out` appear for information only. |
+| App data | Folders in `~/Library/Application Support`, including those of installed apps. |
+
+The list starts with the largest entry. Entries below 1 MB are only counted.
+A `✓` marks candidates for cleaning up, `!` data without a known app and `·`
+protected entries. The reason and the assessment are on the right.
+
+**A `!` does not prove that the data is useless.** HyprKeepr compares names
+with installed apps, tools, background services and your projects. It cannot
+recognize a program whose folder has a completely different name.
+
+### Protection rules
+
+An entry is protected as soon as one of these rules applies. No option
+switches them off.
+
+- A process has a file open in it or works there. For debug builds, the
+  project folder counts too.
+- The latest change of any file in it is too recent.
+- It contains a worktree, a repository with unfinished work or a repository
+  with unusual Git settings.
+- The Claude Code session is running or there is no proof that it has ended.
+- The app is installed, or the name matches a tool or project.
+- Some of it is unreadable or on another volume.
+
+If a check fails, the entry counts as protected. HyprKeepr cannot see
+processes of other users. It does not follow symbolic links.
+
+### Age limits and exclusions
+
+```lua
+option("tmp_min_age_days", 7)
+option("build_min_age_days", 2)
+option("app_min_age_days", 30)
+option("storage_exclude", { "~/Library/Application Support/Example" })
+```
+
+The values are whole days from 1 to 3650, and the numbers shown are the
+defaults. `storage_exclude` hides folders on the storage page. The folders
+from `exclude` are missing there too.
 
 ## Configuration
 
@@ -133,6 +185,7 @@ the Option key as Meta.
 ## What the scan reads
 
 For scripts, `scan --json` writes the same data without the interface.
+Add `--no-storage` to skip the search for large files.
 
 The search does not follow symbolic links and stops at each repository.
 A repository inside another one, for example under `vendor`, is therefore
@@ -147,6 +200,9 @@ the searched folders.
 | `worktrees` | The main checkout (`main`) followed by linked worktrees with branch and lock. |
 | `changed`, `untracked` | Number of changed and new files. `files` lists the first 200. |
 | `pull_request` | `merged`, `not_merged` or `unknown` with a reason. |
+| `storage` | Space on the volume (`volume`), the findings (`findings`) and the sum of small entries (`small`). |
+| `allocated`, `modified` | Used space of a finding in bytes and its latest change in Unix seconds. |
+| `protections` | All reasons against removing it. An empty list marks a candidate. |
 | `error` | Git’s message if a repository or worktree cannot be read. All other results are kept. |
 
 **The scan changes nothing** and never runs `git fetch`. Information about

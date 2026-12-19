@@ -3,9 +3,8 @@ use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
 
-use super::meter::Meter;
+use super::meter::{Meter, label_width};
 use super::panel;
-use super::text::columns;
 use crate::tui::app::App;
 use crate::tui::inventory::Totals;
 
@@ -30,23 +29,11 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
         (texts.commits, totals.commits),
         (texts.stashes, totals.stashes),
     ]
-    .map(|(label, value)| Meter {
-        label,
-        value,
-        total: totals.repos,
-    });
+    .map(|(label, value)| Meter::count(label, value, totals.repos));
     let done = format!("{} {}", texts.worktrees, texts.done);
     let others = [
-        Meter {
-            label: texts.no_remote,
-            value: totals.no_remote,
-            total: totals.repos,
-        },
-        Meter {
-            label: &done,
-            value: totals.done,
-            total: totals.linked,
-        },
+        Meter::count(texts.no_remote, totals.no_remote, totals.repos),
+        Meter::count(&done, totals.done, totals.linked),
         scan(app),
     ];
     let width = label_width(&problems);
@@ -64,16 +51,8 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
 }
 
 fn scan(app: &App) -> Meter<'static> {
-    Meter {
-        label: app.texts.scan,
-        value: app.inventory.scanned(),
-        total: app.inventory.found.max(app.inventory.scanned()),
-    }
-}
-
-fn label_width(meters: &[Meter]) -> usize {
-    let widths = meters.iter().map(|meter| columns(meter.label));
-    widths.max().unwrap_or(0)
+    let scanned = app.inventory.scanned();
+    Meter::count(app.texts.scan, scanned, app.inventory.found.max(scanned))
 }
 
 /// The same symbols as in the list headers, with the scan while it is running.
@@ -84,7 +63,7 @@ fn compact(app: &App, totals: Totals) -> Line<'static> {
     );
     if app.is_scanning() {
         let scan = scan(app);
-        text += &format!("  {} {}/{}", scan.label, scan.value, scan.total);
+        text += &format!("  {} {}", scan.label, scan.number);
     }
     Line::raw(text)
 }

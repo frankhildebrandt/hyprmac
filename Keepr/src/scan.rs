@@ -1,6 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError, mpsc};
-use std::thread;
 
 use anyhow::{Context, Result, bail};
 
@@ -8,9 +6,8 @@ use crate::discovery::{Search, find_repos};
 use crate::git::{self, Checkout};
 use crate::github::GitHub;
 use crate::model::{PullRequest, Repo, RepoReport, RepoState, Work, Worktree, WorktreeState};
+use crate::pool;
 
-/// Each worker runs one process at a time, so this also limits the number of processes.
-const WORKERS: usize = 8;
 const LISTED_FILES: usize = 200;
 
 #[derive(Debug)]
@@ -22,32 +19,18 @@ pub enum ScanEvent {
 
 /// Searches and reads repositories in parallel. Events arrive as soon as a result is ready.
 pub fn scan_all(search: &Search, github: &GitHub, report: &(impl Fn(ScanEvent) + Sync)) {
-    let (sender, receiver) = mpsc::channel::<PathBuf>();
-    let queue = Mutex::new(receiver);
-    thread::scope(|scope| {
-        for _ in 0..WORKERS {
-            scope.spawn(|| {
-                while let Some(dir) = next(&queue) {
-                    report(ScanEvent::Scanned(scan_repo(&dir, github)));
-                }
-            });
-        }
+    let find = |queue: &mut dyn FnMut(PathBuf)| {
         let mut found = |dir: PathBuf| {
             report(ScanEvent::Found(dir.clone()));
-            sender
-                .send(dir)
-                .expect("workers run until the queue closes");
+            queue(dir);
         };
         find_repos(search, &mut found, &mut |warning| {
             report(ScanEvent::Warning(warning));
         });
-        drop(sender);
+    };
+    pool::run(find, &|dir: PathBuf| {
+        report(ScanEvent::Scanned(scan_repo(&dir, github)));
     });
-}
-
-fn next(queue: &Mutex<mpsc::Receiver<PathBuf>>) -> Option<PathBuf> {
-    let receiver = queue.lock().unwrap_or_else(PoisonError::into_inner);
-    receiver.recv().ok()
 }
 
 /// Reads one repository with all its worktrees. Failures become part of the report.

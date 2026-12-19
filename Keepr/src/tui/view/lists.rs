@@ -179,7 +179,7 @@ fn style(app: &App, standing: Standing) -> Style {
 }
 
 /// Draws a table and stores where its rows are.
-fn draw_list(
+pub fn draw_list(
     frame: &mut Frame,
     list: &mut List,
     table: Table,

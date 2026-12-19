@@ -10,6 +10,7 @@ use anyhow::{Context, Result, bail};
 use crate::command::Command;
 use crate::language::Language;
 use crate::shortcut::Shortcut;
+use crate::storage::Limits;
 
 pub use file::ConfigFile;
 use lua::{Declaration, Value};
@@ -18,6 +19,7 @@ use lua::{Declaration, Value};
 pub struct Config {
     pub roots: Vec<PathBuf>,
     pub exclude: Vec<PathBuf>,
+    pub storage: Limits,
     pub language: Option<Language>,
     pub color_mode: ColorMode,
     pub colors: Colors,
@@ -61,6 +63,7 @@ impl Config {
         Self {
             roots: vec![home.join("Repositories")],
             exclude: vec![],
+            storage: Limits::default(),
             language: None,
             color_mode: ColorMode::default(),
             colors: Colors::default(),
@@ -80,6 +83,14 @@ impl Config {
         Ok(config)
     }
 
+    /// Folders without a repository search are also excluded from the storage search.
+    pub fn storage_limits(&self) -> Limits {
+        Limits {
+            exclude: [&self.storage.exclude[..], &self.exclude].concat(),
+            ..self.storage.clone()
+        }
+    }
+
     fn set(&mut self, name: &str, value: &Value, home: &Path) -> Result<()> {
         let invalid = || format!("Invalid option {name}");
         match name {
@@ -90,6 +101,10 @@ impl Config {
                 }
             }
             "exclude" => self.exclude = paths(value, home).with_context(invalid)?,
+            "tmp_min_age_days" => self.storage.tmp_days = days(value).with_context(invalid)?,
+            "build_min_age_days" => self.storage.build_days = days(value).with_context(invalid)?,
+            "app_min_age_days" => self.storage.app_days = days(value).with_context(invalid)?,
+            "storage_exclude" => self.storage.exclude = paths(value, home).with_context(invalid)?,
             "language" => self.language = Some(text(value)?.parse()?),
             "color_mode" => self.color_mode = parse(value).with_context(invalid)?,
             "accent_color" => self.colors.accent = parse(value).with_context(invalid)?,
@@ -144,6 +159,13 @@ fn text(value: &Value) -> Result<&str> {
         Value::Text(text) => Ok(text),
         Value::List(_) => bail!("expected a single value"),
     }
+}
+
+/// Zero would switch off the protection of recent changes.
+fn days(value: &Value) -> Result<u32> {
+    let days = text(value)?.parse().ok();
+    days.filter(|days| (1..=3650).contains(days))
+        .context("expected a whole number of days from 1 to 3650")
 }
 
 fn parse<T: FromStr<Err = anyhow::Error>>(value: &Value) -> Result<T> {

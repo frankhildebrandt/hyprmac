@@ -110,6 +110,19 @@ impl Work {
 }
 
 impl RepoReport {
+    /// The folders of all worktrees, or the repository alone if it is unreadable.
+    pub fn checkouts(&self) -> Vec<PathBuf> {
+        self.repo().map_or_else(
+            || vec![self.path.clone()],
+            |repo| {
+                repo.worktrees
+                    .iter()
+                    .map(|worktree| worktree.path.clone())
+                    .collect()
+            },
+        )
+    }
+
     pub fn repo(&self) -> Option<&Repo> {
         match &self.state {
             RepoState::Scanned(repo) => Some(repo),

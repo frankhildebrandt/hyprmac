@@ -10,12 +10,14 @@ use super::inventory::{Filter, Inventory, Linked};
 use super::keymap::Keymap;
 use super::overlay::{Answer, Overlay};
 use super::palette::{Depth, Palette};
+use super::storage::StoragePage;
 use crate::command::{Command, Sort};
 use crate::config::{ColorMode, Config};
 use crate::language::Language;
 use crate::model::RepoReport;
 use crate::removal::{Outcome, Plan, Refusal};
 use crate::scan::ScanEvent;
+use crate::storage::{Limits, StorageEvent};
 use crate::texts::{Texts, fill};
 
 /// Defaults that the configuration can override.
@@ -29,8 +31,17 @@ pub struct System {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Effect {
     Scan(Folders),
+    ScanStorage {
+        roots: Vec<PathBuf>,
+        /// All known checkouts.
+        projects: Vec<PathBuf>,
+        limits: Limits,
+    },
     ReloadConfig,
-    Prepare { repo: PathBuf, path: PathBuf },
+    Prepare {
+        repo: PathBuf,
+        path: PathBuf,
+    },
     Remove(Plan),
     Quit,
 }
@@ -47,6 +58,8 @@ pub enum Message {
     Config(Result<Config, String>),
     Scan(ScanEvent),
     ScanFinished(Result<(), String>),
+    Storage(StorageEvent),
+    StorageFinished,
     Planned(Result<Plan, Refusal>),
     Removed(Result<Outcome, Refusal>),
     Rescanned(RepoReport),
@@ -56,16 +69,19 @@ pub enum Message {
 pub enum Panel {
     Repos,
     Worktrees,
+    /// The only list on the storage page.
+    Storage,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ScanState {
-    /// Waits for the first valid configuration.
+pub(super) enum ScanState {
+    /// Waits for the first valid configuration or for another scan.
     Waiting,
     Running,
     /// Another scan starts as soon as the running one ends.
     Queued,
     Finished,
+    Failed,
 }
 
 /// A selectable list with its rows from the last drawing.
@@ -97,9 +113,10 @@ pub struct App {
     pub config_error: Option<String>,
     pub repos: List,
     pub worktrees: List,
+    pub storage: StoragePage,
     system: System,
     folders: Folders,
-    scan: ScanState,
+    pub(super) scan: ScanState,
 }
 
 impl App {
@@ -118,6 +135,7 @@ impl App {
             config_error: None,
             repos: List::default(),
             worktrees: List::default(),
+            storage: StoragePage::new(config.storage_limits()),
             system,
             folders: Folders {
                 roots: config.roots,
@@ -141,6 +159,8 @@ impl App {
                 self.inventory.apply(event);
             }
             Message::ScanFinished(result) => return self.finish_scan(result),
+            Message::Storage(event) => self.add_finding(event),
+            Message::StorageFinished => return self.finish_storage_scan(),
             Message::Planned(result) => self.show_plan(result),
             Message::Removed(result) => self.show_outcome(result),
             Message::Rescanned(repo) => self.inventory.replace(repo),
@@ -186,6 +206,8 @@ impl App {
             Panel::Repos
         } else if self.worktrees.rows.contains(position) {
             Panel::Worktrees
+        } else if self.storage.list.rows.contains(position) {
+            Panel::Storage
         } else {
             return;
         };
@@ -236,6 +258,7 @@ impl App {
         let selected = match panel {
             Panel::Repos => &self.repos.selected,
             Panel::Worktrees => &self.worktrees.selected,
+            Panel::Storage => &self.storage.list.selected,
         };
         let index = paths
             .iter()
@@ -256,10 +279,19 @@ impl App {
                 self.focus = match self.focus {
                     Panel::Repos => Panel::Worktrees,
                     Panel::Worktrees => Panel::Repos,
+                    Panel::Storage => Panel::Storage,
                 };
+            }
+            Command::ShowRepos => self.focus = Panel::Repos,
+            Command::ShowStorage => {
+                self.focus = Panel::Storage;
+                if !self.storage.is_open() {
+                    return self.scan_storage();
+                }
             }
             Command::Filter => self.editing_filter = true,
             Command::Sort(sort) => self.sort = sort.unwrap_or(self.sort.next()),
+            Command::Refresh if self.focus == Panel::Storage => return self.scan_storage(),
             Command::Refresh => return self.start_scan(),
             Command::ReloadConfig => return Some(Effect::ReloadConfig),
             Command::RemoveWorktree => return self.check_worktree(),
@@ -272,7 +304,7 @@ impl App {
 
     fn check_worktree(&mut self) -> Option<Effect> {
         let target = match self.focus {
-            Panel::Repos => None,
+            Panel::Repos | Panel::Storage => None,
             Panel::Worktrees => self.selected_index(Panel::Worktrees).map(|index| {
                 let entry = self.visible_worktrees()[index];
                 (entry.repo.path.clone(), entry.worktree.path.clone())
@@ -320,6 +352,9 @@ impl App {
         self.texts = Texts::of(config.language.unwrap_or(self.system.language));
         self.palette = palette(&config, self.system);
         self.keymap = Keymap::new(&config.bindings);
+        let limits = config.storage_limits();
+        let has_new_limits = limits != self.storage.limits;
+        self.storage.limits = limits;
         let folders = Folders {
             roots: config.roots,
             exclude: config.exclude,
@@ -330,14 +365,23 @@ impl App {
                 problem: false,
             });
             if folders == self.folders {
-                return None;
+                let is_outdated = has_new_limits && self.storage.is_open();
+                return if is_outdated {
+                    self.scan_storage()
+                } else {
+                    None
+                };
             }
         }
         self.folders = folders;
-        self.start_scan()
+        let effect = self.start_scan();
+        if self.storage.is_open() {
+            self.scan_storage();
+        }
+        effect
     }
 
-    fn start_scan(&mut self) -> Option<Effect> {
+    pub(super) fn start_scan(&mut self) -> Option<Effect> {
         if self.is_scanning() {
             self.scan = ScanState::Queued;
             return None;
@@ -348,16 +392,25 @@ impl App {
     }
 
     fn finish_scan(&mut self, result: Result<(), String>) -> Option<Effect> {
-        match result {
-            Ok(()) => self.inventory.finish_scan(),
-            Err(error) => self.report_problem(error),
-        }
         let queued = self.scan == ScanState::Queued;
-        self.scan = ScanState::Finished;
-        if queued { self.start_scan() } else { None }
+        self.scan = match result {
+            Ok(()) => {
+                self.inventory.finish_scan();
+                ScanState::Finished
+            }
+            Err(error) => {
+                self.report_problem(error);
+                ScanState::Failed
+            }
+        };
+        if queued {
+            self.start_scan()
+        } else {
+            self.start_waiting_storage_scan()
+        }
     }
 
-    fn report_problem(&mut self, text: String) {
+    pub(super) fn report_problem(&mut self, text: String) {
         self.notice = Some(Notice {
             text,
             problem: true,
@@ -402,6 +455,11 @@ impl App {
                 .iter()
                 .map(|entry| entry.worktree.path.clone())
                 .collect(),
+            Panel::Storage => self
+                .visible_findings()
+                .iter()
+                .map(|finding| finding.path.clone())
+                .collect(),
         }
     }
 
@@ -409,6 +467,7 @@ impl App {
         match panel {
             Panel::Repos => &mut self.repos,
             Panel::Worktrees => &mut self.worktrees,
+            Panel::Storage => &mut self.storage.list,
         }
     }
 }
