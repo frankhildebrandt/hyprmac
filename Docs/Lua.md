@@ -337,6 +337,7 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"config.reload"` | Die Konfiguration sofort neu laden. |
 | `"app.login", true` | Bei der Anmeldung öffnen. Mit `false` wieder ausschalten. |
 | `"app.new_terminal"` | Ein neues HyprTerm-Fenster mit eigener Shell öffnen. |
+| `"app.close_terminal"` | Das aktive HyprTerm-Fenster schließen. Bei laufenden Jobs fragt HyprTerm nach. |
 | `"app.permissions"` | Systemeinstellungen für Bedienungshilfen öffnen. |
 | `"app.screen_permissions"` | Einstellungen zur Bildschirmaufnahme öffnen. |
 | `"app.quit"` | HyprMac beenden. |
@@ -358,6 +359,11 @@ bind("ctrl+alt+cmd+return", "app.new_terminal")
 
 Bei aktivem Tiling öffnet **⌃⌥⌘↩** jedes Mal eine eigene Sitzung.
 **⌃⌥↩** behält seine Belegung zum Maximieren.
+
+Für **⌘W** im Terminal gehört `bind("cmd+w", "app.close_terminal")`
+in `~/.config/hyprterm/config.lua`. Die [lokale Vorlage](../Examples/terminal.lua)
+bindet nur im aktiven HyprTerm-Fenster. Eine Belegung in HyprMac würde
+das Kürzel systemweit reservieren. HyprTerm liest seine Datei beim Start.
 
 ### HyprBrowser
 

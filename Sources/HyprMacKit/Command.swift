@@ -65,6 +65,7 @@ extension Command {
     Command("config.reload", [], "Reload local Lua configuration"),
     Command("app.login", ["enabled"], "Register or remove HyprMac as a macOS login item"),
     Command("app.new_terminal", [], "Open a new HyprTerm window with its own temporary shell"),
+    Command("app.close_terminal", [], "Request a normal close of the active HyprTerm window"),
     Command("app.permissions", [], "Open macOS Accessibility settings"),
     Command("app.screen_permissions", [], "Open macOS Screen Recording settings"),
     Command("app.quit", [], "Restore managed minimized windows and quit HyprMac"),
