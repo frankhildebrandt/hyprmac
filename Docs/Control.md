@@ -55,6 +55,24 @@ lehnt HyprTerm die Anfrage ab. Terminaltext, Zwischenablage und Tastenfolgen
 bleiben lokal im Fenster. Die [lokalen Kürzel](Lua.md#hyprterm)
 funktionieren unabhängig davon.
 
+## HyprTerm-Sitzungen
+
+Mit `hyprmacctl terminal session` und dem jeweiligen Unterbefehl steuerst du
+die laufende App unter `/Applications/HyprTerm.app`. Nur `background` benötigt
+ein fokussiertes Terminal. Die Auswahl funktioniert auch, wenn alle Fenster
+im Hintergrund sind.
+
+| CLI | MCP | Wirkung |
+| --- | --- | --- |
+| `show` | `terminal_session_show` | Öffnet die durchsuchbare Auswahl. |
+| `background` | `terminal_session_background` | Blendet das fokussierte Fenster aus und erhält die Sitzung. |
+| `list` | `terminal_session_list` | Liefert `sessions` mit `id`, `number` und `state` (`current`, `open`, `background`). |
+| `activate <id>` | `terminal_session_activate` mit `id` | Holt eine laufende Sitzung nach vorn. |
+
+Verwende die UUID aus `list`. Nach dem Ende der Sitzung verfällt sie.
+Programm, Ordner und Terminalausgabe bleiben lokal. Eine Bestätigung zum
+Beenden lässt sich über diese Befehle nicht erteilen.
+
 ## HyprTerm-Darstellung
 
 Die Befehle gelten für die aktive, unter `/Applications/HyprTerm.app`

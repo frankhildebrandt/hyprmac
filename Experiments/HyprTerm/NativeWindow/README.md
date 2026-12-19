@@ -147,7 +147,8 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
   Ein angefangener Befehl am Prompt geht dabei verloren.
 - Bei laufenden oder angehaltenen Jobs, einem per `exec` eingewechselten
   anderen Programm und bei unklarem Zustand fragt HyprTerm nach.
-  Offenlassen ist voreingestellt. Die Prüfung ist eine Momentaufnahme.
+  Das Fenster kann im Hintergrund weiterlaufen. Alternativ lässt sich die
+  Sitzung beenden oder das Schließen abbrechen. Die Prüfung ist eine Momentaufnahme.
   Sie erkennt weder ungespeicherte Eingaben noch jeden Shell-Builtin.
   Eine bestätigte Trennung der PTY kann Programme durch Hangup beenden.
   Die App sendet ihnen kein zusätzliches Kill-Signal.
@@ -158,13 +159,21 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
 - Bei einem Darstellungs- oder Übertragungsfehler der laufenden Sitzung
   stoppt HyprTerm Ein- und Ausgabe. Wer das Fenster offen lässt, kann
   noch das letzte Bild lesen. Vor dem Beenden fragt HyprTerm weiterhin
-  nach. Nach dem Schließen oder einem Absturz gibt es keinen
+  nach. Nach dem Beenden oder einem Absturz gibt es keinen
   Wiedereinstieg. Ein dauerhafter Sitzungsdienst fehlt.
+
+**Ablage → In den Hintergrund legen** erhält auch eine freie Shell.
+**Ablage → Sitzungen…** oder **⌘P** zeigt offene und ausgeblendete Sitzungen.
+Sind alle Fenster ausgeblendet, öffnet ein Klick auf das Dock-Symbol die Auswahl.
+Suche nach Programm, Ordner oder Nummer, wähle mit den Pfeiltasten und bestätige mit Return.
+Die App hält das Fenster und seine PTY im Speicher. Die Auswahl liest keine
+Terminalausgabe. Über [CLI und MCP](../../../Docs/Control.md#hyprterm-sitzungen)
+sind nur Kennung, Nummer und Zustand abrufbar.
 
 Jedes neue Fenster liest `~/.config/hyprterm/config.lua`. Die
 [Vorlage](../../../Examples/terminal.lua) enthält `bind("cmd+w", "app.close_terminal")`,
-`bind("cmd+c", "terminal.copy")` und `bind("cmd+v", "terminal.paste")`.
-Jede dieser drei Aktionen darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis
+`bind("cmd+p", "terminal.session.show")`, `bind("cmd+c", "terminal.copy")` und `bind("cmd+v", "terminal.paste")`.
+Jede dieser Aktionen darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis
 `z` gebunden sein. Ohne Belegung bleibt das Kürzel frei. Die [Command API](../../../Docs/Control.md#unabhängige-ipc-server)
 kann über HyprMac das fokussierte Fenster schließen. Die anderen Sitzungen
 bleiben aktiv. Beim Beenden der App prüft HyprTerm die Fenster nacheinander.

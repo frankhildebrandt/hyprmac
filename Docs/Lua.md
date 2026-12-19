@@ -338,6 +338,10 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"app.login", true` | Bei der Anmeldung öffnen. Mit `false` wieder ausschalten. |
 | `"app.new_terminal"` | Ein neues HyprTerm-Fenster mit eigener Shell öffnen. |
 | `"app.close_terminal"` | Das aktive HyprTerm-Fenster schließen. Bei laufenden Jobs fragt HyprTerm nach. |
+| `"terminal.session.show"` | Die Sitzungsauswahl öffnen. |
+| `"terminal.session.background"` | Das aktive Terminal in den Hintergrund legen. |
+| `"terminal.session.list"` | ID, Nummer und Status der Sitzungen auflisten. |
+| `"terminal.session.activate", "67f69cba-f38b-443e-9573-134b4bfe8362"` | Eine Sitzung über ihre aktuelle ID zurückholen. |
 | `"terminal.copy"` | Im aktiven HyprTerm-Fenster um das Kopieren der Auswahl bitten. |
 | `"terminal.paste"` | Im aktiven HyprTerm-Fenster um das Einfügen von Text bitten. |
 | `"terminal.view.open", "background"` | Die Darstellung des aktiven Fensters öffnen. Bereiche sind `"background"`, `"colors"` und `"font"`. |
@@ -370,15 +374,17 @@ Sitzung. Alle Fenster teilen sich ein Symbol im Dock.
 **⌃⌥↩** behält seine Belegung zum Maximieren.
 
 Für lokale Menükürzel nutzt HyprTerm `~/.config/hyprterm/config.lua`.
-Die [Vorlage](../Examples/terminal.lua) enthält diese drei Zeilen.
+Die [Vorlage](../Examples/terminal.lua) enthält diese vier Belegungen.
 
 | Kürzel | Eintrag in HyprTerm |
 | --- | --- |
 | **⌘C** | `bind("cmd+c", "terminal.copy")` |
 | **⌘V** | `bind("cmd+v", "terminal.paste")` |
 | **⌘W** | `bind("cmd+w", "app.close_terminal")` |
+| **⌘P** | `bind("cmd+p", "terminal.session.show")` |
 
-Jede Aktion darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis `z`
+Optional legt `bind("cmd+b", "terminal.session.background")` auch eine freie
+Shell direkt in den Hintergrund. Jede Aktion darf einmal an `cmd` und einen eigenen Buchstaben von `a` bis `z`
 gebunden sein. HyprTerm liest die Datei für jedes neue Fenster. Ohne Eintrag bleibt
 das Kürzel frei. Im aktiven Terminal wirken die lokalen Tasten direkt.
 Ein Binding in HyprMac würde die Taste systemweit reservieren und für

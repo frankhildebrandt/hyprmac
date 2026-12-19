@@ -25,30 +25,48 @@ Titelleiste. Die drei Fensterknöpfe verschwinden. Sobald das Fenster schwebt
 oder du HyprMac pausierst oder beendest, erscheint die Titelleiste wieder.
 Der Wechsel erhält den äußeren Fensterrahmen und die laufende Shell.
 
-**Die Sitzung ist vorübergehend.** Jedes neue Fenster öffnet im persönlichen
-Ordner die interaktive Login-Shell deines macOS-Benutzerkontos. Sie lädt ihre
-üblichen Startdateien, bei zsh etwa `~/.zprofile` und `~/.zshrc`.
-Mit der [HyprTerm-Vorlage](../Examples/terminal.lua)
-in `~/.config/hyprterm/config.lua` schließt **⌘W** das aktive Fenster.
-Das Kürzel gilt nur in HyprTerm. Jedes neue Fenster liest die Datei erneut.
+Jedes neue Fenster öffnet im persönlichen Ordner die interaktive
+Login-Shell deines macOS-Benutzerkontos. Sie lädt ihre üblichen Startdateien,
+bei zsh etwa `~/.zprofile` und `~/.zshrc`. Die lokalen Kürzel stammen aus der
+[HyprTerm-Vorlage](../Examples/terminal.lua) für `~/.config/hyprterm/config.lua`.
+Jedes neue Fenster liest die Datei erneut.
 
-Läuft nur die ursprüngliche Shell, schließt das Fenster direkt. Bei
-Vordergrund-, Hintergrund- oder angehaltenen Jobs fragt HyprTerm nach.
-Das gilt auch, wenn ein Programm die Shell mit `exec` ersetzt hat oder der
-Prozesszustand unklar ist. Bestätigst du das Ende, können Programme
-abbrechen und ungespeicherte Daten verloren gehen. Auch eine noch nicht
-abgeschickte Zeile am Shell-Prompt geht beim Schließen verloren.
+## Sitzungen im Hintergrund
 
-**HyprTerm beenden** prüft die Fenster nacheinander. **Geöffnet lassen**
-stoppt den Vorgang. Bereits geschlossene Sitzungen bleiben beendet.
-Wenn du die letzte Sitzung schließt, beendet sich die App automatisch.
+Mit **⌘W** oder dem roten Schließen-Knopf schließt eine freie Shell sofort.
+Auch eine angefangene Zeile am Prompt geht dabei verloren. Bei laufenden
+oder angehaltenen Jobs, nach einem Programmwechsel durch `exec` und bei
+unklarem Prozesszustand hast du drei Möglichkeiten.
+
+- **Im Hintergrund weiterlaufen** entfernt das Fenster vom Schreibtisch.
+  Shell und Programme arbeiten weiter. HyprTerm verarbeitet die Ausgabe
+  und pausiert die Bildausgabe und den Shader.
+- **Abbrechen** lässt alles geöffnet.
+- **Sitzung beenden** kann Programme stoppen und ungespeicherte Daten verwerfen.
+
+**Ablage → In den Hintergrund legen** erhält auch eine freie Shell.
+Mit **⌘P** oder **Ablage → Sitzungen…** findest du offene und ausgeblendete
+Terminals. Die zuletzt verwendete andere Sitzung steht oben. Suche nach
+Programm, Arbeitsordner der Shell oder Nummer, etwa `#3`. Wähle mit ↑ und ↓
+und drücke Return oder klicke einen Treffer an. Escape schließt die Suche.
+Das gewählte Fenster erhält den Fokus und zeigt die aktuelle Ausgabe.
+
+Sind alle Sitzungen im Hintergrund, öffnet ein Klick auf das Dock-Symbol
+die Suche ohne neue Shell. **⌃⌥⌘↩** öffnet weiterhin ein neues Terminal.
+
+**Die Sitzungen gehören zur laufenden App.** Wenn die Shell endet und die PTY
+schließt, verschwindet der Eintrag. **HyprTerm beenden** prüft auch
+ausgeblendete Fenster einzeln. **Geöffnet lassen** stoppt den Vorgang.
+Bereits beendete Sitzungen bleiben beendet. Nach der letzten Sitzung beendet
+sich die App. Nach einem Neustart der App oder des Mac gibt es keine
+Wiederherstellung laufender Prozesse.
 
 Die Sprache folgt der macOS-Einstellung für HyprTerm. Für Deutsch kannst du
 `option("language", "de")` in `~/.config/hyprterm/config.lua` eintragen.
 Die Sprachoption und die lokalen Kürzel können zusammen in der Datei stehen.
 [CLI und MCP](Control.md#unabhängige-ipc-server) können HyprMac bitten, ein
-Fenster zu öffnen oder das aktive HyprTerm-Fenster zu schließen. SessionView
-und dauerhafte Sitzungen sind geplant.
+Fenster zu öffnen oder das aktive HyprTerm-Fenster zu schließen. Die erweiterte SessionView
+und ein dauerhafter Sitzungsdienst sind geplant.
 
 ## Kopieren und Einfügen
 
@@ -318,7 +336,7 @@ Projektsteuerung über mehrere Apps sind spätere Optionen.
 
 ## Steuerung und Schutz
 
-Jedes interaktive Fenster hat einen eigenen IPC-Server. Über die
+Alle Fenster teilen den IPC-Server der App. Über die
 [gemeinsame Command API](Control.md#unabhängige-ipc-server) können CLI und
 MCP um Kopieren oder Einfügen bitten. Du bestätigst jeden externen
 Zwischenablageauftrag im aktiven Fenster. Die Antwort enthält keinen

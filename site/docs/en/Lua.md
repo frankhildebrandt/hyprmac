@@ -311,6 +311,10 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"app.login", true` | Open at login. Use `false` to disable it again. |
 | `"app.new_terminal"` | Open a new HyprTerm window with its own shell. |
 | `"app.close_terminal"` | Close the active HyprTerm window. HyprTerm asks for confirmation if jobs are running. |
+| `"terminal.session.show"` | Open the session picker. |
+| `"terminal.session.background"` | Move the focused terminal to the background. |
+| `"terminal.session.list"` | List session IDs, numbers and states. |
+| `"terminal.session.activate", "67f69cba-f38b-443e-9573-134b4bfe8362"` | Focus a session by its current ID. |
 | `"terminal.copy"` | Ask to copy the selection in the active HyprTerm window. |
 | `"terminal.paste"` | Ask to paste text in the active HyprTerm window. |
 | `"terminal.view.open", "background"` | Open appearance settings for the active window. Sections are `"background"`, `"colors"` and `"font"`. |
@@ -343,15 +347,17 @@ each time. All windows share one Dock icon.
 **⌃⌥↩** still toggles maximization.
 
 HyprTerm reads local menu shortcuts from `~/.config/hyprterm/config.lua`.
-The [template](../../../Examples/terminal.lua) contains these three lines.
+The [template](../../../Examples/terminal.lua) contains these four bindings.
 
 | Shortcut | HyprTerm binding |
 | --- | --- |
 | **⌘C** | `bind("cmd+c", "terminal.copy")` |
 | **⌘V** | `bind("cmd+v", "terminal.paste")` |
 | **⌘W** | `bind("cmd+w", "app.close_terminal")` |
+| **⌘P** | `bind("cmd+p", "terminal.session.show")` |
 
-Bind each action once to `cmd` and a distinct letter from `a` to `z`.
+Optionally, `bind("cmd+b", "terminal.session.background")` moves even an idle
+shell to the background. Bind each action once to `cmd` and a distinct letter from `a` to `z`.
 HyprTerm reads the file for each new window. Keys without a binding stay free.
 Local shortcuts act directly in the active terminal. A HyprMac binding
 would reserve the shortcut system-wide and
