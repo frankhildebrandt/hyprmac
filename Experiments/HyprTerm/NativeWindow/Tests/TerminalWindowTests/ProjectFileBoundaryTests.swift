@@ -13,6 +13,8 @@ extension BackgroundSettingsTests {
     let base = config.background(in: nil)
     for invalid in [
       "bind('cmd+q', 'app.close_terminal')",
+      "bind('cmd+c', 'terminal.copy')",
+      "bind('cmd+v', 'terminal.paste')",
       "option('language', 'es')",
       "option('background_shader', '/tmp/other.metal')",
       "option('background_opacity', 0.1)",

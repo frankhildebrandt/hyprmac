@@ -21,6 +21,14 @@ private let template = URL(filePath: #filePath).deletingLastPathComponent()
       "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work."
     ] != nil)
   #expect(entries["Close Window"] != nil)
+  for key in [
+    "Edit", "Copy", "Paste", "Cancel", "Paste multiple lines?", "Paste too large",
+    "Allow copying the selection?", "Allow pasting into this terminal?",
+    "An external command wants to replace your clipboard with the selected terminal text.",
+    "An external command wants to send your clipboard text to the running program.",
+  ] {
+    #expect(entries[key] != nil)
+  }
   for (key, entry) in entries {
     let translations = try #require(
       entry["localizations"] as? [String: [String: [String: String]]])
@@ -58,9 +66,11 @@ func theLocalCloseKeyRequiresAnExplicitTerminalBinding() throws {
 
 @Test(
   .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
-func theTerminalExampleBindsCommandWToClose() {
+func theTerminalExampleBindsCloseCopyAndPaste() {
   let settings = WindowSettings(config: template)
   #expect(settings.closeKey == "w")
+  #expect(settings.copyKey == "c")
+  #expect(settings.pasteKey == "v")
   #expect(!settings.background(in: nil).drawsShader)
   #expect(settings.backgroundOpacity == 1)
 }
@@ -79,6 +89,8 @@ func theOptionalCloudExampleKeepsTheCloseKey() throws {
   #expect(enabled.backgroundOpacity == 0.8)
   #expect(enabled.backgroundShaderOpacity == 0.6)
   #expect(enabled.closeKey == "w")
+  #expect(enabled.copyKey == "c")
+  #expect(enabled.pasteKey == "v")
 }
 
 @Test(

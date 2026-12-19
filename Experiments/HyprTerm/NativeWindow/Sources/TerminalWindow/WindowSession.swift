@@ -63,7 +63,39 @@ public actor WindowSession {
   }
 
   public nonisolated func send(_ input: TerminalInput) {
-    submit { try $0.session?.send(input) }
+    submit { window in
+      try window.session?.send(input)
+      try window.dismissSelection()
+    }
+  }
+
+  public var selectedText: String? { try? frame?.terminal.selectedText() }
+
+  nonisolated func select(_ action: Terminal.SelectionEvent, x: Double, y: Double) {
+    submit { window in
+      guard let frame = window.frame else { return }
+      try frame.grid.select(action, x: x, y: y, in: frame.terminal)
+      if case .release = action { return }
+      if window.visible { try window.display(frame) }
+    }
+  }
+
+  nonisolated func paste(
+    _ text: String, confirmed: Bool,
+    warning: @MainActor @Sendable @escaping (TerminalEditor.Warning) -> Void
+  ) {
+    submit { window in
+      guard let session = window.session else { return }
+      switch try session.paste(text, confirmed: confirmed) {
+      case .sent: try window.dismissSelection()
+      case .tooLarge: DispatchQueue.main.async { warning(.tooLarge) }
+      case .confirmationRequired: DispatchQueue.main.async { warning(.confirm(text)) }
+      }
+    }
+  }
+
+  private func dismissSelection() throws {
+    if let frame, try frame.terminal.clearSelection(), visible { try display(frame) }
   }
 
   public nonisolated func setVisible(_ visible: Bool) {

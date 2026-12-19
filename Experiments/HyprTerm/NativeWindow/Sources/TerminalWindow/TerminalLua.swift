@@ -1,5 +1,6 @@
 import Foundation
 import HyprConfig
+import HyprIPC
 
 extension WindowSettings {
   struct Options {
@@ -9,7 +10,7 @@ extension WindowSettings {
     var shaderOpacity: Double?
     var projects: [ProjectShaders.Rule] = []
     var controls = ShaderOptions()
-    var key = ""
+    var keys: [String: String] = [:]
   }
 
   static func read(_ file: URL) -> Options? {
@@ -68,11 +69,14 @@ extension WindowSettings {
       case ("option", "background_shader_opacity") where options.shaderOpacity == nil:
         guard let value = Double(fields[2]), (0...1).contains(value) else { return nil }
         options.shaderOpacity = value
-      case ("bind", _) where options.key.isEmpty && fields[2] == "app.close_terminal":
-        guard let shortcut = fields[1].lowercased().wholeMatch(of: /cmd\+([a-z])/) else {
-          return nil
-        }
-        options.key = String(shortcut.1)
+      case ("bind", _):
+        let action = fields[2]
+        guard action == "app.close_terminal" || TerminalCommand(rawValue: action) != nil,
+          options.keys[action] == nil,
+          let shortcut = fields[1].lowercased().wholeMatch(of: /cmd\+([a-z])/),
+          !options.keys.values.contains(String(shortcut.1))
+        else { return nil }
+        options.keys[action] = String(shortcut.1)
       default: return nil
       }
     }

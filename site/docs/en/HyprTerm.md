@@ -39,10 +39,28 @@ Closing the window also discards any unsubmitted line at the shell prompt.
 
 HyprTerm uses its per-app language setting in macOS. To use German, put
 `option("language", "de")` in `~/.config/hyprterm/config.lua` before launch.
-The language option and the local shortcut can share the same file.
+The language option and the local shortcuts can share the same file.
 The [CLI and MCP](Control.md#independent-ipc-servers) can ask HyprMac to open
 a window or close the active HyprTerm window. SessionView and persistent
 sessions are planned for later.
+
+## Copy and paste
+
+With the [local template](Lua.md#hyprterm), shortcuts take effect in the
+next window you open. Drag to select text. Double-click to select a word
+or triple-click to select the entire logical line.
+**⌘C** copies the selection as plain text. HyprTerm joins lines wrapped
+by the terminal and preserves explicit line breaks. With nothing selected,
+the clipboard stays unchanged. **Ctrl+C** still interrupts the running
+program if it handles the signal.
+
+**⌘V** pastes text at the current input position. Both actions are also
+available in the **Edit** menu. If the program enables bracketed paste,
+it receives the text as a single paste. Otherwise, HyprTerm asks before
+pasting line breaks because they can execute commands immediately.
+This includes a single line ending in a line break. If the text and
+its control sequences do not fit in the 1 MiB write buffer, HyprTerm
+rejects the entire paste. Try a smaller selection or wait a moment.
 
 ## Background and opacity
 
@@ -234,10 +252,12 @@ are options for later.
 
 ## Control and security
 
-All user actions should be available to the CLI and MCP through HyprTerm’s own IPC server
-and the [shared Command API](Control.md#independent-ipc-servers). The internal data stream
-between service and view stays separate. The protocol, which process hosts the IPC
-server, and which commands should work while the UI is closed remain open.
+Each interactive window has its own IPC server. The CLI and MCP can use
+the [shared Command API](Control.md#independent-ipc-servers) to request a
+copy or paste. You confirm each external request in the active window.
+The response contains no terminal or clipboard text. The protocol, server
+ownership and commands available while the UI is closed remain open
+questions for the planned session service.
 
 Terminal input can execute commands. Previews and output can expose secrets. Sending
 input and reading content require separate permissions enforced by the server. A user ID

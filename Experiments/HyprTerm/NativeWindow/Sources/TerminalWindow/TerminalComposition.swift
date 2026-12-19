@@ -1,27 +1,26 @@
 import AppKit
-import TerminalWindow
 
 /// Keep AppKit's dead-key state local. Only committed text reaches the PTY.
-extension TerminalView: @MainActor NSTextInputClient {
-  func insertText(_ value: Any, replacementRange: NSRange) {
+extension TerminalInputView: @MainActor NSTextInputClient {
+  public func insertText(_ value: Any, replacementRange: NSRange) {
     let text = TerminalInput(
       committed: value, replacing: replacementRange, markedRange: markedRange())
     unmarkText()
-    if let text { input?(text) }
+    if let text { editor?.send(text) }
   }
 
-  func setMarkedText(_ value: Any, selectedRange: NSRange, replacementRange: NSRange) {
+  public func setMarkedText(_ value: Any, selectedRange: NSRange, replacementRange: NSRange) {
     marked = value as? NSAttributedString ?? NSAttributedString(string: value as? String ?? "")
   }
 
-  func unmarkText() { marked = NSAttributedString(string: "") }
-  func hasMarkedText() -> Bool { marked.length > 0 }
-  func selectedRange() -> NSRange { NSRange(location: marked.length, length: 0) }
-  func markedRange() -> NSRange {
+  public func unmarkText() { marked = NSAttributedString(string: "") }
+  public func hasMarkedText() -> Bool { marked.length > 0 }
+  public func selectedRange() -> NSRange { NSRange(location: marked.length, length: 0) }
+  public func markedRange() -> NSRange {
     NSRange(location: hasMarkedText() ? 0 : NSNotFound, length: marked.length)
   }
 
-  func attributedSubstring(
+  public func attributedSubstring(
     forProposedRange range: NSRange, actualRange: NSRangePointer?
   ) -> NSAttributedString? {
     guard hasMarkedText(), range.location != NSNotFound else { return nil }
@@ -31,9 +30,9 @@ extension TerminalView: @MainActor NSTextInputClient {
     return marked.attributedSubstring(from: part)
   }
 
-  func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
-  func characterIndex(for point: NSPoint) -> Int { NSNotFound }
-  func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
+  public func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
+  public func characterIndex(for point: NSPoint) -> Int { NSNotFound }
+  public func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
     guard let window else { return .zero }
     let origin = NSRect(x: 12, y: bounds.maxY - 30, width: 0, height: 20)
     return window.convertToScreen(convert(origin, to: nil))

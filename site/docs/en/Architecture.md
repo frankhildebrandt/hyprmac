@@ -18,7 +18,9 @@ We prefer a dedicated session service. The
 [handoff to Ghostty’s Metal renderer](HyprTerm.md#requirements-for-a-metal-handoff)
 worked in a headless experiment. The separate
 [window prototype](HyprTerm.md#the-first-native-window) runs a temporary session
-in the app process.
+in the app process. Each interactive window handles `terminal.copy` and
+`terminal.paste` requests over its own local socket. The person using the window
+decides whether to approve each external request.
 
 ## Responsibilities
 
