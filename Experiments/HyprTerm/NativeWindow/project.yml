@@ -37,7 +37,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.frankhildebrandt.HyprTerm.experiment
-        INFOPLIST_KEY_LSUIElement: YES
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
         HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../GhosttyVT/.build/vt/include"

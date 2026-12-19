@@ -51,6 +51,8 @@ swift test --scratch-path .build/verify -j 3
 swift test --scratch-path .build/verify -j 3 -c release
 xcrun swift-format lint --strict -r Package.swift App Sources Tests
 bash build.sh
+HYPRTERM_TEST_APP="$PWD/.build/xcode/Build/Products/Release/HyprTerm.app" \
+  swift test --scratch-path .build/verify -j 3 --filter theInstalledWindowLaunchesAsAForegroundApplication
 ```
 
 Die [Vorbereitung](../GhosttyMetal/prepare.sh) lädt die festgelegten
@@ -71,6 +73,9 @@ die Präsentation auf einem Display bleiben in diesen Tests ungeprüft.
 
 Ein separater, ausdrücklich freigegebener Start des Bundles ohne Argumente
 öffnet ein reguläres, aktivierendes Fenster mit 900 × 560 Punkten Inhalt.
+HyprTerm startet als reguläre App und setzt den Tastaturfokus auf die
+Terminalansicht. Die Bundle-Prüfung oben kontrolliert die Startrolle.
+Ob macOS den Fokus übergibt, lässt sich erst beim interaktiven Start prüfen.
 Es startet im Benutzerverzeichnis **eine echte interaktive `/bin/zsh -f -i`**
 mit eigener PTY und den Rechten des Benutzers. Befehle können echte Dateien
 ändern. Es gibt keine Sandbox. Die Umgebung beschränkt sich auf `HOME`,
