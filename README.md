@@ -5,8 +5,8 @@ Hyprland. Im Mittelpunkt stehen dynamische Layouts, flüssige Animationen und
 eine vollständige Steuerung über Tastatur, CLI und MCP.
 
 Für Apple Silicon ab macOS 26 gibt es drei eigenständige Apps und ein
-Terminalprogramm. Du baust und installierst jedes Programm einzeln. Die drei
-Apps lassen sich per Lua konfigurieren.
+Terminalprogramm. Du baust und installierst jedes Programm einzeln. Alle vier
+lassen sich per Lua konfigurieren.
 
 | App | Aufgabe | Lokaler Build |
 | --- | --- | --- |
@@ -98,6 +98,7 @@ nach `/Applications/HyprTerm.app`.
 Das [Terminalprogramm](Docs/HyprKeepr.md) liest alle Git-Repositories unter
 `~/Repositories` samt ihren Worktrees. Es meldet Änderungen, nicht gepushte
 Commits, Stashes und gemergte Pull Requests, ohne etwas zu verändern.
+Die [Lua-Vorlage](Examples/keepr.lua) enthält Ordner, Farben und Tasten.
 
 ```sh
 cargo run --release --manifest-path Keepr/Cargo.toml -- scan --json

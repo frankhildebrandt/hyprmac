@@ -16,11 +16,59 @@ cargo install --locked --path Keepr
 ~/.cargo/bin/hyprkeepr scan --json
 ```
 
-The scan searches `~/Repositories`. Pass other folders as arguments.
+The scan searches `~/Repositories`. Choose other folders with arguments or
+in the [configuration](#configuration).
 
 ```sh
 ~/.cargo/bin/hyprkeepr scan --json ~/Code ~/Work
 ```
+
+## Configuration
+
+Your personal file is `~/.config/hyprkeepr/config.lua`. Without it, the
+defaults from the table apply. To get started, copy the
+[template](../../../Examples/keepr.lua) from the project root.
+
+```sh
+mkdir -p ~/.config/hyprkeepr
+cp -n Examples/keepr.lua ~/.config/hyprkeepr/config.lua
+```
+
+Notation and [Lua subset](Lua.md) match the other apps. LuaJIT is built into
+the program. You do not need the Homebrew package here.
+
+```lua
+option("roots", { "~/Repositories", "~/Code" })
+option("exclude", { "~/Repositories/archive" })
+```
+
+| Option and default | Effect |
+| --- | --- |
+| `roots` · `{ "~/Repositories" }` | Folders to search. Command-line arguments replace them. |
+| `exclude` · `{}` | Folders to skip. They also apply to folders passed as arguments. |
+| `language` · macOS | Interface language, `de`, `en`, `fr`, `es` or `it`. |
+| `color_mode` · `auto` | Color range, `truecolor`, `256`, `16` or `none`. |
+| `accent_color`, `good_color`, `warning_color`, `alert_color` | Colors as `#RRGGBB`. |
+
+Paths start with `/` or `~/`. If you set an option more than once, the last
+value wins. **If there is an error, no line of the file takes effect.** The
+scan reports the cause and does not start.
+
+### Keys
+
+`bind("key", "command")` assigns a key inside the terminal window. The template
+contains the complete set. Unlike HyprMac’s global shortcuts, a key needs no
+modifier, and the **typed character** counts instead of its position on the
+US keyboard.
+
+You can use letters, digits, punctuation such as `/`, arrows, `return`, `tab`,
+`space`, `escape`, `home`, `end`, `pageup` and `pagedown`. A terminal cannot
+transmit every combination. HyprKeepr therefore rejects `cmd`, `ctrl+i` (the
+same as `tab`) and `ctrl+shift` with letters, among others. `ctrl+c` always
+closes the program and cannot be assigned. For `alt`, your terminal must send
+the Option key as Meta.
+
+Commands and keys only apply to the interface, which follows as the next step.
 
 ## What the scan reads
 
