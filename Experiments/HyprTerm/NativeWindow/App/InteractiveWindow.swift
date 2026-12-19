@@ -15,6 +15,7 @@ import TerminalWindow
   }
   private let close = SessionClose()
   private var session: WindowSession?
+  private var backgroundMonitor: BackgroundMonitor?
   private var failed = false
 
   init(settings: WindowSettings) {
@@ -53,6 +54,10 @@ import TerminalWindow
         Task { @MainActor in self?.handle(event) }
       })
     self.session = session
+    backgroundMonitor = BackgroundMonitor(settings: settings, session: session) {
+      [weak view] style in
+      view?.setBackground(style)
+    }
     view.input = { session.send($0) }
     view.resized = { session.resize(width: $0.width, height: $0.height, scale: $0.scale) }
     window.initialFirstResponder = view
@@ -60,17 +65,25 @@ import TerminalWindow
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(view)
     tiling.start()
-    session.setVisible(window.occlusionState.contains(.visible))
-    view.updateClouds()
+    updateVisibility()
     view.resized?(view.viewport)
   }
 
   func applicationDidBecomeActive(_ notification: Notification) { tiling.refresh() }
 
-  func applicationWillTerminate(_ notification: Notification) { tiling.stop() }
+  func applicationWillTerminate(_ notification: Notification) {
+    backgroundMonitor?.setVisible(false)
+    tiling.stop()
+  }
 
   func windowDidChangeOcclusionState(_ notification: Notification) {
-    session?.setVisible(window.occlusionState.contains(.visible))
+    updateVisibility()
+  }
+
+  private func updateVisibility() {
+    let visible = window.occlusionState.contains(.visible)
+    session?.setVisible(visible)
+    backgroundMonitor?.setVisible(visible)
     view.updateClouds()
   }
 
