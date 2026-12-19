@@ -19,7 +19,7 @@ func theEditMenuRoutesConfiguredKeysToTheFirstResponder() throws {
       """
     try source.write(to: config, atomically: true, encoding: .utf8)
     let menu = terminalMenu(WindowSettings(config: config))
-    let edit = try #require(menu.items.last?.submenu)
+    let edit = try #require(menu.item(withTitle: "Edit")?.submenu)
     #expect(edit.title == "Edit")
     #expect(edit.items.map(\.action) == [#selector(NSText.copy(_:)), #selector(NSText.paste(_:))])
     #expect(edit.items.map(\.keyEquivalent) == [keys.0, keys.1])

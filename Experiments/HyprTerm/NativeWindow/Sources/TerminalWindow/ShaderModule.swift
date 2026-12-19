@@ -1,4 +1,4 @@
-enum ShaderModule: Hashable, Sendable {
+enum ShaderModule: String, CaseIterable, Sendable {
   case clouds, aurora, atmosphere, landscape, glyphs, cinema, noir, futurism, cosmos, nature,
     artwork, mechanics
 
