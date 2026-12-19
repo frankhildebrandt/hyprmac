@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor final class BrowserPane: NSObject, NSWindowDelegate {
   let scene: BrowserScene
   let window: NSWindow
+  var didFocus: ((UUID) -> Void)?
 
   init(scene: BrowserScene, count: Int, saveFrame: Bool) {
     self.scene = scene
@@ -64,6 +65,10 @@ import SwiftUI
   func dispose() {
     window.delegate = nil
     window.close()
+  }
+
+  func windowDidBecomeKey(_ notification: Notification) {
+    didFocus?(scene.window.id)
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {

@@ -68,6 +68,7 @@ import enum HyprBrowserControl.BrowserCommand
     do {
       if environment.registerGlobalShortcuts { try keys.install() }
       windows.connections = runtime.connections
+      windows.didFocus = { [weak self] id in self?.runtime.didFocus(id) }
       windows.send = { [weak self] in self?.performCommand($0, verified: $1) }
       windows.didReceive = { [weak self] event, request in
         do { try self?.runtime.receive(event, from: request) } catch { self?.report(error) }

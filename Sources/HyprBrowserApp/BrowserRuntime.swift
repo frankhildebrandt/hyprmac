@@ -17,6 +17,7 @@ import HyprT3
   private let register: ([String: [String]]) throws -> Void
   private let present: (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   private let watcher = ConfigWatch()
+  private var recentWindows: [UUID] = []
   private var configError: String?
   private var server: LocalServer?
   private(set) var controller: BrowserController?
@@ -45,9 +46,9 @@ import HyprT3
     server = try LocalServer(directory: environment.root) {
       [weak self, discoverT3 = connections.discover] line in
       BrowserCommand.reply(line) { args in
-        let request =
-          try Self.needsDesktop(args) ? DispatchQueue.main.sync { try self?.begin(args) } : nil
-        let desktop = request == nil ? nil : Self.waitForDesktop(discoverT3)
+        let discover = Self.needsDesktop(args)
+        let request = try discover ? DispatchQueue.main.sync { try self?.begin(args) } : nil
+        let desktop = discover ? Self.waitForDesktop(discoverT3) : nil
         return try DispatchQueue.main.sync {
           guard let self else { throw CommandError("Browser is stopping") }
           return try self.complete(args, request: request, desktop: desktop)
@@ -70,6 +71,12 @@ import HyprT3
     try present(browser.session, browser.settings, .none)
   }
 
+  /// External links can arrive after HyprBrowser has lost the key window to another app.
+  package func didFocus(_ id: UUID) {
+    recentWindows.removeAll { $0 == id }
+    recentWindows.append(id)
+  }
+
   @discardableResult
   package func execute(_ args: [String], desktop: T3Desktop? = nil) throws -> Message {
     guard let controller else { throw CommandError("Browser is not ready") }
@@ -79,7 +86,10 @@ import HyprT3
         $0.value.matches(controller.session)
       }
     }
-    let result = try controller.execute(args, current: current(), desktop: desktop) {
+    let active = current()
+    let destination =
+      args.first == BrowserCommand.openLink.rawValue ? active ?? recentWindows.last : active
+    let result = try controller.execute(args, current: destination, desktop: desktop) {
       profile, key in
       guard let desktop, let connection = connections.profiles[profile],
         connection.matches(desktop), connection.capabilities != nil
@@ -113,6 +123,10 @@ import HyprT3
       }
     }
     if previous != controller.session || result.effect != .none {
+      if !recentWindows.isEmpty {
+        let open = Set(controller.session.windows.lazy.filter(\.isOpen).map(\.id))
+        recentWindows.removeAll { !open.contains($0) }
+      }
       connections.reconcile(controller.session)
       try present(controller.session, controller.settings, result.effect)
     }

@@ -151,6 +151,8 @@ package final class BrowserController {
         session.windows[index].preferredMode = BrowserMode(rawValue: args[2])
       }
       return BrowserResult(["window": id.uuidString, "view": args[2]])
+    case .openLink:
+      return try openExternalLink(args[2], target: args[1], current: current, desktop: desktop)
     case .newWindow:
       let id = try store.update { $0.newWindow() }
       return BrowserResult(["window": id.uuidString], effect: .focus(id))

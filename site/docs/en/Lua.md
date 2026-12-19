@@ -371,7 +371,12 @@ HyprTerm file, for example `tool("stats", { program = "btop" })`. Add
 shortcut. Optionally add a global shortcut to `~/.config/hyprmac/config.lua`,
 for example `bind("ctrl+alt+cmd+b", "app.open_terminal_tool", "stats")`.
 
-In the same file, `background_opacity` and `background_shader` control
+In `~/.config/hyprterm/config.lua`, use `option("link_target", "new_window")`
+to choose where [Command-clicked web links](HyprTerm.md#opening-web-links)
+open. By default, each click opens a new HyprBrowser window. Use `"new_tab"`
+for the most recently active window or `"window:Terminal"` for a named one.
+
+In the same HyprTerm file, `background_opacity` and `background_shader` control
 the [terminal background](HyprTerm.md#background-and-opacity).
 Use `option("background_opacity", 0.8)` for 80% opacity. For pink
 clouds, add `option("background_shader", "hot-pink-clouds")`.
@@ -416,6 +421,7 @@ switch profiles.
 | `"browser.workspace.create", "work"` | Create a profile. |
 | `"browser.workspace.switch", "Docs", "work"` | Switch only the `Docs` window to the `work` profile. |
 | `"browser.tab.new", "Docs"` | Open a blank tab and focus the address bar. |
+| `"browser.link.open", "new_window", "https://swift.org"` | Open an HTTP or HTTPS link in its own window. You can also use `"new_tab"` or `"window:Terminal"`. |
 | `"browser.tab.open", "Docs", "https://swift.org"` | Open an address in a new tab. |
 | `"browser.tab.select", "Docs", "4915C343-C86C-4610-B350-A6D5E4E24A8C"` | Select a tab by UUID. |
 | `"browser.tab.pin", "Docs", "current", "workspace"` | Pin the tab in its profile. With `"window"`, it's visible in all profiles of `Docs`. Call again to change scope. |

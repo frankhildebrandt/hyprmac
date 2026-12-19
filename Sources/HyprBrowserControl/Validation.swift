@@ -9,6 +9,15 @@ extension BrowserCommand {
 
   func validate(field: String, value: String) throws {
     switch field {
+    case "target":
+      guard BrowserLinkTarget(rawValue: value) != nil else {
+        throw CommandError("Invalid browser link target")
+      }
+    case "url":
+      guard !BrowserAddress.containsThreadLink(value) else {
+        throw CommandError("Use a native T3 tab")
+      }
+      _ = try BrowserWebAddress.link(value)
     case "requestID":
       guard UUID(uuidString: value) != nil else { throw CommandError("Expected a T3 request UUID") }
     case "key":
@@ -76,10 +85,7 @@ extension BrowserCommand {
   }
 
   package static func checkName(_ name: String) throws {
-    guard !name.isEmpty, name != "current", name.utf8.count <= 256, UUID(uuidString: name) == nil,
-      name == name.trimmingCharacters(in: .whitespacesAndNewlines),
-      name.rangeOfCharacter(from: .controlCharacters) == nil
-    else { throw CommandError("Invalid browser name") }
+    guard BrowserLinkTarget.validName(name) else { throw CommandError("Invalid browser name") }
   }
 
   package static func checkPinName(_ name: String) throws {
