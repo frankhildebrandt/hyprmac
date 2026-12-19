@@ -1,5 +1,6 @@
 import HyprBrowserControl
 import HyprBrowserKit
+import HyprWindowing
 import SwiftUI
 
 struct LocationBar: View {
@@ -61,10 +62,7 @@ struct LocationBar: View {
           }
         }
         .onChange(of: connection?.capabilities) { _, _ in scene.refreshThreads() }
-        .frame(maxWidth: 620)
-        .background(.regularMaterial, in: .rect(cornerRadius: 18))
-        .overlay { RoundedRectangle(cornerRadius: 18).stroke(.primary.opacity(0.12)) }
-        .shadow(color: .black.opacity(0.23), radius: 24, y: 10)
+        .quickPickerSurface()
         .padding(.horizontal, 24)
         .padding(.top, margin)
       }

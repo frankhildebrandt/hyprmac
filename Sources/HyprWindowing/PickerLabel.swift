@@ -1,0 +1,47 @@
+import SwiftUI
+
+extension View {
+  public func quickPickerSurface() -> some View {
+    self
+      .frame(maxWidth: 620)
+      .background(.regularMaterial, in: .rect(cornerRadius: 18))
+      .overlay { RoundedRectangle(cornerRadius: 18).stroke(.primary.opacity(0.12)) }
+      .shadow(color: .black.opacity(0.23), radius: 24, y: 10)
+  }
+}
+
+public struct PickerLabel: View {
+  private let icon: String
+  private let title: String
+  private let subtitle: String
+  private let action: String?
+  private let selected: Bool
+
+  public init(icon: String, title: String, subtitle: String, action: String?, selected: Bool) {
+    self.icon = icon
+    self.title = title
+    self.subtitle = subtitle
+    self.action = action
+    self.selected = selected
+  }
+
+  public var body: some View {
+    HStack(spacing: 12) {
+      Image(systemName: icon).foregroundStyle(Color.accentColor).frame(width: 20)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title).fontWeight(.medium)
+        Text(subtitle).font(.caption).foregroundStyle(.secondary)
+      }
+      .lineLimit(1)
+      Spacer(minLength: 4)
+      if let action {
+        Text(action).font(.caption).foregroundStyle(.secondary)
+      }
+      if selected { Image(systemName: "return").foregroundStyle(.secondary) }
+    }
+    .padding(.horizontal, 12)
+    .frame(height: 48)
+    .background(Color.accentColor.opacity(selected ? 0.16 : 0), in: .rect(cornerRadius: 11))
+    .contentShape(Rectangle())
+  }
+}
