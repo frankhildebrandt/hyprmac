@@ -38,7 +38,10 @@ fn scan_prints_sorted_json_and_keeps_broken_repositories() {
     fs::create_dir_all(broken.join(".git")).unwrap();
 
     let root = sandbox.root();
-    let output = hyprkeepr(&sandbox, &["scan", "--json", root.to_str().unwrap()]);
+    let output = hyprkeepr(
+        &sandbox,
+        &["scan", "--json", "--no-storage", root.to_str().unwrap()],
+    );
     let report = json(&output);
     assert_eq!(report["roots"][0], root.to_str().unwrap());
     let repos = report["repos"].as_array().unwrap();
@@ -64,7 +67,7 @@ fn scan_uses_repositories_in_the_home_folder_by_default() {
     let sandbox = Sandbox::new();
     let home = sandbox.outside("home");
     fs::create_dir_all(home.join("Repositories")).unwrap();
-    let report = json(&hyprkeepr(&sandbox, &["scan", "--json"]));
+    let report = json(&hyprkeepr(&sandbox, &["scan", "--json", "--no-storage"]));
     assert_eq!(
         report["roots"][0],
         home.join("Repositories").to_str().unwrap()
@@ -75,7 +78,10 @@ fn scan_uses_repositories_in_the_home_folder_by_default() {
 #[test]
 fn a_missing_root_is_an_error() {
     let sandbox = Sandbox::new();
-    let output = hyprkeepr(&sandbox, &["scan", "--json", "/missing/root"]);
+    let output = hyprkeepr(
+        &sandbox,
+        &["scan", "--json", "--no-storage", "/missing/root"],
+    );
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("/missing/root"));
@@ -94,14 +100,14 @@ fn scan_reads_the_configuration_and_arguments_override_its_roots() {
         root.display()
     );
     fs::write(folder.join("config.lua"), source).unwrap();
-    let report = json(&hyprkeepr(&sandbox, &["scan", "--json"]));
+    let report = json(&hyprkeepr(&sandbox, &["scan", "--json", "--no-storage"]));
     assert_eq!(report["repos"].as_array().unwrap().len(), 1);
 
     let other = sandbox.outside("other");
     fs::create_dir(&other).unwrap();
     let report = json(&hyprkeepr(
         &sandbox,
-        &["scan", "--json", other.to_str().unwrap()],
+        &["scan", "--json", "--no-storage", other.to_str().unwrap()],
     ));
     assert_eq!(report["roots"][0], other.to_str().unwrap());
 }
@@ -113,7 +119,10 @@ fn a_broken_configuration_stops_the_scan() {
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join("config.lua"), "option(").unwrap();
     let root = sandbox.root();
-    let output = hyprkeepr(&sandbox, &["scan", "--json", root.to_str().unwrap()]);
+    let output = hyprkeepr(
+        &sandbox,
+        &["scan", "--json", "--no-storage", root.to_str().unwrap()],
+    );
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("config.lua:1:"));

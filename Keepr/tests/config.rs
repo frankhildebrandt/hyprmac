@@ -50,6 +50,33 @@ fn reads_options_and_bindings() {
 }
 
 #[test]
+fn reads_the_limits_for_storage() {
+    let config = load(
+        r#"
+        option("tmp_min_age_days", 14)
+        option("build_min_age_days", 5)
+        option("app_min_age_days", 90)
+        option("storage_exclude", { "~/Code/big" })
+        "#,
+    )
+    .unwrap();
+    let storage = config.storage;
+    assert_eq!(
+        (storage.tmp_days, storage.build_days, storage.app_days),
+        (14, 5, 90)
+    );
+    assert_eq!(storage.exclude, [PathBuf::from("/Users/test/Code/big")]);
+}
+
+#[test]
+fn the_age_limits_cannot_be_switched_off() {
+    for value in ["0", "-1", "1.5", "'never'", "4000"] {
+        let message = error(&format!("option('tmp_min_age_days', {value})"));
+        assert!(message.contains("1 to 3650"), "{value}: {message}");
+    }
+}
+
+#[test]
 fn an_empty_file_uses_the_defaults() {
     let config = load("").unwrap();
     assert_eq!(config, Config::defaults(Path::new(HOME)));
