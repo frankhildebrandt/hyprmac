@@ -8,7 +8,7 @@ func theLastWindowCanLeaveTheDesktopAndReopenWithTheSameSession() throws {
   let group = TerminalWindows<TestWindow>()
   let window = TestWindow()
   try #require(group.beginOpening())
-  group.opened(window)
+  group.finishOpening { window }
   window.focused = true
   let first = try #require(group.sessions.first)
   #expect(first.state == .current)
@@ -34,7 +34,7 @@ func appQuitChecksHiddenJobsAndDoesNotLetTheDockInterceptTheDecision() throws {
   let group = TerminalWindows<TestWindow>()
   let window = TestWindow()
   try #require(group.beginOpening())
-  group.opened(window)
+  group.finishOpening { window }
   window.focused = true
   try #require(group.backgroundFocused())
   let session = try #require(group.sessions.first)
@@ -53,7 +53,7 @@ func sessionCommandsListOnlyOpaqueMetadataAndBringBackTheSelectedWindow() async 
   let group = TerminalWindows<TestWindow>()
   let window = TestWindow()
   try #require(group.beginOpening())
-  group.opened(window)
+  group.finishOpening { window }
   window.focused = true
   let token = UUID()
   let control = try TerminalControl(
@@ -96,7 +96,7 @@ func theLastUsedAlternativeComesFirstWithoutRenumberingTheSessions() throws {
   let c = TestWindow()
   for window in [a, b, c] {
     try #require(group.beginOpening())
-    group.opened(window)
+    group.finishOpening { window }
   }
   let original = try #require(group.id(for: a))
   group.didFocus(a)

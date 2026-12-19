@@ -189,6 +189,18 @@ und Übersetzung verweisen relative Symlinks auf die gemeinsam genutzten
 Quellen in `Sources/HyprConfig`. Zwei weitere verweisen auf die Module
 `Sources/HyprIPC` und `Sources/HyprWindowing` im Repository.
 
+## Werkzeuge
+
+[Benannte Programme](../../../Docs/HyprTerm.md#werkzeuge-starten) erhalten
+eine eigene PTY. Die persönliche Lua-Datei legt Programm, Argumente,
+Arbeitsordner und Wiederverwendung fest. Die Menükürzel teilen die
+Kürzelsyntax in `Sources/HyprConfig/Shortcut.swift` mit HyprMac.
+`app.open_terminal_tool` überträgt ausschließlich den Namen.
+Vor dem Anlegen eines Fensters prüft die App auf dem MainActor, ob
+bereits eine passende Sitzung existiert. Das verhindert doppelte
+Starts bei kurz aufeinanderfolgenden Aufrufen. Mit `reuse = false`
+erhält jeder Aufruf eine eigene Sitzung.
+
 ## Darstellung pro Fenster
 
 Unter **Darstellung** und **HyprTerm → Einstellungen…** öffnet AppKit

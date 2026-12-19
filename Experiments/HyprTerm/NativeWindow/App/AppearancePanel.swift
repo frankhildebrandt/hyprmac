@@ -17,12 +17,13 @@ import TerminalWindow
     self.preferences = preferences
   }
 
-  func menu(newWindow: @escaping () -> Void, session: @escaping (TerminalSessionCommand) -> Void)
-    -> NSMenu
-  {
+  func menu(
+    newWindow: @escaping () -> Void, session: @escaping (TerminalSessionCommand) -> Void,
+    tool: @escaping (String) -> Void
+  ) -> NSMenu {
     terminalMenu(
       settings, tabs: tabs, show: { [weak self] section in self?.show(section) },
-      newWindow: newWindow, session: session)
+      newWindow: newWindow, session: session, tool: tool)
   }
 
   func dismiss() { panel?.close() }

@@ -9,7 +9,10 @@ import Observation
     public var state: TerminalSessionInfo.State { session.state }
     public var program = "HyprTerm"
     public var directory = ""
-    public var title: String { "\(program)  ·  #\(session.number)" }
+    public var title: String {
+      let prefix = session.toolName.flatMap { $0 == program ? nil : $0 + "  ·  " } ?? ""
+      return "\(prefix)\(program)  ·  #\(session.number)"
+    }
   }
 
   private var rows: [Row]

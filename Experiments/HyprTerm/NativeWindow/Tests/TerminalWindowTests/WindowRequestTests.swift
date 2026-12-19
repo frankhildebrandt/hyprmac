@@ -78,3 +78,30 @@ func losingAnAcknowledgementNeverRepeatsAnOpen() async throws {
     return true
   }
 }
+
+@Test @MainActor
+func aToolRequestResolvesAnAliasWithoutAcceptingLaunchArguments() async throws {
+  let session = UUID()
+  let requests = WindowRequests()
+  let control = try TerminalControl(
+    session: session, window: { requests.receive($0) }, request: { _ in false })
+  defer { control.stop() }
+  func request(_ arguments: String) async throws -> Message {
+    let line = #"{"jsonrpc":"2.0","id":9,"method":"app.open_terminal_tool","params":\#(arguments)}"#
+    let response: String = try await withCheckedThrowingContinuation { reply in
+      DispatchQueue(label: "ToolRequestTests").async {
+        reply.resume(with: Result { try Endpoint.terminal(getpid()).call(line, session: session) })
+      }
+    }
+    return try Wire.decode(response)
+  }
+  for invalid in [#"{"name":"/bin/sh"}"#, #"{"name":1}"#, #"{"name":"stats","args":[]}"#] {
+    #expect(try await request(invalid)["error"] != nil)
+  }
+  #expect(requests.received.isEmpty)
+  #expect(try await request(#"{"name":"stats"}"#)["result"] != nil)
+  let command = TerminalWindowCommand.tool(try TerminalToolCommand("stats"))
+  #expect(requests.received == [command])
+  try await command.send(to: getpid(), session: session)
+  #expect(requests.received == [command, command])
+}

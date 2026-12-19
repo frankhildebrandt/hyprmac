@@ -23,6 +23,8 @@ private let template = URL(filePath: #filePath).deletingLastPathComponent()
   #expect(entries["Close Window"] != nil)
   #expect(entries["New Window"] != nil)
   for key in [
+    "Tools", "Cannot start tool",
+    "Check the program and working directory in your HyprTerm configuration.",
     "Sessions…", "Move to Background", "Sessions", "Search sessions", "No Results",
     "Current", "Open", "In Background", "Keep Running in Background",
     "Keep this session running?",
@@ -161,4 +163,19 @@ func luaCanOverrideTheSystemLanguageButCannotSupplyArbitraryCommands() throws {
   }
   let missing = keys.subtracting(entries.keys)
   #expect(missing.isEmpty)
+}
+
+extension ToolSettingsTests {
+  @Test func theSampleToolBindingsCanBeEnabledTogetherWithCopyAndSessions() throws {
+    let source = try String(contentsOf: template, encoding: .utf8)
+    let marker = try #require(source.range(of: #"-- tool("stats","#))
+    let enabled =
+      String(source[..<marker.lowerBound])
+      + source[marker.lowerBound...].replacingOccurrences(of: "-- ", with: "")
+    let settings = try read(enabled)
+    #expect(settings.tools.map(\.name) == ["stats", "notes"])
+    #expect(settings.tools.map(\.reuse) == [true, false])
+    #expect(settings.copyKey == "c")
+    #expect(settings.sessionKey == "p")
+  }
 }

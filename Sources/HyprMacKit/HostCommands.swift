@@ -18,11 +18,14 @@ extension Host {
       }
     case "app.login":
       try LoginItem.set(args[1] == "true")
-    case "app.new_terminal":
+    case "app.new_terminal", TerminalToolCommand.action.name:
+      guard let action = try TerminalWindowCommand(args) else {
+        throw CommandError("Invalid HyprTerm request")
+      }
       let launch = try TerminalLaunch(session: Paths.test)
       Task {
         do {
-          try await launch.openWindow()
+          try await launch.openWindow(action)
         } catch { diagnostics.failure = error.localizedDescription }
       }
     case "app.close_terminal":

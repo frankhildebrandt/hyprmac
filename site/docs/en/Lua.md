@@ -310,6 +310,7 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"config.reload"` | Reload the configuration immediately. |
 | `"app.login", true` | Open at login. Use `false` to disable it again. |
 | `"app.new_terminal"` | Open a new HyprTerm window with its own shell. |
+| `"app.open_terminal_tool", "stats"` | Launch or restore the tool defined in HyprTerm. |
 | `"app.close_terminal"` | Close the active HyprTerm window. HyprTerm asks for confirmation if jobs are running. |
 | `"terminal.session.show"` | Open the session picker. |
 | `"terminal.session.background"` | Move the focused terminal to the background. |
@@ -362,6 +363,12 @@ HyprTerm reads the file for each new window. Keys without a binding stay free.
 Local shortcuts act directly in the active terminal. A HyprMac binding
 would reserve the shortcut system-wide and
 [ask for confirmation](Control.md#independent-ipc-servers) before copying or pasting.
+
+For [direct program launches](HyprTerm.md#launching-tools), define a tool in the personal
+HyprTerm file, for example `tool("stats", { program = "btop" })`. Add
+`bind("cmd+alt+b", "app.open_terminal_tool", "stats")` there for the local
+shortcut. Optionally add a global shortcut to `~/.config/hyprmac/config.lua`,
+for example `bind("ctrl+alt+cmd+b", "app.open_terminal_tool", "stats")`.
 
 In the same file, `background_opacity` and `background_shader` control
 the [terminal background](HyprTerm.md#background-and-opacity).

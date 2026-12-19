@@ -12,6 +12,8 @@ extension BackgroundSettingsTests {
     let config = try settings("option('background_opacity', 0.8)")
     let base = config.background(in: nil)
     for invalid in [
+      "tool('stats', {program='btop'})",
+      "bind('cmd+b', 'app.open_terminal_tool', 'stats')",
       "bind('cmd+q', 'app.close_terminal')",
       "bind('cmd+c', 'terminal.copy')",
       "bind('cmd+v', 'terminal.paste')",
