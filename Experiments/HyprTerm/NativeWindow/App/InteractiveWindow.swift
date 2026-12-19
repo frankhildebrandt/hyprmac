@@ -3,15 +3,15 @@ import Metal
 import TerminalWindow
 
 @MainActor final class InteractiveWindow: NSObject, NSApplicationDelegate, NSWindowDelegate {
-  private let text: WindowText
+  private let settings: WindowSettings
   private let window: NSWindow
   private let view: TerminalView
   private let close = SessionClose()
   private var session: WindowSession?
   private var failed = false
 
-  init(text: WindowText) {
-    self.text = text
+  init(settings: WindowSettings) {
+    self.settings = settings
     let size = NSRect(x: 0, y: 0, width: 900, height: 560)
     window = NSWindow(
       contentRect: size, styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -34,7 +34,7 @@ import TerminalWindow
 
   func show(home: URL) {
     NSApp.delegate = self
-    NSApp.mainMenu = terminalMenu(text)
+    NSApp.mainMenu = terminalMenu(settings)
     let drawables = view.drawables
     let session = WindowSession(
       program: .shell(home: home),
@@ -63,13 +63,13 @@ import TerminalWindow
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {
-    confirmClose()
+    requestClose()
     return close.canTerminate
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     if close.canTerminate { return .terminateNow }
-    confirmClose()
+    requestClose()
     return .terminateCancel
   }
 
@@ -84,32 +84,43 @@ import TerminalWindow
       failed = true
       window.title =
         event == .inputOverflow
-        ? text("Input buffer full. Some input may be missing.") : text("Terminal unavailable")
-      confirmClose()
+        ? settings.text("Input buffer full. Some input may be missing.")
+        : settings.text("Terminal unavailable")
+      requestClose()
     case .launchFailed:
       close.stopped()
       let alert = NSAlert()
-      alert.messageText = text("Terminal unavailable")
-      alert.addButton(withTitle: text("Close Window"))
+      alert.messageText = settings.text("Terminal unavailable")
+      alert.addButton(withTitle: settings.text("Close Window"))
       alert.beginSheetModal(for: window) { [weak self] _ in self?.session?.close() }
     }
   }
 
+  private func requestClose() {
+    guard let session, close.request() else { return }
+    Task {
+      if await session.closeIfIdle() {
+        _ = close.respond(end: true)
+      } else if !close.canTerminate {
+        confirmClose()
+      }
+    }
+  }
+
   private func confirmClose() {
-    guard close.request() else { return }
     if window.isMiniaturized { window.deminiaturize(nil) }
     let alert = NSAlert()
-    alert.messageText = failed ? window.title : text("End this temporary session?")
+    alert.messageText = failed ? window.title : settings.text("End this temporary session?")
     alert.informativeText =
       failed
-      ? text(
+      ? settings.text(
         "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work."
       )
-      : text(
+      : settings.text(
         "Closing disconnects the shell and may stop running programs. Unsaved work may be lost. You cannot resume this session."
       )
-    alert.addButton(withTitle: text("Keep Open"))
-    alert.addButton(withTitle: text("End Session")).hasDestructiveAction = true
+    alert.addButton(withTitle: settings.text("Keep Open"))
+    alert.addButton(withTitle: settings.text("End Session")).hasDestructiveAction = true
     alert.beginSheetModal(for: window) { [weak self] response in
       guard let self, close.respond(end: response == .alertSecondButtonReturn) else { return }
       session?.close()

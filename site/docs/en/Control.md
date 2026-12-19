@@ -31,6 +31,14 @@ separately at `/Applications/HyprTerm.app`. The `accepted` response acknowledges
 the launch request. Later launch errors appear in the `error` field of
 `desktop.status`. The command cannot send shell input or read output.
 
+`hyprmacctl app close_terminal` and the MCP tool `app_close_terminal` take no
+arguments and ask HyprMac to close the active HyprTerm window.
+`app.close_terminal` checks the foreground app, installation path and bundle
+ID. Each instance owns one window. The `accepted` response acknowledges
+delivery of a normal quit request. HyprTerm decides whether to ask for
+confirmation for running jobs. The command cannot answer the prompt or
+force the app to quit.
+
 ## Browser commands
 
 The CLI maps `hyprmacctl browser window activate Development` to `browser.window.activate`. The

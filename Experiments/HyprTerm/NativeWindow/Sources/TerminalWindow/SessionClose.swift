@@ -1,4 +1,4 @@
-/// Window close and application quit share one outstanding confirmation.
+/// Window close and application quit share one outstanding job check and confirmation.
 public final class SessionClose {
   private enum State { case open, confirming, ending, stopped }
   private var state = State.open

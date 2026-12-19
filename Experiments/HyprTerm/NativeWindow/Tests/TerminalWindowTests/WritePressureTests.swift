@@ -12,6 +12,7 @@ extension SessionTests {
     try session.send(TerminalInput("f", control: true))
     try session.send(burst)
     try session.send(TerminalInput("!"))
+    #expect(!session.canCloseWithoutConfirmation)
     let grid = try #require(Grid(width: 720, height: 480, scale: 1, cellWidth: 10, cellHeight: 20))
     try session.resize(grid)
     try session.expect(Data("\r\n\u{1B}[38;2;117;209;180mcomplete\u{1B}[0m".utf8))

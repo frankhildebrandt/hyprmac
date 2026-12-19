@@ -54,6 +54,7 @@ bind("ctrl+alt+t", "window.set_floating", "focused", false)
 
 -- Optional. Install the separate prototype at /Applications/HyprTerm.app first.
 -- bind("ctrl+alt+cmd+return", "app.new_terminal")
+-- For a local close shortcut, use terminal.lua in ~/.config/hyprterm instead.
 
 -- Optional. Choose one owner per global shortcut (HyprMac or HyprBrowser).
 -- bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")

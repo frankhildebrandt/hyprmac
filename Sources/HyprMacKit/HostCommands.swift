@@ -25,6 +25,14 @@ extension Host {
             at: launch.url, configuration: launch.configuration)
         } catch { diagnostics.failure = error.localizedDescription }
       }
+    case "app.close_terminal":
+      let app = NSWorkspace.shared.frontmostApplication
+      try TerminalLaunch.requestClose(
+        session: Paths.test, url: app?.bundleURL, identifier: app?.bundleIdentifier
+      ) {
+        guard let app, app.isFinishedLaunching, app.isActive else { return false }
+        return app.terminate()
+      }
     case "app.quit":
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
     case "config.reload": try reload()

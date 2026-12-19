@@ -1,3 +1,4 @@
+#include "jobs.h"
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
@@ -69,6 +70,12 @@ int main(void) {
     for (size_t i = 0; i < sizeof(text); i++) {
         if (read(0, &text[i], 1) != 1) return 1;
         if (text[i] == 4) return 0;
+        if (text[i] == 10) return job_probe();
+        if (text[i] == 15) return orphan_probe();
+        if (text[i] == 25) {
+            execl("/bin/cat", "cat", (char *)NULL);
+            return 1;
+        }
         if (text[i] == 24) {
             unsigned char code;
             return read(0, &code, 1) == 1 ? code : 1;

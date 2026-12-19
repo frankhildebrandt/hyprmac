@@ -74,6 +74,14 @@ public actor WindowSession {
     queue.async { self.assumeIsolated { $0.stop() } }
   }
 
+  /// Check and stop in one turn on the PTY queue, before accepting any more input.
+  public func closeIfIdle() -> Bool {
+    if phase == .stopping { return true }
+    guard phase == .running, session?.canCloseWithoutConfirmation == true else { return false }
+    stop()
+    return true
+  }
+
   private func fit(width: Int, height: Int, scale: Double) throws {
     let surface: TerminalSurface
     if let current = frame?.surface, current.scale == scale {

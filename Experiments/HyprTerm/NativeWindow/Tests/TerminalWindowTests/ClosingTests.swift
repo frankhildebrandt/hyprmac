@@ -1,7 +1,7 @@
 import TerminalWindow
 import Testing
 
-@Test func onlyAnExplicitConfirmationCanEndALiveSession() {
+@Test func theSameCloseRequestCannotEndASessionTwice() {
   let close = SessionClose()
   #expect(!close.respond(end: true))
   #expect(close.request())

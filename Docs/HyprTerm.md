@@ -20,16 +20,24 @@ Das neue Fenster fordert den Tastaturfokus für die Terminalansicht an.
 Bereits geöffnete Sitzungen laufen weiter.
 
 **Die Sitzung ist vorübergehend.** Jedes neue Fenster startet
-`/bin/zsh -f -i` im persönlichen Ordner. Beim Schließen fragt HyprTerm
-nach, solange die Sitzung läuft. Bestätigst du das Ende, können Programme
-abbrechen und ungespeicherte Daten verloren gehen. Verwende den Prototyp
-deshalb noch nicht für länger laufende Coding-Agents.
+`/bin/zsh -f -i` im persönlichen Ordner. Mit der [HyprTerm-Vorlage](../Examples/terminal.lua)
+in `~/.config/hyprterm/config.lua` schließt **⌘W** das aktive Fenster.
+Das Kürzel gilt nur in HyprTerm und wird beim nächsten Start eingelesen.
+
+Läuft nur die ursprüngliche Shell, schließt das Fenster direkt. Bei
+Vordergrund-, Hintergrund- oder angehaltenen Jobs fragt HyprTerm nach.
+Das gilt auch, wenn ein Programm die Shell mit `exec` ersetzt hat oder der
+Prozesszustand unklar ist. Schließknopf und Beenden verwenden dieselbe
+Prüfung. Bestätigst du das Ende, können Programme abbrechen und ungespeicherte
+Daten verloren gehen. Auch eine noch nicht abgeschickte Zeile am Shell-Prompt
+geht beim Schließen verloren.
 
 Die Sprache folgt der macOS-Einstellung für HyprTerm. Für Deutsch kannst du
 `option("language", "de")` in `~/.config/hyprterm/config.lua` eintragen.
-Beim Start liest der Prototyp nur diese Sprachoption. SessionView,
-dauerhafte Sitzungen und die Steuerung laufender Sitzungen per CLI oder MCP
-sind geplant.
+Die Sprachoption und das lokale Kürzel können zusammen in der Datei stehen.
+[CLI und MCP](Control.md#unabhängige-ipc-server) können HyprMac bitten, ein
+Fenster zu öffnen oder das aktive HyprTerm-Fenster zu schließen. SessionView
+und dauerhafte Sitzungen sind geplant.
 
 ## Was die Versuche zeigen
 

@@ -1,6 +1,5 @@
 import Foundation
 import Metal
-import Synchronization
 import TerminalWindow
 import Testing
 
@@ -20,22 +19,20 @@ extension SessionTests {
     #expect(failed.wait(timeout: .now()) == .timedOut)
   }
 
-  @Test func displayFailureIsReportedOnceAndWaitsForExplicitClosure() throws {
-    let events = Mutex<[WindowSession.Event]>([])
-    let failed = DispatchSemaphore(value: 0)
-    let stopped = DispatchSemaphore(value: 0)
+  @Test(.timeLimit(.minutes(1)))
+  func displayFailureIsReportedOnceAndWaitsForExplicitClosure() async throws {
+    let (events, report) = AsyncStream<WindowSession.Event>.makeStream()
     let window = WindowSession(
       program: .fixture(fixture), display: { _ in throw POSIXError(.EIO) },
-      event: { event in
-        events.withLock { $0.append(event) }
-        if event == .failed { failed.signal() } else { stopped.signal() }
-      })
+      event: { report.yield($0) })
+    defer { window.close() }
+    var changes = events.makeAsyncIterator()
     window.resize(width: 640, height: 360, scale: 1)
-    try #require(failed.wait(timeout: .now() + 5) == .success)
+    try #require(await changes.next() == .failed)
+    #expect(await !window.closeIfIdle())
     window.resize(width: 800, height: 480, scale: 1)
     window.close()
-    try #require(stopped.wait(timeout: .now() + 2) == .success)
-    #expect(events.withLock { $0 } == [.failed, .stopped])
+    #expect(await changes.next() == .stopped)
   }
 
   @Test func eventDrivenOutputReachesTheSurfaceWithoutPollingTheView() throws {

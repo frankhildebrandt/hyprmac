@@ -19,16 +19,23 @@ separate process with its own PTY for each window. The new window requests
 keyboard focus for its terminal view. Existing sessions keep running.
 
 **The session is temporary.** Each new window starts
-`/bin/zsh -f -i` in your home directory. HyprTerm asks for confirmation if
-you close the window while the session is running. Ending the session may
-stop programs and cause you to lose unsaved work. Avoid using the prototype
-for long-running coding agents for now.
+`/bin/zsh -f -i` in your home directory. With the [HyprTerm template](../../../Examples/terminal.lua)
+in `~/.config/hyprterm/config.lua`, **⌘W** closes the active window.
+The shortcut applies only in HyprTerm and takes effect on the next launch.
+
+If only the original shell is running, the window closes immediately.
+HyprTerm asks for confirmation for foreground, background and suspended
+jobs. It also asks if another program replaced the shell with `exec` or if
+it cannot determine the process state. The close button and Quit use the
+same check. Confirming may stop programs and cause you to lose unsaved work.
+Closing the window also discards any unsubmitted line at the shell prompt.
 
 HyprTerm uses its per-app language setting in macOS. To use German, put
 `option("language", "de")` in `~/.config/hyprterm/config.lua` before launch.
-The prototype reads only this single language option. SessionView,
-persistent sessions, and control of running sessions via CLI or MCP are
-planned for later.
+The language option and the local shortcut can share the same file.
+The [CLI and MCP](Control.md#independent-ipc-servers) can ask HyprMac to open
+a window or close the active HyprTerm window. SessionView and persistent
+sessions are planned for later.
 
 ## What the experiments show
 

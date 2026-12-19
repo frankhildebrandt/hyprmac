@@ -11,11 +11,13 @@ public final class PTYSession {
   var hasPendingWrites: Bool { !writes.isEmpty }
   private var reaped = false
   private let isFixture: Bool
+  private let executable: String
   private let launch = Pipe()
   struct LaunchError: Error {}
 
   public init(program: PTYProgram, grid: Grid) throws {
     isFixture = program.isFixture
+    executable = URL(filePath: program.arguments[0]).resolvingSymlinksInPath().path
     owner = try grid.newTerminal()
     try owner.enableReplies()
     var fd: Int32 = -1
@@ -35,6 +37,11 @@ public final class PTYSession {
       kill(pid, SIGKILL)
       while waitpid(pid, nil, 0) == -1 && errno == EINTR {}
     }
+  }
+
+  /// Only the original foreground program with no outstanding jobs may close silently.
+  public var canCloseWithoutConfirmation: Bool {
+    !reaped && !hasPendingWrites && pty_program_is_alone(master, pid, executable)
   }
 
   /// Collect this child's wait status without hanging on an unresponsive fixture.
