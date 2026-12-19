@@ -1,0 +1,65 @@
+extension HotPinkClouds {
+  static let source = """
+    #include <metal_stdlib>
+    using namespace metal;
+
+    vertex float4 triangle(uint id [[vertex_id]]) {
+        constexpr float2 corners[] = {{-1, -1}, {3, -1}, {-1, 3}};
+        return float4(corners[id], 0, 1);
+    }
+
+    float hash(float2 point) {
+        float3 v = fract(point.xyx * float3(0.1031, 0.1030, 0.0973));
+        v += dot(v, v.yzx + 33.33);
+        return fract((v.x + v.y) * v.z);
+    }
+
+    float noise(float2 point) {
+        float2 i = floor(point);
+        float2 f = smoothstep(0.0, 1.0, fract(point));
+        float a = mix(hash(i), hash(i + float2(1, 0)), f.x);
+        float b = mix(hash(i + float2(0, 1)), hash(i + 1), f.x);
+        return mix(a, b, f.y);
+    }
+
+    float billows(float2 p) {
+        const float2x2 rotate = float2x2(float2(1.63, 1.26), float2(-1.26, 1.63));
+        float density = 0, weight = 0.55;
+        for (int i = 0; i < 7; ++i) {
+            density += weight * (abs(noise(p) * 2 - 1) - 0.32);
+            p = rotate * p + 7.3;
+            weight *= 0.50;
+        }
+        return density;
+    }
+
+    float3 bank(float3 sky, float2 p, float depth, float2 seed) {
+        if (depth <= -0.46) return sky;
+        float2 q = p * 3.6 + seed;
+        q += 0.29 * float2(noise(q + 5.3), noise(q + 8.3));
+        float n = billows(q);
+        float h = depth + n * 0.53;
+        float light = clamp(0.55 + 3.0 * (n - billows(q + float2(0.09, -0.18))), 0.0, 1.0);
+        float3 shadow = float3(0.085, 0.03, 0.19);
+        float3 pink = mix(float3(0.65, 0.035, 0.43), float3(0.97, 0.28, 0.59), light * light);
+        float glow = exp(-9.0 * abs(h));
+        float3 body = mix(shadow, pink, glow * (0.54 + 0.46 * light));
+        float3 edge = mix(sky + pink * glow * 0.4, body, smoothstep(-0.02, 0.025, h));
+        return mix(sky, edge, smoothstep(-0.46, -0.30, depth));
+    }
+
+    fragment float4 clouds(float4 position [[position]], constant float3& frame [[buffer(0)]]) {
+        float2 uv = position.xy / frame.xy;
+        float2 p = uv * float2(frame.x / frame.y, 1.0);
+        float right = (1.0 - uv.x) * frame.x / frame.y;
+        float height = uv.y - 0.79 + 0.42 * exp(-2.8 * right * right)
+                     + 0.11 * exp(-5.0 * p.x * p.x);
+        float3 sky = mix(float3(0.050, 0.025, 0.104), float3(0.21, 0.046, 0.27), uv.y);
+        float2 wind = float2(0.54 * sin(frame.z), 0.15 * (cos(frame.z) - 1));
+        float3 color = bank(sky, p, height, float2(7.7, 18.3) - wind);
+        color = bank(color, p, height - 0.19, float2(2.2, 6.7) - 1.4 * wind);
+        color = bank(color, p, height - 0.36, float2(15.7, 2.4) - 1.9 * wind);
+        return float4(color, 1.0);
+    }
+    """
+}
