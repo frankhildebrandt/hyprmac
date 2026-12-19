@@ -1,4 +1,5 @@
 import AppKit
+import HyprWindowing
 import Metal
 import TerminalWindow
 
@@ -6,6 +7,12 @@ import TerminalWindow
   private let settings: WindowSettings
   private let window: NSWindow
   private let view: TerminalView
+  private lazy var tiling = WindowTiling(windowNumber: window.windowNumber) { [weak self] tiled in
+    guard let self else { return }
+    let editing = window.firstResponder === view
+    window.setHyprTiled(tiled)
+    if editing && window.firstResponder !== view { window.makeFirstResponder(view) }
+  }
   private let close = SessionClose()
   private var session: WindowSession?
   private var failed = false
@@ -22,8 +29,6 @@ import TerminalWindow
     window.isReleasedWhenClosed = false
     window.isRestorable = false
     window.appearance = NSAppearance(named: .darkAqua)
-    window.titlebarAppearsTransparent = true
-    window.titlebarSeparatorStyle = .none
     window.backgroundColor = NSColor(
       displayP3Red: 22 / 255, green: 24 / 255, blue: 29 / 255, alpha: 1)
     window.contentMinSize = NSSize(width: 340, height: 190)
@@ -54,9 +59,14 @@ import TerminalWindow
     NSApp.activate()
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(view)
+    tiling.start()
     session.setVisible(window.occlusionState.contains(.visible))
     view.resized?(view.viewport)
   }
+
+  func applicationDidBecomeActive(_ notification: Notification) { tiling.refresh() }
+
+  func applicationWillTerminate(_ notification: Notification) { tiling.stop() }
 
   func windowDidChangeOcclusionState(_ notification: Notification) {
     session?.setVisible(window.occlusionState.contains(.visible))

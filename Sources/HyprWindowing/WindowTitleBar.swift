@@ -1,18 +1,19 @@
 import AppKit
 
-package extension NSWindow {
+extension NSWindow {
   private static var controls: [NSWindow.ButtonType] {
     [.closeButton, .miniaturizeButton, .zoomButton]
   }
 
-  var hyprTitleBarHidden: Bool {
+  package var hyprTitleBarHidden: Bool {
     titleVisibility == .hidden && titlebarAppearsTransparent
       && styleMask.contains(.fullSizeContentView)
       && Self.controls.allSatisfy { standardWindowButton($0)?.isHidden != false }
   }
 
   /// Keep the native AX window and its outer frame when content fills the title bar.
-  func setHyprTiled(_ tiled: Bool) {
+  public func setHyprTiled(_ tiled: Bool) {
+    guard tiled != hyprTitleBarHidden else { return }
     let original = frame
     if tiled {
       styleMask.insert(.fullSizeContentView)

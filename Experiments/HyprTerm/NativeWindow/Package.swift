@@ -11,10 +11,11 @@ let session = Target.Dependency.product(name: "VTSession", package: "GhosttyVT")
 let package = Package(
   name: "NativeWindow",
   platforms: [.macOS(.v26)],
-  products: [.library(name: "TerminalWindow", targets: ["TerminalWindow"])],
+  products: [.library(name: "TerminalWindow", targets: ["TerminalWindow", "HyprWindowing"])],
   dependencies: [.package(path: "../GhosttyVT"), .package(path: "../GhosttyMetal")],
   targets: [
     .target(name: "HyprIPC"),
+    .target(name: "HyprWindowing", dependencies: ["HyprIPC"]),
     .target(name: "HyprConfig", dependencies: ["HyprIPC"]),
     .target(name: "NativePTY"),
     .executableTarget(name: "HyprTermFixture"),
@@ -26,7 +27,8 @@ let package = Package(
       ], swiftSettings: headers
     ),
     .testTarget(
-      name: "TerminalWindowTests", dependencies: ["TerminalWindow", "HyprTermFixture", session],
+      name: "TerminalWindowTests",
+      dependencies: ["TerminalWindow", "HyprTermFixture", "HyprWindowing", "HyprIPC", session],
       swiftSettings: headers),
   ]
 )

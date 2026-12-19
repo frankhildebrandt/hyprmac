@@ -1,7 +1,7 @@
 import AppKit
 import HyprIPC
 
-@MainActor package final class WindowTiling: NSObject {
+@MainActor public final class WindowTiling: NSObject {
   private let session: UUID?
   private let center: NotificationCenter
   private let apply: (Set<Int>) -> Void
@@ -17,7 +17,15 @@ import HyprIPC
     self.apply = apply
   }
 
-  package func start() {
+  public convenience init(
+    windowNumber: Int, session: UUID? = nil,
+    center: NotificationCenter = DistributedNotificationCenter.default(),
+    setTiled: @escaping (Bool) -> Void
+  ) {
+    self.init(session: session, center: center) { setTiled($0.contains(windowNumber)) }
+  }
+
+  public func start() {
     center.addObserver(
       self, selector: #selector(invalidated), name: Endpoint.tilingChanged(session: session),
       object: nil)
@@ -27,7 +35,7 @@ import HyprIPC
     refresh()
   }
 
-  package func stop() {
+  public func stop() {
     center.removeObserver(self)
     NSWorkspace.shared.notificationCenter.removeObserver(self)
     query?.cancel()
@@ -42,7 +50,7 @@ import HyprIPC
   }
 
   /// Coalesce changes during a socket read and discard a reply that is already stale.
-  package func refresh() {
+  public func refresh() {
     changed = true
     guard query == nil else { return }
     query = Task {
