@@ -26,13 +26,14 @@ public final class CloudPipeline {
     guard let command = queue.makeCommandBuffer(),
       let encoder = command.makeRenderCommandEncoder(descriptor: pass)
     else { throw TerminalSurface.SurfaceError.command }
-    let phase = time.truncatingRemainder(dividingBy: 256) * (.pi / 128)
+    var controls = style.uniforms
     let strength = style.drawsClouds ? Float(style.opacity) : 0
-    var frame = SIMD4<Float>(Float(target.width), Float(target.height), phase, strength)
+    var frame = SIMD4<Float>(Float(target.width), Float(target.height), time * controls.x, strength)
     var palette = style.shader.palette
     encoder.setRenderPipelineState(pipeline)
     encoder.setFragmentBytes(&frame, length: MemoryLayout.size(ofValue: frame), index: 0)
     encoder.setFragmentBytes(&palette, length: MemoryLayout.size(ofValue: palette), index: 1)
+    encoder.setFragmentBytes(&controls, length: MemoryLayout.size(ofValue: controls), index: 2)
     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
     encoder.endEncoding()
     return command

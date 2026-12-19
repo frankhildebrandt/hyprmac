@@ -83,13 +83,27 @@ struct CloudTests {
     #expect(solid.allSatisfy { $0 == 0xFF16_181D })
   }
 
+  @Test func eachControlChangesTheRenderedCloudsAndZeroSpeedFreezesTime() throws {
+    let target = try testTexture(width: 192, height: 128)
+    let clouds = try CloudPipeline(device: target.device)
+    let still = try render(clouds, into: target, at: 0)
+    let frozen = try render(clouds, into: target, at: 23, settings: ["speed": 0])
+    #expect(still.elementsEqual(frozen))
+    for (name, value) in [("scale", 1.7), ("coverage", 0.9), ("glow", 0.1)] {
+      let changed = try render(clouds, into: target, at: 0, settings: [name: value])
+      let difference = zip(still, changed).count { $0 != $1 }
+      #expect(difference > still.count / 20, "\(name) should alter the scene")
+    }
+  }
+
   private func render(
     _ clouds: CloudPipeline, into target: MTLTexture, at time: Float,
-    shader: WindowSettings.BackgroundShader = .hotPinkClouds, opacity: Double = 1
+    shader: WindowSettings.BackgroundShader = .hotPinkClouds, opacity: Double = 1,
+    settings: [String: Double] = [:]
   ) throws
     -> [UInt32]
   {
-    let style = ShaderStyle(shader: shader, opacity: opacity)
+    let style = ShaderStyle(shader: shader, opacity: opacity, settings: settings)
     let command = try clouds.encode(into: target, at: time, style: style)
     command.commit()
     command.waitUntilCompleted()

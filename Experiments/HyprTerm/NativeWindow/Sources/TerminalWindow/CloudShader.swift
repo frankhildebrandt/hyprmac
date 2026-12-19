@@ -37,14 +37,14 @@ extension CloudPipeline {
         return float3((color >> 16) & 255, (color >> 8) & 255, color & 255) / 255.0;
     }
 
-    float3 bank(float3 sky, float2 p, float depth, float2 seed, uint4 palette) {
+    float3 bank(float3 sky, float2 p, float depth, float2 seed, uint4 palette, float radiance) {
         if (depth <= -0.46) return sky;
         float2 q = p * 3.6 + seed;
         q += 0.29 * float2(noise(q + 5.3), noise(q + 8.3));
         float n = billows(q);
         float h = depth + n * 0.53;
         float light = clamp(0.55 + 3.0 * (n - billows(q + float2(0.09, -0.18))), 0.0, 1.0);
-        float3 tint = mix(rgb(palette.z), rgb(palette.w), light * light);
+        float3 tint = mix(rgb(palette.z), rgb(palette.w), light * light) * radiance;
         float glow = exp(-9.0 * abs(h));
         float3 body = mix(rgb(palette.x), tint, glow * (0.54 + 0.46 * light));
         float3 edge = mix(sky + tint * glow * 0.4, body, smoothstep(-0.02, 0.025, h));
@@ -52,7 +52,8 @@ extension CloudPipeline {
     }
 
     fragment float4 clouds(float4 position [[position]], constant float4& frame [[buffer(0)]],
-                           constant uint4& palette [[buffer(1)]]) {
+                           constant uint4& palette [[buffer(1)]],
+                           constant float4& controls [[buffer(2)]]) {
         const float3 base = float3(22, 24, 29) / 255.0;
         if (frame.w <= 0) return float4(base, 1.0);
         float2 uv = position.xy / frame.xy;
@@ -61,10 +62,13 @@ extension CloudPipeline {
         float height = uv.y - 0.79 + 0.42 * exp(-2.8 * right * right)
                      + 0.11 * exp(-5.0 * p.x * p.x);
         float3 sky = mix(0.01 + 0.5 * rgb(palette.x), rgb(palette.y), uv.y);
-        float2 wind = float2(0.54 * sin(frame.z), 0.15 * (cos(frame.z) - 1));
-        float3 color = bank(sky, p, height, float2(7.7, 18.3) - wind, palette);
-        color = bank(color, p, height - 0.19, float2(2.2, 6.7) - 1.4 * wind, palette);
-        color = bank(color, p, height - 0.36, float2(15.7, 2.4) - 1.9 * wind, palette);
+        float phase = fmod(frame.z, 256.0) * (M_PI_F / 128.0);
+        float2 wind = float2(0.54 * sin(phase), 0.15 * (cos(phase) - 1));
+        p /= controls.y;
+        height += (controls.z - 0.5) * 0.50;
+        float3 color = bank(sky, p, height, float2(7.7, 18.3) - wind, palette, controls.w);
+        color = bank(color, p, height - 0.19, float2(2.2, 6.7) - 1.4 * wind, palette, controls.w);
+        color = bank(color, p, height - 0.36, float2(15.7, 2.4) - 1.9 * wind, palette, controls.w);
         return float4(mix(base, saturate(color), frame.w), 1.0);
     }
     """

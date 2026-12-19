@@ -107,12 +107,17 @@ enum WindowError: Error {
     surfaces.resize(
       in: bounds, pixels: CGSize(width: pixels.width, height: pixels.height), scale: pixels.scale)
     resized?(pixels)
-    if animation != nil, NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+    if animation != nil, stillBackground {
       updateClouds()
     }
   }
 
   @objc private func motionChanged(_ notification: Notification) { updateClouds() }
+
+  private var stillBackground: Bool {
+    background?.shaderStyle.settings["speed"] == 0
+      || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+  }
 
   func setBackground(_ style: TerminalWindow.BackgroundStyle) {
     guard background != style else { return }
@@ -131,6 +136,6 @@ enum WindowError: Error {
   func updateClouds() {
     animation?.update(
       visible: window?.occlusionState.contains(.visible) == true && !bounds.isEmpty,
-      reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+      reduceMotion: stillBackground)
   }
 }

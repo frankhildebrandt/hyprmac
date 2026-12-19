@@ -20,6 +20,7 @@ public struct WindowSettings: Sendable {
   public var backgroundShaderOpacity: Double { shaderStyle.opacity }
   private let translations: AppText
   private let projects: ProjectShaders
+  private let controls: ShaderOptions
 
   /// Read the prototype's local menu binding and window options at launch.
   public init(config: URL, bundle: Bundle = .main) {
@@ -31,6 +32,7 @@ public struct WindowSettings: Sendable {
       shader: settings?.shader ?? .none, opacity: settings?.shaderOpacity ?? 1)
     let fallback = BackgroundStyle(opacity: backgroundOpacity, shaderStyle: shaderStyle)
     projects = ProjectShaders(settings?.projects ?? [], fallback: fallback)
+    controls = settings?.controls ?? ShaderOptions()
   }
 
   public func text(_ english: String) -> String { translations(english) }
@@ -41,10 +43,12 @@ public struct WindowSettings: Sendable {
 
   /// Resolve the nearest project file off the main actor and the PTY queue.
   public func background(in directory: URL?) -> BackgroundStyle {
-    guard let directory else { return projects.style(for: []) }
+    guard let directory else { return controls.apply(to: projects.style(for: [])) }
     let root = directory.resolvingSymlinksInPath().standardizedFileURL
     let base = projects.style(for: root.pathComponents)
-    return ProjectFile.background(in: root, fallback: base)
+    let file = ProjectFile.nearest(to: root, fallback: base)
+    return controls.apply(
+      to: file?.declarations.background ?? base, overrides: file?.declarations.controls)
   }
 
   private struct Options {
@@ -53,6 +57,7 @@ public struct WindowSettings: Sendable {
     var shader: BackgroundShader?
     var shaderOpacity: Double?
     var projects: [ProjectShaders.Rule] = []
+    var controls = ShaderOptions()
     var key = ""
   }
 
@@ -70,12 +75,27 @@ public struct WindowSettings: Sendable {
         record("project")(path, options.background_shader or "",
           options.background_shader_opacity or "", options.background_opacity or "")
       end
-      setfenv(config, {option=record("option"), bind=record("bind"), project=project})
+      local function shader(name, values, ...)
+        assert(type(name) == "string" and select("#", ...) == 0 and type(values) == "table")
+        local args = {name}
+        for key,value in pairs(values) do
+          assert(type(key) == "string" and type(value) == "number" and #args < 9)
+          args[#args + 1] = key
+          args[#args + 1] = value
+        end
+        record("shader")(unpack(args))
+      end
+      setfenv(config, {option=record("option"), bind=record("bind"), project=project, shader=shader})
       """#
     guard let lines = try? LuaReader.read(file, declarations: declarations) else { return nil }
     var options = Options()
     var paths = Set<[String]>()
     for fields in lines {
+      if fields.first == "shader" {
+        guard fields.count > 2, options.controls.add(fields[1], fields: Array(fields.dropFirst(2)))
+        else { return nil }
+        continue
+      }
       if fields.first == "project" {
         guard let rule = ProjectShaders.Rule(fields), paths.insert(rule.path).inserted else {
           return nil
