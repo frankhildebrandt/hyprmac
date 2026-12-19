@@ -1,17 +1,19 @@
 import Foundation
 import HyprIPC
 
-/// Public metadata for the selector and the socket. Never expose titles, argv or terminal text.
+/// The local picker also sees tool names. Only ID, number and state belong in socket replies.
 public struct TerminalSessionInfo: Identifiable, Equatable, Sendable {
   public enum State: String, Sendable { case current, open, background }
   public let id: UUID
   public let number: Int
   public let state: State
+  public let toolName: String?
 
-  public init(id: UUID, number: Int, state: State) {
+  public init(id: UUID, number: Int, state: State, toolName: String? = nil) {
     self.id = id
     self.number = number
     self.state = state
+    self.toolName = toolName
   }
 }
 
@@ -28,6 +30,7 @@ public struct TerminalSessionInfo: Identifiable, Equatable, Sendable {
     let id = UUID()
     let number: Int
     let window: Window
+    let toolName: String?
   }
 
   private var entries: [Entry] = []
@@ -38,7 +41,8 @@ public struct TerminalSessionInfo: Identifiable, Equatable, Sendable {
       let window = entry.window
       return TerminalSessionInfo(
         id: entry.id, number: entry.number,
-        state: window.inBackground ? .background : (window.focused ? .current : .open))
+        state: window.inBackground ? .background : (window.focused ? .current : .open),
+        toolName: entry.toolName)
     }
   }
 
@@ -83,10 +87,19 @@ public struct TerminalSessionInfo: Identifiable, Equatable, Sendable {
     return true
   }
 
-  public func opened(_ window: Window) {
+  /// Resolve reuse on the main actor after loading settings, including simultaneous requests.
+  @discardableResult
+  public func finishOpening(for tool: TerminalTool? = nil, create: () -> Window?) -> Window? {
+    guard opening > 0 else { return nil }
     opening -= 1
-    entries.append(Entry(number: nextNumber, window: window))
+    if let tool, tool.reuse, let entry = entries.last(where: { $0.toolName == tool.name }) {
+      _ = entry.window.reveal()
+      return nil
+    }
+    guard let window = create() else { return nil }
+    entries.append(Entry(number: nextNumber, window: window, toolName: tool?.name))
     nextNumber += 1
+    return window
   }
 
   public func closed(_ window: Window) {

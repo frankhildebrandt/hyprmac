@@ -35,9 +35,9 @@ func closingTargetsOnlyTheFocusedWindowAndKeepsItsSibling() throws {
   let first = TestWindow()
   let other = TestWindow()
   try #require(group.beginOpening())
-  group.opened(first)
+  group.finishOpening { first }
   try #require(group.beginOpening())
-  group.opened(other)
+  group.finishOpening { other }
   #expect(group.focused == nil)
   #expect(!group.closeFocused())
   first.focused = true
@@ -59,10 +59,10 @@ func inFlightOpensKeepTheAppAliveAfterTheLastWindowExits() throws {
   let next = TestWindow()
   try #require(group.beginOpening())
   try #require(group.beginOpening())
-  group.opened(first)
+  group.finishOpening { first }
   group.closed(first)
   #expect(!group.isEmpty)
-  group.opened(next)
+  group.finishOpening { next }
   group.closed(next)
   #expect(group.isEmpty)
 }
@@ -74,7 +74,7 @@ func quittingClosesWindowsOneAtATimeAndHonorsKeepOpen() throws {
   let other = TestWindow()
   for window in [first, other] {
     try #require(group.beginOpening())
-    group.opened(window)
+    group.finishOpening { window }
   }
   first.focused = true
   #expect(!group.requestQuit())
@@ -99,7 +99,7 @@ func quittingAdvancesOnlyWhenTheRequestedWindowFinishes() throws {
   let exited = TestWindow()
   for window in [target, other, exited] {
     try #require(group.beginOpening())
-    group.opened(window)
+    group.finishOpening { window }
   }
   target.focused = true
   #expect(!group.requestQuit())
@@ -116,7 +116,7 @@ func aWindowWithAnotherConfirmationDoesNotLockTheApplicationInQuit() throws {
   let group = TerminalWindows<TestWindow>()
   let busy = TestWindow()
   try #require(group.beginOpening())
-  group.opened(busy)
+  group.finishOpening { busy }
   busy.canRequest = false
   #expect(!group.requestQuit())
   #expect(group.beginOpening())
