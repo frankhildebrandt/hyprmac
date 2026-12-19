@@ -11,6 +11,7 @@ let package = Package(
   ],
   targets: [
     .target(name: "HyprIPC"),
+    .target(name: "HyprWindowing", dependencies: ["HyprIPC"]),
     .target(name: "HyprT3"),
     .testTarget(name: "HyprT3Tests", dependencies: ["HyprT3"]),
     .target(name: "HyprConfig", dependencies: ["HyprIPC"]),
@@ -20,12 +21,16 @@ let package = Package(
       dependencies: ["HyprT3", "HyprIPC", "HyprBrowserControl", "HyprConfig"]),
     .target(
       name: "HyprBrowserApp",
-      dependencies: ["HyprT3", "HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig"]),
+      dependencies: [
+        "HyprT3", "HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig", "HyprWindowing",
+      ]),
     .target(name: "HyprMacKit", dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig"]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
     .testTarget(
       name: "HyprBrowserAppTests",
-      dependencies: ["HyprT3", "HyprBrowserApp", "HyprBrowserKit", "HyprBrowserControl", "HyprIPC"]),
+      dependencies: [
+        "HyprT3", "HyprBrowserApp", "HyprBrowserKit", "HyprBrowserControl", "HyprIPC", "HyprWindowing",
+      ]),
     .testTarget(
       name: "LocalizationTests",
       dependencies: ["HyprConfig", "HyprMacKit", "HyprBrowserKit", "HyprBrowserApp", "HyprT3"]),

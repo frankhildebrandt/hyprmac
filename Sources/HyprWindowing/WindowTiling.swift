@@ -1,7 +1,7 @@
 import AppKit
 import HyprIPC
 
-@MainActor package final class BrowserTiling: NSObject {
+@MainActor package final class WindowTiling: NSObject {
   private let session: UUID?
   private let center: NotificationCenter
   private let apply: (Set<Int>) -> Void
