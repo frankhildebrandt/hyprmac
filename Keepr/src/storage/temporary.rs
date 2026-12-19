@@ -6,7 +6,7 @@ use super::claude::{self, Sessions};
 use super::open_files::OpenFiles;
 use super::{Candidate, Kind, Places};
 
-/// Finds files and folders that belong to the owner of the Application Support folder.
+/// Finds files and folders that belong to the owner of the home folder.
 pub fn find(
     places: &Places,
     open_files: Option<&OpenFiles>,

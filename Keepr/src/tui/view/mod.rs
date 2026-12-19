@@ -3,6 +3,7 @@ mod details;
 mod dialog;
 mod lists;
 mod meter;
+mod storage;
 mod summary;
 mod text;
 
@@ -22,6 +23,7 @@ use areas::Areas;
 pub fn draw(frame: &mut Frame, app: &mut App) {
     app.repos.rows = Rect::default();
     app.worktrees.rows = Rect::default();
+    app.storage.list.rows = Rect::default();
     let message = message_lines(app, frame.area().width);
     let Some(areas) = Areas::new(frame.area(), app.focus, message.len()) else {
         let minimum = format!("{}×{}", areas::MIN_WIDTH, areas::MIN_HEIGHT);
@@ -29,12 +31,21 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         frame.render_widget(hint, frame.area());
         return;
     };
-    summary::draw(frame, app, areas.summary);
+    if app.focus == Panel::Storage {
+        storage::draw_summary(frame, app, areas.summary);
+    } else {
+        summary::draw(frame, app, areas.summary);
+    }
     if let Some(area) = areas.repos {
         lists::draw_repos(frame, app, area);
     }
-    if let Some(area) = areas.details {
-        details::draw(frame, app, area);
+    match areas.details {
+        Some(area) if app.focus == Panel::Storage => storage::draw_details(frame, app, area),
+        Some(area) => details::draw(frame, app, area),
+        None => {}
+    }
+    if let Some(area) = areas.storage {
+        storage::draw_list_panel(frame, app, area);
     }
     if let Some(area) = areas.worktrees {
         lists::draw_worktrees(frame, app, area);
@@ -83,22 +94,31 @@ fn hints(app: &App) -> Line<'static> {
         ]);
     }
     let mut spans = vec![];
+    let page = match app.focus {
+        Panel::Storage => (Command::ShowRepos, app.texts.repos),
+        Panel::Repos | Panel::Worktrees => (Command::ShowStorage, app.texts.storage.title),
+    };
     for (command, label) in [
         (Command::Help, app.texts.help),
+        page,
         (Command::Filter, app.texts.filter),
         (Command::Refresh, app.texts.scan),
-        (Command::NextPanel, other_panel(app)),
-    ] {
+    ]
+    .into_iter()
+    .chain(other_panel(app))
+    {
         spans.extend(hint(app, command, label));
     }
     Line::from(spans)
 }
 
-fn other_panel(app: &App) -> &'static str {
-    match app.focus {
+fn other_panel(app: &App) -> Option<(Command, &'static str)> {
+    let label = match app.focus {
         Panel::Repos => app.texts.worktrees,
         Panel::Worktrees => app.texts.repos,
-    }
+        Panel::Storage => return None,
+    };
+    Some((Command::NextPanel, label))
 }
 
 /// A highlighted key with its label. Commands without a key are omitted.

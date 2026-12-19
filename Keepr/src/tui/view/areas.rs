@@ -12,6 +12,7 @@ pub struct Areas {
     pub repos: Option<Rect>,
     pub details: Option<Rect>,
     pub worktrees: Option<Rect>,
+    pub storage: Option<Rect>,
     pub message: Rect,
     pub hints: Rect,
 }
@@ -40,10 +41,15 @@ impl Areas {
             repos: None,
             details: None,
             worktrees: None,
+            storage: None,
             message,
             hints,
         };
-        areas.divide(body, focus);
+        if focus == Panel::Storage {
+            areas.divide_storage(body);
+        } else {
+            areas.divide(body, focus);
+        }
         Some(areas)
     }
 
@@ -70,10 +76,27 @@ impl Areas {
         }
     }
 
+    fn divide_storage(&mut self, body: Rect) {
+        let (list, details) = if body.width >= WIDE {
+            let [left, right] =
+                Layout::horizontal([Constraint::Fill(3), Constraint::Fill(2)]).areas(body);
+            (left, Some(right))
+        } else if body.height >= 22 {
+            let [top, bottom] =
+                Layout::vertical([Constraint::Fill(1), Constraint::Length(12)]).areas(body);
+            (top, Some(bottom))
+        } else {
+            (body, None)
+        };
+        self.storage = Some(list);
+        self.details = details;
+    }
+
     fn show_list(&mut self, area: Rect, focus: Panel) {
         match focus {
             Panel::Repos => self.repos = Some(area),
             Panel::Worktrees => self.worktrees = Some(area),
+            Panel::Storage => self.storage = Some(area),
         }
     }
 }

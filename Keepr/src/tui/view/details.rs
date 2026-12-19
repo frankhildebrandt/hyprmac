@@ -21,7 +21,7 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
     };
     let index = app.selected_index(app.focus);
     let lines = match (app.focus, index) {
-        (_, None) => vec![],
+        (_, None) | (Panel::Storage, _) => vec![],
         (Panel::Repos, Some(index)) => content.repo(app.visible_repos()[index]),
         (Panel::Worktrees, Some(index)) => {
             content.worktree(app.visible_worktrees()[index].worktree)

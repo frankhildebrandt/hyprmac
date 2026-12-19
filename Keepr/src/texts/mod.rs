@@ -3,10 +3,12 @@ mod en;
 mod es;
 mod fr;
 mod it;
+mod storage;
 
 use crate::command::{Command, Sort};
 use crate::language::Language;
 use crate::removal::Refusal;
+use storage::StorageTexts;
 
 /// All interface texts of one language. `{}` marks the place for a value.
 #[derive(Debug)]
@@ -55,6 +57,7 @@ pub struct Texts {
     pub unbound: &'static str,
     pub sorts: [&'static str; 5],
     pub refusals: Refusals,
+    pub storage: &'static StorageTexts,
     /// In the order of `Command::ALL`.
     pub commands: [&'static str; Command::ALL.len()],
 }

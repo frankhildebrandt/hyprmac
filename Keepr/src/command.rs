@@ -35,6 +35,8 @@ pub enum Command {
     PageUp,
     NextPanel,
     PreviousPanel,
+    ShowRepos,
+    ShowStorage,
     Filter,
     /// Without a value, each call selects the next order.
     Sort(Option<Sort>),
@@ -47,7 +49,7 @@ pub enum Command {
 }
 
 impl Command {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 18] = [
         Self::Next,
         Self::Previous,
         Self::First,
@@ -56,6 +58,8 @@ impl Command {
         Self::PageUp,
         Self::NextPanel,
         Self::PreviousPanel,
+        Self::ShowRepos,
+        Self::ShowStorage,
         Self::Filter,
         Self::Sort(None),
         Self::Refresh,
@@ -77,6 +81,8 @@ impl Command {
             ["list.page_up"] => Self::PageUp,
             ["panel.next"] => Self::NextPanel,
             ["panel.previous"] => Self::PreviousPanel,
+            ["view.repositories"] => Self::ShowRepos,
+            ["view.storage"] => Self::ShowStorage,
             ["list.filter"] => Self::Filter,
             ["list.sort"] => Self::Sort(None),
             ["list.sort", "work"] => Self::Sort(Some(Sort::Work)),

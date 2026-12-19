@@ -46,7 +46,7 @@ fn main() -> Result<()> {
     let github = GitHub::new("gh");
     match cli.command {
         Some(Command::Scan(scan)) => print_json(scan, &home, &file, &github),
-        None => tui::run(&cli.roots, file, github),
+        None => tui::run(&home, &cli.roots, file, github),
     }
 }
 
