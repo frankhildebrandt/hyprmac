@@ -3,30 +3,19 @@ import Testing
 
 @testable import HyprMacKit
 
-@Test @MainActor func onlyTheActiveInstalledTerminalReceivesANormalQuitRequest() throws {
+@Test func windowCommandsCanOnlyTargetAConfirmedInstalledProcess() throws {
   let url = URL(filePath: "/Applications/HyprTerm.app", directoryHint: .isDirectory)
   let identifier = "de.frankhildebrandt.HyprTerm.experiment"
-  var requests = 0
-  for (session, location, bundle) in [
-    (UUID(), url, identifier), (nil, url, "com.apple.Terminal"),
-    (nil, URL(filePath: "/tmp/HyprTerm.app"), identifier),
+  for (session, location, bundle, pid) in [
+    (UUID(), url, identifier, pid_t(7)), (nil, url, "com.apple.Terminal", 7),
+    (nil, URL(filePath: "/tmp/HyprTerm.app"), identifier, 7),
+    (nil, url, identifier, 0), (nil, url, identifier, -1),
   ] {
     #expect(throws: CommandError.self) {
-      try TerminalLaunch.requestClose(session: session, url: location, identifier: bundle) {
-        requests += 1
-        return true
-      }
+      try TerminalLaunch.installedPID(pid, session: session, url: location, identifier: bundle)
     }
   }
-  #expect(requests == 0)
-  try TerminalLaunch.requestClose(session: nil, url: url, identifier: identifier) {
-    requests += 1
-    return true
-  }
-  #expect(requests == 1)
-  #expect(throws: CommandError.self) {
-    try TerminalLaunch.requestClose(session: nil, url: url, identifier: identifier) { false }
-  }
+  #expect(try TerminalLaunch.installedPID(7, session: nil, url: url, identifier: identifier) == 7)
 }
 
 @Test func terminalClosureTakesNoForceOrTargetArgumentFromLuaCLIOrMCP() throws {

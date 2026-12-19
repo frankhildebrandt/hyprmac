@@ -1,42 +1,43 @@
 import AppKit
+import HyprIPC
 
 @MainActor struct TerminalLaunch {
   private nonisolated static let installed = URL(
     filePath: "/Applications/HyprTerm.app", directoryHint: .isDirectory)
   private nonisolated static let bundleID = "de.frankhildebrandt.HyprTerm.experiment"
-  var url: URL { Self.installed }
   let configuration = NSWorkspace.OpenConfiguration()
 
-  private nonisolated static func validate(url: URL?, identifier: String?) throws {
-    guard url?.path == installed.path, identifier == bundleID else {
+  nonisolated static func installedPID(
+    _ pid: pid_t, session: UUID?, url: URL?, identifier: String?
+  ) throws -> pid_t {
+    guard session == nil, pid > 0, url?.path == installed.path, identifier == bundleID else {
       throw CommandError("No active HyprTerm window")
     }
+    return pid
   }
 
-  nonisolated static func activePID() throws -> pid_t {
-    guard let app = NSWorkspace.shared.frontmostApplication,
-      app.isActive, app.isFinishedLaunching, app.processIdentifier > 0
+  nonisolated static func activePID(session: UUID? = nil) throws -> pid_t {
+    guard let app = NSWorkspace.shared.frontmostApplication, app.isActive, app.isFinishedLaunching
     else { throw CommandError("No active HyprTerm window") }
-    try validate(url: app.bundleURL, identifier: app.bundleIdentifier)
-    return app.processIdentifier
-  }
-
-  /// Each prototype instance owns one window. A normal quit uses its own job check and alert.
-  static func requestClose(
-    session: UUID?, url: URL?, identifier: String?, quit: () -> Bool
-  ) throws {
-    guard session == nil else { throw CommandError("No active HyprTerm window") }
-    try validate(url: url, identifier: identifier)
-    guard quit() else { throw CommandError("Cannot request HyprTerm closure") }
+    return try installedPID(
+      app.processIdentifier, session: session, url: app.bundleURL, identifier: app.bundleIdentifier)
   }
 
   init(session: UUID?, identifier: (URL) -> String? = { Bundle(url: $0)?.bundleIdentifier }) throws
   {
     guard session == nil else { throw CommandError("HyprTerm is disabled in test sessions") }
-    guard identifier(url) == Self.bundleID else {
+    guard identifier(Self.installed) == Self.bundleID else {
       throw CommandError("Install HyprTerm at /Applications/HyprTerm.app")
     }
-    // The prototype owns exactly one window and one PTY per process.
-    configuration.createsNewApplicationInstance = true
+    configuration.createsNewApplicationInstance = false
+    configuration.arguments = TerminalWindowCommand.launchArguments
+  }
+
+  func openWindow() async throws {
+    let app = try await NSWorkspace.shared.openApplication(
+      at: Self.installed, configuration: configuration)
+    let pid = try Self.installedPID(
+      app.processIdentifier, session: nil, url: app.bundleURL, identifier: app.bundleIdentifier)
+    try await TerminalWindowCommand.new.send(to: pid)
   }
 }

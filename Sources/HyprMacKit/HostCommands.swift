@@ -1,4 +1,5 @@
 import AppKit
+import HyprIPC
 
 extension Host {
   func execute(_ args: [String]) throws -> Object {
@@ -21,17 +22,15 @@ extension Host {
       let launch = try TerminalLaunch(session: Paths.test)
       Task {
         do {
-          _ = try await NSWorkspace.shared.openApplication(
-            at: launch.url, configuration: launch.configuration)
+          try await launch.openWindow()
         } catch { diagnostics.failure = error.localizedDescription }
       }
     case "app.close_terminal":
-      let app = NSWorkspace.shared.frontmostApplication
-      try TerminalLaunch.requestClose(
-        session: Paths.test, url: app?.bundleURL, identifier: app?.bundleIdentifier
-      ) {
-        guard let app, app.isFinishedLaunching, app.isActive else { return false }
-        return app.terminate()
+      let pid = try TerminalLaunch.activePID(session: Paths.test)
+      Task {
+        do {
+          try await TerminalWindowCommand.close.send(to: pid)
+        } catch { diagnostics.failure = error.localizedDescription }
       }
     case "app.quit":
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
