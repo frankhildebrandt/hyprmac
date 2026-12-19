@@ -5,15 +5,20 @@ import VTSession
 public final class TerminalSurface {
   private let renderer: GhosttyRenderer
   private let queue: MTLCommandQueue
+  private let padding: MTLClearColor
   public let scale: Double
 
-  public init(scale: Double) throws {
+  public init(scale: Double, transparentBackground: Bool = false) throws {
     guard let queue = MTLCreateSystemDefaultDevice()?.makeCommandQueue() else {
       throw SurfaceError.device
     }
     self.queue = queue
     self.scale = scale
-    renderer = try GhosttyRenderer(scale: scale)
+    padding =
+      transparentBackground
+      ? MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+      : MTLClearColor(red: 22 / 255, green: 24 / 255, blue: 29 / 255, alpha: 1)
+    renderer = try GhosttyRenderer(scale: scale, transparentBackground: transparentBackground)
   }
 
   public func grid(width: Int, height: Int) -> Grid? {
@@ -60,7 +65,7 @@ public final class TerminalSurface {
     color.texture = texture
     color.loadAction = .clear
     color.storeAction = .store
-    color.clearColor = MTLClearColor(red: 22 / 255, green: 24 / 255, blue: 29 / 255, alpha: 1)
+    color.clearColor = padding
     guard let pass = command.makeRenderCommandEncoder(descriptor: descriptor) else {
       throw SurfaceError.command
     }

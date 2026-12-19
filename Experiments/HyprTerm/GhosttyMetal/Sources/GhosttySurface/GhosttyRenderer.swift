@@ -9,11 +9,15 @@ public final class GhosttyRenderer {
   private let renderer: HyprMetal
   private var borrowed = false
 
-  public init(scale: Double = 1, initial: Terminal? = nil) throws {
+  public init(scale: Double = 1, initial: Terminal? = nil, transparentBackground: Bool = false)
+    throws
+  {
     let terminal = try initial ?? Terminal()
     var cell = HyprCell()
     guard (1...4).contains(scale), let dpi = UInt16(exactly: (scale * 72).rounded()),
-      let handle = terminal.withHandle({ hypr_metal_create($0, dpi, &cell) })
+      let handle = terminal.withHandle({
+        hypr_metal_create_surface($0, dpi, transparentBackground, &cell)
+      })
     else { throw RenderError.initialization }
     renderer = handle
     cellWidth = Int(cell.width)
