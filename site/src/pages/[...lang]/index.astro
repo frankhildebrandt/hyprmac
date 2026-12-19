@@ -1,7 +1,8 @@
 ---
 import Page from '../../layouts/Page.astro'
+import Applications from '../../components/Applications.astro'
 import Tiling from '../../components/Tiling.astro'
-import { projectLink, languagePaths, type Language } from '../../links'
+import { languagePaths, type Language } from '../../links'
 import { ui } from '../../ui'
 
 export function getStaticPaths() {
@@ -15,38 +16,6 @@ const text = ui[lang]
 ---
 
 <Page lang={lang} title={text.title} description={text.description}>
+  <Applications lang={lang} />
   <Tiling lang={lang} />
-  <section class="browser">
-    <h2>HyprBrowser</h2>
-    <p>{text.browser}</p>
-    <a href={projectLink('BrowserGettingStarted.md', lang)}>{text.startBrowser} →</a>
-  </section>
 </Page>
-
-<style>
-  .browser {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 28px;
-    width: min(97% - 14px, 1666px);
-    margin: 8px auto;
-    padding: 22px 4%;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-  }
-  h2 {
-    font: 560 19px var(--display);
-  }
-  p {
-    flex: 1 1 42ch;
-    color: var(--muted);
-  }
-  a {
-    color: #ffacc2;
-  }
-  a:hover {
-    text-decoration: underline;
-  }
-</style>

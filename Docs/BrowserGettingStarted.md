@@ -7,6 +7,9 @@ läuft auch ohne HyprMac und braucht weder Bedienungshilfen noch Bildschirmaufna
 
 ## Installierte App oder eigener Build
 
+Du baust HyprBrowser separat. [HyprMac](GettingStarted.md) und
+[HyprTerm](HyprTerm.md) sind optional und haben eigene Bauanleitungen.
+
 Ist `HyprBrowser.app` schon in **Programme**, öffne sie dort. Liegt
 `hyprmacctl` im Suchpfad, kannst du in den folgenden Beispielen das `./`
 vor dem Befehl weglassen.

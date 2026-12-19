@@ -21,6 +21,8 @@ export function chapterPaths() {
       'BrowserGettingStarted.md',
       'BrowserInteraction.md',
       'HyprBrowser.md',
+      'HyprTerm.md',
+      'HyprTermShaders.md',
       'Control.md',
       'Architecture.md',
     ]

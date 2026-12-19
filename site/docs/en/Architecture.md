@@ -10,11 +10,13 @@ preview](Animations.md#scstream-for-selected-apps) belongs to the macOS integrat
 encapsulates ScreenCaptureKit and Core Animation layers. The layout core still produces only
 target frames.
 
-The Swift monorepo contains two standalone apps. [HyprBrowser](BrowserGettingStarted.md) opens
-native windows with WebKit and stores its sessions in SQLite. HyprMac and HyprBrowser each have
-their own IPC server and Lua file. Restarting the window manager leaves browser windows open.
-In [HyprTerm](HyprTerm.md), the shell should keep running after the UI closes.
-We prefer a dedicated session service. The
+The Swift monorepo contains three standalone apps. Each has a separate build, its own
+IPC server and its own Lua file. [HyprBrowser](BrowserGettingStarted.md) opens
+native windows with WebKit and stores its sessions in SQLite. Restarting HyprMac
+leaves browser windows and running terminals open.
+
+We prefer a dedicated session service for sessions that should continue running
+after you quit [HyprTerm](HyprTerm.md). The
 [handoff to Ghostty’s Metal renderer](HyprTerm.md#requirements-for-a-metal-handoff)
 worked in a headless experiment. The separate
 [window prototype](HyprTerm.md#the-first-native-window) manages multiple
@@ -84,8 +86,9 @@ The layout core knows about window IDs, geometry, rules, and layout state. You c
 without a running WindowServer. AppKit, Accessibility, IPC connections, and file access stay
 outside this core.
 
-Both apps use `HyprIPC` for transport and `HyprConfig` for Lua, keyboard shortcuts, and file
-changes. `HyprBrowserControl` defines browser commands for both apps and the shared CLI. The
+All three apps use `HyprIPC` for transport and `HyprConfig` for Lua and keyboard
+shortcuts. HyprMac and HyprBrowser also watch for file changes. `HyprBrowserControl`
+defines browser commands for those two apps and the shared CLI. The
 [session model and WebKit integration](HyprBrowser.md#modules) belong exclusively to the
 browser.
 

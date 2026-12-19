@@ -1,17 +1,25 @@
-<img src="assets/icon.png" width="64" height="64" alt="">
-
 # HyprMac
 
 HyprMac ist ein nativer Tiling Window Manager für macOS, inspiriert von
 Hyprland. Im Mittelpunkt stehen dynamische Layouts, flüssige Animationen und
 eine vollständige Steuerung über Tastatur, CLI und MCP.
 
-**[HyprMac starten](Docs/GettingStarted.md)** · **[HyprBrowser starten](Docs/BrowserGettingStarted.md)**
-· [Lua-Konfiguration](Docs/Lua.md)
+Für Apple Silicon ab macOS 26 gibt es drei eigenständige Apps. Du baust
+und installierst jede einzeln. Alle drei lassen sich per Lua konfigurieren.
+
+| App | Aufgabe | Lokaler Build |
+| --- | --- | --- |
+| <img src="assets/icon.png" width="44" height="44" alt=""> **HyprMac** | Fenster anordnen und Workspaces verwalten | [HyprMac bauen](Docs/GettingStarted.md#bauen-und-starten) |
+| <img src="assets/browser.png" width="44" height="44" alt=""> **HyprBrowser** | Im WebKit-Browser Profile und Tabs trennen | [HyprBrowser bauen](Docs/BrowserGettingStarted.md#installierte-app-oder-eigener-build) |
+| <img src="assets/terminal.png" width="44" height="44" alt=""> **HyprTerm** | Terminals und Werkzeuge im Hintergrund ausführen (Prototyp) | [HyprTerm bauen](Docs/HyprTerm.md#bauen-und-starten) |
+
+[Lua-Konfiguration](Docs/Lua.md)
 · [Beispieldatei](Examples/config.lua)
 · [Website](https://frankhildebrandt.github.io/hyprmac/)
 · [Dokumentation](https://frankhildebrandt.github.io/hyprmac/docs/)
 · [Agents](https://frankhildebrandt.github.io/hyprmac/agents/)
+
+## HyprMac starten
 
 Die Menüleisten-App für Apple Silicon ab macOS 26 startet beim ersten Mal
 pausiert und merkt sich danach den Tiling-Zustand. Sie bietet
@@ -64,6 +72,25 @@ Der [separate WebKit-Test für Pins](Docs/HyprBrowser.md#separater-webkit-test-f
 öffnet ein sichtbares Hilfsfenster. Auch dafür ist vor jedem einzelnen
 Lauf Franks ausdrückliche Zustimmung erforderlich.
 
+## HyprTerm
+
+Der [Terminalprototyp](Docs/HyprTerm.md) rendert mit Ghostty und Metal.
+Jedes Fenster hat seine eigene PTY und öffnet die Login-Shell des Kontos.
+Die [Sitzungsauswahl](Docs/HyprTerm.md#sitzungen-im-hintergrund) zeigt auch
+ausgeblendete Fenster. Die [Lua-Vorlage](Examples/terminal.lua) enthält
+lokale Kürzel, benannte Werkzeuge und Beispiele für Shader pro Projekt.
+
+```sh
+cd Experiments/HyprTerm/NativeWindow
+bash ../GhosttyMetal/prepare.sh
+bash build.sh
+```
+
+Der [eigene Build](Docs/HyprTerm.md#bauen-und-starten) erzeugt
+`.build/xcode/Build/Products/Release/HyprTerm.app` im Verzeichnis
+`NativeWindow`. Für die Anbindung an CLI und HyprMac kopierst du die App
+nach `/Applications/HyprTerm.app`.
+
 ## Architektur
 
 | Dokument | Leitfrage |
@@ -81,7 +108,7 @@ Lauf Franks ausdrückliche Zustimmung erforderlich.
 | [Animationen unter macOS](Docs/Animations.md) | Was können wir direkt steuern und was müssen wir messen? |
 
 Die [Command API](Docs/Control.md) beschreibt die verfügbaren Befehle
-beider Apps. `hyprmacctl --help` listet sie für den installierten Build auf.
+aller drei Apps. `hyprmacctl --help` listet sie für den installierten Build auf.
 Die Architekturkapitel erläutern auch geplante Erweiterungen.
 
 ## Website

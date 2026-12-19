@@ -60,3 +60,11 @@ func agentGuideStartsEachAppWithAReadOnlyStatus(_ domain: String) throws {
     #expect(example?["readOnly"] as? Bool == readOnly, "Check the effect of \(name)")
   }
 }
+
+@Test func theTerminalGuideStartsWithAReadOnlyListOfSessions() throws {
+  let first = try #require(agentExamples().first { ($0["cli"] as? [String])?.first == "terminal" })
+  #expect(first["cli"] as? [String] == ["terminal", "session", "list"])
+  #expect(first["readOnly"] as? Bool == true)
+  let tool = try #require(first["mcp"] as? Object)
+  #expect(tool["name"] as? String == "terminal_session_list")
+}

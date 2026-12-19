@@ -17,7 +17,7 @@
     "result": "result.content[0].text"
   },
   "instructions": [
-    "Verwende nur vertrauenswürdige Clients. Ersetze den Beispielpfad durch den absoluten Pfad zu hyprmacctl. HyprMac und HyprBrowser laufen unabhängig. CLI und MCP setzen nur die jeweils angesprochene App voraus und starten sie nicht.",
+    "Verwende nur vertrauenswürdige Clients. Ersetze den Beispielpfad durch den absoluten Pfad zu hyprmacctl. Baue HyprMac, HyprBrowser und HyprTerm jeweils separat. Die drei Apps laufen unabhängig. Die lesenden Beispiele setzen voraus, dass die angesprochene App läuft.",
     "Für HyprMac lies zuerst desktop status. Prüfe trusted, enabled, updatingDisplays, error und configError. Bei fehlender Freigabe muss der Benutzer den Zugriff auf Bedienungshilfen erlauben.",
     "Ändere Fenster, Layouts oder Workspaces nur im Auftrag des Benutzers. Aktiviere pausiertes Tiling nur nach ausdrücklicher Freigabe. Warte bei updatingDisplays auf stabile Monitore.",
     "Übernimm für ein bestimmtes Desktopfenster die aktuelle ID aus windows[].id. Verwende focused nur, wenn ausdrücklich das gerade fokussierte Fenster gemeint ist.",
@@ -25,6 +25,7 @@
     "Beginne events since pro HyprMac-Start mit 0. Übergib den letzten cursor als Zeichenkette. Lies bei reset erneut den Desktopstatus.",
     "Suche mit browser_t3_search nur auf Wunsch nach privaten Threadtiteln und Projekten des lokalen T3-Desktops. Prüfe state, bei ready auch partial und bei offline den reason. Verwende nur den frisch angebotenen lokalen endpoint für die Suche. Öffne Threads nur auf Wunsch mit browser_t3_open_web in der lokalen Web-App oder mit browser_t3_open als native Ansicht. browser_location_open öffnet v2-Links nativ. Verwende weder Cloud noch Websuche als Ersatz.",
     "Die Kopplung der Website und die MCP-Freigabe des Profils sind getrennt. Starte oder trenne eine Verbindung, öffne eine Anmeldung, starte einen Thread oder versende eine Nachricht ausschließlich im ausdrücklichen Auftrag. Prüfe browser_t3_status auf busy und error. Frage browser_t3_receipt mit der requestID aus der Schreibantwort ab. Entferne eine Sperre nur nach manueller Prüfung. Wiederhole Schreibaktionen niemals automatisch.",
+    "Für HyprTerm unter /Applications/HyprTerm.app liefert terminal session list nur ID, Nummer und Zustand der laufenden Sitzungen. Verwende sessions[].id für eine gezielte Auswahl. Öffne Werkzeuge, wechsle den Fokus und ändere die Sichtbarkeit einer Sitzung nur auf ausdrücklichen Wunsch.",
     "Für HyprBrowser lies zuerst browser status. Verwende die UUID oder den Namen aus dessen windows. Auch geschlossene benannte Fenster sind aufgeführt. Prüfe open und workspace. Ein Browser-Workspace ist ein Profil.",
     "Aktiviere ein benanntes Fenster nur auf Wunsch. Das kann es neu öffnen und den Fokus wechseln. Lies Tab-Titel und URLs nur bei Bedarf. Sie können vertrauliche Daten enthalten. Nutze bei weiteren Treffern next als offset.",
     "browser_tab_search findet lokale Tabs und alle im selben Fenster sichtbaren Pins. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben.",
@@ -72,6 +73,12 @@
         "name": "window_set_floating",
         "arguments": { "window": "focused", "floating": true }
       }
+    },
+    {
+      "title": "Laufende HyprTerm-Sitzungen auflisten",
+      "readOnly": true,
+      "cli": ["terminal", "session", "list"],
+      "mcp": { "name": "terminal_session_list", "arguments": {} }
     },
     {
       "title": "Browserfenster und Profile abfragen",

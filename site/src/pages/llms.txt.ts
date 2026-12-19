@@ -8,8 +8,9 @@ export const GET: APIRoute = ({ site }) => {
   const lines = [
     '# HyprMac',
     '',
-    '> HyprMac ordnet Fenster an. HyprBrowser ist ein eigenständiger WebKit-Browser für ' +
-      platform,
+    '> Drei separat gebaute Apps für ' +
+      platform +
+      '. HyprMac ordnet Fenster an, HyprBrowser trennt Browserprofile und HyprTerm hält Terminals im Hintergrund offen.',
     '',
     '## Einstieg',
     '',
@@ -18,6 +19,9 @@ export const GET: APIRoute = ({ site }) => {
     '- [HyprMac einrichten](' + new URL(docs, site) + ')',
     '- [HyprBrowser starten](' + new URL(projectLink('BrowserGettingStarted.md'), site) + ')',
     '- [Browserfenster und Profile](' + new URL(projectLink('BrowserInteraction.md'), site) + ')',
+    '- [HyprTerm bauen und starten](' +
+      new URL(projectLink('HyprTerm.md#bauen-und-starten'), site) +
+      ')',
     '- [Lua-Konfiguration](' + new URL(projectLink('Lua.md'), site) + ')',
     '- [Command API](' + new URL(docs + 'control/', site) + ')',
     '',
