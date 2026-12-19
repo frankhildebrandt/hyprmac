@@ -1,0 +1,52 @@
+struct ShaderProgram: Sendable {
+  let module: ShaderModule
+  let variant: UInt32
+  let first: ShaderParameter
+  let second: ShaderParameter
+
+  init(
+    _ module: ShaderModule, _ variant: UInt32, _ first: ShaderParameter, _ second: ShaderParameter
+  ) {
+    self.module = module
+    self.variant = variant
+    self.first = first
+    self.second = second
+  }
+}
+
+extension WindowSettings.BackgroundShader {
+  var program: ShaderProgram {
+    switch self {
+    case .none, .random, .hotPinkClouds, .turquoiseClouds, .violetClouds, .blueClouds, .greenClouds,
+      .amberClouds, .redClouds:
+      .init(.clouds, 0, .init("coverage", 0.5, 0...1), .init("glow", 1, 0...2))
+    case .rainbowClouds:
+      .init(.clouds, 1, .init("coverage", 0.5, 0...1), .init("glow", 1, 0...2))
+    case .sunsetClouds:
+      .init(.clouds, 2, .init("coverage", 0.5, 0...1), .init("glow", 1, 0...2))
+    case .aurora:
+      .init(.aurora, 0, .init("curtain_height", 0.48, 0.1...0.9), .init("rays", 0.6, 0...1))
+    case .auroraIce:
+      .init(.aurora, 1, .init("curtain_height", 0.48, 0.1...0.9), .init("rays", 0.6, 0...1))
+    case .auroraRose:
+      .init(.aurora, 2, .init("curtain_height", 0.48, 0.1...0.9), .init("rays", 0.6, 0...1))
+    case .auroraAmber:
+      .init(.aurora, 3, .init("curtain_height", 0.48, 0.1...0.9), .init("rays", 0.6, 0...1))
+    case .water:
+      .init(.atmosphere, 0, .init("wave_height", 0.55, 0...1), .init("caustics", 0.65, 0...1))
+    case .starfield:
+      .init(.atmosphere, 1, .init("density", 0.65, 0.05...1), .init("twinkle", 0.55, 0...1))
+    case .rainbow:
+      .init(.atmosphere, 2, .init("arc_width", 0.18, 0.04...0.5), .init("saturation", 0.88, 0...1))
+    case .psychedelic:
+      .init(.atmosphere, 3, .init("symmetry", 7, 3...14), .init("warp", 0.6, 0...1))
+    case .fireflies:
+      .init(.landscape, 0, .init("density", 0.58, 0.05...1), .init("glow", 0.7, 0...1.5))
+    case .contours:
+      .init(
+        .landscape, 1, .init("interval", 0.075, 0.025...0.2), .init("line_width", 0.05, 0.02...0.2))
+    case .silk:
+      .init(.landscape, 2, .init("folds", 6, 2...12), .init("sheen", 0.7, 0...1.5))
+    }
+  }
+}

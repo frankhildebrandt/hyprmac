@@ -12,10 +12,11 @@ actor BackgroundRenderer {
 
   func draw(_ drawables: Drawables, at time: Float, style: ShaderStyle) throws {
     guard !Task.isCancelled, let drawable = try? drawables.next() else { return }
-    let clouds = try shader ?? BackgroundPipeline(device: drawable.texture.device)
-    shader = clouds
+    let pipeline = try shader ?? BackgroundPipeline(device: drawable.texture.device)
+    shader = pipeline
     try Task.checkCancellation()
-    let command = try clouds.encode(into: drawable.texture, at: time, style: style)
+    let command = try pipeline.encode(into: drawable.texture, at: time, style: style)
+    try Task.checkCancellation()
     command.present(drawable)
     command.commit()
   }

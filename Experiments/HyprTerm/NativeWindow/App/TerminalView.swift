@@ -125,8 +125,8 @@ enum WindowError: Error {
     animation?.update(visible: false, reduceMotion: false)
     animation = nil
     surfaces.apply(style)
-    guard let clouds = surfaces.shaderLayer else { return }
-    let target = Drawables(layer: clouds)
+    guard let layer = surfaces.shaderLayer else { return }
+    let target = Drawables(layer: layer)
     animation = BackgroundAnimation { [renderer] time in
       try await renderer.draw(target, at: time, style: style.shaderStyle)
     }

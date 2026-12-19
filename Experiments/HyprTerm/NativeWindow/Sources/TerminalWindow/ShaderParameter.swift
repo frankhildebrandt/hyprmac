@@ -16,8 +16,7 @@ extension WindowSettings.BackgroundShader {
     return [
       ShaderParameter("speed", 1, 0...4),
       ShaderParameter("scale", 1, 0.25...4),
-      ShaderParameter("coverage", 0.5, 0...1),
-      ShaderParameter("glow", 1, 0...2),
+      program.first, program.second,
     ]
   }
 }
