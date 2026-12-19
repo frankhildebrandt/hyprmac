@@ -156,6 +156,10 @@ extension Terminal {
     return state
   }
 
+  public var alternateScroll: Bool {
+    get throws { try mode(1007) }
+  }
+
   private func mode(_ number: UInt16) throws -> Bool {
     var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(number, false), value: false)
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode))

@@ -1,4 +1,5 @@
 import AppKit
+import HyprIPC
 import HyprWindowing
 import Metal
 import TerminalWindow
@@ -141,6 +142,13 @@ import TerminalWindow
     if application?.cancelPicker() == true { return false }
     requestClose()
     return close.canTerminate
+  }
+
+  func scroll(_ command: TerminalScrollCommand) -> Bool {
+    guard !failed, window.isKeyWindow, window.attachedSheet == nil, let editor = view.editor
+    else { return false }
+    editor.scroll(command)
+    return true
   }
 
   func sendToBackground() -> Bool {

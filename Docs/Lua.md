@@ -339,6 +339,7 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"app.new_terminal"` | Ein neues HyprTerm-Fenster mit eigener Shell öffnen. |
 | `"app.open_terminal_tool", "stats"` | Das in HyprTerm definierte Werkzeug starten oder zurückholen. |
 | `"app.close_terminal"` | Das aktive HyprTerm-Fenster schließen. Bei laufenden Jobs fragt HyprTerm nach. |
+| `"terminal.scroll", "-20"` | Im fokussierten Terminal 20 Zeilen zurückblättern. Auch `"top"` und `"bottom"` sind möglich. |
 | `"terminal.session.show"` | Die Sitzungsauswahl öffnen. |
 | `"terminal.session.background"` | Das aktive Terminal in den Hintergrund legen. |
 | `"terminal.session.list"` | ID, Nummer und Status der Sitzungen auflisten. |

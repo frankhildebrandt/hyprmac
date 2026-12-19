@@ -66,6 +66,13 @@ funktionieren unabhängig davon.
 
 ## HyprTerm-Sitzungen
 
+Mit `hyprmacctl terminal scroll -20` gehst du im fokussierten Terminal
+20 Zeilen zurück. Positive Werte gehen zur aktuellen Ausgabe. Das MCP-Werkzeug
+`terminal_scroll` erwartet `rows` als Zeichenkette. Zulässig sind ganze
+Zahlen von −10.000 bis 10.000 außer 0 sowie `top` und `bottom`. Der Befehl
+verschiebt ausschließlich den sichtbaren Ausschnitt. Er sendet weder Tasten
+noch Mausereignisse an das Programm.
+
 Mit `hyprmacctl terminal session` und dem jeweiligen Unterbefehl steuerst du
 die laufende App unter `/Applications/HyprTerm.app`. Nur `background` benötigt
 ein fokussiertes Terminal. Die Auswahl funktioniert auch, wenn alle Fenster

@@ -312,6 +312,7 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"app.new_terminal"` | Open a new HyprTerm window with its own shell. |
 | `"app.open_terminal_tool", "stats"` | Launch or restore the tool defined in HyprTerm. |
 | `"app.close_terminal"` | Close the active HyprTerm window. HyprTerm asks for confirmation if jobs are running. |
+| `"terminal.scroll", "-20"` | Scroll the focused terminal back 20 rows. You can also use `"top"` or `"bottom"`. |
 | `"terminal.session.show"` | Open the session picker. |
 | `"terminal.session.background"` | Move the focused terminal to the background. |
 | `"terminal.session.list"` | List session IDs, numbers and states. |

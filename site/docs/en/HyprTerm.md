@@ -135,6 +135,19 @@ The [CLI and MCP](Control.md#independent-ipc-servers) can also open tools
 without a key binding. Enable only entries you want to make available
 this way. Project files such as `.hyprterm.lua` cannot affect these tools.
 
+## Scrolling
+
+Scroll with the mouse wheel or two fingers on the trackpad to read earlier
+output. New lines leave your reading position in place until that part of
+the history expires. Type or paste to follow live output again. Ghostty keeps
+about 10,000 rows or 16 MiB per terminal state, whichever comes first, and
+reclaims whole pages.
+
+If a program enables mouse reporting, it receives wheel events at the pointer
+position. On the alternate screen, it can request arrow keys for the wheel
+instead. Hold **Shift** to scroll only the current screen's history without
+sending input to the program.
+
 ## Copy and paste
 
 With the [local template](Lua.md#hyprterm), shortcuts take effect in the

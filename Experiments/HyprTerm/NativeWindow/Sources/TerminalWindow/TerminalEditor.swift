@@ -1,4 +1,5 @@
 import AppKit
+import HyprIPC
 import VTSession
 
 /// Read the pasteboard only on an explicit paste, and leave it alone on an empty copy.
@@ -35,6 +36,14 @@ import VTSession
 
   public func select(_ action: Terminal.SelectionEvent, x: Double, y: Double) {
     enqueue { [session] in session.select(action, x: x, y: y) }
+  }
+
+  public func scroll(_ command: TerminalScrollCommand) {
+    enqueue { [session] in session.scroll(command) }
+  }
+
+  func wheel(_ gesture: WheelGesture) {
+    enqueue { [session] in session.wheel(gesture) }
   }
 
   public func send(_ input: TerminalInput) {

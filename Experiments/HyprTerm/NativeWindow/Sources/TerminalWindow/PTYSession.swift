@@ -44,6 +44,7 @@ public final class PTYSession {
     kind = program.kind
     executable = URL(filePath: program.executable).resolvingSymlinksInPath().path
     owner = try grid.newTerminal(appearance)
+    try owner.limitScrollback(lines: 10_000, bytes: 16 * 1024 * 1024)
     try owner.enableReplies()
     var fd: Int32 = -1
     var child: pid_t = -1
@@ -124,6 +125,29 @@ public final class PTYSession {
     guard view != nil else { throw Failure.closed }
     let bytes = try input.bytes(applicationCursor: owner.state().applicationCursor)
     try writes.enqueue(bytes, to: master)
+  }
+
+  /// Only local wheel events may send input to a program that requested mouse reporting.
+  public func wheel(
+    rows: Int, grid: Grid, x: Double, y: Double, control: Bool = false, option: Bool = false
+  ) throws -> Bool {
+    guard let view, rows != 0, (-64...64).contains(rows) else { return false }
+    let report = try view.wheelPress(
+      up: rows < 0, x: x - Double(grid.left), y: y - Double(grid.top),
+      cellWidth: grid.cellWidth, cellHeight: grid.cellHeight, control: control, option: option)
+    let step: Data
+    if let report {
+      step = report
+    } else if try view.alternateScroll, try view.state().alternate {
+      let arrow = TerminalInput(rows < 0 ? "\u{F700}" : "\u{F701}")
+      step = try arrow.bytes(applicationCursor: view.state().applicationCursor)
+    } else {
+      return try view.scrollViewport(by: rows)
+    }
+    var data = Data()
+    for _ in 0..<abs(rows) { data.append(step) }
+    try writes.enqueue(data, to: master)
+    return false
   }
 
   public enum PasteResult: Sendable { case sent, confirmationRequired, tooLarge }

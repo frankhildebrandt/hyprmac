@@ -130,9 +130,16 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
 - Return, Rückschritt, Tab, Escape, Pfeile und grundlegende Steuerzeichen
   gehen direkt zur PTY. Die Pfeile
   folgen dem Cursor-Modus. Unbekannte Funktionstasten senden keine
-  U+F7xx-Codes. Komplexe Eingabemethoden mit sichtbarer Vorbearbeitung,
-  Mausereignisse für Terminalprogramme und eine Oberfläche für den Verlauf fehlen.
+  U+F7xx-Codes. Komplexe Eingabemethoden mit sichtbarer Vorbearbeitung fehlen.
   Schließen und Beenden sind über die Menüs erreichbar.
+- Mausrad und Trackpad scrollen im sichtbaren Verlauf. Bei aktiver
+  Mauserfassung kodiert Ghostty die Position und die Radbewegung für die PTY.
+  Im alternativen Bildschirm mit Modus 1007 gehen sonst Pfeiltasten an die PTY.
+  Umschalt oder `terminal.scroll` bewegt nur den Ausschnitt. Eingaben kehren
+  zur aktuellen Ausgabe zurück. Für den Verlauf gelten ungefähr 10.000 Zeilen
+  oder 16 MiB pro Terminalzustand. Die Tests prüfen unter anderem ein lokales
+  AppKit-Ereignis ohne Fenster, die Metal-Pixel, die Auswahl im Verlauf und
+  die Bytes am PTY.
 - Ziehen markiert Text, Doppelklick ein Wort und Dreifachklick die logische
   Zeile. Ghostty hebt die Auswahl hervor. **⌘C** kopiert unformatierten Text
   ohne automatische Umbrüche. Ohne Auswahl bleibt die Zwischenablage erhalten.

@@ -14,13 +14,14 @@ import HyprIPC
   public init(
     session: UUID? = nil, window: (@MainActor @Sendable (TerminalWindowCommand) -> Bool)? = nil,
     sessions: (@MainActor @Sendable (TerminalSessionCommand) -> SessionReply?)? = nil,
+    scroll: (@MainActor @Sendable (TerminalScrollCommand) -> Bool)? = nil,
     view: (@MainActor @Sendable (TerminalViewCommand) throws -> Bool)? = nil,
     request: @escaping @MainActor @Sendable (Command) -> Bool
   ) throws {
     let directory = Endpoint.terminal(getpid()).directory(session: session)
     let actions =
       Command.actions + TerminalViewCommand.actions + TerminalSessionCommand.actions
-      + TerminalWindowCommand.actions
+      + TerminalWindowCommand.actions + [TerminalScrollCommand.action]
     server = try LocalServer(directory: directory, temporary: true) { line in
       Wire.reply(line, commands: actions) { args in
         if let action = try TerminalWindowCommand(args) {
@@ -39,6 +40,10 @@ import HyprIPC
               }
             ]
           }
+        } else if args[0] == TerminalScrollCommand.action.name {
+          let action = try TerminalScrollCommand(args)
+          guard let scroll, DispatchQueue.main.sync(execute: { scroll(action) })
+          else { throw CommandError("No focused HyprTerm window available for scrolling") }
         } else if let edit = Command(rawValue: args[0]) {
           guard DispatchQueue.main.sync(execute: { request(edit) })
           else { throw CommandError("No focused HyprTerm window available for confirmation") }
