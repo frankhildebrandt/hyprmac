@@ -48,24 +48,55 @@ und dauerhafte Sitzungen sind geplant.
 
 ## Hintergrund und Deckkraft
 
-Für langsam ziehende Wolken in Hot Pink mit 80 % Deckkraft ergänze diese
-Zeilen in `~/.config/hyprterm/config.lua` und öffne ein neues Terminal.
-Bereits geöffnete Fenster behalten ihre Einstellungen.
+Für 80 % Deckkraft und 60 % Wolkenanteil ergänze in
+`~/.config/hyprterm/config.lua` die folgenden Zeilen. Öffne anschließend
+ein neues Fenster, um die persönlichen Einstellungen zu laden.
 
 ```lua
 option("background_opacity", 0.8)
 option("background_shader", "hot-pink-clouds")
+option("background_shader_opacity", 0.6)
 ```
 
-Du kannst beide Optionen einzeln verwenden. Die Deckkraft reicht von
-`0` (durchsichtig) bis `1` (deckend, Standard). Der Shader `"none"`
-ist die Voreinstellung für einen einfarbigen Hintergrund. Schrift, Cursor
-und ausdrücklich gefärbte Terminalzellen behalten ihre Deckkraft.
+Beide Werte reichen von `0` bis `1` (Standard). `background_opacity` bestimmt
+die Deckkraft der Fläche. `background_shader_opacity` mischt den Effekt mit
+dem dunklen Grundton. Schrift, Cursor und explizit gefärbte Zellen bleiben
+unverändert. Der Standard `"none"` ist einfarbig. Weitere Wolkenfarben sind
+`turquoise-clouds`, `violet-clouds`, `blue-clouds`, `green-clouds`,
+`amber-clouds` und `red-clouds`.
 
 Bei vollständig verdecktem Fenster pausiert die Animation. Mit „Bewegung
 reduzieren“ in macOS siehst du ein Standbild. Gib jede Option höchstens
 einmal an. Bei ungültigen Werten verwirft HyprTerm die ganze Konfiguration
 einschließlich der lokalen Tastenkürzel.
+
+### Projektordner
+
+Eine `.hyprterm.lua` im Projektordner gilt auch für seine Unterordner.
+Beim Wechsel per `cd` prüft HyprTerm den Arbeitsordner der Shell. Die
+nächstgelegene Datei gewinnt, auch ohne Git. Für einen türkisen Hintergrund
+mit 90 % Deckkraft und dem persönlichen Wolkenanteil reicht diese Datei.
+
+```lua
+option("background_shader", "turquoise-clouds")
+option("background_opacity", 0.9)
+```
+
+In der Projektdatei sind nur wörtliche Hintergrundoptionen zulässig, ein
+Aufruf pro Zeile. HyprTerm führt daraus keinen Code aus. Bei einer
+ungültigen Datei, einem symbolischen Link oder mehr als 16 KiB bleiben
+deine persönlichen Werte aktiv. Zum erneuten Einlesen wechsle den Ordner.
+
+Ordnerregeln für deinen Mac kannst du in der persönlichen Lua-Datei setzen.
+
+```lua
+project("~/Code/Demo", { background_shader = "violet-clouds" })
+project("~/Code/Demo/docs", { background_shader_opacity = 0.3 })
+```
+
+Verwende absolute Pfade oder `~/`. Die genauere Regel ergänzt die äußere.
+Eine Projektdatei überschreibt nur die Werte, die sie selbst setzt. Nach dem
+Verlassen des Ordners gelten wieder die Einstellungen für das neue Ziel.
 
 ## Was die Versuche zeigen
 

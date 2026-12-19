@@ -77,6 +77,7 @@ func theOptionalCloudExampleKeepsTheCloseKey() throws {
   let enabled = WindowSettings(config: config)
   #expect(enabled.backgroundShader == .hotPinkClouds)
   #expect(enabled.backgroundOpacity == 0.8)
+  #expect(enabled.backgroundShaderOpacity == 0.6)
   #expect(enabled.closeKey == "w")
 }
 

@@ -46,23 +46,54 @@ sessions are planned for later.
 
 ## Background and opacity
 
-For slowly drifting hot pink clouds at 80% opacity, add these lines to
-`~/.config/hyprterm/config.lua` and open a new terminal. Existing windows
-keep their settings.
+For 80% background opacity and a 60% cloud blend, add these lines to
+`~/.config/hyprterm/config.lua`. Open a new window to load your personal
+settings.
 
 ```lua
 option("background_opacity", 0.8)
 option("background_shader", "hot-pink-clouds")
+option("background_shader_opacity", 0.6)
 ```
 
-You can use either option on its own. Opacity ranges from `0` (transparent)
-to `1` (opaque, the default). The default shader setting `"none"` gives
-you a solid background. Text, the cursor and terminal cells with explicit
-background colors keep their opacity.
+Both values range from `0` to `1` (the default). `background_opacity`
+controls the opacity of the background. `background_shader_opacity` blends
+the effect with the dark base color. Text, the cursor and cells with explicit
+colors stay unchanged. The default `"none"` gives you a solid background.
+Other cloud colors are `turquoise-clouds`, `violet-clouds`, `blue-clouds`,
+`green-clouds`, `amber-clouds` and `red-clouds`.
 
 Animation pauses when the window is fully obscured. Turn on Reduce Motion
 in macOS for a still image. Set each option at most once. Invalid values
 cause HyprTerm to ignore the entire configuration, including local shortcuts.
+
+### Project directories
+
+A `.hyprterm.lua` file in a project directory applies to its subdirectories
+as well. When you use `cd`, HyprTerm checks the shell's working directory.
+The nearest file wins, even outside Git. This file gives you turquoise clouds
+at 90% background opacity and keeps your personal cloud blend.
+
+```lua
+option("background_shader", "turquoise-clouds")
+option("background_opacity", 0.9)
+```
+
+The project file accepts only literal background options, one call per line.
+HyprTerm never executes code from it. Invalid files, symbolic links and files
+larger than 16 KiB leave your personal settings in effect. Change directories
+to reload the file.
+
+You can set directory rules for your Mac in your personal Lua file.
+
+```lua
+project("~/Code/Demo", { background_shader = "violet-clouds" })
+project("~/Code/Demo/docs", { background_shader_opacity = 0.3 })
+```
+
+Use absolute paths or `~/`. More specific rules extend outer rules. A project
+file overrides only the values it sets. When you leave a directory, the
+settings for the new destination take effect.
 
 ## What the experiments show
 
