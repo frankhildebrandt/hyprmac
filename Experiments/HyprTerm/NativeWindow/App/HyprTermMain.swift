@@ -22,9 +22,9 @@ import TerminalWindow
       app.setActivationPolicy(.regular)
       DispatchQueue.global(qos: .userInitiated).async {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        let text = WindowText(config: home.appending(path: ".config/hyprterm/config.lua"))
+        let settings = WindowSettings(config: home.appending(path: ".config/hyprterm/config.lua"))
         DispatchQueue.main.async {
-          let controller = InteractiveWindow(text: text)
+          let controller = InteractiveWindow(settings: settings)
           interactive = controller
           controller.show(home: home)
         }

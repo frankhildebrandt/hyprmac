@@ -32,7 +32,38 @@ private let catalogURL = URL(filePath: #filePath).deletingLastPathComponent()
 
 @Test(
   .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
-func luaCanOverrideTheSystemLanguageButCannotSupplyCommands() throws {
+func theLocalCloseKeyRequiresAnExplicitTerminalBinding() throws {
+  let config = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: config) }
+  #expect(WindowSettings(config: config).closeKey.isEmpty)
+  for key in ["w", "k"] {
+    try "bind('cmd+\(key)', 'app.close_terminal')".write(
+      to: config, atomically: true, encoding: .utf8)
+    #expect(WindowSettings(config: config).closeKey == key)
+  }
+  for invalid in [
+    "bind('w', 'app.close_terminal')",
+    "bind('cmd+w', 'app.close_terminal', 'force')",
+    "bind('cmd+w', 'app.close_terminal')\nbind('cmd+t', 'app.close_terminal')",
+    "bind('cmd+w', 'app.quit')",
+    "bind('cmd+w', 'app.close_terminal')\noption('language', 'xx')",
+  ] {
+    try invalid.write(to: config, atomically: true, encoding: .utf8)
+    #expect(WindowSettings(config: config).closeKey.isEmpty)
+  }
+}
+
+@Test(
+  .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+func theTerminalExampleBindsCommandWToClose() {
+  let config = URL(filePath: #filePath).deletingLastPathComponent()
+    .appending(path: "../../../../../Examples/terminal.lua").standardizedFileURL
+  #expect(WindowSettings(config: config).closeKey == "w")
+}
+
+@Test(
+  .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+func luaCanOverrideTheSystemLanguageButCannotSupplyArbitraryCommands() throws {
   let directory = FileManager.default.temporaryDirectory.appending(
     path: UUID().uuidString + ".bundle")
   try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
@@ -48,18 +79,23 @@ func luaCanOverrideTheSystemLanguageButCannotSupplyCommands() throws {
   let bundle = try #require(Bundle(url: directory))
   let config = directory.appending(path: "config.lua")
   let fallback = bundle.localizedString(forKey: "End Session", value: "End Session", table: nil)
-  #expect(WindowText(config: config, bundle: bundle)("End Session") == fallback)
+  #expect(WindowSettings(config: config, bundle: bundle).text("End Session") == fallback)
   for (code, expected) in [
     ("fr", "Terminer la session"), ("de", "Sitzung beenden"), ("es", "Finalizar sesión"),
     ("it", "Termina sessione"), ("en", "End Session"), ("nl", fallback),
   ] {
     try "local lang = '\(code)'\noption('language', lang)".write(
       to: config, atomically: true, encoding: .utf8)
-    let text = WindowText(config: config, bundle: bundle)
+    let text = WindowSettings(config: config, bundle: bundle).text
     #expect(text("End Session") == expected)
     #expect(text("Untranslated") == "Untranslated")
   }
+  try "bind('cmd+w', 'app.close_terminal')\noption('language','fr')".write(
+    to: config, atomically: true, encoding: .utf8)
+  let settings = WindowSettings(config: config, bundle: bundle)
+  #expect(settings.closeKey == "w")
+  #expect(settings.text("End Session") == "Terminer la session")
   try "option('language','fr')\nbind('key','command')".write(
     to: config, atomically: true, encoding: .utf8)
-  #expect(WindowText(config: config, bundle: bundle)("End Session") == fallback)
+  #expect(WindowSettings(config: config, bundle: bundle).text("End Session") == fallback)
 }
