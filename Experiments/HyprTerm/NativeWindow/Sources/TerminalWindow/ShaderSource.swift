@@ -67,6 +67,38 @@ enum ShaderSource {
     }
 
     float sq(float x) { return x * x; }
+
+    float box(float2 p, float2 size) {
+        float2 q = abs(p) - size;
+        return length(max(q, 0.0)) + min(0.0, max(q.x, q.y));
+    }
+
+    float fill(float distance, float aa) {
+        return 1.0 - smoothstep(-aa, aa, distance);
+    }
+
+    // Return the distance to the nearest point, boundary contrast and cell tint.
+    float3 cells(float2 p) {
+        float2 id = floor(p);
+        float2 q = fract(p);
+        float a = 9, b = 9, tint = 0;
+        for (int j=-1;j<=1;++j) {
+            for (int i=-1;i<=1;++i) {
+                float2 offset = float2(i,j);
+                float2 point = 0.12 + 0.76*random2(id+offset);
+                float2 d = q-offset-point;
+                float r = dot(d,d);
+                if (r<a) {
+                    b = a;
+                    a = r;
+                    tint = point.x;
+                } else {
+                    b = min(b,r);
+                }
+            }
+        }
+        return float3(sqrt(a),sqrt(b)-sqrt(a),tint);
+    }
     """
 
   static let fragment = """
