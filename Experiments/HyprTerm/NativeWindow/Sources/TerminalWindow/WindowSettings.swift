@@ -2,39 +2,62 @@ import Foundation
 import HyprConfig
 
 public struct WindowSettings: Sendable {
+  public enum BackgroundShader: String, Sendable {
+    case none
+    case hotPinkClouds = "hot-pink-clouds"
+  }
+
   public let closeKey: String
+  public let backgroundOpacity: Double
+  public let backgroundShader: BackgroundShader
   private let translations: AppText
 
-  /// Only local menu bindings and the language option are available to the prototype.
+  public var needsBackgroundLayer: Bool { backgroundOpacity < 1 || backgroundShader != .none }
+
+  /// Read the prototype's local menu binding and window options at launch.
   public init(config: URL, bundle: Bundle = .main) {
     let settings = Self.read(config)
     translations = AppText(settings?.language, bundle: bundle)
     closeKey = settings?.key ?? ""
+    backgroundOpacity = settings?.opacity ?? 1
+    backgroundShader = settings?.shader ?? .none
   }
 
   public func text(_ english: String) -> String { translations(english) }
 
-  private static func read(_ file: URL) -> (language: AppLanguage?, key: String)? {
+  private struct Options {
+    var language: AppLanguage?
+    var opacity: Double?
+    var shader: BackgroundShader?
+    var key = ""
+  }
+
+  private static func read(_ file: URL) -> Options? {
     guard (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
     else { return nil }
     let declarations = #"setfenv(config, {option=record("option"), bind=record("bind")})"#
-    guard let options = try? LuaReader.read(file, declarations: declarations) else { return nil }
-    var language: AppLanguage?
-    var key = ""
-    for fields in options {
+    guard let lines = try? LuaReader.read(file, declarations: declarations) else { return nil }
+    var options = Options()
+    for fields in lines {
       guard fields.count == 3 else { return nil }
-      switch fields[0] {
-      case "option" where language == nil && fields[1] == "language":
+      switch (fields[0], fields[1]) {
+      case ("option", "language") where options.language == nil:
         guard let value = AppLanguage(rawValue: fields[2]) else { return nil }
-        language = value
-      case "bind" where key.isEmpty && fields[2] == "app.close_terminal":
+        options.language = value
+      case ("option", "background_opacity") where options.opacity == nil:
+        guard let value = Double(fields[2]), (0...1).contains(value) else { return nil }
+        options.opacity = value
+      case ("option", "background_shader") where options.shader == nil:
+        guard let value = BackgroundShader(rawValue: fields[2]) else { return nil }
+        options.shader = value
+      case ("bind", _) where options.key.isEmpty && fields[2] == "app.close_terminal":
         guard let shortcut = fields[1].lowercased().wholeMatch(of: /cmd\+([a-z])/) else {
           return nil
         }
-        key = String(shortcut.1)
+        options.key = String(shortcut.1)
       default: return nil
       }
     }
-    return (language, key)
+    return options
   }
 }
