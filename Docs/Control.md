@@ -48,8 +48,35 @@ HyprTerm-Instanz. Jedes Fenster hat einen eigenen Socket. Die Befehle
 `accepted` bedeutet, dass HyprTerm die Rückfrage geöffnet hat.
 Erst nach deiner Bestätigung kopiert es die Auswahl oder fügt den Text
 der Zwischenablage ein. Fehlt der Fokus oder ist eine Rückfrage offen,
-lehnt HyprTerm die Anfrage ab. Über den Socket fließen weder Text noch
-Tastenfolgen. Die [lokalen Kürzel](Lua.md#hyprterm) funktionieren unabhängig davon.
+lehnt HyprTerm die Anfrage ab. Terminaltext, Zwischenablage und Tastenfolgen
+bleiben lokal im Fenster. Die [lokalen Kürzel](Lua.md#hyprterm)
+funktionieren unabhängig davon.
+
+## HyprTerm-Darstellung
+
+Die Befehle gelten für die aktive, unter `/Applications/HyprTerm.app`
+installierte Instanz. Ihr Terminal oder ihr Einstellungsfenster muss den
+Fokus haben. Sie wirken direkt und geben bei Annahme `accepted` zurück.
+Die CLI verwendet die unten angegebenen Argumente nach `hyprmacctl terminal view`.
+Alle MCP-Argumente sind Zeichenketten, auch Zahlen.
+
+| CLI | MCP | Wirkung |
+| --- | --- | --- |
+| `open colors` | `terminal_view_open` mit `section` | Öffnet `background`, `colors` oder `font`. |
+| `set font_size 18` | `terminal_view_set` mit `key`, `value` | Ändert einen Wert im aktuellen Fenster. |
+| `shader hot-pink-clouds glow 0.9` | `terminal_view_shader` mit `shader`, `parameter`, `value` | Ändert einen Regler für dieses Motiv. |
+| `save` | `terminal_view_save` | Speichert die Anpassungen dieses Fensters als Standard für neue Fenster. |
+| `restore` | `terminal_view_restore` | Lädt den gespeicherten Standard ins aktuelle Fenster. |
+| `reset` | `terminal_view_reset` | Verwendet die persönlichen Lua-Werte vom Fensterstart. |
+
+Für `set` gelten die [persönlichen Optionen](HyprTerm.md#darstellung-pro-fenster)
+`font_size`, `font_family`, `foreground_color`, `background_color`,
+`cursor_color`, `background_opacity`, `background_shader` und
+`background_shader_opacity`. Schreibe Farben in der Shell in
+Anführungszeichen, etwa `set cursor_color '#F74796'`.
+Für `shader` gelten Namen und Bereiche aus dem [Shader-Katalog](HyprTermShaders.md).
+Andere Fenster bleiben unverändert. `reset` gefolgt von `save` entfernt
+die gespeicherten Anpassungen. Die Lua-Datei bleibt erhalten.
 
 ## Browserbefehle
 

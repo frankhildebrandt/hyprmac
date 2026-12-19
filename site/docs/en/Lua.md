@@ -313,6 +313,12 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"app.close_terminal"` | Close the active HyprTerm window. HyprTerm asks for confirmation if jobs are running. |
 | `"terminal.copy"` | Ask to copy the selection in the active HyprTerm window. |
 | `"terminal.paste"` | Ask to paste text in the active HyprTerm window. |
+| `"terminal.view.open", "background"` | Open appearance settings for the active window. Sections are `"background"`, `"colors"` and `"font"`. |
+| `"terminal.view.set", "font_size", "18"` | Change the font size in this window only. |
+| `"terminal.view.shader", "hot-pink-clouds", "speed", "0.4"` | Adjust a control for a specific effect. |
+| `"terminal.view.save"` | Save this window’s changes as the default for new windows. |
+| `"terminal.view.restore"` | Load the saved default into this window. |
+| `"terminal.view.reset"` | Use the Lua settings read at launch in this window. |
 | `"app.permissions"` | Open Accessibility in System Settings. |
 | `"app.screen_permissions"` | Open Screen Recording settings. |
 | `"app.quit"` | Quit HyprMac. |
@@ -354,6 +360,11 @@ In the same file, `background_opacity` and `background_shader` control
 the [terminal background](HyprTerm.md#background-and-opacity).
 Use `option("background_opacity", 0.8)` for 80% opacity. For pink
 clouds, add `option("background_shader", "hot-pink-clouds")`.
+Your personal file also accepts `font_family`, `font_size`, `foreground_color`,
+`background_color` and `cursor_color`. Use the
+[View menu](HyprTerm.md#appearance-per-window) to change them in one
+window and optionally save them as defaults. The `terminal.view.*`
+commands in the table are for global bindings in HyprMac.
 
 ### HyprBrowser
 

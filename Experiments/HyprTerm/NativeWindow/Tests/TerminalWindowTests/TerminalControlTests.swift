@@ -63,3 +63,50 @@ func stoppingAnOldWindowLeavesAReplacementEndpointAlone() throws {
   first.stop()
   #expect(FileManager.default.fileExists(atPath: directory.appending(path: "server.lock").path))
 }
+
+@Test @MainActor
+func thePrivateSocketRoutesViewActionsWithoutTriggeringClipboardRequests() async throws {
+  let session = UUID()
+  let target = Endpoint.terminal(getpid())
+  var actions: [TerminalViewCommand] = []
+  let active = ApprovalRequests()
+  let control = try TerminalControl(
+    session: session,
+    view: { action in
+      guard active.focused else { return false }
+      actions.append(action)
+      return true
+    },
+    request: { _ in
+      Issue.record("Unexpected clipboard action")
+      return false
+    })
+  defer { control.stop() }
+  func request(_ verb: String, _ params: String) async throws -> Message {
+    let line = #"{"jsonrpc":"2.0","id":9,"method":"terminal.view.\#(verb)","params":\#(params)}"#
+    let response: String = try await withCheckedThrowingContinuation { reply in
+      DispatchQueue(label: "TerminalControlTests").async {
+        reply.resume(with: Result { try target.call(line, session: session) })
+      }
+    }
+    return try Wire.decode(response)
+  }
+  let inactive = try await request("save", "{}")
+  #expect(inactive["error"] != nil)
+  #expect(actions.isEmpty)
+  active.focused = true
+  let invalid = try await request("set", #"{"key":"font_size","value":"500"}"#)
+  #expect(invalid["error"] != nil)
+  #expect(actions.isEmpty)
+  let open = try await request("open", #"{"section":"font"}"#)
+  #expect(open["result"] as? [String: Bool] == ["accepted": true])
+  _ = try await request("set", #"{"key":"font_size","value":"22"}"#)
+  _ = try await request("shader", #"{"shader":"water","parameter":"speed","value":"0.5"}"#)
+  _ = try await request("save", "{}")
+  _ = try await request("reset", "{}")
+  _ = try await request("restore", "{}")
+  #expect(
+    actions == [
+      .open(.font), .set(.size, "22"), .shader("water", "speed", 0.5), .save, .reset, .restore,
+    ])
+}

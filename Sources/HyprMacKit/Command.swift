@@ -7,7 +7,8 @@ typealias Command = HyprIPC.Action
 extension Command {
   static let modes = ["on", "off", "toggle"]
 
-  static let all = desktop + BrowserCommand.actions + TerminalCommand.actions
+  static let all =
+    desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
   static let desktop = [
     Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
     Command(
@@ -85,6 +86,7 @@ extension Command {
     else {
       throw CommandError("Unknown command or invalid arguments")
     }
+    if command.name.hasPrefix("terminal.view.") { _ = try TerminalViewCommand(args) }
     for (field, value) in zip(command.fields, args.dropFirst()) {
       switch field {
       case "points":

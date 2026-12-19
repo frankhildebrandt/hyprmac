@@ -65,6 +65,49 @@ abschließendem Umbruch. Passt der Text einschließlich Steuersequenzen
 nicht in den 1-MiB-Schreibpuffer, verwirft HyprTerm den Einfügevorgang
 vollständig. Du kannst einen kürzeren Abschnitt wählen oder kurz warten.
 
+## Darstellung pro Fenster
+
+Aktiviere HyprTerm und wähle in der macOS-Menüleiste **Darstellung**.
+**HyprTerm → Einstellungen…** öffnet den zuletzt verwendeten Bereich.
+
+- **Hintergrund** wählt ein Motiv und regelt die Deckkraft von Fläche
+  und Shader getrennt. Bei einem bestimmten Motiv kannst du Tempo, Maßstab
+  und zwei weitere Eigenschaften einstellen. Jeder Shader behält seine Werte.
+- **Farben** ändert Text, Grundton und Cursor. **Automatisch** lässt den
+  Cursor wieder der Textfarbe folgen. Farben, die das laufende Programm
+  ausdrücklich setzt, bleiben erhalten.
+- **Schrift** bietet die eingebaute JetBrains Mono und installierte
+  Festbreitenschriften in ganzen Größen von 8 bis 48 Punkt an. Die Sitzung
+  läuft weiter. Die Shell erhält die neue Zeilen- und Spaltenzahl.
+
+Die Änderungen wirken sofort in **diesem Fenster**. Die Vorschau zeigt
+einen festen Beispieltext. **Als Standard speichern** übernimmt die
+Anpassungen für künftige Fenster. Andere offene Fenster behalten ihre Werte.
+HyprTerm speichert den Standard in den App-Einstellungen von macOS und
+lässt deine Lua-Datei unverändert. Stellst du einen Regler vor dem Speichern
+wieder auf seinen ursprünglichen Lua-Wert, folgt er in neuen Fenstern auch
+späteren Änderungen in Lua. Projekteinstellungen haben Vorrang.
+
+Über **Zurücksetzen → Gespeicherten Standard laden** verwirfst du lokale
+Änderungen. Mit **Lua-Einstellungen verwenden** kehrst du zu den beim
+Fensterstart gelesenen Werten zurück. Wähle anschließend **Als Standard
+speichern**, um auch für neue Fenster wieder ausschließlich die persönliche
+Lua-Datei als Grundlage zu verwenden.
+
+Du kannst Schrift und Farben in `~/.config/hyprterm/config.lua` vorgeben.
+
+```lua
+option("font_family", "Menlo")
+option("font_size", 18)
+option("foreground_color", "#E2E6EF")
+option("background_color", "#16181D")
+option("cursor_color", "auto")
+```
+
+`"default"` wählt die eingebaute Schrift. Die Ausgangsgröße beträgt 16 Punkt.
+Farben verwenden `#RRGGBB` in Display P3. Für `cursor_color` ist auch
+`"auto"` möglich. Diese Optionen sind der persönlichen Datei vorbehalten.
+
 ## Hintergrund und Deckkraft
 
 Für 80 % Deckkraft und 60 % Wolkenanteil ergänze in
@@ -79,7 +122,7 @@ option("background_shader_opacity", 0.6)
 
 Beide Werte reichen von `0` bis `1` (Standard). `background_opacity` bestimmt
 die Deckkraft der Fläche. `background_shader_opacity` mischt den Effekt mit
-dem dunklen Grundton. Schrift, Cursor und explizit gefärbte Zellen bleiben
+dem gewählten Grundton. Schrift, Cursor und explizit gefärbte Zellen bleiben
 unverändert. Der Standard `"none"` ist einfarbig. Im
 [Shader-Katalog](HyprTermShaders.md) findest du alle Motive, die Lua-Regler
 und die Zufallsauswahl pro Fenster und Projekt.
@@ -273,8 +316,10 @@ Projektsteuerung über mehrere Apps sind spätere Optionen.
 
 Jedes interaktive Fenster hat einen eigenen IPC-Server. Über die
 [gemeinsame Command API](Control.md#unabhängige-ipc-server) können CLI und
-MCP um Kopieren oder Einfügen bitten. Du bestätigst jeden externen Auftrag
-im aktiven Fenster. Die Antwort enthält keinen Terminal- oder Zwischenablagetext.
+MCP um Kopieren oder Einfügen bitten. Du bestätigst jeden externen
+Zwischenablageauftrag im aktiven Fenster. Die Antwort enthält keinen
+Terminal- oder Zwischenablagetext. Die [Darstellungsbefehle](Control.md#hyprterm-darstellung)
+wirken direkt. Erst `terminal.view.save` speichert den Standard.
 Für den geplanten Sitzungsdienst bleiben Protokoll, Zuständigkeit und
 die bei geschlossener Oberfläche verfügbaren Befehle offen.
 

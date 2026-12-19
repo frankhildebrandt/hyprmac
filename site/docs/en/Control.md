@@ -46,8 +46,34 @@ HyprTerm instance. Each window has its own socket. The commands
 `accepted` means HyprTerm has opened a confirmation prompt.
 It copies the selection or pastes the clipboard text only after you confirm.
 HyprTerm rejects the request if the terminal lacks focus or a prompt is
-already open. The socket carries neither text nor keystrokes.
+already open. The socket carries no terminal text, clipboard data or keystrokes.
 [Local shortcuts](Lua.md#hyprterm) work independently.
+
+## HyprTerm appearance
+
+These commands target the active instance installed at
+`/Applications/HyprTerm.app`. Its terminal or settings panel must have
+focus. Requests take effect directly and return `accepted` on success.
+Append the CLI arguments below to `hyprmacctl terminal view`.
+All MCP arguments are strings, including numbers.
+
+| CLI | MCP | Effect |
+| --- | --- | --- |
+| `open colors` | `terminal_view_open` with `section` | Opens `background`, `colors` or `font`. |
+| `set font_size 18` | `terminal_view_set` with `key`, `value` | Changes one setting in this window. |
+| `shader hot-pink-clouds glow 0.9` | `terminal_view_shader` with `shader`, `parameter`, `value` | Changes one control for this effect. |
+| `save` | `terminal_view_save` | Saves this window’s adjustments as the default for new windows. |
+| `restore` | `terminal_view_restore` | Loads the saved default into this window. |
+| `reset` | `terminal_view_reset` | Uses the personal Lua settings read at launch. |
+
+For `set`, use the [personal options](HyprTerm.md#appearance-per-window)
+`font_size`, `font_family`, `foreground_color`, `background_color`,
+`cursor_color`, `background_opacity`, `background_shader` and
+`background_shader_opacity`. Quote colors in the shell, for example
+`set cursor_color '#F74796'`. For `shader`, use the names and ranges in
+the [shader reference](HyprTermShaders.md). Other windows keep their
+settings. Use `reset` followed by `save` to remove saved adjustments.
+Your Lua file stays intact.
 
 ## Browser commands
 
