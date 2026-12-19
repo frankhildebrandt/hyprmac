@@ -47,6 +47,19 @@ extension WindowSettings.BackgroundShader {
         .landscape, 1, .init("interval", 0.075, 0.025...0.2), .init("line_width", 0.05, 0.02...0.2))
     case .silk:
       .init(.landscape, 2, .init("folds", 6, 2...12), .init("sheen", 0.7, 0...1.5))
+    case .glyphRain:
+      .init(.glyphs, 0, .init("trail_length", 14, 4...32), .init("depth_falloff", 0.55, 0.2...0.9))
+    case .splitFlapWall:
+      .init(.glyphs, 1, .init("flip_rate", 0.08, 0.01...0.4), .init("panel_gap", 0.06, 0.02...0.15))
+    case .punchedTape:
+      .init(
+        .glyphs, 2, .init("hole_density", 0.45, 0.1...0.8), .init("tape_angle", 0.35, -1.2...1.2))
+    case .circuitPulse:
+      .init(
+        .glyphs, 3, .init("pulse_density", 0.2, 0.05...0.6), .init("trace_width", 0.08, 0.03...0.18)
+      )
+    case .mainframeLamps:
+      .init(.glyphs, 4, .init("lamp_activity", 0.25, 0...0.8), .init("filament_lag", 0.7, 0.4...2))
     }
   }
 }

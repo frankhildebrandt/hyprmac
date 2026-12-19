@@ -67,6 +67,15 @@ enum ShaderSource {
     }
 
     float sq(float x) { return x * x; }
+
+    float box(float2 p, float2 size) {
+        float2 q = abs(p) - size;
+        return length(max(q, 0.0)) + min(0.0, max(q.x, q.y));
+    }
+
+    float fill(float distance, float aa) {
+        return 1.0 - smoothstep(-aa, aa, distance);
+    }
     """
 
   static let fragment = """

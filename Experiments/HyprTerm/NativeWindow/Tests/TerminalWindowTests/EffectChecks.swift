@@ -23,6 +23,10 @@ func checkEffect(_ name: String) throws {
   #expect(range >= 18, "\(name) must be visible")
   #expect(brightness.reduce(0, +) < 70 * image.count, "\(name) must leave room for text")
   let moved = try render(at: 5.4)
+  if name == "circuit-pulse" {
+    let active = moved.count { ($0 >> 8) & 255 > 112 }
+    #expect(active > 30, "The whole board should never go dark between pulses")
+  }
   #expect(zip(image, moved).count { $0 != $1 } > 100)
   let still = try render(at: 5.4, settings: ["speed": 0])
   #expect(image.elementsEqual(still))

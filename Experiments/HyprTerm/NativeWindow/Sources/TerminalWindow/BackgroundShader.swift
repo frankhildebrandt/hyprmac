@@ -21,6 +21,11 @@ extension WindowSettings {
     case fireflies
     case contours
     case silk
+    case glyphRain = "glyph-rain"
+    case splitFlapWall = "split-flap-wall"
+    case punchedTape = "punched-tape"
+    case circuitPulse = "circuit-pulse"
+    case mainframeLamps = "mainframe-lamps"
 
     public var isEffect: Bool { self != .none && self != .random }
   }
