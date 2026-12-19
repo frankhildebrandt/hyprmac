@@ -46,6 +46,17 @@ Verhalten von macOS-APIs untersuchen. Halte die Beobachtungen fest. Für die
 - Starte Systemtests mit echten Fenstern separat. Ein normales `swift test`
   darf den Desktop des Benutzers nicht verändern.
 
+## Rust in Keepr
+
+- HyprKeepr liegt als eigenständiges Cargo-Paket in `Keepr/`. Der Swift-Build
+  und der Cargo-Build dürfen nicht voneinander abhängen.
+- TDD, kleine Dateien und englische Kommentare gelten auch hier. Führe in
+  `Keepr/` vor jedem Commit `cargo fmt --check`,
+  `cargo clippy --all-targets -- -D warnings` und `cargo test` aus.
+- Tests verwenden nur temporäre Git-Repositories und ein Ersatzprogramm für
+  `gh`, nie echte Repositories oder das Netz. Gegen echte Repositories darf
+  nur der lesende `scan` laufen.
+
 ## Git und gemeinsames Review
 
 - Verwende für jedes Feature einen eigenen Branch und erstelle nach Abschluss
