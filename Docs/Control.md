@@ -64,6 +64,9 @@ lehnt HyprTerm die Anfrage ab. Terminaltext, Zwischenablage und Tastenfolgen
 bleiben lokal im Fenster. Die [lokalen Kürzel](Lua.md#hyprterm)
 funktionieren unabhängig davon.
 
+[HyprKeepr](HyprKeepr.md#cli-und-mcp) läuft ohne IPC-Server. Das Programm
+bringt eigene CLI-Befehle und mit `hyprkeepr mcp` einen eigenen MCP-Server mit.
+
 ## HyprTerm-Sitzungen
 
 Mit `hyprmacctl terminal scroll -20` gehst du im fokussierten Terminal

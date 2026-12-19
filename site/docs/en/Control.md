@@ -60,6 +60,9 @@ HyprTerm rejects the request if the terminal lacks focus or a prompt is
 already open. The socket carries no terminal text, clipboard data or keystrokes.
 [Local shortcuts](Lua.md#hyprterm) work independently.
 
+[HyprKeepr](HyprKeepr.md#cli-and-mcp) runs without an IPC server. The program
+has its own CLI commands and its own MCP server, started with `hyprkeepr mcp`.
+
 ## HyprTerm sessions
 
 Use `hyprmacctl terminal scroll -20` to move 20 rows back in the focused terminal.
