@@ -51,9 +51,22 @@ jobs:
       - run: swift build
       - run: swift test
 
+  keepr:
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: Keepr
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [site, swift]
+    needs: [site, swift, keepr]
     runs-on: ubuntu-latest
     permissions:
       pages: write
