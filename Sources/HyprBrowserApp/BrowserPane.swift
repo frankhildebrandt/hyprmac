@@ -1,5 +1,6 @@
 import AppKit
 import HyprBrowserKit
+import HyprWindowing
 import SwiftUI
 
 @MainActor final class BrowserPane: NSObject, NSWindowDelegate {
@@ -37,33 +38,12 @@ import SwiftUI
     window.contentMinSize = NSSize(width: max(540, sidebar + 260), height: 320)
   }
 
-  private static let controls: [NSWindow.ButtonType] = [
-    .closeButton, .miniaturizeButton, .zoomButton,
-  ]
+  var titleBarHidden: Bool { window.hyprTitleBarHidden }
 
-  var titleBarHidden: Bool {
-    window.titleVisibility == .hidden && window.titlebarAppearsTransparent
-      && window.styleMask.contains(.fullSizeContentView)
-      && Self.controls.allSatisfy { window.standardWindowButton($0)?.isHidden != false }
-  }
-
-  /// Keep the native AX window and its outer frame when the page fills the title bar.
   func setTiled(_ tiled: Bool) {
     guard scene.tiled != tiled else { return }
-    let frame = window.frame
     scene.tiled = tiled
-    if tiled {
-      window.styleMask.insert(.fullSizeContentView)
-    } else {
-      window.styleMask.remove(.fullSizeContentView)
-    }
-    window.titleVisibility = tiled ? .hidden : .visible
-    window.titlebarAppearsTransparent = tiled
-    window.titlebarSeparatorStyle = tiled ? .none : .automatic
-    for button in Self.controls {
-      window.standardWindowButton(button)?.isHidden = tiled
-    }
-    if window.frame != frame { window.setFrame(frame, display: true) }
+    window.setHyprTiled(tiled)
   }
 
   func focus() {

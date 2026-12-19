@@ -268,6 +268,9 @@ WindowServer number (`number`). Both values are transient. For commands, the res
 remains authoritative. When disconnected or tiling is inactive, the browser shows the native
 title bar.
 
+[HyprTerm](HyprTerm.md#the-first-native-window) uses the same `HyprWindowing`
+module. Each instance checks only its own window number.
+
 ## One command through four interfaces
 
 | Interface | Example of the same request |

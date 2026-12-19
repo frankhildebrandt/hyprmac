@@ -1,6 +1,6 @@
 import Foundation
-import HyprBrowserApp
 import HyprIPC
+import HyprWindowing
 import Testing
 import os
 
@@ -26,7 +26,7 @@ import os
     server.stop()
     try? FileManager.default.removeItem(at: directory)
   }
-  let tiles = await BrowserTiling.read(session: session)
+  let tiles = await WindowTiling.read(session: session)
   #expect(tiles == [15])
 }
 
@@ -46,7 +46,7 @@ import os
   defer { try? FileManager.default.removeItem(at: directory) }
   let center = NotificationCenter()
   var updates: [Set<Int>] = []
-  let observer = BrowserTiling(session: session, center: center) { updates.append($0) }
+  let observer = WindowTiling(session: session, center: center) { updates.append($0) }
   observer.start()
   defer { observer.stop() }
   func expectUpdate(_ expected: Set<Int>) async throws {

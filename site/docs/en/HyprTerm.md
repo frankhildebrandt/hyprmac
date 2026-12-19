@@ -18,6 +18,11 @@ The [optional HyprMac shortcut](Lua.md#hyprterm) **⌃⌥⌘↩** starts a
 separate process with its own PTY for each window. The new window requests
 keyboard focus for its terminal view. Existing sessions keep running.
 
+When HyprMac tiles the window, the terminal also uses the title bar area.
+The three window controls disappear. The title bar returns when the window
+floats or you pause or quit HyprMac. The outer window frame stays in place
+and your shell keeps running.
+
 **The session is temporary.** Each new window starts
 `/bin/zsh -f -i` in your home directory. With the [HyprTerm template](../../../Examples/terminal.lua)
 in `~/.config/hyprterm/config.lua`, **⌘W** closes the active window.

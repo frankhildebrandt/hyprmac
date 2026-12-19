@@ -297,6 +297,9 @@ WindowServer-Nummer (`number`) ab. Beide Werte sind flüchtig. Für Befehle
 bleibt die jeweilige `id` maßgeblich. Bei fehlender Verbindung oder inaktivem
 Tiling zeigt der Browser die native Titelleiste.
 
+[HyprTerm](HyprTerm.md#das-erste-native-fenster) nutzt dafür dasselbe Modul
+`HyprWindowing`. Jede Instanz gleicht nur die eigene Fensternummer ab.
+
 ## Ein Befehl auf vier Wegen
 
 | Zugang | Beispiel für denselben Auftrag |

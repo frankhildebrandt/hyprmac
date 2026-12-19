@@ -3,6 +3,7 @@ import HyprBrowserKit
 import HyprConfig
 import HyprIPC
 import HyprT3
+import HyprWindowing
 
 import enum HyprBrowserControl.BrowserCommand
 
@@ -27,7 +28,7 @@ import enum HyprBrowserControl.BrowserCommand
   let keys = HotKeys()
   private let environment: BrowserEnvironment
   private let windows: BrowserWindows
-  private lazy var tiling = BrowserTiling(session: environment.session) { [weak self] tiles in
+  private lazy var tiling = WindowTiling(session: environment.session) { [weak self] tiles in
     self?.windows.applyTiles(tiles)
   }
   private var monitor: Any?
