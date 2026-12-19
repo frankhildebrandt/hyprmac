@@ -62,6 +62,12 @@ already open. The socket carries no terminal text, clipboard data or keystrokes.
 
 ## HyprTerm sessions
 
+Use `hyprmacctl terminal scroll -20` to move 20 rows back in the focused terminal.
+Positive values move towards live output. The `terminal_scroll` MCP tool takes
+`rows` as a string. Use integers from −10,000 to 10,000 except 0, or `top` and
+`bottom`. The command only moves the viewport. It sends no keys or mouse events
+to the program.
+
 Use `hyprmacctl terminal session` followed by a subcommand to control the
 running app at `/Applications/HyprTerm.app`. Only `background` requires a
 focused terminal. You can open the picker even with all windows hidden.

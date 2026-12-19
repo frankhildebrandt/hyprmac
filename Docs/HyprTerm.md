@@ -139,6 +139,20 @@ auch Werkzeuge ohne Kürzel aufrufbar. Aktiviere nur Einträge, die so
 gestartet werden dürfen. Projektdateien wie `.hyprterm.lua` haben darauf
 keinen Einfluss.
 
+## Scrollen
+
+Mit dem Mausrad oder zwei Fingern auf dem Trackpad kannst du ältere Ausgaben
+lesen. Neue Zeilen verschieben den gelesenen Abschnitt erst, wenn er aus dem
+Verlauf fällt. Tippe oder füge Text ein, um wieder zur laufenden Ausgabe zu
+springen. Ghostty hält pro Terminalzustand ungefähr 10.000 Zeilen oder 16 MiB
+vor. Es zählt die zuerst erreichte Grenze, bereinigt wird seitenweise.
+
+Hat ein Programm Mausmeldungen aktiviert, erhält es die Radbewegung an der
+Zeigerposition. Im alternativen Bildschirm kann es stattdessen den
+Pfeiltastenmodus für das Mausrad aktivieren. Mit **Umschalt** scrollst du
+ausschließlich im Verlauf des aktuellen Bildschirms. Das Programm erhält dabei
+keine Eingabe.
+
 ## Kopieren und Einfügen
 
 Mit der [lokalen Vorlage](Lua.md#hyprterm) gelten die Kürzel ab dem nächsten
