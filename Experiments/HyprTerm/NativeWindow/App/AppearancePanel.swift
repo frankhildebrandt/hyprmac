@@ -16,9 +16,13 @@ import TerminalWindow
     self.preferences = preferences
   }
 
-  var menu: NSMenu {
-    terminalMenu(settings, tabs: tabs) { [weak self] section in self?.show(section) }
+  func menu(newWindow: @escaping () -> Void) -> NSMenu {
+    terminalMenu(
+      settings, tabs: tabs, show: { [weak self] section in self?.show(section) },
+      newWindow: newWindow)
   }
+
+  func dismiss() { panel?.close() }
 
   var focused: Bool {
     NSApp.isActive && owner.attachedSheet == nil

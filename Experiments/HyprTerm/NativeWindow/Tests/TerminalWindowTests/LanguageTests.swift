@@ -21,6 +21,7 @@ private let template = URL(filePath: #filePath).deletingLastPathComponent()
       "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work."
     ] != nil)
   #expect(entries["Close Window"] != nil)
+  #expect(entries["New Window"] != nil)
   for key in [
     "Edit", "Copy", "Paste", "Cancel", "Paste multiple lines?", "Paste too large",
     "Allow copying the selection?", "Allow pasting into this terminal?",

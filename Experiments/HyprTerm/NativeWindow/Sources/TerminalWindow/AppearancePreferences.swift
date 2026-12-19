@@ -2,7 +2,7 @@ import Combine
 import Foundation
 import HyprIPC
 
-/// Each terminal process owns its draft. Only an explicit save writes future defaults.
+/// Each window owns its draft. Only an explicit save writes future defaults.
 @MainActor public final class AppearancePreferences: ObservableObject {
   private static let key = "HyprTerm.Appearance"
   private let defaults: UserDefaults

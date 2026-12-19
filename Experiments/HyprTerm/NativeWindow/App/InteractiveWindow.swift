@@ -3,12 +3,15 @@ import HyprWindowing
 import Metal
 import TerminalWindow
 
-@MainActor final class InteractiveWindow: NSObject, NSApplicationDelegate, NSWindowDelegate {
+@MainActor final class InteractiveWindow: NSObject, NSWindowDelegate, ManagedTerminalWindow {
+  private weak var application: TerminalApplication?
   private let settings: WindowSettings
   private let window: NSWindow
-  private let preferences: AppearancePreferences
-  private lazy var appearance = AppearancePanel(
+  let preferences: AppearancePreferences
+  private(set) lazy var appearance = AppearancePanel(
     owner: window, settings: settings, preferences: preferences)
+  private(set) lazy var menu = appearance.menu { [weak application] in application?.openWindow() }
+  var focused: Bool { appearance.focused }
   private let view: TerminalView
   private lazy var tiling = WindowTiling(windowNumber: window.windowNumber) { [weak self] tiled in
     guard let self else { return }
@@ -19,11 +22,11 @@ import TerminalWindow
   private let close = SessionClose()
   private var session: WindowSession?
   private var backgroundMonitor: BackgroundMonitor?
-  private var failed = false
-  private var control: TerminalControl?
-  private lazy var alerts = TerminalAlerts(window: window, view: view, settings: settings)
+  private(set) var failed = false
+  private(set) lazy var alerts = TerminalAlerts(window: window, view: view, settings: settings)
 
-  init(settings launch: WindowSettings) {
+  init(settings launch: WindowSettings, application: TerminalApplication) {
+    self.application = application
     let preferences = AppearancePreferences(launch: launch.appearance)
     self.preferences = preferences
     let settings = launch.applying(preferences.value)
@@ -46,9 +49,14 @@ import TerminalWindow
     window.center()
   }
 
-  func show(shell: PTYProgram) {
-    NSApp.delegate = self
-    NSApp.mainMenu = appearance.menu
+  func show(shell: PTYProgram, after previous: InteractiveWindow?) {
+    if let prior = previous?.window, prior.isVisible, !prior.isMiniaturized {
+      let top = NSPoint(x: prior.frame.minX + 24, y: prior.frame.maxY - 24)
+      if let screen = prior.screen, screen.visibleFrame.contains(top) {
+        window.cascadeTopLeft(from: top)
+      }
+    }
+    application?.focused(self)
     let drawables = view.drawables
     let session = WindowSession(
       program: shell, transparentBackground: true, appearance: preferences.value,
@@ -80,30 +88,14 @@ import TerminalWindow
     NSApp.activate()
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(view)
-    do {
-      control = try TerminalControl(
-        view: { [weak self] command in
-          guard let self, !failed, appearance.focused else { return false }
-          try preferences.perform(command, open: appearance.show)
-          return true
-        },
-        request: { [weak self] command in
-          guard let self, !failed else { return false }
-          return alerts.request(command)
-        })
-    } catch { NSLog("HyprTerm control unavailable: %@", error.localizedDescription) }
     tiling.start()
     updateVisibility()
     view.resized?(view.viewport)
   }
 
-  func applicationDidBecomeActive(_ notification: Notification) { tiling.refresh() }
+  func refreshTiling() { tiling.refresh() }
 
-  func applicationWillTerminate(_ notification: Notification) {
-    backgroundMonitor?.setVisible(false)
-    control?.stop()
-    tiling.stop()
-  }
+  func windowDidBecomeKey(_ notification: Notification) { application?.focused(self) }
 
   func windowDidChangeOcclusionState(_ notification: Notification) {
     updateVisibility()
@@ -121,19 +113,18 @@ import TerminalWindow
     return close.canTerminate
   }
 
-  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    if close.canTerminate { return .terminateNow }
-    requestClose()
-    return .terminateCancel
-  }
-
   private func handle(_ event: WindowSession.Event) {
     switch event {
     case .stopped:
       close.stopped()
+      backgroundMonitor?.setVisible(false)
+      tiling.stop()
+      appearance.dismiss()
       if let sheet = window.attachedSheet { window.endSheet(sheet) }
+      window.delegate = nil
       window.close()
-      NSApp.terminate(nil)
+      window.contentView = nil
+      application?.closed(self)
     case .failed, .inputOverflow:
       failed = true
       window.title =
@@ -150,8 +141,8 @@ import TerminalWindow
     }
   }
 
-  private func requestClose() {
-    guard let session, close.request() else { return }
+  @discardableResult func requestClose() -> Bool {
+    guard let session, window.attachedSheet == nil, close.request() else { return false }
     Task {
       if await session.closeIfIdle() {
         _ = close.respond(end: true)
@@ -159,6 +150,7 @@ import TerminalWindow
         confirmClose()
       }
     }
+    return true
   }
 
   private func confirmClose() {
@@ -176,8 +168,12 @@ import TerminalWindow
     alert.addButton(withTitle: settings.text("Keep Open"))
     alert.addButton(withTitle: settings.text("End Session")).hasDestructiveAction = true
     alert.beginSheetModal(for: window) { [weak self] response in
-      guard let self, close.respond(end: response == .alertSecondButtonReturn) else { return }
-      session?.close()
+      guard let self, !close.canTerminate else { return }
+      if close.respond(end: response == .alertSecondButtonReturn) {
+        session?.close()
+      } else {
+        application?.keptOpen(self)
+      }
     }
   }
 }

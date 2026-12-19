@@ -49,6 +49,13 @@ func theInstalledWindowLaunchesAsAForegroundApplication() throws {
   #expect(app.object(forInfoDictionaryKey: "LSBackgroundOnly") as? Bool != true)
 }
 
+@Test func aHyprMacLaunchWaitsForItsOwnRequestAndRejectsExtraArguments() throws {
+  let mode = try #require(Launch(arguments: ["--await-window"]))
+  #expect(mode == .awaitWindow)
+  #expect(mode.inputDefaults == Launch.interactive.inputDefaults)
+  #expect(Launch(arguments: ["--await-window", "command"]) == nil)
+}
+
 @Test func unknownOrIncompleteSmokeArgumentsNeverLaunchAShell() {
   #expect(Launch(arguments: []) == .interactive)
   #expect(Launch(arguments: ["--smoke"]) == .smoke)
@@ -93,4 +100,19 @@ func theInstalledWindowLaunchesAsAForegroundApplication() throws {
 @Test func onlyTheInteractiveTerminalRequestsKeyRepeat() {
   #expect(Launch.interactive.inputDefaults == ["ApplePressAndHoldEnabled": false])
   #expect(Launch.smoke.inputDefaults.isEmpty)
+}
+
+@Test func anExplicitSecondLaunchHandsOffOnlyToAnEarlierCopyOfThisBundle() {
+  let url = URL(filePath: "/Applications/HyprTerm.app")
+  let other = URL(filePath: "/tmp/HyprTerm.app")
+  let now = Date()
+  let running: [Launch.Instance] = [
+    (1, other, now - 60), (3, url, now - 1), (7, url, now + 1), (5, url, now),
+    (2, url, now - 20), (0, url, now - 30),
+  ]
+  #expect(Launch.interactive.previous((5, url, now), running: running) == 2)
+  #expect(Launch.interactive.previous((2, url, now - 20), running: running) == nil)
+  #expect(Launch.interactive.previous((5, url, now), running: [(4, url, now)]) == 4)
+  #expect(Launch.smoke.previous((5, url, now), running: running) == nil)
+  #expect(Launch.awaitWindow.previous((5, url, now), running: running) == nil)
 }
