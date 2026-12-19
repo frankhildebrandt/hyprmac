@@ -5,12 +5,14 @@ import TerminalWindow
 
 @MainActor final class InteractiveWindow: NSObject, NSWindowDelegate, ManagedTerminalWindow {
   private weak var application: TerminalApplication?
-  private let settings: WindowSettings
+  let settings: WindowSettings
   private let window: NSWindow
   let preferences: AppearancePreferences
   private(set) lazy var appearance = AppearancePanel(
     owner: window, settings: settings, preferences: preferences)
-  private(set) lazy var menu = appearance.menu { [weak application] in application?.openWindow() }
+  private(set) lazy var menu = appearance.menu(
+    newWindow: { [weak application] in application?.openWindow() },
+    session: { [weak application] action in _ = application?.perform(action) })
   var focused: Bool { !inBackground && appearance.focused }
   var inBackground: Bool { close.inBackground }
   private let view: TerminalView
@@ -45,7 +47,10 @@ import TerminalWindow
     window.isOpaque = false
     window.backgroundColor = .clear
     window.contentMinSize = NSSize(width: 340, height: 190)
-    window.contentView = view
+    let content = NSView(frame: size)
+    view.autoresizingMask = [.width, .height]
+    content.addSubview(view)
+    window.contentView = content
     window.delegate = self
     window.center()
   }
@@ -94,6 +99,28 @@ import TerminalWindow
     view.resized?(view.viewport)
   }
 
+  func describe(in picker: SessionPicker, id: UUID) {
+    guard let session else { return }
+    Task { [weak picker] in
+      let program = await session.foregroundProgram
+      let path = await session.workingDirectory?.path ?? ""
+      picker?.describe(
+        id, program: program, directory: (path as NSString).abbreviatingWithTildeInPath)
+    }
+  }
+
+  func showOverlay(_ overlay: NSView) {
+    guard let content = window.contentView else { return }
+    window.makeFirstResponder(nil)
+    overlay.frame = content.bounds
+    content.addSubview(overlay)
+    window.makeKeyAndOrderFront(nil)
+  }
+
+  func returnToTerminal() {
+    if window.isKeyWindow { window.makeFirstResponder(view) }
+  }
+
   func refreshTiling() { tiling.refresh() }
 
   func windowDidBecomeKey(_ notification: Notification) { application?.focused(self) }
@@ -110,6 +137,7 @@ import TerminalWindow
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {
+    if application?.cancelPicker() == true { return false }
     requestClose()
     return close.canTerminate
   }

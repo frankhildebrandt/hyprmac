@@ -1,7 +1,8 @@
+import Foundation
 import TerminalWindow
 import Testing
 
-@MainActor private final class TestWindow: ManagedTerminalWindow {
+@MainActor final class TestWindow: ManagedTerminalWindow {
   var focused = false
   var requested = 0
   var canRequest = true
@@ -119,49 +120,4 @@ func aWindowWithAnotherConfirmationDoesNotLockTheApplicationInQuit() throws {
   busy.canRequest = false
   #expect(!group.requestQuit())
   #expect(group.beginOpening())
-}
-
-@Test @MainActor
-func theLastWindowCanLeaveTheDesktopAndReopenWithTheSameSession() throws {
-  let group = TerminalWindows<TestWindow>()
-  let window = TestWindow()
-  try #require(group.beginOpening())
-  group.opened(window)
-  window.focused = true
-  let first = try #require(group.sessions.first)
-  #expect(first.state == .current)
-  #expect(!group.shouldShowPickerOnReopen)
-  try #require(group.backgroundFocused())
-  #expect(group.focused == nil)
-  #expect(!group.isEmpty)
-  #expect(group.shouldShowPickerOnReopen)
-  #expect(group.sessions.first?.state == .background)
-  #expect(group.sessions.first?.id == first.id)
-  try #require(group.activate(first.id))
-  #expect(group.focused === window)
-  #expect(group.sessions == [first])
-  #expect(!group.shouldShowPickerOnReopen)
-  #expect(window.requested == 0)
-  group.closed(window)
-  #expect(!group.shouldShowPickerOnReopen)
-  #expect(!group.activate(first.id))
-}
-
-@Test @MainActor
-func appQuitChecksHiddenJobsAndDoesNotLetTheDockInterceptTheDecision() throws {
-  let group = TerminalWindows<TestWindow>()
-  let window = TestWindow()
-  try #require(group.beginOpening())
-  group.opened(window)
-  window.focused = true
-  try #require(group.backgroundFocused())
-  let session = try #require(group.sessions.first)
-  #expect(!group.requestQuit())
-  #expect(window.quitting)
-  #expect(!group.shouldShowPickerOnReopen)
-  #expect(!group.activate(session.id))
-  group.keptOpen(window)
-  #expect(group.activate(session.id))
-  #expect(group.closeFocused())
-  #expect(!window.quitting)
 }

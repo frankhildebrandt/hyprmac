@@ -1,4 +1,5 @@
 import Foundation
+import HyprIPC
 
 /// Public metadata for the selector and the socket. Never expose titles, argv or terminal text.
 public struct TerminalSessionInfo: Identifiable, Equatable, Sendable {
@@ -6,6 +7,12 @@ public struct TerminalSessionInfo: Identifiable, Equatable, Sendable {
   public let id: UUID
   public let number: Int
   public let state: State
+
+  public init(id: UUID, number: Int, state: State) {
+    self.id = id
+    self.number = number
+    self.state = state
+  }
 }
 
 @MainActor public protocol ManagedTerminalWindow: AnyObject {
@@ -45,6 +52,18 @@ public struct TerminalSessionInfo: Identifiable, Equatable, Sendable {
 
   public func activate(_ id: UUID) -> Bool {
     quitting == nil && window(for: id)?.reveal() == true
+  }
+
+  public func didFocus(_ window: Window) {
+    guard entries.last?.window !== window,
+      let index = entries.firstIndex(where: { $0.window === window })
+    else { return }
+    let entry = entries.remove(at: index)
+    entries.append(entry)
+  }
+
+  public func id(for window: Window) -> UUID? {
+    entries.first { $0.window === window }?.id
   }
 
   public func window(for id: UUID) -> Window? {
@@ -95,5 +114,19 @@ public struct TerminalSessionInfo: Identifiable, Equatable, Sendable {
       quitting = next
     }
     return false
+  }
+}
+
+extension TerminalWindows {
+  public func perform(_ command: TerminalSessionCommand, show: () -> Bool) -> TerminalControl
+    .SessionReply?
+  {
+    guard quitting == nil else { return nil }
+    switch command {
+    case .list: return .sessions(sessions)
+    case .activate(let id): return activate(id) ? .accepted : nil
+    case .show: return show() ? .accepted : nil
+    case .background: return backgroundFocused() ? .accepted : nil
+    }
   }
 }

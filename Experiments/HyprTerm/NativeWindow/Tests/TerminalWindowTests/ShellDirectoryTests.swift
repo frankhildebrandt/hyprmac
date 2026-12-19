@@ -37,3 +37,16 @@ extension SessionTests {
     #expect(session.workingDirectory == nil)
   }
 }
+
+extension SessionTests {
+  @Test func sessionLabelsFollowTheForegroundProgramWithoutUsingTerminalOutput() throws {
+    let session = try start()
+    _ = try session.attach()
+    #expect(session.foregroundProgram == "HyprTermFixture")
+    try session.send(TerminalInput("y", control: true))
+    try session.send(TerminalInput("this text must stay private"))
+    try session.expect(Data("this text must stay private".utf8))
+    #expect(session.foregroundProgram == "cat")
+    #expect(!session.canCloseWithoutConfirmation)
+  }
+}

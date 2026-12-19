@@ -1,4 +1,5 @@
 import AppKit
+import HyprIPC
 import TerminalWindow
 import Testing
 
@@ -79,5 +80,30 @@ func fileMenuCanRequestANewWindowWithoutAssigningAShortcut() throws {
   file.performActionForItem(at: file.index(of: item))
   #expect(count == 1)
   #expect(file.item(withTitle: "Close Window")?.action == #selector(NSWindow.performClose(_:)))
+  #expect(app.windows.isEmpty)
+}
+
+@Test @MainActor
+func sessionCommandsUseTheWindowLuaBindingsWithoutReservingPrint() throws {
+  let app = NSApplication.shared
+  try #require(app.windows.isEmpty)
+  let config = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: config) }
+  for key in ["", "p", "k"] {
+    if !key.isEmpty {
+      try "bind('cmd+\(key)', 'terminal.session.show')".write(
+        to: config, atomically: true, encoding: .utf8)
+    }
+    var actions: [TerminalSessionCommand] = []
+    let menu = terminalMenu(WindowSettings(config: config), session: { actions.append($0) })
+    let file = try #require(menu.item(withTitle: "File")?.submenu)
+    let picker = try #require(file.item(withTitle: "Sessions…"))
+    let hide = try #require(file.item(withTitle: "Move to Background"))
+    #expect(picker.keyEquivalent == key)
+    #expect(hide.keyEquivalent.isEmpty)
+    file.performActionForItem(at: file.index(of: picker))
+    file.performActionForItem(at: file.index(of: hide))
+    #expect(actions == [.show, .background])
+  }
   #expect(app.windows.isEmpty)
 }

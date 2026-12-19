@@ -23,6 +23,10 @@ private let template = URL(filePath: #filePath).deletingLastPathComponent()
   #expect(entries["Close Window"] != nil)
   #expect(entries["New Window"] != nil)
   for key in [
+    "Sessions…", "Move to Background", "Sessions", "Search sessions", "No Results",
+    "Current", "Open", "In Background", "Keep Running in Background",
+    "Keep this session running?",
+    "You can return to this terminal from Sessions. Ending the session may stop programs and discard unsaved work.",
     "Edit", "Copy", "Paste", "Cancel", "Paste multiple lines?", "Paste too large",
     "Allow copying the selection?", "Allow pasting into this terminal?",
     "An external command wants to replace your clipboard with the selected terminal text.",
@@ -67,11 +71,13 @@ func theLocalCloseKeyRequiresAnExplicitTerminalBinding() throws {
 
 @Test(
   .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
-func theTerminalExampleBindsCloseCopyAndPaste() {
+func theTerminalExampleBindsSessionsCloseCopyAndPaste() {
   let settings = WindowSettings(config: template)
   #expect(settings.closeKey == "w")
   #expect(settings.copyKey == "c")
   #expect(settings.pasteKey == "v")
+  #expect(settings.sessionKey == "p")
+  #expect(settings.backgroundKey.isEmpty)
   #expect(!settings.background(in: nil).drawsShader)
   #expect(settings.backgroundOpacity == 1)
 }

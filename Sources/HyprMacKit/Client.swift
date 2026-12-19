@@ -13,12 +13,17 @@ enum Paths {
 }
 
 public enum Client {
-  static func request(_ arguments: [String]) throws -> String {
+  private static func normalized(_ arguments: [String]) -> [String] {
     var args = arguments
     if args.count >= 2, !args[0].contains(".") {
       let count = Command.all.contains { $0.name == args.prefix(2).joined(separator: ".") } ? 2 : 3
       args = [args.prefix(count).joined(separator: ".")] + args.dropFirst(count)
     }
+    return args
+  }
+
+  static func request(_ arguments: [String]) throws -> String {
+    let args = normalized(arguments)
     let command = try Command.parse(args)
     let params = Dictionary(uniqueKeysWithValues: zip(command.fields, args.dropFirst()))
     return try RPC.encode(["jsonrpc": "2.0", "id": 1, "method": command.name, "params": params])
@@ -34,7 +39,7 @@ public enum Client {
     switch args.first?.split(separator: ".").first {
     case "browser": endpoint = .browser
     case "terminal":
-      let pid = try session == nil ? TerminalLaunch.activePID() : getpid()
+      let pid = try session == nil ? TerminalLaunch.targetPID(for: normalized(args)[0]) : getpid()
       endpoint = .terminal(pid)
     default: endpoint = .desktop
     }
