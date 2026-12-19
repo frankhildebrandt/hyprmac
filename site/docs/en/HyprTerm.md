@@ -135,6 +135,23 @@ The [CLI and MCP](Control.md#independent-ipc-servers) can also open tools
 without a key binding. Enable only entries you want to make available
 this way. Project files such as `.hyprterm.lua` cannot affect these tools.
 
+## Keyboard shortcuts in the terminal
+
+HyprTerm passes **Ctrl** combinations and special keys to the foreground
+program. **Shift+Tab** is distinct from **Tab** and **Ctrl+Y**. Programs
+such as Claude Code can use the Kitty keyboard protocol or xterm's
+`modifyOtherKeys` to distinguish **Return**, **Shift+Return**, and
+**Ctrl+Return**. The program decides what each key does. When it turns
+off the extended mode, the shell receives the usual control codes again.
+
+Both **⌥** keys remain available for macOS text input, such as **@** and
+**~** on a German keyboard. Pressing **⌥** with a letter therefore
+doesn't send a Meta shortcut. HyprTerm passes Option through as a
+modifier on arrow keys and Backspace.
+
+The **⌘** shortcuts you bind in Lua belong to HyprTerm's menu bar.
+**⌘C** copies a selection. **Ctrl+C** goes to the foreground program.
+
 ## Scrolling
 
 Scroll with the mouse wheel or two fingers on the trackpad to read earlier

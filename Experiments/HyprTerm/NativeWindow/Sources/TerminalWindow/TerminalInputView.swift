@@ -24,10 +24,7 @@ import VTSession
       inputContext?.discardMarkedText()
       unmarkText()
     }
-    if let key = TerminalInput(
-      characters: event.characters, ignoringModifiers: event.charactersIgnoringModifiers,
-      control: flags.contains(.control), command: false, hasMarkedText: composing)
-    {
+    if let key = TerminalInput(event: event, hasMarkedText: composing) {
       editor.send(key)
     }
   }
