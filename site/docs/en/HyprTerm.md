@@ -165,12 +165,23 @@ position. On the alternate screen, it can request arrow keys for the wheel
 instead. Hold **Shift** to scroll only the current screen's history without
 sending input to the program.
 
+## Mouse clicks
+
+When a program enables mouse reporting, it receives left, middle and right
+clicks. Depending on the mode it requests, it can also receive drags and
+button releases. In [HyprKeepr](HyprKeepr.md#interface-and-keys), for example,
+left-click a row to select it.
+
+To select text, hold **Shift** before you press the left mouse button.
+When mouse reporting is off or you are reading scrollback, select text as
+usual without **Shift**. **⌘-click** still opens web links.
+
 ## Opening web links
 
 Hold **⌘** and click an HTTP or HTTPS address. HyprTerm also recognizes links
 across soft wraps and in scrollback. If the label of an OSC 8 link differs
 from its destination, HyprTerm shows the address for confirmation before
-opening it. Ordinary clicks and drags still select text.
+opening it.
 
 Each link opens in a new HyprBrowser window by default. HyprTerm starts
 HyprBrowser from `/Applications` if needed. Set the destination for new
@@ -195,7 +206,8 @@ instance, HyprBrowser won't open the thread in the cloud.
 ## Copy and paste
 
 With the [local template](Lua.md#hyprterm), shortcuts take effect in the
-next window you open. Drag to select text. Double-click to select a word
+next window you open. Drag to select text, holding **Shift** if
+[mouse reporting](#mouse-clicks) is on. Double-click to select a word
 or triple-click to select the entire logical line.
 **⌘C** copies the selection as plain text. HyprTerm joins lines wrapped
 by the terminal and preserves explicit line breaks. With nothing selected,

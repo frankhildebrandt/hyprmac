@@ -29,12 +29,20 @@ extension Terminal {
     return try offset() != old
   }
 
+  public var followsOutput: Bool {
+    get throws {
+      var active = false
+      try withHandle {
+        try check(ghostty_terminal_get($0, GHOSTTY_TERMINAL_DATA_VIEWPORT_ACTIVE, &active))
+      }
+      return active
+    }
+  }
+
   /// Restore live output without a redraw when the viewport already follows the cursor.
   @discardableResult public func followOutput() throws -> Bool {
-    try withHandle { terminal in
-      var active = false
-      try check(ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_VIEWPORT_ACTIVE, &active))
-      guard !active else { return false }
+    guard try !followsOutput else { return false }
+    return try withHandle { terminal in
       let action = GhosttyTerminalScrollViewport(
         tag: GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM, value: .init())
       try check(ghostty_terminal_scroll_viewport(terminal, action))

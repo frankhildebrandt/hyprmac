@@ -170,13 +170,23 @@ Pfeiltastenmodus für das Mausrad aktivieren. Mit **Umschalt** scrollst du
 ausschließlich im Verlauf des aktuellen Bildschirms. Das Programm erhält dabei
 keine Eingabe.
 
+## Mausklicks
+
+Wenn ein Programm die Maussteuerung einschaltet, erhält es Klicks mit der
+linken, mittleren und rechten Maustaste. Je nach angefordertem Modus erhält
+es auch das Ziehen und Loslassen. In [HyprKeepr](HyprKeepr.md#oberfläche-und-tasten)
+wählst du zum Beispiel eine Zeile per Linksklick aus.
+
+Für die Textauswahl hältst du **⇧** schon beim Drücken der linken Maustaste
+gedrückt. Ohne Maussteuerung und beim Lesen älterer Ausgaben markierst du
+Text wie gewohnt ohne **⇧**. **⌘-Klick** bleibt für Weblinks frei.
+
 ## Weblinks öffnen
 
 Halte **⌘** gedrückt und klicke auf eine HTTP- oder HTTPS-Adresse. HyprTerm
 erkennt auch automatisch umgebrochene Links und Links im Verlauf. Bei
 beschrifteten Links (OSC 8) zeigt es dir das Ziel vor dem Öffnen, falls
-die Beschriftung abweicht. Normales Klicken und Ziehen bleiben für die
-Textauswahl reserviert.
+die Beschriftung abweicht.
 
 Für jeden Link öffnet sich standardmäßig ein neues HyprBrowser-Fenster.
 HyprTerm startet HyprBrowser bei Bedarf aus `/Applications`. In
@@ -201,7 +211,8 @@ Instanz öffnet HyprBrowser keinen Cloud-Thread.
 ## Kopieren und Einfügen
 
 Mit der [lokalen Vorlage](Lua.md#hyprterm) gelten die Kürzel ab dem nächsten
-Fenster. Ziehe mit der Maus über den gewünschten Text. Ein Doppelklick
+Fenster. Ziehe mit der Maus über den gewünschten Text, bei aktiver
+[Maussteuerung](#mausklicks) mit **⇧**. Ein Doppelklick
 markiert ein Wort, ein Dreifachklick die ganze logische Zeile.
 **⌘C** kopiert die Auswahl als Klartext. Automatisch umgebrochene Zeilen
 fügt HyprTerm wieder zusammen. Echte Zeilenumbrüche bleiben erhalten.

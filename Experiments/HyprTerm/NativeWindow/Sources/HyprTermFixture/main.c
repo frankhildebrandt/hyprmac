@@ -53,6 +53,23 @@ static int cursor_probe(int exit_on_reply) {
     return read(0, &key, 1) == 1 && key == 4 ? 0 : 1;
 }
 
+// Request the same mouse modes as crossterm. Compare every input byte up to the test marker.
+static int mouse_probe(void) {
+    char expected[256];
+    size_t count = 0;
+    do {
+        if (count == sizeof(expected) || read(0, &expected[count], 1) != 1) return 1;
+    } while (expected[count++] != '!');
+    dprintf(1, "\r\033[2Kprior\033[999;1H\r\n\033[H"
+               "\033[?1000h\033[?1002h\033[?1003h\033[?1015h\033[?1006h"
+               "https://example.net/docs");
+    for (size_t i = 0; i < count; i++) {
+        char byte;
+        if (read(0, &byte, 1) != 1 || byte != expected[i]) return 1;
+    }
+    return 0;
+}
+
 int main(void) {
     alarm(12);
     sigset_t resize, prior;
@@ -69,6 +86,7 @@ int main(void) {
     char text[128];
     for (size_t i = 0; i < sizeof(text); i++) {
         if (read(0, &text[i], 1) != 1) return 1;
+        if (text[i] == 1) return mouse_probe();
         if (text[i] == 4) return 0;
         if (text[i] == 10) return job_probe();
         if (text[i] == 15) return orphan_probe();

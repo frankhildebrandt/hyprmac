@@ -9,12 +9,10 @@ public struct TerminalLink: Equatable, Sendable {
 
 extension Grid {
   public func link(x: Double, y: Double, in terminal: Terminal) throws -> TerminalLink? {
-    guard (Double(left)..<Double(width - left)).contains(x),
-      (Double(top)..<Double(height - top)).contains(y)
-    else { return nil }
+    guard containsCell(x: x, y: y) else { return nil }
     let column = (Int(x) - left) / cellWidth
     let row = (Int(y) - top) / cellHeight
-    guard column < columns, row < rows,
+    guard
       let candidate = try terminal.linkCandidate(
         column: column, row: row, limit: BrowserWebAddress.maximumBytes),
       let input = candidate.hyperlink ?? candidate.visibleURL,

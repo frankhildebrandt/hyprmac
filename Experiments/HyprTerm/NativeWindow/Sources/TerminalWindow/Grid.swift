@@ -38,6 +38,12 @@ public struct Grid: Equatable, Sendable {
       columns: columns, rows: rows, cellWidth: UInt32(cellWidth), cellHeight: UInt32(cellHeight))
   }
 
+  /// Link hits and program clicks exclude all padding, including the odd pixel at the trailing edge.
+  func containsCell(x: Double, y: Double) -> Bool {
+    (Double(left)..<Double(left + Int(columns) * cellWidth)).contains(x)
+      && (Double(top)..<Double(top + Int(rows) * cellHeight)).contains(y)
+  }
+
   /// The text layer is centered inside the drawable, independently of its backing scale.
   public func select(
     _ event: Terminal.SelectionEvent, x: Double, y: Double, in terminal: Terminal

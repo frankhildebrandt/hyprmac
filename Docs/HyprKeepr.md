@@ -56,7 +56,12 @@ Zeichen erscheint ein Hinweis.
 | `d` | Ausgewählten Worktree entfernen. Nur mit `bind`. |
 
 **Die letzten vier Tasten gelten erst mit der [Vorlage](../Examples/keepr.lua)
-oder eigenen `bind`-Zeilen.** Mausklick und Mausrad funktionieren ebenfalls.
+oder eigenen `bind`-Zeilen.**
+
+In den Listen für Repositories, Worktrees und Speicher wählst du eine Zeile
+per Linksklick aus. Das Mausrad bewegt die Auswahl in der Liste unter dem
+Zeiger. Dialoge bedienst du mit der Tastatur. In [HyprTerm](HyprTerm.md#mausklicks)
+kannst du mit **⇧** und Ziehen weiterhin Text markieren.
 
 In [HyprTerm](HyprTerm.md#werkzeuge-starten) kannst du HyprKeepr als Werkzeug
 eintragen.
