@@ -27,6 +27,12 @@ public struct Grid: Equatable, Sendable {
     top = (height - Int(rows) * cellHeight) / 2
   }
 
+  /// Margins are part of the drawable, but never part of the PTY's reported size.
+  func hasSameTerminalSize(as other: Grid) -> Bool {
+    columns == other.columns && rows == other.rows
+      && cellWidth == other.cellWidth && cellHeight == other.cellHeight
+  }
+
   var windowSize: winsize {
     winsize(
       ws_row: rows, ws_col: columns,

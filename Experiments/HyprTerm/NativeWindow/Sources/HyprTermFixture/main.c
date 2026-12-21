@@ -90,7 +90,12 @@ int main(void) {
         if (text[i] == 4) return 0;
         if (text[i] == 10) return job_probe();
         if (text[i] == 15) return orphan_probe();
-        if (text[i] == 25) {
+        // A switch to cat acknowledges that the PTY processed the clear and its cursor query.
+        if (text[i] == 2) {
+            dprintf(1, "\033[?2026h\033[2J");
+            if (cursor_probe(1)) return 1;
+        }
+        if (text[i] == 2 || text[i] == 25) {
             execl("/bin/cat", "cat", (char *)NULL);
             return 1;
         }
@@ -108,8 +113,9 @@ int main(void) {
             dprintf(1, "%s", blocked ? "blocked" : "ready");
             return 0;
         }
-        if (text[i] == 16) {
+        if (text[i] == 14 || text[i] == 16) {
             if (ioctl(0, TIOCGWINSZ, &size)) return 1;
+            if (text[i] == 14) dprintf(1, "\033[?2026h");
             dprintf(1, "%ux%u", size.ws_xpixel, size.ws_ypixel);
             return 0;
         }

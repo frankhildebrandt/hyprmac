@@ -24,6 +24,12 @@ public actor WindowSession {
   private let event: @Sendable (Event) -> Void
   private var session: PTYSession?
   private var frame: WindowFrame?
+  private var pendingFrame: WindowFrame?
+  private enum RedrawDelay: Int {
+    case resize = 16
+    case synchronizedOutput = 250
+  }
+  private var renderTimeout: (delay: RedrawDelay, timer: DispatchSourceTimer)?
   private var visible = true
   private var motion = WheelMotion()
   private var reader: DispatchSourceRead?
@@ -75,7 +81,9 @@ public actor WindowSession {
     submit { window in
       let previous = window.appearance
       window.appearance = appearance
-      guard let frame = window.frame, let session = window.session else { return }
+      guard let frame = window.pendingFrame ?? window.frame, let session = window.session else {
+        return
+      }
       let colorsChanged =
         previous.foregroundColor != appearance.foregroundColor
         || previous.backgroundColor != appearance.backgroundColor
@@ -104,7 +112,7 @@ public actor WindowSession {
     submit { window in
       guard let session = window.session, let frame = window.frame else { return }
       let changed = try session.pointer(gesture, grid: frame.grid)
-      if changed && window.visible { try window.display(frame) }
+      if changed { try window.redraw() }
     }
   }
 
@@ -126,7 +134,7 @@ public actor WindowSession {
     guard let frame else { return }
     let cleared = try frame.terminal.clearSelection()
     let moved = try frame.terminal.followOutput()
-    if visible && (cleared || moved) { try display(frame) }
+    if cleared || moved { try redraw() }
   }
 
   nonisolated func scroll(_ command: TerminalScrollCommand) {
@@ -138,7 +146,7 @@ public actor WindowSession {
         case .bottom: try frame.terminal.followOutput()
         case .rows(let rows): try frame.terminal.scrollViewport(by: rows)
         }
-      if window.visible && moved { try window.display(frame) }
+      if moved { try window.redraw() }
     }
   }
 
@@ -158,7 +166,7 @@ public actor WindowSession {
             control: gesture.modifiers.contains(.control),
             option: gesture.modifiers.contains(.option))
         }
-      if window.visible && changed { try window.display(frame) }
+      if changed { try window.redraw() }
     }
   }
 
@@ -166,7 +174,7 @@ public actor WindowSession {
     submit { window in
       guard window.visible != visible else { return }
       window.visible = visible
-      if visible, let frame = window.frame { try window.display(frame) }
+      if visible { try window.redraw() }
     }
   }
 
@@ -184,18 +192,18 @@ public actor WindowSession {
 
   private func fit(width: Int, height: Int, scale: Double) throws {
     let surface: TerminalSurface
-    if let current = frame?.surface, current.scale == scale, current.matches(appearance) {
+    if let current = (pendingFrame ?? frame)?.surface, current.scale == scale,
+      current.matches(appearance)
+    {
       surface = current
     } else {
       surface = try TerminalSurface(
         scale: scale, transparentBackground: transparentBackground, appearance: appearance)
     }
     guard let grid = surface.grid(width: width, height: height) else { return }
-    if let session, let current = frame {
-      if current.grid != grid { try session.resize(grid) }
-      let next = WindowFrame(grid: grid, surface: surface, terminal: current.terminal)
-      frame = next
-      if visible { try display(next) }
+    if let frame {
+      pendingFrame = WindowFrame(grid: grid, surface: surface, terminal: frame.terminal)
+      try redraw()
       return
     }
     let session = try PTYSession(program: program, grid: grid, appearance: appearance)
@@ -204,6 +212,44 @@ public actor WindowSession {
     let source = DispatchSource.makeReadSource(fileDescriptor: session.master, queue: queue)
     reader = source
     activate(source) { try $0.read() }
+  }
+
+  /// Resizing Ghostty ends synchronized output, so apply only the latest size after the update.
+  private func redraw(force: Bool = false) throws {
+    guard let session, let current = frame else { return }
+    if try current.terminal.synchronizedOutput {
+      guard force else { return scheduleRedraw(.synchronizedOutput) }
+      try session.endSynchronizedOutput()
+    }
+    if let next = pendingFrame {
+      pendingFrame = nil
+      frame = next
+      if !current.grid.hasSameTerminalSize(as: next.grid) {
+        try session.resize(next.grid)
+        if visible, !force, try next.terminal.state().alternate {
+          return scheduleRedraw(.resize)
+        }
+      } else if renderTimeout?.delay == .resize {
+        return
+      }
+    }
+    cancelRedraw()
+    if visible, let frame { try display(frame) }
+  }
+
+  /// Neither continued resizing nor an unterminated update can extend its own deadline.
+  private func scheduleRedraw(_ delay: RedrawDelay) {
+    guard renderTimeout?.delay != delay else { return }
+    cancelRedraw()
+    let timer = DispatchSource.makeTimerSource(queue: queue)
+    renderTimeout = (delay, timer)
+    timer.schedule(deadline: .now() + .milliseconds(delay.rawValue))
+    activate(timer) { try $0.redraw(force: true) }
+  }
+
+  private func cancelRedraw() {
+    renderTimeout?.timer.cancel()
+    renderTimeout = nil
   }
 
   private func activate(_ source: DispatchSourceProtocol, work: @escaping Work) {
@@ -231,7 +277,7 @@ public actor WindowSession {
 
   /// Drain at most eight 16 KiB chunks per event so input can run between bursts.
   private func read() throws {
-    guard let session, let frame else { return }
+    guard let session else { return }
     var changed = false
     var eof = false
     do {
@@ -242,7 +288,7 @@ public actor WindowSession {
     } catch Failure.closed {
       eof = true
     }
-    if changed, visible { try display(frame) }
+    if changed || (eof && renderTimeout != nil) { try redraw(force: eof) }
     if eof { throw Failure.closed }
   }
 
@@ -272,6 +318,7 @@ public actor WindowSession {
 
   /// Dispatch may still use the descriptor until its cancellation handler runs.
   private func cancelSources() {
+    cancelRedraw()
     reader?.cancel()
     writer?.cancel()
     reader = nil
@@ -279,6 +326,7 @@ public actor WindowSession {
   }
 
   private func releaseSession() {
+    pendingFrame = nil
     frame = nil
     session = nil
     event(.stopped)

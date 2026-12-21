@@ -162,6 +162,16 @@ extension Terminal {
     get throws { try mode(1007) }
   }
 
+  public var synchronizedOutput: Bool {
+    get throws { try mode(2026) }
+  }
+
+  /// Release a stalled update without injecting bytes into a partial escape sequence.
+  public func endSynchronizedOutput() throws {
+    var config = GhosttyTerminalModeConfig(mode: ghostty_mode_new(2026, false), value: false)
+    try check(ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_MODE, &config))
+  }
+
   private func mode(_ number: UInt16) throws -> Bool {
     var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(number, false), value: false)
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode))
