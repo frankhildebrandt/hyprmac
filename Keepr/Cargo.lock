@@ -591,6 +591,7 @@ dependencies = [
  "anyhow",
  "clap",
  "mlua",
+ "nix 0.32.0",
  "plist",
  "ratatui",
  "serde",
