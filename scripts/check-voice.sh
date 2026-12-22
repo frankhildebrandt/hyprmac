@@ -11,7 +11,15 @@ helper="$bundle/Contents/Helpers/hyprvoice-asr"
 
 [[ "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" == de.frankhildebrandt.HyprVoice ]]
 [[ "$(plutil -extract LSUIElement raw -o - "$plist")" == true ]]
-[[ -n "$(plutil -extract NSMicrophoneUsageDescription raw -o - "$plist")" ]]
+check_microphone_notice() {
+  local notice
+  notice="$(plutil -extract NSMicrophoneUsageDescription raw -o - "$1")"
+  [[ "$notice" == *OpenAI* && "$notice" == *Groq* ]] || {
+    echo "Missing cloud provider in microphone permission text in $1" >&2
+    exit 1
+  }
+}
+check_microphone_notice "$plist"
 [[ "$(lipo -archs "$binary")" == arm64 ]]
 test -x "$helper" || { echo "Missing local speech engine" >&2; exit 1; }
 [[ "$(lipo -archs "$helper")" == arm64 ]]
@@ -27,7 +35,7 @@ otool -L "$binary" | grep 'AVFoundation.framework/' >/dev/null
 cmp Examples/voice.lua "$resources/voice.lua"
 for locale in en de fr es it; do
   strings="$resources/$locale.lproj/InfoPlist.strings"
-  [[ -n "$(plutil -extract NSMicrophoneUsageDescription raw -o - "$strings")" ]]
+  check_microphone_notice "$strings"
 done
 bash scripts/check-icon.sh "$bundle"
 codesign --verify --strict "$bundle"
