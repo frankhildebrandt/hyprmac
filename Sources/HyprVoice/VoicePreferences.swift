@@ -84,7 +84,7 @@ package struct VoicePreferences: View {
         Text(verbatim: text("Hold, speak, release.")).foregroundStyle(.white.opacity(0.8))
       }
       Spacer()
-      VoiceWave(level: 0.82, processing: false).frame(width: 190, height: 55)
+      VoiceWave(level: 0.82).frame(width: 190, height: 55)
     }
     .padding(20).foregroundStyle(.white)
     .background(

@@ -1,5 +1,24 @@
 import Foundation
 
+/// Keep only the peak level of each 1/30-second interval, independent of packet size.
+package struct VoiceTrace {
+  package private(set) var levels = [Double](repeating: 0, count: 45)
+  private var last: Int?
+
+  package init() {}
+
+  package mutating func record(_ level: Double, at time: TimeInterval) {
+    let tick = Int(time * 30)
+    let count = min(levels.count, max(0, tick - (last ?? tick)))
+    if count > 0 {
+      levels.removeFirst(count)
+      levels.append(contentsOf: repeatElement(0, count: count))
+    }
+    last = tick
+    levels[levels.endIndex - 1] = max(levels.last ?? 0, level)
+  }
+}
+
 package enum Waveform {
   package static func bars(level: Double, time: Double, reduceMotion: Bool) -> [Double] {
     let t = reduceMotion ? 0 : time

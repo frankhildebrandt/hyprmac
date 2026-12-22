@@ -1,4 +1,5 @@
 import Foundation
+import HyprConfig
 import HyprIPC
 import HyprVoice
 import Testing
@@ -107,8 +108,9 @@ func theTargetMustStillMatchBeforeSendingAnyDictationText() async throws {
   #expect(throws: CommandError.self) { try setup.offer(["voice.preference", "rewrite", "custom"]) }
 }
 
-@Test @MainActor func overlayAnnouncesCorrectionOnlyForAnActiveOptedInAccount() throws {
+@Test @MainActor func menuBarAnnouncesCorrectionOnlyForAnActiveOptedInAccount() throws {
   let voice = runtime()
+  let text = AppText(.en)
   voice.settings = try config("option('rewrite','chatgpt')")
   try voice.execute(.start)
   #expect(!voice.state.usingChatGPT)
@@ -116,10 +118,14 @@ func theTargetMustStillMatchBeforeSendingAnyDictationText() async throws {
   voice.proofreader = { { words, _ in words } }
   try voice.execute(.start)
   #expect(voice.state.usingChatGPT)
+  let detail = voice.state.menuDescription(text)
+  #expect(detail.contains("Apple + ChatGPT"))
+  #expect(detail.contains("Private Mail"))
   try voice.execute(.stop)
   #expect(voice.state.usingChatGPT)
   try voice.execute(.cancel)
   #expect(!voice.state.usingChatGPT)
+  #expect(voice.state.menuDescription(text) == "HyprVoice")
   voice.settings = VoiceSettings()
   try voice.execute(.start)
   #expect(!voice.state.usingChatGPT)

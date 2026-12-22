@@ -20,7 +20,9 @@ import HyprIPC
       case .listening: "mic.fill"
       case .transcribing: "waveform.circle"
       }
-    item.button?.image = NSImage(systemSymbolName: icon, accessibilityDescription: "HyprVoice")
+    let detail = state.menuDescription(setup.text)
+    item.button?.image = NSImage(systemSymbolName: icon, accessibilityDescription: detail)
+    item.button?.toolTip = detail
     item.button?.contentTintColor = phase == .listening ? .systemOrange : nil
     let text = setup.text
     let menu = NSMenu()

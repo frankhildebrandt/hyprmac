@@ -3,57 +3,51 @@ import HyprConfig
 import HyprIPC
 import SwiftUI
 
-@MainActor final class DictationPanel: NSPanel {
-  override var canBecomeKey: Bool { false }
-  override var canBecomeMain: Bool { false }
-
-  init() {
-    super.init(
-      contentRect: CGRect(origin: .zero, size: VoiceHUD.size),
-      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-    backgroundColor = .clear
-    isOpaque = false
-    hasShadow = true
-    level = .statusBar
-    hidesOnDeactivate = false
-    isReleasedWhenClosed = false
-    collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle]
-    animationBehavior = .none
-  }
+@MainActor final class DictationPanel {
+  private let primary = OverlayPanel()
+  private let transcript = OverlayPanel()
 
   func show(_ state: VoiceState, text: AppText, send: @escaping (VoiceCommand) -> Void) {
-    guard state.visible, let primary = NSScreen.screens.first else {
-      orderOut(nil)
-      contentView = nil
+    guard state.visible, let main = NSScreen.screens.first else {
+      primary.hide()
+      transcript.hide()
       return
     }
-    let anchor = state.target?.anchor.map {
-      OverlayPlacement.appKitRect($0, primaryHeight: primary.frame.height)
+
+    func convert(_ bounds: CGRect) -> CGRect {
+      OverlayPlacement.appKitRect(bounds, primaryHeight: main.frame.height)
     }
+    let anchor = state.target?.anchor.map(convert)
+    let target = state.target?.windowBounds.map(convert)
     let screen =
-      anchor.flatMap { rect in
+      (anchor ?? target).flatMap { rect in
         NSScreen.screens.first { $0.frame.contains(CGPoint(x: rect.midX, y: rect.midY)) }
-      } ?? NSScreen.main ?? primary
-    let frame = OverlayPlacement.frame(
-      for: anchor, available: screen.visibleFrame, size: VoiceHUD.size)
-    let view = VoiceHUD(state: state, text: text, send: send)
-    if let hosting = contentView as? NSHostingView<VoiceHUD> {
-      hosting.rootView = view
-    } else {
-      let hosting = NSHostingView(rootView: view)
-      hosting.sizingOptions = []
-      contentView = hosting
+      } ?? NSScreen.main ?? main
+    let available = screen.visibleFrame
+
+    if state.overlay == .notice {
+      transcript.hide()
+      let frame = OverlayPlacement.frame(for: anchor, available: available, size: VoiceHUD.size)
+      primary.show(
+        VoiceHUD(state: state, text: text, send: send), at: frame,
+        radius: 25, interactive: true)
+      return
     }
-    setFrame(frame, display: true)
-    guard !isVisible else { return }
-    let animate = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-    alphaValue = animate ? 0 : 1
-    orderFrontRegardless()
-    if animate {
-      NSAnimationContext.runAnimationGroup { context in
-        context.duration = 0.16
-        animator().alphaValue = 1
-      }
+
+    let pair = OverlayPlacement.panels(for: anchor, window: target, available: available)
+    primary.show(LiveMeter(state: state, text: text), at: pair.meter, radius: 27)
+    guard state.overlay == .meterAndTranscript else {
+      transcript.hide()
+      return
     }
+    let id = state.dictation.id
+    let view = LiveTranscript(state: state, width: pair.transcript.width) { [weak transcript] h in
+      if state.dictation.id == id { transcript?.fit(height: h) }
+    }
+    let height = transcript.isVisible ? transcript.frame.height : 54
+    var frame = pair.transcript
+    frame.origin.y = frame.maxY - height
+    frame.size.height = height
+    transcript.show(view.id(id), at: frame, radius: 21)
   }
 }

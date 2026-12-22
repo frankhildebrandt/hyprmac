@@ -9,10 +9,13 @@ package struct FieldTicket: Codable, Sendable {
   let name: String
   package let bundle: String
   let anchor: CGRect?
+  let windowBounds: CGRect?
 
   @MainActor package var target: Target {
     let identity = Focus(pid: pid, window: nil, field: nil, selection: nil, secure: false)
-    return Target(name: name, bundle: bundle, focus: identity, anchor: anchor, ticket: id)
+    return Target(
+      name: name, bundle: bundle, focus: identity, anchor: anchor, ticket: id,
+      windowBounds: windowBounds)
   }
 }
 
@@ -41,7 +44,8 @@ package struct FieldTicket: Codable, Sendable {
     let id = UUID()
     active = (id, field, .now + (first.identified ? Self.ticketLifetime : teams.lifetime))
     return FieldTicket(
-      id: id, pid: field.focus.pid, name: field.name, bundle: field.bundle, anchor: field.anchor)
+      id: id, pid: field.focus.pid, name: field.name, bundle: field.bundle, anchor: field.anchor,
+      windowBounds: field.windowBounds)
   }
 
   package func matches(_ id: UUID) -> Bool {

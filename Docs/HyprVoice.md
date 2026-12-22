@@ -51,8 +51,9 @@ müssen beide Apps mit derselben Apple-Team-ID und Hardened Runtime signiert
 sein. Bei Ad-hoc-Builds braucht HyprVoice eine eigene Freigabe.
 
 HyprMac erkennt bei aktiver Lua-Belegung die rechte Wahltaste und merkt sich
-das Eingabefeld für ein Diktat. HyprVoice erhält die Ziel-App und die Position
-für die Vorschau. HyprMac erhält kein Audio. Zum Einfügen sendet HyprVoice den
+das Eingabefeld für ein Diktat. HyprVoice erhält die Ziel-App sowie die
+Position der Schreibmarke und die Fenstermaße, soweit die App sie meldet.
+HyprMac erhält kein Audio. Zum Einfügen sendet HyprVoice den
 fertigen Text über einen privaten lokalen Kanal an HyprMac. HyprMac prüft
 Fenster, Feld und Auswahl erneut. Bei einem Wechsel bietet HyprVoice
 **Kopieren** an. Beendest du HyprMac während der Aufnahme, bricht sie ab.
@@ -70,9 +71,27 @@ bind("ctrl+alt+v", "voice.hold")
 bind("ctrl+alt+x", "voice.cancel")
 ```
 
-Das Overlay zeigt die Ziel-App, die Sprache, das Modell für den fertigen Text
-und die Dauer. Es vermeidet nach Möglichkeit die Schreibmarke. Bei aktivierter
-macOS-Option **Bewegung reduzieren** entfällt die laufende Wellenanimation.
+Beim Diktieren siehst du oben die Aufnahmezeit und den Verlauf deiner
+Stimme. Beim Loslassen hält die Uhr an. Sobald die Erkennung erste Wörter
+liefert, erscheint darunter ein eigenes Textfenster. Es wächst bis auf drei
+Zeilen. Neue Wörter erscheinen Zeichen für Zeichen. Ältere Zeilen gleiten
+nach oben und verblassen. Korrigiert die Erkennung ein Wort, erscheint die
+Korrektur sofort.
+
+Die beiden Fenster lassen Klicks durch. Sie passen sich dem Platz am
+Eingabefeld an und lassen die Schreibmarke nach Möglichkeit frei. Meldet
+die App nur die Größe und Position ihres Fensters, erscheinen beide Anzeigen
+bei genügend Platz unten mittig in diesem Fenster. Das durchscheinende
+macOS-Material greift die Farben im Hintergrund auf.
+Dafür braucht HyprVoice keine Bildschirmaufnahme. **Transparenz reduzieren**
+macht die Flächen deckend. Mit **Bewegung reduzieren** erscheinen die Wörter
+direkt und die Pegelanzeige reagiert ohne seitliche Bewegung.
+
+Für Ziel-App, Sprache und Modell halte den Mauszeiger über das
+HyprVoice-Symbol in der Menüleiste. Dort kannst du auch **Einfügen** oder
+**Abbrechen** wählen. Rückfragen, Fehler und **Kopieren** erscheinen bei
+Bedarf in einem bedienbaren Fenster.
+
 Ein Diktat endet nach spätestens fünf Minuten. Bei Erreichen der Zeitgrenze
 verwirft HyprVoice die Aufnahme.
 
@@ -297,12 +316,13 @@ Unter **Einstellungen → ChatGPT** öffnet **Mit ChatGPT fortfahren** die
 im Standardbrowser. Berechtigte Plus- und Pro-Konten können dort die
 Nutzung ihres Abos freigeben. Die [Vorschau](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
 unterstützt Textkorrektur. Für die Spracherkennung wählst du weiterhin ein
-eigenes Modell. Mit Apple, Whisper oder Parakeet bleibt der Ton lokal.
-Die separat abgerechnete Audio-API braucht einen API-Schlüssel.
+eigenes Modell. Mit Apple, lokalem Whisper oder Parakeet bleibt der Ton
+auf dem Mac. Für die Audio-APIs von OpenAI und Groq brauchst du jeweils
+einen eigenen API-Schlüssel.
 
 Die Korrektur ist standardmäßig aus. Wähle **Lua**, **Aus** oder **Alle Apps**.
-Bei aktiver Korrektur zeigt die Vorschau neben dem Sprachmodell
-**+ ChatGPT** und eine Wolke.
+Bei aktiver Korrektur zeigt der Hinweis am Menüleistensymbol neben dem
+Sprachmodell **+ ChatGPT**.
 Der Schalter und das Textmodell gelten bis **Zurück zu Lua** oder zum Beenden.
 Bei **Lua** gilt die Regel der jeweiligen App. Ergänze bestehende Regeln
 im selben Eintrag.
