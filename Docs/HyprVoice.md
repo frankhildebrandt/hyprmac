@@ -315,6 +315,14 @@ Zugriff auf den Eingabefokus an. Native Textfelder erhalten den Text nach
 Möglichkeit direkt. Bei einer ausdrücklichen Ablehnung kann HyprVoice dem
 Zielprozess einmal `⌘V` senden.
 
+In **Microsoft Teams** meldet macOS manchmal zunächst nur das Fenster.
+In diesem Fall fordert HyprVoice für das Diktat die erweiterten
+Bedienungshilfen von Teams an und wartet kurz auf ein Textfeld mit Cursor
+im selben Fenster. Sprich, sobald die Aufnahme beginnt. Lässt du die Taste
+vorher los, startet keine Aufnahme. Beim Abschluss oder Abbruch stellt
+HyprVoice den vorherigen Zustand von Teams und seiner eingebetteten Webansicht
+wieder her. Wenn HyprMac die Felderkennung übernimmt, führt er diese Schritte aus.
+
 In Webeditoren wie dem Chat von T3 Code ruft HyprVoice den Einfügebefehl
 der App über deren Menü auf. Fehlt der passende Menüeintrag, geht `⌘V` nur
 an den Zielprozess. HyprVoice prüft anschließend bis zu etwa einer Sekunde,

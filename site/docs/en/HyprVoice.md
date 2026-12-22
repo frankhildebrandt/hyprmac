@@ -304,6 +304,14 @@ requests access to the focused control through
 It writes directly to native text fields where possible. If the field
 explicitly rejects the write, HyprVoice can send `⌘V` to the target process once.
 
+In **Microsoft Teams**, macOS sometimes reports only the window at first.
+In that case, HyprVoice requests enhanced accessibility in Teams for the
+dictation and briefly waits for a text field with a caret in the same window.
+Start speaking when recording begins. Releasing the key earlier cancels
+the start. When you finish or cancel, HyprVoice restores the previous settings
+for Teams and its embedded web view. If HyprMac handles field detection, it
+performs these steps.
+
 In web editors such as the T3 Code chat, HyprVoice invokes the app's Paste
 menu command. If the matching menu item is unavailable, HyprVoice sends `⌘V`
 only to the target process. It then checks for up to about a second whether

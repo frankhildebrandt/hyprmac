@@ -7,30 +7,16 @@ extension VoiceRuntime {
   package func execute(_ command: VoiceCommand, remote: Bool = false, held: Bool = false) throws
     -> Message
   {
-    if command == .start, let link {
-      return try open(link, remote: remote, held: held)
-    }
     if command == .stop && opening != nil && !remote {
       abortOpen()
       return ["phase": state.dictation.phase.rawValue]
     }
-    if command == .start, !trusted() { throw VoiceFailure.accessibility }
-    if remote && [.start, .stop, .copy].contains(command) {
+    if remote && [.stop, .copy].contains(command) {
       return try request(command)
     }
     switch command {
     case .start:
-      guard state.dictation.phase == .idle, state.pending == nil else {
-        throw CommandError("Finish or dismiss the current dictation first")
-      }
-      guard let app = target() else { throw VoiceFailure.noTarget }
-      guard !app.focus.secure else { throw VoiceFailure.protectedField }
-      if state.confirmation == .start {
-        guard state.target?.focus.matches(app.focus) == true,
-          state.target?.bundle == app.bundle, state.profile == settings.profile(for: app.bundle)
-        else { throw VoiceFailure.noTarget }
-      }
-      try begin(app)
+      return try start(remote: remote, held: held)
     case .stop:
       try release()
     case .copy:
@@ -49,6 +35,10 @@ extension VoiceRuntime {
       guard state.dictation.phase == .idle, command != .quit || state.pending == nil else {
         throw CommandError("Finish the current dictation first")
       }
+      if opening != nil || state.confirmation == .start {
+        abortOpen()
+        state.confirmation = nil
+      }
       try application(command)
     }
     state.confirmation = nil
@@ -56,10 +46,50 @@ extension VoiceRuntime {
     return ["phase": state.dictation.phase.rawValue]
   }
 
-  func request(_ command: VoiceCommand, captured: Target? = nil) throws -> Message {
+  private func start(remote: Bool, held: Bool) throws -> Message {
+    guard opening == nil, state.dictation.phase == .idle, state.pending == nil,
+      state.confirmation == nil || (!remote && state.confirmation == .start)
+    else { throw CommandError("Finish or dismiss the current dictation first") }
+    if state.confirmation == nil {
+      state.target = nil
+      state.profile = nil
+    }
+    if let link { return open(link, remote: remote, held: held) }
+    do {
+      guard trusted() else { throw VoiceFailure.accessibility }
+      guard let app = target() else { throw VoiceFailure.noTarget }
+      guard !app.focus.secure else { throw VoiceFailure.protectedField }
+      if state.confirmation == .start {
+        guard state.target?.focus.matches(app.focus) == true,
+          state.target?.bundle == app.bundle, state.profile == settings.profile(for: app.bundle)
+        else { throw VoiceFailure.noTarget }
+      } else if TeamsFocus.needed(for: app) {
+        return prepare(remote: remote, held: held) { [weak self] in
+          guard let self else { return nil }
+          return await teams.recover(app) { trusted() && link == nil ? target() : nil }
+        }
+      }
+      return try accept(app, remote: remote, held: held)
+    } catch {
+      state.confirmation = nil
+      abortOpen()
+      throw error
+    }
+  }
+
+  func accept(_ field: Target, remote: Bool, held: Bool) throws -> Message {
+    if remote { return try request(.start, captured: field) }
+    try begin(field)
+    if held { owner = state.dictation.id }
+    state.confirmation = nil
+    changed()
+    return ["phase": state.dictation.phase.rawValue]
+  }
+
+  private func request(_ command: VoiceCommand, captured: Target? = nil) throws -> Message {
     switch command {
     case .start where state.dictation.phase == .idle && state.pending == nil:
-      guard let app = captured ?? target(), !app.focus.secure else {
+      guard let app = captured, !app.focus.secure else {
         throw CommandError("No available target")
       }
       state.target = app

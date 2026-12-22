@@ -4,6 +4,33 @@ import HyprIPC
 import HyprVoice
 import Testing
 
+@Test(.timeLimit(.minutes(1))) @MainActor
+func aFailedCaptureDoesNotLabelTheOverlayWithThePreviousAppOrModel() async throws {
+  let directory = Endpoint.desktop.directory(session: UUID())
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let access = DictationAccess()
+  access.trusted = { true }
+  access.current = { focus() }
+  let server = try DictationService(directory: directory, access: access, verify: { _ in true })
+  defer { server.stop() }
+  let voice = runtime()
+  voice.link = try await VoiceLink.connect(
+    directory: directory, rightOption: false, verify: { _ in true })
+  defer { voice.link?.close() }
+  try voice.hold(.start)
+  try await waitForVoice { voice.state.dictation.phase == .listening }
+  #expect(voice.state.target?.name == "Private Mail")
+  #expect(voice.state.profile?.model == .apple)
+  try voice.hold(.cancel)
+
+  access.current = { nil }
+  try voice.hold(.start)
+  try await waitForVoice { voice.state.failure == .noTarget }
+  #expect(voice.state.target == nil)
+  #expect(voice.state.profile == nil)
+  #expect(voice.state.dictation.phase == .idle)
+}
+
 @Test @MainActor func theDesktopKeepsAXObjectsAndConsumesItsInsertionOnce() async throws {
   let desk = DictationAccess()
   desk.trusted = { true }
@@ -13,7 +40,7 @@ import Testing
     inserted.append(words)
     return true
   }
-  let handle = try #require(desk.capture())
+  let handle = try #require(await desk.capture())
   #expect(handle.bundle == "private.app")
   #expect(handle.target.focus.field == nil)
   #expect(desk.matches(handle.id))

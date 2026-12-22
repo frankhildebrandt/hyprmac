@@ -22,42 +22,42 @@ extension VoiceRuntime {
     opening?.cancel()
     opening = nil
     heldDuringOpen = false
+    teams.finish()
+    link?.discard()
   }
 
-  /// Keep key-up and sleep effective even while HyprMac is resolving a busy editor.
-  func open(_ desktop: VoiceLink, remote: Bool, held: Bool) throws -> Message {
-    guard opening == nil, state.dictation.phase == .idle, state.pending == nil,
-      state.confirmation == nil || (!remote && state.confirmation == .start)
-    else { throw CommandError("Finish or dismiss the current dictation first") }
+  func open(_ desktop: VoiceLink, remote: Bool, held: Bool) -> Message {
+    prepare(remote: remote, held: held) { [weak self] in
+      guard let self else { return nil }
+      if state.confirmation == .start {
+        guard let original = state.target, let ticket = original.ticket,
+          await desktop.matches(ticket), desktop === link,
+          state.profile == settings.profile(for: original.bundle)
+        else { return nil }
+        return original
+      }
+      let field = await desktop.capture()
+      return desktop === link ? field : nil
+    }
+  }
+
+  /// A key release or sleep can cancel capture while an editor is becoming accessible.
+  func prepare(remote: Bool, held: Bool, resolve: @escaping @MainActor () async -> Target?)
+    -> Message
+  {
     let confirming = state.confirmation == .start
     heldDuringOpen = held
     opening = Task { [weak self] in
       guard let self, !Task.isCancelled else { return }
-      let field: Target?
-      if confirming {
-        guard let original = state.target, let ticket = original.ticket else {
-          return failedOpen(.noTarget)
-        }
-        let same = await desktop.matches(ticket)
-        field = same && state.profile == settings.profile(for: original.bundle) ? original : nil
-      } else {
-        field = await desktop.capture()
-      }
+      let field = await resolve()
       guard !Task.isCancelled else { return }
-      guard desktop === link, let field, !confirming || state.confirmation == .start else {
+      guard let field, !confirming || state.confirmation == .start else {
         return failedOpen(.noTarget)
       }
       opening = nil
       heldDuringOpen = false
       do {
-        if remote {
-          _ = try request(.start, captured: field)
-        } else {
-          try begin(field)
-          if held { owner = state.dictation.id }
-          state.confirmation = nil
-          changed()
-        }
+        _ = try accept(field, remote: remote, held: held)
       } catch {
         failedOpen(error as? VoiceFailure ?? .noTarget)
       }
@@ -69,7 +69,6 @@ extension VoiceRuntime {
     abortOpen()
     state.confirmation = nil
     state.failure = failure
-    link?.discard()
     changed()
   }
 }
