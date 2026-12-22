@@ -10,6 +10,7 @@ import HyprIPC
   package let state = VoiceState()
   package var settings = VoiceSettings()
   package let playback = Playback()
+  package let teams = TeamsFocus()
   package var link: VoiceLink?
   var opening: Task<Void, Never>?
   var heldDuringOpen = false
@@ -54,7 +55,6 @@ import HyprIPC
     if action == .start {
       guard state.dictation.phase == .idle, state.pending == nil else { return }
       try execute(.start, held: true)
-      if opening == nil { owner = state.dictation.id }
     } else if heldDuringOpen, opening != nil {
       abortOpen()
     } else if let owner, owner == state.dictation.id, state.dictation.phase == .listening {
@@ -205,7 +205,6 @@ import HyprIPC
 
   func clear() {
     abortOpen()
-    link?.discard()
     deadline?.cancel()
     deadline = nil
     state.confirmation = nil

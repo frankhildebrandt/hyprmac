@@ -9,9 +9,9 @@ import Observation
   package var failure: VoiceFailure?
   package var confirmation: VoiceCommand?
   package internal(set) var usingChatGPT = false
-  var target: Target?
+  package internal(set) var target: Target?
   var level = 0.0
-  var profile: VoiceProfile?
+  package internal(set) var profile: VoiceProfile?
   var started = Date()
   var missingPreview = false
   package var visible: Bool {

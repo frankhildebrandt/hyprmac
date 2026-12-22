@@ -74,7 +74,7 @@ extension LocalChannel {
           }
         }
       }
-    case .capture: peer.post(.target(access.capture()))
+    case .capture: peer.post(.target(await access.capture()))
     case .check(let id): peer.post(.result(access.matches(id)))
     case .insert(let id, let words): peer.post(.result(await access.deliver(words, id: id)))
     case .discard: access.discard()
