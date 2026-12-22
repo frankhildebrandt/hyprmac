@@ -48,7 +48,7 @@ package struct BrowserSettings: Equatable, Sendable {
           throw CommandError("Duplicate browser shortcut " + key)
         }
         let args = Array(fields.dropFirst(3))
-        _ = try BrowserCommand.parse(args)
+        _ = try BrowserCommand.validatedAction(args)
         if fields[1] == "global" {
           result.globalBindings[key] = args
         } else {

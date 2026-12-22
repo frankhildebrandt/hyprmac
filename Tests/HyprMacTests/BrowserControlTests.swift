@@ -147,3 +147,19 @@ import Testing
     #expect(calls == [["browser.t3." + name, "Docs"] + args])
   }
 }
+
+@MainActor @Test func aGlobalBrowserUpdateBindingUsesTheRunningBrowserOnly() async throws {
+  let session = UUID()
+  let directory = Endpoint.browser.directory(session: session)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let server = try LocalServer(directory: directory) { line in
+    Wire.reply(line, commands: Command.all) { args in
+      #expect(args == ["browser.update.check"])
+      return ["accepted": true]
+    }
+  }
+  defer { server.stop() }
+  try await BrowserBinding.send(["browser.update.check"], session: session) {
+    Issue.record("An update check must not launch HyprBrowser")
+  }
+}

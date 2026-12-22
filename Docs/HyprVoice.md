@@ -15,6 +15,7 @@ Ziehe `HyprVoice.app` aus der
 [gemeinsamen DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) nach **Programme**.
 Die App bringt LuaJIT und die lokale Erkennung mit. Sprachmodelle richtest du
 in den Einstellungen ein. In `Extras` liegen `voice.lua` und `hyprmacctl`.
+Über das Menüleistensymbol kannst du [nach Updates suchen und tägliche Prüfungen einschalten](GettingStarted.md#updates-mit-sparkle).
 
 ### Eigener Build von HyprVoice
 

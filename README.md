@@ -15,6 +15,10 @@ Lua-Vorlagen. HyprKeepr bleibt ein eigener Rust-Build. Die
 [Anleitung zur DMG](Docs/GettingStarted.md#gemeinsame-dmg-erstellen) erklärt
 den lokalen Test, die Signatur und die Notarisierung.
 
+Jede veröffentlichte App [prüft beim Start auf Updates](Docs/GettingStarted.md#updates-mit-sparkle).
+Über das App-Menü oder das Symbol in der Menüleiste kannst du selbst suchen
+und tägliche Prüfungen einschalten. Du entscheidest über die Installation.
+
 | App | Aufgabe | Lokaler Build |
 | --- | --- | --- |
 | <img src="assets/icon.png" width="44" height="44" alt=""> **HyprMac** | Fenster anordnen und Workspaces verwalten | [HyprMac bauen](Docs/GettingStarted.md#bauen-und-starten) |

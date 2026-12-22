@@ -68,6 +68,22 @@ funktionieren unabhängig davon.
 [HyprKeepr](HyprKeepr.md#cli-und-mcp) läuft ohne IPC-Server. Das Programm
 bringt eigene CLI-Befehle und mit `hyprkeepr mcp` einen eigenen MCP-Server mit.
 
+## App-Updates
+
+Für die [Apps aus der DMG](GettingStarted.md#updates-mit-sparkle) stehen
+drei Befehle bereit. Ersetze `app` für HyprMac durch `browser`, `terminal`
+oder `voice` für eine andere laufende App. HyprTerm braucht kein fokussiertes Fenster.
+
+| CLI | MCP | Wirkung |
+| --- | --- | --- |
+| `hyprmacctl app update status` | `app_update_status` | Meldet `available` und bei verfügbarem Updater `automatic` und `canCheck`. |
+| `hyprmacctl app update check` | `app_update_check` | Öffnet die manuelle Suche. `accepted` bestätigt den Aufruf. |
+| `hyprmacctl app update automatic true` | `app_update_automatic` | Schaltet die tägliche Suche mit `enabled` ein oder mit `false` aus. |
+
+Auch bei ausgeschalteter täglicher Suche prüft die offizielle App beim
+Start. Für eine Installation ist deine lokale Zustimmung erforderlich.
+Die Befehle akzeptieren keine Downloadadressen oder Versionsvorgaben.
+
 ## HyprVoice
 
 Die [Diktier-App](HyprVoice.md) muss bereits laufen.

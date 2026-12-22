@@ -180,12 +180,22 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     }
   }
 
-  package static let actions = allCases.map(\.action)
+  package static let actions = allCases.map(\.action) + UpdateCommand.actions("browser")
 
   package static func reply(
     _ text: String, execute: ([String]) throws -> Message
   ) -> String? {
-    Wire.reply(text, commands: actions, validate: { _ = try parse($0) }, execute: execute)
+    Wire.reply(
+      text, commands: actions, validate: { _ = try validatedAction($0) }, execute: execute)
+  }
+
+  package static func validatedAction(_ args: [String]) throws -> Action {
+    if try UpdateCommand(args, domain: "browser") != nil,
+      let action = actions.first(where: { $0.name == args.first })
+    {
+      return action
+    }
+    return try parse(args).action
   }
 
   package static func parse(_ args: [String]) throws -> Self {

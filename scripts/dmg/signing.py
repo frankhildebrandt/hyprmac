@@ -35,11 +35,22 @@ def check_signature(path, identifier, team=None):
 
 def check_code(path, identifier, team):
     check_signature(path, identifier, team)
-    binary = path / "Contents/MacOS" / path.stem if path.suffix == ".app" else path
+    if path.suffix in (".app", ".xpc"):
+        binary = path / "Contents/MacOS" / path.stem
+    elif path.suffix == ".framework":
+        binary = path / "Versions/B/Sparkle"
+    else:
+        binary = path
     if not binary.is_file() or binary.is_symlink():
         raise SystemExit(f"Missing binary: {binary}")
     subprocess.run(["lipo", binary, "-verify_arch", "arm64"], check=True)
-    libraries = subprocess.check_output(["otool", "-L", binary], text=True).splitlines()[1:]
+    lines = subprocess.check_output(["otool", "-arch", "arm64", "-L", binary], text=True)
+    libraries = {line.strip().split(" (", 1)[0] for line in lines.splitlines()[1:]}
+    sparkle = "@rpath/Sparkle.framework/Versions/B/Sparkle"
+    if path.suffix == ".framework" or (path.suffix == ".app" and path.stem != "Updater"):
+        if sparkle not in libraries:
+            raise SystemExit(f"Missing Sparkle linkage in {binary.name}.")
+        libraries.remove(sparkle)
     for library in libraries:
-        if not library.strip().startswith(("/usr/lib/", "/System/Library/")):
-            raise SystemExit(f"Unexpected dependency in {binary.name}: {library.strip()}")
+        if not library.startswith(("/usr/lib/", "/System/Library/")):
+            raise SystemExit(f"Unexpected dependency in {binary.name}: {library}")

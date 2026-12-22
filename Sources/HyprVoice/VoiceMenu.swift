@@ -45,6 +45,7 @@ import HyprIPC
       add(.settings)
       add(.reload)
       if state.pending == nil {
+        AppUpdates.shared.addItems(to: menu, text: text.callAsFunction)
         menu.addItem(.separator())
         add(.quit)
       }

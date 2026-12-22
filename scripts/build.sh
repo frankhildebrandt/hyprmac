@@ -9,6 +9,7 @@ case "$target" in
   *) echo "Expected HyprMac, HyprBrowser or HyprVoice" >&2; exit 2 ;;
 esac
 swift build -c release --product hyprmacctl
+bash scripts/prepare-sparkle.sh
 xcodegen generate
 xcodebuild -quiet -project HyprMac.xcodeproj -scheme "$target" -configuration Release \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode build

@@ -9,6 +9,7 @@ if [[ ! -f "$bridge" || ! -f ../GhosttyVT/.build/vt/include/ghostty/vt.h ]] ||
     exit 1
 fi
 
+bash ../../../scripts/prepare-sparkle.sh
 xcodegen generate
 xcodebuild -project HyprTerm.xcodeproj -scheme HyprTerm -configuration Release \
     -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode \

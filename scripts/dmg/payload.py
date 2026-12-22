@@ -5,12 +5,12 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import updates
 from signing import check_code, sign
 
 APPS = {"HyprMac": "config", "HyprBrowser": "browser", "HyprTerm": "terminal", "HyprVoice": "voice"}
-BASE = "de.frankhildebrandt."
-CLI = BASE + "HyprMac.cli"
-IMAGE = BASE + "HyprMac.dmg"
+CLI = updates.BASE + "HyprMac.cli"
+IMAGE = updates.BASE + "HyprMac.dmg"
 RELEASE = ".build/xcode/Build/Products/Release"
 TERMINAL = Path("Experiments/HyprTerm/NativeWindow")
 NATIVE = TERMINAL.parent / "GhosttyMetal/.build/native"
@@ -32,12 +32,13 @@ def code(folder):
     yield folder / "Extras/hyprmacctl", CLI
     for name in APPS:
         app = folder / (name + ".app")
-        identifier = BASE + name + (".experiment" if name == "HyprTerm" else "")
+        identifier = updates.identifier(name)
         yield app / "Contents/Helpers/luajit", identifier + ".luajit"
         if name == "HyprVoice":
             yield app / "Contents/Helpers/hyprvoice-asr", identifier + ".asr"
         if name == "HyprTerm":
             yield app / "Contents/MacOS/HyprTermFixture", identifier + ".fixture"
+        yield from updates.code(app)
         yield app, identifier
 
 
@@ -58,6 +59,9 @@ def stage(source, folder, identity):
         shutil.copy(LUA / "bin/luajit", helper)
         resources = app / "Contents/Resources"
         shutil.copyfile(LUA / "COPYRIGHT", resources / "LuaJIT.txt")
+        shutil.copyfile(source / ".build/sparkle/sdk/LICENSE", resources / "Sparkle.txt")
+        if identity != "-":
+            updates.configure(app)
         if name == "HyprTerm":
             shutil.copyfile(source / NATIVE / "ThirdParty.txt", resources / "ThirdParty.txt")
     for path, identifier in code(folder):
@@ -71,11 +75,14 @@ def verify(folder, team, gatekeeper=False):
         raise SystemExit("Incorrect Applications link")
     for path, identifier in code(folder):
         check_code(path, identifier, team)
-        if path.suffix == ".app" and gatekeeper:
+        if path.parent == folder and gatekeeper:
             subprocess.run(["spctl", "--assess", "--type", "execute", "-vv", path], check=True)
     for name, config in APPS.items():
-        resources = folder / (name + ".app") / "Contents/Resources"
-        required = [folder / "Extras" / (config + ".lua"), resources / "LuaJIT.txt"]
+        app = folder / (name + ".app")
+        updates.validate(app, team != "-")
+        resources = app / "Contents/Resources"
+        required = [folder / "Extras" / (config + ".lua"), resources / "LuaJIT.txt",
+                    resources / "Sparkle.txt"]
         if name == "HyprTerm":
             required.append(resources / "ThirdParty.txt")
         if name == "HyprVoice":

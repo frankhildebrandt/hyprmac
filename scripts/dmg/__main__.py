@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import appcast
 import image
 import payload
 from notary import notarize
@@ -56,6 +57,9 @@ with tempfile.TemporaryDirectory(dir=products) as work:
     source = root if args.local else export(root, Path(work))
     folder = Path(work) / "volume"
     payload.build(source)
+    if args.release:
+        tools = source / ".build/sparkle/sdk/bin"
+        appcast.require_key(tools)
     version = payload.stage(source, folder, signer)
     dmg = image.create(folder, version, signer)
     image.verify(dmg, team, gatekeeper=False)
@@ -65,9 +69,13 @@ with tempfile.TemporaryDirectory(dir=products) as work:
         print(f"Pending notarization: {dmg}", flush=True)
         notarize(dmg, args.release)
         image.verify(dmg, team)
+        apps = (folder / (name + ".app") for name in payload.APPS)
+        feeds = appcast.create(tools, apps, dmg, version)
     checksum = Path(work) / (dmg.name + ".sha256")
     checksum.write_text(f"{hashlib.sha256(dmg.read_bytes()).hexdigest()}  {dmg.name}\n")
     print(dmg.replace(products / dmg.name))
     print(checksum.replace(products / checksum.name))
     if args.release:
+        for feed in feeds:
+            print(feed.replace(products / feed.name))
         pending.rmdir()
