@@ -10,7 +10,7 @@ import Testing
   return Target(name: "Private Mail", bundle: "private.app", focus: focus, anchor: nil)
 }
 
-@MainActor private func runtime() -> VoiceRuntime {
+@MainActor func runtime() -> VoiceRuntime {
   let voice = VoiceRuntime()
   voice.target = { focus() }
   voice.capture = {
@@ -208,4 +208,39 @@ import Testing
   view.failure = .microphone
   #expect(view.visible)
   #expect(view.action == .settings)
+}
+
+@Test @MainActor func missingLocalModelsFailBeforeOpeningTheMicrophone() throws {
+  for provider in ["whisper", "parakeet", "external"] {
+    let voice = runtime()
+    let input = voice.capture
+    var started = false
+    voice.capture = {
+      started = true
+      return try input()
+    }
+    voice.settings = try config("option('model','\(provider)')")
+    #expect(throws: VoiceFailure.missingModel) { try voice.execute(.start) }
+    #expect(!started)
+    try voice.execute(.cancel)
+  }
+}
+
+@Test @MainActor func releasingAnUnownedHoldNeverFinishesAMenuRecording() throws {
+  let voice = runtime()
+  try voice.execute(.start)
+  try voice.hold(.start)
+  try voice.hold(.stop)
+  #expect(voice.state.dictation.phase == .listening)
+  try voice.execute(.cancel)
+  try voice.hold(.start)
+  try voice.execute(.cancel)
+  try voice.execute(.start)
+  try voice.hold(.cancel)
+  #expect(voice.state.dictation.phase == .listening)
+  try voice.execute(.cancel)
+  try voice.hold(.start)
+  try voice.hold(.stop)
+  #expect(voice.state.dictation.phase == .transcribing)
+  try voice.execute(.cancel)
 }

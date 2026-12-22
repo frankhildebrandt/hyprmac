@@ -5,7 +5,7 @@ let package = Package(
   name: "HyprMac",
   platforms: [.macOS(.v26)],
   products: [
-    .library(name: "HyprVoice", targets: ["HyprVoice"]),
+    .library(name: "HyprVoiceKit", targets: ["HyprVoice"]),
     .library(name: "HyprBrowserApp", targets: ["HyprBrowserApp"]),
     .library(name: "HyprMacKit", targets: ["HyprMacKit"]),
     .executable(name: "hyprmacctl", targets: ["hyprmacctl"]),

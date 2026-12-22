@@ -110,3 +110,13 @@ extension VoiceProfile {
     }
   }
 }
+
+extension VoiceSettings {
+  package var speechLocales: [String] {
+    [defaults.locale] + Set(apps.values.map(\.locale)).subtracting([defaults.locale]).sorted()
+  }
+
+  package var carbon: [String: [String]] { bindings.filter { $0.key != "rightalt" } }
+  package var rightOption: Bool { holdKey == "rightalt" }
+  package var holdKey: String? { bindings.first { $0.value == ["voice.hold"] }?.key }
+}

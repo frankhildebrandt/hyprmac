@@ -130,3 +130,48 @@ func config(_ source: String) throws -> VoiceSettings {
   #expect(throws: CommandError.self) { try config("app('mail', {external_binary='/bin/foo'})") }
   #expect(throws: CommandError.self) { try config("option('openai_api_key','private')") }
 }
+
+@Test func voiceTemplateUsesRightOptionLocalSpeechAndProfilesWithNoRemoteDefaults() throws {
+  let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent()
+  let url = root.appending(path: "Examples/voice.lua")
+  let settings = try VoiceSettings.read(url)
+  #expect(settings.bindings == ["rightalt": ["voice.hold"]])
+  #expect(settings.profile(for: "any").model == .apple)
+  #expect(settings.profile(for: "com.apple.mail").format("Hallo neue Zeile Welt") == "Hallo\nWelt.")
+  #expect(settings.profile(for: "com.apple.dt.Xcode").format("Hyper Voice.") == "HyprVoice")
+  #expect(settings.profile(for: "com.apple.MobileSMS").format("Bis später.") == "Bis später")
+}
+
+@Test func activatingTheTemplateNeverOverwritesAnExistingPersonalFile() throws {
+  let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let source = directory.appending(path: "voice.lua")
+  let config = directory.appending(path: "config.lua")
+  try "bind('rightalt','voice.hold')".write(to: source, atomically: true, encoding: .utf8)
+  try VoiceSettings.install(source, at: config)
+  #expect(try VoiceSettings.read(config).bindings["rightalt"] == ["voice.hold"])
+  try "option('locale','fr-FR')".write(to: config, atomically: true, encoding: .utf8)
+  #expect(throws: (any Error).self) { try VoiceSettings.install(source, at: config) }
+  #expect(try VoiceSettings.read(config).profile(for: "any").locale == "fr-FR")
+}
+
+@Test func activeConfigurationSeparatesCarbonShortcutsAndListsEachSpeechLanguageOnce() throws {
+  let prefs = try config(
+    """
+    option("locale", "de-DE")
+    bind("rightalt", "voice.hold")
+    bind("ctrl+alt+q","voice.cancel")
+    app("editor", {locale="en-US",model="whisper"})
+    app("mail", {model="apple"})
+    """)
+  #expect(prefs.speechLocales == ["de-DE", "en-US"])
+  #expect(prefs.carbon == ["ctrl+alt+q": ["voice.cancel"]])
+  #expect(prefs.rightOption)
+  #expect(prefs.holdKey == "rightalt")
+  let alternative = try config("bind('ctrl+alt+v','voice.hold')")
+  #expect(!alternative.rightOption)
+  #expect(alternative.carbon == alternative.bindings)
+  #expect(try config("").holdKey == nil)
+}

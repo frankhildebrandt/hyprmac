@@ -31,6 +31,19 @@ import HyprIPC
 
   package init() {}
 
+  private var owner: UUID?
+
+  package func hold(_ action: VoiceCommand) throws {
+    if action == .start {
+      guard state.dictation.phase == .idle, state.pending == nil else { return }
+      try execute(.start)
+      owner = state.dictation.id
+    } else if let owner, owner == state.dictation.id, state.dictation.phase == .listening {
+      self.owner = nil
+      try execute(action)
+    }
+  }
+
   func release() throws {
     guard let id = state.dictation.release() else { throw CommandError("No recording") }
     expire(id, after: .seconds(100), with: .timeout)
@@ -40,6 +53,11 @@ import HyprIPC
 
   func begin(_ app: Target) throws {
     let profile = settings.profile(for: app.bundle)
+    switch profile.model {
+    case .apple: break
+    case .openai: _ = try VoiceKey.load()
+    case .external, .parakeet, .whisper: _ = try settings.local.tool(for: profile.model)
+    }
     let (audio, stop) = try capture()
     guard let id = state.dictation.begin() else {
       stop()
@@ -126,6 +144,7 @@ import HyprIPC
     current?.cancel()
     current = nil
     state.dictation.cancel()
+    owner = nil
     state.level = 0
   }
 }

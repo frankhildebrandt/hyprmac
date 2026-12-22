@@ -44,8 +44,14 @@ package struct RightOption {
     }
   }
 
-  func stop() {
+  func reset() {
     delay?.cancel()
+    delay = nil
+    key = RightOption()
+  }
+
+  func stop() {
+    reset()
     if let monitor { NSEvent.removeMonitor(monitor) }
     monitor = nil
   }

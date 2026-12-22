@@ -1,0 +1,112 @@
+import AppKit
+import HyprConfig
+import HyprIPC
+import SwiftUI
+
+@MainActor public enum VoiceApplication {
+  public static func run() {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    let host = VoiceHost()
+    app.delegate = host
+    withExtendedLifetime(host) { app.run() }
+  }
+}
+
+@MainActor final class VoiceHost: NSObject, NSApplicationDelegate, HotKeyReceiver {
+  let keys = HotKeys()
+  let runtime = VoiceRuntime()
+  let setup = VoiceSetup()
+  var monitor: OptionMonitor?
+  var hold = HoldKey()
+  var deferredReload = false
+  private let watch = ConfigWatch()
+  private var server: LocalServer?
+  private var preferences: NSWindow?
+  private var panel: DictationPanel?
+  private lazy var menu = VoiceMenu { [weak self] in self?.perform($0) }
+
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    do {
+      server = try runtime.listen(session: nil)
+      runtime.application = { [weak self] command in try self?.handle(command) }
+      runtime.changed = { [weak self] in self?.present() }
+      setup.reload = { [weak self] in self?.refresh() }
+      try keys.install { [weak self] args in self?.binding(args, pressed: false) }
+      try watch.start(VoiceSetup.config) { [weak self] in self?.refresh() }
+      refresh()
+      let workspace = NSWorkspace.shared.notificationCenter
+      for signal in [
+        NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
+        NSWorkspace.sessionDidResignActiveNotification,
+      ] {
+        workspace.addObserver(self, selector: #selector(suspend), name: signal, object: nil)
+      }
+      if !setup.configured || setup.invalid || !setup.trusted || !setup.microphone {
+        showPreferences()
+      }
+    } catch {
+      NSLog("HyprVoice could not initialize its local controls.")
+      NSApp.terminate(nil)
+    }
+  }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
+  {
+    if runtime.state.dictation.phase == .idle { showPreferences() }
+    return false
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    NSWorkspace.shared.notificationCenter.removeObserver(self)
+    runtime.changed = {}
+    runtime.clear()
+    watch.stop()
+    monitor?.stop()
+    server?.stop()
+  }
+
+  @objc private func suspend() {
+    if runtime.state.visible { perform(.cancel) }
+    hold = HoldKey()
+    monitor?.reset()
+  }
+
+  private func handle(_ action: VoiceCommand) throws {
+    switch action {
+    case .settings:
+      runtime.state.failure = nil
+      showPreferences()
+    case .reload: try reload()
+    case .quit: DispatchQueue.main.async { NSApp.terminate(nil) }
+    default: break
+    }
+  }
+
+  private func showPreferences() {
+    setup.refresh()
+    if preferences == nil {
+      let controller = NSHostingController(rootView: VoicePreferences(setup))
+      controller.sizingOptions = [.preferredContentSize]
+      let window = NSWindow(contentViewController: controller)
+      window.styleMask = [.titled, .closable]
+      window.isReleasedWhenClosed = false
+      window.center()
+      preferences = window
+    }
+    preferences?.title = "HyprVoice"
+    NSApp.activate()
+    preferences?.makeKeyAndOrderFront(nil)
+  }
+
+  func present() {
+    if deferredReload, runtime.state.dictation.phase == .idle {
+      deferredReload = false
+      refresh()
+      return
+    }
+    menu.update(runtime.state, setup: setup)
+    if panel == nil, runtime.state.visible { panel = DictationPanel() }
+    panel?.show(runtime.state, text: setup.text) { [weak self] in self?.perform($0) }
+  }
+}

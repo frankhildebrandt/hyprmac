@@ -1,6 +1,11 @@
 import Foundation
 
 package enum OverlayPlacement {
+  package static func appKitRect(_ bounds: CGRect, primaryHeight: CGFloat) -> CGRect {
+    CGRect(
+      x: bounds.minX, y: primaryHeight - bounds.maxY, width: bounds.width, height: bounds.height)
+  }
+
   package static func frame(
     for anchor: CGRect?, available: CGRect, size: CGSize
   ) -> CGRect {

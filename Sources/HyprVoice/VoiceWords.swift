@@ -1,0 +1,73 @@
+import HyprConfig
+import HyprIPC
+
+extension VoiceModel {
+  func name(_ text: AppText) -> String {
+    switch self {
+    case .apple: "Apple"
+    case .whisper: "Whisper"
+    case .parakeet: "Parakeet"
+    case .openai: "OpenAI"
+    case .external: text("Local tool")
+    }
+  }
+}
+
+extension VoiceCommand {
+  func title(_ text: AppText) -> String {
+    switch self {
+    case .start: text("Start dictation")
+    case .stop: text("Insert")
+    case .cancel: text("Cancel")
+    case .copy: text("Copy")
+    case .settings: text("Settings")
+    case .reload: text("Reload configuration")
+    case .quit: text("Quit HyprVoice")
+    case .status: "HyprVoice"
+    }
+  }
+}
+
+extension VoiceFailure {
+  func message(_ text: AppText) -> String {
+    switch self {
+    case .protectedField: text("Dictation is unavailable in protected fields.")
+    case .noTarget: text("Select a text field in another app and try again.")
+    case .microphone: text("Allow microphone access and check your input device.")
+    case .tooLong: text("Recording stopped after five minutes. Start a shorter dictation.")
+    case .silence: text("No speech detected. Try again.")
+    case .speechUnavailable: text("Prepare Apple speech recognition for this language in Settings.")
+    case .invalidAudio: text("Audio input changed. Check the microphone and try again.")
+    case .missingModel: text("Check the local model and program paths in your Lua file.")
+    case .recognizer: text("The local recognizer could not transcribe this audio.")
+    case .key: text("Check your OpenAI key in Settings.")
+    case .service: text("OpenAI could not transcribe this audio.")
+    case .timeout: text("Transcription took too long. Try a shorter dictation.")
+    }
+  }
+}
+
+extension VoiceState {
+  func heading(_ text: AppText) -> String {
+    if confirmation != nil { return text("Confirmation required") }
+    if failure != nil { return "HyprVoice" }
+    if pending != nil { return text("Ready to copy") }
+    return dictation.phase == .listening ? text("Listening") : text("Transcribing")
+  }
+
+  func caption(_ text: AppText) -> String {
+    if let confirmation {
+      switch confirmation {
+      case .start: return text("A client wants to start dictation here. Allow recording?")
+      case .stop: return text("A client wants to finish dictation and insert the text.")
+      case .copy: return text("A client wants to copy the dictation to your clipboard.")
+      default: break
+      }
+    }
+    if let failure { return failure.message(text) }
+    if !words.isEmpty { return words }
+    if dictation.phase == .transcribing { return text("Finishing your dictation…") }
+    if missingPreview { return text("The transcript will appear when you finish.") }
+    return text("Speak now…")
+  }
+}
