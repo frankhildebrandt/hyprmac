@@ -7,6 +7,7 @@ public final class PTYSession {
   let master: Int32
   private let owner: Terminal
   private var view: Terminal?
+  private var pointerRouting = PointerRouting()
   private var writes = PTYWrites()
   var hasPendingWrites: Bool { !writes.isEmpty }
   private var reaped = false
@@ -102,6 +103,7 @@ public final class PTYSession {
 
   public func attach() throws -> Terminal {
     let restored = try Terminal(snapshot: owner.snapshot())
+    pointerRouting = PointerRouting()
     view = restored
     return restored
   }
@@ -127,13 +129,38 @@ public final class PTYSession {
     try writes.enqueue(bytes, to: master)
   }
 
+  /// Forward a program gesture or update the local selection. Return whether a redraw is due.
+  func pointer(_ gesture: PointerGesture, grid: Grid) throws -> Bool {
+    guard let view else { return false }
+    let (action, x, y) = (gesture.action, gesture.point.x, gesture.point.y)
+    switch try pointerRouting.target(for: gesture, in: grid, view: view) {
+    case .selection:
+      try grid.select(action, x: x, y: y, in: view)
+      if case .release = action { return false }
+      return true
+    case .program:
+      guard
+        let report = try view.mouseReport(
+          action, button: gesture.button, x: x - Double(grid.left), y: y - Double(grid.top),
+          cellWidth: grid.cellWidth, cellHeight: grid.cellHeight,
+          control: gesture.modifiers.contains(.control), option: gesture.modifiers.contains(.option)
+        )
+      else { return false }
+      try writes.enqueue(report, to: master)
+      if case .press = action { return try view.clearSelection() }
+      return false
+    case nil: return false
+    }
+  }
+
   /// Only local wheel events may send input to a program that requested mouse reporting.
   public func wheel(
     rows: Int, grid: Grid, x: Double, y: Double, control: Bool = false, option: Bool = false
   ) throws -> Bool {
     guard let view, rows != 0, (-64...64).contains(rows) else { return false }
-    let report = try view.wheelPress(
-      up: rows < 0, x: x - Double(grid.left), y: y - Double(grid.top),
+    let report = try view.mouseReport(
+      .press(clicks: 1), button: rows < 0 ? .wheelUp : .wheelDown,
+      x: x - Double(grid.left), y: y - Double(grid.top),
       cellWidth: grid.cellWidth, cellHeight: grid.cellHeight, control: control, option: option)
     let step: Data
     if let report {

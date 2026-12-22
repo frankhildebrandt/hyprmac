@@ -57,7 +57,11 @@ import VTSession
   }
 
   public func select(_ action: Terminal.SelectionEvent, x: Double, y: Double) {
-    enqueue { [session] in session.select(action, x: x, y: y) }
+    pointer(.init(action: action, button: .left, point: CGPoint(x: x, y: y), modifiers: .shift))
+  }
+
+  func pointer(_ gesture: PointerGesture) {
+    enqueue { [session] in session.pointer(gesture) }
   }
 
   public func scroll(_ command: TerminalScrollCommand) {

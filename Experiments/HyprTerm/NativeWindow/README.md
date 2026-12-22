@@ -147,6 +147,10 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
   oder 16 MiB pro Terminalzustand. Die Tests prüfen unter anderem ein lokales
   AppKit-Ereignis ohne Fenster, die Metal-Pixel, die Auswahl im Verlauf und
   die Bytes am PTY.
+- Programme mit aktiver Mauserfassung erhalten Klicks mit der linken,
+  mittleren und rechten Taste. Ghostty kodiert je nach Modus auch Ziehen
+  und Loslassen. **⇧** beim Drücken der linken Taste reserviert die Geste
+  für die Textauswahl. Im Verlauf bleibt die Auswahl auch ohne **⇧** lokal.
 - **⌘-Klick** öffnet HTTP- und HTTPS-Links aus der aktuellen Ausgabe oder dem
   Verlauf in HyprBrowser. Bei abweichendem OSC-8-Linktext fragt HyprTerm
   vor dem Öffnen nach. Die persönliche Option `link_target` erlaubt

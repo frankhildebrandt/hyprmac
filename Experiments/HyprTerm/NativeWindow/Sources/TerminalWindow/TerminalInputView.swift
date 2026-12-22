@@ -57,7 +57,7 @@ import VTSession
       linkOrigin = point
       editor?.pressLink(at: point)
     } else {
-      select(.press(clicks: event.clickCount), at: event)
+      pointer(.press(clicks: event.clickCount), at: event)
     }
   }
 
@@ -66,7 +66,7 @@ import VTSession
       cancelLink()
       editor?.select(.press(clicks: 1), x: point.x, y: point.y)
     }
-    select(.drag, at: event)
+    pointer(.drag, at: event)
   }
 
   public override func mouseUp(with event: NSEvent) {
@@ -75,7 +75,7 @@ import VTSession
       editor?.releaseLink(at: event.modifierFlags.contains(.command) ? backingLocation(event) : nil)
       return
     }
-    select(.release, at: event)
+    pointer(.release, at: event)
   }
 
   public func cancelLink() {
@@ -83,6 +83,20 @@ import VTSession
     linkOrigin = nil
     editor?.releaseLink(at: nil)
   }
+
+  public override func rightMouseDown(with event: NSEvent) {
+    pointer(.press(clicks: event.clickCount), at: event)
+  }
+
+  public override func rightMouseDragged(with event: NSEvent) { pointer(.drag, at: event) }
+  public override func rightMouseUp(with event: NSEvent) { pointer(.release, at: event) }
+
+  public override func otherMouseDown(with event: NSEvent) {
+    pointer(.press(clicks: event.clickCount), at: event)
+  }
+
+  public override func otherMouseDragged(with event: NSEvent) { pointer(.drag, at: event) }
+  public override func otherMouseUp(with event: NSEvent) { pointer(.release, at: event) }
 
   public override func resignFirstResponder() -> Bool {
     cancelLink()
@@ -97,9 +111,18 @@ import VTSession
         scale: Double(window?.backingScaleFactor ?? 1)))
   }
 
-  private func select(_ action: Terminal.SelectionEvent, at event: NSEvent) {
-    let point = backingLocation(event)
-    editor?.select(action, x: point.x, y: point.y)
+  private func pointer(_ action: Terminal.SelectionEvent, at event: NSEvent) {
+    let button: Terminal.MouseButton
+    switch event.buttonNumber {
+    case 0: button = .left
+    case 1: button = .right
+    case 2: button = .middle
+    default: return
+    }
+    editor?.pointer(
+      .init(
+        action: action, button: button, point: backingLocation(event),
+        modifiers: event.modifierFlags))
   }
 
   func backingLocation(_ event: NSEvent) -> CGPoint {

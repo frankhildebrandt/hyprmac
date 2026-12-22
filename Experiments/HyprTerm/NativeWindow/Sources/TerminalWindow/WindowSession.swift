@@ -100,12 +100,11 @@ public actor WindowSession {
 
   public var selectedText: String? { try? frame?.terminal.selectedText() }
 
-  nonisolated func select(_ action: Terminal.SelectionEvent, x: Double, y: Double) {
+  nonisolated func pointer(_ gesture: PointerGesture) {
     submit { window in
-      guard let frame = window.frame else { return }
-      try frame.grid.select(action, x: x, y: y, in: frame.terminal)
-      if case .release = action { return }
-      if window.visible { try window.display(frame) }
+      guard let session = window.session, let frame = window.frame else { return }
+      let changed = try session.pointer(gesture, grid: frame.grid)
+      if changed && window.visible { try window.display(frame) }
     }
   }
 

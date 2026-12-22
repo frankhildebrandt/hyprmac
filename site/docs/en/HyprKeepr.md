@@ -57,7 +57,12 @@ new one is ready.
 | `d` | Remove the selected worktree. Only with `bind`. |
 
 **The last four keys need the [template](../../../Examples/keepr.lua) or your own
-`bind` lines.** Mouse clicks and the scroll wheel work as well.
+`bind` lines.**
+
+Left-click a row in the repository, worktree or storage list to select it.
+The scroll wheel moves the selection in the list under the pointer. Use the
+keyboard for dialogs. In [HyprTerm](HyprTerm.md#mouse-clicks), you can still
+hold **Shift** and drag to select text.
 
 You can add HyprKeepr to [HyprTerm](HyprTerm.md#launching-tools) as a tool.
 

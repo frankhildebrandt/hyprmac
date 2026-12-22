@@ -12,6 +12,7 @@ func check(_ result: GhosttyResult) throws {
 public final class Terminal {
   private let handle: GhosttyTerminal
   var gesture: GhosttySelectionGesture?
+  var mouseEncoder: GhosttyMouseEncoder?
   private var replies = Data()
 
   /// Only the PTY owner registers effects. Restored clients remain passive.
@@ -59,6 +60,7 @@ public final class Terminal {
   }
 
   deinit {
+    ghostty_mouse_encoder_free(mouseEncoder)
     ghostty_selection_gesture_free(gesture, handle)
     ghostty_terminal_free(handle)
   }
