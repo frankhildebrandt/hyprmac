@@ -1,0 +1,141 @@
+import AVFoundation
+import AppKit
+import HyprIPC
+
+@MainActor package final class VoiceRuntime {
+  package let state = VoiceState()
+  package var settings = VoiceSettings()
+  package var limit: Duration = .seconds(Recording.seconds)
+  package var target: () -> Target? = { Target.current() }
+  package var capture: () throws -> (AsyncThrowingStream<Data, any Error>, () -> Void) = {
+    guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
+      throw VoiceFailure.microphone
+    }
+    let microphone = Microphone()
+    return (microphone.start(), { microphone.stop() })
+  }
+  package var live: SpeechTake.Live = AppleSpeech.transcribe
+  package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
+  package var copy: (String) -> Bool = { text in
+    let board = NSPasteboard.general
+    board.clearContents()
+    return board.setString(text, forType: .string)
+  }
+  package var changed: () -> Void = {}
+  var application: (VoiceCommand) throws -> Void = { _ in }
+
+  private var stop: (() -> Void)?
+  private var deadline: Task<Void, Never>?
+  private var operation: Task<Void, Never>?
+  private var current: SpeechTake?
+
+  package init() {}
+
+  func release() throws {
+    guard let id = state.dictation.release() else { throw CommandError("No recording") }
+    expire(id, after: .seconds(100), with: .timeout)
+    stop?()
+    stop = nil
+  }
+
+  func begin(_ app: Target) throws {
+    let profile = settings.profile(for: app.bundle)
+    let (audio, stop) = try capture()
+    guard let id = state.dictation.begin() else {
+      stop()
+      return
+    }
+    self.stop = stop
+    expire(id, after: limit, with: .tooLong)
+    state.target = app
+    state.profile = profile
+    state.started = Date()
+    state.missingPreview = false
+    state.failure = nil
+    let take = SpeechTake(
+      profile: profile, live: live,
+      partial: { [weak self] text in
+        Task { @MainActor in self?.state.dictation.update(text, for: id) }
+      },
+      unavailable: { [weak self] in
+        Task { @MainActor in
+          guard let self, self.state.dictation.id == id else { return }
+          if profile.model == .apple {
+            self.clear()
+            self.state.failure = .speechUnavailable
+            self.changed()
+          } else {
+            self.state.missingPreview = true
+          }
+        }
+      })
+    current = take
+    operation = Task { [weak self, models = settings.local] in
+      do {
+        for try await bytes in audio {
+          guard self?.state.dictation.id == id else { return }
+          self?.state.level = try take.append(bytes)
+        }
+        guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
+        else { throw VoiceFailure.microphone }
+        let text = try await take.finish(using: models.finalize)
+        await self?.complete(text, for: app, id: id)
+      } catch {
+        guard self?.state.dictation.id == id else { return }
+        self?.clear()
+        self?.state.failure = error as? VoiceFailure ?? .recognizer
+        self?.changed()
+      }
+    }
+  }
+
+  private func complete(_ text: String, for app: Target, id: UUID) async {
+    guard state.dictation.id == id else { return }
+    var finished = state.dictation
+    if let words = finished.complete(text, for: id) {
+      let same = app.focus.matches(target()?.focus)
+      let delivered = same ? await insert(app, words) : false
+      guard state.dictation.id == id else { return }
+      if !delivered { state.pending = words }
+    } else {
+      state.failure = .silence
+    }
+    clear()
+    changed()
+  }
+
+  private func expire(_ id: UUID, after delay: Duration, with failure: VoiceFailure) {
+    deadline?.cancel()
+    deadline = Task { [weak self] in
+      do { try await Task.sleep(for: delay) } catch { return }
+      guard let self, self.state.dictation.id == id else { return }
+      self.clear()
+      self.state.failure = failure
+      self.changed()
+    }
+  }
+
+  func clear() {
+    deadline?.cancel()
+    deadline = nil
+    state.confirmation = nil
+    stop?()
+    stop = nil
+    operation?.cancel()
+    operation = nil
+    current?.cancel()
+    current = nil
+    state.dictation.cancel()
+    state.level = 0
+  }
+}
+
+extension LocalModels {
+  func finalize(_ wave: Data, for profile: VoiceProfile) async throws -> String {
+    if profile.model == .openai {
+      return try await CloudSpeech.transcribe(
+        wave, for: profile, key: VoiceKey.load(), send: TranscriptionRequest.send)
+    }
+    return try await transcribe(wave, for: profile)
+  }
+}

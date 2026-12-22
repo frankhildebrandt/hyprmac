@@ -1,7 +1,7 @@
 import Foundation
 
 package enum VoiceFailure: Error, Equatable {
-  case microphone, tooLong, silence, speechUnavailable, invalidAudio
+  case protectedField, noTarget, microphone, tooLong, silence, speechUnavailable, invalidAudio
   case missingModel, recognizer, key, service, timeout
 }
 

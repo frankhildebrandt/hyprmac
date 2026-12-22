@@ -1,0 +1,77 @@
+import Foundation
+import HyprIPC
+
+extension VoiceRuntime {
+  @discardableResult
+  package func execute(_ command: VoiceCommand, remote: Bool = false) throws -> Message {
+    if remote && [.start, .stop, .copy].contains(command) {
+      return try request(command)
+    }
+    switch command {
+    case .start:
+      guard state.dictation.phase == .idle, state.pending == nil else {
+        throw CommandError("Finish or dismiss the current dictation first")
+      }
+      guard let app = target() else { throw VoiceFailure.noTarget }
+      guard !app.focus.secure else { throw VoiceFailure.protectedField }
+      if state.confirmation == .start, state.target?.focus.matches(app.focus) != true {
+        throw VoiceFailure.noTarget
+      }
+      try begin(app)
+    case .stop:
+      try release()
+    case .copy:
+      guard let words = state.pending, copy(words) else { throw CommandError("No copy available") }
+      state.pending = nil
+    case .cancel:
+      clear()
+      state.pending = nil
+      state.failure = nil
+      state.confirmation = nil
+    case .status:
+      return [
+        "phase": state.dictation.phase.rawValue, "pendingCopy": state.pending != nil,
+        "confirmationRequired": state.confirmation != nil,
+      ]
+    case .reload, .settings, .quit:
+      guard state.dictation.phase == .idle, command != .quit || state.pending == nil else {
+        throw CommandError("Finish the current dictation first")
+      }
+      try application(command)
+    }
+    state.confirmation = nil
+    changed()
+    return ["phase": state.dictation.phase.rawValue]
+  }
+
+  private func request(_ command: VoiceCommand) throws -> Message {
+    switch command {
+    case .start where state.dictation.phase == .idle && state.pending == nil:
+      guard let app = target(), !app.focus.secure else { throw CommandError("No available target") }
+      state.target = app
+      state.profile = settings.profile(for: app.bundle)
+      state.failure = nil
+    case .stop where state.dictation.phase == .listening: break
+    case .copy where state.pending != nil: break
+    default: throw CommandError("Action unavailable")
+    }
+    state.confirmation = command
+    changed()
+    return ["confirmationRequired": true]
+  }
+}
+
+extension VoiceRuntime {
+  package func listen(session: UUID?) throws -> LocalServer {
+    try LocalServer(directory: Endpoint.voice.directory(session: session)) { [weak self] line in
+      DispatchQueue.main.sync {
+        Wire.reply(line, commands: VoiceCommand.actions) { args in
+          guard let self, let action = VoiceCommand(rawValue: args[0]) else {
+            throw CommandError("HyprVoice is stopping")
+          }
+          return try self.execute(action, remote: true)
+        }
+      }
+    }
+  }
+}

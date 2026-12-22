@@ -2,11 +2,18 @@ import AppKit
 import Carbon
 
 /// Only capture identity and geometry. No field value or surrounding text is requested.
-@MainActor struct Target {
+@MainActor package struct Target {
   let name: String
   let bundle: String
   let focus: Focus
   let anchor: CGRect?
+
+  package init(name: String, bundle: String, focus: Focus, anchor: CGRect?) {
+    self.name = name
+    self.bundle = bundle
+    self.focus = focus
+    self.anchor = anchor
+  }
 
   static func current() -> Target? {
     guard let app = NSWorkspace.shared.frontmostApplication, app != .current else { return nil }
