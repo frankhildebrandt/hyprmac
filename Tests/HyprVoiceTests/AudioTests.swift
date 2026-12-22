@@ -1,7 +1,64 @@
 import AVFoundation
 import Foundation
+import HyprConfig
 import HyprVoice
 import Testing
+
+private func capturePacket(_ data: Data) throws -> CMSampleBuffer {
+  let pcm = try #require(
+    AVAudioFormat(
+      commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: false))
+  let buffer = try CMBlockBuffer(length: data.count)
+  try data.withUnsafeBytes { try buffer.replaceDataBytes(with: $0) }
+  return try CMSampleBuffer(
+    dataBuffer: buffer, formatDescription: pcm.formatDescription, numSamples: data.count / 2,
+    sampleTimings: [], sampleSizes: [2])
+}
+
+@Test func anAudioCallbackAfterReleaseIsHarmless() throws {
+  let (_, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
+  feed.finish()
+  let sample = try capturePacket(Data([0, 60]))
+  try CaptureFormat.forward(sample, to: feed)
+}
+
+@Test func anIncompleteRecordingDoesNotClaimTheMicrophoneChanged() {
+  let message = VoiceFailure.invalidAudio.message(AppText(.en))
+  #expect(message == "The recording was incomplete. Please try again.")
+}
+
+@Test func emptyAudioMarkersPreserveTheSamplesBetweenThem() async throws {
+  let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
+  let marker = try CMSampleBuffer(
+    dataBuffer: nil, formatDescription: nil, numSamples: 0, sampleTimings: [], sampleSizes: [])
+  let data = Data([13, 51, 0, 60])
+  try CaptureFormat.forward(marker, to: feed)
+  try CaptureFormat.forward(capturePacket(data), to: feed)
+  try CaptureFormat.forward(marker, to: feed)
+  feed.finish()
+  let received = try await audio.reduce(into: [Data]()) { $0.append($1) }
+  #expect(received == [data])
+}
+
+@Test func aFullCaptureQueueDoesNotSilentlyLoseAudio() async throws {
+  let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream(
+    bufferingPolicy: .bufferingOldest(1))
+  let sample = try capturePacket(Data([13, 51]))
+  try CaptureFormat.forward(sample, to: feed)
+  #expect(throws: VoiceFailure.invalidAudio) { try CaptureFormat.forward(sample, to: feed) }
+  feed.finish()
+  var packets = audio.makeAsyncIterator()
+  let bytes = try await packets.next()
+  #expect(bytes == Data([13, 51]))
+}
+
+@Test func aTruncatedSampleIsNotAnEmptyMarker() throws {
+  let malformed = try capturePacket(Data([13, 51, 9]))
+  let channel = AsyncThrowingStream<Data, any Error>.makeStream()
+  #expect(throws: VoiceFailure.invalidAudio) {
+    try CaptureFormat.forward(malformed, to: channel.continuation)
+  }
+}
 
 @Test func recordedAudioRoundTripsAsMono16BitWaveForEveryModel() throws {
   let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".wav")

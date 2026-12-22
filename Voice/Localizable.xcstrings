@@ -526,41 +526,6 @@
         }
       }
     },
-    "Audio input changed. Check the microphone and try again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Audio input changed. Check the microphone and try again."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Audioquelle hat gewechselt. Prüfe das Mikrofon und versuche es erneut."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La source audio a changé. Vérifiez le micro et réessayez."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La entrada de audio ha cambiado. Comprueba el micrófono e inténtalo de nuevo."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’ingresso audio è cambiato. Verifica il microfono e riprova."
-          }
-        }
-      }
-    },
     "Back to Lua" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1996,41 +1961,6 @@
         }
       }
     },
-    "No speech detected. Try again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No speech detected. Try again."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Sprache erkannt. Versuche es erneut."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune parole détectée. Réessayez."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se ha detectado voz. Inténtalo de nuevo."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessuna voce rilevata. Riprova."
-          }
-        }
-      }
-    },
     "Off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3357,6 +3287,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il modello locale non ha potuto trascrivere la registrazione."
+          }
+        }
+      }
+    },
+    "The recording was incomplete. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recording was incomplete. Please try again."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme war unvollständig. Bitte versuche es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement est incomplet. Réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación está incompleta. Inténtalo de nuevo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La registrazione è incompleta. Riprova."
           }
         }
       }

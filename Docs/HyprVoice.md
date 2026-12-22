@@ -76,6 +76,12 @@ macOS-Option **Bewegung reduzieren** entfällt die laufende Wellenanimation.
 Ein Diktat endet nach spätestens fünf Minuten. Bei Erreichen der Zeitgrenze
 verwirft HyprVoice die Aufnahme.
 
+Bei Stille oder einem leeren Endergebnis schließt sich das Overlay nach
+dem Loslassen von selbst. Auch vorläufige Wörter verschwinden. Das Textfeld
+und die Zwischenablage bleiben unverändert. Leere Audiopakete am Anfang
+oder Ende sind unkritisch. Bei unvollständigen Audiodaten verwirft HyprVoice
+das Diktat und bittet dich um eine neue Aufnahme.
+
 Die Vorschau nutzt [Apples lokale Spracherkennung](https://developer.apple.com/videos/play/wwdc2025/277/).
 Einzelne Wörter können sich noch ändern. Andere Modelle verarbeiten die
 komplette Aufnahme nach dem Loslassen. Für sie ist die lokale Vorschau optional.

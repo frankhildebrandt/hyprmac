@@ -79,7 +79,10 @@ extension LocalModels {
     let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     var info = stat()
     guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
-      info.st_size <= 131_072, let data = try file.read(upToCount: 131_073),
+      info.st_size <= 131_072
+    else { throw VoiceFailure.recognizer }
+    if info.st_size == 0 { return "" }
+    guard let data = try file.read(upToCount: 131_073),
       data.count <= 131_072, let text = String(data: data, encoding: .utf8)
     else { throw VoiceFailure.recognizer }
     return text

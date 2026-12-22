@@ -46,7 +46,7 @@ import Foundation
     try Task.checkCancellation()
     guard clip.hasSignal else {
       preview.cancel()
-      throw VoiceFailure.silence
+      return ""
     }
     let raw: String
     if profile.model == .apple {

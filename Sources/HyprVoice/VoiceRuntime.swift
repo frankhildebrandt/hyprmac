@@ -117,18 +117,16 @@ import HyprIPC
         }
         guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
         else { throw VoiceFailure.microphone }
-        if credential != nil {
-          guard await self?.stillFocused(app) == true, !Task.isCancelled else {
-            throw VoiceFailure.noTarget
-          }
-        }
         let text = try await take.finish(process: { raw in
           guard let correct, let self, self.state.dictation.id == id else { return raw }
           // Speech is complete. Each optional correction request has its own network timeout.
           self.deadline?.cancel()
           return await self.revise(raw, with: correct, for: app, id: id)
-        }) { wave, profile in
+        }) { [weak self] wave, profile in
           if let credential {
+            guard await self?.stillFocused(app) == true, !Task.isCancelled else {
+              throw VoiceFailure.noTarget
+            }
             return try await CloudSpeech.transcribe(
               wave, for: profile, key: credential, send: cloudSend)
           }
@@ -162,8 +160,6 @@ import HyprIPC
       }
       guard state.dictation.id == id else { return }
       if !delivered { state.pending = words }
-    } else {
-      state.failure = .silence
     }
     clear()
     changed()
