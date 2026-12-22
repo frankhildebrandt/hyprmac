@@ -89,3 +89,32 @@ test('the agent guides show a read-only command for each standalone app', () => 
     }
   }
 })
+
+const releases = 'https://github.com/frankhildebrandt/hyprmac/releases'
+
+test('all four setup guides link to the latest shared disk image release in both languages', () => {
+  for (const root of ['', 'en/']) {
+    for (const [, , route] of apps) {
+      const link = find(page(root + route), `main a[href="${releases}/latest"]`)
+      assert.ok(link, root + route)
+      assert.match(renderSync(link), /DMG/)
+    }
+  }
+})
+
+test('the DMG and its checksum link both target the advertised version on each homepage', () => {
+  for (const root of ['', 'en/']) {
+    const hero = find(page(root), 'main .stage')
+    const download = find(hero, 'a[href$=".dmg"]')
+    assert.ok(download, root || 'de')
+    assert.match(renderSync(download), root ? /Download DMG/ : /DMG laden/)
+    const details = find(hero, '.platform a')
+    const [, version] = renderSync(details).match(/>\s*v(\d+\.\d+\.\d+)\b/)
+    assert.equal(details.attributes.href, `${releases}/tag/v${version}`)
+    assert.match(details.attributes['aria-label'], root ? /checksum/ : /Prüfsumme/)
+    assert.equal(
+      download.attributes.href,
+      `${releases}/download/v${version}/HyprMac-${version}-arm64.dmg`,
+    )
+  }
+})
