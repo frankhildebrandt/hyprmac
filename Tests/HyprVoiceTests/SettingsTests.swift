@@ -111,3 +111,22 @@ func config(_ source: String) throws -> VoiceSettings {
   #expect(actions([.down, .threshold, .threshold, .up, .up]) == [.start, .stop])
   #expect(actions([.down, .threshold, .chord, .up]) == [.start, .cancel])
 }
+
+@Test func localModelsUseAbsolutePathsAndNeverAcceptShellCommands() throws {
+  let prefs = try config(
+    """
+    option("whisper_binary", "/opt/Voice Tools/whisper-cli")
+    option("whisper_model", "~/Voices/ggml.bin")
+    option("parakeet_binary", "~/MLX/bin/parakeet-mlx")
+    option("parakeet_model", "/Volumes/Models/parakeet-v3")
+    option("external_binary", "/opt/Voice Tools/recognize")
+    """)
+  #expect(prefs.local.whisperBinary == "/opt/Voice Tools/whisper-cli")
+  #expect(prefs.local.whisperModel == NSHomeDirectory() + "/Voices/ggml.bin")
+  #expect(prefs.local.parakeetBinary == NSHomeDirectory() + "/MLX/bin/parakeet-mlx")
+  #expect(prefs.local.parakeetModel == "/Volumes/Models/parakeet-v3")
+  #expect(prefs.local.externalBinary == "/opt/Voice Tools/recognize")
+  #expect(throws: CommandError.self) { try config("option('external_binary','sh -c echo')") }
+  #expect(throws: CommandError.self) { try config("app('mail', {external_binary='/bin/foo'})") }
+  #expect(throws: CommandError.self) { try config("option('openai_api_key','private')") }
+}

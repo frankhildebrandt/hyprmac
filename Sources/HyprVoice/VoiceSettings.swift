@@ -15,6 +15,7 @@ package struct VoiceProfile: Equatable, Sendable {
 }
 
 package struct VoiceSettings: Sendable {
+  package var local = LocalModels()
   package var language: AppLanguage?
   package var bindings: [String: [String]] = [:]
 
@@ -65,6 +66,9 @@ package struct VoiceSettings: Sendable {
       guard row.count == 3 else { throw CommandError("Expected name and value") }
       switch row[1] {
       case "language": settings.language = try AppLanguage(row[2])
+      case "whisper_binary", "whisper_model", "parakeet_binary", "parakeet_model",
+        "external_binary":
+        try settings.local.setPath(row[1], row[2])
       default: try settings.defaults.apply(row[1], row[2])
       }
     }
