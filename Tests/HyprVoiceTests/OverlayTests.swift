@@ -94,7 +94,8 @@ func setupCanBeRenderedBeforeAnyPermissionIsGranted() throws {
   #expect(NSApp?.windows.count ?? 0 == initial)
 }
 
-@Test(.enabled(if: renderPath != nil), arguments: [VoiceChoice.whisperSmall, .openaiLive])
+@Test(
+  .enabled(if: renderPath != nil), arguments: [VoiceChoice.whisperSmall, .openaiLive, .groqTurbo])
 @MainActor
 func allVoiceSettingsPagesFitTheSameWindowWithoutLaunchingAnApp(_ model: VoiceChoice) throws {
   let folder = try #require(renderPath)
@@ -102,7 +103,7 @@ func allVoiceSettingsPagesFitTheSameWindowWithoutLaunchingAnApp(_ model: VoiceCh
   let setup = VoiceSetup(bundle: renderBundle.flatMap(Bundle.init(path:)) ?? .main)
   setup.overrides.locale = "de-DE"
   setup.overrides.model = model
-  let prefix = model == .openaiLive ? "live-" : ""
+  let prefix = model == .whisperSmall ? "" : model.rawValue + "-"
   for language in [AppLanguage.de, .en, .it, .es, .fr] {
     setup.overrides.language = language
     for page in VoicePage.allCases {

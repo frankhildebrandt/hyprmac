@@ -2,11 +2,14 @@ import Foundation
 import HyprVoice
 import Testing
 
-@Test(.timeLimit(.minutes(1))) @MainActor
-func silenceDoesNotRequireTheOriginalCloudTargetToStillBeFocused() async throws {
+@Test(.timeLimit(.minutes(1)), arguments: [VoiceModel.openai, .groqWhisper, .groqTurbo]) @MainActor
+func silenceDoesNotRequireTheOriginalCloudTargetToStillBeFocused(_ model: VoiceModel) async throws {
   let voice = runtime()
-  voice.settings = try config("option('model', 'openai')")
-  voice.cloudKey = { "fake-test-key" }
+  voice.settings = try config("option('model', '\(model.rawValue)')")
+  voice.cloudKey = { provider in
+    #expect(provider == (model == .openai ? .openai : .groq))
+    return "fake-test-key"
+  }
   voice.cloudSend = { _ in
     Issue.record("Silence must stay local")
     return (Data(), 403)

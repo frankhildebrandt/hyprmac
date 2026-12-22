@@ -40,7 +40,7 @@ import Testing
 @Test @MainActor func theLiveModelRequiresTheAPIKeyBeforeStartingTheMicrophone() throws {
   let voice = runtime()
   voice.settings = try config("option('model','openai-live')")
-  voice.cloudKey = { throw VoiceFailure.key }
+  voice.cloudKey = { _ in throw VoiceFailure.key }
   voice.capture = { _ in
     Issue.record("The microphone must stay off")
     throw VoiceFailure.microphone
@@ -53,7 +53,7 @@ import Testing
   let peer = livePeer()
   let voice = try liveRuntime(peer)
   var keyRead = false
-  voice.cloudKey = {
+  voice.cloudKey = { _ in
     keyRead = true
     return "mock-live-secret"
   }

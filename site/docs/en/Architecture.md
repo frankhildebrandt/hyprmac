@@ -21,6 +21,9 @@ and has no IPC server.
 Speech framework supplies the preview by default. The `openai-live` option
 uses one WebSocket per dictation for both preview and final text. HyprVoice
 checks the target before each audio chunk and commits the turn on key release.
+GPT-Transcribe and both Groq models receive the completed WAV file only after
+key release and another target check. OpenAI and Groq use separate keychain
+entries and fixed API endpoints.
 The main actor checks the target again before insertion.
 The dedicated IPC server accepts no audio or keys and never
 returns transcripts. For optional shared Accessibility access, both apps check

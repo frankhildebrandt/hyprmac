@@ -5,9 +5,11 @@ import HyprIPC
 package enum VoiceModel: String, CaseIterable, Sendable {
   case apple, whisper, parakeet, openai, external
   case openaiLive = "openai-live"
+  case groqWhisper = "groq-whisper-large-v3"
+  case groqTurbo = "groq-whisper-large-v3-turbo"
 
   package var sampleRate: Int { self == .openaiLive ? 24_000 : Recording.sampleRate }
-  var usesAudioAPI: Bool { self == .openai || self == .openaiLive }
+  var audioProvider: VoiceKey? { self == .openaiLive ? .openai : upload?.provider }
   var streamsFinalText: Bool { self == .apple || self == .openaiLive }
 }
 

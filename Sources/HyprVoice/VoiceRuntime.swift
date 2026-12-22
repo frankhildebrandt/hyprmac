@@ -26,7 +26,7 @@ import HyprIPC
     let microphone = Microphone(model: model)
     return (microphone.start(), { microphone.stop() })
   }
-  package var cloudKey: () throws -> String = VoiceKey.load
+  package var cloudKey: (VoiceKey) throws -> String = { try $0.load() }
   package var connectLive: @Sendable (URLRequest) -> any LiveConnection = { LiveSocket($0) }
   package var cloudSend: @Sendable (URLRequest) async throws -> (Data, Int) = TranscriptionRequest
     .send
@@ -72,13 +72,14 @@ import HyprIPC
 
   func begin(_ app: Target) throws {
     let profile = settings.profile(for: app.bundle)
+    state.target = app
+    state.profile = profile
     var credential: String?
-    switch profile.model {
-    case .apple: break
-    case .openai, .openaiLive:
+    if let provider = profile.model.audioProvider {
       guard app.identified else { throw VoiceFailure.noTarget }
-      credential = try cloudKey()
-    case .external, .parakeet, .whisper: _ = try settings.local.tool(for: profile.model)
+      credential = try cloudKey(provider)
+    } else if profile.model != .apple {
+      _ = try settings.local.tool(for: profile.model)
     }
     let input = try DictationInput { [capture] in try capture(profile.model) }
     guard let id = state.dictation.begin() else {
@@ -91,8 +92,6 @@ import HyprIPC
       restore?()
     }
     expire(id, after: limit, with: .tooLong)
-    state.target = app
-    state.profile = profile
     state.started = Date()
     state.missingPreview = false
     state.failure = nil

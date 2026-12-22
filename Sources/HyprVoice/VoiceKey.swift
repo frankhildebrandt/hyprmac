@@ -2,35 +2,40 @@ import AppKit
 import LocalAuthentication
 import Security
 
-package enum VoiceKey {
+package enum VoiceKey: String, Sendable, Identifiable {
+  case openai, groq
+  package var id: String { rawValue }
+
   package static func isPaste(_ key: String?, flags: NSEvent.ModifierFlags) -> Bool {
     key?.lowercased() == "v"
       && flags.intersection([.command, .option, .control, .shift, .function]) == .command
   }
 
-  @MainActor package static func pasted(from board: NSPasteboard) throws -> String {
+  @MainActor package func pasted(from board: NSPasteboard) throws -> String {
     let value =
       board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     try validate(value)
     return value
   }
 
-  private static var item: [String: Any] {
+  private var item: [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: "de.frankhildebrandt.HyprVoice",
-      kSecAttrAccount as String: "openai",
+      kSecAttrAccount as String: rawValue,
     ]
   }
 
-  static func validate(_ key: String) throws {
-    guard !key.isEmpty, key.utf8.count <= 4096,
+  /// Reject recognizable keys for the other provider without requiring one fixed key format.
+  func validate(_ key: String) throws {
+    let otherPrefix = self == .groq ? "sk-" : "gsk_"
+    guard !key.isEmpty, !key.hasPrefix(otherPrefix), key.utf8.count <= 4096,
       key.utf8.allSatisfy({ (33...126).contains($0) })
     else { throw VoiceFailure.key }
   }
 
   /// A keychain prompt must never replace the field being dictated into.
-  static func load() throws -> String {
+  func load() throws -> String {
     var query = item
     let context = LAContext()
     context.interactionNotAllowed = true
@@ -44,7 +49,7 @@ package enum VoiceKey {
     return key
   }
 
-  static func save(_ key: String) throws {
+  func save(_ key: String) throws {
     try validate(key)
     let attributes = [kSecValueData as String: Data(key.utf8)]
     var entry = item
@@ -57,7 +62,7 @@ package enum VoiceKey {
     else { throw VoiceFailure.key }
   }
 
-  static func remove() throws {
+  func remove() throws {
     let result = SecItemDelete(item as CFDictionary)
     guard result == errSecSuccess || result == errSecItemNotFound else { throw VoiceFailure.key }
   }

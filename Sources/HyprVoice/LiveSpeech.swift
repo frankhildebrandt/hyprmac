@@ -10,7 +10,7 @@ struct LiveSpeech: Sendable {
   func transcribe(
     _ audio: AsyncStream<Data>, locale: String, partial: @escaping @Sendable (String) -> Void
   ) async throws -> String {
-    try VoiceKey.validate(key)
+    try VoiceKey.openai.validate(key)
     try await checkTarget()
     var request = URLRequest(
       url: URL(string: "wss://api.openai.com/v1/realtime?intent=transcription")!)

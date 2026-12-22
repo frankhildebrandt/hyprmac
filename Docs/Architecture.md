@@ -23,6 +23,9 @@ Terminal und hat keinen IPC-Server.
 liefert das lokale Speech-Framework die Vorschau. Die Option `openai-live`
 nutzt pro Diktat einen WebSocket für Vorschau und Endtext. HyprVoice prüft
 das Ziel vor jedem Audiopaket und schließt die Eingabe beim Loslassen ab.
+GPT-Transcribe und die beiden Groq-Modelle erhalten die fertige WAV-Datei
+erst nach dem Loslassen und einer erneuten Zielprüfung. OpenAI und Groq
+verwenden getrennte Einträge im Schlüsselbund und feste API-Adressen.
 Der MainActor prüft das Ziel vor dem Einfügen erneut.
 Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
 keine Transkripte aus. Für die optional gemeinsam genutzten Bedienungshilfen

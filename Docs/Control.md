@@ -91,9 +91,11 @@ oder das MCP-Werkzeug `voice_status`.
 | `voice.quit` | Bei inaktiver Aufnahme und leerer Kopiervorschau beenden. |
 
 Für `model` sind `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
-`parakeet`, `openai` und `openai-live` verfügbar. Die letzten beiden nutzen
-die kostenpflichtige OpenAI-API und lassen sich mit `voice.download` nicht
-herunterladen. `openai` sendet beim Loslassen, `openai-live` schon beim Sprechen.
+`parakeet`, `openai`, `openai-live`, `groq-whisper-large-v3` und
+`groq-whisper-large-v3-turbo` verfügbar. Die Cloud-Modelle lassen sich mit
+`voice.download` nicht herunterladen. Beide Groq-Modelle und `openai`
+senden beim Loslassen, `openai-live` schon beim Sprechen. Die Schlüssel
+für OpenAI und Groq hinterlegst du ausschließlich in den App-Einstellungen.
 Weitere Einstellungen sind `locale` (etwa `de-DE`), `punctuation` (`keep`,
 `sentence`, `trim`), `rewrite` (`off`, `chatgpt`) und `language` (`de`, `en`, `fr`, `es`, `it`).
 Für die [Wiedergabe beim Diktieren](HyprVoice.md#musik-und-videos-während-der-aufnahme)

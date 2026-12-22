@@ -9,6 +9,8 @@ package enum VoiceChoice: String, Sendable, CaseIterable {
   case parakeet
   case openai
   case openaiLive = "openai-live"
+  case groqWhisper = "groq-whisper-large-v3"
+  case groqTurbo = "groq-whisper-large-v3-turbo"
 
   var engine: VoiceModel {
     switch self {
@@ -17,6 +19,8 @@ package enum VoiceChoice: String, Sendable, CaseIterable {
     case .parakeet: .parakeet
     case .openai: .openai
     case .openaiLive: .openaiLive
+    case .groqWhisper: .groqWhisper
+    case .groqTurbo: .groqTurbo
     }
   }
 
@@ -29,6 +33,8 @@ package enum VoiceChoice: String, Sendable, CaseIterable {
     case .parakeet: "Parakeet TDT 0.6B v3"
     case .openai: "OpenAI API"
     case .openaiLive: "GPT-Live-Transcribe"
+    case .groqWhisper: "Groq · Whisper Large V3"
+    case .groqTurbo: "Groq · Whisper Large V3 Turbo"
     }
   }
 }
