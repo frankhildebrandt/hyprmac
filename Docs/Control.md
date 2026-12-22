@@ -91,7 +91,9 @@ oder das MCP-Werkzeug `voice_status`.
 | `voice.quit` | Bei inaktiver Aufnahme und leerer Kopiervorschau beenden. |
 
 Für `model` sind `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
-`parakeet` und `openai` verfügbar. Für `voice.download` entfällt `openai`.
+`parakeet`, `openai` und `openai-live` verfügbar. Die letzten beiden nutzen
+die kostenpflichtige OpenAI-API und lassen sich mit `voice.download` nicht
+herunterladen. `openai` sendet beim Loslassen, `openai-live` schon beim Sprechen.
 Weitere Einstellungen sind `locale` (etwa `de-DE`), `punctuation` (`keep`,
 `sentence`, `trim`), `rewrite` (`off`, `chatgpt`) und `language` (`de`, `en`, `fr`, `es`, `it`).
 Für die [Wiedergabe beim Diktieren](HyprVoice.md#musik-und-videos-während-der-aufnahme)

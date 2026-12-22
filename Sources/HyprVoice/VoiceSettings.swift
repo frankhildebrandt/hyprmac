@@ -4,6 +4,11 @@ import HyprIPC
 
 package enum VoiceModel: String, CaseIterable, Sendable {
   case apple, whisper, parakeet, openai, external
+  case openaiLive = "openai-live"
+
+  package var sampleRate: Int { self == .openaiLive ? 24_000 : Recording.sampleRate }
+  var usesAudioAPI: Bool { self == .openai || self == .openaiLive }
+  var streamsFinalText: Bool { self == .apple || self == .openaiLive }
 }
 
 package enum PlaybackMode: String, CaseIterable, Sendable {

@@ -52,7 +52,7 @@ Ad hoc builds require a separate permission for HyprVoice.
 
 HyprMac observes Right Option when bound in Lua and remembers the input field
 for one dictation. HyprVoice receives the target app and the preview position.
-HyprVoice handles the recording. It sends the final text over a private local
+HyprMac receives no audio. HyprVoice sends the final text over a private local
 channel to HyprMac for insertion. HyprMac checks the window, field and selection
 again. When the target changes, HyprVoice offers **Copy**. Quitting HyprMac
 during recording cancels the recording.
@@ -81,10 +81,11 @@ clipboard stay unchanged. Empty audio packets at the start or end are harmless.
 If audio data is incomplete, HyprVoice discards the dictation and asks you
 to try again.
 
-The preview uses [Apple’s on-device speech recognition](https://developer.apple.com/videos/play/wwdc2025/277/).
-Individual words can still change. Other models process the entire clip
-after you release the key. Local preview is optional for them. If a
-matching Apple model is unavailable, you will see the final text only.
+The preview uses [Apple’s on-device speech recognition](https://developer.apple.com/videos/play/wwdc2025/277/) by default.
+It is optional for Whisper, Parakeet, custom tools and `openai`. With these
+models you only see the final text if a matching Apple model is unavailable.
+With `openai-live`, OpenAI provides both the preview and the final text.
+Individual words can still change before you release the key.
 
 ## Temporary settings
 
@@ -198,7 +199,8 @@ app("com.example.notes", { model = "whisper", locale = "en-GB" })
 | `whisper` | Local model with a language hint. With a custom path, [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli) receives a GGML file. |
 | `parakeet` | Local recognition with automatic language detection. With a custom path, [parakeet-mlx](https://github.com/senstella/parakeet-mlx) receives a directory with `config.json` and `model.safetensors`. Here `locale` controls the preview. |
 | `external` | Your program receives exactly three arguments in order, the WAV path, the output path for UTF-8 text and the locale. It exits with status 0 on success. |
-| `openai` | Explicit cloud selection for all apps or a single app. |
+| `openai` | The OpenAI API processes the finished recording when you release the key. |
+| `openai-live` | GPT-Live-Transcribe receives audio as you speak and provides the preview. |
 
 Local tools receive a private working directory with a WAV file (16 kHz,
 mono, 16-bit) for up to 90 seconds. HyprVoice cleans up after completion
@@ -216,11 +218,29 @@ rule selects OpenAI for this example app only.
 app("com.example.chat", { model = "openai", locale = "en-US" })
 ```
 
-After you release the key, HyprVoice checks the target again. If it still
-matches, HyprVoice sends the audio and language to [OpenAI](https://developers.openai.com/api/docs/guides/speech-to-text/)
-(`gpt-transcribe`). The request excludes app ID, field contents and local
-replacements. Usage may incur charges. Cancelling cannot recall any audio
-already sent. Local models never fall back to the cloud automatically.
+With `openai`, HyprVoice checks the target again when you release the key,
+then sends the completed recording and language to [OpenAI](https://developers.openai.com/api/docs/guides/speech-to-text/)
+(`gpt-transcribe`).
+
+For a live preview from OpenAI, choose **Settings → Dictation → Speech
+model → GPT-Live-Transcribe**. The selection lasts until you quit or choose
+**Back to Lua**. To enable it in a single app, use this rule.
+
+```lua
+app("com.example.live", { model = "openai-live", locale = "de-DE" })
+```
+
+With `openai-live`, HyprVoice sends audio chunks and your selected language
+to the [Realtime API](https://developers.openai.com/api/docs/guides/realtime-transcription)
+as you speak. You can use it without an Apple speech model. Releasing the key
+finishes the dictation. HyprVoice processes and inserts only the confirmed
+final text, without uploading the recording again. If the connection fails,
+HyprVoice discards the preview and makes no automatic retry.
+
+Both options use [separate API billing](https://openai.com/api/pricing/).
+Audio already sent may incur charges even if you cancel. The request
+excludes app ID, field contents and local replacements. Local models
+never switch to the cloud automatically.
 
 ## Optional text correction with ChatGPT
 
@@ -262,8 +282,10 @@ keeps you signed in.
 
 HyprVoice checks the app, window, text field and available selection
 without reading surrounding text. Recognized secure fields block recording.
-When focus changes, nothing is inserted automatically. For OpenAI, a target
-mismatch before upload also stops the transfer.
+When focus changes, nothing is inserted automatically. With `openai`, a target
+mismatch prevents the upload. With `openai-live`, HyprVoice checks the target
+before every chunk and at the end of the dictation. A change stops further
+transmission. Audio already sent cannot be recalled.
 
 HyprVoice inserts the finished dictation automatically. In Electron apps it
 requests access to the focused control through

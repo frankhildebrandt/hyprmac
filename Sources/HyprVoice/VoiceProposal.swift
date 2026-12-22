@@ -26,7 +26,7 @@ extension VoiceSetup {
     } else if args == ["voice.cancel_download"], let downloading {
       proposal = .cancelDownload(downloading)
     } else if args.count == 2, args[0] == "voice.download",
-      let model = VoiceChoice(rawValue: args[1]), model != .openai
+      let model = VoiceChoice(rawValue: args[1]), model == .apple || model.pack != nil
     {
       proposal = .download(model, effective.profile(for: "").locale)
     } else if args.count == 3, args[0] == "voice.preference" {

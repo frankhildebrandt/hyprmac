@@ -37,7 +37,7 @@ func onlyAcceptedRecordingsPausePlayersAndRestoreOnceEvenWhenLuaChanges() async 
   try voice.execute(.stop)
   try voice.execute(.cancel)
   try await waitForVoice { probe.commands == [1, 0] }
-  voice.capture = { throw VoiceFailure.microphone }
+  voice.capture = { _ in throw VoiceFailure.microphone }
   voice.settings = try config("option('playback', 'pause')")
   #expect(throws: VoiceFailure.microphone) { try voice.execute(.start) }
   #expect(probe.commands == [1, 0])

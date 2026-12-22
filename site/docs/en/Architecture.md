@@ -18,9 +18,11 @@ leaves browser windows and running terminals open. The Rust program
 and has no IPC server.
 
 [HyprVoice](HyprVoice.md) captures dictation with AVFoundation. The on-device
-Speech framework supplies the preview. When you release the key, the selected
-model processes the recording. The main actor checks the target again before
-insertion. The dedicated IPC server accepts no audio or keys and never
+Speech framework supplies the preview by default. The `openai-live` option
+uses one WebSocket per dictation for both preview and final text. HyprVoice
+checks the target before each audio chunk and commits the turn on key release.
+The main actor checks the target again before insertion.
+The dedicated IPC server accepts no audio or keys and never
 returns transcripts. For optional shared Accessibility access, both apps check
 the peer's audit token and code signature on the separate socket
 `~/.hyprmac/voice/control.sock`. HyprMac alone keeps the AX objects. A single-use

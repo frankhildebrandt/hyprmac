@@ -15,6 +15,9 @@ HyprBrowser keeps
 [HyprVoice](HyprVoice.md#rules-by-app) loads the language, model and
 replacements from `~/.config/hyprvoice/config.lua`. Put `bind("rightalt", "voice.hold")`
 in that file too. Only HyprVoice handles releasing the key.
+With `model = "openai-live"`, audio streams to the paid OpenAI API as you
+speak. See [models and privacy](HyprVoice.md#models-and-privacy) for an
+example limited to a single app.
 
 The terminal program [HyprKeepr](HyprKeepr.md#configuration) reads
 `~/.config/hyprkeepr/config.lua`.

@@ -99,7 +99,7 @@ func releaseRestoresTheOriginalVolumeBeforeTranscriptionFinishes() async throws 
 func recordingErrorsAndTimeoutsRestorePlaybackOnce(_ error: VoiceFailure) async throws {
   let voice = runtime()
   let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
-  voice.capture = { (audio, { feed.finish() }) }
+  voice.capture = { _ in (audio, { feed.finish() }) }
   let device = PlaybackSpeaker()
   voice.playback.output = { device }
   if error == .tooLong { voice.limit = .milliseconds(5) }
