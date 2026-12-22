@@ -33,9 +33,18 @@ import SwiftUI
   func applicationDidFinishLaunching(_ notification: Notification) {
     do {
       server = try runtime.listen(session: nil)
+      runtime.hasProposal = { [weak self] in self?.setup.proposal != nil }
       runtime.application = { [weak self] command in try self?.handle(command) }
+      runtime.propose = { [weak self] args in
+        try self?.setup.offer(args)
+        self?.showPreferences()
+      }
       runtime.changed = { [weak self] in self?.present() }
       setup.accessChanged = { [weak self] in self?.updateMonitor() }
+      setup.settingsChanged = { [weak self] settings in
+        self?.runtime.settings = settings
+        self?.present()
+      }
       setup.reload = { [weak self] in self?.refresh() }
       try keys.install { [weak self] args in self?.binding(args, pressed: false) }
       try watch.start(VoiceSetup.config) { [weak self] in self?.refresh() }
@@ -77,6 +86,7 @@ import SwiftUI
     NSWorkspace.shared.notificationCenter.removeObserver(self)
     runtime.changed = {}
     connecting?.cancel()
+    setup.cancelDownload()
     runtime.link?.ended = {}
     runtime.link?.close()
     runtime.clear()
@@ -105,6 +115,11 @@ import SwiftUI
   private func handle(_ action: VoiceCommand) throws {
     switch action {
     case .settings:
+      switch runtime.state.failure {
+      case .missingModel, .speechUnavailable: setup.page = .models
+      case .key, .microphone, .accessibility: setup.page = .general
+      default: break
+      }
       runtime.state.failure = nil
       showPreferences()
     case .reload: try reload()

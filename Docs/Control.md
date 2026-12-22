@@ -70,8 +70,8 @@ bringt eigene CLI-Befehle und mit `hyprkeepr mcp` einen eigenen MCP-Server mit.
 
 ## HyprVoice
 
-Die [Diktier-App](HyprVoice.md) muss bereits laufen. Alle folgenden Aktionen
-sind ohne Argumente verfügbar. Aus `voice.status` wird `hyprmacctl voice status`
+Die [Diktier-App](HyprVoice.md) muss bereits laufen.
+Aus `voice.status` wird `hyprmacctl voice status`
 oder das MCP-Werkzeug `voice_status`.
 
 | Aktion | Wirkung |
@@ -82,9 +82,18 @@ oder das MCP-Werkzeug `voice_status`.
 | `voice.copy` | Zurückgehaltenen Text lokal in die Zwischenablage kopieren. |
 | `voice.cancel` | Diktat, Hinweis oder zurückgehaltenen Text verwerfen. |
 | `voice.settings` | Einstellungen öffnen. |
+| `voice.preference <setting> <value>` | Eine befristete Änderung anfragen. |
+| `voice.reset` | Zurück zu Lua anfragen. |
+| `voice.download <model>` | Lokales Modell laden. Apple nutzt die aktuell gewählte Standardsprache. |
+| `voice.cancel_download` | Laufenden Whisper- oder Parakeet-Download abbrechen. |
 | `voice.reload` | Persönliche Lua-Datei im Ruhezustand neu laden. |
 | `voice.quit` | Bei inaktiver Aufnahme und leerer Kopiervorschau beenden. |
 
+Für `model` sind `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
+`parakeet` und `openai` verfügbar. Für `voice.download` entfällt `openai`.
+Weitere Einstellungen sind `locale` (etwa `de-DE`), `punctuation` (`keep`,
+`sentence`, `trim`) und `language` (`de`, `en`, `fr`, `es`, `it`).
+Bestätige Änderungen, Zurücksetzen und Downloadaktionen in den Einstellungen.
 Start, Abschluss und Kopieren über den Socket erfordern die lokale Bestätigung
 im Overlay. `confirmationRequired` ist keine Erfolgsmeldung für die Aktion.
 Der Server liefert keine Aufnahmen, Transkripte, Zielinformationen oder

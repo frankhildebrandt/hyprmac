@@ -43,7 +43,7 @@ extension VoiceRuntime {
     case .status:
       return [
         "phase": state.dictation.phase.rawValue, "pendingCopy": state.pending != nil,
-        "confirmationRequired": state.confirmation != nil,
+        "confirmationRequired": state.confirmation != nil || hasProposal(),
       ]
     case .reload, .settings, .quit:
       guard state.dictation.phase == .idle, command != .quit || state.pending == nil else {
@@ -80,10 +80,15 @@ extension VoiceRuntime {
     try LocalServer(directory: Endpoint.voice.directory(session: session)) { [weak self] line in
       DispatchQueue.main.sync {
         Wire.reply(line, commands: VoiceCommand.actions) { args in
-          guard let self, let action = VoiceCommand(rawValue: args[0]) else {
-            throw CommandError("HyprVoice is stopping")
+          guard let self else { throw CommandError("HyprVoice is stopping") }
+          if let action = VoiceCommand(rawValue: args[0]) {
+            return try self.execute(action, remote: true)
           }
-          return try self.execute(action, remote: true)
+          guard let propose = self.propose, !self.state.visible, self.opening == nil else {
+            throw CommandError("Settings unavailable")
+          }
+          try propose(args)
+          return ["confirmationRequired": true]
         }
       }
     }

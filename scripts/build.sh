@@ -38,6 +38,11 @@ if [[ -z "$identity" ]]; then
 fi
 
 # Always sign both products, even if an incremental build reused a previous signature.
+if [[ "$target" == HyprVoice ]]; then
+  bash scripts/check-voice-engine.sh .build/voice-engine/v2.0.4
+  codesign --force --timestamp=none --options runtime --sign "$identity" \
+    "$bundle/Contents/Helpers/hyprvoice-asr"
+fi
 if [[ "$identity" != "-" && ( "$target" == HyprMac || "$target" == HyprVoice ) ]]; then
   codesign --force --timestamp=none --options runtime --sign "$identity" "$bundle"
 else

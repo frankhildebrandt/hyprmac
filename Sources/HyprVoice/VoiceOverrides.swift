@@ -1,0 +1,46 @@
+import Foundation
+import HyprConfig
+
+package enum VoiceChoice: String, Sendable, CaseIterable {
+  case apple
+  case whisperTiny = "whisper-tiny"
+  case whisperBase = "whisper-base"
+  case whisperSmall = "whisper-small"
+  case parakeet
+  case openai
+
+  var engine: VoiceModel {
+    switch self {
+    case .apple: .apple
+    case .whisperTiny, .whisperBase, .whisperSmall: .whisper
+    case .parakeet: .parakeet
+    case .openai: .openai
+    }
+  }
+
+  var title: String {
+    switch self {
+    case .apple: "Apple"
+    case .whisperTiny: "Whisper Tiny"
+    case .whisperBase: "Whisper Base"
+    case .whisperSmall: "Whisper Small"
+    case .parakeet: "Parakeet TDT 0.6B v3"
+    case .openai: "OpenAI API"
+    }
+  }
+}
+
+/// Keep user choices independent of Lua. Reloading replaces only the underlying settings.
+package struct VoiceOverrides: Sendable, Equatable {
+  package var model: VoiceChoice?
+  package var locale: String?
+  package var punctuation: VoiceProfile.Punctuation?
+  package var language: AppLanguage?
+  package var active: Bool { self != Self() }
+
+  func apply(to profile: inout VoiceProfile) {
+    if let model { profile.model = model.engine }
+    if let locale { profile.locale = locale }
+    if let punctuation { profile.punctuation = punctuation }
+  }
+}

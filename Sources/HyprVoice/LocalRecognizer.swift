@@ -2,7 +2,7 @@ import Foundation
 
 extension LocalModels {
   /// Only the selected tool gets this private file. The result is never read from a console log.
-  package func transcribe(
+  @concurrent package func transcribe(
     _ wave: Data, for profile: VoiceProfile, timeout: DispatchTimeInterval = .seconds(90)
   ) async throws -> String {
     let files = FileManager.default
@@ -10,6 +10,7 @@ extension LocalModels {
     let input = folder.appending(path: "audio.wav")
     let result = folder.appending(path: "result.txt")
     let tool = try tool(for: profile.model)
+    if let pack = managed(profile.model) { try library.storage.verify(pack) }
     let args = try arguments(for: profile, input: input, result: result)
     try files.createDirectory(
       at: folder, withIntermediateDirectories: false,

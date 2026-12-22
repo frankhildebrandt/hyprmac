@@ -14,6 +14,10 @@ HyprVoice läuft in der Menüleiste auf Apple Silicon ab macOS 26.
 Du brauchst Xcode mit dem macOS-26-SDK, Swift ab 6.2, XcodeGen und für die
 Lua-Datei LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`.
 Führe im [Projekt](https://github.com/frankhildebrandt/hyprmac) den Build aus.
+Der erste Build lädt die statische arm64-Bibliothek von
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4),
+den passenden C-Header und Lizenztexte. Er prüft ihre SHA-256-Werte und
+baut den lokalen Sprachhelfer. Das App-Archiv enthält keine Modellgewichte.
 
 ```sh
 brew install xcodegen luajit
@@ -32,7 +36,7 @@ Entpacke `.build/HyprVoice-arm64.zip` und ziehe `HyprVoice.app` nach
    bestehende Freigabe für HyprMac. Sonst erlaube HyprVoice den Zugriff unter
    **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**.
    Starte HyprVoice nach der Freigabe bei Bedarf erneut.
-3. Prüfe **Lokale Vorschau** für die gewünschte Sprache. **Einrichten** kann das
+3. Prüfe unter **Modelle** die **Lokale Vorschau**. **Einrichten** kann das
    passende Apple-Sprachmodell herunterladen. Bei **Bereit** kannst du diktieren.
 4. Öffne zum Beispiel ein leeres TextEdit-Dokument und diktiere „Hallo neue
    Zeile bis morgen“. Die Vorlage wandelt „neue Zeile“ nur in Mail um.
@@ -77,6 +81,15 @@ Einzelne Wörter können sich noch ändern. Andere Modelle verarbeiten die
 komplette Aufnahme nach dem Loslassen. Für sie ist die lokale Vorschau optional.
 Ohne passendes Apple-Modell erscheint dann erst der fertige Text.
 
+## Temporäre Einstellungen
+
+Wähle im Menü **Einstellungen → Diktat**. Du kannst Sprachmodell, gesprochene
+Sprache, Satzschlusspunkt und App-Sprache unabhängig voneinander ändern.
+Jede Auswahl hat ab dem nächsten Diktat Vorrang vor den Lua-Regeln aller Apps.
+Die übrigen Regeln bleiben erhalten. Änderungen in Lua werden weiter geladen.
+**Zurück zu Lua** oder Beenden verwirft die Auswahl. Die Datei selbst bleibt
+unverändert, heruntergeladene Modelle bleiben erhalten.
+
 ## Regeln pro App
 
 Änderungen an der Lua-Datei gelten ab dem nächsten Diktat. Fehler lassen die
@@ -116,10 +129,27 @@ erfolgt auf dem Mac.
 
 ## Modelle und Datenschutz
 
-`apple` ist die Voreinstellung. Für weitere lokale Modelle hinterlegst du
-die Pfade zu deinen bereits installierten Programmen und Gewichten. Verwende
-absolute Pfade oder `~/`. HyprVoice lädt diese Programme und Gewichte
-nicht selbst herunter.
+`apple` ist die Voreinstellung. Unter **Einstellungen → Modelle** richtet macOS
+das Apple-Modell für die gewählte Sprache ein. Für Whisper oder Parakeet
+wählst du **Laden** und nach dem Download **Verwenden**. Du kannst einen
+laufenden Download abbrechen. Die Modelle werden erst nach erfolgreicher
+Prüfung unter `~/Library/Application Support/HyprVoice/Models` abgelegt.
+
+Die App lädt auf Wunsch mehrsprachige INT8-Modelle von Hugging Face.
+Für Whisper stehen [Tiny](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny)
+(104 MB), [Base](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base)
+(161 MB) und [Small](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small)
+(375 MB) zur Wahl. [Parakeet TDT 0.6B v3](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8)
+(672 MB) erkennt die Sprache selbst. Die Erkennung läuft mit dem mitgelieferten
+Helfer auf deinem Mac. Bei längeren Diktaten trennt er die Aufnahme an möglichst
+leisen Stellen. Dabei können Wörter an den Grenzen ungenau sein.
+
+Ohne eigenen Modellpfad nutzt `whisper` das geladene Base-Modell.
+`option("whisper_size", "small")` wählt eine andere Größe. Zulässig sind
+`tiny`, `base` und `small`. Für `parakeet` gilt ohne eigenen Pfad das
+geladene v3-Modell. Fehlt das gewählte Modell, zeigt HyprVoice einen Hinweis.
+Für eigene Programme und Gewichte kannst du stattdessen absolute Pfade
+oder `~/` angeben. Eine Modellauswahl in der App hat Vorrang vor diesen Pfaden.
 
 ```lua
 option("whisper_binary", "/opt/homebrew/bin/whisper-cli")
@@ -134,8 +164,8 @@ app("com.example.notes", { model = "whisper", locale = "en-GB" })
 | Modell | Verarbeitung |
 | --- | --- |
 | `apple` | Vorschau und Endergebnis auf dem Gerät mit `SpeechAnalyzer` und `SpeechTranscriber`. |
-| `whisper` | [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli) erhält eine lokale GGML-Datei und das Sprachkürzel. |
-| `parakeet` | [parakeet-mlx](https://github.com/senstella/parakeet-mlx) erhält einen lokalen Ordner mit `config.json` und `model.safetensors`. Das mehrsprachige Modell erkennt die Sprache selbst. `locale` steuert hier die Vorschau. |
+| `whisper` | Lokales Modell mit Sprachkürzel. Bei eigenem Pfad erhält [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli) eine GGML-Datei. |
+| `parakeet` | Lokale Erkennung mit automatischer Sprachwahl. Bei eigenem Pfad erhält [parakeet-mlx](https://github.com/senstella/parakeet-mlx) einen Ordner mit `config.json` und `model.safetensors`. `locale` steuert hier die Vorschau. |
 | `external` | Dein Programm erhält genau drei Argumente in der Reihenfolge WAV-Pfad, Ausgabepfad für UTF-8-Text, Sprachkennung. Es beendet sich bei Erfolg mit Status 0. |
 | `openai` | Ausdrückliche Cloud-Auswahl für die gesamte Konfiguration oder eine einzelne App. |
 
@@ -145,7 +175,7 @@ ihn beim regulären Abschluss und Abbruch auf. Die Programme laufen mit
 deinen Benutzerrechten. Prüfe ihre Herkunft und ihr Netzwerkverhalten.
 `HF_HUB_OFFLINE=1` ist keine Netzwerksperre.
 
-Für die Cloud hinterlegst du den API-Schlüssel unter **Einstellungen →
+Für die Cloud hinterlegst du den API-Schlüssel unter **Einstellungen → Allgemein →
 Schlüssel verwalten** im macOS-Schlüsselbund. Drücke im geschützten Feld
 **⌘V** oder wähle **Einfügen**. Das ersetzt den Feldinhalt durch den
 kopierten Schlüssel. Erst **Schlüssel sichern** speichert ihn. Allein dadurch

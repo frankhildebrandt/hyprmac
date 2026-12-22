@@ -66,8 +66,8 @@ has its own CLI commands and its own MCP server, started with `hyprkeepr mcp`.
 
 ## HyprVoice
 
-The [dictation app](HyprVoice.md) must already be running. All the following
-actions take no arguments. Use `hyprmacctl voice status` or the MCP tool
+The [dictation app](HyprVoice.md) must already be running.
+Use `hyprmacctl voice status` or the MCP tool
 `voice_status` for `voice.status`.
 
 | Action | Effect |
@@ -78,9 +78,18 @@ actions take no arguments. Use `hyprmacctl voice status` or the MCP tool
 | `voice.copy` | Copy pending text to the local clipboard. |
 | `voice.cancel` | Discard the dictation, notice or pending text. |
 | `voice.settings` | Open settings. |
+| `voice.preference <setting> <value>` | Request a temporary change. |
+| `voice.reset` | Request a return to the current Lua settings. |
+| `voice.download <model>` | Download a local model. Apple uses the currently selected default language. |
+| `voice.cancel_download` | Cancel a Whisper or Parakeet download in progress. |
 | `voice.reload` | Reload the personal Lua file when idle. |
 | `voice.quit` | Quit when idle with no text waiting to be copied. |
 
+Options for `model` are `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
+`parakeet` and `openai`. For `voice.download`, exclude `openai`.
+Other settings are `locale` (such as `de-DE`), `punctuation` (`keep`,
+`sentence`, `trim`) and `language` (`de`, `en`, `fr`, `es`, `it`).
+Confirm changes, resets and download actions in Settings.
 Starting, finishing and copying via the socket require local confirmation in
 the overlay. `confirmationRequired` does not report successful completion.
 The server never returns audio, transcripts, target details or keys.

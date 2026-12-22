@@ -40,7 +40,7 @@ extension VoiceFailure {
     case .silence: text("No speech detected. Try again.")
     case .speechUnavailable: text("Prepare Apple speech recognition for this language in Settings.")
     case .invalidAudio: text("Audio input changed. Check the microphone and try again.")
-    case .missingModel: text("Check the local model and program paths in your Lua file.")
+    case .missingModel: text("Download the model in Settings or check the paths in Lua.")
     case .recognizer: text("The local recognizer could not transcribe this audio.")
     case .key: text("Check your OpenAI key in Settings.")
     case .service: text("OpenAI could not transcribe this audio.")

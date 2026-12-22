@@ -9,7 +9,23 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
   case copy = "voice.copy"
   case quit = "voice.quit"
 
-  package static let actions = allCases.map { Action($0.rawValue, [], $0.summary) }
+  package static let actions =
+    allCases.map { Action($0.rawValue, [], $0.summary) } + [
+      Action(
+        "voice.preference", ["setting", "value"],
+        "Request a temporary model, locale, punctuation or language setting. Requires local confirmation.",
+        stringFields: ["setting", "value"]),
+      Action(
+        "voice.download", ["model"],
+        "Request apple, whisper-tiny, whisper-base, whisper-small or parakeet. Requires local confirmation.",
+        stringFields: ["model"]),
+      Action(
+        "voice.reset", [],
+        "Request a return to the current Lua settings. Requires local confirmation."),
+      Action(
+        "voice.cancel_download", [],
+        "Request cancellation of a Whisper or Parakeet download. Requires local confirmation."),
+    ]
 
   private var summary: String {
     switch self {

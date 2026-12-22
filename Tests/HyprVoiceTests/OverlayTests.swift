@@ -88,3 +88,31 @@ func setupCanBeRenderedBeforeAnyPermissionIsGranted() throws {
   try data.write(to: URL(fileURLWithPath: folder).appending(path: "setup.png"))
   #expect(NSApp?.windows.count ?? 0 == initial)
 }
+
+@Test(.enabled(if: renderPath != nil)) @MainActor
+func allVoiceSettingsPagesFitTheSameWindowWithoutLaunchingAnApp() throws {
+  let folder = try #require(renderPath)
+  let initial = NSApp?.windows.count ?? 0
+  let setup = VoiceSetup(bundle: renderBundle.flatMap(Bundle.init(path:)) ?? .main)
+  setup.overrides.locale = "de-DE"
+  setup.overrides.model = .whisperSmall
+  for language in [AppLanguage.de, .en, .it, .es, .fr] {
+    setup.overrides.language = language
+    for page in VoicePage.allCases {
+      setup.page = page
+      let bitmap = ImageRenderer(
+        content: VoicePreferences(setup).background(Color(white: 0.12)).environment(
+          \.colorScheme, .dark))
+      bitmap.scale = 2
+      let image = try #require(bitmap.cgImage)
+      #expect(image.width == 1088)
+      #expect(image.height == 1280)
+      let data = try #require(
+        NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+      try data.write(
+        to: URL(fileURLWithPath: folder).appending(
+          component: language.rawValue + "-" + page.rawValue + ".png"))
+    }
+  }
+  #expect(NSApp?.windows.count ?? 0 == initial)
+}

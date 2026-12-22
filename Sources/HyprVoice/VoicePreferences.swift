@@ -1,65 +1,78 @@
 import HyprConfig
 import SwiftUI
 
+package enum VoicePage: String, CaseIterable {
+  case general, dictation, models
+
+  func title(_ text: AppText) -> String {
+    switch self {
+    case .general: text("General")
+    case .dictation: text("Dictation")
+    case .models: text("Models")
+    }
+  }
+}
+
 package struct VoicePreferences: View {
-  let setup: VoiceSetup
+  @Bindable private var setup: VoiceSetup
   private var text: AppText { setup.text }
-  private var current: VoiceProfile { setup.settings.profile(for: "") }
-  @State private var language = ""
-  @State private var showKey = false
 
   package init(_ setup: VoiceSetup) { self.setup = setup }
 
   package var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
+    VStack(alignment: .leading, spacing: 15) {
       banner
-      VStack(spacing: 0) {
-        row(
-          "keyboard", text("Hold to dictate"), shortcut,
-          setup.configured
-            ? text("Show Lua file") : text("Use template"), action: setup.configure)
-        Divider()
-        row(
-          "mic", text("Microphone"), text("Record while you dictate."),
-          setup.microphone ? nil : text("Allow")
-        ) {
-          Task { await setup.allowMicrophone() }
+      tabs
+      Group {
+        switch setup.page {
+        case .general: GeneralPreferences(setup: setup)
+        case .dictation: DictationPreferences(setup: setup)
+        case .models: ModelPreferences(setup: setup)
         }
-        Divider()
-        row(
-          "accessibility", text("Accessibility"),
-          setup.viaHyprMac
-            ? text("Shortcut and insertion via HyprMac.")
-            : text("Recognize the shortcut and insert text."),
-          setup.hasAccess ? nil : text("Allow"), action: setup.allowAccessibility)
-      }
-      .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
-      if setup.invalid {
-        Text(verbatim: text("Check the Lua file, LuaJIT and shortcut conflicts."))
-          .foregroundStyle(.orange).font(.callout)
-      }
-      speech
+      }.frame(maxWidth: .infinity, alignment: .leading)
+      Spacer(minLength: 0)
+      Divider()
       HStack {
-        Label("OpenAI", systemImage: "icloud").fontWeight(.semibold)
+        Image(systemName: setup.overrides.active ? "clock" : "doc.text")
+          .foregroundStyle(setup.overrides.active ? Color.orange : .secondary)
+        Text(
+          verbatim: setup.overrides.active
+            ? text("Until HyprVoice quits") : text("Using Lua settings")
+        )
+        .font(.callout).foregroundStyle(.secondary)
         Spacer()
-        Button {
-          showKey = true
-        } label: {
-          Text(verbatim: text("Manage key…"))
-        }
-      }.padding(.horizontal, 6)
-      Text(verbatim: text("Cloud transcription is off unless you select OpenAI in Lua."))
-        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 6)
+        Button(action: setup.resetOverrides) { Text(verbatim: text("Back to Lua")) }
+          .disabled(!setup.overrides.active)
+      }
     }
-    .padding(22).frame(width: 544)
-    .task(id: setup.settings.speechLocales) {
-      language = current.locale
-      await setup.speechStatus()
+    .padding(22).frame(width: 544, height: 640)
+    .task(id: setup.effective.speechLocales) { await setup.speechStatus() }
+    .task { await setup.refreshModels() }
+    .sheet(item: $setup.proposal) { request in
+      PreferenceConfirmation(setup: setup, request: request)
     }
-    .sheet(isPresented: $showKey) { KeyPreferences(text: text) }
   }
 
+  private var tabs: some View {
+    HStack(spacing: 4) {
+      ForEach(VoicePage.allCases, id: \.self) { page in
+        let current = setup.page == page
+        Button {
+          setup.page = page
+        } label: {
+          Text(verbatim: page.title(text))
+            .fontWeight(current ? .semibold : .regular)
+            .foregroundStyle(current ? Color.primary : .secondary)
+            .frame(maxWidth: .infinity).padding(.vertical, 7)
+            .background(.primary.opacity(current ? 0.12 : 0), in: .rect(cornerRadius: 8))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(current ? .isSelected : [])
+      }
+    }
+    .padding(3).background(.primary.opacity(0.04), in: .rect(cornerRadius: 10))
+  }
   private var banner: some View {
     HStack(spacing: 14) {
       VStack(alignment: .leading, spacing: 5) {
@@ -79,70 +92,4 @@ package struct VoicePreferences: View {
       in: .rect(cornerRadius: 18))
   }
 
-  private var shortcut: String {
-    if !setup.configured || setup.settings.rightOption { return text("Right Option (⌥)") }
-    return setup.settings.holdKey ?? text("No shortcut configured")
-  }
-
-  private var speech: some View {
-    let locale = language.isEmpty ? current.locale : language
-    return VStack(alignment: .leading, spacing: 0) {
-      HStack {
-        Label(text("Default model"), systemImage: "waveform").fontWeight(.medium)
-        Spacer()
-        Text(verbatim: current.model.name(text) + " · " + current.locale)
-      }.padding(.vertical, 12)
-      Divider()
-      HStack(spacing: 12) {
-        Text(verbatim: text("On-device preview"))
-        if setup.settings.speechLocales.count > 1 {
-          Picker("", selection: $language) {
-            ForEach(setup.settings.speechLocales, id: \.self) { Text(verbatim: $0) }
-          }.labelsHidden().fixedSize()
-        } else {
-          Text(verbatim: locale).foregroundStyle(.secondary)
-        }
-        Spacer()
-        if setup.prepared.contains(locale) {
-          ready
-        } else {
-          Button {
-            Task { await setup.prepare(locale) }
-          } label: {
-            Text(verbatim: setup.preparing == nil ? text("Prepare…") : text("Preparing…"))
-          }
-          .disabled(setup.preparing != nil)
-        }
-      }.padding(.vertical, 12)
-      if setup.failed == locale {
-        Text(verbatim: text("Apple speech recognition is unavailable for this language."))
-          .foregroundStyle(.orange).font(.callout).padding(.bottom, 12)
-      }
-    }
-    .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
-  }
-
-  private var ready: some View {
-    Label(text("Ready"), systemImage: "checkmark.circle.fill").foregroundStyle(.green).fixedSize()
-  }
-
-  private func row(
-    _ icon: String, _ title: String, _ detail: String, _ button: String?,
-    action: @escaping () -> Void
-  ) -> some View {
-    HStack(spacing: 12) {
-      Image(systemName: icon).foregroundStyle(.secondary).font(.title3).frame(width: 24)
-      VStack(alignment: .leading, spacing: 3) {
-        Text(verbatim: title).fontWeight(.medium)
-        Text(verbatim: detail).foregroundStyle(.secondary).font(.callout)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      Spacer()
-      if let button {
-        Button(action: action) { Text(verbatim: button) }.fixedSize()
-      } else {
-        ready
-      }
-    }.padding(.vertical, 13)
-  }
 }

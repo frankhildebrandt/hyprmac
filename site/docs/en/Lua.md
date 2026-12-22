@@ -322,6 +322,10 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"voice.cancel"` | Discard dictation or dismiss a request. |
 | `"voice.copy"` | Confirm copying locally in the overlay. |
 | `"voice.settings"` | Open the running dictation app’s settings. |
+| `"voice.preference", "model", "whisper-base"` | Request Whisper Base until you quit or return to Lua. |
+| `"voice.reset"` | Request a return to the current Lua configuration. |
+| `"voice.download", "parakeet"` | Request a Parakeet download. |
+| `"voice.cancel_download"` | Request cancellation of a model download in progress. |
 | `"voice.reload"` | Reload the HyprVoice configuration. |
 | `"voice.quit"` | Quit HyprVoice when idle. |
 | `"app.new_terminal"` | Open a new HyprTerm window with its own shell. |

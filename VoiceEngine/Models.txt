@@ -1,0 +1,21 @@
+HyprVoice • Lokale Spracherkennung / On-device speech recognition
+
+sherpa-onnx v2.0.4 • https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4
+Copyright Xiaomi Corporation and the sherpa-onnx contributors
+ONNX Runtime 1.28.2 • Microsoft Corporation
+Licenses and third-party notices are in this directory.
+
+Model downloads are optional. The app ships without weights.
+
+Whisper (Tiny, Base, Small)
+OpenAI, https://github.com/openai/whisper • MIT (whisper.txt)
+Converted to INT8 ONNX by the sherpa-onnx project.
+https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny
+https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base
+https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small
+
+Parakeet TDT 0.6B v3
+NVIDIA, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+Creative Commons Attribution 4.0 • https://creativecommons.org/licenses/by/4.0/
+Converted and quantized to INT8 ONNX by the sherpa-onnx project.
+https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8

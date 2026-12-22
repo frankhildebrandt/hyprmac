@@ -7,11 +7,21 @@ cli="${2:-.build/release/hyprmacctl}"
 plist="$bundle/Contents/Info.plist"
 binary="$bundle/Contents/MacOS/HyprVoice"
 resources="$bundle/Contents/Resources"
+helper="$bundle/Contents/Helpers/hyprvoice-asr"
 
 [[ "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" == de.frankhildebrandt.HyprVoice ]]
 [[ "$(plutil -extract LSUIElement raw -o - "$plist")" == true ]]
 [[ -n "$(plutil -extract NSMicrophoneUsageDescription raw -o - "$plist")" ]]
 [[ "$(lipo -archs "$binary")" == arm64 ]]
+test -x "$helper" || { echo "Missing local speech engine" >&2; exit 1; }
+[[ "$(lipo -archs "$helper")" == arm64 ]]
+codesign --verify --strict "$helper"
+test -s "$resources/VoiceLicenses/onnxruntime-notices.txt"
+test -s "$resources/VoiceLicenses/Models.txt"
+if find "$bundle" -name '*.onnx' | grep -q .; then
+  echo "Model weights do not belong in the app" >&2
+  exit 1
+fi
 otool -L "$binary" | grep 'Speech.framework/' >/dev/null
 otool -L "$binary" | grep 'AVFoundation.framework/' >/dev/null
 cmp Examples/voice.lua "$resources/voice.lua"

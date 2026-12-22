@@ -54,7 +54,6 @@ extension VoiceHost {
       let next = try VoiceSettings.read(VoiceSetup.config)
       try keys.replace(next.carbon)
       hold = HoldKey()
-      runtime.settings = next
       setup.settings = next
       setup.invalid = false
       updateMonitor()
