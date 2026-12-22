@@ -12,12 +12,14 @@ let package = Package(
   ],
   targets: [
     .target(name: "HyprDictation", dependencies: ["HyprIPC"]),
-    .target(name: "HyprVoice", dependencies: ["HyprConfig", "HyprIPC", "HyprDictation"]),
+    .target(name: "HyprOAuth"),
+    .target(
+      name: "HyprVoice", dependencies: ["HyprConfig", "HyprIPC", "HyprDictation", "HyprOAuth"]),
     .testTarget(
       name: "HyprVoiceTests", dependencies: ["HyprVoice", "HyprIPC", "HyprConfig", "HyprDictation"]),
     .target(name: "HyprIPC"),
     .target(name: "HyprWindowing", dependencies: ["HyprIPC"]),
-    .target(name: "HyprT3"),
+    .target(name: "HyprT3", dependencies: ["HyprOAuth"]),
     .testTarget(name: "HyprT3Tests", dependencies: ["HyprT3"]),
     .target(name: "HyprConfig", dependencies: ["HyprIPC"]),
     .target(name: "HyprBrowserControl", dependencies: ["HyprIPC"]),
