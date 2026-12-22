@@ -302,13 +302,17 @@ app("com.example.private", { context = "off" })
 
 `option("context", ...)` accepts only `"off"` and `"local"`. The `"cloud"`
 mode requires a specific bundle ID. It does not change the selected model.
+If you later switch to a cloud model, existing permissions also apply to
+the new provider. HyprVoice reminds you when you change models.
 
 Once per dictation at most, HyprVoice requests up to 500 UTF-16 units before
 the cursor. An emoji can take several units. When HyprMac handles field
 access, it returns only this excerpt over the private connection. With an
 older HyprMac version, insertion still works without the excerpt. HyprVoice
-skips context for selections, protected fields, ambiguous focus or missing
-range support. HyprVoice does not store the excerpt, expose it to CLI or
+continues without context for selections, protected fields, ambiguous focus,
+unsupported range queries or slow replies. If the excerpt reaches the limit,
+Apple Dictation skips a possibly truncated first word.
+HyprVoice does not store the excerpt, expose it to CLI or
 MCP clients or send it separately to optional ChatGPT text correction. The
 model can use words from the excerpt in the transcript.
 

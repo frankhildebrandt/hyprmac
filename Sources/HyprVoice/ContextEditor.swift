@@ -24,7 +24,14 @@ extension VoiceSetup {
   @discardableResult package mutating func save(in setup: VoiceSetup) -> Bool {
     guard canSave else { return false }
     let change = ContextChange(bundle: bundle, mode: mode, previous: previous)
-    guard setup.saveContext(change) else { return false }
+    guard setup.saveContext(change) else {
+      let current = setup.contexts.modes[bundle]
+      if current != previous {
+        previous = current
+        mode = current
+      }
+      return false
+    }
     previous = mode
     return true
   }

@@ -71,14 +71,15 @@ package struct VoiceSettings: Sendable {
   var contextPaused = false
   var ruleFiles: (lua: URL, dictionary: URL, context: URL)?
 
+  func context(for bundle: String) -> FieldContext {
+    if contextPaused { return .off }
+    return personalContexts[bundle] ?? apps[bundle]?.context ?? defaults.context
+  }
+
   package func profile(for bundle: String) -> VoiceProfile {
     var profile = apps[bundle] ?? defaults
     overrides.apply(to: &profile)
-    if contextPaused {
-      profile.context = .off
-    } else if let mode = personalContexts[bundle] {
-      profile.context = mode
-    }
+    profile.context = context(for: bundle)
     for scope in [bundle, "*"] {
       for word in words where word.bundle == scope { profile.add(word) }
       profile.vocabulary.merge(names[scope, default: [:]]) { first, _ in first }

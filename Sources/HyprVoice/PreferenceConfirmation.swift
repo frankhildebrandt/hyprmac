@@ -59,7 +59,7 @@ struct PreferenceConfirmation: View {
         }
       }
       if case .setting("model", let value) = request,
-        let notice = VoiceChoice(rawValue: value)?.engine.apiNotice(text)
+        let model = VoiceChoice(rawValue: value)?.engine, let notice = setup.apiNotice(for: model)
       {
         Text(verbatim: notice).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
       }

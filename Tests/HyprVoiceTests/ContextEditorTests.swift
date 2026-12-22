@@ -102,3 +102,44 @@ func drawFieldContextConsentInAllFiveLanguagesWithoutOpeningAWindow() throws {
   #expect(image.width == 544)
   #expect(image.height == 640)
 }
+
+@Test @MainActor func aConcurrentAppRuleChangeRequiresANewDecision() throws {
+  let dictionary = temporaryDictionary()
+  defer { try? FileManager.default.removeItem(at: dictionary.deletingLastPathComponent()) }
+  let setup = VoiceSetup(dictionaryFile: dictionary)
+  try setup.contexts.set(.local, for: "editor")
+  var editor = ContextEditor()
+  editor.select("editor", in: setup)
+  editor.mode = .cloud
+  try setup.contexts.set(.off, for: "editor")
+  let first = editor.save(in: setup)
+  #expect(!first)
+  #expect(setup.contextSaveFailed)
+  #expect(setup.contexts.modes["editor"] == .off)
+  #expect(editor.mode == .off)
+  #expect(!editor.canSave)
+  editor.mode = .cloud
+  let confirmed = editor.save(in: setup)
+  #expect(confirmed)
+  #expect(!setup.contextSaveFailed)
+  #expect(setup.contexts.modes["editor"] == .cloud)
+}
+
+@Test @MainActor func choosingACloudModelExplainsExistingAppPermissions() throws {
+  let dictionary = temporaryDictionary()
+  defer { try? FileManager.default.removeItem(at: dictionary.deletingLastPathComponent()) }
+  let setup = VoiceSetup(dictionaryFile: dictionary)
+  setup.overrides.language = .en
+  #expect(setup.apiNotice(for: .openai) == VoiceModel.openai.apiNotice(setup.text))
+  setup.settings = try config("app('chat', {model='apple', context='cloud'})")
+  #expect(setup.apiNotice(for: .appleDictation) == nil)
+  for model in [VoiceModel.openaiLive, .openai, .groqTurbo, .groqWhisper] {
+    let notice = try #require(setup.apiNotice(for: model))
+    #expect(notice.contains("text before the cursor"))
+    #expect(notice.contains(model == .openaiLive || model == .openai ? "OpenAI" : "Groq"))
+  }
+  try setup.contexts.set(.off, for: "chat")
+  #expect(setup.apiNotice(for: .openai) == VoiceModel.openai.apiNotice(setup.text))
+  try setup.contexts.set(.cloud, for: "mail")
+  #expect(setup.apiNotice(for: .openai)?.contains("text before the cursor") == true)
+}

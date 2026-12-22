@@ -1,6 +1,41 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "In approved apps, this can include text before the cursor." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In approved apps, this can include text before the cursor."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In freigegebenen Apps kann auch Text vor dem Cursor übertragen werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans les apps autorisées, le texte avant le curseur peut aussi être envoyé."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En las apps autorizadas también se puede enviar texto anterior al cursor."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelle app autorizzate può essere inviato anche il testo prima del cursore."
+          }
+        }
+      }
+    },
     "Field context is off. Check ~/.hyprvoice/field-context.json." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -351,37 +386,37 @@
         }
       }
     },
-    "Could not save this rule. Check the context file and try again." : {
+    "Rule not saved. Check the current selection and try again." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Could not save this rule. Check the context file and try again."
+            "value" : "Rule not saved. Check the current selection and try again."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regel nicht gespeichert. Prüfe die Kontextdatei und versuche es erneut."
+            "value" : "Regel nicht gespeichert. Prüfe die aktuelle Auswahl und versuche es erneut."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Règle non enregistrée. Vérifiez le fichier de contexte et réessayez."
+            "value" : "Règle non enregistrée. Vérifiez la sélection actuelle et réessayez."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se guardó la regla. Revisa el archivo de contexto y vuelve a intentarlo."
+            "value" : "No se guardó la regla. Revisa la selección actual e inténtalo de nuevo."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regola non salvata. Controlla il file di contesto e riprova."
+            "value" : "Regola non salvata. Verifica la selezione attuale e riprova."
           }
         }
       }

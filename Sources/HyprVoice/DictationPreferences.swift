@@ -67,7 +67,7 @@ struct DictationPreferences: View {
         }
       }
       .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
-      if let notice = profile.model.apiNotice(text) {
+      if let notice = setup.apiNotice(for: profile.model) {
         Label(notice, systemImage: "icloud")
           .foregroundStyle(.orange).font(.callout)
           .fixedSize(horizontal: false, vertical: true)

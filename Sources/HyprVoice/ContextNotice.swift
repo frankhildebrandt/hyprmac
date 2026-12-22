@@ -1,6 +1,17 @@
 import HyprConfig
 import SwiftUI
 
+extension VoiceSetup {
+  package func apiNotice(for model: VoiceModel) -> String? {
+    guard let notice = model.apiNotice(text) else { return nil }
+    let config = effective
+    guard contextBundles.contains(where: { config.context(for: $0) == .cloud }) else {
+      return notice
+    }
+    return notice + " " + text("In approved apps, this can include text before the cursor.")
+  }
+}
+
 extension FieldContext {
   func title(_ text: AppText) -> String {
     switch self {
@@ -39,7 +50,7 @@ struct ContextNotice: View {
         Text(verbatim: text("Field context is off. Check ~/.hyprvoice/field-context.json."))
           .foregroundStyle(.red)
       } else if setup.contextSaveFailed {
-        Text(verbatim: text("Could not save this rule. Check the context file and try again."))
+        Text(verbatim: text("Rule not saved. Check the current selection and try again."))
           .foregroundStyle(.red)
       }
     }.fixedSize(horizontal: false, vertical: true)

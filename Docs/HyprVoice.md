@@ -313,14 +313,18 @@ app("com.example.private", { context = "off" })
 
 Für `option("context", ...)` sind nur `"off"` und `"local"` erlaubt.
 `"cloud"` erfordert eine einzelne Bundle-ID. HyprVoice wählt dadurch
-kein anderes Modell aus.
+kein anderes Modell aus. Wechselst du später zu einem Cloud-Modell,
+gelten vorhandene Freigaben auch für den neuen Anbieter. Beim Modellwechsel
+erinnert HyprVoice dich daran.
 
 HyprVoice fragt höchstens einmal pro Diktat die letzten 500 UTF-16-Einheiten
 vor dem Cursor ab. Ein Emoji kann mehrere Einheiten belegen. Übernimmt
 HyprMac den Feldzugriff, liefert er genau diesen Ausschnitt über die private
 Verbindung. Mit einer älteren HyprMac-Version bleibt die Einfügung möglich,
-der Ausschnitt entfällt. Bei einer Auswahl, einem geschützten Feld, unklarem Fokus oder
-fehlender Bereichsabfrage entfällt der Kontext. HyprVoice speichert den
+der Ausschnitt entfällt. Bei einer Auswahl, einem geschützten Feld,
+unklarem Fokus, fehlender Bereichsabfrage oder zu langsamer Antwort läuft
+das Diktat ohne Kontext weiter. Bei voller Ausschnittlänge ignoriert Apple
+Diktat ein möglicherweise angeschnittenes erstes Wort. HyprVoice speichert den
 Ausschnitt nicht und gibt ihn weder an CLI und MCP noch separat an die
 optionale ChatGPT-Textkorrektur weiter. Das Modell kann Wörter daraus im
 Transkript verwenden.
