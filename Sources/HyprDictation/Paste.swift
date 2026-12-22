@@ -2,7 +2,9 @@ import AppKit
 
 /// Use the clipboard only if every original representation can be restored.
 @MainActor package enum Paste {
-  package static func deliver(_ text: String, on board: NSPasteboard, send: () -> Bool) async
+  package static func deliver(
+    _ text: String, on board: NSPasteboard, confirm: (() -> Bool)? = nil, send: () -> Bool
+  ) async
     -> Bool
   {
     let count = board.changeCount
@@ -34,8 +36,20 @@ import AppKit
     board.clearContents()
     let written = board.writeObjects([dictation])
     let ours = board.changeCount
-    let delivered = written && send()
-    if delivered { try? await Task.sleep(for: .milliseconds(300)) }
+    let sent = written && send()
+    var delivered = sent && confirm == nil
+    if sent, let confirm {
+      for delay in [40, 80, 120, 180, 240, 300] {
+        do { try await Task.sleep(for: .milliseconds(delay)) } catch { break }
+        guard board.changeCount == ours else { break }
+        if confirm() {
+          delivered = true
+          break
+        }
+      }
+    } else if sent {
+      try? await Task.sleep(for: .milliseconds(300))
+    }
     if board.changeCount == ours {
       board.clearContents()
       if !saved.isEmpty { board.writeObjects(saved) }

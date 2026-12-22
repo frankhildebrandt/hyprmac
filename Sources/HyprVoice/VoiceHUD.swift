@@ -92,7 +92,7 @@ package struct VoiceHUD: View {
         VoiceWave(level: state.level, processing: state.dictation.phase == .transcribing)
           .frame(height: 37).padding(.horizontal, 4)
       } else {
-        Text(verbatim: state.pending == nil ? "" : text("Nothing inserted"))
+        Text(verbatim: state.pending == nil ? "" : text("Check the text field"))
           .foregroundStyle(.white.opacity(0.76)).lineLimit(1)
         Spacer()
       }

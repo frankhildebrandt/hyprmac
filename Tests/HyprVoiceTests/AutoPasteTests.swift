@@ -57,3 +57,40 @@ import Testing
         role: role, editable: false, writableSelection: false, insertionPoint: true) == .manual)
   }
 }
+
+@Test @MainActor func aDeeplyNestedWritableBrowserEditorUsesPasteWithinItsWindow() {
+  let nodes = (0...23).map { AXUIElementCreateApplication(pid_t(91000 + $0)) }
+  let focus = Focus(pid: 8, window: nodes.last, field: nodes.first, selection: nil, secure: false)
+  let target = Target(name: "Browser", bundle: "example.browser", focus: focus, anchor: nil)
+  var parents = nodes.dropFirst().makeIterator()
+  let web = target.isWebEditor(
+    role: { node in
+      if CFEqual(node, nodes[0]) { return kAXTextAreaRole }
+      if CFEqual(node, nodes[22]) { return "AXWebArea" }
+      return kAXGroupRole
+    },
+    parent: { _ in parents.next() })
+  #expect(
+    Insertion.method(
+      role: kAXTextAreaRole, editable: nil, writableSelection: true, webEditor: web) == .paste)
+}
+
+@Test @MainActor func onlyElectronNeedsEditorPasteWhenThereIsNoWebRoleBeforeTheWindow() {
+  let window = AXUIElementCreateApplication(91000)
+  let field = AXUIElementCreateApplication(91001)
+  let focus = Focus(pid: 8, window: window, field: field, selection: nil, secure: false)
+  for electron in [true, false] {
+    let target = Target(
+      name: "Chat", bundle: "example.chat", focus: focus, anchor: nil, electron: electron)
+    let web = target.isWebEditor(
+      role: { CFEqual($0, window) ? kAXWindowRole : kAXTextAreaRole },
+      parent: { node in
+        if CFEqual(node, field) { return window }
+        Issue.record("Looked beyond the target window")
+        return nil
+      })
+    let method = Insertion.method(
+      role: kAXTextAreaRole, editable: nil, writableSelection: true, webEditor: web)
+    #expect(method == (electron ? .paste : .direct))
+  }
+}

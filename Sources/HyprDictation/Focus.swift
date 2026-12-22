@@ -18,12 +18,24 @@ package struct Focus {
     self.secure = secure
   }
 
-  package func matches(_ current: Focus?) -> Bool {
+  private func sameField(_ current: Focus?) -> Bool {
     guard let current, !secure, !current.secure, current.pid == pid,
       let window, let otherWindow = current.window, let field, let otherField = current.field
     else { return false }
     return CFEqual(window, otherWindow) && CFEqual(field, otherField)
-      && selection == current.selection
+  }
+
+  package func matches(_ current: Focus?) -> Bool {
+    sameField(current) && selection == current?.selection
+  }
+
+  /// macOS reports the new caret in UTF-16 units, relative to the start of any replacement.
+  package func confirmsPaste(_ text: String, in current: Focus?) -> Bool {
+    guard sameField(current), let selection, let caret = current?.selection,
+      selection.location >= 0, selection.location != NSNotFound, caret.length == 0,
+      caret.location != NSNotFound, caret.location > selection.location
+    else { return false }
+    return caret.location - selection.location == text.utf16.count
   }
 }
 
