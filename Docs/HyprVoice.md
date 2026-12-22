@@ -131,8 +131,10 @@ deinen Benutzerrechten. Prüfe ihre Herkunft und ihr Netzwerkverhalten.
 `HF_HUB_OFFLINE=1` ist keine Netzwerksperre.
 
 Für die Cloud hinterlegst du den API-Schlüssel unter **Einstellungen →
-Schlüssel verwalten** im macOS-Schlüsselbund. Allein dadurch geht noch
-keine Aufnahme an OpenAI. Die folgende Regel wählt OpenAI nur für diese
+Schlüssel verwalten** im macOS-Schlüsselbund. Drücke im geschützten Feld
+**⌘V** oder wähle **Einfügen**. Das ersetzt den Feldinhalt durch den
+kopierten Schlüssel. Erst **Schlüssel sichern** speichert ihn. Allein dadurch
+geht noch keine Aufnahme an OpenAI. Die folgende Regel wählt OpenAI nur für diese
 Beispiel-App.
 
 ```lua
@@ -153,9 +155,13 @@ Es liest dafür keinen umgebenden Text aus. Erkennbare geschützte Felder
 sperren die Aufnahme. Wechselt der Fokus, wird nichts automatisch eingefügt.
 Bei OpenAI verhindert ein abweichendes Ziel vor dem Versand auch die Übertragung.
 
-Für bearbeitbare Felder nutzt HyprVoice nach Möglichkeit die Bedienungshilfen.
-Bei Bedarf sendet es dem Zielprozess über eine temporäre Zwischenablage
-`⌘V`. Der vorherige Inhalt wird nach rund 300 Millisekunden wiederhergestellt,
+HyprVoice fügt das fertige Diktat automatisch ein. In Electron-Apps fordert
+es bei Bedarf über [Electron](https://www.electronjs.org/docs/latest/tutorial/accessibility)
+Zugriff auf den Eingabefokus an. Native Textfelder erhalten den Text nach
+Möglichkeit direkt. Bei Webeditoren und Feldern, die das direkte Schreiben
+ausdrücklich ablehnen, sendet HyprVoice dem Zielprozess über eine temporäre
+Zwischenablage `⌘V`. Bei unklarer Antwort wiederholt es das Einfügen nicht.
+Der vorherige Inhalt wird nach rund 300 Millisekunden wiederhergestellt,
 sofern du nichts Neues kopiert hast. Das Zielprogramm bestätigt diese Art
 des Einfügens nicht. Bei ungeeigneten Feldern oder unklarem Ziel kannst du
 den fertigen Text über **Kopieren** übernehmen oder mit **×** verwerfen.

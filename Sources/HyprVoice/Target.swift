@@ -20,31 +20,51 @@ import Carbon
     let pid = app.processIdentifier
     let element = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(element, 0.25)
-    let window = element.element(kAXFocusedWindowAttribute)
-    let field = element.element(kAXFocusedUIElementAttribute)
-    let secure =
-      IsSecureEventInputEnabled()
-      || field?.value(kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole
-    let selection = field?.range
-    let focus = Focus(pid: pid, window: window, field: field, selection: selection, secure: secure)
-    let rect = field?.caret ?? field?.bounds ?? window?.bounds
+    let electron =
+      app.bundleURL.map {
+        FileManager.default.fileExists(
+          atPath: $0.appending(path: "Contents/Frameworks/Electron Framework.framework").path)
+      } ?? false
+    let focus = read(
+      pid: pid, application: element, secure: IsSecureEventInputEnabled(), electron: electron,
+      enable: { element.enableElectronAccessibility() },
+      element: {
+        $0.element($1)
+      })
+    let rect = focus.field?.caret ?? focus.field?.bounds ?? focus.window?.bounds
     return Target(
       name: app.localizedName ?? "", bundle: app.bundleIdentifier ?? "", focus: focus,
       anchor: rect)
   }
 
-  /// A failed AX write can be ambiguous. Never retry by pasting after attempting one.
+  package static func read(
+    pid: pid_t, application: AXUIElement, secure: Bool, electron: Bool = false,
+    enable: () -> Void = {},
+    element: (AXUIElement, String) -> AXUIElement?
+  ) -> Focus {
+    if electron && !secure { enable() }
+    let field = element(application, kAXFocusedUIElementAttribute)
+    let window =
+      element(application, kAXFocusedWindowAttribute)
+      ?? field.flatMap { element($0, kAXWindowAttribute) }
+    let protected =
+      secure || field?.value(kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole
+    return Focus(pid: pid, window: window, field: field, selection: field?.range, secure: protected)
+  }
+
+  /// Never retry an ambiguous AX write. Revalidate the target immediately before each delivery.
   func insert(_ text: String) async -> Bool {
     guard let field = focus.field, !focus.secure else { return false }
     let method = Insertion.method(
       role: field.value(kAXRoleAttribute) as? String ?? "",
-      editable: field.value("AXEditable") as? Bool, writableSelection: field.writableSelection)
+      editable: field.value("AXEditable") as? Bool, writableSelection: field.writableSelection,
+      webEditor: field.inWebArea,
+      insertionPoint: field.value(kAXInsertionPointLineNumberAttribute) as? Int != nil)
     guard focus.matches(Self.current()?.focus), !Task.isCancelled else { return false }
-    switch method {
-    case .direct:
-      return AXUIElementSetAttributeValue(
-        field, kAXSelectedTextAttribute as CFString, text as CFString) == .success
-    case .paste:
+    return await method.deliver {
+      AXUIElementSetAttributeValue(field, kAXSelectedTextAttribute as CFString, text as CFString)
+    } paste: {
+      guard focus.matches(Self.current()?.focus), !Task.isCancelled else { return false }
       return await Paste.deliver(text, on: .general) {
         guard focus.matches(Self.current()?.focus), !Task.isCancelled,
           let source = CGEventSource(stateID: .privateState),
@@ -59,12 +79,29 @@ import Carbon
         }
         return true
       }
-    case .manual: return false
     }
   }
 }
 
 extension AXUIElement {
+  fileprivate func enableElectronAccessibility() {
+    let key = "AXManualAccessibility"
+    if value(key) as? Bool != true {
+      AXUIElementSetAttributeValue(self, key as CFString, kCFBooleanTrue)
+    }
+  }
+
+  /// Web editors need their normal paste event to update the document model.
+  fileprivate var inWebArea: Bool {
+    var node: AXUIElement? = self
+    for _ in 0..<12 {
+      guard let item = node else { break }
+      if item.value(kAXRoleAttribute) as? String == "AXWebArea" { return true }
+      node = item.element(kAXParentAttribute)
+    }
+    return false
+  }
+
   fileprivate func value(_ key: String) -> CFTypeRef? {
     var result: CFTypeRef?
     guard AXUIElementCopyAttributeValue(self, key as CFString, &result) == .success else {

@@ -5,6 +5,9 @@ struct KeyPreferences: View {
   let text: AppText
   @Environment(\.dismiss) private var dismiss
   @State private var key = ""
+  @State private var pasteMonitor: Any?
+  @State private var invalidPaste = false
+  @FocusState private var editing: Bool
   @State private var busy = false
   @State private var failed = false
 
@@ -16,8 +19,17 @@ struct KeyPreferences: View {
           "Saved in your Mac’s keychain. Selecting OpenAI sends completed recordings to OpenAI.")
       )
       .fixedSize(horizontal: false, vertical: true)
-      SecureField(text("API key"), text: $key)
-        .privacySensitive().textFieldStyle(.roundedBorder)
+      HStack {
+        SecureField(text("API key"), text: $key)
+          .focused($editing).privacySensitive().textFieldStyle(.roundedBorder)
+          .onChange(of: key) { invalidPaste = false }
+        Button(action: paste) {
+          Text(verbatim: text("Paste"))
+        }.help("⌘V")
+      }
+      if invalidPaste {
+        Text(verbatim: text("Copy a single API key and try again.")).foregroundStyle(.orange)
+      }
       if failed {
         Text(verbatim: text("Could not update the keychain.")).foregroundStyle(.orange)
       }
@@ -42,6 +54,36 @@ struct KeyPreferences: View {
       }
     }
     .disabled(busy).padding(24).frame(width: 440)
+    .onAppear {
+      editing = true
+      pasteMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        guard VoiceKey.isPaste(event.charactersIgnoringModifiers, flags: event.modifierFlags)
+        else { return event }
+        let repeated = event.isARepeat
+        let handled = MainActor.assumeIsolated {
+          guard editing, !busy else { return false }
+          if !repeated { paste() }
+          return true
+        }
+        return handled ? nil : event
+      }
+    }
+    .onDisappear {
+      if let pasteMonitor { NSEvent.removeMonitor(pasteMonitor) }
+      pasteMonitor = nil
+      key = ""
+    }
+  }
+
+  private func paste() {
+    failed = false
+    do {
+      key = try VoiceKey.pasted(from: .general)
+      invalidPaste = false
+    } catch {
+      invalidPaste = true
+    }
+    editing = true
   }
 
   private func change(remove: Bool) {

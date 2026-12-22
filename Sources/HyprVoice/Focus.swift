@@ -30,10 +30,28 @@ package struct Focus {
 package enum Insertion: Equatable {
   case direct, paste, manual
 
-  package static func method(role: String, editable: Bool?, writableSelection: Bool) -> Self {
+  @MainActor package func deliver(write: () -> AXError, paste: () async -> Bool) async -> Bool {
+    switch self {
+    case .direct:
+      switch write() {
+      case .success: return true
+      case .attributeUnsupported, .notImplemented: return await paste()
+      default: return false
+      }
+    case .paste: return await paste()
+    case .manual: return false
+    }
+  }
+
+  package static func method(
+    role: String, editable: Bool?, writableSelection: Bool, webEditor: Bool = false,
+    insertionPoint: Bool = false
+  ) -> Self {
     guard editable != false else { return .manual }
-    if writableSelection { return .direct }
-    if editable == true || [kAXTextAreaRole, kAXTextFieldRole, kAXComboBoxRole].contains(role) {
+    if writableSelection { return webEditor ? .paste : .direct }
+    if editable == true || insertionPoint
+      || [kAXTextAreaRole, kAXTextFieldRole, kAXComboBoxRole].contains(role)
+    {
       return .paste
     }
     return .manual
