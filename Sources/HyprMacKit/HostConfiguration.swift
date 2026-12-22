@@ -24,7 +24,7 @@ extension Host: HotKeyReceiver {
   }
 
   package func performCommand(_ args: [String]) {
-    if args.first?.hasPrefix("terminal.") == true {
+    if args.first?.hasPrefix("terminal.") == true || args.first?.hasPrefix("voice.") == true {
       Task {
         do {
           try await Task.detached { _ = try Client.call(args) }.value

@@ -1,0 +1,26 @@
+/// Outside clients can request actions, but they never receive audio or words.
+package enum VoiceCommand: String, CaseIterable, Sendable {
+  case status = "voice.status"
+  case start = "voice.start"
+  case stop = "voice.stop"
+  case cancel = "voice.cancel"
+  case reload = "voice.reload"
+  case settings = "voice.settings"
+  case copy = "voice.copy"
+  case quit = "voice.quit"
+
+  package static let actions = allCases.map { Action($0.rawValue, [], $0.summary) }
+
+  private var summary: String {
+    switch self {
+    case .status: "Read HyprVoice state without audio, text or target details"
+    case .start: "Request dictation in the focused field. Requires local confirmation."
+    case .stop: "Request a final transcription and insertion. Requires local confirmation."
+    case .cancel: "Discard the current dictation"
+    case .reload: "Reload the personal HyprVoice Lua configuration"
+    case .settings: "Open HyprVoice settings on this Mac"
+    case .copy: "Ask to copy the pending dictation locally. Returns no text."
+    case .quit: "Quit HyprVoice when idle"
+    }
+  }
+}

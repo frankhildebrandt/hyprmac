@@ -1,0 +1,41 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice uses your microphone while you dictate. Audio goes to OpenAI only if you select it in Lua."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice nutzt dein Mikrofon während des Diktats. Nur wenn du in Lua OpenAI auswählst, erhält OpenAI die Aufnahme."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice utilise votre micro pendant la dictée. L’enregistrement est envoyé à OpenAI uniquement si vous le sélectionnez dans Lua."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice usa el micrófono durante el dictado. La grabación solo se envía a OpenAI si lo seleccionas en Lua."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice usa il microfono durante la dettatura. La registrazione viene inviata a OpenAI solo se lo selezioni in Lua."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

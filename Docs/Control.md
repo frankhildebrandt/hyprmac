@@ -19,6 +19,7 @@ Aktionen mit globalen Tastenkürzeln.
 | HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#steuerung-und-schutz) | `terminal` | `terminal.copy` |
+| [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
 
 CLI und MCP wählen den Server anhand der Domain. `browser.status` erreicht
 den laufenden [Browser](BrowserGettingStarted.md) auch bei beendetem HyprMac.
@@ -66,6 +67,29 @@ funktionieren unabhängig davon.
 
 [HyprKeepr](HyprKeepr.md#cli-und-mcp) läuft ohne IPC-Server. Das Programm
 bringt eigene CLI-Befehle und mit `hyprkeepr mcp` einen eigenen MCP-Server mit.
+
+## HyprVoice
+
+Die [Diktier-App](HyprVoice.md) muss bereits laufen. Alle folgenden Aktionen
+sind ohne Argumente verfügbar. Aus `voice.status` wird `hyprmacctl voice status`
+oder das MCP-Werkzeug `voice_status`.
+
+| Aktion | Wirkung |
+| --- | --- |
+| `voice.status` | Liefert `phase` (`idle`, `listening` oder `transcribing`), `pendingCopy` und `confirmationRequired`. |
+| `voice.start` | Aufnahme im aktuellen Feld anfragen. |
+| `voice.stop` | Diktat abschließen und Text einfügen lassen. |
+| `voice.copy` | Zurückgehaltenen Text lokal in die Zwischenablage kopieren. |
+| `voice.cancel` | Diktat, Hinweis oder zurückgehaltenen Text verwerfen. |
+| `voice.settings` | Einstellungen öffnen. |
+| `voice.reload` | Persönliche Lua-Datei im Ruhezustand neu laden. |
+| `voice.quit` | Bei inaktiver Aufnahme und leerer Kopiervorschau beenden. |
+
+Start, Abschluss und Kopieren über den Socket erfordern die lokale Bestätigung
+im Overlay. `confirmationRequired` ist keine Erfolgsmeldung für die Aktion.
+Der Server liefert keine Aufnahmen, Transkripte, Zielinformationen oder
+Schlüssel. `voice.hold` verbindet Drücken und Loslassen und ist ausschließlich
+eine [lokale Lua-Belegung](HyprVoice.md#tastatur-und-vorschau).
 
 ## HyprTerm-Sitzungen
 
@@ -532,7 +556,8 @@ transportiert eine Zeile [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 und höchstens eine Antwort. Eine Notification hat keine Antwort.
 Ereignisabonnements auf derselben Verbindung sind ein späterer Ausbau.
 
-Die Endpunkte sind `~/.hyprmac/control.sock` und `~/.hyprbrowser/control.sock`.
+Die Endpunkte für Desktop, Browser und Diktat sind `~/.hyprmac/control.sock`,
+`~/.hyprbrowser/control.sock` und `~/.hyprvoice/control.sock`.
 Jeder Prozess sperrt sein eigenes Verzeichnis. Dieses gehört dem aktuellen
 Benutzer und lässt keine Gruppen- oder Fremdzugriffe zu. Der Socket hat Modus
 `0600`. Der Server prüft die Benutzer-ID des Clients. Das unterscheidet

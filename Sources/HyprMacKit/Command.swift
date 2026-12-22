@@ -9,7 +9,7 @@ extension Command {
 
   static let all =
     desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
-    + TerminalSessionCommand.actions + [TerminalScrollCommand.action]
+    + TerminalSessionCommand.actions + [TerminalScrollCommand.action] + VoiceCommand.actions
   static let desktop = [
     Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
     Command(

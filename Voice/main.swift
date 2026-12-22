@@ -1,0 +1,3 @@
+import HyprVoice
+
+VoiceApplication.run()

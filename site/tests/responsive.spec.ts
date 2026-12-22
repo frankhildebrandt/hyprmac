@@ -10,6 +10,7 @@ test('narrow screens do not require sideways scrolling', async ({ page }) => {
       'docs/control/',
       'docs/browser-getting-started/',
       'docs/hypr-term/',
+      'docs/hypr-voice/',
       'agents/',
     ]
     for (const path of routes.flatMap((route) => ['./' + route, 'en/' + route])) {

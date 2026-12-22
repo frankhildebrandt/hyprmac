@@ -18,6 +18,7 @@ action once with typed parameters, results, and errors. In the [Lua configuratio
 | HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#control-and-security) | `terminal` | `terminal.copy` |
+| [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
 
 CLI and MCP select the server by domain. `browser.status` reaches the running
 [browser](BrowserGettingStarted.md) even when HyprMac is closed. `workspace.focus` switches the
@@ -62,6 +63,29 @@ already open. The socket carries no terminal text, clipboard data or keystrokes.
 
 [HyprKeepr](HyprKeepr.md#cli-and-mcp) runs without an IPC server. The program
 has its own CLI commands and its own MCP server, started with `hyprkeepr mcp`.
+
+## HyprVoice
+
+The [dictation app](HyprVoice.md) must already be running. All the following
+actions take no arguments. Use `hyprmacctl voice status` or the MCP tool
+`voice_status` for `voice.status`.
+
+| Action | Effect |
+| --- | --- |
+| `voice.status` | Returns `phase` (`idle`, `listening` or `transcribing`), `pendingCopy` and `confirmationRequired`. |
+| `voice.start` | Request a recording in the current field. |
+| `voice.stop` | Finish dictation and insert the text. |
+| `voice.copy` | Copy pending text to the local clipboard. |
+| `voice.cancel` | Discard the dictation, notice or pending text. |
+| `voice.settings` | Open settings. |
+| `voice.reload` | Reload the personal Lua file when idle. |
+| `voice.quit` | Quit when idle with no text waiting to be copied. |
+
+Starting, finishing and copying via the socket require local confirmation in
+the overlay. `confirmationRequired` does not report successful completion.
+The server never returns audio, transcripts, target details or keys.
+`voice.hold` pairs key presses with releases and is only available as a
+[local Lua binding](HyprVoice.md#keyboard-and-preview).
 
 ## HyprTerm sessions
 
@@ -481,7 +505,8 @@ accepts only methods registered for it. A connection carries one line of
 [JSON-RPC 2.0](https://www.jsonrpc.org/specification) and at most one response. Notifications
 receive no response. Event subscriptions on the same connection are planned for later.
 
-The endpoints are `~/.hyprmac/control.sock` and `~/.hyprbrowser/control.sock`. Each process
+The desktop, browser and dictation endpoints are `~/.hyprmac/control.sock`,
+`~/.hyprbrowser/control.sock` and `~/.hyprvoice/control.sock`. Each process
 locks its own directory. The current user owns it and group and other access are disabled. The
 socket mode is `0600`. The server checks the client's user ID. This cannot distinguish different
 programs running as the same user.

@@ -23,6 +23,10 @@ bezier(0.25, 0.1, 0.25, 1)
 -- workspace(7, { monitor = "6981B4D4-97A6-433A-BED6-B0D08FDDF971" })
 
 -- Only bindings in your active config.lua reserve global shortcuts.
+-- HyprVoice owns press and release. In ~/.config/hyprvoice/config.lua (voice.lua):
+-- bind("rightalt", "voice.hold")
+-- Optional HyprMac shortcut for HyprVoice settings while HyprVoice is running.
+-- bind("ctrl+alt+cmd+v", "voice.settings")
 local step = 40
 for _, direction in ipairs({"left", "right", "up", "down"}) do
   bind("ctrl+alt+" .. direction, "window.focus", direction)

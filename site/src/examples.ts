@@ -2,6 +2,7 @@ import guide from './agents.json'
 import type { Language } from './links'
 
 const english: Record<string, string> = {
+  'Diktatstatus von HyprVoice lesen': 'Read HyprVoice dictation status',
   'Desktopstatus lesen': 'Read desktop status',
   'Ereignisse seit dem Start lesen': 'Read events since startup',
   'Tiling einschalten': 'Enable tiling',

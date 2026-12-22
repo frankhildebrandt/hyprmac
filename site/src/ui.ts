@@ -18,7 +18,7 @@ const de = {
   licenses: 'Lizenzen',
   title: 'HyprMac – Dynamisches Tiling für macOS',
   description:
-    'HyprMac ordnet Fenster an, HyprBrowser trennt Browserprofile und HyprTerm hält Terminals im Hintergrund offen. Alle drei macOS-Apps lassen sich separat bauen und nutzen.',
+    'HyprMac ordnet Fenster an, HyprBrowser trennt Profile, HyprTerm hält Sitzungen offen und HyprVoice fügt Diktate ein. Baue jede App separat für macOS.',
   appGuides: 'Eigenständige Apps und Bauanleitungen',
   buildApp: 'Separat bauen',
   startBrowser: 'HyprBrowser starten',
@@ -63,7 +63,7 @@ const en: typeof de = {
   licenses: 'Licenses',
   title: 'HyprMac – Dynamic tiling for macOS',
   description:
-    'HyprMac tiles windows, HyprBrowser separates browsing profiles and HyprTerm keeps terminals running in the background. Build and run each macOS app independently.',
+    'HyprMac tiles windows, HyprBrowser separates profiles, HyprTerm keeps sessions running and HyprVoice types what you say. Build each macOS app independently.',
   appGuides: 'Standalone apps and build guides',
   buildApp: 'Build separately',
   startBrowser: 'Start HyprBrowser',

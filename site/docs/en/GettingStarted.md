@@ -3,8 +3,8 @@
 HyprMac 0.2 is an initial release you can run locally on Apple Silicon with macOS 26 or later.
 It automatically arranges your app windows and keeps the familiar macOS window frames.
 
-Build HyprMac as a standalone app. The [HyprBrowser](BrowserGettingStarted.md) WebKit browser
-and the [HyprTerm](HyprTerm.md) terminal prototype have separate build instructions.
+Build HyprMac as a standalone app. [HyprBrowser](BrowserGettingStarted.md),
+[HyprTerm](HyprTerm.md) and the dictation app [HyprVoice](HyprVoice.md) have separate build instructions.
 Each app runs independently, reads its own Lua file and works with `hyprmacctl`.
 
 ## System protection and permissions

@@ -5,7 +5,8 @@ target="${1:-HyprMac}"
 case "$target" in
   HyprMac) files=(Examples/config.lua Docs/GettingStarted.md Docs/Lua.md) ;;
   HyprBrowser) files=(Examples/browser.lua Docs/BrowserGettingStarted.md) ;;
-  *) echo "Expected HyprMac or HyprBrowser" >&2; exit 2 ;;
+  HyprVoice) files=(Examples/voice.lua Docs/HyprVoice.md) ;;
+  *) echo "Expected HyprMac, HyprBrowser or HyprVoice" >&2; exit 2 ;;
 esac
 swift build -c release --product hyprmacctl
 xcodegen generate
@@ -44,6 +45,7 @@ codesign --verify --strict "$cli"
 package="$(mktemp -d .build/package.XXXXXX)"
 trap 'rm -rf -- "$package"' EXIT
 if [[ "$target" == HyprBrowser ]]; then bash scripts/check-browser.sh "$bundle" "$cli"; fi
+if [[ "$target" == HyprVoice ]]; then bash scripts/check-voice.sh "$bundle" "$cli"; fi
 mkdir "$package/$target"
 ditto "$bundle" "$package/$target/$target.app"
 cp "$cli" "$package/$target/"

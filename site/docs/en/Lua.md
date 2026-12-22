@@ -12,6 +12,10 @@ HyprBrowser keeps
 `~/.config/hyprbrowser/config.lua`. To start the browser from HyprMac with a keystroke, use a
 [global HyprMac shortcut](#hyprbrowser).
 
+[HyprVoice](HyprVoice.md#rules-by-app) loads the language, model and
+replacements from `~/.config/hyprvoice/config.lua`. Put `bind("rightalt", "voice.hold")`
+in that file too. Only HyprVoice handles releasing the key.
+
 The terminal program [HyprKeepr](HyprKeepr.md#configuration) reads
 `~/.config/hyprkeepr/config.lua`.
 
@@ -312,6 +316,14 @@ successful file reload or restart. For permanent changes, use the declarations a
 | --- | --- |
 | `"config.reload"` | Reload the configuration immediately. |
 | `"app.login", true` | Open at login. Use `false` to disable it again. |
+| `"voice.status"` | Read dictation status without audio or text. |
+| `"voice.start"` | Request dictation in HyprVoice and confirm in the overlay. |
+| `"voice.stop"` | Request completion and insertion and confirm in the overlay. |
+| `"voice.cancel"` | Discard dictation or dismiss a request. |
+| `"voice.copy"` | Confirm copying locally in the overlay. |
+| `"voice.settings"` | Open the running dictation app’s settings. |
+| `"voice.reload"` | Reload the HyprVoice configuration. |
+| `"voice.quit"` | Quit HyprVoice when idle. |
 | `"app.new_terminal"` | Open a new HyprTerm window with its own shell. |
 | `"app.open_terminal_tool", "stats"` | Launch or restore the tool defined in HyprTerm. |
 | `"app.close_terminal"` | Close the active HyprTerm window. HyprTerm asks for confirmation if jobs are running. |

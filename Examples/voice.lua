@@ -1,0 +1,34 @@
+-- HyprVoice. Activate from Settings or copy to ~/.config/hyprvoice/config.lua.
+-- Hold right Option to dictate. Release to insert. Keep only one hold binding.
+bind("rightalt", "voice.hold")
+-- bind("ctrl+alt+v", "voice.hold")
+-- bind("ctrl+alt+x", "voice.cancel")
+
+-- Recognition language. Omit to use the current locale.
+option("locale", "de-DE")
+-- Optional interface language (de, en, fr, es, it). Omit to follow macOS.
+-- option("language", "en")
+
+-- Apple transcribes on the device. Other models can use it for the live preview.
+option("model", "apple")
+option("punctuation", "keep")
+
+-- Exact bundle IDs inherit the global settings. Formatting is always local.
+app("com.apple.mail", { punctuation = "sentence", newline = "neue Zeile" })
+app("com.apple.dt.Xcode", { punctuation = "trim" })
+app("com.apple.MobileSMS", { punctuation = "trim" })
+replace("*", "Hyper Voice", "HyprVoice")
+replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
+
+-- Optional offline tools. Install the executable and model yourself before use.
+-- option("whisper_binary", "/opt/homebrew/bin/whisper-cli")
+-- option("whisper_model", "~/Models/ggml-base.bin")
+-- option("parakeet_binary", "~/.local/bin/parakeet-mlx")
+-- option("parakeet_model", "~/Models/parakeet-tdt-0.6b-v3")
+-- option("external_binary", "~/.local/bin/my-recognizer")
+-- app("com.example.editor", { model = "parakeet", locale = "de-DE" })
+-- app("com.example.notes", { model = "whisper", locale = "en-GB" })
+
+-- Optional cloud transcription. Save the API key in Settings first.
+-- This sends the recording for this app to OpenAI when you finish.
+-- app("com.example.chat", { model = "openai", locale = "en-US" })
