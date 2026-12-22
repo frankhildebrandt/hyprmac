@@ -513,3 +513,14 @@ mkdir -p .build/voice-checks
 say -v Anna -o .build/voice-checks/names.wav --file-format=WAVE --data-format=LEI16@16000 "Sabrina Meier und Markus Schmitt arbeiten bei Meier Consulting."
 HYPRVOICE_DICTATION_AUDIO="$PWD/.build/voice-checks/names.wav" swift test --filter appleDictationRecognizesSyntheticNames
 ```
+
+Dieser Test lässt die Taste direkt nach dem letzten Ton los und prüft das
+Wort „testen“. Nur **Apple Diktat** erhält am Ende 250 Millisekunden
+digitaler Stille. HyprVoice fügt diese Daten direkt an. Das Mikrofon bleibt
+dafür keine weitere Viertelsekunde geöffnet.
+
+```sh
+mkdir -p .build/voice-checks
+say -v Anna -o .build/voice-checks/ending.wav --file-format=WAVE --data-format=LEI16@16000 "Wir müssen das Projekt heute noch testen."
+HYPRVOICE_DICTATION_END_AUDIO="$PWD/.build/voice-checks/ending.wav" swift test --filter appleDictationFinishesTheLastWordOnRelease
+```
