@@ -23,7 +23,7 @@ import Testing
 private let renderBundle = ProcessInfo.processInfo.environment["HYPRVOICE_RENDER_BUNDLE"]
 private let renderPath = ProcessInfo.processInfo.environment["HYPRVOICE_RENDER_TEST_DIR"]
 
-@Test(.enabled(if: renderPath != nil)) @MainActor
+@Test(.enabled(if: renderPath != nil), .timeLimit(.minutes(1))) @MainActor
 func drawDictationStatesIntoBitmapsWithoutPresentingWindows() async throws {
   let folder = try #require(renderPath)
   let voice = runtime()
@@ -43,8 +43,7 @@ func drawDictationStatesIntoBitmapsWithoutPresentingWindows() async throws {
   }
   try voice.execute(.start)
   let id = try #require(voice.state.dictation.id)
-  let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-  while voice.state.words.isEmpty && .now < deadline { await Task.yield() }
+  try await waitForVoice { !voice.state.words.isEmpty }
   try #require(!voice.state.words.isEmpty)
   voice.state.dictation.update("Ich schicke dir den Entwurf gleich nach unserem Gespräch.", for: id)
   try render("dictation")

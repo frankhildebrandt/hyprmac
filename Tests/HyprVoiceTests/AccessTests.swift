@@ -4,8 +4,8 @@ import HyprVoice
 import Synchronization
 import Testing
 
-@Test @MainActor func confidentialTargetsBlockCaptureAndMovedFocusOffersLocalCopyOnly() async throws
-{
+@Test(.timeLimit(.minutes(1))) @MainActor
+func confidentialTargetsBlockCaptureAndMovedFocusOffersLocalCopyOnly() async throws {
   let secure = runtime()
   let input = secure.capture
   var starts = 0
@@ -21,10 +21,7 @@ import Testing
   try voice.execute(.start)
   voice.target = { focus(pid: 128002) }
   try voice.execute(.stop)
-  let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-  while voice.state.dictation.phase != .idle, .now < deadline {
-    try await Task.sleep(for: .milliseconds(5))
-  }
+  try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.state.pending == "Geheime Nachricht")
   var clipboard = ""
   voice.copy = {
@@ -55,7 +52,8 @@ import Testing
   }
 }
 
-@Test @MainActor func cloudOptInDoesNotTransferToAnotherAppDuringDictation() async throws {
+@Test(.timeLimit(.minutes(1))) @MainActor
+func cloudOptInDoesNotTransferToAnotherAppDuringDictation() async throws {
   let voice = runtime()
   voice.settings = try config("app('private.app', {model='openai'})")
   voice.cloudKey = { "fake-test-key" }
@@ -66,15 +64,13 @@ import Testing
   try voice.hold(.start)
   voice.target = { focus(pid: 128002) }
   try voice.hold(.stop)
-  let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-  while voice.state.dictation.phase != .idle, .now < deadline {
-    try await Task.sleep(for: .milliseconds(5))
-  }
+  try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.state.failure == .noTarget)
   #expect(voice.state.pending == nil)
 }
 
-@Test @MainActor func theSelectedCloudAdapterSeesOnlyTheReleasedClipAndNoPersonalTerms()
+@Test(.timeLimit(.minutes(1))) @MainActor
+func theSelectedCloudAdapterSeesOnlyTheReleasedClipAndNoPersonalTerms()
   async throws
 {
   let voice = runtime()
@@ -99,26 +95,22 @@ import Testing
     return true
   }
   try voice.hold(.start)
-  let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-  while voice.state.words.isEmpty && .now < deadline { await Task.yield() }
+  try await waitForVoice { !voice.state.words.isEmpty }
   #expect(voice.state.words == "Noch offen")
   #expect(uploads.withLock { $0 } == 0)
   try voice.hold(.stop)
-  while voice.state.dictation.phase != .idle, .now < deadline {
-    try await Task.sleep(for: .milliseconds(5))
-  }
+  try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(uploads.withLock { $0 } == 1)
   #expect(inserted == ["Privatwort"])
 }
 
-@Test @MainActor func releasingAHoldAfterPermissionLossNeverPastes() async throws {
+@Test(.timeLimit(.minutes(1))) @MainActor func releasingAHoldAfterPermissionLossNeverPastes()
+  async throws
+{
   let voice = runtime()
   try voice.hold(.start)
   voice.trusted = { false }
   try voice.hold(.stop)
-  let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-  while voice.state.dictation.phase != .idle, .now < deadline {
-    try await Task.sleep(for: .milliseconds(5))
-  }
+  try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.state.pending == "Geheime Nachricht")
 }

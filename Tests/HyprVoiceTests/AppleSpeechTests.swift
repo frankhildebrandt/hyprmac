@@ -48,10 +48,7 @@ func appleSpeechRecognizesSyntheticGermanBeforeAndAfterRelease() async throws {
   #expect(inserted.isEmpty)
   let stop = key.receive(.up)
   try voice.hold(#require(stop))
-  let deadline = ContinuousClock.now.advanced(by: .seconds(15))
-  while voice.state.dictation.phase != .idle, .now < deadline {
-    try await Task.sleep(for: .milliseconds(5))
-  }
+  try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.state.failure == nil)
   try #require(inserted.count == 1)
   let text = inserted[0]

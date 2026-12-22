@@ -3,7 +3,7 @@ import Foundation
 extension LocalModels {
   /// Only the selected tool gets this private file. The result is never read from a console log.
   package func transcribe(
-    _ wave: Data, for profile: VoiceProfile, timeout: Duration = .seconds(90)
+    _ wave: Data, for profile: VoiceProfile, timeout: DispatchTimeInterval = .seconds(90)
   ) async throws -> String {
     let files = FileManager.default
     let folder = files.temporaryDirectory.appending(path: "HyprVoice-" + UUID().uuidString)
@@ -20,7 +20,10 @@ extension LocalModels {
     return try readText(result)
   }
 
-  private func run(_ tool: String, _ args: [String], _ directory: URL, _ timeout: Duration)
+  /// Enforce the deadline even when Swift workers are busy and cannot resume the caller.
+  private func run(
+    _ tool: String, _ args: [String], _ directory: URL, _ timeout: DispatchTimeInterval
+  )
     async throws
   {
     let task = Process()
@@ -36,21 +39,25 @@ extension LocalModels {
     task.standardOutput = FileHandle.nullDevice
     task.standardError = FileHandle.nullDevice
     let (exit, status) = AsyncStream<Int32>.makeStream()
+    let deadline = DispatchTime.now() + timeout
     task.terminationHandler = { process in
-      status.yield(process.terminationStatus)
+      if .now() < deadline { status.yield(process.terminationStatus) }
       status.finish()
     }
     try Task.checkCancellation()
     try task.run()
-    let deadline = Task {
-      try await Task.sleep(for: timeout)
+    let timer = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
+    timer.schedule(deadline: deadline)
+    timer.setEventHandler {
+      if task.isRunning { kill(task.processIdentifier, SIGKILL) }
       status.finish()
     }
-    defer { deadline.cancel() }
+    timer.activate()
+    defer { timer.cancel() }
     var iterator = exit.makeAsyncIterator()
     guard let code = await iterator.next() else {
       if task.isRunning {
-        kill(task.processIdentifier, SIGKILL)
+        if Task.isCancelled { kill(task.processIdentifier, SIGKILL) }
         await withCheckedContinuation { wait in
           DispatchQueue.global().async {
             task.waitUntilExit()

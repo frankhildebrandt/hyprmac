@@ -2,7 +2,14 @@ import ApplicationServices
 import Foundation
 import HyprIPC
 import HyprVoice
+import Observation
 import Testing
+
+@MainActor func waitForVoice(_ ready: @escaping @MainActor @Sendable () -> Bool) async throws {
+  let changes = Observations { ready() }
+  for await reached in changes where reached { return }
+  throw CancellationError()
+}
 
 @MainActor func focus(secure: Bool = false, pid: pid_t = 128001) -> Target {
   let app = AXUIElementCreateApplication(pid)
@@ -30,7 +37,8 @@ import Testing
   return voice
 }
 
-@Test @MainActor func releasingAHoldInsertsExactlyOnceIntoTheOriginalTarget() async throws {
+@Test(.timeLimit(.minutes(1))) @MainActor
+func releasingAHoldInsertsExactlyOnceIntoTheOriginalTarget() async throws {
   let voice = runtime()
   voice.settings = try config("app('private.app',{punctuation='sentence'})")
   var inserted = [String]()
@@ -43,16 +51,14 @@ import Testing
   #expect(inserted.isEmpty)
   try voice.execute(.stop)
   #expect(voice.state.dictation.phase == .transcribing)
-  let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-  while voice.state.dictation.phase != .idle, .now < deadline {
-    try await Task.sleep(for: .milliseconds(5))
-  }
+  try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(inserted == ["Geheime Nachricht."])
   #expect(voice.state.dictation.phase == .idle)
   #expect(voice.state.pending == nil)
 }
 
-@Test @MainActor func aLostReleaseStopsEvenASilentInputWithNoAutomaticDelivery() async throws {
+@Test(.timeLimit(.minutes(1))) @MainActor
+func aLostReleaseStopsEvenASilentInputWithNoAutomaticDelivery() async throws {
   let voice = runtime()
   let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
   var stopped = 0
@@ -67,8 +73,7 @@ import Testing
   }
   voice.limit = .milliseconds(50)
   try voice.execute(.start)
-  let deadline = ContinuousClock.now.advanced(by: .seconds(1))
-  while stopped == 0, .now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+  try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(stopped == 1)
   #expect(voice.state.failure == .tooLong)
   #expect(voice.state.dictation.phase == .idle)
@@ -76,14 +81,13 @@ import Testing
   #expect(stopped == 1)
 }
 
-@Test @MainActor func aMissingAppleModelStopsAppleDictationImmediately() async throws {
+@Test(.timeLimit(.minutes(1))) @MainActor func aMissingAppleModelStopsAppleDictationImmediately()
+  async throws
+{
   let voice = runtime()
   voice.live = { _, _, _ in throw VoiceFailure.speechUnavailable }
   try voice.execute(.start)
-  let deadline = ContinuousClock.now.advanced(by: .seconds(1))
-  while voice.state.dictation.phase != .idle, .now < deadline {
-    try await Task.sleep(for: .milliseconds(5))
-  }
+  try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.state.failure == .speechUnavailable)
   #expect(voice.state.dictation.phase == .idle)
   try voice.execute(.cancel)
