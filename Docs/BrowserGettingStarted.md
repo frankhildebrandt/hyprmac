@@ -10,6 +10,7 @@ läuft auch ohne HyprMac und braucht weder Bedienungshilfen noch Bildschirmaufna
 Ziehe `HyprBrowser.app` aus der
 [gemeinsamen DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) nach **Programme**.
 Die App enthält LuaJIT. `browser.lua` und `hyprmacctl` liegen in `Extras`.
+Im App-Menü kannst du [nach Updates suchen und tägliche Prüfungen einschalten](GettingStarted.md#updates-mit-sparkle).
 Du kannst HyprBrowser auch separat bauen. [HyprMac](GettingStarted.md),
 [HyprTerm](HyprTerm.md) und [HyprVoice](HyprVoice.md) sind optional und haben eigene Bauanleitungen.
 

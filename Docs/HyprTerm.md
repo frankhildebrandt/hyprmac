@@ -11,6 +11,7 @@ SIP. Du kannst die App separat bauen. [HyprMac](GettingStarted.md),
 Ziehe `HyprTerm.app` aus der
 [gemeinsamen DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) nach **Programme**.
 LuaJIT ist enthalten. In `Extras` findest du `terminal.lua` und `hyprmacctl`.
+Im App-Menü kannst du [nach Updates suchen und tägliche Prüfungen einschalten](GettingStarted.md#updates-mit-sparkle).
 Beende deine Terminal-Sitzungen vor einem Update selbst.
 
 Für den Einzelbuild brauchst du Xcode mit dem macOS-26-SDK, Swift ab 6.2, XcodeGen und Metal.

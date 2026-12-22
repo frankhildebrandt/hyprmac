@@ -21,6 +21,7 @@ import TerminalWindow
     case .interactive, .awaitWindow:
       if mode.redirectIfRunning() { break }
       app.setActivationPolicy(.regular)
+      SparkleUpdates.startIfAvailable()
       interactive = TerminalApplication(mode: mode)
       app.delegate = interactive
     }

@@ -64,6 +64,22 @@ already open. The socket carries no terminal text, clipboard data or keystrokes.
 [HyprKeepr](HyprKeepr.md#cli-and-mcp) runs without an IPC server. The program
 has its own CLI commands and its own MCP server, started with `hyprkeepr mcp`.
 
+## App updates
+
+[Apps from the DMG](GettingStarted.md#updates-with-sparkle) support three
+commands. Replace HyprMac’s `app` with `browser`, `terminal` or `voice` to
+address another running app. HyprTerm needs no focused window.
+
+| CLI | MCP | Effect |
+| --- | --- | --- |
+| `hyprmacctl app update status` | `app_update_status` | Returns `available` and, when supported, `automatic` and `canCheck`. |
+| `hyprmacctl app update check` | `app_update_check` | Opens a manual check. `accepted` confirms the request. |
+| `hyprmacctl app update automatic true` | `app_update_automatic` | Enables daily checks using `enabled`. Set it to `false` to disable them. |
+
+Official apps still check at launch with daily checks off. Installation
+requires your local approval. Commands accept no download URLs or version
+overrides.
+
 ## HyprVoice
 
 The [dictation app](HyprVoice.md) must already be running.

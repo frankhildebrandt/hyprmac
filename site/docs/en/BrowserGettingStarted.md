@@ -9,6 +9,7 @@ browser runs without HyprMac and requires neither Accessibility nor Screen Recor
 Drag `HyprBrowser.app` from the
 [shared DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) to **Applications**.
 The app includes LuaJIT. Find `browser.lua` and `hyprmacctl` in `Extras`.
+Use the app menu to [check for updates and enable daily checks](GettingStarted.md#updates-with-sparkle).
 You can also build HyprBrowser separately. [HyprMac](GettingStarted.md),
 [HyprTerm](HyprTerm.md) and [HyprVoice](HyprVoice.md) are optional and have their own build instructions.
 

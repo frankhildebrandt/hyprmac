@@ -25,8 +25,11 @@ targets:
   HyprTerm:
     type: application
     platform: macOS
-    sources: [App]
+    sources: [App, ../../../Updates]
     dependencies:
+      - framework: ../../../.build/sparkle/sdk/Sparkle.xcframework
+        embed: true
+        codeSign: true
       - package: NativeWindow
         product: TerminalWindow
       - target: HyprTermFixture

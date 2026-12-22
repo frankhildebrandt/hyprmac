@@ -15,6 +15,7 @@ Drag `HyprVoice.app` from the
 [shared DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) to **Applications**.
 The app includes LuaJIT and a local speech engine. Set up speech models in
 Settings. The `Extras` folder contains `voice.lua` and `hyprmacctl`.
+Use the menu bar icon to [check for updates and enable daily checks](GettingStarted.md#updates-with-sparkle).
 
 ### Build HyprVoice separately
 

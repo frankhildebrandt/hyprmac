@@ -6,6 +6,11 @@ Ziehe die gewünschten Apps in „Applications“ (Programme). Starte sie von do
 Alle vier enthalten LuaJIT und funktionieren unabhängig voneinander. HyprTerm
 ist ein Prototyp. Beende laufende Sitzungen vor einem Update selbst.
 
+Die veröffentlichten Apps suchen beim Start über Sparkle auf GitHub nach
+Updates. Im App-Menü oder über das Menüleistensymbol kannst du selbst prüfen
+und tägliche Prüfungen einschalten. Du bestätigst jede Installation.
+Ein Update ersetzt nur die jeweilige App. Aktualisiere die CLI separat.
+
 Die Vorlagen in „Extras“ sind optional. Kopiere die passende Datei als
 config.lua an den jeweiligen Ort. Bewahre vorhandene Einstellungen auf.
 
@@ -24,6 +29,11 @@ English
 Drag the apps you want to Applications. Launch them from there. All four
 include LuaJIT and run independently. HyprTerm is a prototype. Finish any
 running sessions yourself before updating.
+
+Release builds check GitHub for updates at launch using Sparkle. Use the
+application menu or menu bar icon to check manually or enable daily checks.
+Each installation requires your approval and updates only the current app.
+Update the CLI separately.
 
 The examples in Extras are optional. The table above maps each file to its
 destination. Keep any existing settings. HyprVoice also offers its template

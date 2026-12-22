@@ -31,6 +31,24 @@ selben Ordner und `shasum -a 256 -c HyprMac-0.2.0-arm64.dmg.sha256`.
 Ohne Konfigurationsdatei startet HyprMac ohne globale Tastenkürzel.
 Menü, CLI und MCP bleiben verfügbar. Beim ersten Start ist das Tiling pausiert.
 
+### Updates mit Sparkle
+
+Jede App aus der offiziellen DMG fragt beim Start ihren eigenen Update-Feed
+auf GitHub ab. Die Prüfung überträgt keinen Systembericht. Im App-Menü von
+HyprBrowser und HyprTerm oder im Menüleistensymbol von HyprMac und HyprVoice
+findest du **Nach Updates suchen …**. Bei HyprVoice beende zuerst dein Diktat.
+
+Mit **Täglich nach Updates suchen** schaltest du zusätzliche Prüfungen für
+die laufende App ein. Die Einstellung ist anfangs aus und bleibt pro App
+gespeichert. Jede Installation erfordert deine Zustimmung. Beende laufende
+Terminalsitzungen vor dem Neustart von HyprTerm.
+
+[Sparkle](https://sparkle-project.org/documentation/) lädt die gemeinsame DMG
+und ersetzt nur die anfragende App. Andere Apps, eine separat kopierte CLI
+und Lua-Dateien bleiben unverändert. Selbst gebaute Apps und lokale Testbilder
+fragen keine Updates ab. Die [Command API](Control.md#app-updates) zeigt
+den Zustand jeder laufenden App.
+
 ### Eigener Build von HyprMac
 
 Für diesen Weg brauchst du Xcode mit dem macOS-26-SDK oder neuer, Swift 6.2
@@ -584,8 +602,9 @@ setzt die Freigabe voraus und öffnet zwei Testfenster pro Monitor.
 ## Gemeinsame DMG erstellen
 
 Baue im Projektstamm auf Apple Silicon ab macOS 26. Du brauchst Xcode,
-XcodeGen, Python 3 und das Homebrew-Paket `luajit`. Beim ersten Lauf laden die
-Build-Skripte die geprüften Abhängigkeiten für HyprTerm und HyprVoice. Der
+XcodeGen, Python 3.9 oder neuer und das Homebrew-Paket `luajit`. Beim ersten
+Lauf laden die Build-Skripte Sparkle 2.11.0 und die Abhängigkeiten für
+HyprTerm und HyprVoice. Sie prüfen das Sparkle-Archiv per SHA-256. Der
 lokale Test erstellt ein ad hoc signiertes Abbild mit dem Zusatz `-local`.
 Die optionale Paketprüfung lädt das Abbild schreibgeschützt und führt nur
 die vier Lua-Interpreter aus. Verwende dafür ausschließlich deinen eigenen Build.
@@ -609,6 +628,13 @@ python3 scripts/dmg --release HyprMac
 python3 scripts/dmg --verify .build/HyprMac-0.2.0-arm64.dmg
 ```
 
+Zusätzlich muss der private Sparkle-Schlüssel für den Account
+`de.frankhildebrandt.HyprMac.updates` im lokalen Schlüsselbund liegen.
+Das Skript gleicht den öffentlichen Schlüssel vor dem Signieren mit
+`scripts/dmg/updates.py` ab. Halte den Schlüssel für Folgeversionen verfügbar.
+Für eigene Distributionen brauchst du eigene [Sparkle-Schlüssel](https://sparkle-project.org/documentation/)
+und eigene Feed-Adressen.
+
 Der Release-Build benötigt einen sauberen Git-Arbeitsbaum. Er exportiert
 `HEAD`, baut die vier Apps neu und signiert alle Programme mit Hardened
 Runtime und Zeitstempel. Danach signiert er die DMG und sendet nur dieses
@@ -617,5 +643,13 @@ Nach der Annahme hängt er das Ticket an, prüft das Abbild und die enthaltenen
 Apps mit Gatekeeper und erzeugt die Datei `.sha256` für die fertige DMG in
 `.build`. Bei einem Abbruch nach der Einreichung bleiben Abbild und
 Einreichungs-ID im protokollierten Pfad beziehungsweise in der Ausgabe
-erhalten. `--verify` wiederholt die Prüfung ohne erneuten Upload. Veröffentliche
-nur das geprüfte Paar aus DMG und Prüfsumme für denselben Git-Stand.
+erhalten. `--verify` wiederholt die Prüfung ohne erneuten Upload.
+
+Nach dem Anheften des Tickets signiert das Skript die endgültigen DMG-Bytes
+und jeden der vier XML-Feeds mit Sparkle. Jeder Feed enthält die Bundle-ID
+und die Buildnummer der zugehörigen App. Erhöhe bei Folgeversionen
+`CURRENT_PROJECT_VERSION` für jede aktualisierte App und verwende eine neue
+DMG-Version. Veröffentliche DMG, Prüfsumme, `HyprMac.xml`, `HyprBrowser.xml`,
+`HyprTerm.xml` und `HyprVoice.xml` gemeinsam als neuesten stabilen GitHub-Release
+mit passendem Tag, etwa `v0.2.0`. Halte die Dateinamen und signierten Inhalte
+unverändert.
