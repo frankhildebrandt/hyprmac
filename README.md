@@ -5,8 +5,15 @@ Hyprland. Im Mittelpunkt stehen dynamische Layouts, flüssige Animationen und
 eine vollständige Steuerung über Tastatur, CLI und MCP.
 
 Für Apple Silicon ab macOS 26 gibt es vier eigenständige Apps und ein
-Terminalprogramm. Du baust und installierst jedes Programm einzeln. Alle fünf
-lassen sich per Lua konfigurieren.
+Terminalprogramm. Alle fünf lassen sich per Lua konfigurieren.
+
+**[Gemeinsame DMG auf GitHub laden](https://github.com/frankhildebrandt/hyprmac/releases/latest)**
+
+Ziehe HyprMac, HyprBrowser, HyprTerm oder HyprVoice nach **Programme**.
+Jede App enthält LuaJIT. In `Extras` findest du `hyprmacctl` und die vier
+Lua-Vorlagen. HyprKeepr bleibt ein eigener Rust-Build. Die
+[Anleitung zur DMG](Docs/GettingStarted.md#gemeinsame-dmg-erstellen) erklärt
+den lokalen Test, die Signatur und die Notarisierung.
 
 | App | Aufgabe | Lokaler Build |
 | --- | --- | --- |

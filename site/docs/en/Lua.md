@@ -31,7 +31,7 @@ global keyboard shortcuts remain free.
 
 ### 1. Open the file
 
-HyprMac uses LuaJIT from Homebrew. If it's missing, install it once with `brew install luajit`.
+The apps in the DMG include LuaJIT. For a standalone build, install it with `brew install luajit`.
 Then open the file in Terminal.
 
 ```sh

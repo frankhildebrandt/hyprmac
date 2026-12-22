@@ -11,6 +11,13 @@ and [HyprTerm](HyprTerm.md) independently.
 
 ## Build and launch
 
+Drag `HyprVoice.app` from the
+[shared DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) to **Applications**.
+The app includes LuaJIT and a local speech engine. Set up speech models in
+Settings. The `Extras` folder contains `voice.lua` and `hyprmacctl`.
+
+### Build HyprVoice separately
+
 You need Xcode with the macOS 26 SDK, Swift 6.2 or later, XcodeGen and,
 for the Lua configuration, LuaJIT at `/opt/homebrew/opt/luajit/bin/luajit`.
 Run the build from the [repository](https://github.com/frankhildebrandt/hyprmac) root.
@@ -27,7 +34,11 @@ builds the local speech helper. The app archive contains no model weights.
 
 Unzip `.build/HyprVoice-arm64.zip` and drag `HyprVoice.app` to
 **Applications**. The archive also contains `hyprmacctl`, the guide and
-`voice.lua`. Open HyprVoice. Settings appear on first launch.
+`voice.lua`.
+
+### First launch
+
+Open HyprVoice. Settings appear on first launch.
 
 1. Choose **Use template**. HyprVoice validates the [template](../../../Examples/voice.lua)
    and creates `~/.config/hyprvoice/config.lua` only if the file is missing.

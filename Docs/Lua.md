@@ -34,7 +34,7 @@ Belegungen bleiben alle globalen Tastenkürzel frei.
 
 ### 1. Datei öffnen
 
-HyprMac verwendet LuaJIT aus Homebrew. Falls es fehlt, installiere es einmal
+Die Apps aus der DMG enthalten LuaJIT. Für einen Einzelbuild installiere es
 mit `brew install luajit`. Öffne anschließend die Datei im Terminal.
 
 ```sh

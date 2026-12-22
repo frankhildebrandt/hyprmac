@@ -3,12 +3,17 @@
 [Systemaufbau](Architecture.md) · [Persistenz](Persistence.md) · [Command API](Control.md)
 
 HyprTerm ist ein Terminalprototyp für Apple Silicon ab macOS 26 mit aktivem
-SIP. Du baust die App separat. [HyprMac](GettingStarted.md),
+SIP. Du kannst die App separat bauen. [HyprMac](GettingStarted.md),
 [HyprBrowser](BrowserGettingStarted.md) und [HyprVoice](HyprVoice.md) laufen unabhängig davon.
 
 ## Bauen und starten
 
-Du brauchst Xcode mit dem macOS-26-SDK, Swift ab 6.2, XcodeGen und Metal.
+Ziehe `HyprTerm.app` aus der
+[gemeinsamen DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) nach **Programme**.
+LuaJIT ist enthalten. In `Extras` findest du `terminal.lua` und `hyprmacctl`.
+Beende deine Terminal-Sitzungen vor einem Update selbst.
+
+Für den Einzelbuild brauchst du Xcode mit dem macOS-26-SDK, Swift ab 6.2, XcodeGen und Metal.
 Starte im Stamm des vollständigen [Projekts](https://github.com/frankhildebrandt/hyprmac).
 Die Vorbereitung lädt die festgelegten Versionen von Zig und Ghostty,
 prüft die Archive und baut die Bibliotheken für das Terminal.
@@ -21,7 +26,7 @@ bash build.sh
 
 Kopiere aus diesem Verzeichnis `.build/xcode/Build/Products/Release/HyprTerm.app`
 nach `/Applications/HyprTerm.app` und öffne die App in **Programme**. Der Build
-installiert und startet sie nicht automatisch. Für Lua brauchst du das
+installiert und startet sie nicht automatisch. Für Lua braucht dieser Build das
 Homebrew-Paket `luajit` unter `/opt/homebrew/opt/luajit`. Die gemeinsame CLI
 kannst du bei Bedarf im Projektstamm mit
 `swift build -c release --product hyprmacctl` bauen.
