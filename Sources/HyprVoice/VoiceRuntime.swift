@@ -1,10 +1,14 @@
 import AVFoundation
 import AppKit
+import HyprDictation
 import HyprIPC
 
 @MainActor package final class VoiceRuntime {
   package let state = VoiceState()
   package var settings = VoiceSettings()
+  package var link: VoiceLink?
+  var opening: Task<Void, Never>?
+  var heldDuringOpen = false
   package var limit: Duration = .seconds(Recording.seconds)
   package var trusted: () -> Bool = { AXIsProcessTrusted() }
   package var target: () -> Target? = { Target.current() }
@@ -35,13 +39,15 @@ import HyprIPC
 
   package init() {}
 
-  private var owner: UUID?
+  var owner: UUID?
 
   package func hold(_ action: VoiceCommand) throws {
     if action == .start {
       guard state.dictation.phase == .idle, state.pending == nil else { return }
-      try execute(.start)
-      owner = state.dictation.id
+      try execute(.start, held: true)
+      if opening == nil { owner = state.dictation.id }
+    } else if heldDuringOpen, opening != nil {
+      abortOpen()
     } else if let owner, owner == state.dictation.id, state.dictation.phase == .listening {
       self.owner = nil
       try execute(action)
@@ -61,7 +67,7 @@ import HyprIPC
     switch profile.model {
     case .apple: break
     case .openai:
-      guard app.focus.window != nil, app.focus.field != nil else { throw VoiceFailure.noTarget }
+      guard app.identified else { throw VoiceFailure.noTarget }
       credential = try cloudKey()
     case .external, .parakeet, .whisper: _ = try settings.local.tool(for: profile.model)
     }
@@ -103,7 +109,11 @@ import HyprIPC
         }
         guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
         else { throw VoiceFailure.microphone }
-        if credential != nil && self?.stillFocused(app) != true { throw VoiceFailure.noTarget }
+        if credential != nil {
+          guard await self?.stillFocused(app) == true, !Task.isCancelled else {
+            throw VoiceFailure.noTarget
+          }
+        }
         let text = try await take.finish { wave, profile in
           if let credential {
             return try await CloudSpeech.transcribe(
@@ -121,7 +131,8 @@ import HyprIPC
     }
   }
 
-  private func stillFocused(_ original: Target) -> Bool {
+  func stillFocused(_ original: Target) async -> Bool {
+    if let id = original.ticket { return await link?.matches(id) == true }
     guard trusted(), let now = target(), original.bundle == now.bundle else { return false }
     return original.focus.matches(now.focus)
   }
@@ -130,7 +141,12 @@ import HyprIPC
     guard state.dictation.id == id else { return }
     var finished = state.dictation
     if let words = finished.complete(text, for: id) {
-      let delivered = stillFocused(app) ? await insert(app, words) : false
+      let delivered: Bool
+      if let ticket = app.ticket {
+        delivered = await link?.deliver(words, to: ticket) == true
+      } else {
+        delivered = await stillFocused(app) ? await insert(app, words) : false
+      }
       guard state.dictation.id == id else { return }
       if !delivered { state.pending = words }
     } else {
@@ -152,6 +168,8 @@ import HyprIPC
   }
 
   func clear() {
+    abortOpen()
+    link?.discard()
     deadline?.cancel()
     deadline = nil
     state.confirmation = nil

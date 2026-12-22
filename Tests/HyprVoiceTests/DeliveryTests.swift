@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Foundation
+import HyprDictation
 import HyprVoice
 import Testing
 

@@ -1,5 +1,6 @@
 import AppKit
 import HyprConfig
+import HyprDictation
 import HyprIPC
 
 extension VoiceHost {
@@ -38,7 +39,8 @@ extension VoiceHost {
   }
 
   func updateMonitor() {
-    if !setup.trusted && runtime.state.dictation.phase != .idle { perform(.cancel) }
+    if !setup.hasAccess && runtime.state.dictation.phase != .idle { perform(.cancel) }
+    connectIfNeeded()
     monitor?.stop()
     monitor = nil
     if setup.observeOption {

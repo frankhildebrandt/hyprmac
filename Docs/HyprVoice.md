@@ -27,16 +27,31 @@ Entpacke `.build/HyprVoice-arm64.zip` und ziehe `HyprVoice.app` nach
 1. Wähle **Vorlage verwenden**. HyprVoice prüft die [Vorlage](../Examples/voice.lua)
    und legt `~/.config/hyprvoice/config.lua` nur an, wenn die Datei fehlt.
    Ohne aktives `bind(...)` bleibt die Tastatur frei.
-2. Erlaube **Mikrofon** und **Bedienungshilfen**. HyprVoice nutzt diese Zugriffe
-   für die Aufnahme, das Kürzel und die Prüfung des Eingabefelds. Bei fehlender
-   Freigabe öffne in macOS **Systemeinstellungen → Datenschutz & Sicherheit**
-   und starte HyprVoice nach der Freigabe bei Bedarf erneut.
+2. Erlaube HyprVoice den Zugriff auf das **Mikrofon**. Steht neben
+   **Bedienungshilfen** „Kürzel und Einfügen über HyprMac“, genügt die
+   bestehende Freigabe für HyprMac. Sonst erlaube HyprVoice den Zugriff unter
+   **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**.
+   Starte HyprVoice nach der Freigabe bei Bedarf erneut.
 3. Prüfe **Lokale Vorschau** für die gewünschte Sprache. **Einrichten** kann das
    passende Apple-Sprachmodell herunterladen. Bei **Bereit** kannst du diktieren.
 4. Öffne zum Beispiel ein leeres TextEdit-Dokument und diktiere „Hallo neue
    Zeile bis morgen“. Die Vorlage wandelt „neue Zeile“ nur in Mail um.
    Über das Wellensymbol erreichst du die Einstellungen und kannst ein Diktat
    auch ohne Tastenkürzel starten, einfügen oder abbrechen.
+
+## Bedienungshilfen über HyprMac
+
+Hat HyprVoice eine eigene Freigabe, verwendet es diese. Sonst verbindet es sich
+mit dem laufenden HyprMac, auch wenn du HyprMac erst später öffnest. Dafür
+müssen beide Apps mit derselben Apple-Team-ID und Hardened Runtime signiert
+sein. Bei Ad-hoc-Builds braucht HyprVoice eine eigene Freigabe.
+
+HyprMac erkennt bei aktiver Lua-Belegung die rechte Wahltaste und merkt sich
+das Eingabefeld für ein Diktat. HyprVoice erhält die Ziel-App und die Position
+für die Vorschau. Die Aufnahme bleibt in HyprVoice. Zum Einfügen sendet es den
+fertigen Text über einen privaten lokalen Kanal an HyprMac. HyprMac prüft
+Fenster, Feld und Auswahl erneut. Bei einem Wechsel bietet HyprVoice
+**Kopieren** an. Beendest du HyprMac während der Aufnahme, bricht sie ab.
 
 ## Tastatur und Vorschau
 

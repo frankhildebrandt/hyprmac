@@ -1856,6 +1856,41 @@
         }
       }
     },
+    "Shortcut and insertion via HyprMac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcut and insertion via HyprMac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kürzel und Einfügen über HyprMac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourci et insertion via HyprMac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atajo e inserción mediante HyprMac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbreviazione e inserimento tramite HyprMac."
+          }
+        }
+      }
+    },
     "Show Lua file" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -1,5 +1,6 @@
 import AppKit
 import HyprConfig
+import HyprDictation
 import HyprIPC
 import SwiftUI
 
@@ -18,6 +19,9 @@ import SwiftUI
   let runtime = VoiceRuntime()
   let setup = VoiceSetup()
   var monitor: OptionMonitor?
+  var connecting: Task<Void, Never>?
+  var linkedOption: Bool?
+  var firstLaunch = true
   var hold = HoldKey()
   var deferredReload = false
   private let watch = ConfigWatch()
@@ -43,9 +47,10 @@ import SwiftUI
       ] {
         workspace.addObserver(self, selector: #selector(suspend), name: signal, object: nil)
       }
-      if !setup.configured || setup.invalid || !setup.trusted || !setup.microphone {
-        showPreferences()
-      }
+      workspace.addObserver(
+        self, selector: #selector(started(_:)), name: NSWorkspace.didLaunchApplicationNotification,
+        object: nil)
+      if connecting == nil { finishSetup() }
     } catch {
       NSLog("HyprVoice could not initialize its local controls.")
       NSApp.terminate(nil)
@@ -54,11 +59,12 @@ import SwiftUI
 
   func applicationDidBecomeActive(_ notification: Notification) {
     // A global event monitor does not receive releases delivered to our own windows.
-    if monitor != nil {
+    if monitor != nil || runtime.link != nil {
       monitor?.reset()
       try? runtime.hold(.cancel)
     }
     setup.refresh()
+    if !setup.hasAccess && connecting == nil { updateMonitor() }
   }
 
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
@@ -70,6 +76,9 @@ import SwiftUI
   func applicationWillTerminate(_ notification: Notification) {
     NSWorkspace.shared.notificationCenter.removeObserver(self)
     runtime.changed = {}
+    connecting?.cancel()
+    runtime.link?.ended = {}
+    runtime.link?.close()
     runtime.clear()
     watch.stop()
     monitor?.stop()
@@ -77,12 +86,20 @@ import SwiftUI
   }
 
   @objc private func suspend() {
-    if runtime.state.visible {
+    if runtime.state.visible || runtime.opening != nil {
       runtime.state.confirmation = nil
       perform(.cancel)
     }
     hold = HoldKey()
     monitor?.reset()
+  }
+
+  func finishSetup() {
+    guard firstLaunch else { return }
+    firstLaunch = false
+    if !setup.configured || setup.invalid || !setup.hasAccess || !setup.microphone {
+      showPreferences()
+    }
   }
 
   private func handle(_ action: VoiceCommand) throws {

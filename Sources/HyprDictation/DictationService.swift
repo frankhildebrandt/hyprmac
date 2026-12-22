@@ -1,0 +1,103 @@
+import Foundation
+import HyprIPC
+
+enum DictationPacket: Codable, Sendable {
+  case configure(rightOption: Bool)
+  case ready(Bool)
+  case capture
+  case target(FieldTicket?)
+  case check(UUID)
+  case insert(UUID, String)
+  case result(Bool)
+  case discard
+  case start, stop, cancel
+}
+
+extension LocalChannel {
+  func post(_ message: DictationPacket) {
+    guard let data = try? JSONEncoder().encode(message) else { return close() }
+    send(String(decoding: data, as: UTF8.self))
+  }
+}
+
+/// One private conversation with the signed companion. This is separate from the
+/// public Command API, which cannot obtain tickets or submit dictated text.
+@MainActor package final class DictationService {
+  private var server: LocalServer?
+  private var channel: LocalChannel?
+  private var option: OptionMonitor?
+  private let access: DictationAccess
+  package static var directory: URL {
+    Endpoint.desktop.directory(session: nil).appending(path: "voice")
+  }
+
+  package init(
+    directory: URL = DictationService.directory, access: DictationAccess = .init(),
+    verify: @escaping LocalChannel.Check = { VoicePeer.voice.accepts($0) }
+  ) throws {
+    self.access = access
+    server = try LocalChannel.listen(directory: directory, verify: verify) {
+      [weak self] connection in
+      Task { @MainActor in self?.accept(connection) }
+    }
+  }
+
+  private func accept(_ connection: LocalChannel) {
+    guard server != nil else { return connection.close() }
+    disconnect()
+    channel = connection
+    Task { [weak self] in
+      for await line in connection.lines {
+        guard let self, channel === connection,
+          let packet = try? JSONDecoder().decode(DictationPacket.self, from: Data(line.utf8))
+        else { break }
+        await handle(packet, from: connection)
+      }
+      if self?.channel === connection { self?.disconnect() }
+    }
+  }
+
+  private func handle(_ packet: DictationPacket, from peer: LocalChannel) async {
+    switch packet {
+    case .configure(let rightOption):
+      option?.stop()
+      option = nil
+      let trusted = access.trusted()
+      peer.post(.ready(trusted))
+      if trusted && rightOption {
+        option = OptionMonitor { [weak peer] command in
+          switch command {
+          case .start: peer?.post(.start)
+          case .stop: peer?.post(.stop)
+          case .cancel: peer?.post(.cancel)
+          default: break
+          }
+        }
+      }
+    case .capture: peer.post(.target(access.capture()))
+    case .check(let id): peer.post(.result(access.matches(id)))
+    case .insert(let id, let words): peer.post(.result(await access.deliver(words, id: id)))
+    case .discard: access.discard()
+    default: peer.close()
+    }
+  }
+
+  package func reset() {
+    option?.reset()
+    channel?.post(.cancel)
+  }
+
+  private func disconnect() {
+    channel?.close()
+    channel = nil
+    option?.stop()
+    option = nil
+    access.discard()
+  }
+
+  package func stop() {
+    server?.stop()
+    server = nil
+    disconnect()
+  }
+}

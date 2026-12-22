@@ -1,4 +1,5 @@
 import Foundation
+import HyprDictation
 import HyprIPC
 import Observation
 
