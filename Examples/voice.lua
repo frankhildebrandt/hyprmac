@@ -9,7 +9,7 @@ option("locale", "de-DE")
 -- Optional interface language (de, en, fr, es, it). Omit to follow macOS.
 -- option("language", "en")
 
--- Apple transcribes on the device. Other models can use it for the live preview.
+-- Apple provides the on-device preview for every model except openai-live.
 option("model", "apple")
 option("punctuation", "keep")
 
@@ -35,6 +35,10 @@ replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
 -- Optional cloud transcription. Save the API key in Settings first.
 -- This sends the recording for this app to OpenAI when you finish.
 -- app("com.example.chat", { model = "openai", locale = "en-US" })
+
+-- Optional live transcription. Streams audio to OpenAI while you speak.
+-- API charges can apply even if you cancel. The default stays local.
+-- app("com.example.live", { model = "openai-live", locale = "de-DE" })
 
 -- Optional text correction after local recognition. Sign in under Settings > ChatGPT.
 -- Only enable it for apps whose dictated text you want to send to ChatGPT.

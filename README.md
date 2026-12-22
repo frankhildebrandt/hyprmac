@@ -101,8 +101,10 @@ Eingabefeld. Mit der [Lua-Vorlage](Examples/voice.lua) hältst du die rechte
 Wahltaste und lässt sie zum Einfügen los. Apple erkennt Sprache lokal.
 Über **Einstellungen → Modelle** kannst du Whisper und Parakeet für die lokale
 Erkennung laden. Unter **Diktat** übersteuerst du Lua bis zum Beenden oder
-bis **Zurück zu Lua**. Eigene lokale Programme und die OpenAI-Audio-API sind
-optional. Die [Textkorrektur mit ChatGPT](Docs/HyprVoice.md#optionale-textkorrektur-mit-chatgpt)
+bis **Zurück zu Lua**. Optional nutzt du eigene lokale Programme oder die
+separat abgerechnete [OpenAI-Audio-API](Docs/HyprVoice.md#modelle-und-datenschutz).
+GPT-Live-Transcribe überträgt Audio schon beim Sprechen, GPT-Transcribe
+erst beim Loslassen. Die [Textkorrektur mit ChatGPT](Docs/HyprVoice.md#optionale-textkorrektur-mit-chatgpt)
 kannst du für einzelne Apps einschalten.
 
 ```sh
