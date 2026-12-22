@@ -10,6 +10,7 @@ package struct FieldTicket: Codable, Sendable {
   package let bundle: String
   let anchor: CGRect?
   let windowBounds: CGRect?
+  let supportsPrecedingText: Bool?
 
   @MainActor package var target: Target {
     let identity = Focus(pid: pid, window: nil, field: nil, selection: nil, secure: false)
@@ -22,15 +23,21 @@ package struct FieldTicket: Codable, Sendable {
 @MainActor package final class DictationAccess {
   static let ticketLifetime: Duration = .seconds(420)
   package let teams = TeamsFocus()
-  package var current: () -> Target? = { Target.current() }
+  private var focusProvider: (() -> Target?)?
+  package var current: () -> Target? {
+    get { focusProvider ?? { Target.current() } }
+    set { focusProvider = newValue }
+  }
   package var trusted: () -> Bool = { AXIsProcessTrusted() }
   package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
   private var active: (id: UUID, field: Target, until: ContinuousClock.Instant)?
+  private var contextCancelled = false
 
   package init() {}
 
   package func capture() async -> FieldTicket? {
     discard()
+    contextCancelled = false
     guard trusted(), let first = current(), first.bundle != VoicePeer.voice.rawValue else {
       return nil
     }
@@ -45,7 +52,7 @@ package struct FieldTicket: Codable, Sendable {
     active = (id, field, .now + (first.identified ? Self.ticketLifetime : teams.lifetime))
     return FieldTicket(
       id: id, pid: field.focus.pid, name: field.name, bundle: field.bundle, anchor: field.anchor,
-      windowBounds: field.windowBounds)
+      windowBounds: field.windowBounds, supportsPrecedingText: true)
   }
 
   package func matches(_ id: UUID) -> Bool {
@@ -54,6 +61,19 @@ package struct FieldTicket: Codable, Sendable {
     else { return false }
     return active.field.focus.matches(now.focus)
   }
+
+  func precedingText(_ id: UUID, bundle: String) -> String? {
+    guard let active, active.id == id, active.field.bundle == bundle else { return nil }
+    func authorized() -> Bool {
+      self.active?.id == id && !contextCancelled && .now < active.until && trusted()
+    }
+    let reader = active.field.reader
+    return reader.read(
+      active.field, current: { (focusProvider ?? reader.current)() }, while: authorized)
+  }
+
+  /// Cancellation can arrive before a delayed editor has produced its ticket.
+  func cancelContext() { contextCancelled = true }
 
   package func deliver(_ text: String, id: UUID) async -> Bool {
     guard let field = active?.field, active?.id == id else { return false }

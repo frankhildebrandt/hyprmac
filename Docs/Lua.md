@@ -16,6 +16,20 @@ Tastendruck starten soll, verwende [ein globales HyprMac-Kürzel](#hyprbrowser).
 [HyprVoice](HyprVoice.md#regeln-pro-app) lädt Sprache, Modell und Ersetzungen
 aus `~/.config/hyprvoice/config.lua`. Lege auch `bind("rightalt", "voice.hold")`
 in dieser Datei an. Nur HyprVoice verarbeitet das Loslassen der Taste.
+Das [persönliche Wörterbuch](HyprVoice.md#persönliches-wörterbuch) ergänzt
+du dort mit `word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})`.
+Statt `"*"` kannst du eine genaue Bundle-ID angeben. Ohne Varianten genügt
+`word("com.apple.mail", "GitHub")`. Nur die ausdrückliche vierte Angabe
+`{cloud=true}` erlaubt dem gewählten Cloud-Sprachanbieter, die Schreibweise
+auch dann zu erhalten, wenn du sie nicht aussprichst. Varianten und
+`replace`-Regeln bleiben lokal.
+
+Mit `option("context", "off")` schaltest du den [Text vor dem Cursor](HyprVoice.md#text-vor-dem-cursor)
+aus. Standard ist `"local"` für Worthinweise in Apple Diktat. Nur App-Regeln
+wie `app("com.example.editor", {context="cloud"})` dürfen den Ausschnitt an
+den gewählten Cloud-Sprachanbieter freigeben. Eine in den Einstellungen
+gespeicherte Regel für diese App hat Vorrang.
+
 Mit `model = "openai-live"` sendest du schon beim Sprechen Audio an die
 kostenpflichtige OpenAI-API. `groq-whisper-large-v3` und
 `groq-whisper-large-v3-turbo` senden die fertige Aufnahme beim Loslassen an
@@ -354,6 +368,10 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"voice.cancel"` | Diktat verwerfen oder Rückfrage schließen. |
 | `"voice.copy"` | Lokales Kopieren im Overlay bestätigen. |
 | `"voice.settings"` | Einstellungen der laufenden Diktier-App öffnen. |
+| `"voice.dictionary"` | Wörterbuch lokal öffnen. |
+| `"voice.context", "com.example.editor", "local"` | Feldkontext für eine App zur lokalen Bestätigung vorschlagen. Weitere Werte sind `"off"`, `"cloud"` und `"lua"`. |
+| `"voice.word.set", "*", "HyprVoice", '["Hyper Voice"]', "local"` | Persönlichen Eintrag zur lokalen Bestätigung vorschlagen. |
+| `"voice.word.remove", "*", "HyprVoice"` | Entfernen des persönlichen Eintrags anfragen. |
 | `"voice.chatgpt"` | ChatGPT-Einstellungen öffnen. Die Anmeldung startest du dort selbst. |
 | `"voice.preference", "model", "whisper-base"` | Whisper Base bis zum Beenden oder bis zur Rückkehr zu Lua anfragen. |
 | `"voice.reset"` | Rückkehr zur aktuellen Lua-Konfiguration anfragen. |

@@ -1,32 +1,50 @@
 import AVFoundation
 import Speech
 
-package enum AppleSpeech {
-  static func supported(_ language: String) async -> Locale? {
-    guard SpeechTranscriber.isAvailable,
-      let locale = await SpeechTranscriber.supportedLocale(
-        equivalentTo: Locale(identifier: language))
-    else { return nil }
-    return locale
-  }
+package enum AppleSpeech: CaseIterable {
+  case standard, dictation
 
   /// Live previews always use speech assets already installed on this device.
   package static func transcribe(
     _ audio: AsyncStream<Data>, locale: String,
     partial: @escaping @Sendable (String) -> Void
   ) async throws -> String {
-    guard let resolved = await supported(locale),
+    guard let resolved = await standard.supported(locale),
       await SpeechTranscriber.installedLocales.contains(resolved)
     else { throw VoiceFailure.speechUnavailable }
     try Task.checkCancellation()
     let module = SpeechTranscriber(locale: resolved, preset: .progressiveTranscription)
+    return try await analyze(module, audio, partial: partial) { $0.text }
+  }
+
+  static func withHints(_ words: [String]) -> SpeechTake.Live {
+    { audio, locale, partial in
+      guard let resolved = await dictation.supported(locale),
+        await DictationTranscriber.installedLocales.contains(resolved)
+      else { throw VoiceFailure.speechUnavailable }
+      try Task.checkCancellation()
+      let module = DictationTranscriber(locale: resolved, preset: .progressiveLongDictation)
+      return try await analyze(module, audio, words: words, partial: partial) { $0.text }
+    }
+  }
+
+  private static func analyze<Module: SpeechModule>(
+    _ module: Module, _ audio: AsyncStream<Data>, words: [String] = [],
+    partial: @escaping @Sendable (String) -> Void,
+    transcription: @escaping @Sendable (Module.Result) -> AttributedString
+  ) async throws -> String {
     let analyzer = SpeechAnalyzer(modules: [module])
+    if !words.isEmpty {
+      let context = AnalysisContext()
+      context.contextualStrings = [.general: words]
+      try await analyzer.setContext(context)
+    }
     let output = Task {
       var text = Transcript()
       for try await result in module.results {
         try Task.checkCancellation()
         let current = text.receive(
-          String(result.text.characters), startingAt: result.range.start.seconds,
+          String(transcription(result).characters), startingAt: result.range.start.seconds,
           confirmed: result.isFinal)
         partial(current)
       }

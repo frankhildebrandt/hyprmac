@@ -24,12 +24,24 @@ checks the target before each audio chunk and commits the turn on key release.
 GPT-Transcribe and both Groq models receive the completed WAV file only after
 key release and another target check. OpenAI and Groq use separate keychain
 entries and fixed API endpoints.
-The main actor checks the target again before insertion.
+The [dictionary](HyprVoice.md#personal-dictionary) combines separately
+stored personal entries and Lua rules in the target app’s profile when
+dictation starts. Local replacements follow optional text correction.
+Before sending hints to a cloud speech provider, HyprVoice narrows the
+original set of approved spellings to those still allowed. Invalid files
+suspend hints. The main actor checks the target again before insertion.
 The dedicated IPC server accepts no audio or keys and never
-returns transcripts. For optional shared Accessibility access, both apps check
+returns transcripts or dictionary entries. Dictionary changes require
+local confirmation. For optional shared Accessibility access, both apps check
 the peer's audit token and code signature on the separate socket
 `~/.hyprmac/voice/control.sock`. HyprMac alone keeps the AX objects. A single-use
 identifier binds insertion to the captured field.
+
+HyprVoice checks the target app’s permission for [text before the cursor](HyprVoice.md#text-before-the-cursor)
+separately. After a confirmed start it can request up to 500 UTF-16 units
+once with the same identifier. HyprMac checks focus before and after the
+range request. Older peers skip this step. The public socket never returns
+field contents. A dictionary grant covers only the approved spelling.
 
 We prefer a dedicated session service for sessions that should continue running
 after you quit [HyprTerm](HyprTerm.md). The

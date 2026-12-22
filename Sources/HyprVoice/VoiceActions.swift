@@ -31,7 +31,7 @@ extension VoiceRuntime {
         "phase": state.dictation.phase.rawValue, "pendingCopy": state.pending != nil,
         "confirmationRequired": state.confirmation != nil || hasProposal(),
       ]
-    case .reload, .settings, .chatgpt, .quit:
+    case .reload, .settings, .dictionary, .chatgpt, .quit:
       guard state.dictation.phase == .idle, command != .quit || state.pending == nil else {
         throw CommandError("Finish the current dictation first")
       }

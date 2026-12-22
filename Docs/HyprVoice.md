@@ -84,11 +84,14 @@ bind("ctrl+alt+x", "voice.cancel")
 ```
 
 Beim Diktieren siehst du oben die Aufnahmezeit und den Verlauf deiner
-Stimme. Beim Loslassen hält die Uhr an. Sobald die Erkennung erste Wörter
-liefert, erscheint darunter ein eigenes Textfenster. Es wächst bis auf drei
-Zeilen. Neue Wörter erscheinen Zeichen für Zeichen. Ältere Zeilen gleiten
-nach oben und verblassen. Korrigiert die Erkennung ein Wort, erscheint die
-Korrektur sofort.
+Stimme. Sobald die Erkennung erste Wörter liefert, erscheint darunter ein
+eigenes Textfenster. Es wächst bis auf drei Zeilen. Neue Wörter erscheinen
+Zeichen für Zeichen. Ältere Zeilen gleiten nach oben und verblassen.
+Korrigiert die Erkennung ein Wort, erscheint die Korrektur sofort.
+
+Beim Loslassen hält die Uhr an. Während HyprVoice den Text verarbeitet,
+leuchten anstelle der Welle drei Punkte nacheinander auf. Mit
+**Bewegung reduzieren** bleiben sie gleichmäßig hell.
 
 Die beiden Fenster lassen Klicks durch. Sie passen sich dem Platz am
 Eingabefeld an und lassen die Schreibmarke nach Möglichkeit frei. Meldet
@@ -137,7 +140,7 @@ Sprache, Satzschlusspunkt und App-Sprache unabhängig voneinander ändern.
 Jede Auswahl hat ab dem nächsten Diktat Vorrang vor den Lua-Regeln aller Apps.
 Die übrigen Regeln bleiben erhalten. Änderungen in Lua werden weiter geladen.
 **Zurück zu Lua** oder Beenden verwirft die Auswahl. Die Datei selbst bleibt
-unverändert, heruntergeladene Modelle bleiben erhalten.
+unverändert, heruntergeladene Modelle und persönliche Wörter bleiben erhalten.
 
 ## Musik und Videos während der Aufnahme
 
@@ -185,7 +188,7 @@ bind("rightalt", "voice.hold")
 option("locale", "de-DE")
 option("model", "apple")
 option("punctuation", "keep")
-replace("*", "Hyper Voice", "HyprVoice")
+word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})
 
 app("com.apple.mail", { newline = "neue Zeile", punctuation = "sentence" })
 app("com.apple.dt.Xcode", { locale = "en-US", punctuation = "trim" })
@@ -198,7 +201,7 @@ Eine Regel pro App genügt. Die ID von Mail findest du zum Beispiel mit
 `osascript -e 'id of app "Mail"'`. Die Verarbeitung des fertigen Textes
 erfolgt auf dem Mac.
 
-- `replace` ersetzt ganze Begriffe unabhängig von der Großschreibung.
+- `replace` ersetzt ganze Begriffe lokal und unabhängig von der Großschreibung.
   `"*"` gilt überall. Bei gleichem Begriff gewinnt die Regel der App.
   Beginnen mehrere Begriffe an derselben Stelle, gilt der längste.
   Jede Ersetzung gilt einmal für den gesprochenen Text. So bleibt „VS Code“
@@ -210,6 +213,132 @@ erfolgt auf dem Mac.
 - `option("language", "de")` wählt die Oberfläche. Möglich sind `de`, `en`,
   `fr`, `es` und `it`.
 
+## Persönliches Wörterbuch
+
+Öffne **Einstellungen → Wörterbuch → Wort hinzufügen**. Trage unter
+**Gewünschte Schreibweise** etwa `HyprVoice` ein. Jede Erkennungsvariante
+kommt in eine eigene Zeile. Wähle **Alle Apps** oder **Eine App** mit der
+genauen Bundle-ID, etwa `com.apple.mail`. Speichere den Eintrag. Über
+**Wort bearbeiten** kannst du ihn später ändern oder löschen. Die Suche
+findet auch Varianten und Bundle-IDs.
+
+Persönliche Einträge bleiben nach einem Neustart und bei **Zurück zu Lua**
+erhalten. HyprVoice speichert sie atomar in `~/.hyprvoice/dictionary.json`
+als unverschlüsseltes JSON nur für deinen Benutzer (`0600`, maximal 1 MiB).
+Die Lua-Datei bleibt unangetastet. Über **Persönliche Kopie** übernimmst du
+eine Lua-Regel ohne ihre Cloud-Freigabe.
+
+Du kannst dieselben Regeln in `~/.config/hyprvoice/config.lua` pflegen.
+
+```lua
+word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})
+word("com.apple.mail", "GitHub")
+word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true})
+```
+
+Bei jedem Modell korrigiert HyprVoice den fertigen Text auf dem Mac, nach
+der optionalen ChatGPT-Korrektur. Auch ohne Varianten wird etwa `github` in
+Mail zu `GitHub`. Es zählen nur ganze Wörter und Wortfolgen, unabhängig von
+der Großschreibung. `Hyper Voices` bleibt unverändert. Beginnen mehrere
+Treffer an derselben Stelle, gewinnt die längste Wortfolge. Das Ergebnis
+wird nicht erneut ersetzt.
+
+1. Regeln der Ziel-App haben Vorrang vor `"*"`. Im selben Bereich gelten
+   zuerst persönliche Einträge, dann `word` in Lua, dann `replace`.
+2. Belegt eine stärkere Regel die Zielschreibweise, entfällt der schwächere
+   Eintrag samt Varianten. Überschneidet sich nur eine Variante, bleiben
+   die übrigen Varianten nutzbar. In beiden Fällen entfällt die schwächere
+   Freigabe. Löschen oder Ändern kann frühere Freigaben wieder aktivieren.
+3. Innerhalb derselben Quelle und desselben Bereichs darf eine Wortfolge
+   nur zu einem Wörterbucheintrag gehören. Schreibweisen und Varianten
+   dürfen je bis zu 128 Zeichen und 512 UTF-8-Bytes lang sein. Leerzeichen
+   am Rand, Zeilenumbrüche und Steuerzeichen sind unzulässig.
+
+### Einzelne Schreibweisen freigeben
+
+Die Cloud-Freigabe ist standardmäßig aus. **Der gewählte Cloud-Sprachanbieter
+kann eine freigegebene Schreibweise auch dann erhalten, wenn du sie nicht
+aussprichst.** Aktiviere die Freigabe deshalb einzeln im Editor oder mit
+`{cloud=true}` in Lua. Nur die booleschen Werte `true` und `false` sind
+zulässig. Ohne Varianten verwende `word("*", "CodeKit", {}, {cloud=true})`.
+Ein Wechsel der Schreibweise oder der Ziel-App im Editor schaltet die
+Freigabe aus. Die Freigabe selbst wählt kein Cloud-Modell aus.
+
+- GPT-Transcribe erhält passende Schreibweisen als `keywords[]`,
+  GPT-Live-Transcribe als `transcription.keywords` nach erneuter Zielprüfung
+  beim Sitzungsaufbau. OpenAI bekommt keine Hinweise mit `<`, `>`, CR oder LF.
+- Groq Whisper Large V3 und Turbo erhalten einen `prompt` mit ganzen
+  Schreibweisen. Einschließlich der Trennzeichen gelten höchstens 224
+  UTF-8-Bytes. Was nicht mehr hineinpasst, bleibt lokal.
+
+HyprVoice gibt weder Varianten noch `replace`-Regeln oder App-IDs als
+Hinweise weiter. ChatGPT erhält keine Wörterbuchliste. Wörter, die bereits
+im Transkript stehen, können bei aktivierter Textkorrektur darin vorkommen.
+
+Beide Dateien werden automatisch neu geladen. Ein laufendes Diktat behält
+seine lokalen Regeln. Neue Freigaben gelten erst beim nächsten Diktat.
+Vor dem Versand prüft HyprVoice bestehende Freigaben erneut. Bereits
+übermittelte Hinweise lassen sich nicht zurückholen. Bei einer fehlerhaften
+Datei bleiben die letzten gültigen lokalen Regeln aktiv und Cloud-Hinweise
+pausieren. Eine fehlerhafte Wörterbuchdatei wird nicht überschrieben.
+
+## Text vor dem Cursor
+
+Unter **Einstellungen → Diktat → Feldkontext** wählst du eine App aus
+oder trägst ihre Bundle-ID ein. Unter **App-Regeln** findest du bereits
+eingerichtete Apps. Wähle eine Regel und bestätige sie. Sie gilt für die
+**gesamte App**, bei Browsern also für alle Websites und Profile.
+
+- **Nur lokal** ist die Voreinstellung. **Apple Diktat** leitet aus dem
+  Text vor dem Cursor mögliche Namen und Fachbegriffe wie SwiftUI ab.
+  Deine Wörterbucheinträge haben Vorrang. Das bisherige Modell **Apple**
+  sowie Whisper, Parakeet und eigene Programme erhalten keinen Feldtext.
+- **Cloud erlauben** gibt zusätzlich den Textausschnitt für die gewählte
+  Cloud-Spracherkennung frei. Der Ausschnitt kann auch Namen enthalten,
+  die du im Wörterbuch nur für lokale Korrekturen eingetragen hast. Die
+  Wörterbuchfreigabe allein erlaubt keinen Zugriff auf den Feldtext.
+- **Aus** überspringt das Lesen. Dein Wörterbuch bleibt aktiv.
+- **Lua** entfernt die gespeicherte Regel für diese App. Dann gilt wieder
+  die Lua-Regel, die ebenfalls Cloud-Zugriff erlauben kann.
+
+HyprVoice speichert die App-Regeln in `~/.hyprvoice/field-context.json`
+und lässt die Lua-Datei unverändert. Eine gespeicherte Regel hat Vorrang,
+auch nach einem Neustart oder **Zurück zu Lua** bei den temporären
+Einstellungen. Ohne gespeicherte Regel kannst du den Kontext so steuern.
+Fasse alle Optionen einer App in einem einzigen `app(...)`-Aufruf zusammen.
+
+```lua
+option("context", "local")
+app("com.example.editor", { model = "apple-dictation", context = "local" })
+app("com.example.chat", { model = "openai", context = "cloud" })
+app("com.example.private", { context = "off" })
+```
+
+Für `option("context", ...)` sind nur `"off"` und `"local"` erlaubt.
+`"cloud"` erfordert eine einzelne Bundle-ID. HyprVoice wählt dadurch
+kein anderes Modell aus. Wechselst du später zu einem Cloud-Modell,
+gelten vorhandene Freigaben auch für den neuen Anbieter. Beim Modellwechsel
+erinnert HyprVoice dich daran.
+
+HyprVoice fragt höchstens einmal pro Diktat die letzten 500 UTF-16-Einheiten
+vor dem Cursor ab. Ein Emoji kann mehrere Einheiten belegen. Übernimmt
+HyprMac den Feldzugriff, liefert er genau diesen Ausschnitt über die private
+Verbindung. Mit einer älteren HyprMac-Version bleibt die Einfügung möglich,
+der Ausschnitt entfällt. Bei einer Auswahl, einem geschützten Feld,
+unklarem Fokus, fehlender Bereichsabfrage oder zu langsamer Antwort läuft
+das Diktat ohne Kontext weiter. Bei voller Ausschnittlänge ignoriert Apple
+Diktat ein möglicherweise angeschnittenes erstes Wort. HyprVoice speichert den
+Ausschnitt nicht und gibt ihn weder an CLI und MCP noch separat an die
+optionale ChatGPT-Textkorrektur weiter. Das Modell kann Wörter daraus im
+Transkript verwenden.
+
+`apple-dictation` nutzt die Hinweise zu Beginn. `openai-live` sendet den
+freigegebenen Ausschnitt einmal beim Verbindungsaufbau. `openai` und beide
+Groq-Modelle senden ihn erst beim Loslassen. Für Groq teilen sich freigegebene
+Wörter und das Satzende maximal 224 UTF-8-Bytes. Bei einem Widerruf entfällt
+die nächste Übermittlung. Bereits gesendete Daten kannst du damit nicht
+zurückholen.
+
 ## Modelle und Datenschutz
 
 `apple` ist die Voreinstellung. Unter **Einstellungen → Modelle** richtet macOS
@@ -217,6 +346,19 @@ das Apple-Modell für die gewählte Sprache ein. Für Whisper oder Parakeet
 wählst du **Laden** und nach dem Download **Verwenden**. Du kannst einen
 laufenden Download abbrechen. Die Modelle werden erst nach erfolgreicher
 Prüfung unter `~/Library/Application Support/HyprVoice/Models` abgelegt.
+
+**Apple Diktat** (`apple-dictation`) ist eine zweite lokale Auswahl.
+Wähle unter **Modelle** die Sprache, bei Bedarf **Einrichten** und dann
+**Verwenden**. Für eine einzelne App kannst du stattdessen in deren Lua-Regel
+`model = "apple-dictation"` setzen. Das bisherige Modell `apple` bleibt Standard.
+
+Apple Diktat erhält bis zu 100 [Worthinweise](https://developer.apple.com/documentation/speech/analysiscontext/contextualstrings)
+pro Diktat. Zuerst kommen die Schreibweisen für die aktive App, dann die
+globalen Einträge. Freie Plätze kann HyprVoice für Begriffe aus dem
+[Text vor dem Cursor](#text-vor-dem-cursor) nutzen. Kurze Namen und
+Fachbegriffe eignen sich besonders gut. Die Erkennung kann trotzdem
+abweichen. Varianten wie „Hyper Voice“ werden bei allen Modellen nach der
+Erkennung lokal ersetzt, auch für Einträge jenseits der ersten 100.
 
 Die App lädt auf Wunsch mehrsprachige INT8-Modelle von Hugging Face.
 Für Whisper stehen [Tiny](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny)
@@ -247,6 +389,7 @@ app("com.example.notes", { model = "whisper", locale = "en-GB" })
 | Modell | Verarbeitung |
 | --- | --- |
 | `apple` | Vorschau und Endergebnis auf dem Gerät mit `SpeechAnalyzer` und `SpeechTranscriber`. |
+| `apple-dictation` | Lokale Vorschau und Endergebnis mit `DictationTranscriber` und Worthinweisen. |
 | `whisper` | Lokales Modell mit Sprachkürzel. Bei eigenem Pfad erhält [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli) eine GGML-Datei. |
 | `parakeet` | Lokale Erkennung mit automatischer Sprachwahl. Bei eigenem Pfad erhält [parakeet-mlx](https://github.com/senstella/parakeet-mlx) einen Ordner mit `config.json` und `model.safetensors`. `locale` steuert hier die Vorschau. |
 | `external` | Dein Programm erhält genau drei Argumente in der Reihenfolge WAV-Pfad, Ausgabepfad für UTF-8-Text, Sprachkennung. Es beendet sich bei Erfolg mit Status 0. |
@@ -282,9 +425,12 @@ app("com.example.team", { model = "groq-whisper-large-v3-turbo", locale = "de-DE
 ```
 
 Die Vorschau entsteht lokal. Beim Loslassen prüft HyprVoice das Eingabefeld
-und sendet die Aufnahme an Groq. Der Sprachhinweis entfällt, wenn der
-Sprachcode mehr als zwei Buchstaben hat. App-ID, Textfeldinhalt und lokale
-Ersetzungen bleiben auf dem Mac. Für den kostenlosen Tarif gelten
+und sendet die Aufnahme sowie gegebenenfalls [freigegebene Schreibweisen](#einzelne-schreibweisen-freigeben)
+an Groq. Der Sprachhinweis entfällt, wenn der
+Sprachcode mehr als zwei Buchstaben hat. Nur bei separater Freigabe für diese
+App kann ein Ausschnitt vom [Text vor dem Cursor](#text-vor-dem-cursor)
+hinzukommen. Die App-ID und die lokalen Ersetzungsregeln bleiben auf dem Mac.
+Für den kostenlosen Tarif gelten
 [Nutzungslimits](https://console.groq.com/docs/rate-limits). Je nach Tarif
 können Kosten entstehen. Bei einem Fehler oder erreichten Limit sendet
 HyprVoice die Aufnahme weder erneut noch an einen anderen Anbieter.
@@ -318,7 +464,9 @@ verwirft HyprVoice die Vorschau und sendet nichts erneut.
 
 Für beide Optionen gilt die [separate API-Abrechnung](https://openai.com/api/pricing/).
 Auch wenn du abbrichst, können für bereits übertragenes Audio Kosten anfallen.
-Die Anfrage enthält weder App-ID noch Textfeldinhalt oder lokale Ersetzungen.
+Beide Optionen berücksichtigen [freigegebene Schreibweisen](#einzelne-schreibweisen-freigeben).
+Den [Text vor dem Cursor](#text-vor-dem-cursor) kannst du je App gesondert
+freigeben. Die App-ID und die lokalen Ersetzungsregeln bleiben auf dem Mac.
 Ein lokales Modell wechselt nie automatisch in die Cloud.
 
 ## Optionale Textkorrektur mit ChatGPT
@@ -347,7 +495,7 @@ app("com.example.private", { rewrite = "off" })
 Nach dem Loslassen prüft HyprVoice das Eingabefeld erneut. Es sendet nur
 das Transkript und die Korrekturanweisung an die
 [Responses API](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference).
-Lokale Ersetzungen und Zeilenumbrüche folgen danach. Prüfe korrigierte
+Wörterbuch, lokale Ersetzungen und Zeilenumbrüche folgen danach. Prüfe korrigierte
 Namen und Code. Bei fehlender Freigabe, Fehlern oder ausgeschöpftem Limit
 bleibt das ursprüngliche Diktat verfügbar. Prüfe bei Bedarf die
 [Nutzung](https://chatgpt.com/settings/usage) und wähle **Modelle neu laden**.
@@ -362,7 +510,8 @@ in den ChatGPT-Einstellungen. **Zurück zu Lua** meldet dich nicht ab.
 ## Einfügen und Abbrechen
 
 HyprVoice prüft App, Fenster, Eingabefeld und die verfügbare Textauswahl.
-Es liest dafür keinen umgebenden Text aus. Erkennbare geschützte Felder
+Diese Fokusprüfung liest keinen umgebenden Text. Für die Erkennung gelten
+die Regeln für [Text vor dem Cursor](#text-vor-dem-cursor). Geschützte Felder
 sperren die Aufnahme. Wechselt der Fokus, wird nichts automatisch eingefügt.
 Bei `openai` und den Groq-Modellen verhindert ein abweichendes Ziel den Versand. Bei `openai-live`
 prüft HyprVoice das Ziel vor jedem Audiopaket und beim Abschluss. Bei einem
@@ -399,11 +548,14 @@ bei unklarer Antwort nicht.
 
 ```sh
 hyprmacctl voice status
+hyprmacctl voice dictionary
 ```
 
 Die [Command API](Control.md) meldet nur Zustand, ausstehende Bestätigung
 und Kopierbereitschaft. Für Anfragen über CLI oder MCP musst du Start,
-Einfügen und Kopieren direkt am Mac bestätigen.
+Einfügen, Kopieren sowie Änderungen am Wörterbuch oder am Feldkontext
+direkt am Mac bestätigen.
+`voice dictionary` öffnet die Einstellungen und liefert keine Einträge zurück.
 
 `swift test --filter HyprVoiceTests` nutzt simulierte Aufnahmen, Programme und
 Netzwerkantworten. Der folgende separate Test prüft die Live-Vorschau und
@@ -415,4 +567,28 @@ Er erzeugt die Audiodatei ohne Tonwiedergabe und öffnet kein Fenster.
 mkdir -p .build/voice-checks
 say -v Anna -o .build/voice-checks/Anna.wav --file-format=WAVE --data-format=LEI16@16000 "Heute ist ein schöner Tag. Wir treffen uns um fünf Uhr. Bitte schick mir die Datei."
 HYPRVOICE_TEST_AUDIO="$PWD/.build/voice-checks/Anna.wav" swift test --filter appleSpeechRecognizesSyntheticGerman
+```
+
+Für den zweiten Test muss **Apple Diktat** auf Deutsch eingerichtet sein.
+Er prüft die Live-Vorschau und dieselbe Aufnahme mit „Sabrina Maier“ und
+„Sabrina Meyer“ als wechselnden Hinweisen. Die Schreibweise kommt einmal
+aus dem Wörterbuch und einmal aus einem simulierten Eingabefeld. Es gibt
+keine Ersetzungsregel zwischen den Varianten. Die Ergebnisse können je nach
+Version des lokalen Sprachmodells abweichen.
+
+```sh
+mkdir -p .build/voice-checks
+say -v Anna -o .build/voice-checks/names.wav --file-format=WAVE --data-format=LEI16@16000 "Sabrina Meier und Markus Schmitt arbeiten bei Meier Consulting."
+HYPRVOICE_DICTATION_AUDIO="$PWD/.build/voice-checks/names.wav" swift test --filter appleDictationRecognizesSyntheticNames
+```
+
+Dieser Test lässt die Taste direkt nach dem letzten Ton los und prüft das
+Wort „testen“. Nur **Apple Diktat** erhält am Ende 250 Millisekunden
+digitaler Stille. HyprVoice fügt diese Daten direkt an. Das Mikrofon bleibt
+dafür keine weitere Viertelsekunde geöffnet.
+
+```sh
+mkdir -p .build/voice-checks
+say -v Anna -o .build/voice-checks/ending.wav --file-format=WAVE --data-format=LEI16@16000 "Wir müssen das Projekt heute noch testen."
+HYPRVOICE_DICTATION_END_AUDIO="$PWD/.build/voice-checks/ending.wav" swift test --filter appleDictationFinishesTheLastWordOnRelease
 ```

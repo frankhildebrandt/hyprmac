@@ -1,5 +1,33 @@
 import Foundation
 
+extension VoiceProfile {
+  var openAIKeywords: [String] {
+    let excluded = CharacterSet(charactersIn: "<>\r\n")
+    return cloudWords.filter { $0.rangeOfCharacter(from: excluded) == nil }
+  }
+
+  /// Count bytes including separators as a conservative upper bound on Whisper tokens.
+  fileprivate func groqPrompt(context: String?) -> String {
+    var prompt = ""
+    for word in cloudWords {
+      let next = prompt.isEmpty ? word : ", " + word
+      if prompt.utf8.count + next.utf8.count <= 224 { prompt += next }
+    }
+    guard let line = cloudContext(context) else { return prompt }
+    let separator = prompt.isEmpty ? "" : "\n"
+    var bytes = 224 - prompt.utf8.count - separator.utf8.count
+    var start = line.endIndex
+    while start > line.startIndex {
+      let previous = line.index(before: start)
+      bytes -= line[previous..<start].utf8.count
+      if bytes < 0 { break }
+      start = previous
+    }
+    let suffix = line[start...].trimmingCharacters(in: .whitespaces)
+    return suffix.isEmpty ? prompt : prompt + separator + suffix
+  }
+}
+
 extension VoiceModel {
   /// Only completed recordings use the multipart API.
   var upload: (provider: VoiceKey, model: String)? {
@@ -25,7 +53,7 @@ package enum CloudSpeech {
   private struct Response: Decodable { let text: String }
 
   package static func transcribe(
-    _ wave: Data, for profile: VoiceProfile, key: String,
+    _ wave: Data, for profile: VoiceProfile, key: String, context: String? = nil,
     send: @Sendable (URLRequest) async throws -> (Data, Int)
   ) async throws -> String {
     guard let upload = profile.model.upload else { throw VoiceFailure.service }
@@ -44,10 +72,16 @@ package enum CloudSpeech {
     switch upload.provider {
     case .openai:
       header("name=\"languages[]\"\r\n\r\n\(profile.languageCode)")
+      if let prompt = profile.cloudContext(context) {
+        header("name=\"prompt\"\r\n\r\n\(prompt)")
+      }
+      for word in profile.openAIKeywords { header("name=\"keywords[]\"\r\n\r\n\(word)") }
     case .groq:
       if profile.languageCode.utf8.count == 2 {
         header("name=\"language\"\r\n\r\n\(profile.languageCode)")
       }
+      let prompt = profile.groqPrompt(context: context)
+      if !prompt.isEmpty { header("name=\"prompt\"\r\n\r\n\(prompt)") }
     }
     header("name=\"file\"; filename=\"audio.wav\"\r\nContent-Type: audio/wav\r\n")
     body.append(wave)

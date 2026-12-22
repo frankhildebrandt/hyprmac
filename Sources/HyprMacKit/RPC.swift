@@ -22,6 +22,9 @@ extension Command {
         ? "boolean" : ["ratio", "x", "y", "width", "height"].contains(field) ? "number" : "string"
       if let schema = schemas[field] {
         properties[field] = try? Wire.decode(schema)
+      } else if name == "voice.word.set" && field == "sharing" {
+        properties[field] =
+          ["type": "string", "enum": VoiceWordCommand.Sharing.allCases.map(\.rawValue)] as Object
       } else if name == "terminal.view.open" && field == "section" {
         properties[field] =
           ["type": "string", "enum": TerminalViewCommand.Section.allCases.map(\.rawValue)] as Object
@@ -50,7 +53,7 @@ extension Command {
       } else if field == "points" {
         properties[field] = ["type": "integer", "minimum": 2] as Object
       } else if field == "mode" {
-        properties[field] = ["type": type, "enum": Self.modes] as Object
+        properties[field] = ["type": type, "enum": modes] as Object
       } else if field == "layout" {
         properties[field] = ["type": type, "enum": Layout.allCases.map(\.rawValue)] as Object
       } else if field == "monitor" {

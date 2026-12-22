@@ -139,6 +139,12 @@ func config(_ source: String) throws -> VoiceSettings {
   let settings = try VoiceSettings.read(url)
   #expect(settings.bindings == ["rightalt": ["voice.hold"]])
   #expect(settings.profile(for: "any").model == .apple)
+  let profile = settings.profile(for: "any")
+  #expect(profile.dictionaryWords == ["HyprVoice"])
+  #expect(profile.cloudWords.isEmpty)
+  #expect(
+    profile.format("Hyper Voice Hyper-Voice HyperVoice hyprvoice")
+      == "HyprVoice HyprVoice HyprVoice HyprVoice")
   #expect(settings.profile(for: "com.apple.mail").format("Hallo neue Zeile Welt") == "Hallo\nWelt.")
   #expect(settings.profile(for: "com.apple.dt.Xcode").format("Hyper Voice.") == "HyprVoice")
   #expect(settings.profile(for: "com.apple.MobileSMS").format("Bis später.") == "Bis später")

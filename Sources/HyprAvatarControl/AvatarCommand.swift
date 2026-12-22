@@ -25,7 +25,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
 
   package static let actions = allCases.map(\.action)
 
-  private var action: Action {
+  package var action: Action {
     Action(rawValue, fields.map(\.name), summary, schemas: Dictionary(uniqueKeysWithValues: fields))
   }
 

@@ -17,7 +17,9 @@ struct ModelPreferences: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       VStack(spacing: 0) {
-        apple
+        apple(.standard)
+        Divider()
+        apple(.dictation)
         ForEach(VoiceChoice.allCases, id: \.self) { choice in
           if let pack = choice.pack {
             Divider()
@@ -43,11 +45,14 @@ struct ModelPreferences: View {
       .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 5)
   }
 
-  private var apple: some View {
+  private func apple(_ engine: AppleSpeech) -> some View {
     HStack {
       VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: "Apple").fontWeight(.semibold)
-        Text(verbatim: text("On-device preview")).font(.caption).foregroundStyle(.secondary)
+        Text(verbatim: engine.choice.name(text)).fontWeight(.semibold)
+        Text(
+          verbatim: engine == .dictation
+            ? text("On-device with vocabulary hints") : text("On-device preview")
+        ).font(.caption).foregroundStyle(.secondary)
       }
       Spacer()
       if locales.count > 1 {
@@ -57,14 +62,14 @@ struct ModelPreferences: View {
       } else {
         Text(verbatim: locale).foregroundStyle(.secondary)
       }
-      if setup.prepared.contains(locale) {
-        use(.apple)
+      if setup.prepared[engine]?.contains(locale) == true {
+        use(engine.choice)
       } else {
         Button {
           let selected = locale
-          Task { await setup.prepare(selected) }
+          Task { await setup.prepare(engine, language: selected) }
         } label: {
-          Text(verbatim: setup.preparing == nil ? text("Prepare…") : text("Preparing…"))
+          Text(verbatim: setup.preparing != engine ? text("Prepare…") : text("Preparing…"))
         }
         .disabled(setup.preparing != nil)
       }
@@ -104,14 +109,16 @@ struct ModelPreferences: View {
   }
 
   @ViewBuilder private func use(_ choice: VoiceChoice) -> some View {
-    if setup.overrides.model == choice && (choice != .apple || setup.overrides.locale == locale) {
+    if setup.overrides.model == choice
+      && (choice.engine.appleSpeech == nil || setup.overrides.locale == locale)
+    {
       Label(text("In use"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         .fixedSize()
     } else {
       Label(text("Ready"), systemImage: "checkmark.circle.fill").foregroundStyle(.green).fixedSize()
       Button {
-        if choice == .apple {
-          setup.useApple(locale)
+        if let engine = choice.engine.appleSpeech {
+          setup.useApple(locale, engine: engine)
         } else {
           setup.overrides.model = choice
         }

@@ -2,12 +2,16 @@ import HyprConfig
 import SwiftUI
 
 package enum VoicePage: String, CaseIterable {
-  case general, dictation, audio, models, chatgpt
+  case general, dictation, dictionary, audio, models, chatgpt, fieldContext
+
+  var tab: Self { self == .fieldContext ? .dictation : self }
 
   func title(_ text: AppText) -> String {
     switch self {
     case .general: text("General")
     case .dictation: text("Dictation")
+    case .fieldContext: text("Field context")
+    case .dictionary: text("Dictionary")
     case .audio: text("Audio")
     case .models: text("Models")
     case .chatgpt: "ChatGPT"
@@ -29,6 +33,8 @@ package struct VoicePreferences: View {
         switch setup.page {
         case .general: GeneralPreferences(setup: setup)
         case .dictation: DictationPreferences(setup: setup)
+        case .fieldContext: ContextPreferences(setup: setup) { setup.page = .dictation }
+        case .dictionary: DictionaryPreferences(setup: setup)
         case .audio: AudioPreferences(setup: setup)
         case .models: ModelPreferences(setup: setup)
         case .chatgpt: ChatPreferences(setup: setup, plan: setup.chat)
@@ -37,13 +43,20 @@ package struct VoicePreferences: View {
       Spacer(minLength: 0)
       Divider()
       HStack {
-        Image(systemName: setup.overrides.active ? "clock" : "doc.text")
-          .foregroundStyle(setup.overrides.active ? Color.orange : .secondary)
-        Text(
-          verbatim: setup.overrides.active
-            ? text("Until HyprVoice quits") : text("Using Lua settings")
-        )
-        .font(.callout).foregroundStyle(.secondary)
+        if setup.page == .dictionary || setup.page == .fieldContext {
+          Label(
+            text("Personal entries are saved, even when you return to Lua."),
+            systemImage: setup.page == .dictionary ? "book.closed" : "text.cursor"
+          ).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        } else {
+          Image(systemName: setup.overrides.active ? "clock" : "doc.text")
+            .foregroundStyle(setup.overrides.active ? Color.orange : .secondary)
+          Text(
+            verbatim: setup.overrides.active
+              ? text("Until HyprVoice quits") : text("Using Lua settings")
+          )
+          .font(.callout).foregroundStyle(.secondary)
+        }
         Spacer()
         Button(action: setup.resetOverrides) { Text(verbatim: text("Back to Lua")) }
           .disabled(!setup.overrides.active)
@@ -52,6 +65,7 @@ package struct VoicePreferences: View {
     .padding(22).frame(width: 544, height: 640)
     .task(id: setup.effective.speechLocales) { await setup.speechStatus() }
     .task { await setup.refreshModels() }
+    .sheet(item: $setup.wordEditor) { WordEditor(setup: setup, draft: $0) }
     .sheet(item: $setup.proposal) { request in
       PreferenceConfirmation(setup: setup, request: request)
     }
@@ -59,12 +73,13 @@ package struct VoicePreferences: View {
 
   private var tabs: some View {
     HStack(spacing: 4) {
-      ForEach(VoicePage.allCases, id: \.self) { page in
-        let current = setup.page == page
+      ForEach(VoicePage.allCases.filter { $0 == $0.tab }, id: \.self) { page in
+        let current = setup.page.tab == page
         Button {
           setup.page = page
         } label: {
           Text(verbatim: page.title(text))
+            .font(.callout).lineLimit(1).minimumScaleFactor(0.82)
             .fontWeight(current ? .semibold : .regular)
             .foregroundStyle(current ? Color.primary : .secondary)
             .frame(maxWidth: .infinity).padding(.vertical, 7)

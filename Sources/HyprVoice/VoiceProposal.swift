@@ -4,50 +4,93 @@ import HyprIPC
 
 package enum VoiceProposal: Identifiable {
   case reset
+  case context(ContextChange)
   case cancelDownload(VoiceChoice)
   case download(VoiceChoice, String)
   case setting(String, String)
+  case word(VoiceWordCommand, original: VoiceWord?, id: UUID = UUID())
 
   package var id: String {
     switch self {
     case .reset: "voice.reset"
+    case .context(let change): change.id.uuidString
     case .cancelDownload(let model): "voice.cancel_download " + model.rawValue
-    case .download(let model, let locale): model.title + (model == .apple ? " · " + locale : "")
+    case .download(let model, let locale):
+      model.title + (model.engine.appleSpeech != nil ? " · " + locale : "")
     case .setting(let key, let value): key + " = " + value
+    case .word(_, _, let id): id.uuidString
     }
+  }
+
+  func canAccept(shareWord: Bool, shareContext: Bool, settings: VoiceSettings) -> Bool {
+    if case .context(let change) = self {
+      return change.effective(in: settings) != .cloud || shareContext
+    }
+    guard case .word(let request, let original, _) = self else { return true }
+    return request.remove ? original != nil : !request.word.cloud || shareWord
   }
 }
 
 extension VoiceSetup {
   package func offer(_ args: [String]) throws {
-    guard proposal == nil else { throw CommandError("A request is awaiting confirmation") }
+    guard proposal == nil, wordEditor == nil else { throw CommandError("Settings unavailable") }
     if args == ["voice.reset"] {
       proposal = .reset
     } else if args == ["voice.cancel_download"], let downloading {
       proposal = .cancelDownload(downloading)
     } else if args.count == 2, args[0] == "voice.download",
-      let model = VoiceChoice(rawValue: args[1]), model == .apple || model.pack != nil
+      let model = VoiceChoice(rawValue: args[1]),
+      model.engine.appleSpeech != nil || model.pack != nil
     {
       proposal = .download(model, effective.profile(for: "").locale)
+    } else if args.count == 3, args[0] == "voice.context" {
+      let mode = FieldContext(rawValue: args[2])
+      guard ContextRules.valid(args[1]), mode != nil || args[2] == "lua", !contexts.invalid
+      else { throw CommandError("Expected an app bundle ID and off, local, cloud or lua") }
+      contextSaveFailed = false
+      proposal = .context(
+        ContextChange(bundle: args[1], mode: mode, previous: contexts.modes[args[1]]))
     } else if args.count == 3, args[0] == "voice.preference" {
       var trial = overrides
       try trial.set(args[1], args[2])
       proposal = .setting(args[1], args[2])
+    } else if args.first?.hasPrefix("voice.word.") == true {
+      let request = try VoiceWordCommand(args)
+      proposal = .word(request, original: dictionary.entry(for: request.word))
     } else {
       throw CommandError("Invalid voice request")
     }
   }
 
-  package func acceptChange() {
-    defer { proposal = nil }
+  @discardableResult
+  package func acceptChange(shareWord: Bool = false, shareContext: Bool = false) -> Bool {
+    guard let proposal,
+      proposal.canAccept(shareWord: shareWord, shareContext: shareContext, settings: settings)
+    else { return false }
     switch proposal {
+    case .context(let change):
+      guard saveContext(change) else { return false }
     case .reset: resetOverrides()
     case .cancelDownload(let choice): if choice == downloading { cancelDownload() }
     case .setting(let key, let value): try? overrides.set(key, value)
-    case .download(.apple, let locale): Task { await prepare(locale) }
-    case .download(let model, _): download(model)
-    case nil: break
+    case .word(let request, let original, _):
+      do {
+        if request.remove {
+          guard let original else { return false }
+          try dictionary.remove(original)
+        } else {
+          try dictionary.save(request.word, replacing: original)
+        }
+      } catch { return false }
+    case .download(let model, let locale):
+      if let apple = model.engine.appleSpeech {
+        Task { await prepare(apple, language: locale) }
+      } else {
+        download(model)
+      }
     }
+    self.proposal = nil
+    return true
   }
 }
 

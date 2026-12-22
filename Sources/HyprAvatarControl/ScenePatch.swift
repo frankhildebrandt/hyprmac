@@ -9,8 +9,8 @@ package struct ScenePatch {
   private let fields: Message
 
   package init(_ json: String) throws {
-    guard let fields = try? Wire.decode(json) else {
-      throw CommandError("Expected the scene as a JSON object")
+    guard json.utf8.count <= 16_384, let fields = try? Wire.decode(json) else {
+      throw CommandError("Expected the scene as a JSON object of up to 16 KiB")
     }
     self.fields = fields
     guard fields.keys.contains(where: { $0 != "duration" }) else {

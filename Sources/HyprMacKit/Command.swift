@@ -6,7 +6,9 @@ import HyprIPC
 typealias Command = HyprIPC.Action
 
 extension Command {
-  static let modes = ["on", "off", "toggle"]
+  var modes: [String] {
+    name == "voice.context" ? ["off", "local", "cloud", "lua"] : ["on", "off", "toggle"]
+  }
 
   static let all =
     desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
@@ -88,13 +90,17 @@ extension Command {
     if args.first?.hasPrefix("browser.") == true {
       return try BrowserCommand.validatedAction(args)
     }
-    if args.first?.hasPrefix("avatar.") == true { try AvatarCommand.validated(args) }
+    if args.first?.hasPrefix("avatar.") == true {
+      return try AvatarCommand.validated(args).action
+    }
     guard let command = all.first(where: { $0.name == args.first }),
-      args.count == command.fields.count + 1,
-      zip(command.fields, args.dropFirst()).allSatisfy({ field, value in
-        !value.isEmpty && value.utf8.count <= (command.schemas[field] == nil ? 256 : 16_384)
-      })
-    else {
+      args.count == command.fields.count + 1
+    else { throw CommandError("Unknown command or invalid arguments") }
+    if command.name.hasPrefix("voice.word.") {
+      _ = try VoiceWordCommand(args)
+      return command
+    }
+    guard args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 }) else {
       throw CommandError("Unknown command or invalid arguments")
     }
     if command.name == TerminalToolCommand.action.name { _ = try TerminalToolCommand(args[1]) }
@@ -112,8 +118,8 @@ extension Command {
           throw CommandError("Expected left, right, up or down")
         }
       case "mode":
-        guard modes.contains(value) else {
-          throw CommandError("Expected on, off or toggle")
+        guard command.modes.contains(value) else {
+          throw CommandError("Expected one of " + command.modes.joined(separator: ", "))
         }
       case "bundle": try validateBundle(value)
       case "monitor": _ = try WorkspaceRule(monitor: value)

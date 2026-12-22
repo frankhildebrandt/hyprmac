@@ -6,7 +6,8 @@ import Testing
 
 @Test func voiceActionsAreTypedAndNeverAcceptRecordingDataOrCredentials() throws {
   for verb in [
-    "status", "start", "stop", "cancel", "reload", "settings", "chatgpt", "copy", "quit",
+    "status", "start", "stop", "cancel", "reload", "settings", "dictionary", "chatgpt", "copy",
+    "quit",
   ] {
     let name = "voice." + verb
     let request = try Client.request(["voice", verb])
@@ -74,5 +75,101 @@ import Testing
       return ["confirmationRequired": true]
     }
     #expect(actions == [[name] + args.dropFirst()])
+  }
+}
+
+@Test func voiceWordRequestsHaveIdenticalNamedArgumentsInCLIAndMCP() throws {
+  let variants = #"["Hyper Voice","HyperVoice","Hyper-Voice"]"#
+  let spelling = String(repeating: "🌊", count: 128)
+  let longList = #"["\#(String(repeating: "界", count: 128))","Wave"]"#
+  for (verb, values, fields) in [
+    (
+      "set", ["*", "HyprVoice", variants, "local"],
+      ["target": "*", "spelling": "HyprVoice", "variants": variants, "sharing": "local"]
+    ),
+    (
+      "remove", ["com.example.chat", "HyprVoice"],
+      ["target": "com.example.chat", "spelling": "HyprVoice"]
+    ),
+    (
+      "set", ["*", spelling, longList, "local"],
+      ["target": "*", "spelling": spelling, "variants": longList, "sharing": "local"]
+    ),
+    ("remove", ["*", spelling], ["target": "*", "spelling": spelling]),
+  ] {
+    let name = "voice.word." + verb
+    let cli = try Client.request(["voice", "word", verb] + values)
+    #expect(try Wire.decode(cli)["method"] as? String == name)
+    #expect(try Wire.decode(cli)["params"] as? [String: String] == fields)
+    let mcp = try Wire.encode([
+      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+      "params": ["name": "voice_word_" + verb, "arguments": fields] as Message,
+    ])
+    var requests: [[String]] = []
+    let reply = RPC.reply(mcp, mcp: true) {
+      requests.append($0)
+      return ["confirmationRequired": true]
+    }
+    #expect(requests == [[name] + values])
+    #expect(reply?.contains("confirmationRequired") == true)
+    #expect(reply?.contains("HyprVoice") == false)
+  }
+}
+
+@Test func malformedWordRequestsNeverReachTheVoiceSocket() throws {
+  for args in [
+    ["voice.word.set", "*", "Name", "[]", "true"],
+    ["voice.word.set", "*", "Name", "[]", "CLOUD"],
+    ["voice.word.set", "com.*", "Name", "[]", "cloud"],
+    ["voice.word.set", "mail", "Name", "not-json", "local"],
+    ["voice.word.set", "mail", "Name", "[1]", "local"],
+    ["voice.word.set", "mail", "Name", #"["line\nbreak"]"#, "local"],
+    ["voice.word.set", "mail", "Name", "[]"],
+    ["voice.word.remove", "mail", "  "],
+    ["voice.word.remove", "*", String(repeating: "🌊", count: 129)],
+    ["voice.word.set", "*", "Name", "[\"" + String(repeating: "界", count: 129) + "\"]", "local"],
+    ["voice.word.set", "*", "Name", "[]" + String(repeating: " ", count: 1_048_576), "local"],
+    ["voice.word.remove", "*", "Name", "unexpected"],
+  ] {
+    #expect(throws: CommandError.self) { _ = try Client.request(args) }
+  }
+  _ = try Client.request(["voice.word.set", "*", "Name", "[]", "cloud"])
+}
+
+@Test func theDictionaryToolAdvertisesOnlyLocalAndCloudSharing() throws {
+  let set = try #require(Command.all.first { $0.name == "voice.word.set" })
+  let input = try #require(set.schema["inputSchema"] as? Message)
+  let fields = try #require(input["properties"] as? Message)
+  let sharing = try #require(fields["sharing"] as? Message)
+  #expect(sharing["enum"] as? [String] == ["local", "cloud"])
+  #expect((input["required"] as? [String])?.contains("sharing") == true)
+  #expect(input["additionalProperties"] as? Bool == false)
+}
+
+@Test func voiceContextHasItsOwnModesAcrossMCPAndCLI() throws {
+  let command = try #require(Command.all.first { $0.name == "voice.context" })
+  let input = try #require(command.schema["inputSchema"] as? Message)
+  let fields = try #require(input["properties"] as? Message)
+  let mode = try #require(fields["mode"] as? Message)
+  let modes = ["off", "local", "cloud", "lua"]
+  #expect(mode["enum"] as? [String] == modes)
+  for choice in modes {
+    let args = ["voice", "context", "com.example.chat", choice]
+    let line = try Client.request(args)
+    let params = ["bundle": "com.example.chat", "mode": choice]
+    #expect(try Wire.decode(line)["params"] as? [String: String] == params)
+    let request = try Wire.encode([
+      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+      "params": ["name": "voice_context", "arguments": params] as Message,
+    ])
+    var actions = [[String]]()
+    _ = RPC.reply(request, mcp: true) {
+      actions.append($0)
+      return ["confirmationRequired": true]
+    }
+    #expect(actions == [["voice.context", "com.example.chat", choice]])
+  }
+  for (bundle, value) in [("*", "cloud"), ("team", "toggle"), ("app", "on"), ("app", "yes")] {
+    #expect(throws: CommandError.self) { _ = try Client.request(["voice.context", bundle, value]) }
   }
 }

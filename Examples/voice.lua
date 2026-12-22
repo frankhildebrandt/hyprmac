@@ -11,7 +11,15 @@ option("locale", "de-DE")
 
 -- Apple provides the on-device preview for every model except openai-live.
 option("model", "apple")
+-- For on-device recognition with dictionary hints, use "apple-dictation".
+-- app("com.example.notes", { model = "apple-dictation", locale = "de-DE" })
 option("punctuation", "keep")
+
+-- Personal app rules in Settings > Dictation > Field context take precedence.
+-- option("context", "local") -- or "off". Cloud access requires one explicit bundle ID.
+-- app("com.example.private", { context = "off" })
+-- app("com.example.correspondence", { model = "openai", context = "cloud" })
+-- "cloud" allows up to 500 UTF-16 units before the cursor for the entire app.
 
 -- Playback while the microphone is active: "off", "lower" or "pause".
 -- "pause" uses Mac media controls. Unclear player status falls back to "lower".
@@ -25,7 +33,16 @@ option("playback_volume", 0.4)
 app("com.apple.mail", { punctuation = "sentence", newline = "neue Zeile" })
 app("com.apple.dt.Xcode", { punctuation = "trim" })
 app("com.apple.MobileSMS", { punctuation = "trim" })
-replace("*", "Hyper Voice", "HyprVoice")
+
+-- Apply whole spellings and variants locally after optional text correction.
+-- Use "*" for every app or an exact bundle ID. Variants are optional.
+word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})
+-- word("com.example.editor", "GitHub")
+-- Only cloud=true shares this spelling with the selected cloud speech provider,
+-- even when you do not say it. Variants stay local.
+-- word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true})
+
+-- Existing one-to-one replacements always stay local.
 replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
 
 -- Download local models from Settings > Models. Without a custom path,

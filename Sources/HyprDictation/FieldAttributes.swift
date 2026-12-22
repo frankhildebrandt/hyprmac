@@ -33,8 +33,12 @@ extension AXUIElement {
   }
 
   var range: NSRange? {
+    range(from: value(kAXSelectedTextRangeAttribute))
+  }
+
+  func range(from raw: CFTypeRef?) -> NSRange? {
     var selected = CFRange()
-    guard read(value(kAXSelectedTextRangeAttribute), .cfRange, &selected) else { return nil }
+    guard read(raw, .cfRange, &selected) else { return nil }
     return NSRange(location: selected.location, length: selected.length)
   }
 

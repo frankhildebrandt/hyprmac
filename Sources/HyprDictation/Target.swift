@@ -1,8 +1,9 @@
 import AppKit
 import Carbon
 
-/// Only capture identity and geometry. No field value or surrounding text is requested.
+/// Capture only identity and geometry. Reading preceding text requires a separate request.
 @MainActor package struct Target {
+  package let reader = FieldReader()
   package let name: String
   package let bundle: String
   package let focus: Focus
@@ -31,23 +32,29 @@ import Carbon
     !focus.secure && (ticket != nil || (focus.field != nil && focus.window != nil))
   }
 
-  package static func current() -> Target? {
+  /// Optional context checks need identity only, without geometry or Electron setup.
+  package static func current(forContext: Bool = false) -> Target? {
     guard let app = NSWorkspace.shared.frontmostApplication, app != .current else { return nil }
     let pid = app.processIdentifier
     let element = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(element, 0.25)
+    let timeout: Float = forContext ? FieldReader.messageTimeout : 0.25
+    guard AXUIElementSetMessagingTimeout(element, timeout) == .success else { return nil }
     let electron =
-      app.bundleURL.map {
+      !forContext
+      && (app.bundleURL.map {
         FileManager.default.fileExists(
           atPath: $0.appending(path: "Contents/Frameworks/Electron Framework.framework").path)
-      } ?? false
+      } ?? false)
     let focus = read(
       pid: pid, application: element, secure: IsSecureEventInputEnabled(), electron: electron,
       enable: { element.enableElectronAccessibility() },
       element: {
-        $0.element($1)
+        guard let item = $0.element($1) else { return nil }
+        if forContext, AXUIElementSetMessagingTimeout(item, timeout) != .success { return nil }
+        return item
       })
-    let rect = focus.field?.caret ?? focus.field?.bounds ?? focus.window?.bounds
+    let rect =
+      forContext ? nil : (focus.field?.caret ?? focus.field?.bounds ?? focus.window?.bounds)
     return Target(
       name: app.localizedName ?? "", bundle: app.bundleIdentifier ?? "", focus: focus,
       anchor: rect, electron: electron)

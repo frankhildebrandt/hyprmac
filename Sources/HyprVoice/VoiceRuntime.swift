@@ -31,6 +31,7 @@ import HyprIPC
   package var cloudSend: @Sendable (URLRequest) async throws -> (Data, Int) = TranscriptionRequest
     .send
   package var live: SpeechTake.Live = AppleSpeech.transcribe
+  package var dictation: @Sendable ([String]) -> SpeechTake.Live = AppleSpeech.withHints
   package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
   package var copy: (String) -> Bool = { text in
     let board = NSPasteboard.general
@@ -79,7 +80,7 @@ import HyprIPC
     if let provider = profile.model.audioProvider {
       guard app.identified else { throw VoiceFailure.noTarget }
       credential = try cloudKey(provider)
-    } else if profile.model != .apple {
+    } else if profile.model.appleSpeech == nil {
       _ = try settings.local.tool(for: profile.model)
     }
     let input = try DictationInput { [capture] in try capture(profile.model) }
@@ -101,9 +102,22 @@ import HyprIPC
     if profile.model == .openaiLive, let credential {
       stream =
         LiveSpeech(
-          key: credential, connect: connectLive,
+          key: credential,
+          hints: { [weak self] in
+            guard let self else { throw VoiceFailure.noTarget }
+            let (current, text) = try await self.hints(for: profile, app: app, id: id)
+            return (current.openAIKeywords, current.cloudContext(text))
+          },
+          connect: connectLive,
           valid: permission(for: app, id: id)
         ).transcribe
+    } else if profile.model == .appleDictation {
+      stream = { [weak self, dictation] audio, locale, publish in
+        let text = try await self?.hints(for: profile, app: app, id: id).1
+        let hints = profile.appleHints(before: text)
+        try Task.checkCancellation()
+        return try await dictation(hints)(audio, locale, publish)
+      }
     } else {
       stream = live
     }
@@ -122,7 +136,7 @@ import HyprIPC
           guard let self, self.state.dictation.id == id else { return }
           if profile.model.streamsFinalText {
             self.clear()
-            self.state.failure = profile.model == .apple ? .speechUnavailable : failure
+            self.state.failure = profile.model.appleSpeech == nil ? failure : .speechUnavailable
             self.changed()
           } else {
             self.state.missingPreview = true
@@ -147,11 +161,10 @@ import HyprIPC
           return await self.revise(raw, with: correct, for: app, id: id)
         }) { [weak self] wave, profile in
           if let credential {
-            guard await self?.stillFocused(app) == true, !Task.isCancelled else {
-              throw VoiceFailure.noTarget
-            }
+            guard let self else { throw VoiceFailure.noTarget }
+            let (upload, context) = try await self.hints(for: profile, app: app, id: id)
             return try await CloudSpeech.transcribe(
-              wave, for: profile, key: credential, send: cloudSend)
+              wave, for: upload, key: credential, context: context, send: cloudSend)
           }
           return try await models.transcribe(wave, for: profile)
         }

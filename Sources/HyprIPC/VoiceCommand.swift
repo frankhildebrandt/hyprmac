@@ -6,6 +6,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
   case cancel = "voice.cancel"
   case reload = "voice.reload"
   case settings = "voice.settings"
+  case dictionary = "voice.dictionary"
   case chatgpt = "voice.chatgpt"
   case copy = "voice.copy"
   case quit = "voice.quit"
@@ -17,8 +18,20 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
         "Request a temporary model, locale, punctuation, rewrite, language, playback (off, lower, pause) or playback_volume (0–1) setting. Requires local confirmation.",
         stringFields: ["setting", "value"]),
       Action(
+        "voice.word.set", ["target", "spelling", "variants", "sharing"],
+        "Request a saved spelling for * or a bundle ID. Pass variants as a JSON array string and sharing as local or cloud. Requires local confirmation and separate sharing consent.",
+        stringFields: ["target", "spelling", "variants", "sharing"]),
+      Action(
+        "voice.word.remove", ["target", "spelling"],
+        "Request removal of a personal spelling for * or a bundle ID. Requires local confirmation.",
+        stringFields: ["target", "spelling"]),
+      Action(
+        "voice.context", ["bundle", "mode"],
+        "Request a persistent field context rule for one app bundle ID (off, local, cloud, lua). Requires local confirmation. Never returns field text.",
+        stringFields: ["bundle", "mode"]),
+      Action(
         "voice.download", ["model"],
-        "Request apple, whisper-tiny, whisper-base, whisper-small or parakeet. Requires local confirmation.",
+        "Request apple, apple-dictation, whisper-tiny, whisper-base, whisper-small or parakeet. Requires local confirmation.",
         stringFields: ["model"]),
       Action(
         "voice.reset", [],
@@ -36,6 +49,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
     case .cancel: "Discard the current dictation"
     case .reload: "Reload the personal HyprVoice Lua configuration"
     case .settings: "Open HyprVoice settings on this Mac"
+    case .dictionary: "Open the HyprVoice dictionary locally. Returns no entries."
     case .chatgpt: "Open the ChatGPT settings in HyprVoice. Sign-in requires local interaction."
     case .copy: "Ask to copy the pending dictation locally. Returns no text."
     case .quit: "Quit HyprVoice when idle"

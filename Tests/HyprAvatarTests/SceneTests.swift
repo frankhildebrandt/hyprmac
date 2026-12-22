@@ -2,6 +2,11 @@ import HyprAvatarControl
 import HyprIPC
 import Testing
 
+@Test func anOversizedPatchIsRejected() {
+  let padding = String(repeating: " ", count: 16_384)
+  #expect(throws: CommandError.self) { try ScenePatch(#"{"ambient":1}"# + padding) }
+}
+
 private func room(_ json: String, from room: Room = Room()) throws -> Room {
   try ScenePatch(json).applied(to: room)
 }

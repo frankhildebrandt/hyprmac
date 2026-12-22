@@ -3,6 +3,7 @@ import HyprConfig
 
 package enum VoiceChoice: String, Sendable, CaseIterable {
   case apple
+  case appleDictation = "apple-dictation"
   case whisperTiny = "whisper-tiny"
   case whisperBase = "whisper-base"
   case whisperSmall = "whisper-small"
@@ -15,6 +16,7 @@ package enum VoiceChoice: String, Sendable, CaseIterable {
   var engine: VoiceModel {
     switch self {
     case .apple: .apple
+    case .appleDictation: .appleDictation
     case .whisperTiny, .whisperBase, .whisperSmall: .whisper
     case .parakeet: .parakeet
     case .openai: .openai
@@ -27,6 +29,7 @@ package enum VoiceChoice: String, Sendable, CaseIterable {
   var title: String {
     switch self {
     case .apple: "Apple"
+    case .appleDictation: "Apple Dictation"
     case .whisperTiny: "Whisper Tiny"
     case .whisperBase: "Whisper Base"
     case .whisperSmall: "Whisper Small"

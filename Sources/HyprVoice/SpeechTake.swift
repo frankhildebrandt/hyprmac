@@ -54,6 +54,10 @@ import Foundation
       cancel()
       return ""
     }
+    if profile.model == .appleDictation {
+      // Flush the last word with 250 ms of silent PCM16 without extending microphone capture.
+      feed.yield(Data(count: profile.model.sampleRate / 4 * MemoryLayout<Int16>.size))
+    }
     feed.finish()
     let raw: String
     if profile.model.streamsFinalText {

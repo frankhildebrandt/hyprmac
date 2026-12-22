@@ -26,12 +26,26 @@ das Ziel vor jedem Audiopaket und schließt die Eingabe beim Loslassen ab.
 GPT-Transcribe und die beiden Groq-Modelle erhalten die fertige WAV-Datei
 erst nach dem Loslassen und einer erneuten Zielprüfung. OpenAI und Groq
 verwenden getrennte Einträge im Schlüsselbund und feste API-Adressen.
+Das [Wörterbuch](HyprVoice.md#persönliches-wörterbuch) führt die separat
+gespeicherten persönlichen Einträge und Lua-Regeln beim Start eines Diktats
+im Profil der Ziel-App zusammen. Lokale Ersetzungen folgen der optionalen
+Textkorrektur. Vor dem Versand an einen Cloud-Sprachanbieter beschränkt
+HyprVoice die anfangs freigegebenen Schreibweisen auf die weiterhin
+erlaubten. Bei ungültigen Dateien entfallen die Hinweise.
 Der MainActor prüft das Ziel vor dem Einfügen erneut.
 Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
-keine Transkripte aus. Für die optional gemeinsam genutzten Bedienungshilfen
+keine Transkripte oder Wörterbucheinträge aus. Änderungen am Wörterbuch
+erfordern eine lokale Bestätigung. Für die optional gemeinsam genutzten Bedienungshilfen
 prüfen beide Apps am separaten Socket `~/.hyprmac/voice/control.sock` die
 Audit-Tokens und Codesignaturen der Gegenstelle. Nur HyprMac hält die
 AX-Objekte. Eine einmalige Kennung bindet das Einfügen an das erfasste Feld.
+
+Für den [Text vor dem Cursor](HyprVoice.md#text-vor-dem-cursor) prüft
+HyprVoice die Freigabe der Ziel-App gesondert. Nach bestätigtem Start
+darf es für dieselbe Kennung einmalig bis zu 500 UTF-16-Einheiten abfragen.
+HyprMac prüft den Fokus vor und nach dem Bereichsabruf. Bei älteren
+Gegenstellen bleibt der Abruf aus. Der öffentliche Socket gibt keinen
+Feldinhalt zurück. Eine Wörterbuchfreigabe gilt nur für die Schreibweise.
 
 Für Sitzungen, die auch das Beenden von [HyprTerm](HyprTerm.md) überleben,
 bevorzugen wir einen eigenen Sitzungsdienst. Die
