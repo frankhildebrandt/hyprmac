@@ -240,14 +240,21 @@ Bei OpenAI verhindert ein abweichendes Ziel vor dem Versand auch die Übertragun
 HyprVoice fügt das fertige Diktat automatisch ein. In Electron-Apps fordert
 es bei Bedarf über [Electron](https://www.electronjs.org/docs/latest/tutorial/accessibility)
 Zugriff auf den Eingabefokus an. Native Textfelder erhalten den Text nach
-Möglichkeit direkt. Bei Webeditoren und Feldern, die das direkte Schreiben
-ausdrücklich ablehnen, sendet HyprVoice dem Zielprozess über eine temporäre
-Zwischenablage `⌘V`. Bei unklarer Antwort wiederholt es das Einfügen nicht.
-Der vorherige Inhalt wird nach rund 300 Millisekunden wiederhergestellt,
-sofern du nichts Neues kopiert hast. Das Zielprogramm bestätigt diese Art
-des Einfügens nicht. Bei ungeeigneten Feldern oder unklarem Ziel kannst du
-den fertigen Text über **Kopieren** übernehmen oder mit **×** verwerfen.
-Manuelles Kopieren ersetzt den Inhalt der Zwischenablage.
+Möglichkeit direkt. Bei einer ausdrücklichen Ablehnung kann HyprVoice dem
+Zielprozess einmal `⌘V` senden.
+
+In Webeditoren wie dem Chat von T3 Code ruft HyprVoice den Einfügebefehl
+der App über deren Menü auf. Fehlt der passende Menüeintrag, geht `⌘V` nur
+an den Zielprozess. HyprVoice prüft anschließend bis zu etwa einer Sekunde,
+ob die Einfügemarke im selben Feld an der erwarteten Stelle steht.
+Es stellt die vorherige Zwischenablage wieder her, sofern du inzwischen
+nichts Neues kopiert hast.
+
+Kann HyprVoice die Einfügung nicht bestätigen, bleibt der Text im Overlay.
+Prüfe zuerst das Feld, damit du nichts doppelt einfügst. Mit **×** schließt
+du die Vorschau. Fehlt der Text, kannst du ihn über **Kopieren** übernehmen.
+Das ersetzt den Inhalt der Zwischenablage. HyprVoice wiederholt das Einfügen
+bei unklarer Antwort nicht.
 
 ## Steuerung und Tests
 

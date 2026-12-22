@@ -233,14 +233,19 @@ mismatch before upload also stops the transfer.
 HyprVoice inserts the finished dictation automatically. In Electron apps it
 requests access to the focused control through
 [Electron](https://www.electronjs.org/docs/latest/tutorial/accessibility) when needed.
-It writes directly to native text fields where possible. For web editors and
-fields that explicitly reject direct writes, HyprVoice sends `⌘V` to the target
-process using the clipboard temporarily. It never retries an ambiguous write.
-It restores the previous contents after about 300 milliseconds unless you
-have copied something else. The target app does not acknowledge this
-type of insertion. For unsupported fields or an uncertain target, use
-**Copy** to take the final text or **×** to discard it. Copying manually
-replaces the clipboard contents.
+It writes directly to native text fields where possible. If the field
+explicitly rejects the write, HyprVoice can send `⌘V` to the target process once.
+
+In web editors such as the T3 Code chat, HyprVoice invokes the app's Paste
+menu command. If the matching menu item is unavailable, HyprVoice sends `⌘V`
+only to the target process. It then checks for up to about a second whether
+the caret reached the expected position in the same field. It restores the
+previous clipboard contents unless you have copied something else.
+
+If HyprVoice cannot confirm insertion, the text stays in the overlay. Check
+the field first to avoid pasting twice. Select **×** to dismiss the preview.
+If the text is missing, select **Copy** to replace the clipboard contents
+with the dictation. HyprVoice never retries an ambiguous write.
 
 ## Commands and tests
 
