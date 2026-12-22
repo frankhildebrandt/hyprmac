@@ -4,7 +4,7 @@ import Foundation
 struct LiveSpeech: Sendable {
   static let model = "gpt-live-transcribe"
   let key: String
-  let keywords: [String]
+  let keywords: @MainActor @Sendable () async -> [String]
   let connect: @Sendable (URLRequest) -> any LiveConnection
   let valid: @MainActor @Sendable () async -> Bool
 
@@ -21,8 +21,9 @@ struct LiveSpeech: Sendable {
       defer { socket.close() }
       do {
         try await expect("session.created", from: socket)
+        let keywords = await keywords()
         if !keywords.isEmpty { try await checkTarget() }
-        try await socket.send(configuration(locale: locale))
+        try await socket.send(configuration(locale: locale, keywords: keywords))
         try await expect("session.updated", from: socket)
         return try await turn(audio, over: socket, partial: partial)
       } catch {
@@ -84,7 +85,7 @@ struct LiveSpeech: Sendable {
     try Task.checkCancellation()
   }
 
-  private func configuration(locale: String) throws -> String {
+  private func configuration(locale: String, keywords: [String]) throws -> String {
     var transcription: [String: Any] = [
       "model": Self.model, "languages": [VoiceProfile.languageCode(for: locale)], "delay": "low",
     ]

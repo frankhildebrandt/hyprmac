@@ -57,6 +57,7 @@ package struct VoiceSettings: Sendable {
   private var names: [String: [String: String]] = [:]
   var words: [VoiceWord] = []
   var sharingPaused = false
+  var wordFiles: (lua: URL, dictionary: URL)?
 
   package func profile(for bundle: String) -> VoiceProfile {
     var profile = apps[bundle] ?? defaults

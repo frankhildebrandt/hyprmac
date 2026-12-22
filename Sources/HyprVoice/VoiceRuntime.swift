@@ -101,7 +101,11 @@ import HyprIPC
     if profile.model == .openaiLive, let credential {
       stream =
         LiveSpeech(
-          key: credential, keywords: profile.openAIKeywords, connect: connectLive,
+          key: credential,
+          keywords: { [weak self] in
+            await self?.restrictHints(profile, for: app.bundle).openAIKeywords ?? []
+          },
+          connect: connectLive,
           valid: permission(for: app, id: id)
         ).transcribe
     } else {
@@ -147,11 +151,13 @@ import HyprIPC
           return await self.revise(raw, with: correct, for: app, id: id)
         }) { [weak self] wave, profile in
           if let credential {
-            guard await self?.stillFocused(app) == true, !Task.isCancelled else {
+            guard let self else { throw VoiceFailure.noTarget }
+            let upload = await self.restrictHints(profile, for: app.bundle)
+            guard await self.stillFocused(app), !Task.isCancelled else {
               throw VoiceFailure.noTarget
             }
             return try await CloudSpeech.transcribe(
-              wave, for: profile, key: credential, send: cloudSend)
+              wave, for: upload, key: credential, send: cloudSend)
           }
           return try await models.transcribe(wave, for: profile)
         }
@@ -163,6 +169,15 @@ import HyprIPC
         self?.changed()
       }
     }
+  }
+
+  /// Consent can narrow during a recording. New permissions wait for the next one.
+  private func restrictHints(_ original: VoiceProfile, for bundle: String) async -> VoiceProfile {
+    guard !original.cloudWords.isEmpty else { return original }
+    let allowed = await settings.allowedWords(for: bundle)
+    var profile = original
+    profile.cloudWords = original.cloudWords.filter(allowed.contains)
+    return profile
   }
 
   /// Recheck ownership after the desktop replies. The hold can end while IPC is in flight.
