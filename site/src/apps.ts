@@ -1,6 +1,7 @@
 import mac from '../../assets/icon.png'
 import browser from '../../assets/browser.png'
 import terminal from '../../assets/terminal.png'
+import voice from '../../assets/voice.png'
 
 export const apps = [
   {
@@ -30,9 +31,17 @@ export const apps = [
     de: { summary: 'Terminal mit Hintergrundsitzungen · Prototyp', anchor: 'bauen-und-starten' },
     en: { summary: 'Terminal with background sessions · Prototype', anchor: 'build-and-launch' },
   },
+  {
+    name: 'HyprVoice',
+    icon: voice,
+    guide: 'HyprVoice.md',
+    de: { summary: 'Systemweit diktieren mit Live-Vorschau', anchor: 'bauen-und-starten' },
+    en: { summary: 'System-wide dictation with live preview', anchor: 'build-and-launch' },
+  },
 ]
 
 export function guideIcon(file: string) {
+  if (file === 'HyprVoice.md') return voice
   if (file.startsWith('HyprTerm')) return terminal
   if (file.includes('Browser') || file === 'T3Client.md') return browser
   return mac

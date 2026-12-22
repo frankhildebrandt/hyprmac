@@ -3,8 +3,8 @@
 [System architecture](Architecture.md) · [Persistence](Persistence.md) · [Command API](Control.md)
 
 HyprTerm is a terminal prototype for Apple Silicon running macOS 26 or later
-with SIP enabled. Build it separately. [HyprMac](GettingStarted.md) and
-[HyprBrowser](BrowserGettingStarted.md) run independently.
+with SIP enabled. Build it separately. [HyprMac](GettingStarted.md),
+[HyprBrowser](BrowserGettingStarted.md) and [HyprVoice](HyprVoice.md) run independently.
 
 ## Build and launch
 

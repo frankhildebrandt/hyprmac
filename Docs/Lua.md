@@ -13,6 +13,10 @@ Für HyprBrowser liegen [Fenstervorgaben und lokale Kürzel](BrowserInteraction.
 in `~/.config/hyprbrowser/config.lua`. Wenn HyprMac den Browser per
 Tastendruck starten soll, verwende [ein globales HyprMac-Kürzel](#hyprbrowser).
 
+[HyprVoice](HyprVoice.md#regeln-pro-app) lädt Sprache, Modell und Ersetzungen
+aus `~/.config/hyprvoice/config.lua`. Lege auch `bind("rightalt", "voice.hold")`
+in dieser Datei an. Nur HyprVoice verarbeitet das Loslassen der Taste.
+
 Das Terminalprogramm [HyprKeepr](HyprKeepr.md#konfiguration) liest
 `~/.config/hyprkeepr/config.lua`.
 
@@ -339,6 +343,14 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | --- | --- |
 | `"config.reload"` | Die Konfiguration sofort neu laden. |
 | `"app.login", true` | Bei der Anmeldung öffnen. Mit `false` wieder ausschalten. |
+| `"voice.status"` | Diktatstatus ohne Audio oder Text lesen. |
+| `"voice.start"` | Diktat bei HyprVoice anfragen und im Overlay bestätigen. |
+| `"voice.stop"` | Abschluss und Einfügen anfragen und im Overlay bestätigen. |
+| `"voice.cancel"` | Diktat verwerfen oder Rückfrage schließen. |
+| `"voice.copy"` | Lokales Kopieren im Overlay bestätigen. |
+| `"voice.settings"` | Einstellungen der laufenden Diktier-App öffnen. |
+| `"voice.reload"` | Konfiguration von HyprVoice neu laden. |
+| `"voice.quit"` | Inaktives HyprVoice beenden. |
 | `"app.new_terminal"` | Ein neues HyprTerm-Fenster mit eigener Shell öffnen. |
 | `"app.open_terminal_tool", "stats"` | Das in HyprTerm definierte Werkzeug starten oder zurückholen. |
 | `"app.close_terminal"` | Das aktive HyprTerm-Fenster schließen. Bei laufenden Jobs fragt HyprTerm nach. |

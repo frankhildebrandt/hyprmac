@@ -16,9 +16,9 @@ const de = {
   reference: 'Control.md#browserbefehle',
   title: 'HyprMac für Agents · CLI und MCP',
   description:
-    'Steuere HyprMac, HyprBrowser und HyprTerm per CLI und MCP. Prüfe den Desktop, die Browserprofile und laufende Terminalsitzungen.',
+    'Prüfe den Status von HyprMac, HyprBrowser, HyprTerm und HyprVoice per CLI oder MCP.',
   intro:
-    'HyprMac, HyprBrowser und HyprTerm haben jeweils einen eigenen Build und laufen unabhängig. Mit einer CLI und einem MCP-Adapter kannst du Fenster anordnen, Tabs durchsuchen und Terminalsitzungen auflisten.',
+    'HyprMac, HyprBrowser, HyprTerm und HyprVoice laufen unabhängig. Mit einer CLI und einem MCP-Adapter kannst du Fenster anordnen, Tabs durchsuchen, Terminalsitzungen auflisten und den Diktatstatus prüfen.',
   terminal: 'CLI im Terminal',
   cli: `Starte nur die App, die du steuern möchtest. Die Beispiele setzen \`${cli.executable}\` im Suchpfad voraus. Im Projekt kannst du \`${cli.buildPath}\` verwenden. \`${help}\` listet alle Befehle auf.`,
   start: 'HyprMac starten',
@@ -27,6 +27,9 @@ const de = {
     '`trusted` zeigt die Freigabe für Bedienungshilfen an. `enabled` zeigt, ob Tiling aktiv ist.',
   browser:
     'Du erhältst Fenster und Profile ohne Seitentitel oder URLs. Ein Browser-Workspace ist ein Profil. Jedes Fenster hat darin seine eigenen Tabs.',
+  startVoice: 'HyprVoice einrichten',
+  voice:
+    'Der Status enthält weder Ton noch Text oder Ziel-App. Starten, Einfügen und Kopieren benötigen eine Bestätigung am Mac.',
   startTerminal: 'HyprTerm starten',
   sessions:
     'Die laufende App unter `/Applications/HyprTerm.app` liefert nur ID, Nummer und Zustand. Die Liste enthält auch Sitzungen im Hintergrund. Terminalinhalte bleiben privat.',
@@ -48,9 +51,9 @@ const en: typeof de = {
   reference: 'Control.md#browser-commands',
   title: 'HyprMac for agents · CLI and MCP',
   description:
-    'Control HyprMac, HyprBrowser and HyprTerm with the CLI and MCP. Check the desktop, browser profiles and running terminal sessions.',
+    'Check the status of HyprMac, HyprBrowser, HyprTerm and HyprVoice via the CLI or MCP.',
   intro:
-    'Build and run HyprMac, HyprBrowser and HyprTerm independently. Use the same CLI and MCP adapter to arrange windows, search tabs and list terminal sessions.',
+    'Build and run HyprMac, HyprBrowser, HyprTerm and HyprVoice independently. Use the same CLI and MCP adapter to arrange windows, search tabs, list terminal sessions and check dictation status.',
   terminal: 'Using the CLI in Terminal',
   cli: `Start only the app you want to control. The examples assume \`${cli.executable}\` is on your PATH. From the project directory, you can use \`${cli.buildPath}\`. Run \`${help}\` to list all commands.`,
   start: 'Start HyprMac',
@@ -59,6 +62,9 @@ const en: typeof de = {
     '`trusted` tells you whether HyprMac has Accessibility permission. `enabled` tells you whether tiling is active.',
   browser:
     'The result lists windows and profiles without page titles or URLs. A browser workspace is a profile. Each window has its own tabs in that profile.',
+  startVoice: 'Set up HyprVoice',
+  voice:
+    'Status never includes audio, text or the target app. Starting dictation, inserting and copying require confirmation on the Mac.',
   startTerminal: 'Start HyprTerm',
   sessions:
     'The running app at `/Applications/HyprTerm.app` returns only the ID, number and state of each session, including background sessions. Terminal contents stay private.',

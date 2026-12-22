@@ -15,6 +15,7 @@ const apps = [
     'installed-app-or-local-build',
   ],
   ['HyprTerm', 'terminal', 'docs/hypr-term/', 'bauen-und-starten', 'build-and-launch'],
+  ['HyprVoice', 'voice', 'docs/hypr-voice/', 'bauen-und-starten', 'build-and-launch'],
 ]
 
 test('both homepages show the original icons and each app’s own local build guide', () => {
@@ -77,7 +78,8 @@ test('the agent guides show a read-only command for each standalone app', () => 
     const cli = find(page(root + 'agents/'), '#cli')
     for (const [i, [name, , path]] of apps.entries()) {
       const command =
-        'hyprmacctl ' + ['desktop status', 'browser status', 'terminal session list'][i]
+        'hyprmacctl ' +
+        ['desktop status', 'browser status', 'terminal session list', 'voice status'][i]
       const text = renderSync(cli).replace(/<[^>]+>/g, '')
       assert.ok(text.includes(name) && text.includes(command), command)
       assert.ok(

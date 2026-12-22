@@ -6,8 +6,8 @@ browser runs without HyprMac and requires neither Accessibility nor Screen Recor
 
 ## Installed app or local build
 
-Build HyprBrowser separately. [HyprMac](GettingStarted.md) and
-[HyprTerm](HyprTerm.md) are optional and have their own build instructions.
+Build HyprBrowser separately. [HyprMac](GettingStarted.md),
+[HyprTerm](HyprTerm.md) and [HyprVoice](HyprVoice.md) are optional and have their own build instructions.
 
 If `HyprBrowser.app` is already in **Applications**, open it there. If `hyprmacctl` is on your search path, you can omit
 the `./` before the command in the examples below.
