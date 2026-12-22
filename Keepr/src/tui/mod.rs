@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Result, ensure};
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event};
-use ratatui::crossterm::{execute, style};
+use ratatui::crossterm::{SynchronizedUpdate, execute, style};
 
 use crate::config::{ColorMode, Config, ConfigFile};
 use crate::github::GitHub;
@@ -62,6 +62,7 @@ fn run_loop(
     };
     let mut app = App::new(Config::defaults(&PathBuf::new()), system);
     let mut next_check = Instant::now();
+    let mut redraw = true;
     loop {
         let mut pending = Vec::new();
         if Instant::now() >= next_check {
@@ -70,12 +71,17 @@ fn run_loop(
         }
         pending.extend(messages.try_iter());
         for message in pending {
+            redraw = true;
             if let Some(effect) = app.message(message) {
                 perform(effect, &mut app, &file, roots, worker);
             }
         }
-        terminal.draw(|frame| view::draw(frame, &mut app))?;
-        if !event::poll(INPUT_WAIT)? {
+        if redraw {
+            // Ratatui clears the terminal before laying out a resized frame.
+            stdout().sync_update(|_| terminal.draw(|frame| view::draw(frame, &mut app)))??;
+        }
+        redraw = event::poll(INPUT_WAIT)?;
+        if !redraw {
             continue;
         }
         let effect = match event::read()? {
