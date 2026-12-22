@@ -30,7 +30,7 @@ package struct ContextPreferences: View {
       HStack {
         TextField(
           text("App bundle ID"),
-          text: Binding(get: { editor.bundle }, set: select)
+          text: Binding(get: { editor.bundle }, set: { select($0) })
         ).textFieldStyle(.roundedBorder)
         Button(text("Choose app…")) { choosing = true }
       }
