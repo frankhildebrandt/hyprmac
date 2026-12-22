@@ -5,14 +5,20 @@ Die deutsche Übersicht liegt unter `/hyprmac/`, die englische unter
 Wechsel beginnt das Kapitel oben, da die Abschnittsüberschriften und ihre
 Anker je nach Sprache verschieden sind.
 
-## Apps und Icons
+## Download, Apps und Icons
+
+Auf beiden Startseiten lädt der Hauptbutton die gemeinsame DMG direkt von
+GitHub. Die Versionsnummer führt zu den Versionshinweisen und zur Prüfsumme.
+Ändere `version` in [Poster.astro](src/components/Poster.astro) erst, wenn die
+neue DMG öffentlich verfügbar ist. Prüfe den Download ohne Anmeldung und
+vergleiche die SHA-256-Prüfsumme mit der veröffentlichten Datei `.sha256`.
 
 Die Übersicht verlinkt für jede App die eigene Bauanleitung. [apps.ts](src/apps.ts)
 enthält beide Sprachfassungen der Kurztexte und die Anker für die Builds.
-[assets](../assets) enthält die Original-Icons von HyprMac, HyprBrowser und
-HyprTerm als `icon.png`, `browser.png` und `terminal.png`. Verwende nach einer
-Icon-Änderung jeweils `icon_128x128@2x.png` aus dem mit `iconutil -c iconset`
-entpackten ICNS des zugehörigen Release-Builds.
+[assets](../assets) enthält die Original-Icons von HyprMac, HyprBrowser,
+HyprTerm und HyprVoice als `icon.png`, `browser.png`, `terminal.png` und
+`voice.png`. Verwende nach einer Icon-Änderung jeweils `icon_128x128@2x.png`
+aus dem mit `iconutil -c iconset` entpackten ICNS des zugehörigen Release-Builds.
 
 ## Kapitel pflegen
 

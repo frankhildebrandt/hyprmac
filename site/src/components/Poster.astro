@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro'
-import { root, home, type Language } from '../links'
+import { root, home, repo, type Language } from '../links'
 import { ui } from '../ui'
 
 interface Props {
@@ -8,6 +8,9 @@ interface Props {
 }
 const { lang } = Astro.props
 const text = ui[lang]
+const version = '0.2.0'
+const releases = repo + '/releases'
+const dmg = `${releases}/download/v${version}/HyprMac-${version}-arm64.dmg`
 ---
 
 <img src={home + 'alpenglow.webp'} alt={text.landscape} fetchpriority="high" />
@@ -19,12 +22,24 @@ const text = ui[lang]
 <div class="intro">
   <h1>HyprMac</h1>
   <p>{text.tagline}</p>
-  <a class="start" href={root(lang) + 'docs/'}>
-    {text.start} <Icon name="arrow" size={19} />
-  </a>
+  <div class="actions">
+    <a class="download" href={dmg} title="HyprMac, HyprBrowser, HyprTerm & HyprVoice">
+      <Icon name="download" size={18} /> {text.download}
+    </a>
+    <a class="start" href={root(lang) + 'docs/'}>
+      {text.start} <Icon name="arrow" size={16} />
+    </a>
+  </div>
 </div>
 <p class="platform">
-  <span>v0.2</span> macOS 26+ <i></i> Apple Silicon
+  <a
+    href={`${releases}/tag/v${version}`}
+    title={text.release}
+    aria-label={`v${version} · ${text.release}`}
+  >
+    v{version} <Icon name="external" size={13} />
+  </a>
+  macOS 26+ <i></i> Apple Silicon
 </p>
 
 <script>
@@ -131,18 +146,37 @@ const text = ui[lang]
     color: #f7dfea;
     text-shadow: 0 0.1em 0.3em #11051455;
   }
-  .start {
+  .actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .actions a {
     pointer-events: auto;
-    padding: 0.8em 1.32em;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(14px, min(2.4cqw, 2.1cqh), 17px);
+    padding: 0.75em 1.15em;
+    border-radius: 11px;
+  }
+  .start {
+    font-weight: 580;
+    color: #fff7f4;
+    background: #211127d9;
+  }
+  .start:hover,
+  .platform a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .download {
     background: #fff7f4;
     color: #241326;
     font-weight: 610;
-    font-size: clamp(14px, min(2.4cqw, 2.1cqh), 17px);
     letter-spacing: -0.02em;
-    display: inline-flex;
-    gap: 1.25em;
-    align-items: center;
-    border-radius: 11px;
     box-shadow:
       0 4px 16px #2c021d40,
       0 0 0 4px #fff3;
@@ -150,7 +184,7 @@ const text = ui[lang]
       transform 0.2s,
       box-shadow 0.2s;
   }
-  .start:hover {
+  .download:hover {
     transform: translateY(-2px);
     box-shadow:
       0 4px 30px #ffc3cd77,
@@ -168,12 +202,13 @@ const text = ui[lang]
     inset-inline: 0;
     gap: 14px;
   }
-  .platform span {
+  .platform a {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
+    min-height: 24px;
   }
-  .platform span::before,
+  .platform a::before,
   .platform i {
     content: '';
     width: 4px;
@@ -181,7 +216,7 @@ const text = ui[lang]
     background: #cc9eae;
     border-radius: 50%;
   }
-  .platform span::before {
+  .platform a::before {
     background: #ff6c91;
     width: 7px;
     height: 7px;
@@ -191,8 +226,8 @@ const text = ui[lang]
     .intro {
       top: 16%;
     }
-    .start {
-      padding: 0.6em 1.1em;
+    .actions a {
+      padding: 0.65em 0.8em;
     }
     .platform {
       gap: 9px;
