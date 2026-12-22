@@ -111,6 +111,12 @@ extension VoiceRuntime {
       DispatchQueue.main.sync {
         Wire.reply(line, commands: VoiceCommand.actions) { args in
           guard let self else { throw CommandError("HyprVoice is stopping") }
+          if let update = try UpdateCommand(args, domain: "voice") {
+            if update == .check && (self.state.visible || self.opening != nil) {
+              throw CommandError("Finish the current dictation first")
+            }
+            return try AppUpdates.shared.perform(update)
+          }
           if let action = VoiceCommand(rawValue: args[0]) {
             return try self.execute(action, remote: true)
           }

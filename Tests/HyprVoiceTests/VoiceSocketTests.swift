@@ -85,3 +85,16 @@ import Testing
   try voice.execute(.cancel)
   #expect(!voice.state.visible)
 }
+
+@MainActor @Test func voiceUpdateStatusIsAvailableWithoutASettingsProposal() async throws {
+  let session = UUID()
+  defer { try? FileManager.default.removeItem(at: Endpoint.voice.directory(session: session)) }
+  let app = runtime()
+  let server = try app.listen(session: session)
+  defer { server.stop() }
+  let line = #"{"jsonrpc":"2.0","id":9,"method":"voice.update.status","params":{}}"#
+  let reply = try await Endpoint.voice.exchange(line, session: session)
+  let result = try #require(Wire.decode(reply)["result"] as? Message)
+  #expect(result["available"] as? Bool == false)
+  #expect(!app.state.visible)
+}

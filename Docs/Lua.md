@@ -360,6 +360,9 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"voice.download", "parakeet"` | Parakeet zum Laden vorschlagen. |
 | `"voice.cancel_download"` | Abbruch eines laufenden Modelldownloads anfragen. |
 | `"voice.reload"` | Konfiguration von HyprVoice neu laden. |
+| `"voice.update.status"` | Update-Einstellungen von HyprVoice abfragen. |
+| `"voice.update.check"` | Updates für HyprVoice manuell prüfen. |
+| `"voice.update.automatic", true` | Tägliche Prüfung für HyprVoice aktivieren. Mit `false` ausschalten. |
 | `"voice.quit"` | Inaktives HyprVoice beenden. |
 | `"app.new_terminal"` | Ein neues HyprTerm-Fenster mit eigener Shell öffnen. |
 | `"app.open_terminal_tool", "stats"` | Das in HyprTerm definierte Werkzeug starten oder zurückholen. |
@@ -367,6 +370,9 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"terminal.scroll", "-20"` | Im fokussierten Terminal 20 Zeilen zurückblättern. Auch `"top"` und `"bottom"` sind möglich. |
 | `"terminal.session.show"` | Die Sitzungsauswahl öffnen. |
 | `"terminal.session.background"` | Das aktive Terminal in den Hintergrund legen. |
+| `"terminal.update.status"` | Update-Einstellungen von HyprTerm abfragen. |
+| `"terminal.update.check"` | Updates für HyprTerm manuell prüfen. |
+| `"terminal.update.automatic", true` | Tägliche Prüfung für HyprTerm aktivieren. Mit `false` ausschalten. |
 | `"terminal.session.list"` | ID, Nummer und Status der Sitzungen auflisten. |
 | `"terminal.session.activate", "67f69cba-f38b-443e-9573-134b4bfe8362"` | Eine Sitzung über ihre aktuelle ID zurückholen. |
 | `"terminal.copy"` | Im aktiven HyprTerm-Fenster um das Kopieren der Auswahl bitten. |
@@ -379,6 +385,9 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"terminal.view.reset"` | Die beim Start gelesenen Lua-Werte für dieses Fenster verwenden. |
 | `"app.permissions"` | Systemeinstellungen für Bedienungshilfen öffnen. |
 | `"app.screen_permissions"` | Einstellungen zur Bildschirmaufnahme öffnen. |
+| `"app.update.status"` | Update-Einstellungen von HyprMac abfragen. |
+| `"app.update.check"` | Updates für HyprMac manuell prüfen. |
+| `"app.update.automatic", true` | Tägliche Prüfung für HyprMac aktivieren. Mit `false` ausschalten. |
 | `"app.quit"` | HyprMac beenden. |
 | `"desktop.status"` | Zustand der laufenden App abfragen. |
 | `"events.since", 0` | Verfügbare Ereignisse seit dem angegebenen Zähler abrufen. |
@@ -498,6 +507,9 @@ beim Profilwechsel seine ursprünglichen Website-Daten.
 | `"browser.stop", "Docs"` | Den Ladevorgang anhalten. |
 | `"browser.edit", "current", "copy"` | Auswahl im aktiven Browserfenster kopieren. Weitere Aktionen sind `"cut"`, `"paste"`, `"select_all"`, `"undo"` und `"redo"`. |
 | `"browser.config.reload"` | Die Lua-Konfiguration des Browsers neu laden. |
+| `"browser.update.status"` | Update-Einstellungen von HyprBrowser abfragen. |
+| `"browser.update.check"` | Updates für HyprBrowser manuell prüfen. |
+| `"browser.update.automatic", true` | Tägliche Prüfung für HyprBrowser aktivieren. Mit `false` ausschalten. |
 | `"browser.quit"` | HyprBrowser beenden und offene Sitzungen behalten. |
 | `"browser.status"` | Fenster und Profile abfragen. |
 | `"browser.tab.list", "Docs", 0` | Bis zu 20 Tabs ab Index 0 abfragen. |

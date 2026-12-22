@@ -26,7 +26,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
       Action(
         "voice.cancel_download", [],
         "Request cancellation of a Whisper or Parakeet download. Requires local confirmation."),
-    ]
+    ] + UpdateCommand.actions("voice")
 
   private var summary: String {
     switch self {

@@ -332,6 +332,9 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"voice.download", "parakeet"` | Request a Parakeet download. |
 | `"voice.cancel_download"` | Request cancellation of a model download in progress. |
 | `"voice.reload"` | Reload the HyprVoice configuration. |
+| `"voice.update.status"` | Read HyprVoice update settings. |
+| `"voice.update.check"` | Check for HyprVoice updates manually. |
+| `"voice.update.automatic", true` | Check HyprVoice daily. Use `false` to disable daily checks. |
 | `"voice.quit"` | Quit HyprVoice when idle. |
 | `"app.new_terminal"` | Open a new HyprTerm window with its own shell. |
 | `"app.open_terminal_tool", "stats"` | Launch or restore the tool defined in HyprTerm. |
@@ -339,6 +342,9 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"terminal.scroll", "-20"` | Scroll the focused terminal back 20 rows. You can also use `"top"` or `"bottom"`. |
 | `"terminal.session.show"` | Open the session picker. |
 | `"terminal.session.background"` | Move the focused terminal to the background. |
+| `"terminal.update.status"` | Read HyprTerm update settings. |
+| `"terminal.update.check"` | Check for HyprTerm updates manually. |
+| `"terminal.update.automatic", true` | Check HyprTerm daily. Use `false` to disable daily checks. |
 | `"terminal.session.list"` | List session IDs, numbers and states. |
 | `"terminal.session.activate", "67f69cba-f38b-443e-9573-134b4bfe8362"` | Focus a session by its current ID. |
 | `"terminal.copy"` | Ask to copy the selection in the active HyprTerm window. |
@@ -351,6 +357,9 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"terminal.view.reset"` | Use the Lua settings read at launch in this window. |
 | `"app.permissions"` | Open Accessibility in System Settings. |
 | `"app.screen_permissions"` | Open Screen Recording settings. |
+| `"app.update.status"` | Read HyprMac update settings. |
+| `"app.update.check"` | Check for HyprMac updates manually. |
+| `"app.update.automatic", true` | Check HyprMac daily. Use `false` to disable daily checks. |
 | `"app.quit"` | Quit HyprMac. |
 | `"desktop.status"` | Query the state of the running app. |
 | `"events.since", 0` | Retrieve available events since the specified counter. |
@@ -466,6 +475,9 @@ switch profiles.
 | `"browser.stop", "Docs"` | Stop loading. |
 | `"browser.edit", "current", "copy"` | Copy the selection in the active browser window. Other actions are `"cut"`, `"paste"`, `"select_all"`, `"undo"`, and `"redo"`. |
 | `"browser.config.reload"` | Reload the browser's Lua configuration. |
+| `"browser.update.status"` | Read HyprBrowser update settings. |
+| `"browser.update.check"` | Check for HyprBrowser updates manually. |
+| `"browser.update.automatic", true` | Check HyprBrowser daily. Use `false` to disable daily checks. |
 | `"browser.quit"` | Quit HyprBrowser and keep open sessions. |
 | `"browser.status"` | Query windows and profiles. |
 | `"browser.tab.list", "Docs", 0` | Query up to 20 tabs starting at index 0. |

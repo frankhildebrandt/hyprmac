@@ -17,8 +17,9 @@ import HyprIPC
   }
 
   nonisolated static func requiresFocus(_ method: String) -> Bool {
-    !["terminal.session.list", "terminal.session.show", "terminal.session.activate"].contains(
-      method)
+    if UpdateCommand.actions("terminal").contains(where: { $0.name == method }) { return false }
+    return !["terminal.session.list", "terminal.session.show", "terminal.session.activate"]
+      .contains(method)
   }
 
   nonisolated static func targetPID(for method: String) throws -> pid_t {

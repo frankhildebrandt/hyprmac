@@ -1,5 +1,6 @@
 import AppKit
 import HyprConfig
+import HyprIPC
 
 extension Host: NSMenuDelegate {
   func installMenu() {
@@ -52,6 +53,9 @@ extension Host: NSMenuDelegate {
       if group != domain {
         menu.addItem(.separator())
         group = domain
+      }
+      if entry.args == ["app.quit"] {
+        AppUpdates.shared.addItems(to: menu, text: text.callAsFunction)
       }
       let action = menu.addItem(
         withTitle: entry.title, action: #selector(selectMenuItem(_:)), keyEquivalent: "")

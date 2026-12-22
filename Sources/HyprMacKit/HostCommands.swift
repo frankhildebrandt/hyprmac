@@ -4,6 +4,9 @@ import HyprIPC
 extension Host {
   func execute(_ args: [String]) throws -> Object {
     let command = try Command.parse(args)
+    if let update = try UpdateCommand(args, domain: "app") {
+      return try AppUpdates.shared.perform(update)
+    }
     switch command.name {
     case "desktop.status": return status()
     case "events.since": return try history.since(args[1])
