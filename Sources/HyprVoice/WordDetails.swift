@@ -6,17 +6,23 @@ struct WordDetails: View {
   let word: VoiceWord
   let text: AppText
   var compact = false
+  var overridden = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       Text(verbatim: word.spelling).fontWeight(.semibold)
       HStack(spacing: 8) {
-        Label(
-          word.cloud ? text("Cloud sharing") : text("Local only"),
-          systemImage: word.cloud ? "icloud" : "lock"
-        )
-        .foregroundStyle(word.cloud ? Color.orange : .secondary)
-        .fixedSize()
+        if overridden {
+          Label(text("Overridden"), systemImage: "square.on.square")
+            .foregroundStyle(.secondary).fixedSize()
+        } else {
+          Label(
+            word.cloud ? text("Cloud sharing") : text("Local only"),
+            systemImage: word.cloud ? "icloud" : "lock"
+          )
+          .foregroundStyle(word.cloud ? Color.orange : .secondary)
+          .fixedSize()
+        }
         Text(verbatim: word.bundle == "*" ? text("All apps") : word.bundle)
           .foregroundStyle(.secondary)
       }

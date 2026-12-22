@@ -55,7 +55,7 @@ package struct VoiceSettings: Sendable {
   private var apps: [String: VoiceProfile] = [:]
 
   private var names: [String: [String: String]] = [:]
-  var words: [VoiceWord] = []
+  package internal(set) var words: [VoiceWord] = []
   var sharingPaused = false
   var wordFiles: (lua: URL, dictionary: URL)?
 

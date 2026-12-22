@@ -117,15 +117,18 @@ import SwiftUI
   func finishSetup() {
     guard firstLaunch else { return }
     firstLaunch = false
-    if !setup.configured || setup.invalid || !setup.hasAccess || !setup.microphone {
+    if setup.dictionary.invalid { setup.page = .dictionary }
+    if !setup.configured || setup.invalid || setup.dictionary.invalid || !setup.hasAccess
+      || !setup.microphone
+    {
       showPreferences()
     }
   }
 
   private func handle(_ action: VoiceCommand) throws {
     switch action {
-    case .chatgpt:
-      setup.page = .chatgpt
+    case .chatgpt, .dictionary:
+      setup.page = action == .dictionary ? .dictionary : .chatgpt
       showPreferences()
     case .settings:
       switch runtime.state.failure {

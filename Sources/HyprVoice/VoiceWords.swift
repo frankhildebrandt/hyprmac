@@ -35,6 +35,7 @@ extension VoiceCommand {
     case .cancel: text("Cancel")
     case .copy: text("Copy")
     case .settings: text("Settings")
+    case .dictionary: text("Dictionary")
     case .chatgpt: "ChatGPT"
     case .reload: text("Reload configuration")
     case .quit: text("Quit HyprVoice")

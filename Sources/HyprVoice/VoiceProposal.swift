@@ -27,7 +27,7 @@ package enum VoiceProposal: Identifiable {
 
 extension VoiceSetup {
   package func offer(_ args: [String]) throws {
-    guard proposal == nil else { throw CommandError("A request is awaiting confirmation") }
+    guard proposal == nil, wordEditor == nil else { throw CommandError("Settings unavailable") }
     if args == ["voice.reset"] {
       proposal = .reset
     } else if args == ["voice.cancel_download"], let downloading {
@@ -42,11 +42,7 @@ extension VoiceSetup {
       proposal = .setting(args[1], args[2])
     } else if args.first?.hasPrefix("voice.word.") == true {
       let request = try VoiceWordCommand(args)
-      let key = VoiceProfile.vocabularyKey(request.word.spelling)
-      let original = dictionary.words.first {
-        $0.bundle == request.word.bundle && VoiceProfile.vocabularyKey($0.spelling) == key
-      }
-      proposal = .word(request, original: original)
+      proposal = .word(request, original: dictionary.entry(for: request.word))
     } else {
       throw CommandError("Invalid voice request")
     }

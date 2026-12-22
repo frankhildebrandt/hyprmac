@@ -14,6 +14,7 @@ import Speech
   package var overrides = VoiceOverrides() { didSet { settingsChanged(effective) } }
   package var library = ModelLibrary()
   package var proposal: VoiceProposal?
+  package var wordEditor: WordDraft?
   package var fetch: SpeechStorage.Fetch = ModelDownload.fetch
   package internal(set) var downloading: VoiceChoice?
   package internal(set) var received = 0

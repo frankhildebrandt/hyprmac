@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import HyprConfig
+import HyprIPC
 import HyprVoice
 import SwiftUI
 import Testing
@@ -126,7 +127,14 @@ func setupCanBeRenderedBeforeAnyPermissionIsGranted() throws {
 func allVoiceSettingsPagesFitTheSameWindowWithoutLaunchingAnApp(_ model: VoiceChoice) throws {
   let folder = try #require(renderPath)
   let initial = NSApp?.windows.count ?? 0
-  let setup = VoiceSetup(bundle: renderBundle.flatMap(Bundle.init(path:)) ?? .main)
+  let file = temporaryDictionary()
+  defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+  let setup = VoiceSetup(
+    bundle: renderBundle.flatMap(Bundle.init(path:)) ?? .main, dictionaryFile: file)
+  setup.settings = try config(#"word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true})"#)
+  try setup.dictionary.save(
+    VoiceWord(
+      bundle: "*", spelling: "HyprVoice", variants: ["Hyper Voice", "Hyper-Voice", "HyperVoice"]))
   setup.overrides.locale = "de-DE"
   setup.overrides.model = model
   let prefix = model == .whisperSmall ? "" : model.rawValue + "-"

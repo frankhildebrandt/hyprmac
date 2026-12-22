@@ -16,7 +16,8 @@ import HyprIPC
     let phase = state.dictation.phase
     let icon =
       switch phase {
-      case .idle: setup.invalid ? "exclamationmark.triangle" : "waveform"
+      case .idle:
+        setup.invalid || setup.dictionary.invalid ? "exclamationmark.triangle" : "waveform"
       case .listening: "mic.fill"
       case .transcribing: "waveform.circle"
       }
@@ -32,7 +33,7 @@ import HyprIPC
       entry.target = self
       entry.representedObject = action.rawValue
     }
-    if setup.invalid {
+    if setup.invalid || setup.dictionary.invalid {
       menu.addItem(withTitle: text("Invalid configuration"), action: nil, keyEquivalent: "")
     }
     if phase == .listening { add(.stop) }
@@ -43,6 +44,7 @@ import HyprIPC
     if phase == .idle {
       menu.addItem(.separator())
       add(.settings)
+      add(.dictionary)
       add(.reload)
       if state.pending == nil {
         AppUpdates.shared.addItems(to: menu, text: text.callAsFunction)

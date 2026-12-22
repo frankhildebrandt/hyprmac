@@ -12,6 +12,13 @@ package struct VoiceDictionary {
 
   init(file: URL) { self.file = file }
 
+  package func entry(for word: VoiceWord) -> VoiceWord? {
+    let key = VoiceProfile.vocabularyKey(word.spelling)
+    return words.first {
+      $0.bundle == word.bundle && VoiceProfile.vocabularyKey($0.spelling) == key
+    }
+  }
+
   package mutating func reload() {
     do {
       words = try read()

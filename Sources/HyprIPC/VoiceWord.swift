@@ -26,7 +26,7 @@ package struct VoiceWordCommand: Sendable {
   }
 }
 
-package struct VoiceWord: Codable, Equatable, Sendable {
+package struct VoiceWord: Codable, Hashable, Sendable {
   package let bundle: String
   package let spelling: String
   package let variants: [String]

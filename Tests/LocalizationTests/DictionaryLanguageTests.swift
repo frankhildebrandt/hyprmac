@@ -32,3 +32,22 @@ import Testing
     }
   }
 }
+
+@Test func theDictionaryEditorAndItsPersistenceNoticeAreTranslated() throws {
+  try withCatalog("Voice") { bundle in
+    for language in [AppLanguage.de, .fr, .es, .it] {
+      let text = AppText(language, bundle: bundle)
+      for key in [
+        "Dictionary", "Personal entries", "Lua entries (read-only)", "Personal copy",
+        "Overridden", "Edit copy",
+        "Find a spelling, variant or app", "No words found", "One app", "App bundle ID",
+        "Preferred spelling", "Variants (one per line)", "Save",
+        "Personal entries are saved, even when you return to Lua.",
+        "Check ~/.hyprvoice/dictionary.json. Editing and cloud hints are paused.",
+        "Check the Lua file. Cloud hints are paused.",
+      ] {
+        #expect(text(key) != key)
+      }
+    }
+  }
+}

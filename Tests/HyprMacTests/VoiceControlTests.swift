@@ -6,7 +6,8 @@ import Testing
 
 @Test func voiceActionsAreTypedAndNeverAcceptRecordingDataOrCredentials() throws {
   for verb in [
-    "status", "start", "stop", "cancel", "reload", "settings", "chatgpt", "copy", "quit",
+    "status", "start", "stop", "cancel", "reload", "settings", "dictionary", "chatgpt", "copy",
+    "quit",
   ] {
     let name = "voice." + verb
     let request = try Client.request(["voice", verb])
