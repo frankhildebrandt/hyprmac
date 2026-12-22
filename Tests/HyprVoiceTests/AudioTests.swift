@@ -61,3 +61,18 @@ import Testing
     #expect(CaptureFormat.accepts(format.streamDescription.pointee) == accepted)
   }
 }
+
+@Test func onlyTheRealtimeModelCapturesMonoPCMAt24kHz() throws {
+  for model in VoiceModel.allCases {
+    let expected = model == .openaiLive ? 24_000 : 16_000
+    #expect(model.sampleRate == expected)
+    for rate in [16_000, 24_000] {
+      let format = try #require(
+        AVAudioFormat(
+          commonFormat: .pcmFormatInt16, sampleRate: Double(rate), channels: 1,
+          interleaved: true))
+      #expect(
+        CaptureFormat.accepts(format.streamDescription.pointee, model: model) == (expected == rate))
+    }
+  }
+}

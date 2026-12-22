@@ -7,17 +7,21 @@ package enum VoiceFailure: Error, Equatable {
 }
 
 package struct Recording: Sendable {
-  package init() {}
+  package init(model: VoiceModel = .apple) {
+    self.model = model
+    remaining = Self.seconds * model.sampleRate * 2
+  }
   static let sampleRate = 16_000
   static let seconds = 300
   private(set) var hasSignal = false
+  private let model: VoiceModel
+  private var remaining: Int
   private var pcm = Data()
 
   package mutating func append(_ bytes: Data) throws -> Double {
     guard !bytes.isEmpty, bytes.count.isMultiple(of: 2) else { throw VoiceFailure.invalidAudio }
-    guard bytes.count <= Self.seconds * Self.sampleRate * 2 - pcm.count else {
-      throw VoiceFailure.tooLong
-    }
+    guard bytes.count <= remaining else { throw VoiceFailure.tooLong }
+    remaining -= bytes.count
     var energy = 0.0
     bytes.withUnsafeBytes { buffer in
       for offset in stride(from: 0, to: buffer.count, by: 2) {
@@ -27,7 +31,7 @@ package struct Recording: Sendable {
     }
     let rms = sqrt(energy / Double(bytes.count / 2))
     if rms > 0.001 { hasSignal = true }
-    pcm.append(bytes)
+    if model != .openaiLive { pcm.append(bytes) }
     return min(1, sqrt(rms * 4))
   }
 

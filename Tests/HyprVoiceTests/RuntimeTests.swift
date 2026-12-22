@@ -22,7 +22,7 @@ import Testing
   let voice = VoiceRuntime()
   voice.trusted = { true }
   voice.target = { focus() }
-  voice.capture = {
+  voice.capture = { _ in
     let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
     feed.yield(Data([0, 60]))
     return (audio, { feed.finish() })
@@ -63,7 +63,7 @@ func aLostReleaseStopsEvenASilentInputWithNoAutomaticDelivery() async throws {
   let voice = runtime()
   let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
   var stopped = 0
-  voice.capture = {
+  voice.capture = { _ in
     (
       audio,
       {
@@ -125,9 +125,9 @@ func aLostReleaseStopsEvenASilentInputWithNoAutomaticDelivery() async throws {
     let voice = runtime()
     let input = voice.capture
     var started = false
-    voice.capture = {
+    voice.capture = { model in
       started = true
-      return try input()
+      return try input(model)
     }
     voice.settings = try config("option('model','\(provider)')")
     #expect(throws: VoiceFailure.missingModel) { try voice.execute(.start) }

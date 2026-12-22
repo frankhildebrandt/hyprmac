@@ -7,9 +7,9 @@ import Testing
   let voice = runtime()
   let input = voice.capture
   var starts = 0
-  voice.capture = {
+  voice.capture = { model in
     starts += 1
-    return try input()
+    return try input(model)
   }
   let request = try voice.execute(.start, remote: true)
   #expect(request["confirmationRequired"] as? Bool == true)

@@ -20,11 +20,10 @@ struct PreferenceConfirmation: View {
       Text(verbatim: text("Confirmation required")).font(.title2.bold())
       Text(verbatim: text("A client requested this change in HyprVoice."))
       Text(verbatim: description).fontWeight(.medium)
-      if case .setting("model", "openai") = request {
-        Text(
-          verbatim: text("Selecting OpenAI API sends recordings to OpenAI and uses API billing.")
-        )
-        .foregroundStyle(.orange)
+      if case .setting("model", let value) = request,
+        let notice = VoiceChoice(rawValue: value)?.engine.apiNotice(text)
+      {
+        Text(verbatim: notice).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
       }
       if case .setting("rewrite", "chatgpt") = request {
         Text(

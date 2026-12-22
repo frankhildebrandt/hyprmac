@@ -4,12 +4,7 @@ import HyprDictation
 extension VoiceRuntime {
   /// Only the raw transcript may leave the device. Apply local terms and line breaks afterwards.
   func revise(_ raw: String, with correct: Proofreader, for app: Target, id: UUID) async -> String {
-    let valid: @MainActor () async -> Bool = { [weak self] in
-      guard let self, self.state.dictation.id == id, !Task.isCancelled,
-        await self.stillFocused(app)
-      else { return false }
-      return self.state.dictation.id == id && !Task.isCancelled
-    }
+    let valid = permission(for: app, id: id)
     guard raw.utf8.count <= 131_072, !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
       await valid(),
       let result = try? await correct(raw, valid).trimmingCharacters(in: .whitespacesAndNewlines),

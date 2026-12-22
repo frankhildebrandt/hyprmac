@@ -17,7 +17,7 @@ import Testing
       for await _ in audio { publish("vorläufig") }
       return "Hyper Voice."
     }, partial: { text in previews.withLock { $0.append(text) } },
-    unavailable: {
+    unavailable: { _ in
       Issue.record("Local preview failed")
     })
   let level = try take.append(Data([0, 60]))
@@ -38,7 +38,7 @@ import Testing
     profile: prefs.profile(for: "mail"),
     live: { _, _, _ in
       throw VoiceFailure.speechUnavailable
-    }, partial: { _ in }, unavailable: {})
+    }, partial: { _ in }, unavailable: { _ in })
   _ = try take.append(Data([0, 60]))
   let result = try await take.finish { wave, profile in
     calls.withLock { $0 += 1 }
@@ -63,7 +63,7 @@ import Testing
       profile: prefs.profile(for: "any"),
       live: { _, _, _ in
         return "No speech"
-      }, partial: { _ in }, unavailable: {})
+      }, partial: { _ in }, unavailable: { _ in })
     _ = try take.append(cancel ? Data([0, 60]) : Data(count: 320))
     if cancel { take.cancel() }
     await #expect(throws: (any Error).self) {
@@ -74,4 +74,48 @@ import Testing
     }
     #expect(throws: CancellationError.self) { try take.append(Data([0, 50])) }
   }
+}
+
+private var streamingProfile: VoiceProfile {
+  var profile = VoiceSettings().profile(for: "")
+  profile.model = .openaiLive
+  return profile
+}
+
+@Test @MainActor func theRealtimeTakePermitsFiveMinutesAtTheHigherSampleRate() async throws {
+  let take = SpeechTake(
+    profile: streamingProfile, live: { _, _, _ in "" }, partial: { _ in }, unavailable: { _ in })
+  defer { take.cancel() }
+  let twoSeconds = Data(count: 2 * 24_000 * 2)
+  for _ in 0..<150 {
+    _ = try take.append(twoSeconds)
+    await Task.yield()
+  }
+  #expect(throws: VoiceFailure.tooLong) { try take.append(Data([0, 60])) }
+}
+
+@Test @MainActor func theRealtimeTranscriptUsesTheSameStreamForPreviewAndFinalText() async throws {
+  let take = SpeechTake(
+    profile: streamingProfile,
+    live: { audio, _, _ in
+      var bytes = Data()
+      for await frame in audio { bytes.append(frame) }
+      #expect(bytes == Data([0, 60]))
+      return "Live"
+    }, partial: { _ in }, unavailable: { _ in })
+  _ = try take.append(Data([0, 60]))
+  let result = try await take.finish { _, _ in
+    Issue.record("Streaming must not upload a file after release")
+    return "File"
+  }
+  #expect(result == "Live")
+}
+
+@Test @MainActor func theRealtimeQueueStopsInsteadOfDroppingAudioWhenTheNetworkStalls() throws {
+  let take = SpeechTake(
+    profile: streamingProfile, live: { _, _, _ in "" }, partial: { _ in }, unavailable: { _ in })
+  defer { take.cancel() }
+  let frame = Data(repeating: 3, count: 320)
+  for _ in 0..<256 { _ = try take.append(frame) }
+  #expect(throws: VoiceFailure.service) { try take.append(frame) }
 }

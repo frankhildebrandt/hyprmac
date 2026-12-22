@@ -23,7 +23,7 @@ func appleSpeechRecognizesSyntheticGermanBeforeAndAfterRelease() async throws {
     replace("private.app", "Datei", "Testdokument")
     """)
   voice.live = AppleSpeech.transcribe
-  voice.capture = { (audio, { input.finish() }) }
+  voice.capture = { _ in (audio, { input.finish() }) }
   var inserted = [String]()
   voice.insert = { _, text in
     inserted.append(text)
