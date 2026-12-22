@@ -69,3 +69,15 @@ import Testing
   }
   #expect(place(nil).midX == screen.midX)
 }
+
+@Test @MainActor func thePasteFallbackRestoresAnEmptyClipboard() async throws {
+  let board = NSPasteboard.withUniqueName()
+  defer { board.releaseGlobally() }
+  board.clearContents()
+  let sent = await Paste.deliver("Words", on: board) {
+    board.string(forType: .string) == "Words"
+  }
+  #expect(sent)
+  #expect(board.string(forType: .string) == nil)
+  #expect(board.types?.isEmpty != false)
+}

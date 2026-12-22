@@ -31,6 +31,8 @@ extension VoiceCommand {
 extension VoiceFailure {
   func message(_ text: AppText) -> String {
     switch self {
+    case .accessibility:
+      text("Allow Accessibility in Settings so HyprVoice can check the text field.")
     case .protectedField: text("Dictation is unavailable in protected fields.")
     case .noTarget: text("Select a text field in another app and try again.")
     case .microphone: text("Allow microphone access and check your input device.")

@@ -21,7 +21,7 @@ import Observation
     if pending != nil { return .copy }
     if let failure {
       switch failure {
-      case .microphone, .missingModel, .speechUnavailable, .key: return .settings
+      case .accessibility, .microphone, .missingModel, .speechUnavailable, .key: return .settings
       default: return nil
       }
     }

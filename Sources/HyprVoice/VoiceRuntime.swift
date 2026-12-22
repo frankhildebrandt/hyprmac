@@ -6,6 +6,7 @@ import HyprIPC
   package let state = VoiceState()
   package var settings = VoiceSettings()
   package var limit: Duration = .seconds(Recording.seconds)
+  package var trusted: () -> Bool = { AXIsProcessTrusted() }
   package var target: () -> Target? = { Target.current() }
   package var capture: () throws -> (AsyncThrowingStream<Data, any Error>, () -> Void) = {
     guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
@@ -14,6 +15,9 @@ import HyprIPC
     let microphone = Microphone()
     return (microphone.start(), { microphone.stop() })
   }
+  package var cloudKey: () throws -> String = VoiceKey.load
+  package var cloudSend: @Sendable (URLRequest) async throws -> (Data, Int) = TranscriptionRequest
+    .send
   package var live: SpeechTake.Live = AppleSpeech.transcribe
   package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
   package var copy: (String) -> Bool = { text in
@@ -53,9 +57,12 @@ import HyprIPC
 
   func begin(_ app: Target) throws {
     let profile = settings.profile(for: app.bundle)
+    var credential: String?
     switch profile.model {
     case .apple: break
-    case .openai: _ = try VoiceKey.load()
+    case .openai:
+      guard app.focus.window != nil, app.focus.field != nil else { throw VoiceFailure.noTarget }
+      credential = try cloudKey()
     case .external, .parakeet, .whisper: _ = try settings.local.tool(for: profile.model)
     }
     let (audio, stop) = try capture()
@@ -88,7 +95,7 @@ import HyprIPC
         }
       })
     current = take
-    operation = Task { [weak self, models = settings.local] in
+    operation = Task { [weak self, models = settings.local, credential, cloudSend] in
       do {
         for try await bytes in audio {
           guard self?.state.dictation.id == id else { return }
@@ -96,7 +103,14 @@ import HyprIPC
         }
         guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
         else { throw VoiceFailure.microphone }
-        let text = try await take.finish(using: models.finalize)
+        if credential != nil && self?.stillFocused(app) != true { throw VoiceFailure.noTarget }
+        let text = try await take.finish { wave, profile in
+          if let credential {
+            return try await CloudSpeech.transcribe(
+              wave, for: profile, key: credential, send: cloudSend)
+          }
+          return try await models.transcribe(wave, for: profile)
+        }
         await self?.complete(text, for: app, id: id)
       } catch {
         guard self?.state.dictation.id == id else { return }
@@ -107,12 +121,16 @@ import HyprIPC
     }
   }
 
+  private func stillFocused(_ original: Target) -> Bool {
+    guard trusted(), let now = target(), original.bundle == now.bundle else { return false }
+    return original.focus.matches(now.focus)
+  }
+
   private func complete(_ text: String, for app: Target, id: UUID) async {
     guard state.dictation.id == id else { return }
     var finished = state.dictation
     if let words = finished.complete(text, for: id) {
-      let same = app.focus.matches(target()?.focus)
-      let delivered = same ? await insert(app, words) : false
+      let delivered = stillFocused(app) ? await insert(app, words) : false
       guard state.dictation.id == id else { return }
       if !delivered { state.pending = words }
     } else {
@@ -146,15 +164,5 @@ import HyprIPC
     state.dictation.cancel()
     owner = nil
     state.level = 0
-  }
-}
-
-extension LocalModels {
-  func finalize(_ wave: Data, for profile: VoiceProfile) async throws -> String {
-    if profile.model == .openai {
-      return try await CloudSpeech.transcribe(
-        wave, for: profile, key: VoiceKey.load(), send: TranscriptionRequest.send)
-    }
-    return try await transcribe(wave, for: profile)
   }
 }

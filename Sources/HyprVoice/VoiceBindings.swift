@@ -37,20 +37,25 @@ extension VoiceHost {
     present()
   }
 
+  func updateMonitor() {
+    if !setup.trusted && runtime.state.dictation.phase != .idle { perform(.cancel) }
+    monitor?.stop()
+    monitor = nil
+    if setup.observeOption {
+      monitor = OptionMonitor { [weak self] in self?.perform($0, held: true) }
+    }
+  }
+
   func reload() throws {
     setup.refresh()
     do {
       let next = try VoiceSettings.read(VoiceSetup.config)
       try keys.replace(next.carbon)
-      monitor?.stop()
-      monitor = nil
       hold = HoldKey()
       runtime.settings = next
       setup.settings = next
       setup.invalid = false
-      if next.rightOption {
-        monitor = OptionMonitor { [weak self] in self?.perform($0, held: true) }
-      }
+      updateMonitor()
     } catch {
       setup.invalid = true
       throw CommandError("Check Lua configuration, LuaJIT and shortcut conflicts")

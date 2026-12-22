@@ -31,6 +31,7 @@ import SwiftUI
       server = try runtime.listen(session: nil)
       runtime.application = { [weak self] command in try self?.handle(command) }
       runtime.changed = { [weak self] in self?.present() }
+      setup.accessChanged = { [weak self] in self?.updateMonitor() }
       setup.reload = { [weak self] in self?.refresh() }
       try keys.install { [weak self] args in self?.binding(args, pressed: false) }
       try watch.start(VoiceSetup.config) { [weak self] in self?.refresh() }
@@ -51,6 +52,15 @@ import SwiftUI
     }
   }
 
+  func applicationDidBecomeActive(_ notification: Notification) {
+    // A global event monitor does not receive releases delivered to our own windows.
+    if monitor != nil {
+      monitor?.reset()
+      try? runtime.hold(.cancel)
+    }
+    setup.refresh()
+  }
+
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
   {
     if runtime.state.dictation.phase == .idle { showPreferences() }
@@ -67,7 +77,10 @@ import SwiftUI
   }
 
   @objc private func suspend() {
-    if runtime.state.visible { perform(.cancel) }
+    if runtime.state.visible {
+      runtime.state.confirmation = nil
+      perform(.cancel)
+    }
     hold = HoldKey()
     monitor?.reset()
   }

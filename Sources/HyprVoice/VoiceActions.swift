@@ -4,6 +4,7 @@ import HyprIPC
 extension VoiceRuntime {
   @discardableResult
   package func execute(_ command: VoiceCommand, remote: Bool = false) throws -> Message {
+    if command == .start, !trusted() { throw VoiceFailure.accessibility }
     if remote && [.start, .stop, .copy].contains(command) {
       return try request(command)
     }
@@ -14,8 +15,10 @@ extension VoiceRuntime {
       }
       guard let app = target() else { throw VoiceFailure.noTarget }
       guard !app.focus.secure else { throw VoiceFailure.protectedField }
-      if state.confirmation == .start, state.target?.focus.matches(app.focus) != true {
-        throw VoiceFailure.noTarget
+      if state.confirmation == .start {
+        guard state.target?.focus.matches(app.focus) == true,
+          state.target?.bundle == app.bundle, state.profile == settings.profile(for: app.bundle)
+        else { throw VoiceFailure.noTarget }
       }
       try begin(app)
     case .stop:
@@ -24,10 +27,9 @@ extension VoiceRuntime {
       guard let words = state.pending, copy(words) else { throw CommandError("No copy available") }
       state.pending = nil
     case .cancel:
+      if state.confirmation != .copy { state.pending = nil }
       clear()
-      state.pending = nil
       state.failure = nil
-      state.confirmation = nil
     case .status:
       return [
         "phase": state.dictation.phase.rawValue, "pendingCopy": state.pending != nil,

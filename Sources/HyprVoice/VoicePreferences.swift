@@ -54,10 +54,6 @@ package struct VoicePreferences: View {
       language = current.locale
       await setup.speechStatus()
     }
-    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification))
-    {
-      _ in setup.refresh()
-    }
     .sheet(isPresented: $showKey) { KeyPreferences(text: text) }
   }
 

@@ -175,3 +175,17 @@ func config(_ source: String) throws -> VoiceSettings {
   #expect(alternative.carbon == alternative.bindings)
   #expect(try config("").holdKey == nil)
 }
+
+@Test @MainActor func theOptionObserverRequiresBothAnExplicitBindingAndCurrentAccess() throws {
+  let setup = VoiceSetup()
+  #expect(!setup.observeOption)
+  setup.settings = try config("bind('rightalt','voice.hold')")
+  #expect(!setup.observeOption)
+  setup.trusted = true
+  #expect(setup.observeOption)
+  setup.trusted = false
+  #expect(!setup.observeOption)
+  setup.trusted = true
+  setup.settings = try config("bind('ctrl+alt+v','voice.hold')")
+  #expect(!setup.observeOption)
+}

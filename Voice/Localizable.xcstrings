@@ -211,6 +211,41 @@
         }
       }
     },
+    "Allow Accessibility in Settings so HyprVoice can check the text field." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Accessibility in Settings so HyprVoice can check the text field."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube in den Einstellungen die Bedienungshilfen, damit HyprVoice das Textfeld prüfen kann."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez l’accès aux fonctions d’accessibilité dans les réglages pour que HyprVoice puisse vérifier le champ de texte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite el acceso a Accesibilidad en Ajustes para que HyprVoice pueda comprobar el campo de texto."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti l’accesso ad Accessibilità nelle impostazioni per permettere a HyprVoice di verificare il campo di testo."
+          }
+        }
+      }
+    },
     "Allow microphone access and check your input device." : {
       "extractionState" : "manual",
       "localizations" : {

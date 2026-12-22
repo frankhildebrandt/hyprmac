@@ -11,7 +11,11 @@ import Speech
   package var text: AppText { AppText(settings.language, bundle: bundle) }
   var configured = false
   var invalid = false
-  var trusted = false
+  package var trusted = false {
+    didSet { if trusted != oldValue { accessChanged() } }
+  }
+  var accessChanged: () -> Void = {}
+  package var observeOption: Bool { trusted && settings.rightOption }
   var microphone = false
   var prepared = Set<String>()
   var preparing: String?
@@ -83,7 +87,6 @@ import Speech
 
   func allowAccessibility() {
     _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-    privacy("Accessibility")
   }
 
   private func privacy(_ panel: String) {
