@@ -6,8 +6,12 @@ browser runs without HyprMac and requires neither Accessibility nor Screen Recor
 
 ## Installed app or local build
 
-Build HyprBrowser separately. [HyprMac](GettingStarted.md) and
-[HyprTerm](HyprTerm.md) are optional and have their own build instructions.
+Drag `HyprBrowser.app` from the
+[shared DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) to **Applications**.
+The app includes LuaJIT. Find `browser.lua` and `hyprmacctl` in `Extras`.
+Use the app menu to [check for updates and enable daily checks](GettingStarted.md#updates-with-sparkle).
+You can also build HyprBrowser separately. [HyprMac](GettingStarted.md),
+[HyprTerm](HyprTerm.md) and [HyprVoice](HyprVoice.md) are optional and have their own build instructions.
 
 If `HyprBrowser.app` is already in **Applications**, open it there. If `hyprmacctl` is on your search path, you can omit
 the `./` before the command in the examples below.
@@ -242,8 +246,8 @@ tabs or profiles.
 
 ## Optional Lua configuration
 
-For Lua, the browser needs LuaJIT at `/opt/homebrew/opt/luajit/bin/luajit`. After installing it with `brew install luajit`, you can copy the bundled
-template. `cp -n` preserves any existing configuration.
+Only the standalone build needs LuaJIT at `/opt/homebrew/opt/luajit/bin/luajit` from `brew install luajit`.
+Run the following commands in `Extras` or the extracted ZIP folder. `cp -n` preserves any existing configuration.
 
 ```sh
 mkdir -p ~/.config/hyprbrowser

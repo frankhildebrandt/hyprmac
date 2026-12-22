@@ -1,0 +1,228 @@
+import AVFoundation
+import AppKit
+import HyprDictation
+import HyprIPC
+
+@MainActor package final class VoiceRuntime {
+  package typealias Proofreader =
+    @MainActor (String, @escaping @MainActor () async -> Bool) async throws -> String
+  package var proofreader: () -> Proofreader? = { nil }
+  package let state = VoiceState()
+  package var settings = VoiceSettings()
+  package let playback = Playback()
+  package let teams = TeamsFocus()
+  package var link: VoiceLink?
+  var opening: Task<Void, Never>?
+  var heldDuringOpen = false
+  package var limit: Duration = .seconds(Recording.seconds)
+  package var transcriptionLimit: Duration = .seconds(100)
+  package var trusted: () -> Bool = { AXIsProcessTrusted() }
+  package var target: () -> Target? = { Target.current() }
+  package var capture: (VoiceModel) throws -> (AsyncThrowingStream<Data, any Error>, () -> Void) = {
+    model in
+    guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
+      throw VoiceFailure.microphone
+    }
+    let microphone = Microphone(model: model)
+    return (microphone.start(), { microphone.stop() })
+  }
+  package var cloudKey: (VoiceKey) throws -> String = { try $0.load() }
+  package var connectLive: @Sendable (URLRequest) -> any LiveConnection = { LiveSocket($0) }
+  package var cloudSend: @Sendable (URLRequest) async throws -> (Data, Int) = TranscriptionRequest
+    .send
+  package var live: SpeechTake.Live = AppleSpeech.transcribe
+  package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
+  package var copy: (String) -> Bool = { text in
+    let board = NSPasteboard.general
+    board.clearContents()
+    return board.setString(text, forType: .string)
+  }
+  package var changed: () -> Void = {}
+  var application: (VoiceCommand) throws -> Void = { _ in }
+  package var propose: (([String]) throws -> Void)?
+  package var hasProposal: () -> Bool = { false }
+
+  private var stop: (() -> Void)?
+  private var deadline: Task<Void, Never>?
+  private var operation: Task<Void, Never>?
+  private var current: SpeechTake?
+
+  package init() {}
+
+  var owner: UUID?
+
+  package func hold(_ action: VoiceCommand) throws {
+    if action == .start {
+      guard state.dictation.phase == .idle, state.pending == nil else { return }
+      try execute(.start, held: true)
+    } else if heldDuringOpen, opening != nil {
+      abortOpen()
+    } else if let owner, owner == state.dictation.id, state.dictation.phase == .listening {
+      self.owner = nil
+      try execute(action)
+    }
+  }
+
+  func release() throws {
+    guard let id = state.dictation.release() else { throw CommandError("No recording") }
+    state.stopped = Date()
+    expire(id, after: transcriptionLimit, with: .timeout)
+    stop?()
+    stop = nil
+  }
+
+  func begin(_ app: Target) throws {
+    let profile = settings.profile(for: app.bundle)
+    state.target = app
+    state.profile = profile
+    var credential: String?
+    if let provider = profile.model.audioProvider {
+      guard app.identified else { throw VoiceFailure.noTarget }
+      credential = try cloudKey(provider)
+    } else if profile.model != .apple {
+      _ = try settings.local.tool(for: profile.model)
+    }
+    let input = try DictationInput { [capture] in try capture(profile.model) }
+    guard let id = state.dictation.begin() else {
+      input.stop()
+      return
+    }
+    let restore = playback.begin(profile)
+    self.stop = {
+      input.stop()
+      restore?()
+    }
+    expire(id, after: limit, with: .tooLong)
+    state.started = Date()
+    state.stopped = nil
+    state.missingPreview = false
+    state.failure = nil
+    let stream: SpeechTake.Live
+    if profile.model == .openaiLive, let credential {
+      stream =
+        LiveSpeech(
+          key: credential, connect: connectLive,
+          valid: permission(for: app, id: id)
+        ).transcribe
+    } else {
+      stream = live
+    }
+    let take = SpeechTake(
+      profile: profile, live: stream,
+      partial: { [weak self] text in
+        Task { @MainActor in
+          guard let self, self.state.dictation.id == id else { return }
+          let previous = self.state.overlay
+          self.state.dictation.update(text, for: id)
+          if previous != self.state.overlay { self.changed() }
+        }
+      },
+      unavailable: { [weak self] failure in
+        Task { @MainActor in
+          guard let self, self.state.dictation.id == id else { return }
+          if profile.model.streamsFinalText {
+            self.clear()
+            self.state.failure = profile.model == .apple ? .speechUnavailable : failure
+            self.changed()
+          } else {
+            self.state.missingPreview = true
+          }
+        }
+      })
+    current = take
+    let correct = profile.rewrite && app.identified ? proofreader() : nil
+    state.usingChatGPT = correct != nil
+    operation = Task { [weak self, models = settings.local, credential, cloudSend] in
+      do {
+        try await input.collect(into: take) { level in
+          guard self?.state.dictation.id == id else { return }
+          self?.state.trace.record(level, at: ProcessInfo.processInfo.systemUptime)
+        }
+        guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
+        else { return }
+        let text = try await take.finish(process: { raw in
+          guard let correct, let self, self.state.dictation.id == id else { return raw }
+          // Speech is complete. Each optional correction request has its own network timeout.
+          self.deadline?.cancel()
+          return await self.revise(raw, with: correct, for: app, id: id)
+        }) { [weak self] wave, profile in
+          if let credential {
+            guard await self?.stillFocused(app) == true, !Task.isCancelled else {
+              throw VoiceFailure.noTarget
+            }
+            return try await CloudSpeech.transcribe(
+              wave, for: profile, key: credential, send: cloudSend)
+          }
+          return try await models.transcribe(wave, for: profile)
+        }
+        await self?.complete(text, for: app, id: id)
+      } catch {
+        guard self?.state.dictation.id == id else { return }
+        self?.clear()
+        self?.state.failure = error as? VoiceFailure ?? .recognizer
+        self?.changed()
+      }
+    }
+  }
+
+  /// Recheck ownership after the desktop replies. The hold can end while IPC is in flight.
+  func permission(for app: Target, id: UUID) -> @MainActor @Sendable () async -> Bool {
+    { [weak self] in
+      guard let self, self.state.dictation.id == id, !Task.isCancelled,
+        await self.stillFocused(app)
+      else { return false }
+      return self.state.dictation.id == id && !Task.isCancelled
+    }
+  }
+
+  func stillFocused(_ original: Target) async -> Bool {
+    if let id = original.ticket { return await link?.matches(id) == true }
+    guard trusted(), let now = target(), original.bundle == now.bundle else { return false }
+    return original.focus.matches(now.focus)
+  }
+
+  private func complete(_ text: String, for app: Target, id: UUID) async {
+    guard state.dictation.id == id else { return }
+    var finished = state.dictation
+    if let words = finished.complete(text, for: id) {
+      let delivered: Bool
+      if let ticket = app.ticket {
+        delivered = await link?.deliver(words, to: ticket) == true
+      } else {
+        delivered = await stillFocused(app) ? await insert(app, words) : false
+      }
+      guard state.dictation.id == id else { return }
+      if !delivered { state.pending = words }
+    }
+    clear()
+    changed()
+  }
+
+  private func expire(_ id: UUID, after delay: Duration, with failure: VoiceFailure) {
+    deadline?.cancel()
+    deadline = Task { [weak self] in
+      do { try await Task.sleep(for: delay) } catch { return }
+      guard let self, self.state.dictation.id == id else { return }
+      self.clear()
+      self.state.failure = failure
+      self.changed()
+    }
+  }
+
+  func clear() {
+    abortOpen()
+    deadline?.cancel()
+    deadline = nil
+    state.confirmation = nil
+    stop?()
+    stop = nil
+    operation?.cancel()
+    operation = nil
+    current?.cancel()
+    current = nil
+    state.dictation.cancel()
+    state.usingChatGPT = false
+    owner = nil
+    state.trace = VoiceTrace()
+  }
+}

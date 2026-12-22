@@ -135,3 +135,13 @@ func browserLuaAcceptsEachLanguage(_ code: String) throws {
     #expect(config.language?.rawValue == code)
   }
 }
+
+@Test func browserUpdateBindingsKeepFeedSelectionOutOfLua() throws {
+  try withConfig(#"bind("cmd+u", "browser.update.check")"#) { url in
+    let config = try BrowserSettings.read(url)
+    #expect(config.localBindings["cmd+u"] == ["browser.update.check"])
+  }
+  try withConfig(#"bind("cmd+u", "browser.update.check", "https://example.org")"#) { url in
+    #expect(throws: CommandError.self) { try BrowserSettings.read(url) }
+  }
+}

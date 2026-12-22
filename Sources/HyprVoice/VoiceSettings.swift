@@ -1,0 +1,168 @@
+import Foundation
+import HyprConfig
+import HyprIPC
+
+package enum VoiceModel: String, CaseIterable, Sendable {
+  case apple, whisper, parakeet, openai, external
+  case openaiLive = "openai-live"
+  case groqWhisper = "groq-whisper-large-v3"
+  case groqTurbo = "groq-whisper-large-v3-turbo"
+
+  package var sampleRate: Int { self == .openaiLive ? 24_000 : Recording.sampleRate }
+  var audioProvider: VoiceKey? { self == .openaiLive ? .openai : upload?.provider }
+  var streamsFinalText: Bool { self == .apple || self == .openaiLive }
+}
+
+package enum PlaybackMode: String, CaseIterable, Sendable {
+  case off, lower, pause
+
+  init(_ value: String) throws {
+    guard let mode = Self(rawValue: value) else {
+      throw CommandError("Expected off, lower or pause")
+    }
+    self = mode
+  }
+
+  static func volume(_ value: String) throws -> Double {
+    guard let level = Double(value), (0...1).contains(level) else {
+      throw CommandError("Expected playback_volume between 0 and 1")
+    }
+    return level
+  }
+}
+
+package struct VoiceProfile: Equatable, Sendable {
+  package var model = VoiceModel.apple
+  package internal(set) var playback = PlaybackMode.lower
+  package internal(set) var playbackVolume = 0.4
+  package internal(set) var rewrite = false
+  var punctuation = Punctuation.keep
+  var newline: String?
+  var vocabulary: [String: String] = [:]
+  package var locale = Locale.current.identifier(.bcp47)
+}
+
+package struct VoiceSettings: Sendable {
+  package var local = LocalModels()
+  var overrides = VoiceOverrides()
+  package var language: AppLanguage?
+  package var bindings: [String: [String]] = [:]
+
+  package init() {}
+  private var defaults = VoiceProfile()
+  private var apps: [String: VoiceProfile] = [:]
+
+  private var names: [String: [String: String]] = [:]
+
+  package func profile(for bundle: String) -> VoiceProfile {
+    var profile = apps[bundle] ?? defaults
+    overrides.apply(to: &profile)
+    profile.vocabulary = names["*", default: [:]].merging(names[bundle, default: [:]]) { _, app in
+      app
+    }
+    return profile
+  }
+
+  package static func read(_ url: URL) throws -> VoiceSettings {
+    var settings = VoiceSettings()
+    guard FileManager.default.fileExists(atPath: url.path) else { return settings }
+    let records = try LuaReader.read(
+      url,
+      declarations: #"""
+        local seen = {}
+        local function app(bundle, options, ...)
+          assert(type(bundle) == "string" and bundle:match("^[%w%._%-]+$") and #bundle <= 256)
+          assert(not seen[bundle] and type(options) == "table" and select("#", ...) == 0)
+          seen[bundle] = true
+          for key, value in pairs(options) do
+            record("app")(bundle, key, value)
+          end
+        end
+        setfenv(config, {option=record("option"), app=app, replace=record("replace"),
+                         bind=record("bind")})
+        """#)
+    var keys = Set<Shortcut>()
+    for row in records where row.first == "bind" {
+      guard row.count == 3 else { throw CommandError("Expected key and voice action") }
+      let key = row[1].lowercased()
+      let hold = row[2] == "voice.hold"
+      guard
+        hold ? !settings.bindings.values.contains([row[2]]) : VoiceCommand(rawValue: row[2]) != nil,
+        try key == "rightalt" ? hold : keys.insert(Shortcut(key)).inserted
+      else { throw CommandError("Invalid or duplicate voice binding") }
+      settings.bindings[key] = [row[2]]
+    }
+    for row in records where row.first == "option" {
+      guard row.count == 3 else { throw CommandError("Expected name and value") }
+      switch row[1] {
+      case "language": settings.language = try AppLanguage(row[2])
+      case "whisper_size":
+        guard let choice = VoiceChoice(rawValue: "whisper-" + row[2]), choice.engine == .whisper
+        else { throw CommandError("Expected tiny, base or small") }
+        settings.local.whisperSize = choice
+      case "whisper_binary", "whisper_model", "parakeet_binary", "parakeet_model",
+        "external_binary":
+        try settings.local.setPath(row[1], row[2])
+      default: try settings.defaults.apply(row[1], row[2])
+      }
+    }
+    for row in records where row.first == "app" {
+      guard row.count == 4 else { throw CommandError("Invalid app rule") }
+      var profile = settings.apps[row[1]] ?? settings.defaults
+      try profile.apply(row[2], row[3])
+      settings.apps[row[1]] = profile
+    }
+    for row in records where row.first == "replace" {
+      guard row.count == 4, !row[1].isEmpty, !row[2].isEmpty,
+        row[2].count <= 128, row[3].count <= 256
+      else { throw CommandError("Invalid replacement") }
+      settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]
+    }
+    return settings
+  }
+}
+
+extension VoiceProfile {
+  static func speechLocale(_ value: String) throws -> String {
+    guard value.wholeMatch(of: /[a-zA-Z]{2,3}([_-][a-zA-Z0-9]{2,8}){0,3}/) != nil
+    else { throw CommandError("Expected speech locale such as de-DE") }
+    return value.replacingOccurrences(of: "_", with: "-")
+  }
+
+  fileprivate mutating func apply(_ option: String, _ value: String) throws {
+    switch option {
+    case "playback": playback = try PlaybackMode(value)
+    case "playback_volume": playbackVolume = try PlaybackMode.volume(value)
+    case "model":
+      guard let model = VoiceModel(rawValue: value) else { throw CommandError("Unknown model") }
+      self.model = model
+    case "punctuation":
+      guard let mode = Punctuation(rawValue: value) else {
+        throw CommandError("Invalid punctuation")
+      }
+      punctuation = mode
+    case "rewrite":
+      guard value == "off" || value == "chatgpt" else {
+        throw CommandError("Expected off or chatgpt")
+      }
+      rewrite = value == "chatgpt"
+    case "newline":
+      guard !value.isEmpty, value.count <= 80 else { throw CommandError("Invalid newline phrase") }
+      newline = value
+    case "locale": locale = try Self.speechLocale(value)
+    default: throw CommandError("Unknown voice option")
+    }
+  }
+}
+
+extension VoiceSettings {
+  package var speechLocales: [String] {
+    if let locale = overrides.locale { return [locale] }
+    return [defaults.locale]
+      + Set(apps.values.map(\.locale)).subtracting([defaults.locale]).sorted()
+  }
+
+  package var carbon: [String: [String]] { bindings.filter { $0.key != "rightalt" } }
+  package var rightOption: Bool { holdKey == "rightalt" }
+  package var holdKey: String? { bindings.first { $0.value == ["voice.hold"] }?.key }
+}

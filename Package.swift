@@ -5,14 +5,21 @@ let package = Package(
   name: "HyprMac",
   platforms: [.macOS(.v26)],
   products: [
+    .library(name: "HyprVoiceKit", targets: ["HyprVoice"]),
     .library(name: "HyprBrowserApp", targets: ["HyprBrowserApp"]),
     .library(name: "HyprMacKit", targets: ["HyprMacKit"]),
     .executable(name: "hyprmacctl", targets: ["hyprmacctl"]),
   ],
   targets: [
+    .target(name: "HyprDictation", dependencies: ["HyprIPC"]),
+    .target(name: "HyprOAuth"),
+    .target(
+      name: "HyprVoice", dependencies: ["HyprConfig", "HyprIPC", "HyprDictation", "HyprOAuth"]),
+    .testTarget(
+      name: "HyprVoiceTests", dependencies: ["HyprVoice", "HyprIPC", "HyprConfig", "HyprDictation"]),
     .target(name: "HyprIPC"),
     .target(name: "HyprWindowing", dependencies: ["HyprIPC"]),
-    .target(name: "HyprT3"),
+    .target(name: "HyprT3", dependencies: ["HyprOAuth"]),
     .testTarget(name: "HyprT3Tests", dependencies: ["HyprT3"]),
     .target(name: "HyprConfig", dependencies: ["HyprIPC"]),
     .target(name: "HyprBrowserControl", dependencies: ["HyprIPC"]),
@@ -24,7 +31,9 @@ let package = Package(
       dependencies: [
         "HyprT3", "HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig", "HyprWindowing",
       ]),
-    .target(name: "HyprMacKit", dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig"]),
+    .target(
+      name: "HyprMacKit",
+      dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig", "HyprDictation"]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
     .testTarget(
       name: "HyprBrowserAppTests",
@@ -35,7 +44,7 @@ let package = Package(
     .testTarget(
       name: "LocalizationTests",
       dependencies: ["HyprConfig", "HyprMacKit", "HyprBrowserKit", "HyprBrowserApp", "HyprT3"]),
-    .testTarget(name: "HyprMacTests", dependencies: ["HyprMacKit", "HyprIPC"]),
+    .testTarget(name: "HyprMacTests", dependencies: ["HyprMacKit", "HyprIPC", "HyprConfig"]),
     .testTarget(
       name: "HyprBrowserTests",
       dependencies: ["HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig"]),

@@ -69,5 +69,5 @@ test('all examples keep the shared CLI and MCP payloads while translating their 
   }
   const commands = (doc) => all(doc, 'pre').map(renderSync)
   assert.deepEqual(commands(en), commands(de))
-  assert.equal(commands(en).length, 4 + 2 * guide.examples.length)
+  assert.equal(commands(en).length, 5 + 2 * guide.examples.length)
 })

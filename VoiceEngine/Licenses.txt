@@ -1,0 +1,14 @@
+cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 kaldi-decoder.txt https://raw.githubusercontent.com/k2-fsa/kaldi-decoder/v0.6.5/LICENSE
+a682d6efd1ee5dee08a8e405c233c2c198ea70ae0718129daa83ab58cfe31c5d kaldi-hmm-gmm.txt https://raw.githubusercontent.com/csukuangfj/kaldi-hmm-gmm/v1.4.0/LICENSE
+cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 kaldi-native-fbank.txt https://raw.githubusercontent.com/csukuangfj/kaldi-native-fbank/v1.23.3/LICENSE
+a682d6efd1ee5dee08a8e405c233c2c198ea70ae0718129daa83ab58cfe31c5d kaldi-native-io.txt https://raw.githubusercontent.com/csukuangfj/kaldi_native_io/v1.23.2/LICENSE
+a682d6efd1ee5dee08a8e405c233c2c198ea70ae0718129daa83ab58cfe31c5d kaldifst.txt https://raw.githubusercontent.com/k2-fsa/kaldifst/v1.9.2/LICENSE
+4d6bcab46f27d6d0c878e8305d4bdcfe040d52bf6656b9771f04c9fb9902c0ed kissfft-bsd.txt https://raw.githubusercontent.com/mborgerding/kissfft/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec/LICENSES/BSD-3-Clause
+a2840585f8411be8e6826a31ef15ae65c950bd74a2437a73b013398a934ad0c6 kissfft.txt https://raw.githubusercontent.com/mborgerding/kissfft/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec/COPYING
+0e07b95f3a8d6230037707c5c4a2b554d12c4cb67369669ac255635528ffcee2 onnxruntime-notices.txt https://raw.githubusercontent.com/microsoft/onnxruntime/v1.28.2/ThirdPartyNotices.txt
+2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c onnxruntime.txt https://raw.githubusercontent.com/microsoft/onnxruntime/v1.28.2/LICENSE
+4300529197035fd3452350718a0b8cee984e9412c9932d7f35fcde849fc97a4b openfst.txt https://raw.githubusercontent.com/csukuangfj/openfst/v1.8.5-2026-11-21/COPYING
+cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 sherpa-onnx.txt https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.4/LICENSE
+c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4 simple-sentencepiece.txt https://raw.githubusercontent.com/pkufool/simple-sentencepiece/v0.7/LICENSE
+3b510150d34f248a221bb88e1d811238d6c6c18b51231822c42974c39bb07256 utf8proc.txt https://raw.githubusercontent.com/JuliaStrings/utf8proc/v2.12.0/LICENSE.md
+b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d whisper.txt https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE

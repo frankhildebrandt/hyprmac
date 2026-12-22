@@ -5,9 +5,11 @@ target="${1:-HyprMac}"
 case "$target" in
   HyprMac) files=(Examples/config.lua Docs/GettingStarted.md Docs/Lua.md) ;;
   HyprBrowser) files=(Examples/browser.lua Docs/BrowserGettingStarted.md) ;;
-  *) echo "Expected HyprMac or HyprBrowser" >&2; exit 2 ;;
+  HyprVoice) files=(Examples/voice.lua Docs/HyprVoice.md) ;;
+  *) echo "Expected HyprMac, HyprBrowser or HyprVoice" >&2; exit 2 ;;
 esac
 swift build -c release --product hyprmacctl
+bash scripts/prepare-sparkle.sh
 xcodegen generate
 xcodebuild -quiet -project HyprMac.xcodeproj -scheme "$target" -configuration Release \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode build
@@ -37,13 +39,23 @@ if [[ -z "$identity" ]]; then
 fi
 
 # Always sign both products, even if an incremental build reused a previous signature.
-codesign --force --timestamp=none --sign "$identity" "$bundle"
+if [[ "$target" == HyprVoice ]]; then
+  bash scripts/check-voice-engine.sh .build/voice-engine/v2.0.4
+  codesign --force --timestamp=none --options runtime --sign "$identity" \
+    "$bundle/Contents/Helpers/hyprvoice-asr"
+fi
+if [[ "$identity" != "-" && ( "$target" == HyprMac || "$target" == HyprVoice ) ]]; then
+  codesign --force --timestamp=none --options runtime --sign "$identity" "$bundle"
+else
+  codesign --force --timestamp=none --sign "$identity" "$bundle"
+fi
 codesign --force --timestamp=none --sign "$identity" --identifier de.frankhildebrandt.HyprMac.cli "$cli"
 codesign --verify --strict "$bundle"
 codesign --verify --strict "$cli"
 package="$(mktemp -d .build/package.XXXXXX)"
 trap 'rm -rf -- "$package"' EXIT
 if [[ "$target" == HyprBrowser ]]; then bash scripts/check-browser.sh "$bundle" "$cli"; fi
+if [[ "$target" == HyprVoice ]]; then bash scripts/check-voice.sh "$bundle" "$cli"; fi
 mkdir "$package/$target"
 ditto "$bundle" "$package/$target/$target.app"
 cp "$cli" "$package/$target/"

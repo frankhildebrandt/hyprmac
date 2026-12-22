@@ -19,9 +19,15 @@ import HyprIPC
   private var commands: [UInt32: [String]] = [:]
   private var handler: EventHandlerRef?
 
-  package func install() throws {
-    var event = EventTypeSpec(
-      eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+  private var onRelease: (([String]) -> Void)?
+
+  package func install(onRelease: (([String]) -> Void)? = nil) throws {
+    self.onRelease = onRelease
+    let kinds =
+      onRelease == nil ? [kEventHotKeyPressed] : [kEventHotKeyPressed, kEventHotKeyReleased]
+    let events = kinds.map {
+      EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32($0))
+    }
     let status = InstallEventHandler(
       GetApplicationEventTarget(),
       { _, event, _ in
@@ -32,16 +38,17 @@ import HyprIPC
             MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr, id.signature == 0x4859_5052
         else { return OSStatus(eventNotHandledErr) }
         let number = id.id
+        let released = GetEventKind(event) == kEventHotKeyReleased
         MainActor.assumeIsolated {
           guard let host = NSApp.delegate as? any HotKeyReceiver,
             let args = host.keys.commands[number]
           else {
             return
           }
-          host.performCommand(args)
+          if released { host.keys.onRelease?(args) } else { host.performCommand(args) }
         }
         return noErr
-      }, 1, &event, nil, &handler)
+      }, events.count, events, nil, &handler)
     guard status == noErr else { throw CommandError("Cannot install hotkeys") }
   }
 

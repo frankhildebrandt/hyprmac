@@ -110,3 +110,17 @@ func thePrivateSocketRoutesViewActionsWithoutTriggeringClipboardRequests() async
       .open(.font), .set(.size, "22"), .shader("water", "speed", 0.5), .save, .reset, .restore,
     ])
 }
+
+@MainActor @Test func terminalUpdateStatusDoesNotRequireAFrontWindow() async throws {
+  let session = UUID()
+  let target = Endpoint.terminal(getpid())
+  let control = try TerminalControl(session: session) { _ in
+    Issue.record("Unexpected terminal input")
+    return false
+  }
+  defer { control.stop() }
+  let line = #"{"jsonrpc":"2.0","id":9,"method":"terminal.update.status","params":{}}"#
+  let reply = try await target.exchange(line, session: session)
+  let result = try #require(Wire.decode(reply)["result"] as? Message)
+  #expect(result["available"] as? Bool == false)
+}

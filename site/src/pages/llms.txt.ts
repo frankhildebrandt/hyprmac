@@ -8,9 +8,9 @@ export const GET: APIRoute = ({ site }) => {
   const lines = [
     '# HyprMac',
     '',
-    '> Drei separat gebaute Apps für ' +
+    '> Vier separat gebaute Apps für ' +
       platform +
-      '. HyprMac ordnet Fenster an, HyprBrowser trennt Browserprofile und HyprTerm hält Terminals im Hintergrund offen.',
+      '. HyprMac ordnet Fenster an, HyprBrowser trennt Profile, HyprTerm hält Sitzungen offen und HyprVoice fügt Diktate ein.',
     '',
     '## Einstieg',
     '',
@@ -22,6 +22,7 @@ export const GET: APIRoute = ({ site }) => {
     '- [HyprTerm bauen und starten](' +
       new URL(projectLink('HyprTerm.md#bauen-und-starten'), site) +
       ')',
+    '- [HyprVoice einrichten](' + new URL(projectLink('HyprVoice.md'), site) + ')',
     '- [Lua-Konfiguration](' + new URL(projectLink('Lua.md'), site) + ')',
     '- [Command API](' + new URL(docs + 'control/', site) + ')',
     '',

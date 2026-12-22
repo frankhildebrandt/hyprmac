@@ -9,8 +9,11 @@ extension Command {
 
   static let all =
     desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
-    + TerminalSessionCommand.actions + [TerminalScrollCommand.action]
-  static let desktop = [
+    + TerminalSessionCommand.actions + [TerminalScrollCommand.action] + VoiceCommand.actions
+    + UpdateCommand.actions("terminal")
+  static let desktop = hostActions + UpdateCommand.actions("app")
+
+  private static let hostActions = [
     Command("desktop.status", [], "List displays, workspaces, windows, settings and errors"),
     Command(
       "desktop.preview", ["enabled"], "Show target tile outlines during window moves and resizes"),
@@ -81,7 +84,9 @@ extension Command {
   }
 
   static func parse(_ args: [String]) throws -> Command {
-    if args.first?.hasPrefix("browser.") == true { return try BrowserCommand.parse(args).action }
+    if args.first?.hasPrefix("browser.") == true {
+      return try BrowserCommand.validatedAction(args)
+    }
     guard let command = all.first(where: { $0.name == args.first }),
       args.count == command.fields.count + 1,
       args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 })

@@ -17,8 +17,39 @@ settings:
     CODE_SIGN_IDENTITY: "-"
     CODE_SIGN_STYLE: Manual
     ARCHS: arm64
+targetTemplates:
+  Updater:
+    sources: [Updates]
+    dependencies:
+      - framework: .build/sparkle/sdk/Sparkle.xcframework
+        embed: true
+        codeSign: true
 targets:
+  HyprVoice:
+    templates: [Updater]
+    type: application
+    platform: macOS
+    postBuildScripts:
+      - name: Build offline speech engine
+        basedOnDependencyAnalysis: false
+        script: bash scripts/build-voice-engine.sh "$TARGET_BUILD_DIR/$WRAPPER_NAME"
+    sources:
+      - path: Voice
+      - path: Examples/voice.lua
+        buildPhase: resources
+    dependencies:
+      - package: HyprMacPackage
+        product: HyprVoiceKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.frankhildebrandt.HyprVoice
+        PRODUCT_MODULE_NAME: HyprVoiceApp
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "HyprVoice uses your microphone for dictation. OpenAI or Groq receives audio only if you select that provider in Settings or Lua."
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
   HyprBrowser:
+    templates: [Updater]
     type: application
     platform: macOS
     sources: [Browser]
@@ -31,6 +62,7 @@ targets:
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
   HyprMac:
+    templates: [Updater]
     type: application
     platform: macOS
     sources: [App]

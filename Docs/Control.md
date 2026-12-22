@@ -19,6 +19,7 @@ Aktionen mit globalen Tastenkürzeln.
 | HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#steuerung-und-schutz) | `terminal` | `terminal.copy` |
+| [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
 
 CLI und MCP wählen den Server anhand der Domain. `browser.status` erreicht
 den laufenden [Browser](BrowserGettingStarted.md) auch bei beendetem HyprMac.
@@ -66,6 +67,62 @@ funktionieren unabhängig davon.
 
 [HyprKeepr](HyprKeepr.md#cli-und-mcp) läuft ohne IPC-Server. Das Programm
 bringt eigene CLI-Befehle und mit `hyprkeepr mcp` einen eigenen MCP-Server mit.
+
+## App-Updates
+
+Für die [Apps aus der DMG](GettingStarted.md#updates-mit-sparkle) stehen
+drei Befehle bereit. Ersetze `app` für HyprMac durch `browser`, `terminal`
+oder `voice` für eine andere laufende App. HyprTerm braucht kein fokussiertes Fenster.
+
+| CLI | MCP | Wirkung |
+| --- | --- | --- |
+| `hyprmacctl app update status` | `app_update_status` | Meldet `available` und bei verfügbarem Updater `automatic` und `canCheck`. |
+| `hyprmacctl app update check` | `app_update_check` | Öffnet die manuelle Suche. `accepted` bestätigt den Aufruf. |
+| `hyprmacctl app update automatic true` | `app_update_automatic` | Schaltet die tägliche Suche mit `enabled` ein oder mit `false` aus. |
+
+Auch bei ausgeschalteter täglicher Suche prüft die offizielle App beim
+Start. Für eine Installation ist deine lokale Zustimmung erforderlich.
+Die Befehle akzeptieren keine Downloadadressen oder Versionsvorgaben.
+
+## HyprVoice
+
+Die [Diktier-App](HyprVoice.md) muss bereits laufen.
+Aus `voice.status` wird `hyprmacctl voice status`
+oder das MCP-Werkzeug `voice_status`.
+
+| Aktion | Wirkung |
+| --- | --- |
+| `voice.status` | Liefert `phase` (`idle`, `listening` oder `transcribing`), `pendingCopy` und `confirmationRequired`. |
+| `voice.start` | Aufnahme im aktuellen Feld anfragen. |
+| `voice.stop` | Diktat abschließen und Text einfügen lassen. |
+| `voice.copy` | Zurückgehaltenen Text lokal in die Zwischenablage kopieren. |
+| `voice.cancel` | Diktat, Hinweis oder zurückgehaltenen Text verwerfen. |
+| `voice.settings` | Einstellungen öffnen. |
+| `voice.chatgpt` | Die lokale Kontoverwaltung öffnen. Anmeldung und Abmeldung erfolgen am Mac. |
+| `voice.preference <setting> <value>` | Eine befristete Änderung anfragen. |
+| `voice.reset` | Zurück zu Lua anfragen. |
+| `voice.download <model>` | Lokales Modell laden. Apple nutzt die aktuell gewählte Standardsprache. |
+| `voice.cancel_download` | Laufenden Whisper- oder Parakeet-Download abbrechen. |
+| `voice.reload` | Persönliche Lua-Datei im Ruhezustand neu laden. |
+| `voice.quit` | Bei inaktiver Aufnahme und leerer Kopiervorschau beenden. |
+
+Für `model` sind `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
+`parakeet`, `openai`, `openai-live`, `groq-whisper-large-v3` und
+`groq-whisper-large-v3-turbo` verfügbar. Die Cloud-Modelle lassen sich mit
+`voice.download` nicht herunterladen. Beide Groq-Modelle und `openai`
+senden beim Loslassen, `openai-live` schon beim Sprechen. Die Schlüssel
+für OpenAI und Groq hinterlegst du ausschließlich in den App-Einstellungen.
+Weitere Einstellungen sind `locale` (etwa `de-DE`), `punctuation` (`keep`,
+`sentence`, `trim`), `rewrite` (`off`, `chatgpt`) und `language` (`de`, `en`, `fr`, `es`, `it`).
+Für die [Wiedergabe beim Diktieren](HyprVoice.md#musik-und-videos-während-der-aufnahme)
+gibt es `playback` (`off`, `lower`, `pause`) und `playback_volume` (`0` bis `1`,
+standardmäßig `0.4`). Der Wert gilt auch bei unklarem Playerstatus im Modus `pause`.
+Bestätige Änderungen, Zurücksetzen und Downloadaktionen in den Einstellungen.
+Start, Abschluss und Kopieren über den Socket erfordern die lokale Bestätigung
+im Overlay. `confirmationRequired` ist keine Erfolgsmeldung für die Aktion.
+Der Server liefert keine Aufnahmen, Transkripte, Zielinformationen oder
+Schlüssel. `voice.hold` verbindet Drücken und Loslassen und ist ausschließlich
+eine [lokale Lua-Belegung](HyprVoice.md#tastatur-und-vorschau).
 
 ## HyprTerm-Sitzungen
 
@@ -532,7 +589,8 @@ transportiert eine Zeile [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 und höchstens eine Antwort. Eine Notification hat keine Antwort.
 Ereignisabonnements auf derselben Verbindung sind ein späterer Ausbau.
 
-Die Endpunkte sind `~/.hyprmac/control.sock` und `~/.hyprbrowser/control.sock`.
+Die Endpunkte für Desktop, Browser und Diktat sind `~/.hyprmac/control.sock`,
+`~/.hyprbrowser/control.sock` und `~/.hyprvoice/control.sock`.
 Jeder Prozess sperrt sein eigenes Verzeichnis. Dieses gehört dem aktuellen
 Benutzer und lässt keine Gruppen- oder Fremdzugriffe zu. Der Socket hat Modus
 `0600`. Der Server prüft die Benutzer-ID des Clients. Das unterscheidet
