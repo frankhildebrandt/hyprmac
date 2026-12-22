@@ -111,3 +111,11 @@ import Testing
     profile.format("Visual Studio Code, Code, cafe, cafe\u{301}")
       == "VS Code, Quelltext, Kaffee, café")
 }
+
+@Test func equivalentUnicodeVariantsMatchAcrossFileAndSpeechNormalization() throws {
+  for (variant, spoken) in [("Cafe\u{301}", "Café"), ("Café", "Cafe\u{301}")] {
+    let source = #"word("*", "Kaffee", {"\#(variant)"})"#
+    let profile = try config(source).profile(for: "editor")
+    #expect(profile.format("Im \(spoken) mit Cafés.") == "Im Kaffee mit Cafés.")
+  }
+}

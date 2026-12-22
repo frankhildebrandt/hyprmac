@@ -4,12 +4,13 @@ extension VoiceProfile {
   package enum Punctuation: String, CaseIterable, Sendable { case keep, trim, sentence }
 
   static func vocabularyKey(_ phrase: String) -> String {
-    phrase.folding(options: .caseInsensitive, locale: nil)
+    phrase.folding(options: .caseInsensitive, locale: nil).precomposedStringWithCanonicalMapping
   }
 
   /// Match the longest phrase at each position in the original speech, keeping replacements literal.
   private func applyVocabulary(to text: String) -> String {
     guard !vocabulary.isEmpty else { return text }
+    let text = text.precomposedStringWithCanonicalMapping
     let phrases = vocabulary.keys.sorted { $0.count > $1.count }
       .map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
     let pattern = #"(?<![\p{L}\p{M}\p{N}_])(?:"# + phrases + #")(?![\p{L}\p{M}\p{N}_])"#

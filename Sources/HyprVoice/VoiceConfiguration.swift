@@ -19,7 +19,7 @@ struct WordFileVersion: Equatable {
 
 extension VoiceSetup {
   package func watchDictionary() throws -> ConfigWatch {
-    let watch = ConfigWatch(compareContents: false)
+    let watch = ConfigWatch(privateFile: true)
     try watch.start(dictionary.file) { [weak self] in self?.dictionary.reload() }
     return watch
   }

@@ -178,3 +178,49 @@ func realtimeRechecksConsentAfterTheHandshakeButNeverAddsNewHints() async throws
   let speech = try #require(input["transcription"] as? Message)
   #expect(speech["keywords"] as? [String] == ["Retained"])
 }
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func theDictionaryWatcherRestoresAPrivateRuntimeDirectoryAfterDeletion() async throws {
+  let file = temporaryDictionary()
+  let directory = file.deletingLastPathComponent()
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let setup = VoiceSetup(dictionaryFile: file)
+  try setup.dictionary.save(VoiceWord(bundle: "*", spelling: "HyprVoice"))
+  let watch = try setup.watchDictionary()
+  defer { watch.stop() }
+
+  try FileManager.default.removeItem(at: directory)
+  try await waitForVoice { setup.dictionary.words.isEmpty }
+  let folder = try FileManager.default.attributesOfItem(atPath: directory.path)
+  #expect(folder[.posixPermissions] as? Int == 0o700)
+}
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func aPersonalHintReachesTheSelectedModelWithoutALuaFile() async throws {
+  let file = temporaryDictionary()
+  let directory = file.deletingLastPathComponent()
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let setup = VoiceSetup(dictionaryFile: file)
+  let lua = directory.appending(path: "absent.lua")
+  try setup.loadConfiguration(lua)
+  setup.overrides.model = .openai
+  try setup.dictionary.save(VoiceWord(bundle: "*", spelling: "HyprVoice", cloud: true))
+  let voice = runtime()
+  voice.settings = setup.effective
+  voice.cloudKey = { _ in "test" }
+  voice.cloudSend = { request in
+    let body = String(decoding: try #require(request.httpBody), as: UTF8.self)
+    #expect(body.contains("name=\"keywords[]\"\r\n\r\nHyprVoice\r\n"))
+    return (Data(#"{"text":"OK"}"#.utf8), 200)
+  }
+  var inserted = ""
+  voice.insert = { _, words in
+    inserted = words
+    return true
+  }
+  try voice.hold(.start)
+  try voice.hold(.stop)
+  try await waitForVoice { voice.state.dictation.phase == .idle }
+  #expect(inserted == "OK")
+  #expect(!FileManager.default.fileExists(atPath: lua.path))
+}
