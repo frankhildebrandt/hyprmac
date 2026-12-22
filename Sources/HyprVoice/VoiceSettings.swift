@@ -82,7 +82,7 @@ package struct VoiceSettings: Sendable {
       guard row.count == 4, !row[1].isEmpty, !row[2].isEmpty,
         row[2].count <= 128, row[3].count <= 256
       else { throw CommandError("Invalid replacement") }
-      settings.names[row[1], default: [:]][row[2].lowercased()] = row[3]
+      settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]
     }
     return settings
   }

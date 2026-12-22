@@ -86,7 +86,10 @@ Use one rule for each app. For example, find Mail’s ID with
 `osascript -e 'id of app "Mail"'`. Your Mac processes the final text locally.
 
 - `replace` matches whole terms regardless of case. `"*"` applies everywhere.
-  An app rule takes precedence for the same term.
+  An app rule takes precedence for the same term. When several terms start
+  at the same position, the longest wins. Replacements apply once to the
+  spoken text. If “Visual Studio Code” becomes “VS Code”, a separate rule
+  for “Code” leaves that spelling intact.
 - `newline` replaces the spoken phrase with a line break.
 - `punctuation` preserves punctuation with `keep`. `trim` removes a single
   trailing period. `sentence` adds a period after a letter or digit.

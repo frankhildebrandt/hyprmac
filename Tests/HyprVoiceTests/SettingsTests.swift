@@ -189,3 +189,20 @@ func config(_ source: String) throws -> VoiceSettings {
   setup.settings = try config("bind('ctrl+alt+v','voice.hold')")
   #expect(!setup.observeOption)
 }
+
+@Test func anAppSpellingIsNeverFedBackIntoAnotherReplacement() throws {
+  let prefs = try config(
+    """
+    replace("*", "Code", "Quelltext")
+    replace("mail", "Visual Studio Code", "VS Code")
+    """)
+  let spoken = "Visual Studio Code und Code"
+  #expect(prefs.profile(for: "mail").format(spoken) == "VS Code und Quelltext")
+  #expect(prefs.profile(for: "chat").format(spoken) == "Visual Studio Quelltext und Quelltext")
+}
+
+@Test func voiceVocabularyMatchesGermanCaseVariants() throws {
+  let prefs = try config(#"replace("*", "Musterstraße", "Hauptweg")"#)
+  let spoken = "MUSTERSTRASSE, Musterstraße, Musterstraßen"
+  #expect(prefs.profile(for: "mail").format(spoken) == "Hauptweg, Hauptweg, Musterstraßen")
+}

@@ -89,6 +89,9 @@ erfolgt auf dem Mac.
 
 - `replace` ersetzt ganze Begriffe unabhängig von der Großschreibung.
   `"*"` gilt überall. Bei gleichem Begriff gewinnt die Regel der App.
+  Beginnen mehrere Begriffe an derselben Stelle, gilt der längste.
+  Jede Ersetzung gilt einmal für den gesprochenen Text. So bleibt „VS Code“
+  als Ersatz für „Visual Studio Code“ auch bei einer eigenen Regel für „Code“ erhalten.
 - `newline` ersetzt die gesprochene Wortfolge durch einen Zeilenumbruch.
 - `punctuation` lässt mit `keep` die Satzzeichen stehen. `trim` entfernt einen
   einzelnen Punkt am Ende. `sentence` ergänzt einen Punkt nach einem Buchstaben
