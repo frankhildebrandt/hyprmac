@@ -322,6 +322,7 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"voice.cancel"` | Discard dictation or dismiss a request. |
 | `"voice.copy"` | Confirm copying locally in the overlay. |
 | `"voice.settings"` | Open the running dictation app’s settings. |
+| `"voice.chatgpt"` | Open ChatGPT settings. Start sign-in there yourself. |
 | `"voice.preference", "model", "whisper-base"` | Request Whisper Base until you quit or return to Lua. |
 | `"voice.reset"` | Request a return to the current Lua configuration. |
 | `"voice.download", "parakeet"` | Request a Parakeet download. |

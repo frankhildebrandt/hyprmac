@@ -193,6 +193,43 @@ nicht zur Anfrage. Die Nutzung kann Kosten verursachen. Ein bereits
 übertragener Teil einer Aufnahme lässt sich durch Abbrechen nicht zurückholen.
 Es gibt keinen automatischen Wechsel von einem lokalen Modell in die Cloud.
 
+## Optionale Textkorrektur mit ChatGPT
+
+Unter **Einstellungen → ChatGPT** öffnet **Mit ChatGPT fortfahren** die
+[offizielle Anmeldung](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+im Standardbrowser. Berechtigte Plus- und Pro-Konten können dort die
+Nutzung ihres Abos freigeben. Die [Vorschau](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+unterstützt Textkorrektur. Für die Spracherkennung wählst du weiterhin ein
+eigenes Modell. Mit Apple, Whisper oder Parakeet bleibt der Ton lokal.
+Die separat abgerechnete Audio-API braucht einen API-Schlüssel.
+
+Die Korrektur ist standardmäßig aus. Wähle **Lua**, **Aus** oder **Alle Apps**.
+Bei aktiver Korrektur zeigt die Vorschau neben dem Sprachmodell
+**+ ChatGPT** und eine Wolke.
+Der Schalter und das Textmodell gelten bis **Zurück zu Lua** oder zum Beenden.
+Bei **Lua** gilt die Regel der jeweiligen App. Ergänze bestehende Regeln
+im selben Eintrag.
+
+```lua
+app("com.example.writer", { model = "apple", rewrite = "chatgpt" })
+app("com.example.private", { rewrite = "off" })
+```
+
+Nach dem Loslassen prüft HyprVoice das Eingabefeld erneut. Es sendet nur
+das Transkript und die Korrekturanweisung an die
+[Responses API](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference).
+Lokale Ersetzungen und Zeilenumbrüche folgen danach. Prüfe korrigierte
+Namen und Code. Bei fehlender Freigabe, Fehlern oder ausgeschöpftem Limit
+bleibt das ursprüngliche Diktat verfügbar. Prüfe bei Bedarf die
+[Nutzung](https://chatgpt.com/settings/usage) und wähle **Modelle neu laden**.
+Es gibt keinen automatischen Wechsel zur API-Abrechnung.
+
+HyprVoice speichert die Anmeldungen getrennt und verschlüsselt auf dem Mac.
+Der Schlüssel liegt im Schlüsselbund. **Abmelden** beendet die gewählte
+Sitzung. Kontozuordnung und Gerätekennung bleiben für die erneute Anmeldung
+erhalten. Falls der Widerruf nicht bestätigt wird, prüfe die Verbindung
+in den ChatGPT-Einstellungen. **Zurück zu Lua** meldet dich nicht ab.
+
 ## Einfügen und Abbrechen
 
 HyprVoice prüft App, Fenster, Eingabefeld und die verfügbare Textauswahl.

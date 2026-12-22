@@ -6,6 +6,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
   case cancel = "voice.cancel"
   case reload = "voice.reload"
   case settings = "voice.settings"
+  case chatgpt = "voice.chatgpt"
   case copy = "voice.copy"
   case quit = "voice.quit"
 
@@ -13,7 +14,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
     allCases.map { Action($0.rawValue, [], $0.summary) } + [
       Action(
         "voice.preference", ["setting", "value"],
-        "Request a temporary model, locale, punctuation or language setting. Requires local confirmation.",
+        "Request a temporary model, locale, punctuation, rewrite or language setting. Requires local confirmation.",
         stringFields: ["setting", "value"]),
       Action(
         "voice.download", ["model"],
@@ -35,6 +36,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
     case .cancel: "Discard the current dictation"
     case .reload: "Reload the personal HyprVoice Lua configuration"
     case .settings: "Open HyprVoice settings on this Mac"
+    case .chatgpt: "Open the ChatGPT settings in HyprVoice. Sign-in requires local interaction."
     case .copy: "Ask to copy the pending dictation locally. Returns no text."
     case .quit: "Quit HyprVoice when idle"
     }

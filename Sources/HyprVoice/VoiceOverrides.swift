@@ -36,11 +36,14 @@ package struct VoiceOverrides: Sendable, Equatable {
   package var locale: String?
   package var punctuation: VoiceProfile.Punctuation?
   package var language: AppLanguage?
+  package var rewrite: Bool?
+  package var chatModel: String?
   package var active: Bool { self != Self() }
 
   func apply(to profile: inout VoiceProfile) {
     if let model { profile.model = model.engine }
     if let locale { profile.locale = locale }
     if let punctuation { profile.punctuation = punctuation }
+    if let rewrite { profile.rewrite = rewrite }
   }
 }

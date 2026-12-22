@@ -187,6 +187,42 @@ matches, HyprVoice sends the audio and language to [OpenAI](https://developers.o
 replacements. Usage may incur charges. Cancelling cannot recall any audio
 already sent. Local models never fall back to the cloud automatically.
 
+## Optional text correction with ChatGPT
+
+In **Settings → ChatGPT**, **Continue with ChatGPT** opens the
+[official sign-in flow](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+in your default browser. Eligible Plus and Pro accounts can grant permission
+to use their plan. The [preview](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+supports text correction. Choose a separate speech recognition model.
+With Apple, Whisper or Parakeet, audio stays on your Mac.
+The separately billed audio API requires an API key.
+
+Correction is off by default. Choose **Lua**, **Off** or **All apps**.
+When correction is active, the preview shows **+ ChatGPT** and a cloud
+next to the speech model.
+This setting and the text model apply until you select **Back to Lua** or quit.
+With **Lua**, each app follows its own rule. Extend an existing rule in the same entry.
+
+```lua
+app("com.example.writer", { model = "apple", rewrite = "chatgpt" })
+app("com.example.private", { rewrite = "off" })
+```
+
+After you release the key, HyprVoice checks the field again. It sends only
+the transcript and correction instructions to the
+[Responses API](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference).
+Local replacements and line breaks apply afterwards. Check corrected names
+and code. If plan permission is missing, a request fails or a limit is
+reached, the original dictation remains available. Check
+[usage](https://chatgpt.com/settings/usage) and select **Reload models**.
+HyprVoice never switches to API billing automatically.
+
+HyprVoice keeps separate encrypted registrations on your Mac. The key stays
+in Keychain. **Sign out** ends the selected session. The account mapping and
+host ID remain available for the next sign-in. If the service fails to
+confirm revocation, check the connection in ChatGPT settings. **Back to Lua**
+keeps you signed in.
+
 ## Insertion and cancellation
 
 HyprVoice checks the app, window, text field and available selection

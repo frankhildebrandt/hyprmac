@@ -26,6 +26,13 @@ struct PreferenceConfirmation: View {
         )
         .foregroundStyle(.orange)
       }
+      if case .setting("rewrite", "chatgpt") = request {
+        Text(
+          verbatim: text(
+            "ChatGPT receives the transcript for correction in every app. Audio stays with your selected speech provider."
+          )
+        ).foregroundStyle(.orange)
+      }
       HStack {
         Spacer()
         Button {

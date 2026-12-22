@@ -8,6 +8,7 @@ package enum VoiceModel: String, CaseIterable, Sendable {
 
 package struct VoiceProfile: Equatable, Sendable {
   package var model = VoiceModel.apple
+  package internal(set) var rewrite = false
   var punctuation = Punctuation.keep
   var newline: String?
   var vocabulary: [String: String] = [:]
@@ -111,6 +112,11 @@ extension VoiceProfile {
         throw CommandError("Invalid punctuation")
       }
       punctuation = mode
+    case "rewrite":
+      guard value == "off" || value == "chatgpt" else {
+        throw CommandError("Expected off or chatgpt")
+      }
+      rewrite = value == "chatgpt"
     case "newline":
       guard !value.isEmpty, value.count <= 80 else { throw CommandError("Invalid newline phrase") }
       newline = value

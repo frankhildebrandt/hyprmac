@@ -6,6 +6,7 @@ import Speech
 
 @MainActor @Observable package final class VoiceSetup {
   package var page = VoicePage.general
+  package let chat: ChatPlan
   var speechChoices: [String] = []
   static let config = URL.homeDirectory.appending(path: ".config/hyprvoice/config.lua")
   package var settings = VoiceSettings() { didSet { settingsChanged(effective) } }
@@ -29,7 +30,7 @@ import Speech
     return config
   }
   package func resetOverrides() { overrides = VoiceOverrides() }
-  private let bundle: Bundle
+  let bundle: Bundle
   package var text: AppText { AppText(effective.language, bundle: bundle) }
   var configured = false
   var invalid = false
@@ -46,7 +47,10 @@ import Speech
   var failed: String?
   var reload: () -> Void = {}
 
-  package init(bundle: Bundle = .main) { self.bundle = bundle }
+  package init(bundle: Bundle = .main, chat: ChatPlan? = nil) {
+    self.bundle = bundle
+    self.chat = chat ?? ChatPlan()
+  }
 
   func refresh() {
     configured = FileManager.default.fileExists(atPath: Self.config.path)
