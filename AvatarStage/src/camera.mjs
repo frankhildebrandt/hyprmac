@@ -4,6 +4,8 @@ import { MathUtils, Vector3 } from 'three'
 const { degToRad, lerp, smootherstep } = MathUtils
 const fov = 26
 const change = 1.1
+/** The framings below fit a figure of this height. Others scale them. */
+export const usualHeight = 1.5
 
 /** Centre height, visible height, least visible width, side angle and elevation. */
 export const shots = {
@@ -31,11 +33,12 @@ export function framing(camera) {
     start = time
   }
 
-  function place(subject, time, aspect) {
+  function place(subject, time, aspect, figureHeight = usualHeight) {
     const { center, height, width, side, above } = shown(time)
-    const distance = .5 * Math.max(height, width / aspect) / Math.tan(degToRad(fov / 2))
+    const size = figureHeight / usualHeight
+    const distance = .5 * size * Math.max(height, width / aspect) / Math.tan(degToRad(fov / 2))
     const yaw = degToRad(side), pitch = degToRad(above)
-    focus.set(subject.x, center, subject.z)
+    focus.set(subject.x, center * size, subject.z)
     camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
       .multiplyScalar(distance).add(focus)
     camera.aspect = aspect

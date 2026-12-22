@@ -56,8 +56,12 @@ function receiver(mask) {
   return mesh
 }
 
-export function floorShadow(scene, renderer, root, key) {
+/** Opaque parts that cast shadows also touch the floor softly. */
+export function castOnFloor(root) {
   root.traverse(o => { if (o.isMesh && o.castShadow) o.layers.enable(4) })
+}
+
+export function floorShadow(scene, renderer, root, key) {
   const caster = new OrthographicCamera(-span / 2, span / 2, span / 2, -span / 2, 0, range)
   caster.rotation.x = Math.PI / 2
   caster.layers.set(4)

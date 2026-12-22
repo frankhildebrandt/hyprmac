@@ -1,18 +1,28 @@
 /** Turn complete states into pictures. The caller owns the clock, live or frame by frame. */
-import { ACESFilmicToneMapping, MathUtils, PCFShadowMap, PerspectiveCamera, WebGLRenderer } from 'three'
+import {
+  ACESFilmicToneMapping, Group, MathUtils, PCFShadowMap, PerspectiveCamera, WebGLRenderer,
+} from 'three'
+import { holder } from './addon/holder.mjs'
+import { loader } from './addon/loader.mjs'
+import { props } from './addon/props.mjs'
 import { framing } from './camera.mjs'
 import { figure } from './figure/figure.mjs'
 import { performer } from './motion/performer.mjs'
 import { room } from './room/room.mjs'
 
-export function stage(canvas) {
+export function stage(canvas, report) {
   const renderer = new WebGLRenderer({ canvas, antialias: true })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   const camera = new PerspectiveCamera()
-  const actor = figure()
-  const set = room(renderer, camera, actor.root)
+  const { create, settled } = loader()
+  const mark = new Group()
+  mark.name = 'Presenter'
+  const actor = holder({ create, report, parent: mark, initial: figure() })
+  const set = room(renderer, camera, mark)
+  const scenery = holder({ create, report, parent: set.scene })
+  const furniture = props(set.scene, { create, report })
   const acting = performer()
   const frame = framing(camera)
 
@@ -21,19 +31,24 @@ export function stage(canvas) {
     renderer.setSize(width, height, false)
   }
 
-  function show({ room: next, avatar, camera: shot }, time) {
-    set.set(next, time)
-    acting.set(avatar, time)
-    frame.set(shot, time)
+  function show(state, time) {
+    set.set(state.room, time)
+    acting.set(state.avatar, time)
+    frame.set(state.camera, time)
+    actor.use(state.figure.source)
+    scenery.use(state.place.source)
+    furniture.set(state.props, time)
   }
 
   function draw(time) {
     const { pose, step } = acting.at(time)
-    actor.apply(pose, time, step)
-    actor.root.position.set(step.x, 0, step.z)
-    actor.root.rotation.y = MathUtils.degToRad(step.yaw)
-    frame.place(actor.root.position, time, canvas.width / canvas.height)
+    actor.update({ pose, step }, time)
+    mark.position.set(step.x, 0, step.z)
+    mark.rotation.y = MathUtils.degToRad(step.yaw)
+    scenery.update({}, time)
+    furniture.draw(time)
+    frame.place(mark.position, time, canvas.width / canvas.height, actor.item.height)
     set.draw(time)
   }
-  return { show, draw, resize }
+  return { show, draw, resize, settled }
 }

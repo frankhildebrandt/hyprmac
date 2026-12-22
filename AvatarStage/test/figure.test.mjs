@@ -8,18 +8,18 @@ import { rest } from '../src/motion/pose.mjs'
 import { PerspectiveCamera, Vector3 } from 'three'
 
 test('the standing figure touches the floor and has the expected height', () => {
-  const { root, apply } = figure()
-  apply(rest)
+  const { root, update } = figure()
+  update({ pose: rest })
   const { min, max } = new Box3().setFromObject(root, true)
   assert.ok(Math.abs(min.y) < .01, 'soles at ' + min.y)
   assert.ok(max.y > 1.4 && max.y < 1.75, 'height ' + max.y)
 })
 
 test('every gesture and mouth shape produces finite geometry', () => {
-  const { root, apply } = figure()
+  const { root, update } = figure()
   for (const beats of Object.values(gestures)) {
     for (const [, pose] of beats) {
-      apply(pose)
+      update({ pose })
       const { min, max } = new Box3().setFromObject(root, true)
       assert.ok([...min, ...max].every(Number.isFinite))
     }
@@ -49,4 +49,13 @@ test('a framing change ends in the requested shot', () => {
   view.place({ x: 0, z: 0 }, 20, 1)
   assert.ok(camera.position.length() > near * 2)
   assert.deepEqual(Object.keys(shots), ['full', 'half', 'close', 'wide', 'side'])
+})
+
+test('the framing follows the height of another figure', () => {
+  const camera = new PerspectiveCamera()
+  const view = framing(camera)
+  view.place({ x: 0, z: 0 }, 0, 1, 1.9)
+  camera.updateMatrixWorld()
+  const top = new Vector3(0, 1.9, 0).project(camera), floor = new Vector3(0, 0, 0).project(camera)
+  assert.ok(top.y < 1 && top.y > .7 && floor.y > -1, top.y + ' ' + floor.y)
 })

@@ -2,7 +2,12 @@
 import { stage } from './stage.mjs'
 
 const canvas = document.querySelector('canvas')
-const live = stage(canvas)
+
+/** Tell HyprAvatar which add-on failed and why. */
+const report = (source, error) =>
+  globalThis.webkit?.messageHandlers.problem.postMessage({ source, message: String(error?.message ?? error) })
+
+const live = stage(canvas, report)
 const now = () => performance.now() / 1000
 
 const fit = () => live.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2))
@@ -19,12 +24,18 @@ globalThis.avatar = {
     fit()
     loop()
   },
+  /** The current picture as a PNG data URL. */
+  picture() {
+    live.draw(now())
+    return canvas.toDataURL('image/png')
+  },
   /** Draw states at fixed times, then return the last picture as a PNG data URL. */
-  still(states, seconds, width, height) {
+  async still(states, seconds, width, height) {
     live.resize(width, height)
     for (const [state, time] of states) {
       live.draw(time)
       live.show(state, time)
+      await live.settled()
     }
     live.draw(seconds)
     return canvas.toDataURL('image/png')
