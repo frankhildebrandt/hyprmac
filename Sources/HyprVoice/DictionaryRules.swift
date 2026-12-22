@@ -1,40 +1,7 @@
-import Foundation
 import HyprIPC
 
-package struct VoiceWord: Codable, Equatable, Sendable {
-  let bundle: String
-  let spelling: String
-  let variants: [String]
-  let cloud: Bool
-
+extension VoiceWord {
   var phrases: Set<String> { Set(([spelling] + variants).map(VoiceProfile.vocabularyKey)) }
-
-  package init(
-    bundle: String, spelling: String, variants: [String] = [], cloud: Bool = false
-  ) throws {
-    guard bundle == "*" || bundle.wholeMatch(of: /[a-zA-Z0-9._-]{1,256}/) != nil,
-      Self.valid(spelling), variants.allSatisfy(Self.valid)
-    else { throw CommandError("Invalid dictionary entry") }
-    self.bundle = bundle
-    self.spelling = spelling
-    self.variants = variants
-    self.cloud = cloud
-  }
-
-  package init(from decoder: any Decoder) throws {
-    let fields = try decoder.container(keyedBy: CodingKeys.self)
-    try self.init(
-      bundle: fields.decode(String.self, forKey: .bundle),
-      spelling: fields.decode(String.self, forKey: .spelling),
-      variants: fields.decode([String].self, forKey: .variants),
-      cloud: fields.decode(Bool.self, forKey: .cloud))
-  }
-
-  private static func valid(_ phrase: String) -> Bool {
-    !phrase.isEmpty && phrase.count <= 128 && phrase.utf8.count <= 512
-      && phrase == phrase.trimmingCharacters(in: .whitespaces)
-      && phrase.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
-  }
 
   static func validate(_ words: [VoiceWord]) throws {
     var seen: [String: Set<String>] = [:]

@@ -76,3 +76,61 @@ import Testing
     #expect(actions == [[name] + args.dropFirst()])
   }
 }
+
+@Test func voiceWordRequestsHaveIdenticalNamedArgumentsInCLIAndMCP() throws {
+  let variants = #"["Hyper Voice","HyperVoice","Hyper-Voice"]"#
+  for (verb, values, fields) in [
+    (
+      "set", ["*", "HyprVoice", variants, "local"],
+      ["target": "*", "spelling": "HyprVoice", "variants": variants, "sharing": "local"]
+    ),
+    (
+      "remove", ["com.example.chat", "HyprVoice"],
+      ["target": "com.example.chat", "spelling": "HyprVoice"]
+    ),
+  ] {
+    let name = "voice.word." + verb
+    let cli = try Client.request(["voice", "word", verb] + values)
+    #expect(try Wire.decode(cli)["method"] as? String == name)
+    #expect(try Wire.decode(cli)["params"] as? [String: String] == fields)
+    let mcp = try Wire.encode([
+      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+      "params": ["name": "voice_word_" + verb, "arguments": fields] as Message,
+    ])
+    var requests: [[String]] = []
+    let reply = RPC.reply(mcp, mcp: true) {
+      requests.append($0)
+      return ["confirmationRequired": true]
+    }
+    #expect(requests == [[name] + values])
+    #expect(reply?.contains("confirmationRequired") == true)
+    #expect(reply?.contains("HyprVoice") == false)
+  }
+}
+
+@Test func malformedWordRequestsNeverReachTheVoiceSocket() throws {
+  for args in [
+    ["voice.word.set", "*", "Name", "[]", "true"],
+    ["voice.word.set", "*", "Name", "[]", "CLOUD"],
+    ["voice.word.set", "com.*", "Name", "[]", "cloud"],
+    ["voice.word.set", "mail", "Name", "not-json", "local"],
+    ["voice.word.set", "mail", "Name", "[1]", "local"],
+    ["voice.word.set", "mail", "Name", #"["line\nbreak"]"#, "local"],
+    ["voice.word.set", "mail", "Name", "[]"],
+    ["voice.word.remove", "mail", "  "],
+    ["voice.word.remove", "*", "Name", "unexpected"],
+  ] {
+    #expect(throws: CommandError.self) { _ = try Client.request(args) }
+  }
+  _ = try Client.request(["voice.word.set", "*", "Name", "[]", "cloud"])
+}
+
+@Test func theDictionaryToolAdvertisesOnlyLocalAndCloudSharing() throws {
+  let set = try #require(Command.all.first { $0.name == "voice.word.set" })
+  let input = try #require(set.schema["inputSchema"] as? Message)
+  let fields = try #require(input["properties"] as? Message)
+  let sharing = try #require(fields["sharing"] as? Message)
+  #expect(sharing["enum"] as? [String] == ["local", "cloud"])
+  #expect((input["required"] as? [String])?.contains("sharing") == true)
+  #expect(input["additionalProperties"] as? Bool == false)
+}

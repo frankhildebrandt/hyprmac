@@ -17,6 +17,14 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
         "Request a temporary model, locale, punctuation, rewrite, language, playback (off, lower, pause) or playback_volume (0–1) setting. Requires local confirmation.",
         stringFields: ["setting", "value"]),
       Action(
+        "voice.word.set", ["target", "spelling", "variants", "sharing"],
+        "Request a saved spelling for * or a bundle ID. Pass variants as a JSON array string and sharing as local or cloud. Requires local confirmation and separate sharing consent.",
+        stringFields: ["target", "spelling", "variants", "sharing"]),
+      Action(
+        "voice.word.remove", ["target", "spelling"],
+        "Request removal of a personal spelling for * or a bundle ID. Requires local confirmation.",
+        stringFields: ["target", "spelling"]),
+      Action(
         "voice.download", ["model"],
         "Request apple, whisper-tiny, whisper-base, whisper-small or parakeet. Requires local confirmation.",
         stringFields: ["model"]),

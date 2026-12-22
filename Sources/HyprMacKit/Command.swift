@@ -97,6 +97,7 @@ extension Command {
     if command.name == TerminalScrollCommand.action.name { _ = try TerminalScrollCommand(args) }
     if command.name.hasPrefix("terminal.session.") { _ = try TerminalSessionCommand(args) }
     if command.name.hasPrefix("terminal.view.") { _ = try TerminalViewCommand(args) }
+    if command.name.hasPrefix("voice.word.") { _ = try VoiceWordCommand(args) }
     for (field, value) in zip(command.fields, args.dropFirst()) {
       switch field {
       case "points":
