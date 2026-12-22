@@ -19,6 +19,7 @@ action once with typed parameters, results, and errors. In the [Lua configuratio
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#control-and-security) | `terminal` | `terminal.copy` |
 | [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
+| [HyprAvatar](HyprAvatar.md) | `avatar` | `avatar.gesture` |
 
 CLI and MCP select the server by domain. `browser.status` reaches the running
 [browser](BrowserGettingStarted.md) even when HyprMac is closed. `workspace.focus` switches the
@@ -118,6 +119,17 @@ the overlay. `confirmationRequired` does not report successful completion.
 The server never returns audio, transcripts, target details or keys.
 `voice.hold` pairs key presses with releases and is only available as a
 [local Lua binding](HyprVoice.md#keyboard-and-preview).
+
+## HyprAvatar
+
+The [stage](HyprAvatar.md) accepts all commands directly and doesn't need
+HyprMac. The [command list](HyprAvatar.md#control-through-cli-and-mcp) gives
+values and limits.
+
+`avatar.scene.set` is the first command with a structured parameter. Over MCP,
+pass `scene` as an object. `tools/list` describes each field and its limits.
+The CLI and Lua pass the same object as JSON text of up to 16 KiB. An invalid
+value rejects the whole change.
 
 ## HyprTerm sessions
 

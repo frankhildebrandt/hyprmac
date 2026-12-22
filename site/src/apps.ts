@@ -2,6 +2,7 @@ import mac from '../../assets/icon.png'
 import browser from '../../assets/browser.png'
 import terminal from '../../assets/terminal.png'
 import voice from '../../assets/voice.png'
+import avatar from '../../assets/avatar.png'
 
 export const apps = [
   {
@@ -42,6 +43,7 @@ export const apps = [
 
 export function guideIcon(file: string) {
   if (file === 'HyprVoice.md') return voice
+  if (file === 'HyprAvatar.md') return avatar
   if (file.startsWith('HyprTerm')) return terminal
   if (file.includes('Browser') || file === 'T3Client.md') return browser
   return mac

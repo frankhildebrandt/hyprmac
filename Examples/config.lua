@@ -27,6 +27,9 @@ bezier(0.25, 0.1, 0.25, 1)
 -- bind("rightalt", "voice.hold")
 -- Optional HyprMac shortcut for HyprVoice settings while HyprVoice is running.
 -- bind("ctrl+alt+cmd+v", "voice.settings")
+-- Optional HyprAvatar shortcuts. The first one launches the app if needed.
+-- bind("ctrl+alt+cmd+a", "avatar.activate")
+-- bind("ctrl+alt+cmd+p", "avatar.gesture", "present")
 local step = 40
 for _, direction in ipairs({"left", "right", "up", "down"}) do
   bind("ctrl+alt+" .. direction, "window.focus", direction)

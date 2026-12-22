@@ -6,7 +6,7 @@
   SIP bleibt vollständig aktiviert. Kapsle private APIs in der macOS-Integration.
 - Lies vor Änderungen die relevanten [Architekturdokumente](README.md#architektur).
   Halte den Layoutkern unabhängig von AppKit, Accessibility, IPC und Dateizugriffen.
-- HyprMac, HyprTerm und HyprBrowser laufen unabhängig voneinander. Jede App
+- HyprMac, HyprTerm, HyprBrowser und HyprAvatar laufen unabhängig voneinander. Jede App
   hat einen eigenen IPC-Server. Mache jede Benutzeraktion über die gemeinsame
   [Command API](Docs/Control.md) für CLI und MCP zugänglich.
 - Definiere sämtliche globalen Tastenkürzel ausschließlich per `bind(...)`
@@ -45,6 +45,14 @@ Verhalten von macOS-APIs untersuchen. Halte die Beobachtungen fest. Für die
   einen Shell-Befehl ersetzt die Rückfrage nicht.
 - Starte Systemtests mit echten Fenstern separat. Ein normales `swift test`
   darf den Desktop des Benutzers nicht verändern.
+
+## JavaScript in AvatarStage
+
+- Die Bühne von HyprAvatar liegt als eigenes npm-Paket in `AvatarStage/`. Swift
+  besitzt den Zustand, die Bühne zeichnet ihn nur. TDD, kleine Dateien und
+  englische Kommentare gelten auch hier.
+- `bash scripts/check-avatar-stage.sh` testet und bündelt die Bühne und rendert
+  ein Bild ohne Fenster. Führe das Skript bei Änderungen in `AvatarStage/` aus.
 
 ## Rust in Keepr
 

@@ -10,7 +10,7 @@ preview](Animations.md#scstream-for-selected-apps) belongs to the macOS integrat
 encapsulates ScreenCaptureKit and Core Animation layers. The layout core still produces only
 target frames.
 
-The Swift monorepo contains four standalone apps. Each has a separate build, its own
+The Swift monorepo contains five standalone apps. Each has a separate build, its own
 IPC server and its own Lua file. [HyprBrowser](BrowserGettingStarted.md) opens
 native windows with WebKit and stores its sessions in SQLite. Restarting HyprMac
 leaves browser windows and running terminals open. The Rust program
@@ -47,6 +47,11 @@ the focused terminal. AppKit and `terminal.view.*` change the
 its adjustments in memory. Only `terminal.view.save` writes to app preferences.
 Changing the font preserves the PTY and terminal state.
 
+[HyprAvatar](HyprAvatar.md) separates state and drawing. Swift checks every
+command and owns the complete scene. The Three.js stage runs in WebKit,
+receives the whole state after each change and can therefore be reloaded at any
+time. It has no access to the network or to files.
+
 ## Responsibilities
 
 | Process | State it owns | macOS interface |
@@ -54,6 +59,7 @@ Changing the font preserves the PTY and terminal state.
 | HyprMac | Workspaces, window assignments, layouts, intended focus | AppKit, Accessibility, display and input events |
 | [HyprVoice](HyprVoice.md) | Dictation, app rules and delivery to the active text field | AppKit, SwiftUI, Speech, AVFoundation and Accessibility |
 | [HyprBrowser](HyprBrowser.md) | Profiles, named windows, tabs, pins, and navigation | AppKit, SwiftUI, and WebKit |
+| [HyprAvatar](HyprAvatar.md) | Scene, figure, camera and your own lights | AppKit and WebKit with WebGL |
 | [HyprTerm](HyprTerm.md#the-first-native-window) | One temporary session per window. Tabs and splits are planned. | AppKit, SwiftUI and Ghostty with Metal |
 | [HyprTerm session service](HyprTerm.md#detaching-and-reattaching) (preferred approach) | Processes, terminal state, input and output | Pseudoterminals (PTYs) |
 
@@ -103,16 +109,17 @@ The layout core knows about window IDs, geometry, rules, and layout state. You c
 without a running WindowServer. AppKit, Accessibility, IPC connections, and file access stay
 outside this core.
 
-All four apps use `HyprIPC` for transport and `HyprConfig` for Lua and keyboard
-shortcuts. HyprMac, HyprBrowser and HyprVoice also watch for file changes. `HyprBrowserControl`
-defines browser commands for those two apps and the shared CLI. The
+All five apps use `HyprIPC` for transport and `HyprConfig` for Lua and keyboard
+shortcuts. All except HyprTerm also watch for file changes. `HyprBrowserControl`
+defines browser commands for HyprMac, HyprBrowser and the shared CLI.
+`HyprAvatarControl` does the same for HyprAvatar. The
 [session model and WebKit integration](HyprBrowser.md#modules) belong exclusively to the
 browser.
 
 ## App languages
 
 Each app uses the language selected for it in macOS unless its Lua file specifies a language.
-HyprMac, HyprBrowser and HyprVoice share the language selection and string lookup logic in `HyprConfig`.
+HyprMac, HyprBrowser, HyprVoice and HyprAvatar share the language selection and string lookup logic in `HyprConfig`.
 Each app bundles its own `Localizable.xcstrings` in its Xcode target. English is the
 development and source language. Each call includes the English fallback text. Maintain all
 five languages in the catalog, including strings from Swift packages.
