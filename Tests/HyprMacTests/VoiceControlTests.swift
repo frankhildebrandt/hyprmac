@@ -80,6 +80,8 @@ import Testing
 
 @Test func voiceWordRequestsHaveIdenticalNamedArgumentsInCLIAndMCP() throws {
   let variants = #"["Hyper Voice","HyperVoice","Hyper-Voice"]"#
+  let spelling = String(repeating: "🌊", count: 128)
+  let longList = #"["\#(String(repeating: "界", count: 128))","Wave"]"#
   for (verb, values, fields) in [
     (
       "set", ["*", "HyprVoice", variants, "local"],
@@ -89,6 +91,11 @@ import Testing
       "remove", ["com.example.chat", "HyprVoice"],
       ["target": "com.example.chat", "spelling": "HyprVoice"]
     ),
+    (
+      "set", ["*", spelling, longList, "local"],
+      ["target": "*", "spelling": spelling, "variants": longList, "sharing": "local"]
+    ),
+    ("remove", ["*", spelling], ["target": "*", "spelling": spelling]),
   ] {
     let name = "voice.word." + verb
     let cli = try Client.request(["voice", "word", verb] + values)
@@ -119,6 +126,9 @@ import Testing
     ["voice.word.set", "mail", "Name", #"["line\nbreak"]"#, "local"],
     ["voice.word.set", "mail", "Name", "[]"],
     ["voice.word.remove", "mail", "  "],
+    ["voice.word.remove", "*", String(repeating: "🌊", count: 129)],
+    ["voice.word.set", "*", "Name", "[\"" + String(repeating: "界", count: 129) + "\"]", "local"],
+    ["voice.word.set", "*", "Name", "[]" + String(repeating: " ", count: 1_048_576), "local"],
     ["voice.word.remove", "*", "Name", "unexpected"],
   ] {
     #expect(throws: CommandError.self) { _ = try Client.request(args) }

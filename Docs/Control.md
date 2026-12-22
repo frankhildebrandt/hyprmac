@@ -137,9 +137,11 @@ hyprmacctl voice word remove com.example.editor CodeKit
 ```
 
 Die MCP-Tools heißen `voice_dictionary`, `voice_word_set` und `voice_word_remove`.
-Für `set` sind alle vier Argumente Zeichenketten mit jeweils höchstens
-256 UTF-8-Bytes. `target` ist `*` oder eine exakte Bundle-ID, `spelling` die
-gewünschte Schreibweise. `variants` enthält ein JSON-Array **als Zeichenkette**,
+Für `set` sind alle vier Argumente Zeichenketten. `target` ist `*` oder
+eine exakte Bundle-ID, `spelling` die gewünschte Schreibweise. Wie im
+Wörterbuch gelten pro Schreibweise und Variante höchstens 128 Zeichen und
+512 UTF-8-Bytes. Die vollständige IPC-Anfrage muss in 1 MiB passen.
+`variants` enthält ein JSON-Array **als Zeichenkette**,
 etwa `"[\"Code Kit\"]"` oder `"[]"`. `sharing` ist ausdrücklich `local` oder
 `cloud`. `remove` verwendet nur `target` und `spelling`.
 

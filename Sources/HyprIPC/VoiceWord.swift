@@ -7,13 +7,10 @@ package struct VoiceWordCommand: Sendable {
   package let remove: Bool
 
   package init(_ args: [String]) throws {
-    guard args.dropFirst().allSatisfy({ $0.utf8.count <= 256 }) else {
-      throw CommandError("Dictionary arguments exceed 256 bytes")
-    }
     if args.count == 3, args[0] == "voice.word.remove" {
       word = try VoiceWord(bundle: args[1], spelling: args[2])
       remove = true
-    } else if args.count == 5, args[0] == "voice.word.set",
+    } else if args.count == 5, args[0] == "voice.word.set", args[3].utf8.count <= 1_048_576,
       let variants = try? JSONDecoder().decode([String].self, from: Data(args[3].utf8)),
       let sharing = Sharing(rawValue: args[4])
     {
