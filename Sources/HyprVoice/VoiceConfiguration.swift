@@ -25,7 +25,7 @@ extension VoiceSetup {
   }
 
   package func watchContexts() throws -> ConfigWatch {
-    let watch = ConfigWatch(compareContents: false)
+    let watch = ConfigWatch(privateFile: true)
     try watch.start(contexts.file) { [weak self] in self?.contexts.reload() }
     return watch
   }

@@ -2,10 +2,12 @@ import AppKit
 
 /// Copies of one captured target share a single attempt. Never retain the result.
 @MainActor package final class FieldReader {
-  private static let limit = 500
+  package nonisolated static let utf16Limit = 500
+  static let messageTimeout: Float = 0.1
+  package var now: () -> ContinuousClock.Instant = { .now }
   private var requested = false
   package var trusted: () -> Bool = { AXIsProcessTrusted() }
-  package var current: () -> Target? = { Target.current() }
+  package var current: () -> Target? = { Target.current(forContext: true) }
   package var writable: (AXUIElement) -> Bool = { $0.writableSelection }
   package var attributes: (AXUIElement, [String]) -> [CFTypeRef]? = { field, keys in
     var values: CFArray?
@@ -31,14 +33,20 @@ import AppKit
       let selection = focus.selection, selection.length == 0,
       selection.location > 0, selection.location != NSNotFound
     else { return nil }
+    // Keep this optional read well inside the private channel's four-second timeout.
+    let deadline = now() + .milliseconds(500)
+    guard AXUIElementSetMessagingTimeout(field, Self.messageTimeout) == .success else { return nil }
+    defer { AXUIElementSetMessagingTimeout(field, 0) }
+
+    func valid() -> Bool { !Task.isCancelled && now() < deadline && authorized() }
     func allowed() -> Bool {
-      guard !Task.isCancelled, authorized(), let now = current(), now.bundle == target.bundle,
-        focus.matches(now.focus), editable(field, in: window, selection: selection)
+      guard valid(), let live = current(), live.bundle == target.bundle,
+        focus.matches(live.focus), valid(), editable(field, in: window, selection: selection)
       else { return false }
-      return !Task.isCancelled && authorized()
+      return valid()
     }
 
-    let length = min(selection.location, Self.limit)
+    let length = min(selection.location, Self.utf16Limit)
     var range = CFRange(location: selection.location - length, length: length)
     guard allowed(), let value = AXValueCreate(.cfRange, &range),
       let raw = parameterized(field, kAXStringForRangeParameterizedAttribute, value) as? NSString,
@@ -48,7 +56,7 @@ import AppKit
   }
 
   static func validated(_ text: String) -> String? {
-    guard text.utf16.count <= limit, !text.allSatisfy(\.isWhitespace),
+    guard text.utf16.count <= utf16Limit, !text.allSatisfy(\.isWhitespace),
       !text.unicodeScalars.contains(where: {
         ($0.properties.generalCategory == .control && $0 != "\n")
           || $0.properties.isBidiControl || $0 == "\u{FFFD}"

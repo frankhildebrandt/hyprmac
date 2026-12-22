@@ -102,3 +102,13 @@ func appleDictationReadsContextOnceAfterConfirmationAndOnlyForThisRecording() as
     ])
   #expect(profile.appleHints(before: "Erika\nMüller") == ["HyprVoice", "Müller", "Erika"])
 }
+
+@Test func appleDictationSkipsOnlyAPossiblyTruncatedLeadingHint() throws {
+  let profile = try config("option('model', 'apple-dictation')").profile(for: "editor")
+  let suffix = String(repeating: " ", count: 488) + " SwiftUI"
+  let cut = "tHub" + suffix
+  try #require(cut.utf16.count == 500)
+  #expect(profile.appleHints(before: cut) == ["SwiftUI"])
+  #expect(profile.appleHints(before: "Hub" + suffix) == ["SwiftUI", "Hub"])
+  #expect(profile.appleHints(before: " Hub" + suffix) == ["SwiftUI", "Hub"])
+}

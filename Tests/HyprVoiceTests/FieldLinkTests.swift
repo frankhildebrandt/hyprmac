@@ -33,6 +33,19 @@ import Testing
     }
   }
 
+  @Test(arguments: [true, false])
+  func slowFieldAccessDropsContextButKeepsTheInsertionTicket(duringRead: Bool) async throws {
+    try await withLink { link, _ in
+      let id = try #require(await link.capture()?.ticket)
+      let slow = { [unowned field] in field.elapsed += .milliseconds(600) }
+      if duringRead { field.onRead = slow } else { field.onMetadata = slow }
+      #expect(await link.precedingText(id) == nil)
+      #expect(field.queries.count == (duringRead ? 1 : 0))
+      #expect(await link.matches(id))
+      #expect(await link.deliver("Done", to: id))
+    }
+  }
+
   @Test func requestingConfirmationAndStatusNeverReadsFieldText() async throws {
     try await withLink { link, _ in
       let voice = runtime()

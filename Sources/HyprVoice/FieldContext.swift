@@ -14,6 +14,9 @@ extension VoiceProfile {
     }
     var seen = Set(vocabulary.keys)
     var words = text.split { !$0.isLetter && !$0.isNumber }
+    if text.utf16.count == FieldReader.utf16Limit, words.first?.startIndex == text.startIndex {
+      words.removeFirst()
+    }
     while hints.count < 100, let last = words.popLast() {
       guard (2...48).contains(last.count), last.contains(where: \.isUppercase) else { continue }
       var hint = String(last)
@@ -37,7 +40,9 @@ extension VoiceProfile {
   }
 
   func cloudContext(_ text: String?) -> String? {
-    guard context == .cloud, model.audioProvider != nil, let text, text.utf16.count <= 500 else {
+    guard context == .cloud, model.audioProvider != nil, let text,
+      text.utf16.count <= FieldReader.utf16Limit
+    else {
       return nil
     }
     let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")

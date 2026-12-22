@@ -14,6 +14,7 @@ import Testing
     kAXNumberOfCharactersAttribute: NSNumber(value: 1234),
   ]
   var writable = false
+  var elapsed: Duration = .zero
   var onMetadata: () -> Void = {}
   var onRead: () -> Void = {}
   var window: AXUIElement? = AXUIElementCreateApplication(128412)
@@ -34,6 +35,7 @@ import Testing
     let target = Target(
       name: "Editor", bundle: bundle, focus: focus, anchor: nil, windowBounds: .zero)
     target.reader.current = self.target
+    target.reader.now = { .now + self.elapsed }
     target.reader.trusted = { self.trusted }
     target.reader.writable = { _ in self.writable }
     target.reader.attributes = { [self] element, keys in
