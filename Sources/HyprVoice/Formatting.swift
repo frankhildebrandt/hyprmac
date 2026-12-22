@@ -12,7 +12,7 @@ extension VoiceProfile {
     guard !vocabulary.isEmpty else { return text }
     let phrases = vocabulary.keys.sorted { $0.count > $1.count }
       .map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
-    let pattern = #"(?<![\p{L}\p{N}_])(?:"# + phrases + #")(?![\p{L}\p{N}_])"#
+    let pattern = #"(?<![\p{L}\p{M}\p{N}_])(?:"# + phrases + #")(?![\p{L}\p{M}\p{N}_])"#
     guard let words = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else {
       return text
     }
