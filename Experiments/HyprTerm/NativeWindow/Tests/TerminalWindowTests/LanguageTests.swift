@@ -181,6 +181,7 @@ extension ToolSettingsTests {
     #expect(settings.tools.map(\.name) == ["stats", "keepr", "notes"])
     #expect(settings.tools.map(\.reuse) == [true, true, false])
     #expect(settings.copyKey == "c")
+    #expect(settings.pasteKey == "v")
     #expect(settings.sessionKey == "p")
   }
 }

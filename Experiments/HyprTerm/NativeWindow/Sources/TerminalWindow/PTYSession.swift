@@ -123,7 +123,7 @@ public final class PTYSession {
 
   public func send(_ input: TerminalInput) throws {
     guard view != nil else { throw Failure.closed }
-    let bytes = try input.bytes(applicationCursor: owner.state().applicationCursor)
+    let bytes = try input.bytes(in: owner)
     try writes.enqueue(bytes, to: master)
   }
 
@@ -140,7 +140,7 @@ public final class PTYSession {
       step = report
     } else if try view.alternateScroll, try view.state().alternate {
       let arrow = TerminalInput(rows < 0 ? "\u{F700}" : "\u{F701}")
-      step = try arrow.bytes(applicationCursor: view.state().applicationCursor)
+      step = try arrow.bytes(in: owner)
     } else {
       return try view.scrollViewport(by: rows)
     }

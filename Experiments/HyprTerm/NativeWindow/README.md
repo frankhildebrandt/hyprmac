@@ -68,8 +68,9 @@ Katalog. Keiner dieser Schritte startet die App.
 Swift Testing prüft die PTY mit eigenen synthetischen Kindern und den
 Bildweg mit Metal-Texturen ohne Fenster. Es prüft unter anderem geteiltes
 UTF-8, VT-Antworten, Bildinhalt, Rand, Maßstabswechsel, Abbruch und den
-Schließpfad mit und ohne Jobs. AppKit, Fokus, echte Tasten und
-die Präsentation auf einem Display bleiben in diesen Tests ungeprüft.
+Schließpfad mit und ohne Jobs. Die Tests rufen AppKit-Ansichten ohne
+Fenster mit synthetischen Ereignissen auf. Fokus, echte Tasten und die
+Präsentation auf einem Display bleiben ungeprüft.
 
 ## Manuelle Variante
 
@@ -127,11 +128,17 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
   gesendeten Zeichen. Sie fordert beim interaktiven Start über einen
   flüchtigen Standardwert Tastenwiederholung an. Explizite Einstellungen
   haben Vorrang. Der echte Tastaturweg bleibt ungeprüft.
-- Return, Rückschritt, Tab, Escape, Pfeile und grundlegende Steuerzeichen
-  gehen direkt zur PTY. Die Pfeile
-  folgen dem Cursor-Modus. Unbekannte Funktionstasten senden keine
-  U+F7xx-Codes. Komplexe Eingabemethoden mit sichtbarer Vorbearbeitung fehlen.
-  Schließen und Beenden sind über die Menüs erreichbar.
+- HyprTerm kodiert Steuerkombinationen, Return, Tab und Rückwärts-Tab,
+  Escape, Lösch- und Navigationstasten passend zum aktiven Modus der PTY.
+  Ghosttys Tastaturencoder übernimmt die erweiterten Modi. Die Tests
+  prüfen die Aktivierung und Rücknahme des Kitty-Tastaturprotokolls und
+  von xterms `modifyOtherKeys` (Stufe 2) an einer echten Test-PTY. Im
+  klassischen Modus bleiben die einzelnen Steuerbytes erhalten. Eine
+  fensterlose Ansicht schickt außerdem **Ctrl+X**, **Ctrl+E** direkt
+  über AppKit an ein Testkind. Beide Wahltasten bleiben für Sonderzeichen
+  verfügbar. Unbekannte Funktionstasten senden keine U+F7xx-Codes.
+  Es gibt keine gesonderten Meldungen beim Loslassen einer Taste und
+  keine sichtbare Vorbearbeitung für komplexe Eingabemethoden.
 - Mausrad und Trackpad scrollen im sichtbaren Verlauf. Bei aktiver
   Mauserfassung kodiert Ghostty die Position und die Radbewegung für die PTY.
   Im alternativen Bildschirm mit Modus 1007 gehen sonst Pfeiltasten an die PTY.

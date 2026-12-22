@@ -145,6 +145,23 @@ auch Werkzeuge ohne Kürzel aufrufbar. Aktiviere nur Einträge, die so
 gestartet werden dürfen. Projektdateien wie `.hyprterm.lua` haben darauf
 keinen Einfluss.
 
+## Tastenkürzel im Terminal
+
+HyprTerm übergibt **Ctrl**-Kombinationen und Sondertasten an das Programm
+im Vordergrund. **⇧Tab** unterscheidet sich von **Tab** und **Ctrl+Y**.
+Programme wie Claude Code können über das Kitty-Tastaturprotokoll oder
+xterms `modifyOtherKeys` auch **Return**, **⇧Return** und **Ctrl+Return**
+unterscheiden. Welche Aktion folgt, entscheidet das Programm. Nach dem
+Zurückschalten erhält die Shell wieder die üblichen Steuerzeichen.
+
+Beide **⌥**-Tasten bleiben für die macOS-Zeicheneingabe frei, etwa für
+**@** und **~** auf einer deutschen Tastatur. **⌥** und ein Buchstabe
+erzeugen daher kein Meta-Kürzel. Bei Pfeiltasten oder Rückschritt gibt
+HyprTerm die Wahltaste als Zusatztaste weiter.
+
+Die in Lua belegten **⌘**-Kürzel gehören zur Menüleiste von HyprTerm.
+**⌘C** kopiert eine Markierung. **Ctrl+C** geht an das laufende Programm.
+
 ## Scrollen
 
 Mit dem Mausrad oder zwei Fingern auf dem Trackpad kannst du ältere Ausgaben
