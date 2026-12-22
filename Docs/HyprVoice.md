@@ -79,8 +79,19 @@ verwirft HyprVoice die Aufnahme.
 Bei Stille oder einem leeren Endergebnis schließt sich das Overlay nach
 dem Loslassen von selbst. Auch vorläufige Wörter verschwinden. Das Textfeld
 und die Zwischenablage bleiben unverändert. Leere Audiopakete am Anfang
-oder Ende sind unkritisch. Bei unvollständigen Audiodaten verwirft HyprVoice
-das Diktat und bittet dich um eine neue Aufnahme.
+oder Ende sind unkritisch.
+
+Bricht der Audioeingang ab oder kommen unvollständige Pakete an, öffnet
+HyprVoice ihn während der Aufnahme im Hintergrund bis zu zweimal neu.
+Erst nach drei fehlgeschlagenen Versuchen erscheint eine Fehlermeldung.
+Eine fehlende Mikrofonfreigabe meldet HyprVoice sofort.
+
+Das Diktat behält die bisherigen Wörter, das Modell und die ursprüngliche
+Zeitgrenze. Sobald wieder Ton ankommt, fügt HyprVoice das Ergebnis beim
+Loslassen wie gewohnt ein. Wörter aus der kurzen Unterbrechung können fehlen.
+Lässt du vorher los, endet der Versuch ohne Einfügen. Auch bei
+`openai-live` bleibt es bei einer Verbindung. Bereits übertragenes Audio
+wird nicht erneut gesendet.
 
 Die Vorschau nutzt standardmäßig [Apples lokale Spracherkennung](https://developer.apple.com/videos/play/wwdc2025/277/).
 Für Whisper, Parakeet, eigene Programme und `openai` ist sie optional.
@@ -329,7 +340,8 @@ Einfügen und Kopieren direkt am Mac bestätigen.
 
 `swift test --filter HyprVoiceTests` nutzt simulierte Aufnahmen, Programme und
 Netzwerkantworten. Der folgende separate Test prüft die Live-Vorschau und
-die Einfügung in ein Testziel mit dem installierten deutschen Apple-Modell.
+die Einfügung in ein Testziel mit dem installierten deutschen Apple-Modell,
+einmal durchgehend und einmal mit einem simulierten Ausfall mitten im Satz.
 Er erzeugt die Audiodatei ohne Tonwiedergabe und öffnet kein Fenster.
 
 ```sh
