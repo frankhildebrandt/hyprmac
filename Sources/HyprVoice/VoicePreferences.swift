@@ -27,8 +27,11 @@ package struct VoicePreferences: View {
         }
         Divider()
         row(
-          "accessibility", text("Accessibility"), text("Recognize the shortcut and insert text."),
-          setup.trusted ? nil : text("Allow"), action: setup.allowAccessibility)
+          "accessibility", text("Accessibility"),
+          setup.viaHyprMac
+            ? text("Shortcut and insertion via HyprMac.")
+            : text("Recognize the shortcut and insert text."),
+          setup.hasAccess ? nil : text("Allow"), action: setup.allowAccessibility)
       }
       .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
       if setup.invalid {

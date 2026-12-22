@@ -1,4 +1,5 @@
 import AppKit
+import HyprDictation
 import HyprVoice
 import Testing
 

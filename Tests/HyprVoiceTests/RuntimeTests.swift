@@ -1,5 +1,6 @@
 import ApplicationServices
 import Foundation
+import HyprDictation
 import HyprIPC
 import HyprVoice
 import Observation

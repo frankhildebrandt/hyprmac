@@ -11,8 +11,10 @@ let package = Package(
     .executable(name: "hyprmacctl", targets: ["hyprmacctl"]),
   ],
   targets: [
-    .target(name: "HyprVoice", dependencies: ["HyprConfig", "HyprIPC"]),
-    .testTarget(name: "HyprVoiceTests", dependencies: ["HyprVoice", "HyprIPC", "HyprConfig"]),
+    .target(name: "HyprDictation", dependencies: ["HyprIPC"]),
+    .target(name: "HyprVoice", dependencies: ["HyprConfig", "HyprIPC", "HyprDictation"]),
+    .testTarget(
+      name: "HyprVoiceTests", dependencies: ["HyprVoice", "HyprIPC", "HyprConfig", "HyprDictation"]),
     .target(name: "HyprIPC"),
     .target(name: "HyprWindowing", dependencies: ["HyprIPC"]),
     .target(name: "HyprT3"),
@@ -27,7 +29,9 @@ let package = Package(
       dependencies: [
         "HyprT3", "HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig", "HyprWindowing",
       ]),
-    .target(name: "HyprMacKit", dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig"]),
+    .target(
+      name: "HyprMacKit",
+      dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig", "HyprDictation"]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
     .testTarget(
       name: "HyprBrowserAppTests",

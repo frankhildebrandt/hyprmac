@@ -3,19 +3,25 @@ import Carbon
 
 /// Only capture identity and geometry. No field value or surrounding text is requested.
 @MainActor package struct Target {
-  let name: String
-  let bundle: String
-  let focus: Focus
-  let anchor: CGRect?
+  package let name: String
+  package let bundle: String
+  package let focus: Focus
+  package let anchor: CGRect?
+  package let ticket: UUID?
 
-  package init(name: String, bundle: String, focus: Focus, anchor: CGRect?) {
+  package init(name: String, bundle: String, focus: Focus, anchor: CGRect?, ticket: UUID? = nil) {
     self.name = name
     self.bundle = bundle
     self.focus = focus
     self.anchor = anchor
+    self.ticket = ticket
   }
 
-  static func current() -> Target? {
+  package var identified: Bool {
+    !focus.secure && (ticket != nil || (focus.field != nil && focus.window != nil))
+  }
+
+  package static func current() -> Target? {
     guard let app = NSWorkspace.shared.frontmostApplication, app != .current else { return nil }
     let pid = app.processIdentifier
     let element = AXUIElementCreateApplication(pid)
@@ -53,7 +59,7 @@ import Carbon
   }
 
   /// Never retry an ambiguous AX write. Revalidate the target immediately before each delivery.
-  func insert(_ text: String) async -> Bool {
+  package func insert(_ text: String) async -> Bool {
     guard let field = focus.field, !focus.secure else { return false }
     let method = Insertion.method(
       role: field.value(kAXRoleAttribute) as? String ?? "",

@@ -15,7 +15,9 @@ import Speech
     didSet { if trusted != oldValue { accessChanged() } }
   }
   var accessChanged: () -> Void = {}
-  package var observeOption: Bool { trusted && settings.rightOption }
+  package var viaHyprMac = false
+  package var hasAccess: Bool { trusted || viaHyprMac }
+  package var observeOption: Bool { trusted && !viaHyprMac && settings.rightOption }
   var microphone = false
   var prepared = Set<String>()
   var preparing: String?

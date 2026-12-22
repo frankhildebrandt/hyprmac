@@ -1,9 +1,19 @@
 import Foundation
+import HyprDictation
 import HyprIPC
 
 extension VoiceRuntime {
   @discardableResult
-  package func execute(_ command: VoiceCommand, remote: Bool = false) throws -> Message {
+  package func execute(_ command: VoiceCommand, remote: Bool = false, held: Bool = false) throws
+    -> Message
+  {
+    if command == .start, let link {
+      return try open(link, remote: remote, held: held)
+    }
+    if command == .stop && opening != nil && !remote {
+      abortOpen()
+      return ["phase": state.dictation.phase.rawValue]
+    }
     if command == .start, !trusted() { throw VoiceFailure.accessibility }
     if remote && [.start, .stop, .copy].contains(command) {
       return try request(command)
@@ -46,10 +56,12 @@ extension VoiceRuntime {
     return ["phase": state.dictation.phase.rawValue]
   }
 
-  private func request(_ command: VoiceCommand) throws -> Message {
+  func request(_ command: VoiceCommand, captured: Target? = nil) throws -> Message {
     switch command {
     case .start where state.dictation.phase == .idle && state.pending == nil:
-      guard let app = target(), !app.focus.secure else { throw CommandError("No available target") }
+      guard let app = captured ?? target(), !app.focus.secure else {
+        throw CommandError("No available target")
+      }
       state.target = app
       state.profile = settings.profile(for: app.bundle)
       state.failure = nil

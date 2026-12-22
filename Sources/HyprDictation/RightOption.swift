@@ -30,13 +30,13 @@ package struct RightOption {
 }
 
 /// Observe modifier edges without suppressing keyboard events or inspecting typed characters.
-@MainActor final class OptionMonitor {
+@MainActor package final class OptionMonitor {
   private var monitor: Any?
   private var delay: Task<Void, Never>?
   private var key = RightOption()
   private let action: (VoiceCommand) -> Void
 
-  init(action: @escaping (VoiceCommand) -> Void) {
+  package init(action: @escaping (VoiceCommand) -> Void) {
     self.action = action
     monitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) {
       [weak self] event in
@@ -44,13 +44,13 @@ package struct RightOption {
     }
   }
 
-  func reset() {
+  package func reset() {
     delay?.cancel()
     delay = nil
     key = RightOption()
   }
 
-  func stop() {
+  package func stop() {
     reset()
     if let monitor { NSEvent.removeMonitor(monitor) }
     monitor = nil

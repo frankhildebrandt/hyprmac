@@ -23,7 +23,10 @@ Terminal und hat keinen IPC-Server.
 kommt aus dem lokalen Speech-Framework. Beim Loslassen verarbeitet das gewählte
 Modell die Aufnahme. Der MainActor prüft das Ziel vor dem Einfügen erneut.
 Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
-keine Transkripte aus.
+keine Transkripte aus. Für die optional gemeinsam genutzten Bedienungshilfen
+prüfen beide Apps am separaten Socket `~/.hyprmac/voice/control.sock` die
+Audit-Tokens und Codesignaturen der Gegenstelle. Nur HyprMac hält die
+AX-Objekte. Eine einmalige Kennung bindet das Einfügen an das erfasste Feld.
 
 Für Sitzungen, die auch das Beenden von [HyprTerm](HyprTerm.md) überleben,
 bevorzugen wir einen eigenen Sitzungsdienst. Die

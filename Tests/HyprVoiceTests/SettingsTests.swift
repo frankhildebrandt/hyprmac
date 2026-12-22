@@ -1,5 +1,6 @@
 import Foundation
 import HyprConfig
+import HyprDictation
 import HyprIPC
 import HyprVoice
 import Testing

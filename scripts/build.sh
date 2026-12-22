@@ -38,7 +38,11 @@ if [[ -z "$identity" ]]; then
 fi
 
 # Always sign both products, even if an incremental build reused a previous signature.
-codesign --force --timestamp=none --sign "$identity" "$bundle"
+if [[ "$identity" != "-" && ( "$target" == HyprMac || "$target" == HyprVoice ) ]]; then
+  codesign --force --timestamp=none --options runtime --sign "$identity" "$bundle"
+else
+  codesign --force --timestamp=none --sign "$identity" "$bundle"
+fi
 codesign --force --timestamp=none --sign "$identity" --identifier de.frankhildebrandt.HyprMac.cli "$cli"
 codesign --verify --strict "$bundle"
 codesign --verify --strict "$cli"

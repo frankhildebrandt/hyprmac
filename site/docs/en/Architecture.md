@@ -21,7 +21,10 @@ and has no IPC server.
 Speech framework supplies the preview. When you release the key, the selected
 model processes the recording. The main actor checks the target again before
 insertion. The dedicated IPC server accepts no audio or keys and never
-returns transcripts.
+returns transcripts. For optional shared Accessibility access, both apps check
+the peer's audit token and code signature on the separate socket
+`~/.hyprmac/voice/control.sock`. HyprMac alone keeps the AX objects. A single-use
+identifier binds insertion to the captured field.
 
 We prefer a dedicated session service for sessions that should continue running
 after you quit [HyprTerm](HyprTerm.md). The

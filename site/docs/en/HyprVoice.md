@@ -27,16 +27,30 @@ Unzip `.build/HyprVoice-arm64.zip` and drag `HyprVoice.app` to
 1. Choose **Use template**. HyprVoice validates the [template](../../../Examples/voice.lua)
    and creates `~/.config/hyprvoice/config.lua` only if the file is missing.
    Without an active `bind(...)`, all keys remain available.
-2. Allow **Microphone** and **Accessibility** access. HyprVoice uses them
-   to record, recognize the shortcut and check the text field. If access
-   is missing, open **System Settings → Privacy & Security** in macOS.
-   Restart HyprVoice after granting access if necessary.
+2. Allow HyprVoice to use the **Microphone**. If **Accessibility** says
+   “Shortcut and insertion via HyprMac”, HyprMac's existing permission is
+   enough. Otherwise, grant HyprVoice access in **System Settings → Privacy
+   & Security → Accessibility**. Restart HyprVoice after granting access if needed.
 3. Check **On-device preview** for your language. **Prepare** can download
    the corresponding Apple speech model. Once you see **Ready**, you can dictate.
 4. For example, open an empty TextEdit document and dictate “Hallo neue
    Zeile bis morgen”. The template turns “neue Zeile” into a line break only
    in Mail. Use the waveform icon to open settings or to start, insert or
    cancel a dictation without using the shortcut.
+
+## Accessibility through HyprMac
+
+HyprVoice uses its own permission when available. Otherwise, it connects
+to HyprMac when it is running, even if you open HyprMac later. Both apps
+must be signed with the same Apple team ID and Hardened Runtime enabled.
+Ad hoc builds require a separate permission for HyprVoice.
+
+HyprMac observes Right Option when bound in Lua and remembers the input field
+for one dictation. HyprVoice receives the target app and the preview position.
+HyprVoice handles the recording. It sends the final text over a private local
+channel to HyprMac for insertion. HyprMac checks the window, field and selection
+again. When the target changes, HyprVoice offers **Copy**. Quitting HyprMac
+during recording cancels the recording.
 
 ## Keyboard and preview
 
