@@ -5,7 +5,9 @@ import Testing
 @testable import HyprMacKit
 
 @Test func voiceActionsAreTypedAndNeverAcceptRecordingDataOrCredentials() throws {
-  for verb in ["status", "start", "stop", "cancel", "reload", "settings", "copy", "quit"] {
+  for verb in [
+    "status", "start", "stop", "cancel", "reload", "settings", "chatgpt", "copy", "quit",
+  ] {
     let name = "voice." + verb
     let request = try Client.request(["voice", verb])
     #expect(try Wire.decode(request)["method"] as? String == name)

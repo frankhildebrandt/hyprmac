@@ -4,12 +4,16 @@ import HyprDictation
 import HyprIPC
 
 @MainActor package final class VoiceRuntime {
+  package typealias Proofreader =
+    @MainActor (String, @escaping @MainActor () async -> Bool) async throws -> String
+  package var proofreader: () -> Proofreader? = { nil }
   package let state = VoiceState()
   package var settings = VoiceSettings()
   package var link: VoiceLink?
   var opening: Task<Void, Never>?
   var heldDuringOpen = false
   package var limit: Duration = .seconds(Recording.seconds)
+  package var transcriptionLimit: Duration = .seconds(100)
   package var trusted: () -> Bool = { AXIsProcessTrusted() }
   package var target: () -> Target? = { Target.current() }
   package var capture: () throws -> (AsyncThrowingStream<Data, any Error>, () -> Void) = {
@@ -58,7 +62,7 @@ import HyprIPC
 
   func release() throws {
     guard let id = state.dictation.release() else { throw CommandError("No recording") }
-    expire(id, after: .seconds(100), with: .timeout)
+    expire(id, after: transcriptionLimit, with: .timeout)
     stop?()
     stop = nil
   }
@@ -103,6 +107,8 @@ import HyprIPC
         }
       })
     current = take
+    let correct = profile.rewrite && app.identified ? proofreader() : nil
+    state.usingChatGPT = correct != nil
     operation = Task { [weak self, models = settings.local, credential, cloudSend] in
       do {
         for try await bytes in audio {
@@ -116,7 +122,12 @@ import HyprIPC
             throw VoiceFailure.noTarget
           }
         }
-        let text = try await take.finish { wave, profile in
+        let text = try await take.finish(process: { raw in
+          guard let correct, let self, self.state.dictation.id == id else { return raw }
+          // Speech is complete. Each optional correction request has its own network timeout.
+          self.deadline?.cancel()
+          return await self.revise(raw, with: correct, for: app, id: id)
+        }) { wave, profile in
           if let credential {
             return try await CloudSpeech.transcribe(
               wave, for: profile, key: credential, send: cloudSend)
@@ -182,6 +193,7 @@ import HyprIPC
     current?.cancel()
     current = nil
     state.dictation.cancel()
+    state.usingChatGPT = false
     owner = nil
     state.level = 0
   }

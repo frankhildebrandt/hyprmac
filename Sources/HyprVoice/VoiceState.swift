@@ -8,6 +8,7 @@ import Observation
   package var pending: String?
   package var failure: VoiceFailure?
   package var confirmation: VoiceCommand?
+  package internal(set) var usingChatGPT = false
   var target: Target?
   var level = 0.0
   var profile: VoiceProfile?

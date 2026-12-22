@@ -35,3 +35,7 @@ replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
 -- Optional cloud transcription. Save the API key in Settings first.
 -- This sends the recording for this app to OpenAI when you finish.
 -- app("com.example.chat", { model = "openai", locale = "en-US" })
+
+-- Optional text correction after local recognition. Sign in under Settings > ChatGPT.
+-- Only enable it for apps whose dictated text you want to send to ChatGPT.
+-- app("com.example.writer", { model = "apple", rewrite = "chatgpt" })

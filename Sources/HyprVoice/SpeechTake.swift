@@ -34,7 +34,10 @@ import Foundation
     feed.yield(bytes)
     return level
   }
-  package func finish(using recognize: @Sendable (Data, VoiceProfile) async throws -> String)
+  package func finish(
+    process: @MainActor (String) async -> String = { $0 },
+    using recognize: @Sendable (Data, VoiceProfile) async throws -> String
+  )
     async throws -> String
   {
     guard !ended else { throw CancellationError() }
@@ -45,11 +48,15 @@ import Foundation
       preview.cancel()
       throw VoiceFailure.silence
     }
+    let raw: String
     if profile.model == .apple {
-      return profile.format(try await preview.value)
+      raw = try await preview.value
+    } else {
+      preview.cancel()
+      raw = try await recognize(clip.wave, profile)
     }
-    preview.cancel()
-    return profile.format(try await recognize(clip.wave, profile))
+    try Task.checkCancellation()
+    return profile.format(await process(raw))
   }
   package func cancel() {
     ended = true

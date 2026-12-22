@@ -82,6 +82,7 @@ oder das MCP-Werkzeug `voice_status`.
 | `voice.copy` | Zurückgehaltenen Text lokal in die Zwischenablage kopieren. |
 | `voice.cancel` | Diktat, Hinweis oder zurückgehaltenen Text verwerfen. |
 | `voice.settings` | Einstellungen öffnen. |
+| `voice.chatgpt` | Die lokale Kontoverwaltung öffnen. Anmeldung und Abmeldung erfolgen am Mac. |
 | `voice.preference <setting> <value>` | Eine befristete Änderung anfragen. |
 | `voice.reset` | Zurück zu Lua anfragen. |
 | `voice.download <model>` | Lokales Modell laden. Apple nutzt die aktuell gewählte Standardsprache. |
@@ -92,7 +93,7 @@ oder das MCP-Werkzeug `voice_status`.
 Für `model` sind `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
 `parakeet` und `openai` verfügbar. Für `voice.download` entfällt `openai`.
 Weitere Einstellungen sind `locale` (etwa `de-DE`), `punctuation` (`keep`,
-`sentence`, `trim`) und `language` (`de`, `en`, `fr`, `es`, `it`).
+`sentence`, `trim`), `rewrite` (`off`, `chatgpt`) und `language` (`de`, `en`, `fr`, `es`, `it`).
 Bestätige Änderungen, Zurücksetzen und Downloadaktionen in den Einstellungen.
 Start, Abschluss und Kopieren über den Socket erfordern die lokale Bestätigung
 im Overlay. `confirmationRequired` ist keine Erfolgsmeldung für die Aktion.

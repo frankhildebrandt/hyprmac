@@ -64,10 +64,11 @@ package struct VoiceHUD: View {
       }
       Spacer(minLength: 0)
       if let profile = state.profile {
-        let cloud = profile.model == .openai
+        let cloud = profile.model == .openai || state.usingChatGPT
+        let model = profile.model.name(text) + (state.usingChatGPT ? " + ChatGPT" : "")
         HStack(spacing: 5) {
           Image(systemName: cloud ? "icloud.fill" : "lock.fill").font(.system(size: 10))
-          Text(verbatim: profile.model.name(text) + " · " + profile.languageCode.uppercased())
+          Text(verbatim: model + " · " + profile.languageCode.uppercased())
         }
         .foregroundStyle(cloud ? Color.orange : Color.white.opacity(0.87))
         .font(.system(size: 12, weight: .medium))

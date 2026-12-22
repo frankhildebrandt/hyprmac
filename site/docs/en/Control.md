@@ -78,6 +78,7 @@ Use `hyprmacctl voice status` or the MCP tool
 | `voice.copy` | Copy pending text to the local clipboard. |
 | `voice.cancel` | Discard the dictation, notice or pending text. |
 | `voice.settings` | Open settings. |
+| `voice.chatgpt` | Open local account settings. Sign in and out on the Mac. |
 | `voice.preference <setting> <value>` | Request a temporary change. |
 | `voice.reset` | Request a return to the current Lua settings. |
 | `voice.download <model>` | Download a local model. Apple uses the currently selected default language. |
@@ -88,7 +89,7 @@ Use `hyprmacctl voice status` or the MCP tool
 Options for `model` are `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
 `parakeet` and `openai`. For `voice.download`, exclude `openai`.
 Other settings are `locale` (such as `de-DE`), `punctuation` (`keep`,
-`sentence`, `trim`) and `language` (`de`, `en`, `fr`, `es`, `it`).
+`sentence`, `trim`), `rewrite` (`off`, `chatgpt`) and `language` (`de`, `en`, `fr`, `es`, `it`).
 Confirm changes, resets and download actions in Settings.
 Starting, finishing and copying via the socket require local confirmation in
 the overlay. `confirmationRequired` does not report successful completion.

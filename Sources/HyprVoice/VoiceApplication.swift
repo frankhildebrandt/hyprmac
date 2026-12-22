@@ -34,6 +34,10 @@ import SwiftUI
     do {
       server = try runtime.listen(session: nil)
       runtime.hasProposal = { [weak self] in self?.setup.proposal != nil }
+      runtime.proofreader = { [weak self] in
+        guard let setup = self?.setup else { return nil }
+        return setup.chat.proofreader(model: setup.overrides.chatModel)
+      }
       runtime.application = { [weak self] command in try self?.handle(command) }
       runtime.propose = { [weak self] args in
         try self?.setup.offer(args)
@@ -114,6 +118,9 @@ import SwiftUI
 
   private func handle(_ action: VoiceCommand) throws {
     switch action {
+    case .chatgpt:
+      setup.page = .chatgpt
+      showPreferences()
     case .settings:
       switch runtime.state.failure {
       case .missingModel, .speechUnavailable: setup.page = .models
