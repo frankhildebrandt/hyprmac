@@ -14,12 +14,20 @@ import Testing
     kAXNumberOfCharactersAttribute: NSNumber(value: 1234),
   ]
   var writable = false
+  var onMetadata: () -> Void = {}
   var onRead: () -> Void = {}
   var window: AXUIElement? = AXUIElementCreateApplication(128412)
   var field: AXUIElement? = AXUIElementCreateApplication(128411)
   var selection: NSRange? = NSRange(location: 5, length: 0)
   var result: CFTypeRef? = "Hi 👋" as CFString
   var queries: [NSRange] = []
+
+  func serve(_ access: DictationAccess, in directory: URL) throws -> DictationService {
+    access.current = target
+    access.trusted = { self.trusted }
+    access.insert = { _, words in words == "Done" }
+    return try DictationService(directory: directory, access: access, verify: { _ in true })
+  }
 
   func target() -> Target {
     let focus = Focus(pid: pid, window: window, field: field, selection: selection, secure: secure)
@@ -31,6 +39,7 @@ import Testing
     target.reader.attributes = { [self] element, keys in
       #expect(element == field)
       #expect(!keys.contains(kAXValueAttribute) && !keys.contains(kAXSelectedTextAttribute))
+      onMetadata()
       var snapshot = attributes
       if let selection, snapshot[kAXSelectedTextRangeAttribute] == nil {
         var range = CFRange(location: selection.location, length: selection.length)

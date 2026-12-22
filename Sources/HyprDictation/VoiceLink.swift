@@ -4,10 +4,17 @@ import HyprIPC
 /// Allow one request at a time. A timeout ends the stream so a late reply can
 /// never be taken as permission for another dictation.
 @MainActor package final class VoiceLink {
+  private enum ReadPermission {
+    case capturing
+    case available(UUID, String)
+    case requested(UUID)
+  }
+
   private let channel: LocalChannel
   private var reply: CheckedContinuation<DictationPacket?, Never>?
   private var timeout: Task<Void, Never>?
   private var closed = false
+  private var permission: ReadPermission?
   package var ended: () -> Void = {}
   package var action: (VoiceCommand) -> Void = { _ in }
 
@@ -36,7 +43,9 @@ import HyprIPC
         switch message {
         case .start: action(.start)
         case .stop: action(.stop)
-        case .cancel: action(.cancel)
+        case .cancel:
+          permission = nil
+          action(.cancel)
         default:
           guard let pending = reply else { return close() }
           reply = nil
@@ -61,8 +70,27 @@ import HyprIPC
   }
 
   package func capture() async -> Target? {
-    guard case .target(let handle) = await ask(.capture) else { return nil }
-    return handle?.target
+    permission = .capturing
+    guard case .target(let handle?) = await ask(.capture), case .capturing = permission,
+      !Task.isCancelled
+    else {
+      permission = nil
+      return nil
+    }
+    let available = handle.supportsPrecedingText == true && handle.pid > 0 && !handle.bundle.isEmpty
+    permission = available ? .available(handle.id, handle.bundle) : nil
+    return handle.target
+  }
+
+  /// Request once after a confirmed start. Older peers would close on an unknown packet.
+  package func precedingText(_ id: UUID) async -> String? {
+    guard case .available(id, let bundle) = permission else { return nil }
+    permission = .requested(id)
+    guard
+      case .context(id, bundle, let text?) = await ask(.precedingText(id: id, bundle: bundle)),
+      case .requested(id) = permission, !Task.isCancelled
+    else { return nil }
+    return FieldReader.validated(text)
   }
 
   package func matches(_ id: UUID) async -> Bool {
@@ -71,15 +99,23 @@ import HyprIPC
   }
 
   package func deliver(_ text: String, to id: UUID) async -> Bool {
+    switch permission {
+    case .available(id, _), .requested(id): permission = nil
+    default: break
+    }
     guard case .result(true) = await ask(.insert(id, text)) else { return false }
     return true
   }
 
-  package func discard() { channel.post(.discard) }
+  package func discard() {
+    permission = nil
+    channel.post(.discard)
+  }
 
   package func close() {
     guard !closed else { return }
     closed = true
+    permission = nil
     channel.close()
     timeout?.cancel()
     reply?.resume(returning: nil)

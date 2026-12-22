@@ -126,4 +126,23 @@ import Testing
     #expect(await task.value == nil)
     #expect(field.queries.count == (duringRead ? 1 : 0))
   }
+
+  @Test(arguments: [true, false])
+  func metadataCannotOutlivePermission(afterRead: Bool) {
+    let field = ContextField()
+    field.onMetadata = { [unowned field] in
+      if !afterRead || !field.queries.isEmpty { field.trusted = false }
+    }
+    #expect(field.target().precedingText() == nil)
+    #expect(field.queries.count == (afterRead ? 1 : 0))
+  }
+
+  @Test func aRangeSplittingASurrogatePairIsDiscardedWithoutExpandingIt() {
+    let field = ContextField()
+    field.selection = NSRange(location: 501, length: 0)
+    let units: [UniChar] = [0xDE00] + Array(repeating: 97, count: 499)
+    field.result = CFStringCreateWithCharacters(nil, units, units.count)
+    #expect(field.target().precedingText() == nil)
+    #expect(field.queries == [NSRange(location: 1, length: 500)])
+  }
 }

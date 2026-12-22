@@ -23,7 +23,7 @@ import AppKit
     return result
   }
 
-  func read(_ target: Target, while valid: () -> Bool) -> String? {
+  func read(_ target: Target, current: () -> Target?, while authorized: () -> Bool) -> String? {
     guard !requested else { return nil }
     requested = true
     let focus = target.focus
@@ -32,7 +32,10 @@ import AppKit
       selection.location > 0, selection.location != NSNotFound
     else { return nil }
     func allowed() -> Bool {
-      !Task.isCancelled && valid() && editable(field, in: window, selection: selection)
+      guard !Task.isCancelled, authorized(), let now = current(), now.bundle == target.bundle,
+        focus.matches(now.focus), editable(field, in: window, selection: selection)
+      else { return false }
+      return !Task.isCancelled && authorized()
     }
 
     let length = min(selection.location, Self.limit)
@@ -45,7 +48,7 @@ import AppKit
   }
 
   static func validated(_ text: String) -> String? {
-    guard !text.allSatisfy(\.isWhitespace),
+    guard text.utf16.count <= limit, !text.allSatisfy(\.isWhitespace),
       !text.unicodeScalars.contains(where: {
         ($0.properties.generalCategory == .control && $0 != "\n")
           || $0.properties.isBidiControl || $0 == "\u{FFFD}"
@@ -58,9 +61,6 @@ import AppKit
 extension Target {
   /// Call once after dictation starts, never while capturing or confirming the target.
   package func precedingText() -> String? {
-    reader.read(self) {
-      guard reader.trusted(), let now = reader.current(), now.bundle == bundle else { return false }
-      return focus.matches(now.focus)
-    }
+    reader.read(self, current: reader.current, while: reader.trusted)
   }
 }
