@@ -21,6 +21,10 @@ targets:
   HyprVoice:
     type: application
     platform: macOS
+    postBuildScripts:
+      - name: Build offline speech engine
+        basedOnDependencyAnalysis: false
+        script: bash scripts/build-voice-engine.sh "$TARGET_BUILD_DIR/$WRAPPER_NAME"
     sources:
       - path: Voice
       - path: Examples/voice.lua
@@ -33,7 +37,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: de.frankhildebrandt.HyprVoice
         PRODUCT_MODULE_NAME: HyprVoiceApp
         INFOPLIST_KEY_LSUIElement: YES
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "HyprVoice uses your microphone while you dictate. Audio goes to OpenAI only if you select it in Lua."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "HyprVoice uses your microphone while you dictate. Audio goes to OpenAI only if you select it in Settings or Lua."
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
   HyprBrowser:
