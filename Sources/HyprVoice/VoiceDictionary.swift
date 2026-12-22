@@ -42,8 +42,42 @@ package struct VoiceDictionary {
       data.count == info.st_size, data.count <= Self.byteLimit
     else { throw CocoaError(.fileReadCorruptFile) }
     let saved = try JSONDecoder().decode([VoiceWord].self, from: data)
+    guard Self.unambiguous(data, entries: saved.count) else {
+      throw CocoaError(.fileReadCorruptFile)
+    }
     try VoiceWord.validate(saved)
     return saved
+  }
+
+  /// JSONDecoder accepts duplicate keys and trailing commas. Each decoded word already
+  /// requires four distinct fields, so any extra field makes the consent record ambiguous.
+  private static func unambiguous(_ data: Data, entries: Int) -> Bool {
+    guard let json = String(data: data, encoding: .utf8) else { return false }
+    var fields = 0
+    var quoted = false
+    var escaped = false
+    var comma = false
+    for scalar in json.unicodeScalars {
+      if quoted {
+        if escaped {
+          escaped = false
+        } else if scalar == "\\" {
+          escaped = true
+        } else if scalar == "\"" {
+          quoted = false
+        }
+        continue
+      }
+      switch scalar {
+      case "\"": quoted = true
+      case ":": fields += 1
+      case "}", "]": if comma { return false }
+      case " ", "\t", "\r", "\n": continue
+      default: break
+      }
+      comma = scalar == ","
+    }
+    return fields == entries * 4
   }
 
   package mutating func save(_ word: VoiceWord, replacing original: VoiceWord? = nil) throws {

@@ -130,14 +130,34 @@ func temporaryDictionary() -> URL {
     #"{"bundle":"*","spelling":"bad\r\npart","variants":[],"cloud":true}"#,
     #"{"bundle":"*","spelling":"Hint","variants":["\t"],"cloud":true}"#,
     #"{"bundle":"*","spelling":"Hint","variants":[],"cloud":"true"}"#,
+    #"{"bundle":"*","spelling":"Hint","variants":[],"cloud":true,"cloud":false}"#,
+    #"{"bundle":"*","spelling":"Hint","variants":[],"cloud":true,"private":true}"#,
+    #"{"bundle":"*","spelling":"Hint","variants":[],"cloud":true,}"#,
     #"{"bundle":"mail.*","spelling":"Hint","variants":[],"cloud":true}"#,
   ] {
-    try Data("[\(entry)]".utf8).write(to: file)
+    let data = Data("[\(entry)]".utf8)
+    try data.write(to: file)
     setup.dictionary.reload()
     #expect(setup.dictionary.invalid)
     #expect(setup.dictionary.words == [original])
     #expect(setup.effective.profile(for: "any").cloudWords.isEmpty)
+    #expect(throws: (any Error).self) { try setup.dictionary.remove(original) }
+    #expect(try Data(contentsOf: file) == data)
   }
+}
+
+@Test @MainActor func quotesAndPunctuationInWordsStayLiteralInThePrivateFile() throws {
+  let file = temporaryDictionary()
+  defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+  let setup = VoiceSetup(dictionaryFile: file)
+  let word = try VoiceWord(
+    bundle: "*", spelling: #"App: "Text""#, variants: [#"\"cloud\":true"#, ",]", "a,b"],
+    cloud: false)
+  try setup.dictionary.save(word)
+  setup.dictionary.reload()
+  #expect(setup.dictionary.words == [word])
+  #expect(!setup.dictionary.invalid)
+  #expect(setup.effective.profile(for: "mail").cloudWords.isEmpty)
 }
 
 @Test @MainActor func aStaleEditorCannotRestoreRevokedConsentOrOverwriteBrokenData() throws {
