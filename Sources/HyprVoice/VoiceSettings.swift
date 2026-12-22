@@ -41,6 +41,7 @@ package enum PlaybackMode: String, CaseIterable, Sendable {
 
 package struct VoiceProfile: Equatable, Sendable {
   package var model = VoiceModel.apple
+  package internal(set) var context = FieldContext.local
   package internal(set) var playback = PlaybackMode.lower
   package internal(set) var playbackVolume = 0.4
   package internal(set) var rewrite = false
@@ -65,11 +66,19 @@ package struct VoiceSettings: Sendable {
   private var names: [String: [String: String]] = [:]
   package internal(set) var words: [VoiceWord] = []
   var sharingPaused = false
-  var wordFiles: (lua: URL, dictionary: URL)?
+  private(set) var contextApps: Set<String> = []
+  var personalContexts: [String: FieldContext] = [:]
+  var contextPaused = false
+  var ruleFiles: (lua: URL, dictionary: URL, context: URL)?
 
   package func profile(for bundle: String) -> VoiceProfile {
     var profile = apps[bundle] ?? defaults
     overrides.apply(to: &profile)
+    if contextPaused {
+      profile.context = .off
+    } else if let mode = personalContexts[bundle] {
+      profile.context = mode
+    }
     for scope in [bundle, "*"] {
       for word in words where word.bundle == scope { profile.add(word) }
       profile.vocabulary.merge(names[scope, default: [:]]) { first, _ in first }
@@ -112,6 +121,8 @@ package struct VoiceSettings: Sendable {
       guard row.count == 3 else { throw CommandError("Expected name and value") }
       switch row[1] {
       case "language": settings.language = try AppLanguage(row[2])
+      case "context" where row[2] == "cloud":
+        throw CommandError("Cloud context requires an explicit app rule")
       case "whisper_size":
         guard let choice = VoiceChoice(rawValue: "whisper-" + row[2]), choice.engine == .whisper
         else { throw CommandError("Expected tiny, base or small") }
@@ -124,6 +135,7 @@ package struct VoiceSettings: Sendable {
     }
     for row in records where row.first == "app" {
       guard row.count == 4 else { throw CommandError("Invalid app rule") }
+      if row[2] == "context" { settings.contextApps.insert(row[1]) }
       var profile = settings.apps[row[1]] ?? settings.defaults
       try profile.apply(row[2], row[3])
       settings.apps[row[1]] = profile
@@ -157,6 +169,11 @@ extension VoiceProfile {
     switch option {
     case "playback": playback = try PlaybackMode(value)
     case "playback_volume": playbackVolume = try PlaybackMode.volume(value)
+    case "context":
+      guard let mode = FieldContext(rawValue: value) else {
+        throw CommandError("Expected off, local or cloud for context")
+      }
+      context = mode
     case "model":
       guard let model = VoiceModel(rawValue: value) else { throw CommandError("Unknown model") }
       self.model = model
