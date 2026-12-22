@@ -65,12 +65,16 @@ import Testing
         return "No speech"
       }, partial: { _ in }, unavailable: { _ in })
     _ = try take.append(cancel ? Data([0, 60]) : Data(count: 320))
-    if cancel { take.cancel() }
-    await #expect(throws: (any Error).self) {
-      try await take.finish { _, _ in
-        Issue.record("No audio should be sent")
-        return ""
-      }
+    let unexpected: @Sendable (Data, VoiceProfile) async throws -> String = { _, _ in
+      Issue.record("No audio should be sent")
+      return ""
+    }
+    if cancel {
+      take.cancel()
+      await #expect(throws: CancellationError.self) { try await take.finish(using: unexpected) }
+    } else {
+      let text = try await take.finish(using: unexpected)
+      #expect(text.isEmpty)
     }
     #expect(throws: CancellationError.self) { try take.append(Data([0, 50])) }
   }

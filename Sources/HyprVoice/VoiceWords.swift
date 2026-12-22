@@ -40,7 +40,7 @@ extension VoiceCommand {
 }
 
 extension VoiceFailure {
-  func message(_ text: AppText) -> String {
+  package func message(_ text: AppText) -> String {
     switch self {
     case .accessibility:
       text("Allow Accessibility in Settings so HyprVoice can check the text field.")
@@ -48,9 +48,8 @@ extension VoiceFailure {
     case .noTarget: text("Select a text field in another app and try again.")
     case .microphone: text("Allow microphone access and check your input device.")
     case .tooLong: text("Recording stopped after five minutes. Start a shorter dictation.")
-    case .silence: text("No speech detected. Try again.")
     case .speechUnavailable: text("Prepare Apple speech recognition for this language in Settings.")
-    case .invalidAudio: text("Audio input changed. Check the microphone and try again.")
+    case .invalidAudio: text("The recording was incomplete. Please try again.")
     case .missingModel: text("Download the model in Settings or check the paths in Lua.")
     case .recognizer: text("The local recognizer could not transcribe this audio.")
     case .key: text("Check your OpenAI key in Settings.")

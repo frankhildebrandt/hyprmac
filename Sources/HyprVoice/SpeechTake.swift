@@ -50,7 +50,7 @@ import Foundation
     try Task.checkCancellation()
     guard clip.hasSignal else {
       cancel()
-      throw VoiceFailure.silence
+      return ""
     }
     feed.finish()
     let raw: String

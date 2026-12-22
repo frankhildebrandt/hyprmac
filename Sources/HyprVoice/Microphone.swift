@@ -11,7 +11,17 @@ package enum CaptureFormat {
       && format.mFormatFlags & kAudioFormatFlagIsBigEndian == 0
   }
 
-  static func extract(_ buffer: CMSampleBuffer, model: VoiceModel) throws -> Data {
+  package static func forward(
+    _ buffer: CMSampleBuffer, model: VoiceModel = .apple,
+    to feed: AsyncThrowingStream<Data, any Error>.Continuation
+  ) throws {
+    guard let bytes = try extract(buffer, model: model) else { return }
+    if case .dropped = feed.yield(bytes) { throw VoiceFailure.invalidAudio }
+  }
+
+  /// Core Media may deliver timing markers without samples at either end of a capture.
+  private static func extract(_ buffer: CMSampleBuffer, model: VoiceModel) throws -> Data? {
+    if buffer.numSamples == 0 { return nil }
     guard let description = buffer.formatDescription,
       let format = CMAudioFormatDescriptionGetStreamBasicDescription(description),
       accepts(format.pointee, model: model), let audio = buffer.dataBuffer,
@@ -99,9 +109,10 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, 
   ) {
     guard session != nil else { return }
     do {
-      let bytes = try CaptureFormat.extract(sampleBuffer, model: model)
-      if case .enqueued = channel.continuation.yield(bytes) { return }
-    } catch {}
-    queue.async { self.end(.invalidAudio) }
+      try CaptureFormat.forward(sampleBuffer, model: model, to: channel.continuation)
+    } catch {
+      channel.continuation.finish(throwing: VoiceFailure.invalidAudio)
+      stop()
+    }
   }
 }

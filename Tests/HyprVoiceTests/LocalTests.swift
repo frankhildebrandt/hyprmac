@@ -45,6 +45,18 @@ private final class FakeCLI {
   #expect(!FileManager.default.fileExists(atPath: lines[1]))
 }
 
+@Test(.timeLimit(.minutes(1))) @MainActor
+func anEmptyLocalResultFileDismissesTheOverlayWithoutAnError() async throws {
+  let fixture = try FakeCLI(#": > "$2""#)
+  let voice = runtime()
+  voice.settings = try fixture.settings("external")
+  try voice.hold(.start)
+  try voice.hold(.stop)
+  try await waitForVoice { voice.state.dictation.phase == .idle }
+  #expect(voice.state.failure == nil)
+  #expect(!voice.state.visible)
+}
+
 @Test func aTimedOutRecognizerIsReapedAndCannotKeepItsRecording() async throws {
   let fixture = try FakeCLI(
     #"""

@@ -75,6 +75,12 @@ With **Reduce motion** enabled in macOS, the waveform stops travelling.
 Dictations are limited to five minutes. Reaching the time limit discards
 the recording.
 
+If the recording is silent or the final transcript is empty, the overlay
+and any preview disappear when you release the key. The text field and
+clipboard stay unchanged. Empty audio packets at the start or end are harmless.
+If audio data is incomplete, HyprVoice discards the dictation and asks you
+to try again.
+
 The preview uses [Apple’s on-device speech recognition](https://developer.apple.com/videos/play/wwdc2025/277/) by default.
 It is optional for Whisper, Parakeet, custom tools and `openai`. With these
 models you only see the final text if a matching Apple model is unavailable.
