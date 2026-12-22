@@ -5,11 +5,14 @@ let package = Package(
   name: "HyprMac",
   platforms: [.macOS(.v26)],
   products: [
+    .library(name: "HyprVoice", targets: ["HyprVoice"]),
     .library(name: "HyprBrowserApp", targets: ["HyprBrowserApp"]),
     .library(name: "HyprMacKit", targets: ["HyprMacKit"]),
     .executable(name: "hyprmacctl", targets: ["hyprmacctl"]),
   ],
   targets: [
+    .target(name: "HyprVoice", dependencies: ["HyprConfig", "HyprIPC"]),
+    .testTarget(name: "HyprVoiceTests", dependencies: ["HyprVoice", "HyprIPC", "HyprConfig"]),
     .target(name: "HyprIPC"),
     .target(name: "HyprWindowing", dependencies: ["HyprIPC"]),
     .target(name: "HyprT3"),
