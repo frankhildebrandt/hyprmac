@@ -101,7 +101,7 @@ import HyprIPC
     if profile.model == .openaiLive, let credential {
       stream =
         LiveSpeech(
-          key: credential, connect: connectLive,
+          key: credential, keywords: profile.openAIKeywords, connect: connectLive,
           valid: permission(for: app, id: id)
         ).transcribe
     } else {
