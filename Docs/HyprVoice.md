@@ -11,6 +11,13 @@ HyprVoice läuft in der Menüleiste auf Apple Silicon ab macOS 26.
 
 ## Bauen und starten
 
+Ziehe `HyprVoice.app` aus der
+[gemeinsamen DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) nach **Programme**.
+Die App bringt LuaJIT und die lokale Erkennung mit. Sprachmodelle richtest du
+in den Einstellungen ein. In `Extras` liegen `voice.lua` und `hyprmacctl`.
+
+### Eigener Build von HyprVoice
+
 Du brauchst Xcode mit dem macOS-26-SDK, Swift ab 6.2, XcodeGen und für die
 Lua-Datei LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`.
 Führe im [Projekt](https://github.com/frankhildebrandt/hyprmac) den Build aus.
@@ -26,7 +33,11 @@ bash scripts/build.sh HyprVoice
 
 Entpacke `.build/HyprVoice-arm64.zip` und ziehe `HyprVoice.app` nach
 **Programme**. Das Archiv enthält auch `hyprmacctl`, die Anleitung und
-`voice.lua`. Öffne HyprVoice. Der erste Start zeigt die Einstellungen.
+`voice.lua`.
+
+### Erster Start
+
+Öffne HyprVoice. Der erste Start zeigt die Einstellungen.
 
 1. Wähle **Vorlage verwenden**. HyprVoice prüft die [Vorlage](../Examples/voice.lua)
    und legt `~/.config/hyprvoice/config.lua` nur an, wenn die Datei fehlt.

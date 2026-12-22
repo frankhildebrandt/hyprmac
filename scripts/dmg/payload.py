@@ -1,0 +1,85 @@
+"""Build the native products and stage only the intended release files."""
+import os
+import plistlib
+import shutil
+import subprocess
+from pathlib import Path
+
+from signing import check_code, sign
+
+APPS = {"HyprMac": "config", "HyprBrowser": "browser", "HyprTerm": "terminal", "HyprVoice": "voice"}
+BASE = "de.frankhildebrandt."
+CLI = BASE + "HyprMac.cli"
+IMAGE = BASE + "HyprMac.dmg"
+RELEASE = ".build/xcode/Build/Products/Release"
+TERMINAL = Path("Experiments/HyprTerm/NativeWindow")
+NATIVE = TERMINAL.parent / "GhosttyMetal/.build/native"
+LUA = Path("/opt/homebrew/opt/luajit")
+
+
+def build(source):
+    env = dict(os.environ, HYPRMAC_SIGN_IDENTITY="-")
+    for app in ("HyprMac", "HyprBrowser", "HyprVoice"):
+        subprocess.run(["bash", "scripts/build.sh", app], env=env, cwd=source, check=True)
+    if not (source / NATIVE / "ThirdParty.txt").is_file():
+        bridge = source / TERMINAL.parent / "GhosttyMetal"
+        subprocess.run(["bash", "prepare.sh"], cwd=bridge, check=True)
+    subprocess.run(["bash", TERMINAL / "build.sh"], cwd=source, check=True)
+
+
+def code(folder):
+    """Yield helpers before their enclosing apps. Use stable IDs across releases."""
+    yield folder / "Extras/hyprmacctl", CLI
+    for name in APPS:
+        app = folder / (name + ".app")
+        identifier = BASE + name + (".experiment" if name == "HyprTerm" else "")
+        yield app / "Contents/Helpers/luajit", identifier + ".luajit"
+        if name == "HyprVoice":
+            yield app / "Contents/Helpers/hyprvoice-asr", identifier + ".asr"
+        if name == "HyprTerm":
+            yield app / "Contents/MacOS/HyprTermFixture", identifier + ".fixture"
+        yield app, identifier
+
+
+def stage(source, folder, identity):
+    extras = folder / "Extras"
+    extras.mkdir(parents=True)
+    (folder / "Applications").symlink_to("/Applications")
+    shutil.copy(source / ".build/release/hyprmacctl", extras)
+    shutil.copyfile(source / "scripts/dmg/Readme.txt", extras / "Readme.txt")
+    for name, config in APPS.items():
+        shutil.copyfile(source / "Examples" / (config + ".lua"), extras / (config + ".lua"))
+        product = (source / TERMINAL if name == "HyprTerm" else source) / RELEASE
+        app = folder / (name + ".app")
+        subprocess.run(["ditto", "--norsrc", "--noextattr", "--noqtn", product / app.name, app],
+                       check=True)
+        helper = app / "Contents/Helpers/luajit"
+        helper.parent.mkdir(exist_ok=True)
+        shutil.copy(LUA / "bin/luajit", helper)
+        resources = app / "Contents/Resources"
+        shutil.copyfile(LUA / "COPYRIGHT", resources / "LuaJIT.txt")
+        if name == "HyprTerm":
+            shutil.copyfile(source / NATIVE / "ThirdParty.txt", resources / "ThirdParty.txt")
+    for path, identifier in code(folder):
+        sign(path, identity, identifier)
+    info = plistlib.loads((folder / "HyprMac.app/Contents/Info.plist").read_bytes())
+    return info["CFBundleShortVersionString"]
+
+
+def verify(folder, team, gatekeeper=False):
+    if os.readlink(folder / "Applications") != "/Applications":
+        raise SystemExit("Incorrect Applications link")
+    for path, identifier in code(folder):
+        check_code(path, identifier, team)
+        if path.suffix == ".app" and gatekeeper:
+            subprocess.run(["spctl", "--assess", "--type", "execute", "-vv", path], check=True)
+    for name, config in APPS.items():
+        resources = folder / (name + ".app") / "Contents/Resources"
+        required = [folder / "Extras" / (config + ".lua"), resources / "LuaJIT.txt"]
+        if name == "HyprTerm":
+            required.append(resources / "ThirdParty.txt")
+        if name == "HyprVoice":
+            required.append(resources / "VoiceLicenses/onnxruntime-notices.txt")
+        for file in required:
+            if not file.stat().st_size:
+                raise SystemExit(f"Empty resource: {file}")

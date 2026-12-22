@@ -178,8 +178,8 @@ extension ToolSettingsTests {
       String(source[..<marker.lowerBound])
       + source[marker.lowerBound...].replacingOccurrences(of: "-- ", with: "")
     let settings = try read(enabled)
-    #expect(settings.tools.map(\.name) == ["stats", "notes"])
-    #expect(settings.tools.map(\.reuse) == [true, false])
+    #expect(settings.tools.map(\.name) == ["stats", "keepr", "notes"])
+    #expect(settings.tools.map(\.reuse) == [true, true, false])
     #expect(settings.copyKey == "c")
     #expect(settings.sessionKey == "p")
   }

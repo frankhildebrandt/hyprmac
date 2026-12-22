@@ -3,7 +3,8 @@
 HyprMac 0.2 is an initial release you can run locally on Apple Silicon with macOS 26 or later.
 It automatically arranges your app windows and keeps the familiar macOS window frames.
 
-Build HyprMac as a standalone app. [HyprBrowser](BrowserGettingStarted.md),
+The [shared DMG on GitHub](https://github.com/frankhildebrandt/hyprmac/releases/latest)
+includes all four apps. [HyprBrowser](BrowserGettingStarted.md),
 [HyprTerm](HyprTerm.md) and the dictation app [HyprVoice](HyprVoice.md) have separate build instructions.
 Each app runs independently, reads its own Lua file and works with `hyprmacctl`.
 
@@ -17,10 +18,19 @@ also requires Screen Recording permission.
 
 ## Build and launch
 
-You need Xcode with the macOS 26 SDK or later, Swift 6.2 or later, and XcodeGen.
-Lua configurations require the Homebrew package `luajit` at `/opt/homebrew/opt/luajit`.
+Open the DMG, drag the apps you want to **Applications**, and launch them from there.
+Each app includes LuaJIT. The `Extras` folder contains four Lua examples and
+`hyprmacctl`. To use the CLI, copy it to a directory on your `PATH`. To check the
+download, save the `.sha256` file in the same folder and run
+`shasum -a 256 -c HyprMac-0.2.0-arm64.dmg.sha256`.
+
 Without a configuration file, HyprMac starts with no global keyboard shortcuts.
-The menu, CLI, and MCP remain available.
+The menu, CLI, and MCP remain available. Tiling starts paused on first launch.
+
+### Build HyprMac separately
+
+This option requires Xcode with the macOS 26 SDK or later, Swift 6.2 or later, and XcodeGen.
+For Lua, this standalone build uses the Homebrew package `luajit` at `/opt/homebrew/opt/luajit`.
 
 If you don't have the source code locally yet, open Terminal and download the project.
 
@@ -46,7 +56,9 @@ The build uses [Icon Composer](https://developer.apple.com/documentation/xcode/c
 to create the app icon from the vector layers in `App/AppIcon.icon`. It checks the asset
 catalog and the ICNS file in the bundle. The menu bar icon still shows the current tiling state.
 
-Tiling starts paused on first launch. Click the pause icon in the menu bar to open the menu.
+### First launch
+
+Click the pause icon in the menu bar to open the menu.
 If you haven't granted access yet, choose **Open Accessibility Settings…**, add the app you built,
 and enable it. macOS may ask for permission again after a new local build.
 When you choose **Start Tiling**, HyprMac arranges the windows it detects on all displays.
@@ -57,7 +69,7 @@ any windows it minimized. Windows retain their most recent sizes and positions.
 
 You can start with two shortcuts of your own in the [Lua configuration](Lua.md).
 For all the bindings in the table, use the [default configuration](../../../Examples/config.lua).
-The release includes it as `config.lua` alongside the app. When starting from the repository
+The DMG includes it as `Extras/config.lua`. In the ZIP it sits alongside the app. When starting from the repository
 for the first time, this command copies the template only if the file doesn't already exist.
 
 ```sh
@@ -65,7 +77,7 @@ mkdir -p ~/.config/hyprmac
 cp -n Examples/config.lua ~/.config/hyprmac/config.lua
 ```
 
-In the extracted release folder, replace `Examples/config.lua` with `config.lua`.
+In `Extras` or the extracted ZIP, replace `Examples/config.lua` with `config.lua`.
 If you already have your own file, copy just the missing bindings from the template.
 
 | Shortcut in the Lua template | Action |
@@ -508,3 +520,40 @@ Two separate runs test previews using only the helper's windows.
 the preview. If permission is missing, it checks direct AX placement.
 `python3 scripts/test-app.py --stream-displays` requires permission and opens two test
 windows per display.
+
+## Build the shared DMG
+
+Build from the repository root on Apple Silicon with macOS 26 or later.
+You need Xcode, XcodeGen, Python 3 and the Homebrew package `luajit`.
+The first build downloads and checks the dependencies for HyprTerm and HyprVoice.
+The local test creates an ad hoc signed image with the suffix `-local`.
+The optional package test mounts it read-only and runs only the four Lua
+interpreters. Only use this test with your own build.
+
+```sh
+python3 scripts/dmg --local
+HYPRMAC_TEST_DMG="$PWD/.build/HyprMac-0.2.0-arm64-local.dmg" swift test --filter theSuiteInstallsFourIndependentAppsWithTheirOwnLuaInterpreters
+```
+
+For distribution, select a **Developer ID Application** identity as described
+in [Stable local signing](#stable-local-signing). The script reads
+`HYPRMAC_SIGN_IDENTITY` or `~/.config/hyprmac/signing-identity`. Create the
+Keychain profile once. Replace `ACCOUNT` and `TEAMID` with your Apple Account
+and team ID. Enter the app-specific password only at the hidden prompt. Skip
+the first line if the profile already exists.
+
+```sh
+xcrun notarytool store-credentials HyprMac --apple-id ACCOUNT --team-id TEAMID
+python3 scripts/dmg --release HyprMac
+python3 scripts/dmg --verify .build/HyprMac-0.2.0-arm64.dmg
+```
+
+A release requires a clean Git checkout. The script exports `HEAD`, rebuilds
+the four apps and signs all executables with the hardened runtime and secure
+timestamps. It then signs the DMG and sends only that image to
+[Apple for notarization](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
+After acceptance, it staples the ticket, checks the image and apps with Gatekeeper
+and writes the `.sha256` file for the final DMG in `.build`. If interrupted after
+submission, the pending image remains at the printed path and the submission ID
+appears in the output. Use `--verify` to repeat verification without another
+upload. Publish only the verified image and checksum for the same Git revision.

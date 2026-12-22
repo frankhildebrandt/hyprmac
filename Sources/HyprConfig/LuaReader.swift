@@ -3,7 +3,9 @@ import HyprIPC
 
 /// A fresh interpreter collects declarations. No application commands run while loading.
 package enum LuaReader {
-  package static func read(_ url: URL, declarations: String) throws -> [[String]] {
+  package static func read(
+    _ url: URL, declarations: String, app: URL = Bundle.main.bundleURL
+  ) throws -> [[String]] {
     let program = #"""
       local lines, size = {}, 0
       local function record(kind)
@@ -30,7 +32,12 @@ package enum LuaReader {
       """#
 
     let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/opt/homebrew/opt/luajit/bin/luajit")
+    let helper = app.appending(path: "Contents/Helpers/luajit")
+    if app.pathExtension == "app", FileManager.default.fileExists(atPath: helper.path) {
+      process.executableURL = helper
+    } else {
+      process.executableURL = URL(filePath: "/opt/homebrew/opt/luajit/bin/luajit")
+    }
     process.arguments = ["-joff", "-e", program]
     process.environment = [:]
     let source = try FileHandle(forReadingFrom: url)

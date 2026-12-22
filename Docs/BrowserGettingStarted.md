@@ -7,7 +7,10 @@ läuft auch ohne HyprMac und braucht weder Bedienungshilfen noch Bildschirmaufna
 
 ## Installierte App oder eigener Build
 
-Du baust HyprBrowser separat. [HyprMac](GettingStarted.md),
+Ziehe `HyprBrowser.app` aus der
+[gemeinsamen DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) nach **Programme**.
+Die App enthält LuaJIT. `browser.lua` und `hyprmacctl` liegen in `Extras`.
+Du kannst HyprBrowser auch separat bauen. [HyprMac](GettingStarted.md),
 [HyprTerm](HyprTerm.md) und [HyprVoice](HyprVoice.md) sind optional und haben eigene Bauanleitungen.
 
 Ist `HyprBrowser.app` schon in **Programme**, öffne sie dort. Liegt
@@ -286,9 +289,9 @@ beim Wechsel des Tabs oder Profils ungespeichert.
 
 ## Freiwillige Lua-Konfiguration
 
-Für Lua benötigt der Browser LuaJIT unter
-`/opt/homebrew/opt/luajit/bin/luajit`. Nach der Installation mit
-`brew install luajit` lässt sich die mitgelieferte Vorlage übernehmen.
+Nur der Einzelbuild benötigt LuaJIT unter
+`/opt/homebrew/opt/luajit/bin/luajit` aus `brew install luajit`.
+Wechsle für die folgenden Befehle in `Extras` oder den entpackten ZIP-Ordner.
 `cp -n` lässt eine vorhandene Konfiguration unverändert.
 
 ```sh

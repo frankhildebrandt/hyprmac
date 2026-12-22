@@ -9,6 +9,10 @@ auf einem Display wurde nicht untersucht.
 
 ## Reproduzieren
 
+`prepare.sh` sammelt die Lizenztexte der Build-Abhängigkeiten vor dem
+Aufräumen in `.build/native/ThirdParty.txt`. Der DMG-Build legt diese
+Datei in den Ressourcen von HyprTerm ab.
+
 Apple Silicon, macOS 26, Xcode mit Swift ab 6.2, Internet für `prepare.sh`
 und Zugriff auf ein Metal-Gerät. Aus dem Repository-Stamm ausführen.
 Die Kommandos verwenden ausschließlich synthetische Kinder mit privaten PTYs.

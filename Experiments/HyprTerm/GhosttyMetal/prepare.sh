@@ -14,3 +14,6 @@ cp "$probe/Native/hypr_metal.zig" src/
     -Drenderer=metal -Dfont-backend=coretext -Dsentry=false -Di18n=false \
     -Demit-macos-app=false -Demit-xcframework=false -Demit-exe=false \
     -Demit-terminfo=false -Demit-termcap=false -Demit-docs=false -Demit-themes=false
+
+# Preserve notices before the verified build dependencies are removed.
+python3 "$probe/notices.py" "$work/$zig" "$PWD" "$probe/.build/native/ThirdParty.txt"
