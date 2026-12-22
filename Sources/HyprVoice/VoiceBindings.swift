@@ -50,16 +50,8 @@ extension VoiceHost {
 
   func reload() throws {
     setup.refresh()
-    do {
-      let next = try VoiceSettings.read(VoiceSetup.config)
-      try keys.replace(next.carbon)
-      hold = HoldKey()
-      setup.settings = next
-      setup.invalid = false
-      updateMonitor()
-    } catch {
-      setup.invalid = true
-      throw CommandError("Check Lua configuration, LuaJIT and shortcut conflicts")
-    }
+    try setup.loadConfiguration(VoiceSetup.config, register: keys.replace)
+    hold = HoldKey()
+    updateMonitor()
   }
 }

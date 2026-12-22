@@ -56,6 +56,7 @@ package struct VoiceSettings: Sendable {
 
   private var names: [String: [String: String]] = [:]
   var words: [VoiceWord] = []
+  var sharingPaused = false
 
   package func profile(for bundle: String) -> VoiceProfile {
     var profile = apps[bundle] ?? defaults
@@ -64,6 +65,7 @@ package struct VoiceSettings: Sendable {
       for word in words where word.bundle == scope { profile.add(word) }
       profile.vocabulary.merge(names[scope, default: [:]]) { first, _ in first }
     }
+    if sharingPaused { profile.cloudWords = [] }
     return profile
   }
 

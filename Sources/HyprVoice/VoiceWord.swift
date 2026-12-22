@@ -1,7 +1,7 @@
 import Foundation
 import HyprIPC
 
-struct VoiceWord: Sendable {
+package struct VoiceWord: Codable, Equatable, Sendable {
   let bundle: String
   let spelling: String
   let variants: [String]
@@ -9,7 +9,9 @@ struct VoiceWord: Sendable {
 
   var phrases: Set<String> { Set(([spelling] + variants).map(VoiceProfile.vocabularyKey)) }
 
-  init(bundle: String, spelling: String, variants: [String] = [], cloud: Bool = false) throws {
+  package init(
+    bundle: String, spelling: String, variants: [String] = [], cloud: Bool = false
+  ) throws {
     guard bundle == "*" || bundle.wholeMatch(of: /[a-zA-Z0-9._-]{1,256}/) != nil,
       Self.valid(spelling), variants.allSatisfy(Self.valid)
     else { throw CommandError("Invalid dictionary entry") }
@@ -17,6 +19,15 @@ struct VoiceWord: Sendable {
     self.spelling = spelling
     self.variants = variants
     self.cloud = cloud
+  }
+
+  package init(from decoder: any Decoder) throws {
+    let fields = try decoder.container(keyedBy: CodingKeys.self)
+    try self.init(
+      bundle: fields.decode(String.self, forKey: .bundle),
+      spelling: fields.decode(String.self, forKey: .spelling),
+      variants: fields.decode([String].self, forKey: .variants),
+      cloud: fields.decode(Bool.self, forKey: .cloud))
   }
 
   private static func valid(_ phrase: String) -> Bool {

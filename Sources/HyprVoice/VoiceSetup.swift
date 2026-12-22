@@ -10,6 +10,7 @@ import Speech
   var speechChoices: [String] = []
   static let config = URL.homeDirectory.appending(path: ".config/hyprvoice/config.lua")
   package var settings = VoiceSettings() { didSet { settingsChanged(effective) } }
+  package var dictionary: VoiceDictionary { didSet { settingsChanged(effective) } }
   package var overrides = VoiceOverrides() { didSet { settingsChanged(effective) } }
   package var library = ModelLibrary()
   package var proposal: VoiceProposal?
@@ -22,6 +23,8 @@ import Speech
   var settingsChanged: (VoiceSettings) -> Void = { _ in }
   package var effective: VoiceSettings {
     var config = settings
+    config.words = dictionary.words + settings.words
+    config.sharingPaused = invalid || dictionary.invalid
     config.overrides = overrides
     config.local.library = library
     config.local.choice = overrides.model
@@ -47,7 +50,10 @@ import Speech
   var failed: String?
   var reload: () -> Void = {}
 
-  package init(bundle: Bundle = .main, chat: ChatPlan? = nil) {
+  package init(
+    bundle: Bundle = .main, chat: ChatPlan? = nil, dictionaryFile: URL = VoiceDictionary.location
+  ) {
+    dictionary = VoiceDictionary(file: dictionaryFile)
     self.bundle = bundle
     self.chat = chat ?? ChatPlan()
   }
