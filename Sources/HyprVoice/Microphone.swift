@@ -1,18 +1,20 @@
 import AVFoundation
 
 package enum CaptureFormat {
-  package static func accepts(_ format: AudioStreamBasicDescription) -> Bool {
+  package static func accepts(_ format: AudioStreamBasicDescription, model: VoiceModel = .apple)
+    -> Bool
+  {
     format.mFormatID == kAudioFormatLinearPCM && format.mChannelsPerFrame == 1
-      && format.mSampleRate == Double(Recording.sampleRate)
+      && format.mSampleRate == Double(model.sampleRate)
       && format.mBitsPerChannel == 16 && format.mBytesPerFrame == 2
       && format.mFormatFlags & kAudioFormatFlagIsSignedInteger != 0
       && format.mFormatFlags & kAudioFormatFlagIsBigEndian == 0
   }
 
-  static func extract(_ buffer: CMSampleBuffer) throws -> Data {
+  static func extract(_ buffer: CMSampleBuffer, model: VoiceModel) throws -> Data {
     guard let description = buffer.formatDescription,
       let format = CMAudioFormatDescriptionGetStreamBasicDescription(description),
-      accepts(format.pointee), let audio = buffer.dataBuffer,
+      accepts(format.pointee, model: model), let audio = buffer.dataBuffer,
       audio.dataLength == buffer.numSamples * 2, audio.dataLength > 0
     else {
       throw VoiceFailure.invalidAudio
@@ -32,10 +34,13 @@ package enum CaptureFormat {
 final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable
 {
   private let queue = DispatchQueue(label: "HyprVoice.microphone", qos: .userInitiated)
+  private let model: VoiceModel
   private var session: AVCaptureSession?
   private var observers = [NSObjectProtocol]()
   private let channel = AsyncThrowingStream<Data, any Error>.makeStream(
     bufferingPolicy: .bufferingOldest(256))
+
+  init(model: VoiceModel) { self.model = model }
 
   func start() -> AsyncThrowingStream<Data, any Error> {
     queue.async {
@@ -58,7 +63,7 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, 
     guard session.canAddOutput(output) else { throw VoiceFailure.microphone }
     session.addOutput(output)
     output.audioSettings = [
-      AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: Recording.sampleRate,
+      AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: model.sampleRate,
       AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16,
       AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
       AVLinearPCMIsNonInterleaved: false,
@@ -94,7 +99,7 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, 
   ) {
     guard session != nil else { return }
     do {
-      let bytes = try CaptureFormat.extract(sampleBuffer)
+      let bytes = try CaptureFormat.extract(sampleBuffer, model: model)
       if case .enqueued = channel.continuation.yield(bytes) { return }
     } catch {}
     queue.async { self.end(.invalidAudio) }

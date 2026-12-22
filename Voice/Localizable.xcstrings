@@ -561,6 +561,41 @@
         }
       }
     },
+    "Audio streams to OpenAI as you speak. API charges can apply even if you cancel." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio streams to OpenAI as you speak. API charges can apply even if you cancel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Stimme wird schon beim Sprechen an OpenAI übertragen. Auch beim Abbrechen können API-Kosten entstehen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’audio est transmis à OpenAI pendant que vous parlez. L’API peut être facturée même si vous annulez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El audio se envía a OpenAI mientras hablas. El uso de la API puede generar costes aunque canceles."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’audio viene inviato a OpenAI mentre parli. L’API può comportare costi anche se annulli."
+          }
+        }
+      }
+    },
     "Back to Lua" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2801,37 +2836,37 @@
         }
       }
     },
-    "Saved in your Mac’s keychain. Selecting OpenAI sends completed recordings to OpenAI." : {
+    "Saved in your Mac’s keychain. OpenAI API sends audio on release. GPT-Live-Transcribe streams as you speak." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved in your Mac’s keychain. Selecting OpenAI sends completed recordings to OpenAI."
+            "value" : "Saved in your Mac’s keychain. OpenAI API sends audio on release. GPT-Live-Transcribe streams as you speak."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Schlüssel bleibt im Schlüsselbund deines Mac. Wenn du OpenAI auswählst, erhält OpenAI die fertigen Aufnahmen."
+            "value" : "Der Schlüssel wird im Schlüsselbund deines Mac gesichert. OpenAI API sendet die Aufnahme beim Loslassen, GPT-Live-Transcribe schon beim Sprechen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La clé est enregistrée dans le trousseau du Mac. Si vous choisissez OpenAI, les enregistrements terminés sont envoyés à OpenAI."
+            "value" : "La clé est enregistrée dans le trousseau du Mac. L’API OpenAI envoie l’audio quand vous relâchez la touche. GPT-Live-Transcribe le transmet pendant que vous parlez."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La clave se guarda en el llavero del Mac. Si eliges OpenAI, las grabaciones se envían a OpenAI al terminar."
+            "value" : "La clave se guarda en el llavero del Mac. La API de OpenAI envía el audio al soltar la tecla. GPT-Live-Transcribe lo transmite mientras hablas."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La chiave viene salvata nel portachiavi del Mac. Se scegli OpenAI, le registrazioni completate vengono inviate a OpenAI."
+            "value" : "La chiave viene salvata nel portachiavi del Mac. L’API OpenAI invia l’audio al rilascio del tasto. GPT-Live-Transcribe lo trasmette mentre parli."
           }
         }
       }
@@ -3252,6 +3287,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avvia dettatura"
+          }
+        }
+      }
+    },
+    "Stream audio to OpenAI for this client? API charges apply." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream audio to OpenAI for this client? API charges apply."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-Audio für diese Anfrage an OpenAI senden? Es fallen API-Kosten an."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser l’envoi audio en direct à OpenAI pour ce client ? L’API est payante."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Enviar audio en directo a OpenAI para este cliente? La API tiene coste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviare l’audio in diretta a OpenAI per questo client? L’API è a pagamento."
           }
         }
       }

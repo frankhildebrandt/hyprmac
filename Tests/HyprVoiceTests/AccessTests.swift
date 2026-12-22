@@ -9,9 +9,9 @@ func confidentialTargetsBlockCaptureAndMovedFocusOffersLocalCopyOnly() async thr
   let secure = runtime()
   let input = secure.capture
   var starts = 0
-  secure.capture = {
+  secure.capture = { model in
     starts += 1
-    return try input()
+    return try input(model)
   }
   secure.target = { focus(secure: true) }
   #expect(throws: (any Error).self) { try secure.execute(.start) }

@@ -55,6 +55,11 @@ func drawDictationStatesIntoBitmapsWithoutPresentingWindows() async throws {
   try voice.execute(.cancel)
   voice.state.failure = .microphone
   try render("access")
+  try voice.execute(.cancel)
+  voice.settings = try config("option('locale', 'de-DE') option('model', 'openai-live')")
+  try voice.execute(.start, remote: true)
+  try render("live-confirmation")
+  try voice.execute(.cancel)
   #expect(NSApp?.windows.count ?? 0 == initial)
 }
 
@@ -89,13 +94,15 @@ func setupCanBeRenderedBeforeAnyPermissionIsGranted() throws {
   #expect(NSApp?.windows.count ?? 0 == initial)
 }
 
-@Test(.enabled(if: renderPath != nil)) @MainActor
-func allVoiceSettingsPagesFitTheSameWindowWithoutLaunchingAnApp() throws {
+@Test(.enabled(if: renderPath != nil), arguments: [VoiceChoice.whisperSmall, .openaiLive])
+@MainActor
+func allVoiceSettingsPagesFitTheSameWindowWithoutLaunchingAnApp(_ model: VoiceChoice) throws {
   let folder = try #require(renderPath)
   let initial = NSApp?.windows.count ?? 0
   let setup = VoiceSetup(bundle: renderBundle.flatMap(Bundle.init(path:)) ?? .main)
   setup.overrides.locale = "de-DE"
-  setup.overrides.model = .whisperSmall
+  setup.overrides.model = model
+  let prefix = model == .openaiLive ? "live-" : ""
   for language in [AppLanguage.de, .en, .it, .es, .fr] {
     setup.overrides.language = language
     for page in VoicePage.allCases {
@@ -111,7 +118,7 @@ func allVoiceSettingsPagesFitTheSameWindowWithoutLaunchingAnApp() throws {
         NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
       try data.write(
         to: URL(fileURLWithPath: folder).appending(
-          component: language.rawValue + "-" + page.rawValue + ".png"))
+          component: prefix + language.rawValue + "-" + page.rawValue + ".png"))
     }
   }
   #expect(NSApp?.windows.count ?? 0 == initial)

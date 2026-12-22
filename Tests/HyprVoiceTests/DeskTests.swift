@@ -118,9 +118,9 @@ func remoteStartsNeedConfirmationAndQuickReleasesAndDisconnectsCannotLeaveAudioR
   voice.trusted = { false }
   var recordings = 0
   let capture = voice.capture
-  voice.capture = {
+  voice.capture = { model in
     recordings += 1
-    return try capture()
+    return try capture(model)
   }
   let link = try await VoiceLink.connect(
     directory: directory, rightOption: false, verify: { _ in true })

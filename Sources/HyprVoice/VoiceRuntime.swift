@@ -16,14 +16,16 @@ import HyprIPC
   package var transcriptionLimit: Duration = .seconds(100)
   package var trusted: () -> Bool = { AXIsProcessTrusted() }
   package var target: () -> Target? = { Target.current() }
-  package var capture: () throws -> (AsyncThrowingStream<Data, any Error>, () -> Void) = {
+  package var capture: (VoiceModel) throws -> (AsyncThrowingStream<Data, any Error>, () -> Void) = {
+    model in
     guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
       throw VoiceFailure.microphone
     }
-    let microphone = Microphone()
+    let microphone = Microphone(model: model)
     return (microphone.start(), { microphone.stop() })
   }
   package var cloudKey: () throws -> String = VoiceKey.load
+  package var connectLive: @Sendable (URLRequest) -> any LiveConnection = { LiveSocket($0) }
   package var cloudSend: @Sendable (URLRequest) async throws -> (Data, Int) = TranscriptionRequest
     .send
   package var live: SpeechTake.Live = AppleSpeech.transcribe
@@ -72,12 +74,12 @@ import HyprIPC
     var credential: String?
     switch profile.model {
     case .apple: break
-    case .openai:
+    case .openai, .openaiLive:
       guard app.identified else { throw VoiceFailure.noTarget }
       credential = try cloudKey()
     case .external, .parakeet, .whisper: _ = try settings.local.tool(for: profile.model)
     }
-    let (audio, stop) = try capture()
+    let (audio, stop) = try capture(profile.model)
     guard let id = state.dictation.begin() else {
       stop()
       return
@@ -89,17 +91,27 @@ import HyprIPC
     state.started = Date()
     state.missingPreview = false
     state.failure = nil
+    let stream: SpeechTake.Live
+    if profile.model == .openaiLive, let credential {
+      stream =
+        LiveSpeech(
+          key: credential, connect: connectLive,
+          valid: permission(for: app, id: id)
+        ).transcribe
+    } else {
+      stream = live
+    }
     let take = SpeechTake(
-      profile: profile, live: live,
+      profile: profile, live: stream,
       partial: { [weak self] text in
         Task { @MainActor in self?.state.dictation.update(text, for: id) }
       },
-      unavailable: { [weak self] in
+      unavailable: { [weak self] failure in
         Task { @MainActor in
           guard let self, self.state.dictation.id == id else { return }
-          if profile.model == .apple {
+          if profile.model.streamsFinalText {
             self.clear()
-            self.state.failure = .speechUnavailable
+            self.state.failure = profile.model == .apple ? .speechUnavailable : failure
             self.changed()
           } else {
             self.state.missingPreview = true
@@ -117,7 +129,7 @@ import HyprIPC
         }
         guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
         else { throw VoiceFailure.microphone }
-        if credential != nil {
+        if profile.model == .openai {
           guard await self?.stillFocused(app) == true, !Task.isCancelled else {
             throw VoiceFailure.noTarget
           }
@@ -141,6 +153,16 @@ import HyprIPC
         self?.state.failure = error as? VoiceFailure ?? .recognizer
         self?.changed()
       }
+    }
+  }
+
+  /// Recheck ownership after the desktop replies. The hold can end while IPC is in flight.
+  func permission(for app: Target, id: UUID) -> @MainActor @Sendable () async -> Bool {
+    { [weak self] in
+      guard let self, self.state.dictation.id == id, !Task.isCancelled,
+        await self.stillFocused(app)
+      else { return false }
+      return self.state.dictation.id == id && !Task.isCancelled
     }
   }
 

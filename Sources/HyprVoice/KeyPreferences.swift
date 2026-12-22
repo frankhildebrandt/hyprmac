@@ -16,7 +16,8 @@ struct KeyPreferences: View {
       Label(text("OpenAI key"), systemImage: "key").font(.title2.bold())
       Text(
         verbatim: text(
-          "Saved in your Mac’s keychain. Selecting OpenAI sends completed recordings to OpenAI.")
+          "Saved in your Mac’s keychain. OpenAI API sends audio on release. GPT-Live-Transcribe streams as you speak."
+        )
       )
       .fixedSize(horizontal: false, vertical: true)
       HStack {

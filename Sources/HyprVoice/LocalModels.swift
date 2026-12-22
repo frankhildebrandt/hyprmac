@@ -28,7 +28,10 @@ package struct LocalModels: Sendable {
 }
 
 extension VoiceProfile {
-  var languageCode: String { String(locale.prefix(while: { $0 != "-" })).lowercased() }
+  var languageCode: String { Self.languageCode(for: locale) }
+  static func languageCode(for locale: String) -> String {
+    String(locale.prefix(while: { $0 != "-" })).lowercased()
+  }
 }
 
 extension LocalModels {

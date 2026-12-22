@@ -46,9 +46,12 @@ struct GeneralPreferences: View {
           Text(verbatim: text("Manage key…"))
         }
       }.padding(.horizontal, 6)
-      Text(verbatim: text("Selecting OpenAI API sends recordings to OpenAI and uses API billing."))
-        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 6)
+      Text(
+        verbatim: setup.effective.profile(for: "").model.apiNotice(text)
+          ?? text("Selecting OpenAI API sends recordings to OpenAI and uses API billing.")
+      )
+      .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      .padding(.horizontal, 6)
     }
     .sheet(isPresented: $showKey) { KeyPreferences(text: text) }
   }

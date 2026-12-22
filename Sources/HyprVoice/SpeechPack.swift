@@ -27,7 +27,7 @@ package struct SpeechPack: Sendable {
 extension VoiceChoice {
   package var pack: SpeechPack? {
     switch self {
-    case .apple, .openai: nil
+    case .apple, .openai, .openaiLive: nil
     case .whisperTiny:
       SpeechPack(
         "csukuangfj/sherpa-onnx-whisper-tiny", "65176e2deb88badc814a94058666cadccc29b61c",
