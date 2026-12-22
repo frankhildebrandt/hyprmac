@@ -127,7 +127,10 @@ func desktopRechecksTheRecoveredTeamsEditorBeforeCloudTranscription(loseFocus: B
     directory: directory, rightOption: false, verify: { _ in true })
   defer { voice.link?.close() }
   voice.settings = try config("app('com.microsoft.teams2', {model='openai', locale='de-DE'})")
-  voice.cloudKey = { "fake-test-key" }
+  voice.cloudKey = { provider in
+    #expect(provider == .openai)
+    return "fake-test-key"
+  }
   voice.cloudSend = { _ in
     #expect(!loseFocus)
     return (Data(#"{"text":"Guten Morgen"}"#.utf8), 200)

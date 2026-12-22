@@ -65,7 +65,7 @@ package struct VoiceHUD: View {
       }
       Spacer(minLength: 0)
       if let profile = state.profile {
-        let cloud = profile.model.usesAudioAPI || state.usingChatGPT
+        let cloud = profile.model.audioProvider != nil || state.usingChatGPT
         let name = profile.model == .openaiLive ? "OpenAI Live" : profile.model.name(text)
         let model = name + (state.usingChatGPT ? " + ChatGPT" : "")
         HStack(spacing: 5) {

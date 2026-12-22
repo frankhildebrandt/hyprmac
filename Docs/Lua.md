@@ -17,8 +17,10 @@ Tastendruck starten soll, verwende [ein globales HyprMac-Kürzel](#hyprbrowser).
 aus `~/.config/hyprvoice/config.lua`. Lege auch `bind("rightalt", "voice.hold")`
 in dieser Datei an. Nur HyprVoice verarbeitet das Loslassen der Taste.
 Mit `model = "openai-live"` sendest du schon beim Sprechen Audio an die
-kostenpflichtige OpenAI-API. Die [Modellübersicht](HyprVoice.md#modelle-und-datenschutz)
-zeigt die Regel für eine einzelne App.
+kostenpflichtige OpenAI-API. `groq-whisper-large-v3` und
+`groq-whisper-large-v3-turbo` senden die fertige Aufnahme beim Loslassen an
+Groq. Die [Modellübersicht](HyprVoice.md#modelle-und-datenschutz) zeigt
+Regeln für einzelne Apps.
 
 Das Terminalprogramm [HyprKeepr](HyprKeepr.md#konfiguration) liest
 `~/.config/hyprkeepr/config.lua`.

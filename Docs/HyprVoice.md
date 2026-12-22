@@ -94,7 +94,7 @@ Lässt du vorher los, endet der Versuch ohne Einfügen. Auch bei
 wird nicht erneut gesendet.
 
 Die Vorschau nutzt standardmäßig [Apples lokale Spracherkennung](https://developer.apple.com/videos/play/wwdc2025/277/).
-Für Whisper, Parakeet, eigene Programme und `openai` ist sie optional.
+Für Whisper, Parakeet, eigene Programme, `openai` und beide Groq-Modelle ist sie optional.
 Ohne passendes Apple-Modell erscheint bei ihnen erst der fertige Text.
 Bei `openai-live` kommen Vorschau und Endtext direkt von OpenAI.
 Einzelne Wörter können sich bis zum Loslassen noch ändern.
@@ -221,6 +221,8 @@ app("com.example.notes", { model = "whisper", locale = "en-GB" })
 | `external` | Dein Programm erhält genau drei Argumente in der Reihenfolge WAV-Pfad, Ausgabepfad für UTF-8-Text, Sprachkennung. Es beendet sich bei Erfolg mit Status 0. |
 | `openai` | OpenAI API verarbeitet die fertige Aufnahme nach dem Loslassen. |
 | `openai-live` | GPT-Live-Transcribe erhält das Audio während des Sprechens und liefert auch die Vorschau. |
+| `groq-whisper-large-v3` | Groq erhält die fertige Aufnahme beim Loslassen und nutzt Whisper Large V3. |
+| `groq-whisper-large-v3-turbo` | Groq verarbeitet dieselbe Art von Aufnahme mit der schnelleren Turbo-Variante. |
 
 Lokale Zusatzprogramme erhalten für höchstens 90 Sekunden einen privaten
 Arbeitsordner mit einer WAV-Datei (16 kHz, Mono, 16 Bit). HyprVoice räumt
@@ -228,12 +230,37 @@ ihn beim regulären Abschluss und Abbruch auf. Die Programme laufen mit
 deinen Benutzerrechten. Prüfe ihre Herkunft und ihr Netzwerkverhalten.
 `HF_HUB_OFFLINE=1` ist keine Netzwerksperre.
 
-Für die Cloud hinterlegst du den API-Schlüssel unter **Einstellungen → Allgemein →
-Schlüssel verwalten** im macOS-Schlüsselbund. Drücke im geschützten Feld
-**⌘V** oder wähle **Einfügen**. Das ersetzt den Feldinhalt durch den
-kopierten Schlüssel. Erst **Schlüssel sichern** speichert ihn. Allein dadurch
-geht noch keine Aufnahme an OpenAI. Die folgende Regel wählt OpenAI nur für diese
-Beispiel-App.
+Unter **Einstellungen → Allgemein → Schlüssel verwalten** wählst du
+**OpenAI** oder **Groq**. Drücke im geschützten Feld **⌘V** oder wähle
+**Einfügen**. Mit **Schlüssel sichern** speicherst du den API-Schlüssel im
+macOS-Schlüsselbund. Jeder Anbieter hat seinen eigenen Eintrag. Das Speichern
+allein aktiviert keine Cloud-Übertragung.
+
+### Groq
+
+Erstelle einen [Groq-API-Schlüssel](https://console.groq.com/keys) und
+speichere ihn wie oben beschrieben. Wähle **Einstellungen → Diktat →
+Sprachmodell → Groq · Whisper Large V3** oder **Groq · Whisper Large V3 Turbo**.
+Die Auswahl gilt für alle Apps bis zum Beenden oder bis **Zurück zu Lua**.
+Für einzelne Apps kannst du die [Groq-Modelle](https://console.groq.com/docs/speech-to-text)
+so auswählen.
+
+```lua
+app("com.example.mail", { model = "groq-whisper-large-v3", locale = "de-DE" })
+app("com.example.team", { model = "groq-whisper-large-v3-turbo", locale = "de-DE" })
+```
+
+Die Vorschau entsteht lokal. Beim Loslassen prüft HyprVoice das Eingabefeld
+und sendet die Aufnahme an Groq. Der Sprachhinweis entfällt, wenn der
+Sprachcode mehr als zwei Buchstaben hat. App-ID, Textfeldinhalt und lokale
+Ersetzungen bleiben auf dem Mac. Für den kostenlosen Tarif gelten
+[Nutzungslimits](https://console.groq.com/docs/rate-limits). Je nach Tarif
+können Kosten entstehen. Bei einem Fehler oder erreichten Limit sendet
+HyprVoice die Aufnahme weder erneut noch an einen anderen Anbieter.
+
+### OpenAI
+
+Die folgende Regel wählt OpenAI nur für diese Beispiel-App.
 
 ```lua
 app("com.example.chat", { model = "openai", locale = "en-US" })
@@ -305,7 +332,7 @@ in den ChatGPT-Einstellungen. **Zurück zu Lua** meldet dich nicht ab.
 HyprVoice prüft App, Fenster, Eingabefeld und die verfügbare Textauswahl.
 Es liest dafür keinen umgebenden Text aus. Erkennbare geschützte Felder
 sperren die Aufnahme. Wechselt der Fokus, wird nichts automatisch eingefügt.
-Bei `openai` verhindert ein abweichendes Ziel den Versand. Bei `openai-live`
+Bei `openai` und den Groq-Modellen verhindert ein abweichendes Ziel den Versand. Bei `openai-live`
 prüft HyprVoice das Ziel vor jedem Audiopaket und beim Abschluss. Bei einem
 Wechsel bricht die Übertragung ab. Bereits gesendetes Audio lässt sich nicht zurückholen.
 

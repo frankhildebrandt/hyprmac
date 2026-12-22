@@ -3,7 +3,7 @@ import SwiftUI
 
 struct GeneralPreferences: View {
   let setup: VoiceSetup
-  @State private var showKey = false
+  @State private var keyFor: VoiceKey?
   private var text: AppText { setup.text }
 
   var body: some View {
@@ -38,22 +38,19 @@ struct GeneralPreferences: View {
           .foregroundStyle(.orange).font(.callout)
       }
       HStack {
-        Label("OpenAI", systemImage: "icloud").fontWeight(.semibold)
+        Label(text("Manage key…"), systemImage: "key").fontWeight(.semibold)
         Spacer()
-        Button {
-          showKey = true
-        } label: {
-          Text(verbatim: text("Manage key…"))
-        }
+        Button("OpenAI…") { keyFor = .openai }
+        Button("Groq…") { keyFor = .groq }
       }.padding(.horizontal, 6)
       Text(
         verbatim: setup.effective.profile(for: "").model.apiNotice(text)
-          ?? text("Selecting OpenAI API sends recordings to OpenAI and uses API billing.")
+          ?? text("Saving a key does not enable cloud transcription. Select a model in Dictation.")
       )
       .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, 6)
     }
-    .sheet(isPresented: $showKey) { KeyPreferences(text: text) }
+    .sheet(item: $keyFor) { KeyPreferences(text: text, provider: $0) }
   }
 
   private var shortcut: String {

@@ -52,11 +52,14 @@ func confidentialTargetsBlockCaptureAndMovedFocusOffersLocalCopyOnly() async thr
   }
 }
 
-@Test(.timeLimit(.minutes(1))) @MainActor
-func cloudOptInDoesNotTransferToAnotherAppDuringDictation() async throws {
+@Test(.timeLimit(.minutes(1)), arguments: [VoiceModel.openai, .groqWhisper, .groqTurbo]) @MainActor
+func cloudOptInDoesNotTransferToAnotherAppDuringDictation(_ model: VoiceModel) async throws {
   let voice = runtime()
-  voice.settings = try config("app('private.app', {model='openai'})")
-  voice.cloudKey = { "fake-test-key" }
+  voice.settings = try config("app('private.app', {model='\(model.rawValue)'})")
+  voice.cloudKey = { provider in
+    #expect(provider == (model == .openai ? .openai : .groq))
+    return "fake-test-key"
+  }
   voice.cloudSend = { _ in
     Issue.record("Audio from a changed target must not be sent")
     return (Data(), 403)
@@ -79,7 +82,10 @@ func theSelectedCloudAdapterSeesOnlyTheReleasedClipAndNoPersonalTerms()
     app("private.app", {model="openai",locale="de-DE"})
     replace("*", "Schule", "Privatwort")
     """)
-  voice.cloudKey = { "fake-test-key" }
+  voice.cloudKey = { provider in
+    #expect(provider == .openai)
+    return "fake-test-key"
+  }
   let uploads = Mutex(0)
   voice.cloudSend = { request in
     uploads.withLock { $0 += 1 }

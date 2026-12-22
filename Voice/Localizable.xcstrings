@@ -911,6 +911,41 @@
         }
       }
     },
+    "Check your Groq key in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your Groq key in Settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe deinen Groq-Schlüssel in den Einstellungen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez votre clé Groq dans les réglages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba tu clave de Groq en Ajustes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla la chiave Groq nelle impostazioni."
+          }
+        }
+      }
+    },
     "Check your OpenAI key in Settings." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1506,6 +1541,41 @@
         }
       }
     },
+    "Get a Groq API key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get a Groq API key"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq-API-Schlüssel erstellen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une clé API Groq"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear una clave de API de Groq"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea una chiave API Groq"
+          }
+        }
+      }
+    },
     "Got it" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1537,6 +1607,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ho capito"
+          }
+        }
+      }
+    },
+    "Groq could not transcribe this audio." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq could not transcribe this audio."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq konnte diese Aufnahme nicht transkribieren."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq n’a pas pu transcrire cet enregistrement."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq no ha podido transcribir este audio."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq non ha potuto trascrivere questo audio."
+          }
+        }
+      }
+    },
+    "Groq key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq key"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq-Schlüssel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé Groq"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de Groq"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave Groq"
+          }
+        }
+      }
+    },
+    "Groq receives the recording on release. Usage limits and API charges may apply." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq receives the recording on release. Usage limits and API charges may apply."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq erhält die Aufnahme beim Loslassen. Je nach Tarif gelten Nutzungslimits und es können API-Kosten anfallen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq reçoit l’enregistrement au relâchement de la touche. Des limites et des frais d’API peuvent s’appliquer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq recibe la grabación al soltar la tecla. Pueden aplicarse límites y cargos por uso de la API."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq riceve la registrazione al rilascio del tasto. Possono essere applicati limiti di utilizzo e costi per l’API."
+          }
+        }
+      }
+    },
+    "Groq usage limit reached. Try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq usage limit reached. Try again later."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groq-Nutzungslimit erreicht. Versuche es später erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite d’utilisation de Groq atteinte. Réessayez plus tard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha alcanzado el límite de uso de Groq. Inténtalo más tarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai raggiunto il limite di utilizzo di Groq. Riprova più tardi."
           }
         }
       }
@@ -3081,6 +3291,76 @@
         }
       }
     },
+    "Saved separately in your Mac’s keychain. Groq receives audio on release only when a Groq model is selected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved separately in your Mac’s keychain. Groq receives audio on release only when a Groq model is selected."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüssel wird separat im Mac-Schlüsselbund gespeichert. Nur bei gewähltem Groq-Modell erhält Groq die Aufnahme beim Loslassen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé est enregistrée séparément dans le trousseau du Mac. Groq reçoit l’audio au relâchement de la touche uniquement si un modèle Groq est sélectionné."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave se guarda por separado en el llavero del Mac. Groq recibe el audio al soltar la tecla solo si has elegido un modelo de Groq."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave viene salvata separatamente nel portachiavi del Mac. Groq riceve l’audio al rilascio del tasto solo se hai scelto un modello Groq."
+          }
+        }
+      }
+    },
+    "Saving a key does not enable cloud transcription. Select a model in Dictation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving a key does not enable cloud transcription. Select a model in Dictation."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Diktieren in der Cloud wählst du nach dem Speichern des Schlüssels unter „Diktat“ ein Modell aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après avoir enregistré une clé, choisissez un modèle dans Dictée pour activer la transcription dans le cloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tras guardar una clave, elige un modelo en Dictado para activar la transcripción en la nube."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo aver salvato una chiave, scegli un modello in Dettatura per attivare la trascrizione nel cloud."
+          }
+        }
+      }
+    },
     "Select a text field in another app and try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3147,6 +3427,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con l’API OpenAI, le registrazioni vengono inviate a OpenAI e addebitate sul tuo account API."
+          }
+        }
+      }
+    },
+    "Send the recording to Groq and insert the text for this client?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send the recording to Groq and insert the text for this client?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme an Groq senden und den Text für diesen Client einfügen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer l’enregistrement à Groq et insérer le texte pour ce client ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Enviar la grabación a Groq e insertar el texto para este cliente?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviare la registrazione a Groq e inserire il testo per questo client?"
           }
         }
       }
@@ -3497,6 +3812,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avvia dettatura"
+          }
+        }
+      }
+    },
+    "Start dictation for this client? Groq receives the audio on release." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start dictation for this client? Groq receives the audio on release."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diktat für diesen Client starten? Groq erhält die Aufnahme beim Loslassen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer la dictée pour ce client ? Groq reçoit l’audio au relâchement de la touche."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Iniciar el dictado para este cliente? Groq recibe el audio al soltar la tecla."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avviare la dettatura per questo client? Groq riceve l’audio al rilascio del tasto."
           }
         }
       }

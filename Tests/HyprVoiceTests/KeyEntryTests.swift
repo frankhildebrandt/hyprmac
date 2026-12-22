@@ -18,10 +18,27 @@ import Testing
   defer { board.releaseGlobally() }
   try #require(board.setString(" \n test-only-value\n", forType: .string))
   let count = board.changeCount
-  #expect(try VoiceKey.pasted(from: board) == "test-only-value")
+  #expect(try VoiceKey.openai.pasted(from: board) == "test-only-value")
+  #expect(try VoiceKey.groq.pasted(from: board) == "test-only-value")
   #expect(board.changeCount == count)
   board.clearContents()
-  #expect(throws: VoiceFailure.key) { try VoiceKey.pasted(from: board) }
+  #expect(throws: VoiceFailure.key) { try VoiceKey.openai.pasted(from: board) }
   board.setString("multiple\nlines", forType: .string)
-  #expect(throws: VoiceFailure.key) { try VoiceKey.pasted(from: board) }
+  #expect(throws: VoiceFailure.key) { try VoiceKey.groq.pasted(from: board) }
+}
+
+@Test func obviousProviderMixUpsCannotSendCredentialsToTheOtherHost() async throws {
+  for (model, key) in [
+    ("groq-whisper-large-v3", "sk-proj-placeholder"),
+    ("groq-whisper-large-v3-turbo", "sk-placeholder"),
+    ("openai", "gsk_placeholder"),
+  ] {
+    let profile = try config("option('model','\(model)')").profile(for: "test")
+    await #expect(throws: VoiceFailure.key) {
+      try await CloudSpeech.transcribe(Data(), for: profile, key: key) { _ in
+        Issue.record("A key with another provider's prefix reached the transport")
+        return (Data(), 403)
+      }
+    }
+  }
 }

@@ -87,9 +87,10 @@ Use `hyprmacctl voice status` or the MCP tool
 | `voice.quit` | Quit when idle with no text waiting to be copied. |
 
 Options for `model` are `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
-`parakeet`, `openai` and `openai-live`. The last two use the paid OpenAI API
-and are unavailable for `voice.download`. `openai` sends audio when you
-release the key. `openai-live` streams audio as you speak.
+`parakeet`, `openai`, `openai-live`, `groq-whisper-large-v3` and
+`groq-whisper-large-v3-turbo`. Cloud models are unavailable for `voice.download`.
+Both Groq models and `openai` send audio on release. `openai-live` streams
+audio as you speak. Enter the keys for OpenAI and Groq only in the app settings.
 Other settings are `locale` (such as `de-DE`), `punctuation` (`keep`,
 `sentence`, `trim`), `rewrite` (`off`, `chatgpt`) and `language` (`de`, `en`, `fr`, `es`, `it`).
 For [playback during dictation](HyprVoice.md#music-and-videos-during-recording),

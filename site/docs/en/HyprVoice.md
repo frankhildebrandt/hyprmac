@@ -91,7 +91,7 @@ release the key before sound returns, nothing is inserted. Even with
 `openai-live`, HyprVoice uses one connection and never resends earlier audio.
 
 The preview uses [Apple’s on-device speech recognition](https://developer.apple.com/videos/play/wwdc2025/277/) by default.
-It is optional for Whisper, Parakeet, custom tools and `openai`. With these
+It is optional for Whisper, Parakeet, custom tools, `openai` and both Groq models. With these
 models you only see the final text if a matching Apple model is unavailable.
 With `openai-live`, OpenAI provides both the preview and the final text.
 Individual words can still change before you release the key.
@@ -212,6 +212,8 @@ app("com.example.notes", { model = "whisper", locale = "en-GB" })
 | `external` | Your program receives exactly three arguments in order, the WAV path, the output path for UTF-8 text and the locale. It exits with status 0 on success. |
 | `openai` | The OpenAI API processes the finished recording when you release the key. |
 | `openai-live` | GPT-Live-Transcribe receives audio as you speak and provides the preview. |
+| `groq-whisper-large-v3` | Groq receives the finished recording on release and uses Whisper Large V3. |
+| `groq-whisper-large-v3-turbo` | Groq processes the same kind of recording with the faster Turbo variant. |
 
 Local tools receive a private working directory with a WAV file (16 kHz,
 mono, 16-bit) for up to 90 seconds. HyprVoice cleans up after completion
@@ -219,11 +221,34 @@ or cancellation. The programs run with your user privileges. Check where
 they come from and how they use the network. `HF_HUB_OFFLINE=1` does not
 block network access.
 
-For cloud use, store your API key in the macOS keychain under **Settings → General →
-Manage key**. Press **⌘V** in the secure field or choose **Paste** to replace
-its contents with the copied key. Choose **Save key** to store it. Saving a
-key alone sends no audio to OpenAI. The following
-rule selects OpenAI for this example app only.
+Under **Settings → General → Manage key**, select **OpenAI** or **Groq**.
+Press **⌘V** in the secure field or choose **Paste**. Choose **Save key** to
+store the API key in the macOS keychain. Each provider has a separate entry.
+Saving a key alone does not enable cloud transcription.
+
+### Groq
+
+Create a [Groq API key](https://console.groq.com/keys) and save it as
+described above. Choose **Settings → Dictation → Speech model → Groq · Whisper
+Large V3** or **Groq · Whisper Large V3 Turbo**. The choice applies to every
+app until you quit or choose **Back to Lua**. You can also select
+[Groq models](https://console.groq.com/docs/speech-to-text) for individual apps.
+
+```lua
+app("com.example.mail", { model = "groq-whisper-large-v3", locale = "de-DE" })
+app("com.example.team", { model = "groq-whisper-large-v3-turbo", locale = "de-DE" })
+```
+
+The preview runs locally. On release, HyprVoice checks the text field and
+sends the recording to Groq. It omits the language hint for language codes
+longer than two letters. The app ID, field contents and local replacements
+stay on your Mac. The free plan has [usage limits](https://console.groq.com/docs/rate-limits).
+Charges may apply depending on your plan. If an error occurs or you reach
+a limit, HyprVoice never retries automatically or sends the audio to another provider.
+
+### OpenAI
+
+The following rule selects OpenAI for this example app only.
 
 ```lua
 app("com.example.chat", { model = "openai", locale = "en-US" })
@@ -293,7 +318,7 @@ keeps you signed in.
 
 HyprVoice checks the app, window, text field and available selection
 without reading surrounding text. Recognized secure fields block recording.
-When focus changes, nothing is inserted automatically. With `openai`, a target
+When focus changes, nothing is inserted automatically. With `openai` and Groq, a target
 mismatch prevents the upload. With `openai-live`, HyprVoice checks the target
 before every chunk and at the end of the dictation. A change stops further
 transmission. Audio already sent cannot be recalled.

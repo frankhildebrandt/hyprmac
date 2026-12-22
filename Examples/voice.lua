@@ -48,6 +48,10 @@ replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
 -- API charges can apply even if you cancel. The default stays local.
 -- app("com.example.live", { model = "openai-live", locale = "de-DE" })
 
+-- Groq uses its own key in Settings. The preview stays local until release.
+-- app("com.example.mail", { model = "groq-whisper-large-v3", locale = "de-DE" })
+-- app("com.example.team", { model = "groq-whisper-large-v3-turbo", locale = "de-DE" })
+
 -- Optional text correction after local recognition. Sign in under Settings > ChatGPT.
 -- Only enable it for apps whose dictated text you want to send to ChatGPT.
 -- app("com.example.writer", { model = "apple", rewrite = "chatgpt" })

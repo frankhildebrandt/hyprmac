@@ -61,7 +61,10 @@ private let liveSettings = Result {
 @MainActor func liveRuntime(_ peer: LivePeer) throws -> VoiceRuntime {
   let voice = runtime()
   voice.settings = try liveSettings.get()
-  voice.cloudKey = { "mock-live-secret" }
+  voice.cloudKey = { provider in
+    #expect(provider == .openai)
+    return "mock-live-secret"
+  }
   voice.connectLive = peer.connect
   voice.live = { _, _, _ in
     Issue.record("Live transcription must not depend on Apple Speech")

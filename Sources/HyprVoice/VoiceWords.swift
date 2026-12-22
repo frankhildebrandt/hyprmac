@@ -7,6 +7,8 @@ extension VoiceModel {
     case .openai: text("Selecting OpenAI API sends recordings to OpenAI and uses API billing.")
     case .openaiLive:
       text("Audio streams to OpenAI as you speak. API charges can apply even if you cancel.")
+    case .groqWhisper, .groqTurbo:
+      text("Groq receives the recording on release. Usage limits and API charges may apply.")
     default: nil
     }
   }
@@ -18,6 +20,8 @@ extension VoiceModel {
     case .parakeet: "Parakeet"
     case .openai: "OpenAI"
     case .openaiLive: VoiceChoice.openaiLive.title
+    case .groqWhisper: VoiceChoice.groqWhisper.title
+    case .groqTurbo: VoiceChoice.groqTurbo.title
     case .external: text("Local tool")
     }
   }
@@ -40,7 +44,7 @@ extension VoiceCommand {
 }
 
 extension VoiceFailure {
-  package func message(_ text: AppText) -> String {
+  package func message(_ text: AppText, provider: VoiceKey? = nil) -> String {
     switch self {
     case .accessibility:
       text("Allow Accessibility in Settings so HyprVoice can check the text field.")
@@ -52,7 +56,10 @@ extension VoiceFailure {
     case .invalidAudio: text("The recording was incomplete. Please try again.")
     case .missingModel: text("Download the model in Settings or check the paths in Lua.")
     case .recognizer: text("The local recognizer could not transcribe this audio.")
+    case .key where provider == .groq: text("Check your Groq key in Settings.")
     case .key: text("Check your OpenAI key in Settings.")
+    case .groqLimit: text("Groq usage limit reached. Try again later.")
+    case .service where provider == .groq: text("Groq could not transcribe this audio.")
     case .service: text("OpenAI could not transcribe this audio.")
     case .timeout: text("Transcription took too long. Try a shorter dictation.")
     }
@@ -72,13 +79,17 @@ extension VoiceState {
       switch confirmation {
       case .start where profile?.model == .openaiLive:
         return text("Stream audio to OpenAI for this client? API charges apply.")
+      case .start where profile?.model.audioProvider == .groq:
+        return text("Start dictation for this client? Groq receives the audio on release.")
+      case .stop where profile?.model.audioProvider == .groq:
+        return text("Send the recording to Groq and insert the text for this client?")
       case .start: return text("A client wants to start dictation here. Allow recording?")
       case .stop: return text("A client wants to finish dictation and insert the text.")
       case .copy: return text("A client wants to copy the dictation to your clipboard.")
       default: break
       }
     }
-    if let failure { return failure.message(text) }
+    if let failure { return failure.message(text, provider: profile?.model.audioProvider) }
     if !words.isEmpty { return words }
     if dictation.phase == .transcribing { return text("Finishing your dictation…") }
     if missingPreview { return text("The transcript will appear when you finish.") }
