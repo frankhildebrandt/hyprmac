@@ -78,8 +78,17 @@ the recording.
 If the recording is silent or the final transcript is empty, the overlay
 and any preview disappear when you release the key. The text field and
 clipboard stay unchanged. Empty audio packets at the start or end are harmless.
-If audio data is incomplete, HyprVoice discards the dictation and asks you
-to try again.
+
+If the audio input stops or sends incomplete packets, HyprVoice reopens
+it in the background up to twice during recording. An error appears only
+after three failed attempts. Missing microphone permission is reported
+immediately.
+
+The dictation keeps the earlier words, the model and the original time limit.
+Once sound returns, HyprVoice inserts the result as usual when you release
+the key. Words spoken during the brief interruption may be missing. If you
+release the key before sound returns, nothing is inserted. Even with
+`openai-live`, HyprVoice uses one connection and never resends earlier audio.
 
 The preview uses [Apple’s on-device speech recognition](https://developer.apple.com/videos/play/wwdc2025/277/) by default.
 It is optional for Whisper, Parakeet, custom tools and `openai`. With these
@@ -318,8 +327,9 @@ requests, confirm starting, inserting and copying directly on your Mac.
 
 `swift test --filter HyprVoiceTests` uses simulated recordings, tools and
 network replies. The separate test below exercises live preview and
-insertion into a test target with an installed German Apple model. It
-creates the audio file without playing sound or opening a window.
+insertion into a test target with an installed German Apple model, once
+continuously and once with a simulated mid-sentence interruption. It creates
+the audio file without playing sound or opening a window.
 
 ```sh
 mkdir -p .build/voice-checks

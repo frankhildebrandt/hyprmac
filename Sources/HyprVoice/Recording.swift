@@ -18,6 +18,11 @@ package struct Recording: Sendable {
   private var remaining: Int
   private var pcm = Data()
 
+  /// Retain the earlier samples, but only submit the recording if sound returns.
+  mutating func beginNewSegment() {
+    hasSignal = false
+  }
+
   package mutating func append(_ bytes: Data) throws -> Double {
     guard !bytes.isEmpty, bytes.count.isMultiple(of: 2) else { throw VoiceFailure.invalidAudio }
     guard bytes.count <= remaining else { throw VoiceFailure.tooLong }

@@ -98,14 +98,19 @@ func releaseRestoresTheOriginalVolumeBeforeTranscriptionFinishes() async throws 
 @Test(.timeLimit(.minutes(1)), arguments: [VoiceFailure.invalidAudio, .tooLong]) @MainActor
 func recordingErrorsAndTimeoutsRestorePlaybackOnce(_ error: VoiceFailure) async throws {
   let voice = runtime()
-  let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
-  voice.capture = { _ in (audio, { feed.finish() }) }
+  var attempts = 0
+  voice.capture = { _ in
+    attempts += 1
+    let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
+    if error == .invalidAudio { feed.finish(throwing: error) }
+    return (audio, { feed.finish() })
+  }
   let device = PlaybackSpeaker()
   voice.playback.output = { device }
   if error == .tooLong { voice.limit = .milliseconds(5) }
   try voice.execute(.start)
-  if error == .invalidAudio { feed.finish(throwing: error) }
   try await waitForVoice { voice.state.dictation.phase == .idle }
+  #expect(attempts == (error == .invalidAudio ? 3 : 1))
   #expect(voice.state.failure == error)
   try voice.execute(.cancel)
   #expect(device.writes == [0.2, 0.5])

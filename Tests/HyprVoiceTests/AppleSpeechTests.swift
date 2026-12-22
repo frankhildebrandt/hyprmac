@@ -8,13 +8,17 @@ import Testing
 private let testAudio = ProcessInfo.processInfo.environment["HYPRVOICE_TEST_AUDIO"]
 
 /// Only the Apple recognizer is real. Audio comes from a signed 16-bit mono WAV at 16 kHz.
-@Test(.enabled(if: testAudio != nil), .timeLimit(.minutes(1))) @MainActor
-func appleSpeechRecognizesSyntheticGermanBeforeAndAfterRelease() async throws {
+@Test(
+  .enabled(if: testAudio != nil), .timeLimit(.minutes(1)), .serialized,
+  arguments: [false, true]) @MainActor
+func appleSpeechRecognizesSyntheticGermanBeforeAndAfterRelease(interrupted: Bool) async throws {
   let path = try #require(testAudio)
   let file = try AVAudioFile(
     forReading: URL(fileURLWithPath: path), commonFormat: .pcmFormatInt16, interleaved: false)
   try #require(file.processingFormat.channelCount == 1 && file.processingFormat.sampleRate == 16000)
-  let (audio, input) = AsyncThrowingStream<Data, any Error>.makeStream()
+  let first = AsyncThrowingStream<Data, any Error>.makeStream()
+  let second = AsyncThrowingStream<Data, any Error>.makeStream()
+  var attempts = 0
   let voice = runtime()
   voice.settings = try config(
     """
@@ -23,7 +27,11 @@ func appleSpeechRecognizesSyntheticGermanBeforeAndAfterRelease() async throws {
     replace("private.app", "Datei", "Testdokument")
     """)
   voice.live = AppleSpeech.transcribe
-  voice.capture = { _ in (audio, { input.finish() }) }
+  voice.capture = { _ in
+    attempts += 1
+    let pipe = attempts == 1 ? first : second
+    return (pipe.stream, { pipe.continuation.finish() })
+  }
   var inserted = [String]()
   voice.insert = { _, text in
     inserted.append(text)
@@ -35,7 +43,14 @@ func appleSpeechRecognizesSyntheticGermanBeforeAndAfterRelease() async throws {
   try voice.hold(#require(start))
   defer { try? _ = voice.execute(.cancel) }
   var live = false
+  var input = first.continuation
+  var shouldInterrupt = interrupted
   while file.framePosition < file.length {
+    if shouldInterrupt && file.framePosition >= file.length / 2 {
+      input.finish(throwing: VoiceFailure.invalidAudio)
+      input = second.continuation
+      shouldInterrupt = false
+    }
     let buffer = try #require(
       AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 1600))
     try file.read(into: buffer)
@@ -46,6 +61,7 @@ func appleSpeechRecognizesSyntheticGermanBeforeAndAfterRelease() async throws {
     if words.contains("Heute"), !words.contains("Datei") { live = true }
   }
   #expect(live)
+  #expect(attempts == (interrupted ? 2 : 1))
   #expect(inserted.isEmpty)
   let stop = key.receive(.up)
   try voice.hold(#require(stop))

@@ -30,6 +30,8 @@ import Foundation
     }
   }
 
+  func inputInterrupted() { clip.beginNewSegment() }
+
   package func append(_ bytes: Data) throws -> Double {
     guard !ended else { throw CancellationError() }
     let level = try clip.append(bytes)

@@ -80,14 +80,14 @@ import HyprIPC
       credential = try cloudKey()
     case .external, .parakeet, .whisper: _ = try settings.local.tool(for: profile.model)
     }
-    let (audio, stop) = try capture(profile.model)
+    let input = try DictationInput { [capture] in try capture(profile.model) }
     guard let id = state.dictation.begin() else {
-      stop()
+      input.stop()
       return
     }
     let restore = playback.begin(profile)
     self.stop = {
-      stop()
+      input.stop()
       restore?()
     }
     expire(id, after: limit, with: .tooLong)
@@ -128,12 +128,12 @@ import HyprIPC
     state.usingChatGPT = correct != nil
     operation = Task { [weak self, models = settings.local, credential, cloudSend] in
       do {
-        for try await bytes in audio {
+        try await input.collect(into: take) { level in
           guard self?.state.dictation.id == id else { return }
-          self?.state.level = try take.append(bytes)
+          self?.state.level = level
         }
         guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
-        else { throw VoiceFailure.microphone }
+        else { return }
         let text = try await take.finish(process: { raw in
           guard let correct, let self, self.state.dictation.id == id else { return raw }
           // Speech is complete. Each optional correction request has its own network timeout.
