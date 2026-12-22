@@ -83,7 +83,9 @@ bind("ctrl+alt+x", "voice.cancel")
 ```
 
 While you dictate, the upper panel shows elapsed recording time and your
-voice waveform. The timer stops on release. Once the recognizer returns
+voice waveform. The timer stops on release. During processing, three dots
+replace the waveform and light up in turn or stay evenly lit with
+**Reduce motion**. Once the recognizer returns
 the first words, a separate text panel opens below. It grows to three
 lines. New words appear character by character. Older lines move up and
 fade away. Corrections from the recognizer appear immediately.

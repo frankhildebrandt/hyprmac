@@ -84,7 +84,9 @@ bind("ctrl+alt+x", "voice.cancel")
 ```
 
 Beim Diktieren siehst du oben die Aufnahmezeit und den Verlauf deiner
-Stimme. Beim Loslassen hält die Uhr an. Sobald die Erkennung erste Wörter
+Stimme. Beim Loslassen hält die Uhr an. Während der Verarbeitung weicht die
+Welle drei Punkten, die nacheinander aufleuchten oder bei **Bewegung reduzieren**
+gleichmäßig hell bleiben. Sobald die Erkennung erste Wörter
 liefert, erscheint darunter ein eigenes Textfenster. Es wächst bis auf drei
 Zeilen. Neue Wörter erscheinen Zeichen für Zeichen. Ältere Zeilen gleiten
 nach oben und verblassen. Korrigiert die Erkennung ein Wort, erscheint die
