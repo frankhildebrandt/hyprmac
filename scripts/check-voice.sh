@@ -40,5 +40,8 @@ done
 bash scripts/check-icon.sh "$bundle"
 codesign --verify --strict "$bundle"
 codesign --verify --strict "$cli"
-"$cli" --help | grep 'hyprmacctl voice status' >/dev/null
+help="$("$cli" --help)"
+for action in status dictionary 'word set <target> <spelling> <variants> <sharing>' 'word remove <target> <spelling>'; do
+  grep -Fq "hyprmacctl voice $action " <<<"$help"
+done
 echo "Verified HyprVoice, speech frameworks, permission strings, Lua template, signatures and CLI."
