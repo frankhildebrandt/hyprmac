@@ -92,6 +92,9 @@ and are unavailable for `voice.download`. `openai` sends audio when you
 release the key. `openai-live` streams audio as you speak.
 Other settings are `locale` (such as `de-DE`), `punctuation` (`keep`,
 `sentence`, `trim`), `rewrite` (`off`, `chatgpt`) and `language` (`de`, `en`, `fr`, `es`, `it`).
+For [playback during dictation](HyprVoice.md#music-and-videos-during-recording),
+use `playback` (`off`, `lower`, `pause`) and `playback_volume` (`0` to `1`,
+default `0.4`). This level also applies if player status is unclear in `pause` mode.
 Confirm changes, resets and download actions in Settings.
 Starting, finishing and copying via the socket require local confirmation in
 the overlay. `confirmationRequired` does not report successful completion.

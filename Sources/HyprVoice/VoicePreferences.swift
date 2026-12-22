@@ -2,12 +2,13 @@ import HyprConfig
 import SwiftUI
 
 package enum VoicePage: String, CaseIterable {
-  case general, dictation, models, chatgpt
+  case general, dictation, audio, models, chatgpt
 
   func title(_ text: AppText) -> String {
     switch self {
     case .general: text("General")
     case .dictation: text("Dictation")
+    case .audio: text("Audio")
     case .models: text("Models")
     case .chatgpt: "ChatGPT"
     }
@@ -28,6 +29,7 @@ package struct VoicePreferences: View {
         switch setup.page {
         case .general: GeneralPreferences(setup: setup)
         case .dictation: DictationPreferences(setup: setup)
+        case .audio: AudioPreferences(setup: setup)
         case .models: ModelPreferences(setup: setup)
         case .chatgpt: ChatPreferences(setup: setup, plan: setup.chat)
         }

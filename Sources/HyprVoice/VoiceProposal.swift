@@ -59,6 +59,8 @@ extension VoiceOverrides {
     case "punctuation" where VoiceProfile.Punctuation(rawValue: value) != nil:
       punctuation = VoiceProfile.Punctuation(rawValue: value)
     case "language": language = try AppLanguage(value)
+    case "playback": playback = try PlaybackMode(value)
+    case "playback_volume": playbackVolume = try PlaybackMode.volume(value)
     case "rewrite" where ["off", "chatgpt"].contains(value): rewrite = value == "chatgpt"
     default: throw CommandError("Invalid temporary voice setting")
     }

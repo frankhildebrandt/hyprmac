@@ -95,6 +95,37 @@ rules for all apps starting with the next dictation. Other rules remain
 in effect. Lua changes continue to load. **Back to Lua** or quitting discards
 your selection. The file stays unchanged and downloaded models remain available.
 
+## Music and videos during recording
+
+Choose **Settings → Audio** to control playback during dictation. The choice
+lasts until you select **Back to Lua** or quit. Set defaults and exceptions
+for the app you dictate into in `~/.config/hyprvoice/config.lua`.
+
+```lua
+option("playback", "lower")
+option("playback_volume", 0.4)
+app("com.example.editor", { playback = "pause" })
+app("com.example.chat", { playback = "lower", playback_volume = 0.2 })
+app("com.example.call", { playback = "off" })
+```
+
+- **Lower volume** (`lower`) reduces playback on the current output device to
+  40% of its previous level by default. `playback_volume` ranges from `0` to `1`.
+  Core Audio’s private ducking function leaves the volume slider untouched
+  and also works on fixed-level USB outputs. HyprVoice releases the attenuation
+  when you release the key, cancel or encounter a recording error. If Core
+  Audio rejects ducking, HyprVoice uses the volume control when available
+  and only restores its previous value if you have left it unchanged.
+- **Pause** (`pause`) uses the Mac media controls for players such as Spotify
+  or a browser video. The private macOS interface can hide the player or
+  its status. In that case, **Lower volume** applies at the configured level.
+  Paused players stay paused. After sending a pause command, HyprVoice only
+  requests playback if macOS still reports the same player process as paused.
+  If the status is unclear at the end of recording, you can resume manually.
+- **Off** (`off`) leaves volume and playback alone.
+
+If you already have an app rule, add the fields to the same `app(...)` call.
+
 ## Rules by app
 
 Changes to the Lua file apply to the next dictation. Errors leave the last
