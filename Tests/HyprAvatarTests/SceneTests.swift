@@ -36,7 +36,8 @@ private func room(_ json: String, from room: Room = Room()) throws -> Room {
 }
 
 @Test(arguments: [
-  "", "[]", "{}", #"{"duration":1}"#, #"{"ambient":1.6}"#, #"{"ambient":true}"#, #"{"ambient":"1"}"#,
+  "", "[]", "{}", #"{"duration":1}"#, #"{"ambient":1.6}"#, #"{"ambient":true}"#,
+  #"{"ambient":"1"}"#,
   #"{"backdrop":"red"}"#, #"{"light":"day"}"#, #"{"spots":[{"x":1}]}"#,
   #"{"spots":[{"id":"a","size":3}]}"#, #"{"spots":[{"id":"a"},{"id":"a"}]}"#,
   #"{"spots":[{"id":"a b"}]}"#, #"{"spots":[{"id":"a","angle":90}]}"#,

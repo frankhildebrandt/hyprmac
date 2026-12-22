@@ -11,7 +11,8 @@ import Testing
   var shown: [StageState] = []
   var actions: [AvatarCommand] = []
   private(set) lazy var runtime = AvatarRuntime(
-    environment: environment, register: { _ in }, present: { [weak self] in self?.shown.append($0) },
+    environment: environment, register: { _ in },
+    present: { [weak self] in self?.shown.append($0) },
     perform: { [weak self] in self?.actions.append($0) }, activity: { ["stage": "ready"] })
 
   init(config: String? = nil) throws {
