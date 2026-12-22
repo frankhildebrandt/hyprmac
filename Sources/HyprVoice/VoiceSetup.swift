@@ -5,10 +5,32 @@ import Observation
 import Speech
 
 @MainActor @Observable package final class VoiceSetup {
+  package var page = VoicePage.general
+  var speechChoices: [String] = []
   static let config = URL.homeDirectory.appending(path: ".config/hyprvoice/config.lua")
-  package var settings = VoiceSettings()
+  package var settings = VoiceSettings() { didSet { settingsChanged(effective) } }
+  package var overrides = VoiceOverrides() { didSet { settingsChanged(effective) } }
+  package var library = ModelLibrary()
+  package var proposal: VoiceProposal?
+  package var fetch: SpeechStorage.Fetch = ModelDownload.fetch
+  package internal(set) var downloading: VoiceChoice?
+  package internal(set) var received = 0
+  package internal(set) var available: Set<VoiceChoice> = []
+  package internal(set) var downloadError: VoiceChoice?
+  var transfer: Task<Void, Never>?
+  var settingsChanged: (VoiceSettings) -> Void = { _ in }
+  package var effective: VoiceSettings {
+    var config = settings
+    config.overrides = overrides
+    config.local.library = library
+    config.local.choice = overrides.model
+    if let choice = overrides.model, choice.engine == .whisper { config.local.whisperSize = choice }
+    if let language = overrides.language { config.language = language }
+    return config
+  }
+  package func resetOverrides() { overrides = VoiceOverrides() }
   private let bundle: Bundle
-  package var text: AppText { AppText(settings.language, bundle: bundle) }
+  package var text: AppText { AppText(effective.language, bundle: bundle) }
   var configured = false
   var invalid = false
   package var trusted = false {
@@ -33,9 +55,11 @@ import Speech
   }
 
   func speechStatus() async {
+    let languages = await SpeechTranscriber.supportedLocales
+    speechChoices = languages.map { $0.identifier(.bcp47) }
     let locales = await SpeechTranscriber.installedLocales
     var ready = Set<String>()
-    for name in settings.speechLocales {
+    for name in effective.speechLocales {
       if let locale = await AppleSpeech.supported(name), locales.contains(locale) {
         ready.insert(name)
       }

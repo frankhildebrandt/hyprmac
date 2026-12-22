@@ -31,6 +31,8 @@ import HyprIPC
   }
   package var changed: () -> Void = {}
   var application: (VoiceCommand) throws -> Void = { _ in }
+  package var propose: (([String]) throws -> Void)?
+  package var hasProposal: () -> Bool = { false }
 
   private var stop: (() -> Void)?
   private var deadline: Task<Void, Never>?

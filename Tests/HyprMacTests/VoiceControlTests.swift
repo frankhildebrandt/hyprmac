@@ -49,3 +49,28 @@ import Testing
   }
   #expect(throws: CommandError.self) { try Client.call(["desktop.status"], session: session) }
 }
+
+@Test func voiceSettingsRequestsPreserveTypedCLIAndMCPArguments() throws {
+  for (args, fields) in [
+    (["preference", "model", "whisper-base"], ["setting": "model", "value": "whisper-base"]),
+    (["download", "parakeet"], ["model": "parakeet"]),
+    (["reset"], [:]), (["cancel_download"], [:]),
+  ] {
+    let name = "voice." + args[0]
+    let line = try Client.request(["voice"] + args)
+    let request = try Wire.decode(line)
+    #expect(request["method"] as? String == name)
+    #expect(request["params"] as? [String: String] == fields)
+    #expect(throws: CommandError.self) { try Client.request(["voice"] + args + ["private"]) }
+    let call = try Wire.encode([
+      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+      "params": ["name": "voice_" + args[0], "arguments": fields] as Message,
+    ])
+    var actions = [[String]]()
+    _ = RPC.reply(call, mcp: true) {
+      actions.append($0)
+      return ["confirmationRequired": true]
+    }
+    #expect(actions == [[name] + args.dropFirst()])
+  }
+}

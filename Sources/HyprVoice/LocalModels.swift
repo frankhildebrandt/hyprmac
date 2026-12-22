@@ -2,6 +2,9 @@ import Foundation
 import HyprIPC
 
 package struct LocalModels: Sendable {
+  var library = ModelLibrary()
+  package internal(set) var whisperSize = VoiceChoice.whisperBase
+  var choice: VoiceChoice?
   package var whisperBinary = "/opt/homebrew/bin/whisper-cli"
   package var whisperModel: String?
   package var parakeetBinary = NSHomeDirectory() + "/.local/bin/parakeet-mlx"
@@ -30,6 +33,12 @@ extension VoiceProfile {
 
 extension LocalModels {
   func tool(for model: VoiceModel) throws -> String {
+    if let pack = managed(model) {
+      guard library.available && library.storage.installed(pack) else {
+        throw VoiceFailure.missingModel
+      }
+      return library.engine.path
+    }
     let path: String?
     switch model {
     case .external: path = externalBinary
@@ -56,6 +65,11 @@ extension LocalModels {
   }
 
   func arguments(for profile: VoiceProfile, input: URL, result: URL) throws -> [String] {
+    if let pack = managed(profile.model) {
+      let folder = library.storage.folder(pack)
+      return [profile.model.rawValue, profile.languageCode, input.path, result.path]
+        + pack.files.map { folder.appending(component: $0.name).path }
+    }
     switch profile.model {
     case .external:
       return [input.path, result.path, profile.locale]

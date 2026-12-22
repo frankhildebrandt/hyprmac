@@ -16,6 +16,7 @@ package struct VoiceProfile: Equatable, Sendable {
 
 package struct VoiceSettings: Sendable {
   package var local = LocalModels()
+  var overrides = VoiceOverrides()
   package var language: AppLanguage?
   package var bindings: [String: [String]] = [:]
 
@@ -27,6 +28,7 @@ package struct VoiceSettings: Sendable {
 
   package func profile(for bundle: String) -> VoiceProfile {
     var profile = apps[bundle] ?? defaults
+    overrides.apply(to: &profile)
     profile.vocabulary = names["*", default: [:]].merging(names[bundle, default: [:]]) { _, app in
       app
     }
@@ -66,6 +68,10 @@ package struct VoiceSettings: Sendable {
       guard row.count == 3 else { throw CommandError("Expected name and value") }
       switch row[1] {
       case "language": settings.language = try AppLanguage(row[2])
+      case "whisper_size":
+        guard let choice = VoiceChoice(rawValue: "whisper-" + row[2]), choice.engine == .whisper
+        else { throw CommandError("Expected tiny, base or small") }
+        settings.local.whisperSize = choice
       case "whisper_binary", "whisper_model", "parakeet_binary", "parakeet_model",
         "external_binary":
         try settings.local.setPath(row[1], row[2])
@@ -89,6 +95,12 @@ package struct VoiceSettings: Sendable {
 }
 
 extension VoiceProfile {
+  static func speechLocale(_ value: String) throws -> String {
+    guard value.wholeMatch(of: /[a-zA-Z]{2,3}([_-][a-zA-Z0-9]{2,8}){0,3}/) != nil
+    else { throw CommandError("Expected speech locale such as de-DE") }
+    return value.replacingOccurrences(of: "_", with: "-")
+  }
+
   fileprivate mutating func apply(_ option: String, _ value: String) throws {
     switch option {
     case "model":
@@ -102,10 +114,7 @@ extension VoiceProfile {
     case "newline":
       guard !value.isEmpty, value.count <= 80 else { throw CommandError("Invalid newline phrase") }
       newline = value
-    case "locale":
-      guard value.wholeMatch(of: /[a-zA-Z]{2,3}([_-][a-zA-Z0-9]{2,8}){0,3}/) != nil
-      else { throw CommandError("Expected speech locale such as de-DE") }
-      locale = value.replacingOccurrences(of: "_", with: "-")
+    case "locale": locale = try Self.speechLocale(value)
     default: throw CommandError("Unknown voice option")
     }
   }
@@ -113,7 +122,9 @@ extension VoiceProfile {
 
 extension VoiceSettings {
   package var speechLocales: [String] {
-    [defaults.locale] + Set(apps.values.map(\.locale)).subtracting([defaults.locale]).sorted()
+    if let locale = overrides.locale { return [locale] }
+    return [defaults.locale]
+      + Set(apps.values.map(\.locale)).subtracting([defaults.locale]).sorted()
   }
 
   package var carbon: [String: [String]] { bindings.filter { $0.key != "rightalt" } }

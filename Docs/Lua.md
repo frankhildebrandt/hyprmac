@@ -349,6 +349,10 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"voice.cancel"` | Diktat verwerfen oder Rückfrage schließen. |
 | `"voice.copy"` | Lokales Kopieren im Overlay bestätigen. |
 | `"voice.settings"` | Einstellungen der laufenden Diktier-App öffnen. |
+| `"voice.preference", "model", "whisper-base"` | Whisper Base bis zum Beenden oder bis zur Rückkehr zu Lua anfragen. |
+| `"voice.reset"` | Rückkehr zur aktuellen Lua-Konfiguration anfragen. |
+| `"voice.download", "parakeet"` | Parakeet zum Laden vorschlagen. |
+| `"voice.cancel_download"` | Abbruch eines laufenden Modelldownloads anfragen. |
 | `"voice.reload"` | Konfiguration von HyprVoice neu laden. |
 | `"voice.quit"` | Inaktives HyprVoice beenden. |
 | `"app.new_terminal"` | Ein neues HyprTerm-Fenster mit eigener Shell öffnen. |

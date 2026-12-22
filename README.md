@@ -99,7 +99,9 @@ nach `/Applications/HyprTerm.app`.
 Die [Diktier-App](Docs/HyprVoice.md) zeigt den gesprochenen Text beim
 Eingabefeld. Mit der [Lua-Vorlage](Examples/voice.lua) hältst du die rechte
 Wahltaste und lässt sie zum Einfügen los. Apple erkennt Sprache lokal.
-Whisper, Parakeet, eigene lokale Programme und OpenAI sind optional.
+Über **Einstellungen → Modelle** kannst du Whisper und Parakeet für die lokale
+Erkennung laden. Unter **Diktat** übersteuerst du Lua bis zum Beenden oder
+bis **Zurück zu Lua**. Eigene lokale Programme und OpenAI sind optional.
 
 ```sh
 bash scripts/build.sh HyprVoice

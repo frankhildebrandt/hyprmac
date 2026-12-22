@@ -1,7 +1,7 @@
 import Foundation
 
 extension VoiceProfile {
-  enum Punctuation: String { case keep, trim, sentence }
+  package enum Punctuation: String, CaseIterable, Sendable { case keep, trim, sentence }
 
   static func vocabularyKey(_ phrase: String) -> String {
     phrase.folding(options: .caseInsensitive, locale: nil)

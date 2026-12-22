@@ -20,7 +20,10 @@ app("com.apple.MobileSMS", { punctuation = "trim" })
 replace("*", "Hyper Voice", "HyprVoice")
 replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
 
--- Optional offline tools. Install the executable and model yourself before use.
+-- Download local models from Settings > Models. Without a custom path,
+-- "whisper" uses the installed size (tiny, base, small) and "parakeet" uses TDT v3.
+-- option("whisper_size", "base")
+-- Optional alternate tools. Use the paths below only for your own installation.
 -- option("whisper_binary", "/opt/homebrew/bin/whisper-cli")
 -- option("whisper_model", "~/Models/ggml-base.bin")
 -- option("parakeet_binary", "~/.local/bin/parakeet-mlx")
