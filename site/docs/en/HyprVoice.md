@@ -127,7 +127,9 @@ they come from and how they use the network. `HF_HUB_OFFLINE=1` does not
 block network access.
 
 For cloud use, store your API key in the macOS keychain under **Settings →
-Manage key**. Saving a key alone sends no audio to OpenAI. The following
+Manage key**. Press **⌘V** in the secure field or choose **Paste** to replace
+its contents with the copied key. Choose **Save key** to store it. Saving a
+key alone sends no audio to OpenAI. The following
 rule selects OpenAI for this example app only.
 
 ```lua
@@ -147,8 +149,12 @@ without reading surrounding text. Recognized secure fields block recording.
 When focus changes, nothing is inserted automatically. For OpenAI, a target
 mismatch before upload also stops the transfer.
 
-For editable fields HyprVoice uses Accessibility where possible. If needed,
-it sends `⌘V` to the target process using the clipboard temporarily.
+HyprVoice inserts the finished dictation automatically. In Electron apps it
+requests access to the focused control through
+[Electron](https://www.electronjs.org/docs/latest/tutorial/accessibility) when needed.
+It writes directly to native text fields where possible. For web editors and
+fields that explicitly reject direct writes, HyprVoice sends `⌘V` to the target
+process using the clipboard temporarily. It never retries an ambiguous write.
 It restores the previous contents after about 300 milliseconds unless you
 have copied something else. The target app does not acknowledge this
 type of insertion. For unsupported fields or an uncertain target, use

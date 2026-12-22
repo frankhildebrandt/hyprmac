@@ -54,6 +54,20 @@ import Testing
   #expect(method("AXTextField", editable: false, writable: true) == .manual)
 }
 
+@Test func richWebEditorsReceiveANormalPasteEvenIfTheyAdvertiseWritableSelection() {
+  for role in ["AXTextArea", "AXTextField", "AXGroup"] {
+    let method = Insertion.method(
+      role: role, editable: true, writableSelection: true, webEditor: true)
+    #expect(method == .paste)
+  }
+  #expect(
+    Insertion.method(role: "AXGroup", editable: nil, writableSelection: false, webEditor: true)
+      == .manual)
+  #expect(
+    Insertion.method(role: "AXTextArea", editable: false, writableSelection: true, webEditor: true)
+      == .manual)
+}
+
 @Test func overlayFollowsCaretOnEitherSideOfThePrimaryScreenAndStaysInsideItsDisplay() {
   let screen = CGRect(x: -1600, y: 40, width: 1600, height: 900)
   let panel = CGSize(width: 440, height: 154)

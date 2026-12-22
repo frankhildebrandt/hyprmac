@@ -1,8 +1,20 @@
-import Foundation
+import AppKit
 import LocalAuthentication
 import Security
 
-enum VoiceKey {
+package enum VoiceKey {
+  package static func isPaste(_ key: String?, flags: NSEvent.ModifierFlags) -> Bool {
+    key?.lowercased() == "v"
+      && flags.intersection([.command, .option, .control, .shift, .function]) == .command
+  }
+
+  @MainActor package static func pasted(from board: NSPasteboard) throws -> String {
+    let value =
+      board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    try validate(value)
+    return value
+  }
+
   private static var item: [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
