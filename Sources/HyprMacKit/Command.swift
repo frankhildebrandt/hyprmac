@@ -5,7 +5,9 @@ import HyprIPC
 typealias Command = HyprIPC.Action
 
 extension Command {
-  static let modes = ["on", "off", "toggle"]
+  var modes: [String] {
+    name == "voice.context" ? ["off", "local", "cloud", "lua"] : ["on", "off", "toggle"]
+  }
 
   static let all =
     desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
@@ -112,8 +114,8 @@ extension Command {
           throw CommandError("Expected left, right, up or down")
         }
       case "mode":
-        guard modes.contains(value) else {
-          throw CommandError("Expected on, off or toggle")
+        guard command.modes.contains(value) else {
+          throw CommandError("Expected one of " + command.modes.joined(separator: ", "))
         }
       case "bundle": try validateBundle(value)
       case "monitor": _ = try WorkspaceRule(monitor: value)

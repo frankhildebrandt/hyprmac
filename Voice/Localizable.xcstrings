@@ -1,6 +1,601 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Field context is off. Check ~/.hyprvoice/field-context.json." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Field context is off. Check ~/.hyprvoice/field-context.json."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Feldkontext ist aus. Prüfe ~/.hyprvoice/field-context.json."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le contexte du champ est désactivé. Vérifiez ~/.hyprvoice/field-context.json."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El contexto del campo está desactivado. Revisa ~/.hyprvoice/field-context.json."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il contesto del campo è disattivato. Controlla ~/.hyprvoice/field-context.json."
+          }
+        }
+      }
+    },
+    "Stream audio and up to 500 characters before the cursor to OpenAI? API charges apply." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream audio and up to 500 characters before the cursor to OpenAI? API charges apply."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio und bis zu 500 Zeichen vor dem Cursor live an OpenAI senden? Es fallen API-Kosten an."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer en direct l’audio et jusqu’à 500 caractères avant le curseur à OpenAI ? L’API est payante."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Enviar en directo a OpenAI el audio y hasta 500 caracteres antes del cursor? Se aplican tarifas de API."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviare in diretta a OpenAI l’audio e fino a 500 caratteri prima del cursore? L’API è a pagamento."
+          }
+        }
+      }
+    },
+    "Start dictation? On release, %@ receives audio and up to 500 characters before the cursor." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start dictation? On release, %@ receives audio and up to 500 characters before the cursor."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diktat starten? Beim Loslassen erhält %@ Audio und bis zu 500 Zeichen vor dem Cursor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicter ? Au relâchement, %@ reçoit l’audio et jusqu’à 500 caractères avant le curseur."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dictar? Al soltar la tecla, %@ recibe el audio y hasta 500 caracteres antes del cursor."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniziare a dettare? Al rilascio, %@ riceve l’audio e fino a 500 caratteri prima del cursore."
+          }
+        }
+      }
+    },
+    "Send audio and up to 500 characters before the cursor to %@ and insert the result?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send audio and up to 500 characters before the cursor to %@ and insert the result?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio und bis zu 500 Zeichen vor dem Cursor an %@ senden und das Ergebnis einfügen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer l’audio et jusqu’à 500 caractères avant le curseur à %@ et insérer le résultat ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Enviar el audio y hasta 500 caracteres antes del cursor a %@ e insertar el resultado?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviare l’audio e fino a 500 caratteri prima del cursore a %@ e inserire il risultato?"
+          }
+        }
+      }
+    },
+    "Field context" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Field context"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feldkontext"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contexte du champ"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contexto del campo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contesto del campo"
+          }
+        }
+      }
+    },
+    "Allow cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow cloud"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud erlauben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser le cloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir la nube"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti il cloud"
+          }
+        }
+      }
+    },
+    "HyprVoice leaves existing text unread. Dictionary rules still apply." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice leaves existing text unread. Dictionary rules still apply."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice liest keinen vorhandenen Text. Wörterbuchregeln gelten weiterhin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice ne lit pas le texte existant. Les règles du dictionnaire restent actives."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice no lee el texto existente. Las reglas del diccionario siguen activas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice non legge il testo esistente. Le regole del dizionario restano attive."
+          }
+        }
+      }
+    },
+    "Apple Dictation can use names from up to 500 characters before the cursor on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Dictation can use names from up to 500 characters before the cursor on this Mac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Diktat kann auf diesem Mac Namen aus bis zu 500 Zeichen vor dem Cursor nutzen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictée Apple peut repérer des noms sur ce Mac dans les 500 caractères précédant le curseur."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado de Apple puede usar nombres de los últimos 500 caracteres antes del cursor en este Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettatura Apple può usare i nomi negli ultimi 500 caratteri prima del cursore su questo Mac."
+          }
+        }
+      }
+    },
+    "Your speech provider can receive up to 500 characters before the cursor, including words marked local only in your dictionary. In a browser, this applies to all sites." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your speech provider can receive up to 500 characters before the cursor, including words marked local only in your dictionary. In a browser, this applies to all sites."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sprachanbieter kann bis zu 500 Zeichen vor dem Cursor erhalten. Dazu zählen auch Wörter, die du im Wörterbuch nur lokal nutzt. Im Browser gilt das für alle Websites."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service de transcription peut recevoir jusqu’à 500 caractères avant le curseur, y compris les mots réservés à un usage local dans votre dictionnaire. Dans un navigateur, cela concerne tous les sites."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servicio de transcripción puede recibir hasta 500 caracteres antes del cursor, incluso palabras de uso local del diccionario. En un navegador, se aplica a todos los sitios."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il servizio di trascrizione può ricevere fino a 500 caratteri prima del cursore, comprese le parole del dizionario riservate all’uso locale. Nel browser vale per tutti i siti."
+          }
+        }
+      }
+    },
+    "This rule stays in effect for the entire app until you change it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This rule stays in effect for the entire app until you change it."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Regel gilt für die gesamte App, bis du sie änderst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La règle reste active dans toute l’app jusqu’à ce que vous la changiez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La regla se aplica a toda la app hasta que la cambies."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La regola vale per l’intera app finché non la modifichi."
+          }
+        }
+      }
+    },
+    "Could not save this rule. Check the context file and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save this rule. Check the context file and try again."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel nicht gespeichert. Prüfe die Kontextdatei und versuche es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règle non enregistrée. Vérifiez le fichier de contexte et réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se guardó la regla. Revisa el archivo de contexto y vuelve a intentarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regola non salvata. Controlla il file di contesto e riprova."
+          }
+        }
+      }
+    },
+    "Choose app…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose app…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App auswählen …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir une app…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir app…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli app…"
+          }
+        }
+      }
+    },
+    "Choose an app with a valid bundle ID." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an app with a valid bundle ID."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine App mit gültiger Bundle-ID."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une app avec un identifiant valide."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una app con un ID de paquete válido."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un’app con un ID bundle valido."
+          }
+        }
+      }
+    },
+    "In effect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In effect"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiv"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règle active"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En vigor"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In uso"
+          }
+        }
+      }
+    },
+    "Allow cloud for this app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow cloud for this app"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud für diese App erlauben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser le cloud pour cette app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir la nube para esta app"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti il cloud per questa app"
+          }
+        }
+      }
+    },
+    "Save rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save rule"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel speichern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer la règle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar regla"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva regola"
+          }
+        }
+      }
+    },
+    "App rules" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App rules"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Regeln"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règles par app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reglas por app"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regole per app"
+          }
+        }
+      }
+    },
     "Apple Dictation" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -5,11 +5,14 @@ struct PreferenceConfirmation: View {
   let setup: VoiceSetup
   let request: VoiceProposal
   @State private var shareWord = false
+  @State private var shareContext = false
   @State private var failed = false
   private var text: AppText { setup.text }
   private var description: String {
     switch request {
     case .reset: text("Back to Lua")
+    case .context(let change):
+      text("Field context") + " · " + change.bundle + " · " + (change.mode?.title(text) ?? "Lua")
     case .cancelDownload(let model): text("Cancel") + " · " + model.title
     case .setting: text("Until HyprVoice quits") + " · " + request.id
     case .word(let change, let original, _):
@@ -49,6 +52,12 @@ struct PreferenceConfirmation: View {
             .foregroundStyle(.red)
         }
       }
+      if case .context(let change) = request {
+        ContextNotice(setup: setup, mode: change.mode, bundle: change.bundle)
+        if change.effective(in: setup.settings) == .cloud {
+          Toggle(text("Allow cloud for this app"), isOn: $shareContext)
+        }
+      }
       if case .setting("model", let value) = request,
         let notice = VoiceChoice(rawValue: value)?.engine.apiNotice(text)
       {
@@ -70,12 +79,14 @@ struct PreferenceConfirmation: View {
         }
         Button {
           guard setup.proposal?.id == request.id else { return }
-          failed = !setup.acceptChange(shareWord: shareWord)
+          failed = !setup.acceptChange(shareWord: shareWord, shareContext: shareContext)
         } label: {
           Text(verbatim: text("Allow"))
         }
         .buttonStyle(.borderedProminent)
-        .disabled(!request.canAccept(shareWord: shareWord))
+        .disabled(
+          !request.canAccept(
+            shareWord: shareWord, shareContext: shareContext, settings: setup.settings))
       }
     }.padding(24).frame(width: 420)
   }

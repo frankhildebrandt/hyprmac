@@ -4,6 +4,7 @@ import HyprIPC
 
 package enum VoiceProposal: Identifiable {
   case reset
+  case context(ContextChange)
   case cancelDownload(VoiceChoice)
   case download(VoiceChoice, String)
   case setting(String, String)
@@ -12,6 +13,7 @@ package enum VoiceProposal: Identifiable {
   package var id: String {
     switch self {
     case .reset: "voice.reset"
+    case .context(let change): change.id.uuidString
     case .cancelDownload(let model): "voice.cancel_download " + model.rawValue
     case .download(let model, let locale):
       model.title + (model.engine.appleSpeech != nil ? " · " + locale : "")
@@ -20,7 +22,10 @@ package enum VoiceProposal: Identifiable {
     }
   }
 
-  func canAccept(shareWord: Bool) -> Bool {
+  func canAccept(shareWord: Bool, shareContext: Bool, settings: VoiceSettings) -> Bool {
+    if case .context(let change) = self {
+      return change.effective(in: settings) != .cloud || shareContext
+    }
     guard case .word(let request, let original, _) = self else { return true }
     return request.remove ? original != nil : !request.word.cloud || shareWord
   }
@@ -38,6 +43,13 @@ extension VoiceSetup {
       model.engine.appleSpeech != nil || model.pack != nil
     {
       proposal = .download(model, effective.profile(for: "").locale)
+    } else if args.count == 3, args[0] == "voice.context" {
+      let mode = FieldContext(rawValue: args[2])
+      guard ContextRules.valid(args[1]), mode != nil || args[2] == "lua", !contexts.invalid
+      else { throw CommandError("Expected an app bundle ID and off, local, cloud or lua") }
+      contextSaveFailed = false
+      proposal = .context(
+        ContextChange(bundle: args[1], mode: mode, previous: contexts.modes[args[1]]))
     } else if args.count == 3, args[0] == "voice.preference" {
       var trial = overrides
       try trial.set(args[1], args[2])
@@ -51,9 +63,13 @@ extension VoiceSetup {
   }
 
   @discardableResult
-  package func acceptChange(shareWord: Bool = false) -> Bool {
-    guard let proposal, proposal.canAccept(shareWord: shareWord) else { return false }
+  package func acceptChange(shareWord: Bool = false, shareContext: Bool = false) -> Bool {
+    guard let proposal,
+      proposal.canAccept(shareWord: shareWord, shareContext: shareContext, settings: settings)
+    else { return false }
     switch proposal {
+    case .context(let change):
+      guard saveContext(change) else { return false }
     case .reset: resetOverrides()
     case .cancelDownload(let choice): if choice == downloading { cancelDownload() }
     case .setting(let key, let value): try? overrides.set(key, value)

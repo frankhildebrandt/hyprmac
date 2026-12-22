@@ -103,10 +103,11 @@ oder das MCP-Werkzeug `voice_status`.
 | `voice.word.remove <target> <spelling>` | Entfernen eines persönlichen Eintrags anfragen. |
 | `voice.chatgpt` | Die lokale Kontoverwaltung öffnen. Anmeldung und Abmeldung erfolgen am Mac. |
 | `voice.preference <setting> <value>` | Eine befristete Änderung anfragen. |
+| `voice.context <bundle> <mode>` | Dauerhafte Regel für den Text vor dem Cursor in einer App anfragen. |
 | `voice.reset` | Zurück zu Lua anfragen. |
 | `voice.download <model>` | Lokales Modell laden. Beide Apple-Modelle nutzen die aktuell gewählte Standardsprache. |
 | `voice.cancel_download` | Laufenden Whisper- oder Parakeet-Download abbrechen. |
-| `voice.reload` | Lua-Datei und persönliches Wörterbuch im Ruhezustand neu laden. |
+| `voice.reload` | Lua-Datei, persönliches Wörterbuch und Feldkontextregeln im Ruhezustand neu laden. |
 | `voice.quit` | Bei inaktiver Aufnahme und leerer Kopiervorschau beenden. |
 
 Für `model` sind `apple`, `apple-dictation`, `whisper-tiny`, `whisper-base`, `whisper-small`,
@@ -158,6 +159,18 @@ Die Antwort auf Änderungsanfragen enthält nur `confirmationRequired`. Es
 gibt keine Abfrage von Einträgen oder ihrer Existenz. Für vertrauliche
 Begriffe nutze direkt das [Wörterbuch](HyprVoice.md#persönliches-wörterbuch),
 da Shell und MCP-Client die übergebenen Argumente speichern können.
+
+### Feldkontext festlegen
+
+Mit `hyprmacctl voice context com.example.editor local` oder dem MCP-Werkzeug
+`voice_context` (`bundle`, `mode`) schlägst du eine Regel für eine exakte
+Bundle-ID vor. Bestätige sie am Mac. `off` deaktiviert den Feldzugriff,
+`local` erlaubt lokale Hinweise, `cloud` zusätzlich den Versand des
+[Textausschnitts](HyprVoice.md#text-vor-dem-cursor) an das gewählte
+Spracherkennungsmodell für die gesamte App. `lua` entfernt die gespeicherte
+Regel. Wenn damit oder durch `cloud` der Versand des Ausschnitts erlaubt
+wird, musst du ihn im Dialog gesondert aktivieren. `voice.reset` lässt
+gespeicherte Regeln bestehen. Kein Befehl liefert Feldtext zurück.
 
 ## HyprTerm-Sitzungen
 

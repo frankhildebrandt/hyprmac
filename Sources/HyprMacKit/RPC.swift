@@ -51,7 +51,7 @@ extension Command {
       } else if field == "points" {
         properties[field] = ["type": "integer", "minimum": 2] as Object
       } else if field == "mode" {
-        properties[field] = ["type": type, "enum": Self.modes] as Object
+        properties[field] = ["type": type, "enum": modes] as Object
       } else if field == "layout" {
         properties[field] = ["type": type, "enum": Layout.allCases.map(\.rawValue)] as Object
       } else if field == "monitor" {

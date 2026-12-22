@@ -21,6 +21,13 @@ Replace `"*"` with an exact bundle ID to limit the scope. Without variants,
 use `word("com.apple.mail", "GitHub")`. Only an explicit fourth argument
 `{cloud=true}` lets the selected cloud speech provider receive the spelling
 even if you never say it. Variants and `replace` rules stay local.
+
+Use `option("context", "off")` to skip [text before the cursor](HyprVoice.md#text-before-the-cursor).
+The default is `"local"` for vocabulary hints in Apple Dictation. Only
+per-app rules such as `app("com.example.editor", {context="cloud"})` can
+authorize sharing the excerpt with the selected cloud speech provider.
+A rule saved in Settings for this app takes precedence.
+
 With `model = "openai-live"`, audio streams to the paid OpenAI API as you
 speak. `groq-whisper-large-v3` and `groq-whisper-large-v3-turbo` send
 the finished recording to Groq when you release the key.
@@ -333,6 +340,7 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"voice.copy"` | Confirm copying locally in the overlay. |
 | `"voice.settings"` | Open the running dictation app’s settings. |
 | `"voice.dictionary"` | Open the dictionary locally. |
+| `"voice.context", "com.example.editor", "local"` | Request a field context rule for one app with local confirmation. Other values are `"off"`, `"cloud"`, and `"lua"`. |
 | `"voice.word.set", "*", "HyprVoice", '["Hyper Voice"]', "local"` | Propose a personal entry for local confirmation. |
 | `"voice.word.remove", "*", "HyprVoice"` | Request removal of the personal entry. |
 | `"voice.chatgpt"` | Open ChatGPT settings. Start sign-in there yourself. |
