@@ -4,13 +4,21 @@ import HyprIPC
 
 package enum VoiceModel: String, CaseIterable, Sendable {
   case apple, whisper, parakeet, openai, external
+  case appleDictation = "apple-dictation"
   case openaiLive = "openai-live"
   case groqWhisper = "groq-whisper-large-v3"
   case groqTurbo = "groq-whisper-large-v3-turbo"
 
   package var sampleRate: Int { self == .openaiLive ? 24_000 : Recording.sampleRate }
   var audioProvider: VoiceKey? { self == .openaiLive ? .openai : upload?.provider }
-  var streamsFinalText: Bool { self == .apple || self == .openaiLive }
+  var appleSpeech: AppleSpeech? {
+    switch self {
+    case .apple: .standard
+    case .appleDictation: .dictation
+    default: nil
+    }
+  }
+  var streamsFinalText: Bool { appleSpeech != nil || self == .openaiLive }
 }
 
 package enum PlaybackMode: String, CaseIterable, Sendable {
@@ -39,6 +47,8 @@ package struct VoiceProfile: Equatable, Sendable {
   var punctuation = Punctuation.keep
   var newline: String?
   var vocabulary: [String: String] = [:]
+  package internal(set) var dictionaryWords: [String] = []
+  package internal(set) var cloudWords: [String] = []
   package var locale = Locale.current.identifier(.bcp47)
 }
 
@@ -53,13 +63,18 @@ package struct VoiceSettings: Sendable {
   private var apps: [String: VoiceProfile] = [:]
 
   private var names: [String: [String: String]] = [:]
+  package internal(set) var words: [VoiceWord] = []
+  var sharingPaused = false
+  var wordFiles: (lua: URL, dictionary: URL)?
 
   package func profile(for bundle: String) -> VoiceProfile {
     var profile = apps[bundle] ?? defaults
     overrides.apply(to: &profile)
-    profile.vocabulary = names["*", default: [:]].merging(names[bundle, default: [:]]) { _, app in
-      app
+    for scope in [bundle, "*"] {
+      for word in words where word.bundle == scope { profile.add(word) }
+      profile.vocabulary.merge(names[scope, default: [:]]) { first, _ in first }
     }
+    if sharingPaused { profile.cloudWords = [] }
     return profile
   }
 
@@ -78,7 +93,8 @@ package struct VoiceSettings: Sendable {
             record("app")(bundle, key, value)
           end
         end
-        setfenv(config, {option=record("option"), app=app, replace=record("replace"),
+        \#(VoiceWord.declaration)
+        setfenv(config, {option=record("option"), app=app, word=word, replace=record("replace"),
                          bind=record("bind")})
         """#)
     var keys = Set<Shortcut>()
@@ -118,6 +134,14 @@ package struct VoiceSettings: Sendable {
       else { throw CommandError("Invalid replacement") }
       settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]
     }
+    for row in records where row.first == "word" {
+      guard row.count >= 4 else { throw CommandError("Invalid dictionary entry") }
+      settings.words.append(
+        try VoiceWord(
+          bundle: row[1], spelling: row[2], variants: Array(row.dropFirst(4)),
+          cloud: row[3] == "true"))
+    }
+    try VoiceWord.validate(settings.words)
     return settings
   }
 }

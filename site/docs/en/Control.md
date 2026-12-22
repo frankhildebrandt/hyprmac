@@ -94,15 +94,18 @@ Use `hyprmacctl voice status` or the MCP tool
 | `voice.copy` | Copy pending text to the local clipboard. |
 | `voice.cancel` | Discard the dictation, notice or pending text. |
 | `voice.settings` | Open settings. |
+| `voice.dictionary` | Open the dictionary on this Mac. |
+| `voice.word.set <target> <spelling> <variants> <sharing>` | Request a new or replacement personal entry. |
+| `voice.word.remove <target> <spelling>` | Request removal of a personal entry. |
 | `voice.chatgpt` | Open local account settings. Sign in and out on the Mac. |
 | `voice.preference <setting> <value>` | Request a temporary change. |
 | `voice.reset` | Request a return to the current Lua settings. |
-| `voice.download <model>` | Download a local model. Apple uses the currently selected default language. |
+| `voice.download <model>` | Download a local model. Both Apple models use the currently selected default language. |
 | `voice.cancel_download` | Cancel a Whisper or Parakeet download in progress. |
-| `voice.reload` | Reload the personal Lua file when idle. |
+| `voice.reload` | Reload Lua and the personal dictionary when idle. |
 | `voice.quit` | Quit when idle with no text waiting to be copied. |
 
-Options for `model` are `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
+Options for `model` are `apple`, `apple-dictation`, `whisper-tiny`, `whisper-base`, `whisper-small`,
 `parakeet`, `openai`, `openai-live`, `groq-whisper-large-v3` and
 `groq-whisper-large-v3-turbo`. Cloud models are unavailable for `voice.download`.
 Both Groq models and `openai` send audio on release. `openai-live` streams
@@ -115,9 +118,40 @@ default `0.4`). This level also applies if player status is unclear in `pause` m
 Confirm changes, resets and download actions in Settings.
 Starting, finishing and copying via the socket require local confirmation in
 the overlay. `confirmationRequired` does not report successful completion.
-The server never returns audio, transcripts, target details or keys.
+The server never returns audio, transcripts, dictionary entries, target details or keys.
 `voice.hold` pairs key presses with releases and is only available as a
 [local Lua binding](HyprVoice.md#keyboard-and-preview).
+
+### Change the dictionary
+
+```sh
+hyprmacctl voice dictionary
+hyprmacctl voice word set '*' HyprVoice '["Hyper Voice","Hyper-Voice","HyperVoice"]' local
+hyprmacctl voice word set com.example.editor CodeKit '[]' cloud
+hyprmacctl voice word remove com.example.editor CodeKit
+```
+
+The MCP tools are `voice_dictionary`, `voice_word_set` and `voice_word_remove`.
+All four `set` arguments are strings. `target` is `*` or an exact bundle ID.
+`spelling` is the preferred spelling. As in the dictionary, each spelling
+and variant can have up to 128 characters and 512 UTF-8 bytes. The entire
+IPC request must fit within 1 MiB.
+`variants` holds a JSON array **encoded as a string**, such as
+`"[\"Code Kit\"]"` or `"[]"`. Set `sharing` explicitly to `local` or
+`cloud`. `remove` uses only `target` and `spelling`.
+
+Confirm each change on your Mac. For the same target and case-insensitive
+spelling, `set` replaces all variants and the previous sharing permission.
+Choosing `cloud` also requires a separate local opt-in. The selected speech
+provider may receive the spelling even if you never say it. Choosing `local`
+revokes sharing for this entry. Removing an entry may restore a previous
+global or Lua permission. The Lua file stays untouched. `voice.reset` keeps
+all personal entries.
+
+Change requests return only `confirmationRequired`. No command lists entries
+or checks whether a spelling exists. For sensitive terms, use the
+[dictionary](HyprVoice.md#personal-dictionary) directly, as your shell or
+MCP client may keep a record of the arguments.
 
 ## HyprTerm sessions
 

@@ -1,5 +1,22 @@
 import Foundation
 
+extension VoiceProfile {
+  var openAIKeywords: [String] {
+    let excluded = CharacterSet(charactersIn: "<>\r\n")
+    return cloudWords.filter { $0.rangeOfCharacter(from: excluded) == nil }
+  }
+
+  /// Count bytes including separators as a conservative upper bound on Whisper tokens.
+  fileprivate var groqPrompt: String {
+    var prompt = ""
+    for word in cloudWords {
+      let next = prompt.isEmpty ? word : ", " + word
+      if prompt.utf8.count + next.utf8.count <= 224 { prompt += next }
+    }
+    return prompt
+  }
+}
+
 extension VoiceModel {
   /// Only completed recordings use the multipart API.
   var upload: (provider: VoiceKey, model: String)? {
@@ -44,10 +61,13 @@ package enum CloudSpeech {
     switch upload.provider {
     case .openai:
       header("name=\"languages[]\"\r\n\r\n\(profile.languageCode)")
+      for word in profile.openAIKeywords { header("name=\"keywords[]\"\r\n\r\n\(word)") }
     case .groq:
       if profile.languageCode.utf8.count == 2 {
         header("name=\"language\"\r\n\r\n\(profile.languageCode)")
       }
+      let prompt = profile.groqPrompt
+      if !prompt.isEmpty { header("name=\"prompt\"\r\n\r\n\(prompt)") }
     }
     header("name=\"file\"; filename=\"audio.wav\"\r\nContent-Type: audio/wav\r\n")
     body.append(wave)

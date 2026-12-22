@@ -4,14 +4,18 @@ import SwiftUI
 struct PreferenceConfirmation: View {
   let setup: VoiceSetup
   let request: VoiceProposal
+  @State private var shareWord = false
+  @State private var failed = false
   private var text: AppText { setup.text }
   private var description: String {
     switch request {
     case .reset: text("Back to Lua")
     case .cancelDownload(let model): text("Cancel") + " · " + model.title
     case .setting: text("Until HyprVoice quits") + " · " + request.id
-    case .download(let choice, _):
-      text("Download") + " · " + request.id + (choice.pack.map { " · " + $0.sizeLabel } ?? "")
+    case .word(let change, let original, _):
+      change.remove ? text("Remove word") : original == nil ? text("Add word") : text("Edit word")
+    case .download(let choice, let locale):
+      text("Download") + " · " + choice.name(text) + " · " + (choice.pack?.sizeLabel ?? locale)
     }
   }
 
@@ -20,6 +24,31 @@ struct PreferenceConfirmation: View {
       Text(verbatim: text("Confirmation required")).font(.title2.bold())
       Text(verbatim: text("A client requested this change in HyprVoice."))
       Text(verbatim: description).fontWeight(.medium)
+      if case .word(let change, let original, _) = request {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 8) {
+            if let original {
+              WordDetails(word: original, text: text)
+              if !change.remove { Image(systemName: "arrow.down") }
+            }
+            if !change.remove || original == nil {
+              WordDetails(word: change.word, text: text)
+            }
+          }
+        }
+        .frame(height: original != nil && !change.remove ? 176 : 100)
+        if change.remove && original == nil {
+          Text(verbatim: text("No matching personal entry.")).foregroundStyle(.orange)
+        } else if original != nil {
+          Text(verbatim: text("Changing this entry can restore earlier sharing rules."))
+            .font(.callout).foregroundStyle(.secondary)
+        }
+        if change.word.cloud { WordSharing(text: text, enabled: $shareWord) }
+        if failed || setup.dictionary.invalid {
+          Text(verbatim: text("Couldn’t save. Check the file and conflicting entries."))
+            .foregroundStyle(.red)
+        }
+      }
       if case .setting("model", let value) = request,
         let notice = VoiceChoice(rawValue: value)?.engine.apiNotice(text)
       {
@@ -40,11 +69,13 @@ struct PreferenceConfirmation: View {
           Text(verbatim: text("Cancel"))
         }
         Button {
-          setup.acceptChange()
+          guard setup.proposal?.id == request.id else { return }
+          failed = !setup.acceptChange(shareWord: shareWord)
         } label: {
           Text(verbatim: text("Allow"))
         }
         .buttonStyle(.borderedProminent)
+        .disabled(!request.canAccept(shareWord: shareWord))
       }
     }.padding(24).frame(width: 420)
   }

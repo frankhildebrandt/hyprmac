@@ -26,7 +26,7 @@ struct DictationPreferences: View {
             Text(verbatim: "Lua · " + setup.settings.profile(for: "").model.name(text)).tag(
               VoiceChoice?.none)
             ForEach(VoiceChoice.allCases, id: \.self) { choice in
-              Text(verbatim: choice.title).tag(Optional(choice))
+              Text(verbatim: choice.name(text)).tag(Optional(choice))
                 .disabled(choice.pack != nil && !setup.available.contains(choice))
             }
           }

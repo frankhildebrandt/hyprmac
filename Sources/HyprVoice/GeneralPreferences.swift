@@ -64,7 +64,7 @@ struct GeneralPreferences: View {
     let model =
       profile.model == .whisper && active.local.whisperModel == nil
       ? active.local.whisperSize.title : profile.model.name(text)
-    return (setup.overrides.model?.title ?? model) + " · " + profile.locale
+    return (setup.overrides.model?.name(text) ?? model) + " · " + profile.locale
   }
 
   private var ready: some View {

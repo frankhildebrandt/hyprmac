@@ -25,6 +25,7 @@ import SwiftUI
   var hold = HoldKey()
   var deferredReload = false
   private let watch = ConfigWatch()
+  private var dictionaryWatch: ConfigWatch?
   private var server: LocalServer?
   private var preferences: NSWindow?
   private var panel: DictationPanel?
@@ -55,6 +56,7 @@ import SwiftUI
       setup.reload = { [weak self] in self?.refresh() }
       try keys.install { [weak self] args in self?.binding(args, pressed: false) }
       try watch.start(VoiceSetup.config) { [weak self] in self?.refresh() }
+      dictionaryWatch = try setup.watchDictionary()
       refresh()
       let workspace = NSWorkspace.shared.notificationCenter
       for signal in [
@@ -98,6 +100,7 @@ import SwiftUI
     runtime.link?.close()
     runtime.clear()
     watch.stop()
+    dictionaryWatch?.stop()
     monitor?.stop()
     server?.stop()
   }
@@ -114,15 +117,18 @@ import SwiftUI
   func finishSetup() {
     guard firstLaunch else { return }
     firstLaunch = false
-    if !setup.configured || setup.invalid || !setup.hasAccess || !setup.microphone {
+    if setup.dictionary.invalid { setup.page = .dictionary }
+    if !setup.configured || setup.invalid || setup.dictionary.invalid || !setup.hasAccess
+      || !setup.microphone
+    {
       showPreferences()
     }
   }
 
   private func handle(_ action: VoiceCommand) throws {
     switch action {
-    case .chatgpt:
-      setup.page = .chatgpt
+    case .chatgpt, .dictionary:
+      setup.page = action == .dictionary ? .dictionary : .chatgpt
       showPreferences()
     case .settings:
       switch runtime.state.failure {

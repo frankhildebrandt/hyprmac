@@ -88,9 +88,13 @@ extension Command {
       return try BrowserCommand.validatedAction(args)
     }
     guard let command = all.first(where: { $0.name == args.first }),
-      args.count == command.fields.count + 1,
-      args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 })
-    else {
+      args.count == command.fields.count + 1
+    else { throw CommandError("Unknown command or invalid arguments") }
+    if command.name.hasPrefix("voice.word.") {
+      _ = try VoiceWordCommand(args)
+      return command
+    }
+    guard args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 }) else {
       throw CommandError("Unknown command or invalid arguments")
     }
     if command.name == TerminalToolCommand.action.name { _ = try TerminalToolCommand(args[1]) }

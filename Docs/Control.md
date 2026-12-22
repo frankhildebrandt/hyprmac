@@ -98,15 +98,18 @@ oder das MCP-Werkzeug `voice_status`.
 | `voice.copy` | Zurückgehaltenen Text lokal in die Zwischenablage kopieren. |
 | `voice.cancel` | Diktat, Hinweis oder zurückgehaltenen Text verwerfen. |
 | `voice.settings` | Einstellungen öffnen. |
+| `voice.dictionary` | Das Wörterbuch auf diesem Mac öffnen. |
+| `voice.word.set <target> <spelling> <variants> <sharing>` | Persönlichen Wörterbucheintrag anlegen oder ersetzen lassen. |
+| `voice.word.remove <target> <spelling>` | Entfernen eines persönlichen Eintrags anfragen. |
 | `voice.chatgpt` | Die lokale Kontoverwaltung öffnen. Anmeldung und Abmeldung erfolgen am Mac. |
 | `voice.preference <setting> <value>` | Eine befristete Änderung anfragen. |
 | `voice.reset` | Zurück zu Lua anfragen. |
-| `voice.download <model>` | Lokales Modell laden. Apple nutzt die aktuell gewählte Standardsprache. |
+| `voice.download <model>` | Lokales Modell laden. Beide Apple-Modelle nutzen die aktuell gewählte Standardsprache. |
 | `voice.cancel_download` | Laufenden Whisper- oder Parakeet-Download abbrechen. |
-| `voice.reload` | Persönliche Lua-Datei im Ruhezustand neu laden. |
+| `voice.reload` | Lua-Datei und persönliches Wörterbuch im Ruhezustand neu laden. |
 | `voice.quit` | Bei inaktiver Aufnahme und leerer Kopiervorschau beenden. |
 
-Für `model` sind `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
+Für `model` sind `apple`, `apple-dictation`, `whisper-tiny`, `whisper-base`, `whisper-small`,
 `parakeet`, `openai`, `openai-live`, `groq-whisper-large-v3` und
 `groq-whisper-large-v3-turbo` verfügbar. Die Cloud-Modelle lassen sich mit
 `voice.download` nicht herunterladen. Beide Groq-Modelle und `openai`
@@ -120,9 +123,41 @@ standardmäßig `0.4`). Der Wert gilt auch bei unklarem Playerstatus im Modus `p
 Bestätige Änderungen, Zurücksetzen und Downloadaktionen in den Einstellungen.
 Start, Abschluss und Kopieren über den Socket erfordern die lokale Bestätigung
 im Overlay. `confirmationRequired` ist keine Erfolgsmeldung für die Aktion.
-Der Server liefert keine Aufnahmen, Transkripte, Zielinformationen oder
+Der Server liefert keine Aufnahmen, Transkripte, Wörterbucheinträge, Zielinformationen oder
 Schlüssel. `voice.hold` verbindet Drücken und Loslassen und ist ausschließlich
 eine [lokale Lua-Belegung](HyprVoice.md#tastatur-und-vorschau).
+
+### Wörterbuch ändern
+
+```sh
+hyprmacctl voice dictionary
+hyprmacctl voice word set '*' HyprVoice '["Hyper Voice","Hyper-Voice","HyperVoice"]' local
+hyprmacctl voice word set com.example.editor CodeKit '[]' cloud
+hyprmacctl voice word remove com.example.editor CodeKit
+```
+
+Die MCP-Tools heißen `voice_dictionary`, `voice_word_set` und `voice_word_remove`.
+Für `set` sind alle vier Argumente Zeichenketten. `target` ist `*` oder
+eine exakte Bundle-ID, `spelling` die gewünschte Schreibweise. Wie im
+Wörterbuch gelten pro Schreibweise und Variante höchstens 128 Zeichen und
+512 UTF-8-Bytes. Die vollständige IPC-Anfrage muss in 1 MiB passen.
+`variants` enthält ein JSON-Array **als Zeichenkette**,
+etwa `"[\"Code Kit\"]"` oder `"[]"`. `sharing` ist ausdrücklich `local` oder
+`cloud`. `remove` verwendet nur `target` und `spelling`.
+
+Bestätige jede Anfrage einzeln am Mac. `set` ersetzt bei gleicher Ziel-App
+und Schreibweise (ohne Beachtung der Großschreibung) alle Varianten und
+die bisherige Freigabe. Für `cloud` musst du die Übermittlung zusätzlich am
+Mac erlauben. Der gewählte Sprachanbieter kann die Schreibweise auch dann
+erhalten, wenn du sie nicht aussprichst. `local` widerruft die Freigabe des
+Eintrags. Entfernen kann eine frühere Lua- oder globale Freigabe wieder
+wirksam machen. Die Lua-Datei ändert sich dabei nicht. `voice.reset` lässt
+alle persönlichen Einträge bestehen.
+
+Die Antwort auf Änderungsanfragen enthält nur `confirmationRequired`. Es
+gibt keine Abfrage von Einträgen oder ihrer Existenz. Für vertrauliche
+Begriffe nutze direkt das [Wörterbuch](HyprVoice.md#persönliches-wörterbuch),
+da Shell und MCP-Client die übergebenen Argumente speichern können.
 
 ## HyprTerm-Sitzungen
 

@@ -15,6 +15,12 @@ HyprBrowser keeps
 [HyprVoice](HyprVoice.md#rules-by-app) loads the language, model and
 replacements from `~/.config/hyprvoice/config.lua`. Put `bind("rightalt", "voice.hold")`
 in that file too. Only HyprVoice handles releasing the key.
+Add to the [personal dictionary](HyprVoice.md#personal-dictionary) there
+with `word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})`.
+Replace `"*"` with an exact bundle ID to limit the scope. Without variants,
+use `word("com.apple.mail", "GitHub")`. Only an explicit fourth argument
+`{cloud=true}` lets the selected cloud speech provider receive the spelling
+even if you never say it. Variants and `replace` rules stay local.
 With `model = "openai-live"`, audio streams to the paid OpenAI API as you
 speak. `groq-whisper-large-v3` and `groq-whisper-large-v3-turbo` send
 the finished recording to Groq when you release the key.
@@ -326,6 +332,9 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"voice.cancel"` | Discard dictation or dismiss a request. |
 | `"voice.copy"` | Confirm copying locally in the overlay. |
 | `"voice.settings"` | Open the running dictation app’s settings. |
+| `"voice.dictionary"` | Open the dictionary locally. |
+| `"voice.word.set", "*", "HyprVoice", '["Hyper Voice"]', "local"` | Propose a personal entry for local confirmation. |
+| `"voice.word.remove", "*", "HyprVoice"` | Request removal of the personal entry. |
 | `"voice.chatgpt"` | Open ChatGPT settings. Start sign-in there yourself. |
 | `"voice.preference", "model", "whisper-base"` | Request Whisper Base until you quit or return to Lua. |
 | `"voice.reset"` | Request a return to the current Lua configuration. |

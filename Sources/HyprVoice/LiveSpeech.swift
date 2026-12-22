@@ -4,6 +4,7 @@ import Foundation
 struct LiveSpeech: Sendable {
   static let model = "gpt-live-transcribe"
   let key: String
+  let approvedKeywords: @MainActor @Sendable () async throws -> [String]
   let connect: @Sendable (URLRequest) -> any LiveConnection
   let valid: @MainActor @Sendable () async -> Bool
 
@@ -20,7 +21,8 @@ struct LiveSpeech: Sendable {
       defer { socket.close() }
       do {
         try await expect("session.created", from: socket)
-        try await socket.send(configuration(locale: locale))
+        let keywords = try await approvedKeywords()
+        try await socket.send(configuration(locale: locale, keywords: keywords))
         try await expect("session.updated", from: socket)
         return try await turn(audio, over: socket, partial: partial)
       } catch {
@@ -82,12 +84,14 @@ struct LiveSpeech: Sendable {
     try Task.checkCancellation()
   }
 
-  private func configuration(locale: String) throws -> String {
+  private func configuration(locale: String, keywords: [String]) throws -> String {
+    var transcription: [String: Any] = [
+      "model": Self.model, "languages": [VoiceProfile.languageCode(for: locale)], "delay": "low",
+    ]
+    if !keywords.isEmpty { transcription["keywords"] = keywords }
     let input: [String: Any] = [
       "format": ["type": "audio/pcm", "rate": VoiceModel.openaiLive.sampleRate],
-      "transcription": [
-        "model": Self.model, "languages": [VoiceProfile.languageCode(for: locale)], "delay": "low",
-      ],
+      "transcription": transcription,
       "turn_detection": NSNull(),
     ]
     let event: [String: Any] = [

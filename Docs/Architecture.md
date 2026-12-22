@@ -26,9 +26,16 @@ das Ziel vor jedem Audiopaket und schließt die Eingabe beim Loslassen ab.
 GPT-Transcribe und die beiden Groq-Modelle erhalten die fertige WAV-Datei
 erst nach dem Loslassen und einer erneuten Zielprüfung. OpenAI und Groq
 verwenden getrennte Einträge im Schlüsselbund und feste API-Adressen.
+Das [Wörterbuch](HyprVoice.md#persönliches-wörterbuch) führt die separat
+gespeicherten persönlichen Einträge und Lua-Regeln beim Start eines Diktats
+im Profil der Ziel-App zusammen. Lokale Ersetzungen folgen der optionalen
+Textkorrektur. Vor dem Versand an einen Cloud-Sprachanbieter beschränkt
+HyprVoice die anfangs freigegebenen Schreibweisen auf die weiterhin
+erlaubten. Bei ungültigen Dateien entfallen die Hinweise.
 Der MainActor prüft das Ziel vor dem Einfügen erneut.
 Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
-keine Transkripte aus. Für die optional gemeinsam genutzten Bedienungshilfen
+keine Transkripte oder Wörterbucheinträge aus. Änderungen am Wörterbuch
+erfordern eine lokale Bestätigung. Für die optional gemeinsam genutzten Bedienungshilfen
 prüfen beide Apps am separaten Socket `~/.hyprmac/voice/control.sock` die
 Audit-Tokens und Codesignaturen der Gegenstelle. Nur HyprMac hält die
 AX-Objekte. Eine einmalige Kennung bindet das Einfügen an das erfasste Feld.

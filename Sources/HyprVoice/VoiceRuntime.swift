@@ -31,6 +31,7 @@ import HyprIPC
   package var cloudSend: @Sendable (URLRequest) async throws -> (Data, Int) = TranscriptionRequest
     .send
   package var live: SpeechTake.Live = AppleSpeech.transcribe
+  package var dictation: @Sendable ([String]) -> SpeechTake.Live = AppleSpeech.withHints
   package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
   package var copy: (String) -> Bool = { text in
     let board = NSPasteboard.general
@@ -79,7 +80,7 @@ import HyprIPC
     if let provider = profile.model.audioProvider {
       guard app.identified else { throw VoiceFailure.noTarget }
       credential = try cloudKey(provider)
-    } else if profile.model != .apple {
+    } else if profile.model.appleSpeech == nil {
       _ = try settings.local.tool(for: profile.model)
     }
     let input = try DictationInput { [capture] in try capture(profile.model) }
@@ -101,9 +102,17 @@ import HyprIPC
     if profile.model == .openaiLive, let credential {
       stream =
         LiveSpeech(
-          key: credential, connect: connectLive,
+          key: credential,
+          approvedKeywords: { [weak self] in
+            guard !profile.cloudWords.isEmpty else { return [] }
+            guard let self else { throw VoiceFailure.noTarget }
+            return try await self.uploadProfile(profile, for: app, id: id).openAIKeywords
+          },
+          connect: connectLive,
           valid: permission(for: app, id: id)
         ).transcribe
+    } else if profile.model == .appleDictation {
+      stream = dictation(Array(profile.dictionaryWords.prefix(100)))
     } else {
       stream = live
     }
@@ -122,7 +131,7 @@ import HyprIPC
           guard let self, self.state.dictation.id == id else { return }
           if profile.model.streamsFinalText {
             self.clear()
-            self.state.failure = profile.model == .apple ? .speechUnavailable : failure
+            self.state.failure = profile.model.appleSpeech == nil ? failure : .speechUnavailable
             self.changed()
           } else {
             self.state.missingPreview = true
@@ -147,11 +156,10 @@ import HyprIPC
           return await self.revise(raw, with: correct, for: app, id: id)
         }) { [weak self] wave, profile in
           if let credential {
-            guard await self?.stillFocused(app) == true, !Task.isCancelled else {
-              throw VoiceFailure.noTarget
-            }
+            guard let self else { throw VoiceFailure.noTarget }
+            let upload = try await self.uploadProfile(profile, for: app, id: id)
             return try await CloudSpeech.transcribe(
-              wave, for: profile, key: credential, send: cloudSend)
+              wave, for: upload, key: credential, send: cloudSend)
           }
           return try await models.transcribe(wave, for: profile)
         }
@@ -163,6 +171,24 @@ import HyprIPC
         self?.changed()
       }
     }
+  }
+
+  /// New grants wait for the next recording. Revocations during the target check still apply.
+  private func uploadProfile(_ original: VoiceProfile, for app: Target, id: UUID) async throws
+    -> VoiceProfile
+  {
+    let versions = original.cloudWords.isEmpty ? nil : settings.wordVersions
+    let allowed = versions == nil ? [] : await settings.allowedWords(for: app.bundle)
+    guard await permission(for: app, id: id)() else { throw VoiceFailure.noTarget }
+    guard !original.cloudWords.isEmpty else { return original }
+    var profile = original
+    if let versions, versions == settings.wordVersions {
+      let current = allowed.intersection(settings.profile(for: app.bundle).cloudWords)
+      profile.cloudWords = original.cloudWords.filter(current.contains)
+    } else {
+      profile.cloudWords = []
+    }
+    return profile
   }
 
   /// Recheck ownership after the desktop replies. The hold can end while IPC is in flight.
