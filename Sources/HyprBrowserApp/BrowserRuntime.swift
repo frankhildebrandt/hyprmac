@@ -80,6 +80,9 @@ import HyprT3
   @discardableResult
   package func execute(_ args: [String], desktop: T3Desktop? = nil) throws -> Message {
     guard let controller else { throw CommandError("Browser is not ready") }
+    if let update = try UpdateCommand(args, domain: "browser") {
+      return try AppUpdates.shared.perform(update)
+    }
     let previous = controller.session
     defer {
       connections.pendingNavigation = connections.pendingNavigation.filter {

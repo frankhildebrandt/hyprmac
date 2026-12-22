@@ -69,6 +69,11 @@ const run = (...args: string[]) => [cli.executable, ...args].join(' ')
       <p>
         <Inline text={text.sessions} />
       </p>
+      <a href={projectLink('HyprVoice.md', lang)}>{text.startVoice}</a>
+      <Code code={run('voice', 'status')} lang="sh" theme="rose-pine-moon" />
+      <p>
+        <Inline text={text.voice} />
+      </p>
     </section>
     <section class="prose" id="mcp">
       <h2>

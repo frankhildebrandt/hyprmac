@@ -40,7 +40,10 @@ Scans.
 - **Unten** stehen die verknüpften Worktrees, erledigte zuerst.
 
 In kleinen Fenstern zeigt HyprKeepr nur den aktiven Bereich. Unter 36×10
-Zeichen erscheint ein Hinweis.
+Zeichen erscheint ein Hinweis. Beim Vergrößern und Verkleinern fasst
+HyprKeepr das Löschen und Neuzeichnen der Listen zusammen. Terminals mit
+synchronisierter Ausgabe können so das bisherige Bild stehen lassen,
+bis das neue fertig ist.
 
 | Taste | Wirkung |
 | --- | --- |

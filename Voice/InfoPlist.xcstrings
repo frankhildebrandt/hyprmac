@@ -1,0 +1,41 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice uses your microphone for dictation. OpenAI or Groq receives audio only if you select that provider in Settings or Lua."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice nutzt dein Mikrofon zum Diktieren. OpenAI oder Groq erhält Audio nur, wenn du den jeweiligen Anbieter in den Einstellungen oder in Lua auswählst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice utilise votre micro pour la dictée. OpenAI ou Groq reçoit l’audio uniquement si vous choisissez ce fournisseur dans les réglages ou dans Lua."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice usa el micrófono para el dictado. OpenAI o Groq solo recibe audio si eliges ese proveedor en Ajustes o en Lua."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HyprVoice usa il microfono per la dettatura. OpenAI o Groq riceve l’audio solo se scegli il relativo fornitore nelle impostazioni o in Lua."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

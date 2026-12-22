@@ -1,6 +1,7 @@
 import AppKit
 import HyprBrowserKit
 import HyprConfig
+import HyprIPC
 
 @MainActor final class BrowserMenu: NSObject {
   private let send: ([String]) -> Void
@@ -17,6 +18,7 @@ import HyprConfig
     windows = NSMenu(title: text("Window"))
     let app = section("HyprBrowser")
     add(app, text("Reload Configuration"), ["browser.config.reload"])
+    AppUpdates.shared.addItems(to: app, text: text.callAsFunction)
     app.addItem(.separator())
     add(app, text("Quit HyprBrowser"), ["browser.quit"])
 

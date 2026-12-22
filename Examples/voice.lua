@@ -1,0 +1,57 @@
+-- HyprVoice. Activate from Settings or copy to ~/.config/hyprvoice/config.lua.
+-- Hold right Option to dictate. Release to insert. Keep only one hold binding.
+bind("rightalt", "voice.hold")
+-- bind("ctrl+alt+v", "voice.hold")
+-- bind("ctrl+alt+x", "voice.cancel")
+
+-- Recognition language. Omit to use the current locale.
+option("locale", "de-DE")
+-- Optional interface language (de, en, fr, es, it). Omit to follow macOS.
+-- option("language", "en")
+
+-- Apple provides the on-device preview for every model except openai-live.
+option("model", "apple")
+option("punctuation", "keep")
+
+-- Playback while the microphone is active: "off", "lower" or "pause".
+-- "pause" uses Mac media controls. Unclear player status falls back to "lower".
+-- A fraction of the current output volume, e.g. 0.4 leaves 40% of the original level.
+option("playback", "lower")
+option("playback_volume", 0.4)
+-- app("com.example.editor", { playback = "pause" })
+-- app("com.example.chat", { playback = "lower", playback_volume = 0.2 })
+
+-- Exact bundle IDs inherit the global settings. Formatting is always local.
+app("com.apple.mail", { punctuation = "sentence", newline = "neue Zeile" })
+app("com.apple.dt.Xcode", { punctuation = "trim" })
+app("com.apple.MobileSMS", { punctuation = "trim" })
+replace("*", "Hyper Voice", "HyprVoice")
+replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
+
+-- Download local models from Settings > Models. Without a custom path,
+-- "whisper" uses the installed size (tiny, base, small) and "parakeet" uses TDT v3.
+-- option("whisper_size", "base")
+-- Optional alternate tools. Use the paths below only for your own installation.
+-- option("whisper_binary", "/opt/homebrew/bin/whisper-cli")
+-- option("whisper_model", "~/Models/ggml-base.bin")
+-- option("parakeet_binary", "~/.local/bin/parakeet-mlx")
+-- option("parakeet_model", "~/Models/parakeet-tdt-0.6b-v3")
+-- option("external_binary", "~/.local/bin/my-recognizer")
+-- app("com.example.editor", { model = "parakeet", locale = "de-DE" })
+-- app("com.example.notes", { model = "whisper", locale = "en-GB" })
+
+-- Optional cloud transcription. Save the API key in Settings first.
+-- This sends the recording for this app to OpenAI when you finish.
+-- app("com.example.chat", { model = "openai", locale = "en-US" })
+
+-- Optional live transcription. Streams audio to OpenAI while you speak.
+-- API charges can apply even if you cancel. The default stays local.
+-- app("com.example.live", { model = "openai-live", locale = "de-DE" })
+
+-- Groq uses its own key in Settings. The preview stays local until release.
+-- app("com.example.mail", { model = "groq-whisper-large-v3", locale = "de-DE" })
+-- app("com.example.team", { model = "groq-whisper-large-v3-turbo", locale = "de-DE" })
+
+-- Optional text correction after local recognition. Sign in under Settings > ChatGPT.
+-- Only enable it for apps whose dictated text you want to send to ChatGPT.
+-- app("com.example.writer", { model = "apple", rewrite = "chatgpt" })

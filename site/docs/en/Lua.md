@@ -12,6 +12,14 @@ HyprBrowser keeps
 `~/.config/hyprbrowser/config.lua`. To start the browser from HyprMac with a keystroke, use a
 [global HyprMac shortcut](#hyprbrowser).
 
+[HyprVoice](HyprVoice.md#rules-by-app) loads the language, model and
+replacements from `~/.config/hyprvoice/config.lua`. Put `bind("rightalt", "voice.hold")`
+in that file too. Only HyprVoice handles releasing the key.
+With `model = "openai-live"`, audio streams to the paid OpenAI API as you
+speak. `groq-whisper-large-v3` and `groq-whisper-large-v3-turbo` send
+the finished recording to Groq when you release the key.
+See [models and privacy](HyprVoice.md#models-and-privacy) for per-app examples.
+
 The terminal program [HyprKeepr](HyprKeepr.md#configuration) reads
 `~/.config/hyprkeepr/config.lua`.
 
@@ -23,7 +31,7 @@ global keyboard shortcuts remain free.
 
 ### 1. Open the file
 
-HyprMac uses LuaJIT from Homebrew. If it's missing, install it once with `brew install luajit`.
+The apps in the DMG include LuaJIT. For a standalone build, install it with `brew install luajit`.
 Then open the file in Terminal.
 
 ```sh
@@ -312,12 +320,31 @@ successful file reload or restart. For permanent changes, use the declarations a
 | --- | --- |
 | `"config.reload"` | Reload the configuration immediately. |
 | `"app.login", true` | Open at login. Use `false` to disable it again. |
+| `"voice.status"` | Read dictation status without audio or text. |
+| `"voice.start"` | Request dictation in HyprVoice and confirm in the overlay. |
+| `"voice.stop"` | Request completion and insertion and confirm in the overlay. |
+| `"voice.cancel"` | Discard dictation or dismiss a request. |
+| `"voice.copy"` | Confirm copying locally in the overlay. |
+| `"voice.settings"` | Open the running dictation app’s settings. |
+| `"voice.chatgpt"` | Open ChatGPT settings. Start sign-in there yourself. |
+| `"voice.preference", "model", "whisper-base"` | Request Whisper Base until you quit or return to Lua. |
+| `"voice.reset"` | Request a return to the current Lua configuration. |
+| `"voice.download", "parakeet"` | Request a Parakeet download. |
+| `"voice.cancel_download"` | Request cancellation of a model download in progress. |
+| `"voice.reload"` | Reload the HyprVoice configuration. |
+| `"voice.update.status"` | Read HyprVoice update settings. |
+| `"voice.update.check"` | Check for HyprVoice updates manually. |
+| `"voice.update.automatic", true` | Check HyprVoice daily. Use `false` to disable daily checks. |
+| `"voice.quit"` | Quit HyprVoice when idle. |
 | `"app.new_terminal"` | Open a new HyprTerm window with its own shell. |
 | `"app.open_terminal_tool", "stats"` | Launch or restore the tool defined in HyprTerm. |
 | `"app.close_terminal"` | Close the active HyprTerm window. HyprTerm asks for confirmation if jobs are running. |
 | `"terminal.scroll", "-20"` | Scroll the focused terminal back 20 rows. You can also use `"top"` or `"bottom"`. |
 | `"terminal.session.show"` | Open the session picker. |
 | `"terminal.session.background"` | Move the focused terminal to the background. |
+| `"terminal.update.status"` | Read HyprTerm update settings. |
+| `"terminal.update.check"` | Check for HyprTerm updates manually. |
+| `"terminal.update.automatic", true` | Check HyprTerm daily. Use `false` to disable daily checks. |
 | `"terminal.session.list"` | List session IDs, numbers and states. |
 | `"terminal.session.activate", "67f69cba-f38b-443e-9573-134b4bfe8362"` | Focus a session by its current ID. |
 | `"terminal.copy"` | Ask to copy the selection in the active HyprTerm window. |
@@ -330,6 +357,9 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"terminal.view.reset"` | Use the Lua settings read at launch in this window. |
 | `"app.permissions"` | Open Accessibility in System Settings. |
 | `"app.screen_permissions"` | Open Screen Recording settings. |
+| `"app.update.status"` | Read HyprMac update settings. |
+| `"app.update.check"` | Check for HyprMac updates manually. |
+| `"app.update.automatic", true` | Check HyprMac daily. Use `false` to disable daily checks. |
 | `"app.quit"` | Quit HyprMac. |
 | `"desktop.status"` | Query the state of the running app. |
 | `"events.since", 0` | Retrieve available events since the specified counter. |
@@ -445,6 +475,9 @@ switch profiles.
 | `"browser.stop", "Docs"` | Stop loading. |
 | `"browser.edit", "current", "copy"` | Copy the selection in the active browser window. Other actions are `"cut"`, `"paste"`, `"select_all"`, `"undo"`, and `"redo"`. |
 | `"browser.config.reload"` | Reload the browser's Lua configuration. |
+| `"browser.update.status"` | Read HyprBrowser update settings. |
+| `"browser.update.check"` | Check for HyprBrowser updates manually. |
+| `"browser.update.automatic", true` | Check HyprBrowser daily. Use `false` to disable daily checks. |
 | `"browser.quit"` | Quit HyprBrowser and keep open sessions. |
 | `"browser.status"` | Query windows and profiles. |
 | `"browser.tab.list", "Docs", 0` | Query up to 20 tabs starting at index 0. |

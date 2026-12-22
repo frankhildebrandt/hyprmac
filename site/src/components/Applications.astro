@@ -30,7 +30,7 @@ const text = ui[lang]
     width: min(97% - 14px, 1666px);
     margin: 7px auto;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
   }
   .HyprMac {
@@ -38,6 +38,9 @@ const text = ui[lang]
   }
   .HyprBrowser {
     --tint: #82d9ff;
+  }
+  .HyprVoice {
+    --tint: #73f5d2;
   }
   .HyprTerm {
     --tint: #eba6ff;
@@ -84,7 +87,12 @@ const text = ui[lang]
     color: var(--tint);
     font-weight: 580;
   }
-  @media (max-width: 910px) {
+  @media (max-width: 1180px) {
+    .apps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 780px) {
     .apps {
       gap: 8px;
     }

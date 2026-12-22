@@ -6,9 +6,19 @@ package final class LocalServer {
   private let stopped = DispatchGroup()
 
   /// Each connection gets its own queue so blocked callers on the global pool cannot starve replies.
-  package init(
+  package convenience init(
     directory: URL, temporary: Bool = false, handler: @escaping @Sendable (String) -> String?
   ) throws {
+    try self.init(
+      directory: directory, temporary: temporary,
+      connection: { client in
+        if let line = try? LocalSocket.readLine(client), let response = handler(line) {
+          try? LocalSocket.send(response, to: client)
+        }
+      })
+  }
+
+  init(directory: URL, temporary: Bool, connection: @escaping @Sendable (Int32) -> Void) throws {
     let root = directory.path
     if mkdir(root, 0o700) != 0 && errno != EEXIST {
       throw CommandError("Cannot create runtime directory")
@@ -59,9 +69,7 @@ package final class LocalServer {
         guard getpeereid(client, &uid, &gid) == 0, uid == getuid() else { return }
         _ = fcntl(client, F_SETFL, 0)
         LocalSocket.configure(client)
-        if let line = try? LocalSocket.readLine(client), let response = handler(line) {
-          try? LocalSocket.send(response, to: client)
-        }
+        connection(client)
       }
     }
     let socket = (info.st_dev, info.st_ino)

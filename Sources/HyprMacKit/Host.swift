@@ -1,5 +1,6 @@
 import AppKit
 import HyprConfig
+import HyprDictation
 import HyprIPC
 
 @MainActor public final class Host: NSObject, NSApplicationDelegate {
@@ -10,6 +11,7 @@ import HyprIPC
   }
 
   var server: LocalServer?
+  private var dictation: DictationService?
   var enabled = false
   var resumeTiling = false
   var testPID: pid_t?
@@ -65,6 +67,7 @@ import HyprIPC
           }
         }
       }
+      if testPID == nil { dictation = try? DictationService() }
       installMenu()
       if let saved = try state.load() {
         desktop = saved.desktop
@@ -86,6 +89,7 @@ import HyprIPC
   }
 
   public func applicationWillTerminate(_ notification: Notification) {
+    dictation?.stop()
     guard loaded else { return }
     watchdog.stop()
     enabled = false
@@ -93,6 +97,10 @@ import HyprIPC
     saveTask?.cancel()
     save()
     server?.stop()
+  }
+
+  public func applicationDidBecomeActive(_ notification: Notification) {
+    dictation?.reset()
   }
 
   func quit() {

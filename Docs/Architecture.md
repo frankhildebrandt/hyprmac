@@ -11,13 +11,27 @@ Geometrieänderungen laufen in separaten Tasks. Die optionale
 macOS-Integration. Sie kapselt ScreenCaptureKit und die Core-Animation-Layer.
 Der Layoutkern liefert weiterhin nur Zielrahmen.
 
-Das Swift-Monorepo enthält drei eigenständige Apps. Jede hat einen separaten
+Das Swift-Monorepo enthält vier eigenständige Apps. Jede hat einen separaten
 Build, einen eigenen IPC-Server und eine eigene Lua-Datei.
 [HyprBrowser](BrowserGettingStarted.md) öffnet native Fenster mit WebKit
 und speichert seine Sitzungen in SQLite. Ein Neustart von HyprMac lässt
 Browserfenster und laufende Terminals offen. Das Rust-Programm
 [HyprKeepr](HyprKeepr.md) liegt in einem eigenen Verzeichnis. Es läuft im
 Terminal und hat keinen IPC-Server.
+
+[HyprVoice](HyprVoice.md) erfasst das Diktat mit AVFoundation. Standardmäßig
+liefert das lokale Speech-Framework die Vorschau. Die Option `openai-live`
+nutzt pro Diktat einen WebSocket für Vorschau und Endtext. HyprVoice prüft
+das Ziel vor jedem Audiopaket und schließt die Eingabe beim Loslassen ab.
+GPT-Transcribe und die beiden Groq-Modelle erhalten die fertige WAV-Datei
+erst nach dem Loslassen und einer erneuten Zielprüfung. OpenAI und Groq
+verwenden getrennte Einträge im Schlüsselbund und feste API-Adressen.
+Der MainActor prüft das Ziel vor dem Einfügen erneut.
+Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
+keine Transkripte aus. Für die optional gemeinsam genutzten Bedienungshilfen
+prüfen beide Apps am separaten Socket `~/.hyprmac/voice/control.sock` die
+Audit-Tokens und Codesignaturen der Gegenstelle. Nur HyprMac hält die
+AX-Objekte. Eine einmalige Kennung bindet das Einfügen an das erfasste Feld.
 
 Für Sitzungen, die auch das Beenden von [HyprTerm](HyprTerm.md) überleben,
 bevorzugen wir einen eigenen Sitzungsdienst. Die
@@ -41,6 +55,7 @@ Bei einem Schriftwechsel bleiben PTY und Terminalzustand erhalten.
 | Prozess | Eigener Zustand | Schnittstelle zu macOS |
 | --- | --- | --- |
 | HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
+| [HyprVoice](HyprVoice.md) | Diktat, App-Regeln und Übergabe an das aktive Textfeld | AppKit, SwiftUI, Speech, AVFoundation und Accessibility |
 | [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs, Pins und Navigation | AppKit, SwiftUI und WebKit |
 | [HyprTerm](HyprTerm.md#das-erste-native-fenster) | Eine temporäre Sitzung pro Fenster. Tabs und Splits sind geplant. | AppKit, SwiftUI und Ghostty mit Metal |
 | [HyprTerm-Sitzungsdienst](HyprTerm.md#trennen-und-wiederverbinden) (bevorzugte Variante) | Prozesse, Terminalzustand, Ein- und Ausgabe | Pseudoterminals (PTYs) |
@@ -93,8 +108,8 @@ Der Layoutkern kennt Fenster-IDs, Geometrien, Regeln und Layoutzustände.
 Er lässt sich ohne laufenden WindowServer testen. AppKit, Accessibility,
 IPC-Verbindungen und Dateizugriffe bleiben außerhalb dieses Kerns.
 
-Alle drei Apps verwenden `HyprIPC` für den Transport und `HyprConfig` für
-Lua und Tastenkürzel. HyprMac und HyprBrowser beobachten zusätzlich
+Alle vier Apps verwenden `HyprIPC` für den Transport und `HyprConfig` für
+Lua und Tastenkürzel. HyprMac, HyprBrowser und HyprVoice beobachten zusätzlich
 Dateiänderungen. `HyprBrowserControl` definiert die Browserbefehle
 für diese beiden Apps und die gemeinsame CLI. Das
 [Sitzungsmodell und die WebKit-Anbindung](HyprBrowser.md#module)
@@ -103,7 +118,7 @@ gehören ausschließlich zum Browser.
 ## Sprache der Apps
 
 Jede App verwendet die in macOS für sie gewählte Sprache, sofern ihre
-Lua-Datei keine eigene Sprache vorgibt. HyprMac und HyprBrowser teilen
+Lua-Datei keine eigene Sprache vorgibt. HyprMac, HyprBrowser und HyprVoice teilen
 die Sprachwahl und Textsuche in `HyprConfig`. Jede App liefert ihren eigenen
 `Localizable.xcstrings` im Xcode-Target mit. Englisch ist Entwicklungs- und
 Quellsprache. Jeder Aufruf enthält den englischen Rückfalltext. Pflege alle

@@ -18,6 +18,7 @@ action once with typed parameters, results, and errors. In the [Lua configuratio
 | HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#control-and-security) | `terminal` | `terminal.copy` |
+| [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
 
 CLI and MCP select the server by domain. `browser.status` reaches the running
 [browser](BrowserGettingStarted.md) even when HyprMac is closed. `workspace.focus` switches the
@@ -62,6 +63,61 @@ already open. The socket carries no terminal text, clipboard data or keystrokes.
 
 [HyprKeepr](HyprKeepr.md#cli-and-mcp) runs without an IPC server. The program
 has its own CLI commands and its own MCP server, started with `hyprkeepr mcp`.
+
+## App updates
+
+[Apps from the DMG](GettingStarted.md#updates-with-sparkle) support three
+commands. Replace HyprMac’s `app` with `browser`, `terminal` or `voice` to
+address another running app. HyprTerm needs no focused window.
+
+| CLI | MCP | Effect |
+| --- | --- | --- |
+| `hyprmacctl app update status` | `app_update_status` | Returns `available` and, when supported, `automatic` and `canCheck`. |
+| `hyprmacctl app update check` | `app_update_check` | Opens a manual check. `accepted` confirms the request. |
+| `hyprmacctl app update automatic true` | `app_update_automatic` | Enables daily checks using `enabled`. Set it to `false` to disable them. |
+
+Official apps still check at launch with daily checks off. Installation
+requires your local approval. Commands accept no download URLs or version
+overrides.
+
+## HyprVoice
+
+The [dictation app](HyprVoice.md) must already be running.
+Use `hyprmacctl voice status` or the MCP tool
+`voice_status` for `voice.status`.
+
+| Action | Effect |
+| --- | --- |
+| `voice.status` | Returns `phase` (`idle`, `listening` or `transcribing`), `pendingCopy` and `confirmationRequired`. |
+| `voice.start` | Request a recording in the current field. |
+| `voice.stop` | Finish dictation and insert the text. |
+| `voice.copy` | Copy pending text to the local clipboard. |
+| `voice.cancel` | Discard the dictation, notice or pending text. |
+| `voice.settings` | Open settings. |
+| `voice.chatgpt` | Open local account settings. Sign in and out on the Mac. |
+| `voice.preference <setting> <value>` | Request a temporary change. |
+| `voice.reset` | Request a return to the current Lua settings. |
+| `voice.download <model>` | Download a local model. Apple uses the currently selected default language. |
+| `voice.cancel_download` | Cancel a Whisper or Parakeet download in progress. |
+| `voice.reload` | Reload the personal Lua file when idle. |
+| `voice.quit` | Quit when idle with no text waiting to be copied. |
+
+Options for `model` are `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
+`parakeet`, `openai`, `openai-live`, `groq-whisper-large-v3` and
+`groq-whisper-large-v3-turbo`. Cloud models are unavailable for `voice.download`.
+Both Groq models and `openai` send audio on release. `openai-live` streams
+audio as you speak. Enter the keys for OpenAI and Groq only in the app settings.
+Other settings are `locale` (such as `de-DE`), `punctuation` (`keep`,
+`sentence`, `trim`), `rewrite` (`off`, `chatgpt`) and `language` (`de`, `en`, `fr`, `es`, `it`).
+For [playback during dictation](HyprVoice.md#music-and-videos-during-recording),
+use `playback` (`off`, `lower`, `pause`) and `playback_volume` (`0` to `1`,
+default `0.4`). This level also applies if player status is unclear in `pause` mode.
+Confirm changes, resets and download actions in Settings.
+Starting, finishing and copying via the socket require local confirmation in
+the overlay. `confirmationRequired` does not report successful completion.
+The server never returns audio, transcripts, target details or keys.
+`voice.hold` pairs key presses with releases and is only available as a
+[local Lua binding](HyprVoice.md#keyboard-and-preview).
 
 ## HyprTerm sessions
 
@@ -481,7 +537,8 @@ accepts only methods registered for it. A connection carries one line of
 [JSON-RPC 2.0](https://www.jsonrpc.org/specification) and at most one response. Notifications
 receive no response. Event subscriptions on the same connection are planned for later.
 
-The endpoints are `~/.hyprmac/control.sock` and `~/.hyprbrowser/control.sock`. Each process
+The desktop, browser and dictation endpoints are `~/.hyprmac/control.sock`,
+`~/.hyprbrowser/control.sock` and `~/.hyprvoice/control.sock`. Each process
 locks its own directory. The current user owns it and group and other access are disabled. The
 socket mode is `0600`. The server checks the client's user ID. This cannot distinguish different
 programs running as the same user.
