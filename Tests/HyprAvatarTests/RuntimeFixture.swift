@@ -40,7 +40,8 @@ import HyprIPC
   {
     let folder = environment.root.appending(path: "work/" + id)
     try? FileManager.default.removeItem(at: folder)
-    let manifest = #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js"}"#
+    let manifest =
+      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"}"#
     let content = ["addon.json": manifest, "main.js": "export default () => ({})"]
     for (name, text) in content.merging(files, uniquingKeysWith: { $1 }) where !text.isEmpty {
       let file = folder.appending(path: name)
@@ -59,7 +60,7 @@ import HyprIPC
 
   func installed() throws -> [String] {
     let list = try runtime.execute(["avatar.addon.list"])["addons"] as? [Message]
-    return (list ?? []).compactMap { $0["id"] as? String }
+    return (list ?? []).compactMap { $0["addon"] as? String }
   }
 
   func close() {

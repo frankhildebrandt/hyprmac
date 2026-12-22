@@ -146,3 +146,24 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   try fixture.runtime.execute(["avatar.scene.reset"])
   #expect(fixture.shown.last?.figure.addon == "robot")
 }
+
+/// One request tells an agent which props exist, what each is for and how to call it.
+@MainActor @Test func aListIntroducesEveryPropWithItsPromptAndFunctions() async throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  let examples = URL(filePath: #filePath).deletingLastPathComponent()
+    .appending(path: "../../Examples/avatar-addons").standardized
+  for id in ["lucky-wheel", "tin-robot"] {
+    try fixture.runtime.execute(["avatar.addon.install", examples.appending(path: id).path])
+    fixture.questions.removeFirst().answer(true)
+  }
+  try fixture.runtime.execute(["avatar.prop.set", #"{"id":"left","addon":"lucky-wheel"}"#])
+  let reply = try await fixture.call("avatar.prop.list")
+  let props = try #require((reply["result"] as? Message)?["props"] as? [Message])
+  #expect(props.count == 1)
+  let wheel = try #require(props.first)
+  #expect(wheel["addon"] as? String == "lucky-wheel" && wheel["onStage"] as? [String] == ["left"])
+  #expect((wheel["prompt"] as? String)?.isEmpty == false)
+  let spin = try #require((wheel["functions"] as? [String: Message])?["spin"])
+  #expect((spin["parameters"] as? [String: Message])?["field"]?["maximum"] as? Int == 8)
+}

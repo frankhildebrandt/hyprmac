@@ -24,9 +24,26 @@ package typealias AddonConsent =
 
   func load() throws { try store.load() }
 
-  func list() throws -> Message {
-    let sorted = addons.values.sorted { $0.manifest.id < $1.manifest.id }
-    return ["addons": try sorted.map { try $0.manifest.message() }, "damaged": store.damaged]
+  var sorted: [Addon] { addons.values.sorted { $0.manifest.id < $1.manifest.id } }
+
+  func list() -> Message {
+    let addons = sorted.map(\.manifest).map { addon in
+      addon.introduction.merging(["kind": addon.kind.rawValue]) { $1 }
+    }
+    return ["addons": addons, "damaged": store.damaged]
+  }
+
+  /// Every prop with its prompt, its functions and the IDs under which it is on the stage.
+  func props(on stage: [Prop]) throws -> Message {
+    let props = sorted.map(\.manifest).filter { $0.kind == .prop }
+    return [
+      "props": try props.map { prop in
+        var message = prop.introduction
+        message["functions"] = try prop.declaredFunctions()
+        message["onStage"] = stage.filter { $0.addon == prop.id }.map(\.id)
+        return message
+      }
+    ]
   }
 
   func install(_ folder: String) throws -> Message {

@@ -80,7 +80,8 @@ package struct StageState: Codable, Equatable, Sendable {
       let index = try index(of: args[1])
       guard let addon = addons[props[index].addon] else { return }
       try props[index].call(args[2], args[3], of: addon)
-    case .status, .resetScene, .listAddons, .installAddon, .removeAddon, .picture, .activate,
+    case .status, .resetScene, .listProps, .listAddons, .installAddon, .removeAddon, .picture,
+      .activate,
       .reload, .quit:
       break
     }
@@ -130,7 +131,7 @@ package struct StageState: Codable, Equatable, Sendable {
 
   private func index(of id: String) throws -> Int {
     guard let index = props.firstIndex(where: { $0.id == id }) else {
-      throw CommandError("There is no prop \(id) on the stage")
+      throw CommandError("There is no prop \(id) on the stage. Place it with avatar.prop.set.")
     }
     return index
   }

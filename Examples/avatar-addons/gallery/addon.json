@@ -4,7 +4,7 @@
   "name": "Gallery",
   "kind": "room",
   "main": "main.js",
-  "description": "A plastered wall, a wooden floor and two plinths.",
+  "prompt": "A bright gallery with a wooden floor, a plastered wall and two plinths. Suits presentations and talks.",
   "scene": {
     "ambient": 0.72,
     "backdrop": "#e8e2d8",

@@ -21,9 +21,7 @@ import HyprIPC
   private let confirm: AddonConsent
   package private(set) var settings = AvatarSettings()
 
-  package var addons: [AddonManifest] {
-    desk.addons.values.map(\.manifest).sorted { $0.id < $1.id }
-  }
+  package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
 
   package init(
     environment: AvatarEnvironment, register: @escaping ([String: [String]]) throws -> Void,
@@ -71,7 +69,8 @@ import HyprIPC
     case .activate, .quit: perform(command)
     case .reload: try reload()
     case .resetScene: try show(settings.start(desk.addons))
-    case .listAddons: return try desk.list()
+    case .listAddons: return desk.list()
+    case .listProps: return try desk.props(on: next.props)
     case .installAddon: return try desk.install(args[1])
     case .removeAddon: try desk.remove(args[1])
     case .picture: throw CommandError("A picture is only available over the socket")

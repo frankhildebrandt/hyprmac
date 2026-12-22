@@ -20,6 +20,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case turn = "avatar.turn"
   case camera = "avatar.camera"
   case use = "avatar.use"
+  case listProps = "avatar.prop.list"
   case setProp = "avatar.prop.set"
   case removeProp = "avatar.prop.remove"
   case callProp = "avatar.prop.call"
@@ -54,7 +55,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
         ("values", Self.json(["type": "object"])),
       ]
     case .installAddon: [("folder", Self.name("^/"))]
-    case .status, .resetScene, .listAddons, .picture, .activate, .reload, .quit: []
+    case .status, .resetScene, .listProps, .listAddons, .picture, .activate, .reload, .quit: []
     }
   }
 
@@ -95,7 +96,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       try Self.check(values[0], Floor.x)
       try Self.check(values[1], Floor.z)
     case .turn: try Self.check(values[0], -360...360)
-    case .status, .resetScene, .listAddons, .picture, .activate, .reload, .quit: break
+    case .status, .resetScene, .listProps, .listAddons, .picture, .activate, .reload, .quit: break
     }
   }
 

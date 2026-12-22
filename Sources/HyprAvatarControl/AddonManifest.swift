@@ -9,7 +9,7 @@ package struct AddonManifest: Equatable, Sendable {
   static let filePattern = "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.m?js$"
   static let maxFunctions = 32
   private static let fields: Set = [
-    "format", "id", "name", "kind", "main", "description", "functions", "scene",
+    "format", "id", "name", "kind", "main", "prompt", "functions", "scene",
   ]
 
   package let id: String
@@ -17,6 +17,8 @@ package struct AddonManifest: Equatable, Sendable {
   package let kind: Kind
   package let main: String
   package let functions: [String: AddonFunction]
+  /// Tells a model in a few words what this is and when to use it.
+  package let prompt: String
   private let scene: String?
   private let json: String
 
@@ -30,6 +32,7 @@ package struct AddonManifest: Equatable, Sendable {
     guard !Self.builtIn.contains(id) else { throw CommandError("The id \(id) is reserved") }
     name = try Self.text("name", in: fields, matching: "^[^\\p{Cc}]{1,60}$")
     main = try Self.text("main", in: fields, matching: Self.filePattern)
+    prompt = try Self.text("prompt", in: fields, matching: "^[^\\p{Cc}]{1,400}$")
     guard let kind = Kind(rawValue: fields["kind"] as? String ?? "") else {
       throw CommandError("Expected avatar, room or prop as kind")
     }
@@ -56,8 +59,13 @@ package struct AddonManifest: Equatable, Sendable {
     try scene.map { try ScenePatch($0).applied(to: Room()) }
   }
 
-  /// The declaration as written, so that agents can read functions and parameters.
-  package func message() throws -> Message { try Wire.decode(json) }
+  /// The introduction that agents read before they use the add-on.
+  package var introduction: Message { ["addon": id, "name": name, "prompt": prompt] }
+
+  /// The functions as declared, with their descriptions and parameters.
+  package func declaredFunctions() throws -> Any {
+    try Wire.decode(json)["functions"] ?? Message()
+  }
 
   private static func text(_ name: String, in fields: Message, matching pattern: String) throws
     -> String

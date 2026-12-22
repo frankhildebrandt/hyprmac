@@ -4,5 +4,5 @@
   "name": "Tin robot",
   "kind": "avatar",
   "main": "main.js",
-  "description": "A small robot that shows how a figure follows the pose channels."
+  "prompt": "A small tin robot with glowing eyes, as a calm and technical presenter."
 }

@@ -12,11 +12,13 @@ extension AvatarCommand {
     case .camera: "Choose a framing around the figure"
     case .use:
       "Show an installed figure or room by its ID. axo and construct are the built-in ones."
+    case .listProps:
+      "Read which props are available, what each one is for and how to call its functions"
     case .setProp: "Place an installed prop or move one that is already on the stage"
     case .removeProp: "Take a prop off the stage"
     case .callProp:
-      "Call a function of a prop. avatar.addon.list describes the functions and their values."
-    case .listAddons: "Read the installed add-ons with their functions and parameters"
+      "Call a function of a prop. avatar.prop.list describes them. Omitted values keep their last setting."
+    case .listAddons: "Read the installed figures, rooms and props"
     case .installAddon:
       "Install or update an add-on from a local folder. The user confirms a new one on the Mac. "
         + "Guide: https://frankhildebrandt.github.io/hyprmac/en/agents/avatar-addons.md"

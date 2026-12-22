@@ -40,6 +40,13 @@ package enum AddonValue: Codable, Equatable, Sendable {
   }
 }
 
+extension FormatStyle where Self == FloatingPointFormatStyle<Double> {
+  /// Digits as in JSON, independent of the language of the Mac.
+  fileprivate static var plain: Self {
+    .number.grouping(.never).locale(Locale(identifier: "en_US_POSIX"))
+  }
+}
+
 /// One parameter of a prop function, declared with a small part of JSON Schema.
 struct AddonParameter: Equatable, Sendable {
   enum Kind: String { case number, integer, boolean, string }
@@ -77,6 +84,20 @@ struct AddonParameter: Equatable, Sendable {
       throw CommandError("Invalid \(field) of parameter \(name)")
     }
     return value
+  }
+
+  /// Completes "Expected field as …" in an error message.
+  var expectation: String {
+    let limits = [
+      minimum > -.greatestFiniteMagnitude ? "from \(minimum.formatted(.plain))" : nil,
+      maximum < .greatestFiniteMagnitude ? "to \(maximum.formatted(.plain))" : nil,
+    ].compactMap(\.self)
+    return switch kind {
+    case .number: (["a number"] + limits).joined(separator: " ")
+    case .integer: (["an integer"] + limits).joined(separator: " ")
+    case .boolean: "true or false"
+    case .string: choices?.joined(separator: " or ") ?? "a text of up to \(Self.maxText) bytes"
+    }
   }
 
   func accepts(_ value: AddonValue) -> Bool {

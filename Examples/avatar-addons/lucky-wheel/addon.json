@@ -4,7 +4,7 @@
   "name": "Lucky wheel",
   "kind": "prop",
   "main": "main.js",
-  "description": "A wheel with eight fields. The caller decides where it stops.",
+  "prompt": "A wheel of fortune with eight coloured fields, numbered clockwise from the top. Use it for draws, quizzes or a dramatic decision. You choose the field where it stops, so pick at random yourself for a fair draw.",
   "functions": {
     "spin": {
       "description": "Spin the wheel until the field is at the top",

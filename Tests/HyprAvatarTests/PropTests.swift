@@ -6,12 +6,13 @@ import Testing
 
 private func addon(_ id: String, _ kind: String, _ extra: String = "") throws -> Addon {
   let json =
-    #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js"\#(extra)}"#
+    #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"\#(extra)}"#
   return Addon(manifest: try AddonManifest(json), revision: 3)
 }
 
 private func catalog() throws -> [String: Addon] {
-  let on = #","functions":{"switch":{"parameters":{"on":{"type":"boolean","default":false}}}}"#
+  let on =
+    #","functions":{"switch":{"description":"Switch it","parameters":{"on":{"type":"boolean","default":false}}}}"#
   return [
     "lamp": try addon("lamp", "prop", on), "robot": try addon("robot", "avatar"),
     "loft": try addon("loft", "room", #","scene":{"ambient":0.4}"#),

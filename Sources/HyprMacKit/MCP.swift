@@ -1,4 +1,14 @@
 extension RPC {
+  /// The main prompt. It names what a model would not expect behind the names of the tools.
+  private static let instructions = """
+    Control the windows, browser, terminal, dictation and stage of this Mac. Read the status of an \
+    app before you change it.
+    HyprAvatar is a stage with a presenter. Props can stand next to the figure and have functions \
+    of their own, such as a wheel that spins. When you present or explain something on the stage, \
+    read avatar_prop_list once: it says what each prop is for and how to call it. Place a prop \
+    with avatar_prop_set, then use its functions with avatar_prop_call.
+    """
+
   static func discovery(_ method: String, params: Object) -> Object? {
     switch method {
     case "initialize":
@@ -7,6 +17,7 @@ extension RPC {
       return [
         "protocolVersion": versions.contains(version) ? version : versions[0],
         "capabilities": ["tools": Object()], "serverInfo": ["name": "HyprMac", "version": "0.1.0"],
+        "instructions": instructions,
       ]
     case "ping": return [:]
     case "tools/list": return ["tools": Command.all.map(\.schema)]

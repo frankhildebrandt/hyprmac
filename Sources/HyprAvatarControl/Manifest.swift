@@ -17,7 +17,7 @@ enum Manifest {
       throw CommandError("Expected named objects in " + owner)
     }
     if let name = entries.keys.sorted().first(where: { !ScenePatch.matches($0, namePattern) }) {
-      throw CommandError("Invalid name \(name) in \(owner)")
+      throw CommandError("Invalid name \(name) in \(owner). Use up to 48 letters, digits or _.")
     }
     return entries
   }

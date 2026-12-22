@@ -7,6 +7,9 @@ package struct AddonFunction: Equatable, Sendable {
 
   init(_ name: String, _ fields: Message) throws {
     try Manifest.expect(fields, only: ["description", "parameters"], in: name)
+    guard let description = fields["description"] as? String, !description.isEmpty else {
+      throw CommandError("The function \(name) needs a description")
+    }
     let entries = try Manifest.objects(fields["parameters"], in: name + ".parameters")
     guard entries.count <= Self.maxParameters else {
       throw CommandError("Function \(name) has more than \(Self.maxParameters) parameters")
@@ -24,10 +27,11 @@ package struct AddonFunction: Equatable, Sendable {
     var values = last
     for (name, value) in try Self.decode(json) {
       guard let parameter = parameters[name] else {
-        throw CommandError("Unknown parameter " + name)
+        let known = parameters.keys.sorted().joined(separator: ", ")
+        throw CommandError("Unknown parameter \(name). Expected: \(known)")
       }
       guard let value = AddonValue(value), parameter.accepts(value) else {
-        throw CommandError("Invalid value for " + name)
+        throw CommandError("Expected \(name) as \(parameter.expectation)")
       }
       values[name] = value
     }
