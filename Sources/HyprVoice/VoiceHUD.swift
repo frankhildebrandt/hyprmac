@@ -58,14 +58,16 @@ package struct VoiceHUD: View {
       Image(systemName: state.failure != nil ? "exclamationmark.triangle.fill" : "waveform")
         .font(.system(size: 15, weight: .bold)).foregroundStyle(tint)
       Text(verbatim: state.heading(text)).fontWeight(.semibold).foregroundStyle(tint)
+        .layoutPriority(1)
       if let name = state.target?.name, !name.isEmpty {
         Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
         Text(verbatim: name).truncationMode(.tail)
       }
       Spacer(minLength: 0)
       if let profile = state.profile {
-        let cloud = profile.model == .openai || state.usingChatGPT
-        let model = profile.model.name(text) + (state.usingChatGPT ? " + ChatGPT" : "")
+        let cloud = profile.model.usesAudioAPI || state.usingChatGPT
+        let name = profile.model == .openaiLive ? "OpenAI Live" : profile.model.name(text)
+        let model = name + (state.usingChatGPT ? " + ChatGPT" : "")
         HStack(spacing: 5) {
           Image(systemName: cloud ? "icloud.fill" : "lock.fill").font(.system(size: 10))
           Text(verbatim: model + " · " + profile.languageCode.uppercased())

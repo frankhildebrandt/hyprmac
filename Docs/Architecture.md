@@ -19,9 +19,11 @@ Browserfenster und laufende Terminals offen. Das Rust-Programm
 [HyprKeepr](HyprKeepr.md) liegt in einem eigenen Verzeichnis. Es läuft im
 Terminal und hat keinen IPC-Server.
 
-[HyprVoice](HyprVoice.md) erfasst das Diktat mit AVFoundation. Die Vorschau
-kommt aus dem lokalen Speech-Framework. Beim Loslassen verarbeitet das gewählte
-Modell die Aufnahme. Der MainActor prüft das Ziel vor dem Einfügen erneut.
+[HyprVoice](HyprVoice.md) erfasst das Diktat mit AVFoundation. Standardmäßig
+liefert das lokale Speech-Framework die Vorschau. Die Option `openai-live`
+nutzt pro Diktat einen WebSocket für Vorschau und Endtext. HyprVoice prüft
+das Ziel vor jedem Audiopaket und schließt die Eingabe beim Loslassen ab.
+Der MainActor prüft das Ziel vor dem Einfügen erneut.
 Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
 keine Transkripte aus. Für die optional gemeinsam genutzten Bedienungshilfen
 prüfen beide Apps am separaten Socket `~/.hyprmac/voice/control.sock` die

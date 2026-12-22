@@ -9,20 +9,22 @@ import Foundation
   private let profile: VoiceProfile
   private let feed: AsyncStream<Data>.Continuation
   private let preview: Task<String, any Error>
-  private var clip = Recording()
+  private var clip: Recording
   private var ended = false
 
   package init(
     profile: VoiceProfile, live: @escaping Live, partial: @escaping @Sendable (String) -> Void,
-    unavailable: @escaping @Sendable () -> Void
+    unavailable: @escaping @Sendable (VoiceFailure) -> Void
   ) {
     self.profile = profile
-    let (stream, feed) = AsyncStream<Data>.makeStream()
+    clip = Recording(model: profile.model)
+    let (stream, feed) = AsyncStream<Data>.makeStream(
+      bufferingPolicy: profile.model == .openaiLive ? .bufferingOldest(256) : .unbounded)
     self.feed = feed
     preview = Task {
       do { return try await live(stream, profile.locale, partial) } catch {
         feed.finish()
-        if !Task.isCancelled { unavailable() }
+        if !Task.isCancelled { unavailable(error as? VoiceFailure ?? .recognizer) }
         throw error
       }
     }
@@ -31,7 +33,10 @@ import Foundation
   package func append(_ bytes: Data) throws -> Double {
     guard !ended else { throw CancellationError() }
     let level = try clip.append(bytes)
-    feed.yield(bytes)
+    if case .dropped = feed.yield(bytes) {
+      cancel()
+      throw VoiceFailure.service
+    }
     return level
   }
   package func finish(
@@ -42,14 +47,14 @@ import Foundation
   {
     guard !ended else { throw CancellationError() }
     ended = true
-    feed.finish()
     try Task.checkCancellation()
     guard clip.hasSignal else {
-      preview.cancel()
+      cancel()
       return ""
     }
+    feed.finish()
     let raw: String
-    if profile.model == .apple {
+    if profile.model.streamsFinalText {
       raw = try await preview.value
     } else {
       preview.cancel()
@@ -60,7 +65,7 @@ import Foundation
   }
   package func cancel() {
     ended = true
-    feed.finish()
     preview.cancel()
+    feed.finish()
   }
 }

@@ -67,12 +67,10 @@ struct DictationPreferences: View {
         }
       }
       .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
-      if profile.model == .openai {
-        Label(
-          text("Selecting OpenAI API sends recordings to OpenAI and uses API billing."),
-          systemImage: "icloud"
-        )
-        .foregroundStyle(.orange).font(.callout)
+      if let notice = profile.model.apiNotice(text) {
+        Label(notice, systemImage: "icloud")
+          .foregroundStyle(.orange).font(.callout)
+          .fixedSize(horizontal: false, vertical: true)
       } else {
         HStack {
           Text(

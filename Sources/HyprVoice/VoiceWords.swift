@@ -2,12 +2,22 @@ import HyprConfig
 import HyprIPC
 
 extension VoiceModel {
+  package func apiNotice(_ text: AppText) -> String? {
+    switch self {
+    case .openai: text("Selecting OpenAI API sends recordings to OpenAI and uses API billing.")
+    case .openaiLive:
+      text("Audio streams to OpenAI as you speak. API charges can apply even if you cancel.")
+    default: nil
+    }
+  }
+
   func name(_ text: AppText) -> String {
     switch self {
     case .apple: "Apple"
     case .whisper: "Whisper"
     case .parakeet: "Parakeet"
     case .openai: "OpenAI"
+    case .openaiLive: VoiceChoice.openaiLive.title
     case .external: text("Local tool")
     }
   }
@@ -57,9 +67,11 @@ extension VoiceState {
     return dictation.phase == .listening ? text("Listening") : text("Transcribing")
   }
 
-  func caption(_ text: AppText) -> String {
+  package func caption(_ text: AppText) -> String {
     if let confirmation {
       switch confirmation {
+      case .start where profile?.model == .openaiLive:
+        return text("Stream audio to OpenAI for this client? API charges apply.")
       case .start: return text("A client wants to start dictation here. Allow recording?")
       case .stop: return text("A client wants to finish dictation and insert the text.")
       case .copy: return text("A client wants to copy the dictation to your clipboard.")

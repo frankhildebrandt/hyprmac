@@ -11,7 +11,7 @@ func silenceDoesNotRequireTheOriginalCloudTargetToStillBeFocused() async throws 
     Issue.record("Silence must stay local")
     return (Data(), 403)
   }
-  voice.capture = {
+  voice.capture = { _ in
     let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
     feed.yield(Data(count: 320))
     return (audio, { feed.finish() })
@@ -45,7 +45,7 @@ func anEmptyTranscriptDiscardsThePreviewAndDismissesTheOverlay(result: String) a
 func eachSilentHoldDismissesTheOverlayOnRelease() async throws {
   let voice = runtime()
   for samples in [Data(), Data(count: 320)] {
-    voice.capture = {
+    voice.capture = { _ in
       let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
       if !samples.isEmpty { feed.yield(samples) }
       return (audio, { feed.finish() })
@@ -58,4 +58,20 @@ func eachSilentHoldDismissesTheOverlayOnRelease() async throws {
     #expect(voice.state.failure == nil)
     #expect(voice.state.pending == nil)
   }
+}
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func silentLiveAudioCancelsTheSingleTurnWithoutACommitOrAnError() async throws {
+  let peer = livePeer()
+  let voice = try liveRuntime(peer)
+  let feed = feedLiveAudio(voice)
+  try voice.hold(.start)
+  feed.yield(Data(count: 4_800))
+  try await waitForVoice { voice.state.words == "Worte" }
+  try voice.hold(.stop)
+  try await waitForVoice { voice.state.dictation.phase == .idle }
+  #expect(!voice.state.visible)
+  #expect(voice.state.failure == nil)
+  #expect(voice.state.words.isEmpty)
+  #expect(peer.types == ["session.update", "input_audio_buffer.append"])
 }

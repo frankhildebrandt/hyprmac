@@ -52,7 +52,7 @@ sein. Bei Ad-hoc-Builds braucht HyprVoice eine eigene Freigabe.
 
 HyprMac erkennt bei aktiver Lua-Belegung die rechte Wahltaste und merkt sich
 das Eingabefeld für ein Diktat. HyprVoice erhält die Ziel-App und die Position
-für die Vorschau. Die Aufnahme bleibt in HyprVoice. Zum Einfügen sendet es den
+für die Vorschau. HyprMac erhält kein Audio. Zum Einfügen sendet HyprVoice den
 fertigen Text über einen privaten lokalen Kanal an HyprMac. HyprMac prüft
 Fenster, Feld und Auswahl erneut. Bei einem Wechsel bietet HyprVoice
 **Kopieren** an. Beendest du HyprMac während der Aufnahme, bricht sie ab.
@@ -82,10 +82,11 @@ und die Zwischenablage bleiben unverändert. Leere Audiopakete am Anfang
 oder Ende sind unkritisch. Bei unvollständigen Audiodaten verwirft HyprVoice
 das Diktat und bittet dich um eine neue Aufnahme.
 
-Die Vorschau nutzt [Apples lokale Spracherkennung](https://developer.apple.com/videos/play/wwdc2025/277/).
-Einzelne Wörter können sich noch ändern. Andere Modelle verarbeiten die
-komplette Aufnahme nach dem Loslassen. Für sie ist die lokale Vorschau optional.
-Ohne passendes Apple-Modell erscheint dann erst der fertige Text.
+Die Vorschau nutzt standardmäßig [Apples lokale Spracherkennung](https://developer.apple.com/videos/play/wwdc2025/277/).
+Für Whisper, Parakeet, eigene Programme und `openai` ist sie optional.
+Ohne passendes Apple-Modell erscheint bei ihnen erst der fertige Text.
+Bei `openai-live` kommen Vorschau und Endtext direkt von OpenAI.
+Einzelne Wörter können sich bis zum Loslassen noch ändern.
 
 ## Temporäre Einstellungen
 
@@ -173,7 +174,8 @@ app("com.example.notes", { model = "whisper", locale = "en-GB" })
 | `whisper` | Lokales Modell mit Sprachkürzel. Bei eigenem Pfad erhält [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli) eine GGML-Datei. |
 | `parakeet` | Lokale Erkennung mit automatischer Sprachwahl. Bei eigenem Pfad erhält [parakeet-mlx](https://github.com/senstella/parakeet-mlx) einen Ordner mit `config.json` und `model.safetensors`. `locale` steuert hier die Vorschau. |
 | `external` | Dein Programm erhält genau drei Argumente in der Reihenfolge WAV-Pfad, Ausgabepfad für UTF-8-Text, Sprachkennung. Es beendet sich bei Erfolg mit Status 0. |
-| `openai` | Ausdrückliche Cloud-Auswahl für die gesamte Konfiguration oder eine einzelne App. |
+| `openai` | OpenAI API verarbeitet die fertige Aufnahme nach dem Loslassen. |
+| `openai-live` | GPT-Live-Transcribe erhält das Audio während des Sprechens und liefert auch die Vorschau. |
 
 Lokale Zusatzprogramme erhalten für höchstens 90 Sekunden einen privaten
 Arbeitsordner mit einer WAV-Datei (16 kHz, Mono, 16 Bit). HyprVoice räumt
@@ -192,12 +194,29 @@ Beispiel-App.
 app("com.example.chat", { model = "openai", locale = "en-US" })
 ```
 
-Nach dem Loslassen prüft HyprVoice das Ziel erneut. Bei passendem Ziel
-sendet es das Audio mit der Sprache an [OpenAI](https://developers.openai.com/api/docs/guides/speech-to-text/)
-(`gpt-transcribe`). App-ID, Textfeldinhalt und lokale Ersetzungen gehören
-nicht zur Anfrage. Die Nutzung kann Kosten verursachen. Ein bereits
-übertragener Teil einer Aufnahme lässt sich durch Abbrechen nicht zurückholen.
-Es gibt keinen automatischen Wechsel von einem lokalen Modell in die Cloud.
+Bei `openai` prüft HyprVoice nach dem Loslassen das Ziel erneut und sendet
+die fertige Aufnahme mit der Sprache an [OpenAI](https://developers.openai.com/api/docs/guides/speech-to-text/)
+(`gpt-transcribe`).
+
+Für eine Live-Vorschau von OpenAI wähle **Einstellungen → Diktat →
+Sprachmodell → GPT-Live-Transcribe**. Die Auswahl gilt bis zum Beenden
+oder bis **Zurück zu Lua**. Für eine einzelne App nutze diese Regel.
+
+```lua
+app("com.example.live", { model = "openai-live", locale = "de-DE" })
+```
+
+Mit `openai-live` sendet HyprVoice bereits beim Sprechen Audiopakete
+und die gewählte Sprache an die [Realtime-API](https://developers.openai.com/api/docs/guides/realtime-transcription).
+Du brauchst dafür kein Apple-Sprachmodell. Beim Loslassen schließt HyprVoice
+das Diktat ab. Nur der bestätigte Endtext wird verarbeitet und eingefügt.
+Eine zweite Übertragung der Aufnahme entfällt. Bei Verbindungsfehlern
+verwirft HyprVoice die Vorschau und sendet nichts erneut.
+
+Für beide Optionen gilt die [separate API-Abrechnung](https://openai.com/api/pricing/).
+Auch wenn du abbrichst, können für bereits übertragenes Audio Kosten anfallen.
+Die Anfrage enthält weder App-ID noch Textfeldinhalt oder lokale Ersetzungen.
+Ein lokales Modell wechselt nie automatisch in die Cloud.
 
 ## Optionale Textkorrektur mit ChatGPT
 
@@ -241,7 +260,9 @@ in den ChatGPT-Einstellungen. **Zurück zu Lua** meldet dich nicht ab.
 HyprVoice prüft App, Fenster, Eingabefeld und die verfügbare Textauswahl.
 Es liest dafür keinen umgebenden Text aus. Erkennbare geschützte Felder
 sperren die Aufnahme. Wechselt der Fokus, wird nichts automatisch eingefügt.
-Bei OpenAI verhindert ein abweichendes Ziel vor dem Versand auch die Übertragung.
+Bei `openai` verhindert ein abweichendes Ziel den Versand. Bei `openai-live`
+prüft HyprVoice das Ziel vor jedem Audiopaket und beim Abschluss. Bei einem
+Wechsel bricht die Übertragung ab. Bereits gesendetes Audio lässt sich nicht zurückholen.
 
 HyprVoice fügt das fertige Diktat automatisch ein. In Electron-Apps fordert
 es bei Bedarf über [Electron](https://www.electronjs.org/docs/latest/tutorial/accessibility)
