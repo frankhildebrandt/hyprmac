@@ -30,6 +30,17 @@ import VTSession
   #expect(try restored.state().bold)
 }
 
+@Test func endingAStalledUpdatePreservesTheIncompleteEscapeSequence() throws {
+  let terminal = try Terminal()
+  terminal.write(Data("\u{1B}[?2026h\u{1B}[1".utf8))
+  #expect(try terminal.synchronizedOutput)
+  try terminal.endSynchronizedOutput()
+  #expect(try !terminal.synchronizedOutput)
+  terminal.write(Data("mB".utf8))
+  #expect(try terminal.text() == "B")
+  #expect(try terminal.state().bold)
+}
+
 @Test func snapshotKeepsTheRequestedGrid() throws {
   let terminal = try Terminal()
   try terminal.resize(columns: 93, rows: 27, cellWidth: 19, cellHeight: 40)

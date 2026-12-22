@@ -72,6 +72,23 @@ Schließpfad mit und ohne Jobs. Die Tests rufen AppKit-Ansichten ohne
 Fenster mit synthetischen Ereignissen auf. Fokus, echte Tasten und die
 Präsentation auf einem Display bleiben ungeprüft.
 
+### Größenänderungen bei Vollbildprogrammen
+
+Auf dem alternativen Bildschirm gibt HyprTerm dem Programm nach dem
+Größenwechsel bis zu 16 ms Zeit für eine Antwort auf `SIGWINCH`. Sobald
+die Ausgabe eintrifft, kann das neue Bild erscheinen. Ohne Antwort
+zeichnet HyprTerm den vorhandenen Inhalt in der neuen Größe. Wenn sich
+nur der Rand um das Textgitter ändert, bleibt die PTY-Größe gleich
+und HyprTerm wartet auf keine neue Antwort. Auch beim normalen
+Shell-Bildschirm entfällt diese Frist.
+
+Für synchronisierte Ausgabe (DEC-Modus 2026) bleibt der letzte Stand
+sichtbar, während die PTY weiter Daten und Antworten überträgt. Weil
+ein Resize in Ghostty diesen Modus beendet, übernimmt HyprTerm erst nach
+der Aktualisierung die zuletzt angeforderte Größe. Fehlt das Endsignal,
+löst HyprTerm die Sperre nach 250 ms oder beim Ende der Ausgabe. Dabei
+bleibt eine angefangene Escape-Sequenz erhalten.
+
 ## Manuelle Variante
 
 Ein separater, ausdrücklich freigegebener Start des Bundles ohne Argumente

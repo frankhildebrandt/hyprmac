@@ -110,6 +110,11 @@ public final class PTYSession {
 
   public func detach() { view = nil }
 
+  func endSynchronizedOutput() throws {
+    try owner.endSynchronizedOutput()
+    try view?.endSynchronizedOutput()
+  }
+
   func setColors(_ appearance: TerminalAppearance) throws {
     try appearance.applyColors(to: owner)
     if let view { try appearance.applyColors(to: view) }

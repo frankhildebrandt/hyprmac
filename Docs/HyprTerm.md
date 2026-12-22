@@ -39,6 +39,13 @@ verbindet ein AppKit-Fenster mit einer Shell über ein Pseudoterminal (PTY).
 Ghostty zeichnet den Inhalt mit Metal. Beim Ändern der Fenstergröße oder
 der Pixeldichte passt HyprTerm das Textgitter und das Pseudoterminal an.
 
+Bei Vollbildprogrammen wie HyprKeepr bleibt die bisherige Ansicht beim
+Ziehen der Fensterkante kurz stehen, bis das Programm auf die neue Größe
+reagiert. Nutzt es synchronisierte Ausgabe, zeigt HyprTerm den nächsten
+Stand erst, wenn das Programm die Aktualisierung abschließt. Bleibt die
+Abschlussmeldung aus, gibt HyprTerm die Anzeige nach 250 Millisekunden
+wieder frei. Eingaben und Terminalantworten laufen währenddessen weiter.
+
 Öffne weitere Terminals mit **Ablage → Neues Fenster** oder dem
 [optionalen HyprMac-Kürzel](Lua.md#hyprterm) **⌃⌥⌘↩**. Alle Fenster
 gehören zu einer App mit einem gemeinsamen Symbol im Dock. Jedes neue

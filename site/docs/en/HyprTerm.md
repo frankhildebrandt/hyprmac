@@ -38,6 +38,13 @@ connects an AppKit window to a shell through a pseudoterminal (PTY).
 Ghostty draws the terminal using Metal. HyprTerm adjusts the cell grid
 and the PTY when the window size or display scale changes.
 
+When you drag the window edge, HyprTerm briefly keeps the previous view
+on screen so full-screen programs like HyprKeepr can respond to the new
+size. If the program uses synchronized output, HyprTerm waits for the
+update to finish before showing the next frame. If the program omits the
+end marker, HyprTerm releases the display after 250 milliseconds. Input
+and terminal replies continue throughout.
+
 Open more terminals with **File → New Window** or the
 [optional HyprMac shortcut](Lua.md#hyprterm) **⌃⌥⌘↩**. All windows
 belong to one app with a single Dock icon. Each new window gets keyboard

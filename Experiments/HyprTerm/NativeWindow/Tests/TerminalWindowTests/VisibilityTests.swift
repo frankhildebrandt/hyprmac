@@ -58,7 +58,9 @@ extension SessionTests {
     #expect(hiddenDraws.withLock { $0 } == 0)
   }
 
-  @Test func theLastOutputBeforeEOFStillReachesTheSurface() throws {
+  /// Ctrl+P prints the last line normally. Ctrl+N exits inside a synchronized update.
+  @Test(arguments: ["p", "n"])
+  func theLastOutputBeforeEOFStillReachesTheSurface(key: String) throws {
     let counts = Mutex<[Int]>([])
     let ready = DispatchSemaphore(value: 0)
     let ended = DispatchSemaphore(value: 0)
@@ -75,7 +77,7 @@ extension SessionTests {
     defer { window.close() }
     window.resize(width: 640, height: 360, scale: 1)
     try #require(ready.wait(timeout: .now() + 5) == .success)
-    window.send(TerminalInput("p", control: true))
+    window.send(TerminalInput(key, control: true))
     try #require(ended.wait(timeout: .now() + 3) == .success)
     let frames = counts.withLock { $0 }
     let first = try #require(frames.first)
