@@ -1,7 +1,7 @@
 import Foundation
 
 package enum Endpoint: Sendable {
-  case desktop, browser
+  case desktop, browser, voice
   case terminal(pid_t)
 
   /// This invalidation carries no state. Clients read the private desktop socket.
@@ -15,6 +15,7 @@ package enum Endpoint: Sendable {
     switch self {
     case .desktop: name = "hyprmac"
     case .browser: name = "hyprbrowser"
+    case .voice: name = "hyprvoice"
     case .terminal(let pid):
       let owner = session?.uuidString ?? String(getuid())
       return URL(fileURLWithPath: "/private/tmp/hyprterm-\(owner)-\(pid)")

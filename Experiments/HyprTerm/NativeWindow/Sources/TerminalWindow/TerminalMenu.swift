@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import HyprConfig
 import HyprIPC
 
 public typealias AppearanceSection = TerminalViewCommand.Section
@@ -22,6 +23,7 @@ public typealias AppearanceSection = TerminalViewCommand.Section
   let menu = NSMenu()
   let application = NSMenu(title: "HyprTerm")
   application.addItem(TerminalMenuItem(settings.text("Settings…")) { show(tabs.section) })
+  AppUpdates.shared.addItems(to: application, text: settings.text)
   application.addItem(.separator())
   application.addItem(
     withTitle: settings.text("Quit HyprTerm"), action: #selector(NSApplication.terminate(_:)),

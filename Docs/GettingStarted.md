@@ -4,9 +4,10 @@ HyprMac 0.2 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
 Sie ordnet die Fenster deiner Apps automatisch an und behält die gewohnten
 macOS-Fensterrahmen bei.
 
-Du baust HyprMac als eigene App. Für den WebKit-Browser [HyprBrowser](BrowserGettingStarted.md)
-und den Terminalprototyp [HyprTerm](HyprTerm.md) gibt es separate Bauanleitungen.
-Die drei Apps laufen unabhängig, lesen jeweils eine eigene Lua-Datei und
+Die [gemeinsame DMG auf GitHub](https://github.com/frankhildebrandt/hyprmac/releases/latest)
+enthält alle vier Apps. Für [HyprBrowser](BrowserGettingStarted.md),
+[HyprTerm](HyprTerm.md) und die Diktier-App [HyprVoice](HyprVoice.md)
+gibt es separate Bauanleitungen. Die vier Apps laufen unabhängig, lesen jeweils eine eigene Lua-Datei und
 lassen sich mit `hyprmacctl` steuern.
 
 ## Systemschutz und Berechtigungen
@@ -21,10 +22,38 @@ für die Bildschirmaufnahme.
 
 ## Bauen und starten
 
-Vorausgesetzt sind Xcode mit dem macOS-26-SDK oder neuer, Swift 6.2 oder
-neuer und XcodeGen. Lua-Konfigurationen benötigen das Homebrew-Paket
-`luajit` unter `/opt/homebrew/opt/luajit`. Ohne Konfigurationsdatei
-startet HyprMac ohne globale Tastenkürzel. Menü, CLI und MCP bleiben verfügbar.
+Öffne die DMG und ziehe die gewünschten Apps nach **Programme**. Starte sie von
+dort. Jede App bringt LuaJIT mit. In `Extras` liegen die vier Lua-Vorlagen
+und `hyprmacctl`. Für die CLI kannst du die Datei in ein Verzeichnis deines
+`PATH` kopieren. Prüfe bei Bedarf den Download mit der Datei `.sha256` im
+selben Ordner und `shasum -a 256 -c HyprMac-0.2.0-arm64.dmg.sha256`.
+
+Ohne Konfigurationsdatei startet HyprMac ohne globale Tastenkürzel.
+Menü, CLI und MCP bleiben verfügbar. Beim ersten Start ist das Tiling pausiert.
+
+### Updates mit Sparkle
+
+Jede App aus der offiziellen DMG fragt beim Start ihren eigenen Update-Feed
+auf GitHub ab. Die Prüfung überträgt keinen Systembericht. Im App-Menü von
+HyprBrowser und HyprTerm oder im Menüleistensymbol von HyprMac und HyprVoice
+findest du **Nach Updates suchen …**. Bei HyprVoice beende zuerst dein Diktat.
+
+Mit **Täglich nach Updates suchen** schaltest du zusätzliche Prüfungen für
+die laufende App ein. Die Einstellung ist anfangs aus und bleibt pro App
+gespeichert. Jede Installation erfordert deine Zustimmung. Beende laufende
+Terminalsitzungen vor dem Neustart von HyprTerm.
+
+[Sparkle](https://sparkle-project.org/documentation/) lädt die gemeinsame DMG
+und ersetzt nur die anfragende App. Andere Apps, eine separat kopierte CLI
+und Lua-Dateien bleiben unverändert. Selbst gebaute Apps und lokale Testbilder
+fragen keine Updates ab. Die [Command API](Control.md#app-updates) zeigt
+den Zustand jeder laufenden App.
+
+### Eigener Build von HyprMac
+
+Für diesen Weg brauchst du Xcode mit dem macOS-26-SDK oder neuer, Swift 6.2
+oder neuer und XcodeGen. Für Lua-Konfigurationen benötigt der Einzelbuild das
+Homebrew-Paket `luajit` unter `/opt/homebrew/opt/luajit`.
 
 Falls du den Quellcode noch nicht lokal hast, öffne das Terminal und lade
 das Projekt herunter.
@@ -54,7 +83,9 @@ Das App-Symbol wird aus den Vektorebenen in `App/AppIcon.icon` mit
 gebaut. Der Build prüft den Asset-Katalog und die ICNS-Datei im Bundle.
 Das Menüleistensymbol zeigt weiterhin den aktuellen Tiling-Zustand an.
 
-Beim ersten Start ist das Tiling pausiert. Das Pausensymbol in der Menüleiste öffnet
+### Erster Start
+
+Das Pausensymbol in der Menüleiste öffnet
 das Menü. Bei fehlender Freigabe über **Bedienungshilfen öffnen …** die
 gebaute App hinzufügen und zulassen. macOS kann nach einem neuen lokalen
 Build erneut eine Freigabe verlangen. Erst **Tiling starten** ordnet die
@@ -67,8 +98,8 @@ Fenstergrößen und Positionen bleiben bestehen.
 
 In der [Lua-Konfiguration](Lua.md) kannst du mit zwei eigenen Kürzeln
 anfangen. Für alle Belegungen in der Tabelle nutze die
-[Standardkonfiguration](../Examples/config.lua). Im Release liegt sie als
-`config.lua` neben der App. Für einen ersten Start aus dem Repository
+[Standardkonfiguration](../Examples/config.lua). In der DMG liegt sie unter
+`Extras/config.lua`, im ZIP neben der App. Für einen ersten Start aus dem Repository
 kopiert dieser Befehl die Vorlage nur, wenn noch keine Datei existiert.
 
 ```sh
@@ -76,7 +107,7 @@ mkdir -p ~/.config/hyprmac
 cp -n Examples/config.lua ~/.config/hyprmac/config.lua
 ```
 
-Im entpackten Release-Ordner ersetze `Examples/config.lua` durch `config.lua`.
+Im Ordner `Extras` oder im entpackten ZIP ersetze `Examples/config.lua` durch `config.lua`.
 Hast du schon eine eigene Datei, übernimm aus der Vorlage nur die fehlenden Belegungen.
 
 | Kürzel in der Lua-Vorlage | Aktion |
@@ -567,3 +598,58 @@ des Hilfsprozesses. `python3 scripts/test-app.py --stream` prüft die Übergabe,
 die Richtungsumkehr und das Abschalten. Fehlt die Freigabe, prüft er die
 direkte AX-Platzierung. `python3 scripts/test-app.py --stream-displays`
 setzt die Freigabe voraus und öffnet zwei Testfenster pro Monitor.
+
+## Gemeinsame DMG erstellen
+
+Baue im Projektstamm auf Apple Silicon ab macOS 26. Du brauchst Xcode,
+XcodeGen, Python 3.9 oder neuer und das Homebrew-Paket `luajit`. Beim ersten
+Lauf laden die Build-Skripte Sparkle 2.11.0 und die Abhängigkeiten für
+HyprTerm und HyprVoice. Sie prüfen das Sparkle-Archiv per SHA-256. Der
+lokale Test erstellt ein ad hoc signiertes Abbild mit dem Zusatz `-local`.
+Die optionale Paketprüfung lädt das Abbild schreibgeschützt und führt nur
+die vier Lua-Interpreter aus. Verwende dafür ausschließlich deinen eigenen Build.
+
+```sh
+python3 scripts/dmg --local
+HYPRMAC_TEST_DMG="$PWD/.build/HyprMac-0.2.0-arm64-local.dmg" swift test --filter theSuiteInstallsFourIndependentAppsWithTheirOwnLuaInterpreters
+```
+
+Für eine Veröffentlichung brauchst du eine **Developer ID Application** wie
+unter [Stabile lokale Signatur](#stabile-lokale-signatur). Das Skript liest
+`HYPRMAC_SIGN_IDENTITY` oder `~/.config/hyprmac/signing-identity`. Lege das
+Schlüsselbundprofil einmal an. Ersetze `ACCOUNT` und `TEAMID` durch deinen
+Apple Account und die Team-ID. Das anwendungsspezifische Passwort gibst du
+erst bei der verdeckten Abfrage ein. Besteht das Profil schon, überspringe
+die erste Zeile.
+
+```sh
+xcrun notarytool store-credentials HyprMac --apple-id ACCOUNT --team-id TEAMID
+python3 scripts/dmg --release HyprMac
+python3 scripts/dmg --verify .build/HyprMac-0.2.0-arm64.dmg
+```
+
+Zusätzlich muss der private Sparkle-Schlüssel für den Account
+`de.frankhildebrandt.HyprMac.updates` im lokalen Schlüsselbund liegen.
+Das Skript gleicht den öffentlichen Schlüssel vor dem Signieren mit
+`scripts/dmg/updates.py` ab. Halte den Schlüssel für Folgeversionen verfügbar.
+Für eigene Distributionen brauchst du eigene [Sparkle-Schlüssel](https://sparkle-project.org/documentation/)
+und eigene Feed-Adressen.
+
+Der Release-Build benötigt einen sauberen Git-Arbeitsbaum. Er exportiert
+`HEAD`, baut die vier Apps neu und signiert alle Programme mit Hardened
+Runtime und Zeitstempel. Danach signiert er die DMG und sendet nur dieses
+Abbild zur [Notarisierung an Apple](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
+Nach der Annahme hängt er das Ticket an, prüft das Abbild und die enthaltenen
+Apps mit Gatekeeper und erzeugt die Datei `.sha256` für die fertige DMG in
+`.build`. Bei einem Abbruch nach der Einreichung bleiben Abbild und
+Einreichungs-ID im protokollierten Pfad beziehungsweise in der Ausgabe
+erhalten. `--verify` wiederholt die Prüfung ohne erneuten Upload.
+
+Nach dem Anheften des Tickets signiert das Skript die endgültigen DMG-Bytes
+und jeden der vier XML-Feeds mit Sparkle. Jeder Feed enthält die Bundle-ID
+und die Buildnummer der zugehörigen App. Erhöhe bei Folgeversionen
+`CURRENT_PROJECT_VERSION` für jede aktualisierte App und verwende eine neue
+DMG-Version. Veröffentliche DMG, Prüfsumme, `HyprMac.xml`, `HyprBrowser.xml`,
+`HyprTerm.xml` und `HyprVoice.xml` gemeinsam als neuesten stabilen GitHub-Release
+mit passendem Tag, etwa `v0.2.0`. Halte die Dateinamen und signierten Inhalte
+unverändert.

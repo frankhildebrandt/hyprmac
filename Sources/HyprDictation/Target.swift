@@ -1,0 +1,141 @@
+import AppKit
+import Carbon
+
+/// Only capture identity and geometry. No field value or surrounding text is requested.
+@MainActor package struct Target {
+  package let name: String
+  package let bundle: String
+  package let focus: Focus
+  package let anchor: CGRect?
+  private let capturedBounds: CGRect?
+  package let ticket: UUID?
+  private let electron: Bool
+
+  package init(
+    name: String, bundle: String, focus: Focus, anchor: CGRect?, ticket: UUID? = nil,
+    electron: Bool = false, windowBounds: CGRect? = nil
+  ) {
+    self.name = name
+    self.bundle = bundle
+    self.focus = focus
+    self.anchor = anchor
+    self.capturedBounds = windowBounds
+    self.ticket = ticket
+    self.electron = electron
+  }
+
+  /// Read geometry only for presentation, never for the repeated focus checks.
+  package var windowBounds: CGRect? { capturedBounds ?? focus.window?.bounds }
+
+  package var identified: Bool {
+    !focus.secure && (ticket != nil || (focus.field != nil && focus.window != nil))
+  }
+
+  package static func current() -> Target? {
+    guard let app = NSWorkspace.shared.frontmostApplication, app != .current else { return nil }
+    let pid = app.processIdentifier
+    let element = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(element, 0.25)
+    let electron =
+      app.bundleURL.map {
+        FileManager.default.fileExists(
+          atPath: $0.appending(path: "Contents/Frameworks/Electron Framework.framework").path)
+      } ?? false
+    let focus = read(
+      pid: pid, application: element, secure: IsSecureEventInputEnabled(), electron: electron,
+      enable: { element.enableElectronAccessibility() },
+      element: {
+        $0.element($1)
+      })
+    let rect = focus.field?.caret ?? focus.field?.bounds ?? focus.window?.bounds
+    return Target(
+      name: app.localizedName ?? "", bundle: app.bundleIdentifier ?? "", focus: focus,
+      anchor: rect, electron: electron)
+  }
+
+  package static func read(
+    pid: pid_t, application: AXUIElement, secure: Bool, electron: Bool = false,
+    enable: () -> Void = {},
+    element: (AXUIElement, String) -> AXUIElement?
+  ) -> Focus {
+    if electron && !secure { enable() }
+    let field = element(application, kAXFocusedUIElementAttribute)
+    let window =
+      element(application, kAXFocusedWindowAttribute)
+      ?? field.flatMap { element($0, kAXWindowAttribute) }
+    let protected =
+      secure || field?.value(kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole
+    return Focus(pid: pid, window: window, field: field, selection: field?.range, secure: protected)
+  }
+
+  private func focusedField() -> Focus? {
+    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == focus.pid else {
+      return nil
+    }
+    let app = AXUIElementCreateApplication(focus.pid)
+    AXUIElementSetMessagingTimeout(app, 0.25)
+    return Self.read(pid: focus.pid, application: app, secure: IsSecureEventInputEnabled()) {
+      $0.element($1)
+    }
+  }
+
+  /// Web editors need their normal paste event to update the document model.
+  package func isWebEditor(
+    role: (AXUIElement) -> String?, parent: (AXUIElement) -> AXUIElement?
+  ) -> Bool {
+    if electron { return true }
+    var node = focus.field
+    let deadline = ContinuousClock.now + .milliseconds(200)
+    for _ in 0..<64 {
+      guard let item = node, ContinuousClock.now < deadline else { break }
+      switch role(item) {
+      case "AXWebArea": return true
+      case kAXWindowRole, kAXApplicationRole: return false
+      default: node = parent(item)
+      }
+    }
+    return false
+  }
+
+  /// Never retry an ambiguous AX write. Revalidate the target immediately before each delivery.
+  package func insert(_ text: String) async -> Bool {
+    guard let field = focus.field, !focus.secure else { return false }
+    let web = isWebEditor(
+      role: { $0.value(kAXRoleAttribute) as? String },
+      parent: { $0.element(kAXParentAttribute) })
+    let method = Insertion.method(
+      role: field.value(kAXRoleAttribute) as? String ?? "",
+      editable: field.value("AXEditable") as? Bool, writableSelection: field.writableSelection,
+      webEditor: web,
+      insertionPoint: field.value(kAXInsertionPointLineNumberAttribute) as? Int != nil)
+    guard focus.matches(focusedField()), !Task.isCancelled else { return false }
+    return await method.deliver {
+      AXUIElementSetAttributeValue(field, kAXSelectedTextAttribute as CFString, text as CFString)
+    } paste: {
+      if web {
+        return await Paste.intoEditor(
+          text, on: .general, original: focus, current: focusedField,
+          press: Paste.menuAction(in: focus.pid), shortcut: sendShortcut)
+      }
+      guard focus.matches(focusedField()), !Task.isCancelled else { return false }
+      return await Paste.deliver(text, on: .general) {
+        focus.matches(focusedField()) && !Task.isCancelled && sendShortcut()
+      }
+    }
+  }
+
+  private func sendShortcut() -> Bool {
+    guard
+      let source = CGEventSource(stateID: .privateState),
+      let down = CGEvent(
+        keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
+      let up = CGEvent(
+        keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
+    else { return false }
+    for event in [down, up] {
+      event.flags = .maskCommand
+      event.postToPid(focus.pid)
+    }
+    return true
+  }
+}

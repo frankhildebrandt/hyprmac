@@ -1,5 +1,5 @@
-import CryptoKit
 import Foundation
+import HyprOAuth
 
 struct OAuth: Sendable {
   let endpoint: URL
@@ -12,7 +12,7 @@ struct OAuth: Sendable {
     let revocationURL: URL
 
     func revoke() async {
-      let request = OAuth.form(revocationURL, ["token": token])
+      let request = OAuthForm.request(revocationURL, ["token": token])
       _ = try? await OAuth.finishTokenRequest(request)
     }
   }
@@ -32,7 +32,8 @@ struct OAuth: Sendable {
       metadata["token_endpoint"] as? String == issuer + "/oauth/mcp/token"
     else { throw T3Error.authorizationFailed }
 
-    let callback = try OAuthCallback()
+    let callback: OAuthCallback
+    do { callback = try OAuthCallback(path: "/callback") } catch { throw T3Error.unavailable }
     let registration = try URLRequest.post(
       url("/oauth/mcp/register"),
       json: [
@@ -45,26 +46,32 @@ struct OAuth: Sendable {
       client["redirect_uris"] as? [String] == [callback.redirect]
     else { throw T3Error.authorizationFailed }
 
-    let verifier = Self.random()
-    let state = Self.random()
+    let proof = PKCE()
+    let state = PKCE.random()
     let common = [
       "client_id": id, "redirect_uri": callback.redirect, "resource": endpoint.absoluteString,
     ]
     var authorization = URLComponents(string: issuer + "/oauth/mcp/authorize")
     authorization?.queryItems = common.merging([
       "response_type": "code", "state": state, "code_challenge_method": "S256",
-      "code_challenge": Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8)))),
+      "code_challenge": proof.challenge,
     ]) { old, _ in old }.map(URLQueryItem.init)
     guard let target = authorization?.url else { throw T3Error.authorizationFailed }
     try await MainActor.run {
       try Task.checkCancellation()
       guard open(target) else { throw T3Error.authorizationFailed }
     }
-    let code = try await callback.code(state: state, issuer: issuer)
-    let request = try Self.form(
+    let response: [String: String]
+    do { response = try await callback.receive() } catch OAuthCallback.Failure.unavailable {
+      throw T3Error.unavailable
+    } catch OAuthCallback.Failure.rejected { throw T3Error.authorizationFailed }
+    guard response["error"] == nil, response["state"] == state, response["iss"] == issuer,
+      let code = response["code"], !code.isEmpty
+    else { throw T3Error.authorizationFailed }
+    let request = try OAuthForm.request(
       url("/oauth/mcp/token"),
       common.merging([
-        "grant_type": "authorization_code", "code": code, "code_verifier": verifier,
+        "grant_type": "authorization_code", "code": code, "code_verifier": proof.verifier,
       ]) { old, _ in old })
     try Task.checkCancellation()
     let result = try await Self.finishTokenRequest(request).object()
@@ -98,25 +105,5 @@ struct OAuth: Sendable {
   private func url(_ path: String) throws -> URL {
     guard let url = URL(string: issuer + path) else { throw T3Error.invalidEndpoint }
     return url
-  }
-
-  private static func form(_ url: URL, _ fields: [String: String]) -> URLRequest {
-    var request = URLRequest(url: url)
-    request.httpMethod = "POST"
-    request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-    var parts = URLComponents()
-    parts.queryItems = fields.map(URLQueryItem.init)
-    request.httpBody = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(
-      using: .utf8)
-    return request
-  }
-
-  private static func random() -> String {
-    SymmetricKey(size: .bits256).withUnsafeBytes { base64URL(Data($0)) }
-  }
-
-  private static func base64URL(_ data: Data) -> String {
-    data.base64EncodedString().replacingOccurrences(of: "+", with: "-")
-      .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
   }
 }

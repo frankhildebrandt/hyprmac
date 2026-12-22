@@ -320,3 +320,12 @@ private func handle(_ result: Message, _ field: String) throws -> String {
     #expect(await client.connections == 0)
   }
 }
+
+@MainActor @Test func browserUpdateCommandsDoNotNavigateOrCreateWindows() async throws {
+  try await withRuntime { runtime, _ in
+    let before = runtime.session
+    let status = try runtime.execute(["browser.update.status"])
+    #expect(status["available"] as? Bool == false)
+    #expect(runtime.session == before)
+  }
+}

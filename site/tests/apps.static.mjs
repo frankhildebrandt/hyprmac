@@ -15,6 +15,7 @@ const apps = [
     'installed-app-or-local-build',
   ],
   ['HyprTerm', 'terminal', 'docs/hypr-term/', 'bauen-und-starten', 'build-and-launch'],
+  ['HyprVoice', 'voice', 'docs/hypr-voice/', 'bauen-und-starten', 'build-and-launch'],
 ]
 
 test('both homepages show the original icons and each app’s own local build guide', () => {
@@ -77,7 +78,8 @@ test('the agent guides show a read-only command for each standalone app', () => 
     const cli = find(page(root + 'agents/'), '#cli')
     for (const [i, [name, , path]] of apps.entries()) {
       const command =
-        'hyprmacctl ' + ['desktop status', 'browser status', 'terminal session list'][i]
+        'hyprmacctl ' +
+        ['desktop status', 'browser status', 'terminal session list', 'voice status'][i]
       const text = renderSync(cli).replace(/<[^>]+>/g, '')
       assert.ok(text.includes(name) && text.includes(command), command)
       assert.ok(
@@ -85,5 +87,34 @@ test('the agent guides show a read-only command for each standalone app', () => 
       )
       assert.ok(plain.includes(command) && plain.includes('/hyprmac/' + path), name)
     }
+  }
+})
+
+const releases = 'https://github.com/frankhildebrandt/hyprmac/releases'
+
+test('all four setup guides link to the latest shared disk image release in both languages', () => {
+  for (const root of ['', 'en/']) {
+    for (const [, , route] of apps) {
+      const link = find(page(root + route), `main a[href="${releases}/latest"]`)
+      assert.ok(link, root + route)
+      assert.match(renderSync(link), /DMG/)
+    }
+  }
+})
+
+test('the DMG and its checksum link both target the advertised version on each homepage', () => {
+  for (const root of ['', 'en/']) {
+    const hero = find(page(root), 'main .stage')
+    const download = find(hero, 'a[href$=".dmg"]')
+    assert.ok(download, root || 'de')
+    assert.match(renderSync(download), root ? /Download DMG/ : /DMG laden/)
+    const details = find(hero, '.platform a')
+    const [, version] = renderSync(details).match(/>\s*v(\d+\.\d+\.\d+)\b/)
+    assert.equal(details.attributes.href, `${releases}/tag/v${version}`)
+    assert.match(details.attributes['aria-label'], root ? /checksum/ : /Prüfsumme/)
+    assert.equal(
+      download.attributes.href,
+      `${releases}/download/v${version}/HyprMac-${version}-arm64.dmg`,
+    )
   }
 })

@@ -38,7 +38,10 @@ as arguments here too. Results appear while the scan is still running.
 - **At the bottom** are the linked worktrees, finished ones first.
 
 In small windows, HyprKeepr shows only the active panel. Below 36×10
-characters, it displays a notice.
+characters, it displays a notice. When you resize the window, HyprKeepr
+clears and redraws the lists in one update. Terminals that support
+synchronized output can keep the previous frame on screen until the
+new one is ready.
 
 | Key | Effect |
 | --- | --- |

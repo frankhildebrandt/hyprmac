@@ -1,0 +1,400 @@
+# Dictate with HyprVoice
+
+Place the cursor in a text field. Hold **Right Option (⌥)**, speak and
+release the key to insert the text. As you speak, the latest lines appear
+next to the field. The waveform responds to your voice. Select **×** to
+discard the dictation. The shortcut takes effect when you enable the template.
+
+HyprVoice runs in the menu bar on Apple silicon with macOS 26 or later.
+You can build and run [HyprMac](GettingStarted.md), [HyprBrowser](BrowserGettingStarted.md)
+and [HyprTerm](HyprTerm.md) independently.
+
+## Build and launch
+
+Drag `HyprVoice.app` from the
+[shared DMG](https://github.com/frankhildebrandt/hyprmac/releases/latest) to **Applications**.
+The app includes LuaJIT and a local speech engine. Set up speech models in
+Settings. The `Extras` folder contains `voice.lua` and `hyprmacctl`.
+Use the menu bar icon to [check for updates and enable daily checks](GettingStarted.md#updates-with-sparkle).
+
+### Build HyprVoice separately
+
+You need Xcode with the macOS 26 SDK, Swift 6.2 or later, XcodeGen and,
+for the Lua configuration, LuaJIT at `/opt/homebrew/opt/luajit/bin/luajit`.
+Run the build from the [repository](https://github.com/frankhildebrandt/hyprmac) root.
+
+```sh
+brew install xcodegen luajit
+bash scripts/build.sh HyprVoice
+```
+
+The first build downloads the static arm64 library from
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4),
+the matching C header and license files. It checks their SHA-256 digests and
+builds the local speech helper. The app archive contains no model weights.
+
+Unzip `.build/HyprVoice-arm64.zip` and drag `HyprVoice.app` to
+**Applications**. The archive also contains `hyprmacctl`, the guide and
+`voice.lua`.
+
+### First launch
+
+Open HyprVoice. Settings appear on first launch.
+
+1. Choose **Use template**. HyprVoice validates the [template](../../../Examples/voice.lua)
+   and creates `~/.config/hyprvoice/config.lua` only if the file is missing.
+   Without an active `bind(...)`, all keys remain available.
+2. Allow HyprVoice to use the **Microphone**. If **Accessibility** says
+   “Shortcut and insertion via HyprMac”, HyprMac's existing permission is
+   enough. Otherwise, grant HyprVoice access in **System Settings → Privacy
+   & Security → Accessibility**. Restart HyprVoice after granting access if needed.
+3. Under **Models**, check **On-device preview**. **Prepare** can download
+   the corresponding Apple speech model. Once you see **Ready**, you can dictate.
+4. For example, open an empty TextEdit document and dictate “Hallo neue
+   Zeile bis morgen”. The template turns “neue Zeile” into a line break only
+   in Mail. Use the waveform icon to open settings or to start, insert or
+   cancel a dictation without using the shortcut.
+
+## Accessibility through HyprMac
+
+HyprVoice uses its own permission when available. Otherwise, it connects
+to HyprMac when it is running, even if you open HyprMac later. Both apps
+must be signed with the same Apple team ID and Hardened Runtime enabled.
+Ad hoc builds require a separate permission for HyprVoice.
+
+HyprMac observes Right Option when bound in Lua and remembers the input field
+for one dictation. HyprVoice receives the target app, the insertion point
+and the window bounds when the app provides them.
+HyprMac receives no audio. HyprVoice sends the final text over a private local
+channel to HyprMac for insertion. HyprMac checks the window, field and selection
+again. When the target changes, HyprVoice offers **Copy**. Quitting HyprMac
+during recording cancels the recording.
+
+## Keyboard and preview
+
+`rightalt` waits 160 milliseconds. Pressing another key cancels the attempt
+so you can still type special characters. HyprVoice leaves Option key events
+intact. For a different shortcut, replace the `bind` in your personal file.
+You can assign one shortcut to `voice.hold` per configuration.
+
+```lua
+bind("ctrl+alt+v", "voice.hold")
+bind("ctrl+alt+x", "voice.cancel")
+```
+
+While you dictate, the upper panel shows elapsed recording time and your
+voice waveform. The timer stops on release. Once the recognizer returns
+the first words, a separate text panel opens below. It grows to three
+lines. New words appear character by character. Older lines move up and
+fade away. Corrections from the recognizer appear immediately.
+
+Both panels let clicks through. They fit the space around the text field
+and leave the insertion point clear where possible. If the app reports
+only the size and position of its window, the panels appear near the
+bottom center of that window when space allows. Translucent macOS
+material picks up the colors behind the panels without requiring Screen
+Recording permission. **Reduce transparency** makes the panels opaque.
+With **Reduce motion**, words appear immediately and the level meter
+responds without moving sideways.
+
+Hover over the HyprVoice menu bar icon to check the target app, language
+and model. Its menu also offers **Insert** and **Cancel**. Confirmations,
+errors and **Copy** appear in an interactive panel when needed.
+
+Dictations are limited to five minutes. Reaching the time limit discards
+the recording.
+
+If the recording is silent or the final transcript is empty, the overlay
+and any preview disappear when you release the key. The text field and
+clipboard stay unchanged. Empty audio packets at the start or end are harmless.
+
+If the audio input stops or sends incomplete packets, HyprVoice reopens
+it in the background up to twice during recording. An error appears only
+after three failed attempts. Missing microphone permission is reported
+immediately.
+
+The dictation keeps the earlier words, the model and the original time limit.
+Once sound returns, HyprVoice inserts the result as usual when you release
+the key. Words spoken during the brief interruption may be missing. If you
+release the key before sound returns, nothing is inserted. Even with
+`openai-live`, HyprVoice uses one connection and never resends earlier audio.
+
+The preview uses [Apple’s on-device speech recognition](https://developer.apple.com/videos/play/wwdc2025/277/) by default.
+It is optional for Whisper, Parakeet, custom tools, `openai` and both Groq models. With these
+models you only see the final text if a matching Apple model is unavailable.
+With `openai-live`, OpenAI provides both the preview and the final text.
+Individual words can still change before you release the key.
+
+## Temporary settings
+
+Choose **Settings → Dictation**. Change the speech model, spoken language,
+final period and app language independently. Each selection overrides Lua
+rules for all apps starting with the next dictation. Other rules remain
+in effect. Lua changes continue to load. **Back to Lua** or quitting discards
+your selection. The file stays unchanged and downloaded models remain available.
+
+## Music and videos during recording
+
+Choose **Settings → Audio** to control playback during dictation. The choice
+lasts until you select **Back to Lua** or quit. Set defaults and exceptions
+for the app you dictate into in `~/.config/hyprvoice/config.lua`.
+
+```lua
+option("playback", "lower")
+option("playback_volume", 0.4)
+app("com.example.editor", { playback = "pause" })
+app("com.example.chat", { playback = "lower", playback_volume = 0.2 })
+app("com.example.call", { playback = "off" })
+```
+
+- **Lower volume** (`lower`) reduces playback on the current output device to
+  40% of its previous level by default. `playback_volume` ranges from `0` to `1`.
+  Core Audio’s private ducking function leaves the volume slider untouched
+  and also works on fixed-level USB outputs. HyprVoice releases the attenuation
+  when you release the key, cancel or encounter a recording error. If Core
+  Audio rejects ducking, HyprVoice uses the volume control when available
+  and only restores its previous value if you have left it unchanged.
+- **Pause** (`pause`) uses the Mac media controls for players such as Spotify
+  or a browser video. The private macOS interface can hide the player or
+  its status. In that case, **Lower volume** applies at the configured level.
+  Paused players stay paused. After sending a pause command, HyprVoice only
+  requests playback if macOS still reports the same player process as paused.
+  If the status is unclear at the end of recording, you can resume manually.
+- **Off** (`off`) leaves volume and playback alone.
+
+If you already have an app rule, add the fields to the same `app(...)` call.
+
+## Rules by app
+
+Changes to the Lua file apply to the next dictation. Errors leave the last
+valid configuration in place. `locale` sets the spoken language. `language`
+only affects the interface. By default, HyprVoice follows macOS and falls
+back to English if none of its supported languages match.
+
+```lua
+bind("rightalt", "voice.hold")
+option("locale", "de-DE")
+option("model", "apple")
+option("punctuation", "keep")
+replace("*", "Hyper Voice", "HyprVoice")
+
+app("com.apple.mail", { newline = "neue Zeile", punctuation = "sentence" })
+app("com.apple.dt.Xcode", { locale = "en-US", punctuation = "trim" })
+replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
+app("com.apple.MobileSMS", { punctuation = "trim" })
+```
+
+`app` uses the exact bundle ID and inherits any unspecified defaults.
+Use one rule for each app. For example, find Mail’s ID with
+`osascript -e 'id of app "Mail"'`. Your Mac processes the final text locally.
+
+- `replace` matches whole terms regardless of case. `"*"` applies everywhere.
+  An app rule takes precedence for the same term. When several terms start
+  at the same position, the longest wins. Replacements apply once to the
+  spoken text. If “Visual Studio Code” becomes “VS Code”, a separate rule
+  for “Code” leaves that spelling intact.
+- `newline` replaces the spoken phrase with a line break.
+- `punctuation` preserves punctuation with `keep`. `trim` removes a single
+  trailing period. `sentence` adds a period after a letter or digit.
+- `option("language", "de")` sets the interface language. Available values
+  are `de`, `en`, `fr`, `es` and `it`.
+
+## Models and privacy
+
+`apple` is the default. In **Settings → Models**, macOS prepares the Apple model
+for the selected language. For Whisper or Parakeet, choose **Download**, then
+**Use** after the download finishes. You can cancel an active download.
+HyprVoice verifies each complete model before installing it in
+`~/Library/Application Support/HyprVoice/Models`.
+
+The app downloads multilingual INT8 models from Hugging Face on request.
+Whisper comes in [Tiny](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny)
+(104 MB), [Base](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base)
+(161 MB) and [Small](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small)
+(375 MB) sizes. [Parakeet TDT 0.6B v3](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8)
+(672 MB) detects the language automatically. The bundled helper runs recognition
+on your Mac. It splits longer dictations at quiet points where possible.
+Words near a split can be less accurate.
+
+Without a custom model path, `whisper` uses the downloaded Base model.
+Use `option("whisper_size", "small")` to choose another size. Valid values
+are `tiny`, `base` and `small`. Without a custom path, `parakeet` uses the
+downloaded v3 model. HyprVoice warns you if the selected model is missing.
+For your own tools and weights, use absolute paths or `~/` instead.
+Selecting a model in the app takes precedence over those paths.
+
+```lua
+option("whisper_binary", "/opt/homebrew/bin/whisper-cli")
+option("whisper_model", "~/Models/ggml-base.bin")
+option("parakeet_binary", "~/.local/bin/parakeet-mlx")
+option("parakeet_model", "~/Models/parakeet-tdt-0.6b-v3")
+option("external_binary", "~/.local/bin/my-recognizer")
+app("com.example.editor", { model = "parakeet", locale = "de-DE" })
+app("com.example.notes", { model = "whisper", locale = "en-GB" })
+```
+
+| Model | Processing |
+| --- | --- |
+| `apple` | Preview and final result on your device with `SpeechAnalyzer` and `SpeechTranscriber`. |
+| `whisper` | Local model with a language hint. With a custom path, [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli) receives a GGML file. |
+| `parakeet` | Local recognition with automatic language detection. With a custom path, [parakeet-mlx](https://github.com/senstella/parakeet-mlx) receives a directory with `config.json` and `model.safetensors`. Here `locale` controls the preview. |
+| `external` | Your program receives exactly three arguments in order, the WAV path, the output path for UTF-8 text and the locale. It exits with status 0 on success. |
+| `openai` | The OpenAI API processes the finished recording when you release the key. |
+| `openai-live` | GPT-Live-Transcribe receives audio as you speak and provides the preview. |
+| `groq-whisper-large-v3` | Groq receives the finished recording on release and uses Whisper Large V3. |
+| `groq-whisper-large-v3-turbo` | Groq processes the same kind of recording with the faster Turbo variant. |
+
+Local tools receive a private working directory with a WAV file (16 kHz,
+mono, 16-bit) for up to 90 seconds. HyprVoice cleans up after completion
+or cancellation. The programs run with your user privileges. Check where
+they come from and how they use the network. `HF_HUB_OFFLINE=1` does not
+block network access.
+
+Under **Settings → General → Manage key**, select **OpenAI** or **Groq**.
+Press **⌘V** in the secure field or choose **Paste**. Choose **Save key** to
+store the API key in the macOS keychain. Each provider has a separate entry.
+Saving a key alone does not enable cloud transcription.
+
+### Groq
+
+Create a [Groq API key](https://console.groq.com/keys) and save it as
+described above. Choose **Settings → Dictation → Speech model → Groq · Whisper
+Large V3** or **Groq · Whisper Large V3 Turbo**. The choice applies to every
+app until you quit or choose **Back to Lua**. You can also select
+[Groq models](https://console.groq.com/docs/speech-to-text) for individual apps.
+
+```lua
+app("com.example.mail", { model = "groq-whisper-large-v3", locale = "de-DE" })
+app("com.example.team", { model = "groq-whisper-large-v3-turbo", locale = "de-DE" })
+```
+
+The preview runs locally. On release, HyprVoice checks the text field and
+sends the recording to Groq. It omits the language hint for language codes
+longer than two letters. The app ID, field contents and local replacements
+stay on your Mac. The free plan has [usage limits](https://console.groq.com/docs/rate-limits).
+Charges may apply depending on your plan. If an error occurs or you reach
+a limit, HyprVoice never retries automatically or sends the audio to another provider.
+
+### OpenAI
+
+The following rule selects OpenAI for this example app only.
+
+```lua
+app("com.example.chat", { model = "openai", locale = "en-US" })
+```
+
+With `openai`, HyprVoice checks the target again when you release the key,
+then sends the completed recording and language to [OpenAI](https://developers.openai.com/api/docs/guides/speech-to-text/)
+(`gpt-transcribe`).
+
+For a live preview from OpenAI, choose **Settings → Dictation → Speech
+model → GPT-Live-Transcribe**. The selection lasts until you quit or choose
+**Back to Lua**. To enable it in a single app, use this rule.
+
+```lua
+app("com.example.live", { model = "openai-live", locale = "de-DE" })
+```
+
+With `openai-live`, HyprVoice sends audio chunks and your selected language
+to the [Realtime API](https://developers.openai.com/api/docs/guides/realtime-transcription)
+as you speak. You can use it without an Apple speech model. Releasing the key
+finishes the dictation. HyprVoice processes and inserts only the confirmed
+final text, without uploading the recording again. If the connection fails,
+HyprVoice discards the preview and makes no automatic retry.
+
+Both options use [separate API billing](https://openai.com/api/pricing/).
+Audio already sent may incur charges even if you cancel. The request
+excludes app ID, field contents and local replacements. Local models
+never switch to the cloud automatically.
+
+## Optional text correction with ChatGPT
+
+In **Settings → ChatGPT**, **Continue with ChatGPT** opens the
+[official sign-in flow](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+in your default browser. Eligible Plus and Pro accounts can grant permission
+to use their plan. The [preview](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+supports text correction. Choose a separate speech recognition model.
+With Apple, local Whisper or Parakeet, audio stays on your Mac.
+The OpenAI and Groq audio APIs each require their own API key.
+
+Correction is off by default. Choose **Lua**, **Off** or **All apps**.
+When correction is active, the menu bar tooltip shows **+ ChatGPT**
+next to the speech model.
+This setting and the text model apply until you select **Back to Lua** or quit.
+With **Lua**, each app follows its own rule. Extend an existing rule in the same entry.
+
+```lua
+app("com.example.writer", { model = "apple", rewrite = "chatgpt" })
+app("com.example.private", { rewrite = "off" })
+```
+
+After you release the key, HyprVoice checks the field again. It sends only
+the transcript and correction instructions to the
+[Responses API](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference).
+Local replacements and line breaks apply afterwards. Check corrected names
+and code. If plan permission is missing, a request fails or a limit is
+reached, the original dictation remains available. Check
+[usage](https://chatgpt.com/settings/usage) and select **Reload models**.
+HyprVoice never switches to API billing automatically.
+
+HyprVoice keeps separate encrypted registrations on your Mac. The key stays
+in Keychain. **Sign out** ends the selected session. The account mapping and
+host ID remain available for the next sign-in. If the service fails to
+confirm revocation, check the connection in ChatGPT settings. **Back to Lua**
+keeps you signed in.
+
+## Insertion and cancellation
+
+HyprVoice checks the app, window, text field and available selection
+without reading surrounding text. Recognized secure fields block recording.
+When focus changes, nothing is inserted automatically. With `openai` and Groq, a target
+mismatch prevents the upload. With `openai-live`, HyprVoice checks the target
+before every chunk and at the end of the dictation. A change stops further
+transmission. Audio already sent cannot be recalled.
+
+HyprVoice inserts the finished dictation automatically. In Electron apps it
+requests access to the focused control through
+[Electron](https://www.electronjs.org/docs/latest/tutorial/accessibility) when needed.
+It writes directly to native text fields where possible. If the field
+explicitly rejects the write, HyprVoice can send `⌘V` to the target process once.
+
+In **Microsoft Teams**, macOS sometimes reports only the window at first.
+In that case, HyprVoice requests enhanced accessibility in Teams for the
+dictation and briefly waits for a text field with a caret in the same window.
+Start speaking when recording begins. Releasing the key earlier cancels
+the start. When you finish or cancel, HyprVoice restores the previous settings
+for Teams and its embedded web view. If HyprMac handles field detection, it
+performs these steps.
+
+In web editors such as the T3 Code chat, HyprVoice invokes the app's Paste
+menu command. If the matching menu item is unavailable, HyprVoice sends `⌘V`
+only to the target process. It then checks for up to about a second whether
+the caret reached the expected position in the same field. It restores the
+previous clipboard contents unless you have copied something else.
+
+If HyprVoice cannot confirm insertion, the text stays in the overlay. Check
+the field first to avoid pasting twice. Select **×** to dismiss the preview.
+If the text is missing, select **Copy** to replace the clipboard contents
+with the dictation. HyprVoice never retries an ambiguous write.
+
+## Commands and tests
+
+```sh
+hyprmacctl voice status
+```
+
+The [Command API](Control.md) reports only the current phase, whether
+confirmation is pending and whether text is ready to copy. For CLI or MCP
+requests, confirm starting, inserting and copying directly on your Mac.
+
+`swift test --filter HyprVoiceTests` uses simulated recordings, tools and
+network replies. The separate test below exercises live preview and
+insertion into a test target with an installed German Apple model, once
+continuously and once with a simulated mid-sentence interruption. It creates
+the audio file without playing sound or opening a window.
+
+```sh
+mkdir -p .build/voice-checks
+say -v Anna -o .build/voice-checks/Anna.wav --file-format=WAVE --data-format=LEI16@16000 "Heute ist ein schöner Tag. Wir treffen uns um fünf Uhr. Bitte schick mir die Datei."
+HYPRVOICE_TEST_AUDIO="$PWD/.build/voice-checks/Anna.wav" swift test --filter appleSpeechRecognizesSyntheticGerman
+```

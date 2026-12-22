@@ -22,8 +22,12 @@ import HyprIPC
     let actions =
       Command.actions + TerminalViewCommand.actions + TerminalSessionCommand.actions
       + TerminalWindowCommand.actions + [TerminalScrollCommand.action]
+      + UpdateCommand.actions("terminal")
     server = try LocalServer(directory: directory, temporary: true) { line in
       Wire.reply(line, commands: actions) { args in
+        if let update = try UpdateCommand(args, domain: "terminal") {
+          return try DispatchQueue.main.sync { try AppUpdates.shared.perform(update) }
+        }
         if let action = try TerminalWindowCommand(args) {
           guard let window, DispatchQueue.main.sync(execute: { window(action) }) else {
             throw CommandError("HyprTerm window request declined")

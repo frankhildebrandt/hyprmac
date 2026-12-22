@@ -38,6 +38,7 @@ public enum Client {
     let endpoint: Endpoint
     switch args.first?.split(separator: ".").first {
     case "browser": endpoint = .browser
+    case "voice": endpoint = .voice
     case "terminal":
       let pid = try session == nil ? TerminalLaunch.targetPID(for: normalized(args)[0]) : getpid()
       endpoint = .terminal(pid)

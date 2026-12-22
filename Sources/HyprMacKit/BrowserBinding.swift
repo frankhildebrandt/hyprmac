@@ -6,13 +6,13 @@ import HyprBrowserControl
   static func send(
     _ args: [String], session: UUID?, launch: @MainActor () async throws -> Void
   ) async throws {
-    let command = try BrowserCommand.parse(args)
+    let activatesWindow = args.first == BrowserCommand.activate.rawValue
     for attempt in 0...25 {
       do {
         try await Task.detached { _ = try Client.call(args, session: session) }.value
         return
       } catch let error as CommandError {
-        guard error.unavailable, command == .activate, args[1] != "current", attempt < 25
+        guard error.unavailable, activatesWindow, args[1] != "current", attempt < 25
         else { throw error }
         if attempt == 0 { try await launch() }
         try await Task.sleep(for: .milliseconds(100))
