@@ -31,6 +31,7 @@ import HyprIPC
   package var cloudSend: @Sendable (URLRequest) async throws -> (Data, Int) = TranscriptionRequest
     .send
   package var live: SpeechTake.Live = AppleSpeech.transcribe
+  package var dictation: @Sendable ([String]) -> SpeechTake.Live = AppleSpeech.withHints
   package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
   package var copy: (String) -> Bool = { text in
     let board = NSPasteboard.general
@@ -79,7 +80,7 @@ import HyprIPC
     if let provider = profile.model.audioProvider {
       guard app.identified else { throw VoiceFailure.noTarget }
       credential = try cloudKey(provider)
-    } else if profile.model != .apple {
+    } else if profile.model.appleSpeech == nil {
       _ = try settings.local.tool(for: profile.model)
     }
     let input = try DictationInput { [capture] in try capture(profile.model) }
@@ -110,6 +111,8 @@ import HyprIPC
           connect: connectLive,
           valid: permission(for: app, id: id)
         ).transcribe
+    } else if profile.model == .appleDictation {
+      stream = dictation(Array(profile.dictionaryWords.prefix(100)))
     } else {
       stream = live
     }
@@ -128,7 +131,7 @@ import HyprIPC
           guard let self, self.state.dictation.id == id else { return }
           if profile.model.streamsFinalText {
             self.clear()
-            self.state.failure = profile.model == .apple ? .speechUnavailable : failure
+            self.state.failure = profile.model.appleSpeech == nil ? failure : .speechUnavailable
             self.changed()
           } else {
             self.state.missingPreview = true

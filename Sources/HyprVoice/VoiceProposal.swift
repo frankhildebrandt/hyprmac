@@ -13,7 +13,8 @@ package enum VoiceProposal: Identifiable {
     switch self {
     case .reset: "voice.reset"
     case .cancelDownload(let model): "voice.cancel_download " + model.rawValue
-    case .download(let model, let locale): model.title + (model == .apple ? " · " + locale : "")
+    case .download(let model, let locale):
+      model.title + (model.engine.appleSpeech != nil ? " · " + locale : "")
     case .setting(let key, let value): key + " = " + value
     case .word(_, _, let id): id.uuidString
     }
@@ -33,7 +34,8 @@ extension VoiceSetup {
     } else if args == ["voice.cancel_download"], let downloading {
       proposal = .cancelDownload(downloading)
     } else if args.count == 2, args[0] == "voice.download",
-      let model = VoiceChoice(rawValue: args[1]), model == .apple || model.pack != nil
+      let model = VoiceChoice(rawValue: args[1]),
+      model.engine.appleSpeech != nil || model.pack != nil
     {
       proposal = .download(model, effective.profile(for: "").locale)
     } else if args.count == 3, args[0] == "voice.preference" {
@@ -64,8 +66,12 @@ extension VoiceSetup {
           try dictionary.save(request.word, replacing: original)
         }
       } catch { return false }
-    case .download(.apple, let locale): Task { await prepare(locale) }
-    case .download(let model, _): download(model)
+    case .download(let model, let locale):
+      if let apple = model.engine.appleSpeech {
+        Task { await prepare(apple, language: locale) }
+      } else {
+        download(model)
+      }
     }
     self.proposal = nil
     return true

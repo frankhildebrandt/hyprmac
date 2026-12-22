@@ -287,6 +287,17 @@ wählst du **Laden** und nach dem Download **Verwenden**. Du kannst einen
 laufenden Download abbrechen. Die Modelle werden erst nach erfolgreicher
 Prüfung unter `~/Library/Application Support/HyprVoice/Models` abgelegt.
 
+**Apple Diktat** (`apple-dictation`) ist eine zweite lokale Auswahl.
+Wähle unter **Modelle** die Sprache, bei Bedarf **Einrichten** und dann
+**Verwenden**. Für eine einzelne App kannst du stattdessen in deren Lua-Regel
+`model = "apple-dictation"` setzen. Das bisherige Modell `apple` bleibt Standard.
+
+Apple Diktat erhält bis zu 100 [Worthinweise](https://developer.apple.com/documentation/speech/analysiscontext/contextualstrings)
+aus dem Wörterbuch, zuerst die Schreibweisen für die aktive App. Kurze Namen
+und Fachbegriffe eignen sich besonders gut. Die Erkennung kann trotzdem
+abweichen. Varianten wie „Hyper Voice“ werden bei allen Modellen nach der
+Erkennung lokal ersetzt, auch für Einträge jenseits der ersten 100.
+
 Die App lädt auf Wunsch mehrsprachige INT8-Modelle von Hugging Face.
 Für Whisper stehen [Tiny](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny)
 (104 MB), [Base](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base)
@@ -316,6 +327,7 @@ app("com.example.notes", { model = "whisper", locale = "en-GB" })
 | Modell | Verarbeitung |
 | --- | --- |
 | `apple` | Vorschau und Endergebnis auf dem Gerät mit `SpeechAnalyzer` und `SpeechTranscriber`. |
+| `apple-dictation` | Lokale Vorschau und Endergebnis mit `DictationTranscriber` und Worthinweisen. |
 | `whisper` | Lokales Modell mit Sprachkürzel. Bei eigenem Pfad erhält [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli) eine GGML-Datei. |
 | `parakeet` | Lokale Erkennung mit automatischer Sprachwahl. Bei eigenem Pfad erhält [parakeet-mlx](https://github.com/senstella/parakeet-mlx) einen Ordner mit `config.json` und `model.safetensors`. `locale` steuert hier die Vorschau. |
 | `external` | Dein Programm erhält genau drei Argumente in der Reihenfolge WAV-Pfad, Ausgabepfad für UTF-8-Text, Sprachkennung. Es beendet sich bei Erfolg mit Status 0. |
@@ -488,4 +500,16 @@ Er erzeugt die Audiodatei ohne Tonwiedergabe und öffnet kein Fenster.
 mkdir -p .build/voice-checks
 say -v Anna -o .build/voice-checks/Anna.wav --file-format=WAVE --data-format=LEI16@16000 "Heute ist ein schöner Tag. Wir treffen uns um fünf Uhr. Bitte schick mir die Datei."
 HYPRVOICE_TEST_AUDIO="$PWD/.build/voice-checks/Anna.wav" swift test --filter appleSpeechRecognizesSyntheticGerman
+```
+
+Für den zweiten Test muss **Apple Diktat** auf Deutsch eingerichtet sein.
+Er prüft die Live-Vorschau und dieselbe Aufnahme mit „Sabrina Maier“ und
+„Sabrina Meyer“ als wechselnden Hinweisen. Es gibt keine Ersetzungsregel
+zwischen den beiden Varianten. Die Ergebnisse können je nach Version des
+lokalen Sprachmodells abweichen.
+
+```sh
+mkdir -p .build/voice-checks
+say -v Anna -o .build/voice-checks/names.wav --file-format=WAVE --data-format=LEI16@16000 "Sabrina Meier und Markus Schmitt arbeiten bei Meier Consulting."
+HYPRVOICE_DICTATION_AUDIO="$PWD/.build/voice-checks/names.wav" swift test --filter appleDictationRecognizesSyntheticNames
 ```

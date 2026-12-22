@@ -2,7 +2,6 @@ import AVFoundation
 import AppKit
 import HyprConfig
 import Observation
-import Speech
 
 @MainActor @Observable package final class VoiceSetup {
   package var page = VoicePage.general
@@ -46,8 +45,8 @@ import Speech
   package var hasAccess: Bool { trusted || viaHyprMac }
   package var observeOption: Bool { trusted && !viaHyprMac && settings.rightOption }
   var microphone = false
-  var prepared = Set<String>()
-  var preparing: String?
+  var prepared: [AppleSpeech: Set<String>] = [:]
+  var preparing: AppleSpeech?
   var failed: String?
   var reload: () -> Void = {}
 
@@ -63,37 +62,6 @@ import Speech
     configured = FileManager.default.fileExists(atPath: Self.config.path)
     trusted = AXIsProcessTrusted()
     microphone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-  }
-
-  func speechStatus() async {
-    let languages = await SpeechTranscriber.supportedLocales
-    speechChoices = languages.map { $0.identifier(.bcp47) }
-    let locales = await SpeechTranscriber.installedLocales
-    var ready = Set<String>()
-    for name in effective.speechLocales {
-      if let locale = await AppleSpeech.supported(name), locales.contains(locale) {
-        ready.insert(name)
-      }
-    }
-    if !Task.isCancelled { prepared = ready }
-  }
-
-  func prepare(_ language: String) async {
-    guard preparing == nil else { return }
-    preparing = language
-    failed = nil
-    defer { preparing = nil }
-    do {
-      guard let locale = await AppleSpeech.supported(language) else {
-        throw VoiceFailure.speechUnavailable
-      }
-      let module = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
-      if let download = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
-        try await download.downloadAndInstall()
-      }
-      await speechStatus()
-      if !prepared.contains(language) { failed = language }
-    } catch { failed = language }
   }
 
   func configure() {

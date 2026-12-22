@@ -1,6 +1,12 @@
 import HyprConfig
 import HyprIPC
 
+extension VoiceChoice {
+  func name(_ text: AppText) -> String {
+    self == .appleDictation ? engine.name(text) : title
+  }
+}
+
 extension VoiceModel {
   package func apiNotice(_ text: AppText) -> String? {
     switch self {
@@ -16,6 +22,7 @@ extension VoiceModel {
   func name(_ text: AppText) -> String {
     switch self {
     case .apple: "Apple"
+    case .appleDictation: text("Apple Dictation")
     case .whisper: "Whisper"
     case .parakeet: "Parakeet"
     case .openai: "OpenAI"

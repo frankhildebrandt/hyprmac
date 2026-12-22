@@ -27,7 +27,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
         stringFields: ["target", "spelling"]),
       Action(
         "voice.download", ["model"],
-        "Request apple, whisper-tiny, whisper-base, whisper-small or parakeet. Requires local confirmation.",
+        "Request apple, apple-dictation, whisper-tiny, whisper-base, whisper-small or parakeet. Requires local confirmation.",
         stringFields: ["model"]),
       Action(
         "voice.reset", [],

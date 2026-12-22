@@ -104,12 +104,12 @@ oder das MCP-Werkzeug `voice_status`.
 | `voice.chatgpt` | Die lokale Kontoverwaltung öffnen. Anmeldung und Abmeldung erfolgen am Mac. |
 | `voice.preference <setting> <value>` | Eine befristete Änderung anfragen. |
 | `voice.reset` | Zurück zu Lua anfragen. |
-| `voice.download <model>` | Lokales Modell laden. Apple nutzt die aktuell gewählte Standardsprache. |
+| `voice.download <model>` | Lokales Modell laden. Beide Apple-Modelle nutzen die aktuell gewählte Standardsprache. |
 | `voice.cancel_download` | Laufenden Whisper- oder Parakeet-Download abbrechen. |
 | `voice.reload` | Lua-Datei und persönliches Wörterbuch im Ruhezustand neu laden. |
 | `voice.quit` | Bei inaktiver Aufnahme und leerer Kopiervorschau beenden. |
 
-Für `model` sind `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
+Für `model` sind `apple`, `apple-dictation`, `whisper-tiny`, `whisper-base`, `whisper-small`,
 `parakeet`, `openai`, `openai-live`, `groq-whisper-large-v3` und
 `groq-whisper-large-v3-turbo` verfügbar. Die Cloud-Modelle lassen sich mit
 `voice.download` nicht herunterladen. Beide Groq-Modelle und `openai`

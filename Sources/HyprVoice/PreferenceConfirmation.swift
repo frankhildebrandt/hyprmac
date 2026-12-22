@@ -14,8 +14,8 @@ struct PreferenceConfirmation: View {
     case .setting: text("Until HyprVoice quits") + " · " + request.id
     case .word(let change, let original, _):
       change.remove ? text("Remove word") : original == nil ? text("Add word") : text("Edit word")
-    case .download(let choice, _):
-      text("Download") + " · " + request.id + (choice.pack.map { " · " + $0.sizeLabel } ?? "")
+    case .download(let choice, let locale):
+      text("Download") + " · " + choice.name(text) + " · " + (choice.pack?.sizeLabel ?? locale)
     }
   }
 

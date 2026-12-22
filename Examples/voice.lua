@@ -11,6 +11,8 @@ option("locale", "de-DE")
 
 -- Apple provides the on-device preview for every model except openai-live.
 option("model", "apple")
+-- For on-device recognition with dictionary hints, use "apple-dictation".
+-- app("com.example.notes", { model = "apple-dictation", locale = "de-DE" })
 option("punctuation", "keep")
 
 -- Playback while the microphone is active: "off", "lower" or "pause".

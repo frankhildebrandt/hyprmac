@@ -100,12 +100,12 @@ Use `hyprmacctl voice status` or the MCP tool
 | `voice.chatgpt` | Open local account settings. Sign in and out on the Mac. |
 | `voice.preference <setting> <value>` | Request a temporary change. |
 | `voice.reset` | Request a return to the current Lua settings. |
-| `voice.download <model>` | Download a local model. Apple uses the currently selected default language. |
+| `voice.download <model>` | Download a local model. Both Apple models use the currently selected default language. |
 | `voice.cancel_download` | Cancel a Whisper or Parakeet download in progress. |
 | `voice.reload` | Reload Lua and the personal dictionary when idle. |
 | `voice.quit` | Quit when idle with no text waiting to be copied. |
 
-Options for `model` are `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`,
+Options for `model` are `apple`, `apple-dictation`, `whisper-tiny`, `whisper-base`, `whisper-small`,
 `parakeet`, `openai`, `openai-live`, `groq-whisper-large-v3` and
 `groq-whisper-large-v3-turbo`. Cloud models are unavailable for `voice.download`.
 Both Groq models and `openai` send audio on release. `openai-live` streams

@@ -276,6 +276,17 @@ for the selected language. For Whisper or Parakeet, choose **Download**, then
 HyprVoice verifies each complete model before installing it in
 `~/Library/Application Support/HyprVoice/Models`.
 
+**Apple Dictation** (`apple-dictation`) is a second on-device option.
+Under **Models**, choose the language, select **Prepare** if needed, then
+**Use**. To select it for just one app, set `model = "apple-dictation"` in
+that app’s Lua rule instead. The original `apple` model remains the default.
+
+Apple Dictation receives up to 100 [vocabulary hints](https://developer.apple.com/documentation/speech/analysiscontext/contextualstrings)
+from the dictionary, starting with spellings for the active app. Short names
+and technical terms work best. Recognition can still vary. For all models,
+HyprVoice replaces variants such as “Hyper Voice” locally after recognition,
+including entries beyond the first 100.
+
 The app downloads multilingual INT8 models from Hugging Face on request.
 Whisper comes in [Tiny](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny)
 (104 MB), [Base](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base)
@@ -305,6 +316,7 @@ app("com.example.notes", { model = "whisper", locale = "en-GB" })
 | Model | Processing |
 | --- | --- |
 | `apple` | Preview and final result on your device with `SpeechAnalyzer` and `SpeechTranscriber`. |
+| `apple-dictation` | On-device preview and final result using `DictationTranscriber` with vocabulary hints. |
 | `whisper` | Local model with a language hint. With a custom path, [whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli) receives a GGML file. |
 | `parakeet` | Local recognition with automatic language detection. With a custom path, [parakeet-mlx](https://github.com/senstella/parakeet-mlx) receives a directory with `config.json` and `model.safetensors`. Here `locale` controls the preview. |
 | `external` | Your program receives exactly three arguments in order, the WAV path, the output path for UTF-8 text and the locale. It exits with status 0 on success. |
@@ -470,4 +482,15 @@ the audio file without playing sound or opening a window.
 mkdir -p .build/voice-checks
 say -v Anna -o .build/voice-checks/Anna.wav --file-format=WAVE --data-format=LEI16@16000 "Heute ist ein schöner Tag. Wir treffen uns um fünf Uhr. Bitte schick mir die Datei."
 HYPRVOICE_TEST_AUDIO="$PWD/.build/voice-checks/Anna.wav" swift test --filter appleSpeechRecognizesSyntheticGerman
+```
+
+The second test requires **Apple Dictation** configured for German.
+It checks the preview and runs the same recording with “Sabrina Maier” and
+“Sabrina Meyer” as alternate hints. There is no replacement rule between
+the two spellings. Results can vary with the installed speech model version.
+
+```sh
+mkdir -p .build/voice-checks
+say -v Anna -o .build/voice-checks/names.wav --file-format=WAVE --data-format=LEI16@16000 "Sabrina Meier und Markus Schmitt arbeiten bei Meier Consulting."
+HYPRVOICE_DICTATION_AUDIO="$PWD/.build/voice-checks/names.wav" swift test --filter appleDictationRecognizesSyntheticNames
 ```
