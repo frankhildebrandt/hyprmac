@@ -6,8 +6,28 @@ package enum VoiceModel: String, CaseIterable, Sendable {
   case apple, whisper, parakeet, openai, external
 }
 
+package enum PlaybackMode: String, CaseIterable, Sendable {
+  case off, lower, pause
+
+  init(_ value: String) throws {
+    guard let mode = Self(rawValue: value) else {
+      throw CommandError("Expected off, lower or pause")
+    }
+    self = mode
+  }
+
+  static func volume(_ value: String) throws -> Double {
+    guard let level = Double(value), (0...1).contains(level) else {
+      throw CommandError("Expected playback_volume between 0 and 1")
+    }
+    return level
+  }
+}
+
 package struct VoiceProfile: Equatable, Sendable {
   package var model = VoiceModel.apple
+  package internal(set) var playback = PlaybackMode.lower
+  package internal(set) var playbackVolume = 0.4
   package internal(set) var rewrite = false
   var punctuation = Punctuation.keep
   var newline: String?
@@ -104,6 +124,8 @@ extension VoiceProfile {
 
   fileprivate mutating func apply(_ option: String, _ value: String) throws {
     switch option {
+    case "playback": playback = try PlaybackMode(value)
+    case "playback_volume": playbackVolume = try PlaybackMode.volume(value)
     case "model":
       guard let model = VoiceModel(rawValue: value) else { throw CommandError("Unknown model") }
       self.model = model

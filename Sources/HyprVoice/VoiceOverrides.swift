@@ -37,6 +37,8 @@ package struct VoiceOverrides: Sendable, Equatable {
   package var punctuation: VoiceProfile.Punctuation?
   package var language: AppLanguage?
   package var rewrite: Bool?
+  package var playback: PlaybackMode?
+  package var playbackVolume: Double?
   package var chatModel: String?
   package var active: Bool { self != Self() }
 
@@ -45,5 +47,7 @@ package struct VoiceOverrides: Sendable, Equatable {
     if let locale { profile.locale = locale }
     if let punctuation { profile.punctuation = punctuation }
     if let rewrite { profile.rewrite = rewrite }
+    if let playback { profile.playback = playback }
+    if let playbackVolume { profile.playbackVolume = playbackVolume }
   }
 }

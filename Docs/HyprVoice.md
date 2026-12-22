@@ -96,6 +96,38 @@ Die übrigen Regeln bleiben erhalten. Änderungen in Lua werden weiter geladen.
 **Zurück zu Lua** oder Beenden verwirft die Auswahl. Die Datei selbst bleibt
 unverändert, heruntergeladene Modelle bleiben erhalten.
 
+## Musik und Videos während der Aufnahme
+
+Unter **Einstellungen → Audio** wählst du, was während des Diktats mit der
+Wiedergabe passiert. Die Auswahl gilt bis **Zurück zu Lua** oder zum Beenden.
+In `~/.config/hyprvoice/config.lua` kannst du den Standard und Ausnahmen für
+die App festlegen, in die du diktierst.
+
+```lua
+option("playback", "lower")
+option("playback_volume", 0.4)
+app("com.example.editor", { playback = "pause" })
+app("com.example.chat", { playback = "lower", playback_volume = 0.2 })
+app("com.example.call", { playback = "off" })
+```
+
+- **Leiser** (`lower`) senkt die Systemlautstärke auf dem aktuellen Ausgabegerät
+  standardmäßig auf 40 % des bisherigen Werts. Aus 50 % werden 20 %.
+  `playback_volume` reicht von `0` bis `1`. Beim Loslassen, bei Abbruch oder
+  einem Aufnahmefehler stellt HyprVoice den alten Wert wieder her, sofern
+  du die Lautstärke inzwischen unverändert gelassen hast. Geräte mit festem
+  Pegel bleiben unverändert.
+- **Pausieren** (`pause`) nutzt die Mediensteuerung des Mac, etwa für Spotify
+  oder ein Browser-Video. Die private macOS-Schnittstelle kann den Player
+  oder seinen Status verbergen. Dann greift **Leiser** mit dem eingestellten
+  Wert. Bereits pausierte Player bleiben pausiert. Nach einem eigenen
+  Pause-Befehl fordert HyprVoice die Fortsetzung nur an, wenn macOS denselben
+  Player-Prozess noch als pausiert meldet. Bei unklarem Status nach der
+  Aufnahme kannst du selbst fortsetzen.
+- **Aus** (`off`) lässt Lautstärke und Wiedergabe in Ruhe.
+
+Ergänze die Felder bei vorhandenen App-Regeln im selben `app(...)`-Aufruf.
+
 ## Regeln pro App
 
 Änderungen an der Lua-Datei gelten ab dem nächsten Diktat. Fehler lassen die

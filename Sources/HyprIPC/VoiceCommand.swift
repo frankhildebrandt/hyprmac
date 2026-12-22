@@ -14,7 +14,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
     allCases.map { Action($0.rawValue, [], $0.summary) } + [
       Action(
         "voice.preference", ["setting", "value"],
-        "Request a temporary model, locale, punctuation, rewrite or language setting. Requires local confirmation.",
+        "Request a temporary model, locale, punctuation, rewrite, language, playback (off, lower, pause) or playback_volume (0–1) setting. Requires local confirmation.",
         stringFields: ["setting", "value"]),
       Action(
         "voice.download", ["model"],

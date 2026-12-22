@@ -13,6 +13,14 @@ option("locale", "de-DE")
 option("model", "apple")
 option("punctuation", "keep")
 
+-- Playback while the microphone is active: "off", "lower" or "pause".
+-- "pause" uses Mac media controls. Unclear player status falls back to "lower".
+-- A fraction of the current output volume, e.g. 0.4 leaves 40% of the original level.
+option("playback", "lower")
+option("playback_volume", 0.4)
+-- app("com.example.editor", { playback = "pause" })
+-- app("com.example.chat", { playback = "lower", playback_volume = 0.2 })
+
 -- Exact bundle IDs inherit the global settings. Formatting is always local.
 app("com.apple.mail", { punctuation = "sentence", newline = "neue Zeile" })
 app("com.apple.dt.Xcode", { punctuation = "trim" })

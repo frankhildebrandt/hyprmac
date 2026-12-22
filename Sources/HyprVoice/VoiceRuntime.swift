@@ -9,6 +9,7 @@ import HyprIPC
   package var proofreader: () -> Proofreader? = { nil }
   package let state = VoiceState()
   package var settings = VoiceSettings()
+  package let playback = Playback()
   package var link: VoiceLink?
   var opening: Task<Void, Never>?
   var heldDuringOpen = false
@@ -82,7 +83,11 @@ import HyprIPC
       stop()
       return
     }
-    self.stop = stop
+    let restore = playback.begin(profile)
+    self.stop = {
+      stop()
+      restore?()
+    }
     expire(id, after: limit, with: .tooLong)
     state.target = app
     state.profile = profile

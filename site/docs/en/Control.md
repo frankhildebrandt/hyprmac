@@ -90,6 +90,9 @@ Options for `model` are `apple`, `whisper-tiny`, `whisper-base`, `whisper-small`
 `parakeet` and `openai`. For `voice.download`, exclude `openai`.
 Other settings are `locale` (such as `de-DE`), `punctuation` (`keep`,
 `sentence`, `trim`), `rewrite` (`off`, `chatgpt`) and `language` (`de`, `en`, `fr`, `es`, `it`).
+For [playback during dictation](HyprVoice.md#music-and-videos-during-recording),
+use `playback` (`off`, `lower`, `pause`) and `playback_volume` (`0` to `1`,
+default `0.4`). This level also applies if player status is unclear in `pause` mode.
 Confirm changes, resets and download actions in Settings.
 Starting, finishing and copying via the socket require local confirmation in
 the overlay. `confirmationRequired` does not report successful completion.
