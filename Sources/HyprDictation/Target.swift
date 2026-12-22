@@ -1,8 +1,9 @@
 import AppKit
 import Carbon
 
-/// Only capture identity and geometry. No field value or surrounding text is requested.
+/// Capture only identity and geometry. Reading preceding text requires a separate request.
 @MainActor package struct Target {
+  package let reader = FieldReader()
   package let name: String
   package let bundle: String
   package let focus: Focus
