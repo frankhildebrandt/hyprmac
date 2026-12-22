@@ -1,0 +1,33 @@
+import HyprConfig
+
+extension AvatarSettings {
+  /// Lights are plain Lua tables. They travel as JSON and use the same checks as MCP.
+  static let declarations =
+    AppShortcuts.declaration + "\n" + #"""
+      local function json(value)
+        local kind = type(value)
+        if kind == "number" then
+          assert(value == value and math.abs(value) ~= math.huge, "Expected a finite number")
+          return string.format("%.10g", value)
+        elseif kind == "string" then
+          assert(not value:find('[%c"\\]'), "Invalid character in a light")
+          return '"'..value..'"'
+        end
+        assert(kind == "table", "Expected a number, a string or a table")
+        local parts = {}
+        for _, entry in ipairs(value) do parts[#parts+1] = json(entry) end
+        if #parts > 0 then return "["..table.concat(parts, ",").."]" end
+        for name, entry in pairs(value) do
+          parts[#parts+1] = json(tostring(name))..":"..json(entry)
+        end
+        return "{"..table.concat(parts, ",").."}"
+      end
+      local function light(name, scene, ...)
+        assert(type(name) == "string" and type(scene) == "table" and select("#", ...) == 0,
+          "Expected light(name, { ... })")
+        record("light")(name, json(scene))
+      end
+      setfenv(config, {option=record("option"),bind=bind,light=light,pairs=pairs,ipairs=ipairs,
+        tostring=tostring,tonumber=tonumber,math=math,string=string,table=table})
+      """#
+}

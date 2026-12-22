@@ -7,6 +7,7 @@ let package = Package(
   products: [
     .library(name: "HyprVoiceKit", targets: ["HyprVoice"]),
     .library(name: "HyprBrowserApp", targets: ["HyprBrowserApp"]),
+    .library(name: "HyprAvatarApp", targets: ["HyprAvatarApp"]),
     .library(name: "HyprMacKit", targets: ["HyprMacKit"]),
     .executable(name: "hyprmacctl", targets: ["hyprmacctl"]),
   ],
@@ -31,9 +32,18 @@ let package = Package(
       dependencies: [
         "HyprT3", "HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig", "HyprWindowing",
       ]),
+    .target(name: "HyprAvatarControl", dependencies: ["HyprIPC"]),
+    .target(
+      name: "HyprAvatarApp",
+      dependencies: ["HyprAvatarControl", "HyprIPC", "HyprConfig", "HyprWindowing"]),
+    .testTarget(
+      name: "HyprAvatarTests",
+      dependencies: ["HyprAvatarApp", "HyprAvatarControl", "HyprIPC", "HyprConfig"]),
     .target(
       name: "HyprMacKit",
-      dependencies: ["HyprIPC", "HyprBrowserControl", "HyprConfig", "HyprDictation"]),
+      dependencies: [
+        "HyprIPC", "HyprAvatarControl", "HyprBrowserControl", "HyprConfig", "HyprDictation",
+      ]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
     .testTarget(
       name: "HyprBrowserAppTests",

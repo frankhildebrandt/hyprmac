@@ -1,0 +1,50 @@
+import Foundation
+import HyprIPC
+
+/// One table supplies the limits for validation, for the MCP schema and for error messages.
+struct NumberField<Root>: @unchecked Sendable {
+  let name: String
+  let path: WritableKeyPath<Root, Double>
+  let range: ClosedRange<Double>
+
+  init(_ name: String, _ path: WritableKeyPath<Root, Double>, _ range: ClosedRange<Double>) {
+    self.name = name
+    self.path = path
+    self.range = range
+  }
+
+  var schema: Message {
+    ["type": "number", "minimum": range.lowerBound, "maximum": range.upperBound]
+  }
+
+  func write(_ value: Any, to root: inout Root) throws {
+    guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+      range.contains(number.doubleValue)
+    else { throw CommandError("Expected \(name) from \(range.lowerBound) to \(range.upperBound)") }
+    root[keyPath: path] = number.doubleValue
+  }
+}
+
+/// The part of the endless white floor that the figure and the lights can use.
+enum Floor {
+  static let x = -5.8...5.8
+  static let y = 0.0...8.0
+  static let z = -15.0...27.0
+}
+
+extension Room {
+  static let numbers = [
+    NumberField("ambient", \Room.ambient, 0...1.5),
+    NumberField("duration", \Room.duration, 0...5),
+  ]
+}
+
+extension Spot {
+  static let numbers = [
+    NumberField("x", \Spot.x, Floor.x), NumberField("y", \Spot.y, Floor.y),
+    NumberField("z", \Spot.z, Floor.z), NumberField("targetX", \Spot.targetX, Floor.x),
+    NumberField("targetY", \Spot.targetY, Floor.y), NumberField("targetZ", \Spot.targetZ, Floor.z),
+    NumberField("intensity", \Spot.intensity, 0...1), NumberField("angle", \Spot.angle, 12...80),
+    NumberField("beam", \Spot.beam, 0...1),
+  ]
+}

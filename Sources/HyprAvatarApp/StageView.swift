@@ -1,0 +1,102 @@
+import Foundation
+import HyprIPC
+import WebKit
+
+/// Draws the scene. The page keeps no state of its own, so it can be reloaded at any time.
+@MainActor package final class StageView: NSObject, WKNavigationDelegate {
+  package enum Phase: Equatable {
+    case loading, ready
+    case failed(String)
+
+    var label: String {
+      switch self {
+      case .loading: "loading"
+      case .ready: "ready"
+      case .failed: "failed"
+      }
+    }
+  }
+
+  package let view: WKWebView
+  package private(set) var phase = Phase.loading
+  private var current: StageState?
+
+  package init(files: URL) {
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = .nonPersistent()
+    configuration.setURLSchemeHandler(
+      StageFiles(directory: files), forURLScheme: StageFiles.scheme)
+    view = WKWebView(
+      frame: CGRect(x: 0, y: 0, width: 960, height: 640), configuration: configuration)
+    super.init()
+    view.navigationDelegate = self
+    load()
+  }
+
+  package func show(_ state: StageState) {
+    current = state
+    guard phase == .ready else { return }
+    Task { await send(state) }
+  }
+
+  /// Draw states at fixed times and return the last picture as PNG. This needs no window.
+  package func still(
+    _ states: [(StageState, seconds: Double)], at seconds: Double, width: Int, height: Int
+  ) async throws -> Data {
+    let picture = try await view.callAsyncJavaScript(
+      "return avatar.still(states, seconds, width, height)",
+      arguments: [
+        "states": states.map { [try $0.message(), $1] as [Any] }, "seconds": seconds,
+        "width": width, "height": height,
+      ], contentWorld: .page)
+    guard let text = picture as? String, let comma = text.firstIndex(of: ","),
+      let data = Data(base64Encoded: String(text[text.index(after: comma)...]))
+    else { throw CommandError("The stage returned no picture") }
+    return data
+  }
+
+  private func load() {
+    phase = .loading
+    if let page = StageFiles.page { view.load(URLRequest(url: page)) }
+  }
+
+  private func send(_ state: StageState) async {
+    do {
+      _ = try await view.callAsyncJavaScript(
+        "avatar.show(state)", arguments: ["state": state.message()], contentWorld: .page)
+    } catch { fail(error) }
+  }
+
+  private func start() async {
+    if let current { await send(current) }
+    guard phase == .loading else { return }
+    do {
+      _ = try await view.callAsyncJavaScript("avatar.start()", contentWorld: .page)
+      phase = .ready
+      if let current { await send(current) }
+    } catch { fail(error) }
+  }
+
+  private func fail(_ error: any Error) {
+    let detail = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String
+    phase = .failed(detail ?? error.localizedDescription)
+  }
+
+  package func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    Task { await start() }
+  }
+
+  package func webView(
+    _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
+    withError error: any Error
+  ) { fail(error) }
+
+  /// WebKit may end its process under memory pressure. The scene is still here.
+  package func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
+
+  package func webView(
+    _ webView: WKWebView, decidePolicyFor action: WKNavigationAction
+  ) async -> WKNavigationActionPolicy {
+    action.request.url == StageFiles.page ? .allow : .cancel
+  }
+}

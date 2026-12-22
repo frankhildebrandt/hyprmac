@@ -1,0 +1,23 @@
+import HyprAvatarControl
+import HyprIPC
+import Testing
+
+@Test(arguments: [
+  ["avatar.status"], ["avatar.scene.set", #"{"ambient":0.4}"#], ["avatar.scene.reset"],
+  ["avatar.light", "stage"], ["avatar.gesture", "wave"], ["avatar.move", "-1.5", "2"],
+  ["avatar.turn", "-90"], ["avatar.camera", "half"], ["avatar.activate"], ["avatar.reload"],
+  ["avatar.quit"],
+])
+func validAvatarCommandsAreAccepted(_ args: [String]) throws {
+  #expect(try AvatarCommand.validated(args).rawValue == args[0])
+}
+
+@Test(arguments: [
+  [], ["avatar.dance"], ["avatar.status", "now"], ["avatar.gesture", "fly"],
+  ["avatar.move", "6", "0"], ["avatar.move", "0"], ["avatar.move", "nan", "0"],
+  ["avatar.turn", "400"], ["avatar.camera", "back"], ["avatar.light", "two words"],
+  ["avatar.scene.set", "{}"],
+])
+func invalidAvatarCommandsAreRejected(_ args: [String]) {
+  #expect(throws: CommandError.self) { try AvatarCommand.validated(args) }
+}

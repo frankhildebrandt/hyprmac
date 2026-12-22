@@ -1,4 +1,5 @@
 import Foundation
+import HyprAvatarControl
 import HyprBrowserControl
 import HyprIPC
 
@@ -10,7 +11,7 @@ extension Command {
   static let all =
     desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
     + TerminalSessionCommand.actions + [TerminalScrollCommand.action] + VoiceCommand.actions
-    + UpdateCommand.actions("terminal")
+    + UpdateCommand.actions("terminal") + AvatarCommand.actions
   static let desktop = hostActions + UpdateCommand.actions("app")
 
   private static let hostActions = [
@@ -87,9 +88,12 @@ extension Command {
     if args.first?.hasPrefix("browser.") == true {
       return try BrowserCommand.validatedAction(args)
     }
+    if args.first?.hasPrefix("avatar.") == true { try AvatarCommand.validated(args) }
     guard let command = all.first(where: { $0.name == args.first }),
       args.count == command.fields.count + 1,
-      args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 })
+      zip(command.fields, args.dropFirst()).allSatisfy({ field, value in
+        !value.isEmpty && value.utf8.count <= (command.schemas[field] == nil ? 256 : 16_384)
+      })
     else {
       throw CommandError("Unknown command or invalid arguments")
     }

@@ -32,10 +32,11 @@ extension Host: HotKeyReceiver {
       }
       return
     }
-    if args.first?.hasPrefix("browser.") == true {
+    let apps = ["browser": "HyprBrowser", "avatar": "HyprAvatar"]
+    if let app = args.first?.split(separator: ".").first.flatMap({ apps[String($0)] }) {
       Task {
         do {
-          try await BrowserBinding.send(args, session: Paths.test, launch: BrowserBinding.launch)
+          try await AppBinding.send(args, session: Paths.test) { try await AppBinding.launch(app) }
         } catch { diagnostics.failure = error.localizedDescription }
       }
       return

@@ -79,11 +79,11 @@ import Testing
     }
   }
   await #expect(throws: CommandError.self) {
-    try await BrowserBinding.send(["browser.status"], session: session, launch: startTestServer)
+    try await AppBinding.send(["browser.status"], session: session, launch: startTestServer)
   }
   #expect(launches == 0)
   for _ in 1...2 {
-    try await BrowserBinding.send(
+    try await AppBinding.send(
       ["browser.window.activate", "Docs"], session: session, launch: startTestServer)
   }
   #expect(launches == 1)
@@ -159,7 +159,7 @@ import Testing
     }
   }
   defer { server.stop() }
-  try await BrowserBinding.send(["browser.update.check"], session: session) {
+  try await AppBinding.send(["browser.update.check"], session: session) {
     Issue.record("An update check must not launch HyprBrowser")
   }
 }

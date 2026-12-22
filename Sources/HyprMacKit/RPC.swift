@@ -20,7 +20,9 @@ extension Command {
       let type =
         ["enabled", "floating"].contains(field)
         ? "boolean" : ["ratio", "x", "y", "width", "height"].contains(field) ? "number" : "string"
-      if name == "terminal.view.open" && field == "section" {
+      if let schema = schemas[field] {
+        properties[field] = try? Wire.decode(schema)
+      } else if name == "terminal.view.open" && field == "section" {
         properties[field] =
           ["type": "string", "enum": TerminalViewCommand.Section.allCases.map(\.rawValue)] as Object
       } else if name == "terminal.view.set" && field == "key" {
