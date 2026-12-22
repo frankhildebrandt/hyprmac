@@ -1,23 +1,8 @@
-import AppKit
-import Carbon
 import HyprBrowserKit
 import HyprConfig
 
-package struct BrowserShortcuts {
-  private let bindings: [Shortcut: [String]]
+package typealias BrowserShortcuts = FocusedKeys
 
-  package init(settings: BrowserSettings) throws {
-    var keys: [Shortcut: [String]] = [:]
-    for (key, args) in settings.localBindings { keys[try Shortcut(key)] = args }
-    bindings = keys
-  }
-
-  package func match(_ code: UInt16, flags: NSEvent.ModifierFlags) -> [String]? {
-    var mask: UInt32 = 0
-    if flags.contains(.control) { mask |= UInt32(controlKey) }
-    if flags.contains(.option) { mask |= UInt32(optionKey) }
-    if flags.contains(.command) { mask |= UInt32(cmdKey) }
-    if flags.contains(.shift) { mask |= UInt32(shiftKey) }
-    return bindings.first { $0.key.key == code && $0.key.modifiers == mask }?.value
-  }
+extension FocusedKeys {
+  package init(settings: BrowserSettings) throws { try self.init(settings.localBindings) }
 }

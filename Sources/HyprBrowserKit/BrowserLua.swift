@@ -1,15 +1,8 @@
+import HyprConfig
+
 extension BrowserSettings {
-  static let declarations = #"""
-    local function bind(key, ...)
-      if type(key) == "table" then
-        assert(type(key.global) == "string" and next(key, "global") == nil and
-          next(key) == "global", "Expected {global=key}")
-        record("bind")("global",key.global,...)
-      else
-        assert(type(key) == "string", "Expected key")
-        record("bind")("local",key,...)
-      end
-    end
+  static let declarations =
+    AppShortcuts.declaration + "\n" + #"""
     local function workspace(name, ...)
       assert(type(name) == "string" and select("#", ...) == 0, "Expected workspace name")
       record("workspace")(name)
