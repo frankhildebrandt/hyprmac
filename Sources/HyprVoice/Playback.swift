@@ -5,6 +5,7 @@
 }
 
 @MainActor package final class Playback {
+  package var dampen: (Float) -> (@MainActor () -> Void)? = { _ in nil }
   package var output: () -> (any PlaybackOutput)? = { nil }
   package var transport: MediaTransport?
   private var pending: Task<Void, Never>?
@@ -36,8 +37,9 @@
   }
 
   private func lower(_ fraction: Double) -> (@MainActor () -> Void)? {
-    guard (0..<1).contains(fraction),
-      let device = output(), let original = device.volume, original > 0, original <= 1
+    guard (0..<1).contains(fraction) else { return nil }
+    if let release = dampen(Float(fraction)) { return release }
+    guard let device = output(), let original = device.volume, original > 0, original <= 1
     else { return nil }
     let target = original * Float(fraction)
     guard target < original, device.setVolume(target) else { return nil }

@@ -109,11 +109,13 @@ app("com.example.chat", { playback = "lower", playback_volume = 0.2 })
 app("com.example.call", { playback = "off" })
 ```
 
-- **Lower volume** (`lower`) reduces the system volume on the current output
-  device to 40% of its previous level by default. For example, 50% becomes 20%.
-  `playback_volume` ranges from `0` to `1`. When you release the key, cancel
-  or encounter a recording error, HyprVoice restores the previous volume
-  if you have left it unchanged. Fixed-volume devices stay unchanged.
+- **Lower volume** (`lower`) reduces playback on the current output device to
+  40% of its previous level by default. `playback_volume` ranges from `0` to `1`.
+  Core Audio’s private ducking function leaves the volume slider untouched
+  and also works on fixed-level USB outputs. HyprVoice releases the attenuation
+  when you release the key, cancel or encounter a recording error. If Core
+  Audio rejects ducking, HyprVoice uses the volume control when available
+  and only restores its previous value if you have left it unchanged.
 - **Pause** (`pause`) uses the Mac media controls for players such as Spotify
   or a browser video. The private macOS interface can hide the player or
   its status. In that case, **Lower volume** applies at the configured level.

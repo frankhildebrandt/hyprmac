@@ -112,12 +112,14 @@ app("com.example.chat", { playback = "lower", playback_volume = 0.2 })
 app("com.example.call", { playback = "off" })
 ```
 
-- **Leiser** (`lower`) senkt die Systemlautstärke auf dem aktuellen Ausgabegerät
-  standardmäßig auf 40 % des bisherigen Werts. Aus 50 % werden 20 %.
-  `playback_volume` reicht von `0` bis `1`. Beim Loslassen, bei Abbruch oder
-  einem Aufnahmefehler stellt HyprVoice den alten Wert wieder her, sofern
-  du die Lautstärke inzwischen unverändert gelassen hast. Geräte mit festem
-  Pegel bleiben unverändert.
+- **Leiser** (`lower`) dämpft die Wiedergabe auf dem aktuellen Ausgabegerät
+  standardmäßig auf 40 % des bisherigen Pegels. `playback_volume` reicht von
+  `0` bis `1`. Die private Dämpfungsfunktion von Core Audio lässt den
+  Lautstärkeregler unverändert und funktioniert auch an USB-Ausgängen mit
+  festem Pegel. Beim Loslassen, Abbrechen oder Scheitern der Aufnahme hebt
+  HyprVoice die Dämpfung wieder auf. Falls Core Audio die Dämpfung ablehnt,
+  verwendet HyprVoice einen verfügbaren Lautstärkeregler und stellt dessen
+  Wert nur wieder her, wenn du ihn inzwischen unverändert gelassen hast.
 - **Pausieren** (`pause`) nutzt die Mediensteuerung des Mac, etwa für Spotify
   oder ein Browser-Video. Die private macOS-Schnittstelle kann den Player
   oder seinen Status verbergen. Dann greift **Leiser** mit dem eingestellten

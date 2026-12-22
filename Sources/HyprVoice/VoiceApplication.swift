@@ -33,6 +33,7 @@ import SwiftUI
   func applicationDidFinishLaunching(_ notification: Notification) {
     do {
       server = try runtime.listen(session: nil)
+      runtime.playback.dampen = OutputDamping.begin
       runtime.playback.output = SystemOutput.current
       runtime.playback.transport = .system
       runtime.hasProposal = { [weak self] in self?.setup.proposal != nil }
