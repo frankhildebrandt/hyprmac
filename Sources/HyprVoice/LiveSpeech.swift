@@ -4,7 +4,7 @@ import Foundation
 struct LiveSpeech: Sendable {
   static let model = "gpt-live-transcribe"
   let key: String
-  let keywords: @MainActor @Sendable () async -> [String]
+  let approvedKeywords: @MainActor @Sendable () async throws -> [String]
   let connect: @Sendable (URLRequest) -> any LiveConnection
   let valid: @MainActor @Sendable () async -> Bool
 
@@ -21,8 +21,7 @@ struct LiveSpeech: Sendable {
       defer { socket.close() }
       do {
         try await expect("session.created", from: socket)
-        let keywords = await keywords()
-        if !keywords.isEmpty { try await checkTarget() }
+        let keywords = try await approvedKeywords()
         try await socket.send(configuration(locale: locale, keywords: keywords))
         try await expect("session.updated", from: socket)
         return try await turn(audio, over: socket, partial: partial)

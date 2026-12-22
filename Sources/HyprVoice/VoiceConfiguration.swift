@@ -2,6 +2,21 @@ import Foundation
 import HyprConfig
 import HyprIPC
 
+/// Detect replacements, in-place writes and permission changes while a target check is in flight.
+struct WordFileVersion: Equatable {
+  private let inode: ino_t
+  private let seconds: time_t
+  private let nanoseconds: Int
+
+  init?(_ url: URL) {
+    var file = stat()
+    guard stat(url.path, &file) == 0 || errno == ENOENT else { return nil }
+    inode = file.st_ino
+    seconds = file.st_ctimespec.tv_sec
+    nanoseconds = file.st_ctimespec.tv_nsec
+  }
+}
+
 extension VoiceSetup {
   package func watchDictionary() throws -> ConfigWatch {
     let watch = ConfigWatch(compareContents: false)
@@ -29,6 +44,14 @@ extension VoiceSetup {
 }
 
 extension VoiceSettings {
+  var wordVersions: [WordFileVersion]? {
+    guard let wordFiles else { return [] }
+    guard let lua = WordFileVersion(wordFiles.lua),
+      let dictionary = WordFileVersion(wordFiles.dictionary)
+    else { return nil }
+    return [lua, dictionary]
+  }
+
   /// Read both sources before sending, even if a running dictation deferred the normal reload.
   @concurrent func allowedWords(for bundle: String) async -> Set<String> {
     let active = Set(profile(for: bundle).cloudWords)

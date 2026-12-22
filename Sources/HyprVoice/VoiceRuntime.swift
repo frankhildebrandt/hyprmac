@@ -102,8 +102,10 @@ import HyprIPC
       stream =
         LiveSpeech(
           key: credential,
-          keywords: { [weak self] in
-            await self?.restrictHints(profile, for: app.bundle).openAIKeywords ?? []
+          approvedKeywords: { [weak self] in
+            guard !profile.cloudWords.isEmpty else { return [] }
+            guard let self else { throw VoiceFailure.noTarget }
+            return try await self.uploadProfile(profile, for: app, id: id).openAIKeywords
           },
           connect: connectLive,
           valid: permission(for: app, id: id)
@@ -152,10 +154,7 @@ import HyprIPC
         }) { [weak self] wave, profile in
           if let credential {
             guard let self else { throw VoiceFailure.noTarget }
-            let upload = await self.restrictHints(profile, for: app.bundle)
-            guard await self.stillFocused(app), !Task.isCancelled else {
-              throw VoiceFailure.noTarget
-            }
+            let upload = try await self.uploadProfile(profile, for: app, id: id)
             return try await CloudSpeech.transcribe(
               wave, for: upload, key: credential, send: cloudSend)
           }
@@ -171,12 +170,21 @@ import HyprIPC
     }
   }
 
-  /// Consent can narrow during a recording. New permissions wait for the next one.
-  private func restrictHints(_ original: VoiceProfile, for bundle: String) async -> VoiceProfile {
+  /// New grants wait for the next recording. Revocations during the target check still apply.
+  private func uploadProfile(_ original: VoiceProfile, for app: Target, id: UUID) async throws
+    -> VoiceProfile
+  {
+    let versions = original.cloudWords.isEmpty ? nil : settings.wordVersions
+    let allowed = versions == nil ? [] : await settings.allowedWords(for: app.bundle)
+    guard await permission(for: app, id: id)() else { throw VoiceFailure.noTarget }
     guard !original.cloudWords.isEmpty else { return original }
-    let allowed = await settings.allowedWords(for: bundle)
     var profile = original
-    profile.cloudWords = original.cloudWords.filter(allowed.contains)
+    if let versions, versions == settings.wordVersions {
+      let current = allowed.intersection(settings.profile(for: app.bundle).cloudWords)
+      profile.cloudWords = original.cloudWords.filter(current.contains)
+    } else {
+      profile.cloudWords = []
+    }
     return profile
   }
 
