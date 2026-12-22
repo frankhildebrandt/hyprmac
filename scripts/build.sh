@@ -6,10 +6,12 @@ case "$target" in
   HyprMac) files=(Examples/config.lua Docs/GettingStarted.md Docs/Lua.md) ;;
   HyprBrowser) files=(Examples/browser.lua Docs/BrowserGettingStarted.md) ;;
   HyprVoice) files=(Examples/voice.lua Docs/HyprVoice.md) ;;
-  *) echo "Expected HyprMac, HyprBrowser or HyprVoice" >&2; exit 2 ;;
+  HyprAvatar) files=(Examples/avatar.lua Docs/HyprAvatar.md) ;;
+  *) echo "Expected HyprMac, HyprBrowser, HyprVoice or HyprAvatar" >&2; exit 2 ;;
 esac
 swift build -c release --product hyprmacctl
 bash scripts/prepare-sparkle.sh
+if [[ "$target" == HyprAvatar ]]; then bash scripts/check-avatar-stage.sh; fi
 xcodegen generate
 xcodebuild -quiet -project HyprMac.xcodeproj -scheme "$target" -configuration Release \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode build
@@ -55,6 +57,7 @@ codesign --verify --strict "$cli"
 package="$(mktemp -d .build/package.XXXXXX)"
 trap 'rm -rf -- "$package"' EXIT
 if [[ "$target" == HyprBrowser ]]; then bash scripts/check-browser.sh "$bundle" "$cli"; fi
+if [[ "$target" == HyprAvatar ]]; then bash scripts/check-avatar.sh "$bundle" "$cli"; fi
 if [[ "$target" == HyprVoice ]]; then bash scripts/check-voice.sh "$bundle" "$cli"; fi
 mkdir "$package/$target"
 ditto "$bundle" "$package/$target/$target.app"

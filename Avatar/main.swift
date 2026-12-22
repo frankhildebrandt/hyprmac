@@ -1,0 +1,3 @@
+import HyprAvatarApp
+
+AvatarApplication.run()

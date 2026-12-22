@@ -48,6 +48,22 @@ targets:
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "HyprVoice uses your microphone for dictation. OpenAI or Groq receives audio only if you select that provider in Settings or Lua."
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
+  HyprAvatar:
+    type: application
+    platform: macOS
+    postBuildScripts:
+      - name: Copy the stage
+        basedOnDependencyAnalysis: false
+        script: ditto "$SRCROOT/.build/avatar-stage" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Stage"
+    sources: [Avatar]
+    dependencies:
+      - package: HyprMacPackage
+        product: HyprAvatarApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.frankhildebrandt.HyprAvatar
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
   HyprBrowser:
     templates: [Updater]
     type: application
