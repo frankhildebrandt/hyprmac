@@ -1,0 +1,26 @@
+#!/bin/bash
+# Inspect an offline HyprVoice build without launching it or requesting permissions.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+bundle="${1:-.build/xcode/Build/Products/Release/HyprVoice.app}"
+cli="${2:-.build/release/hyprmacctl}"
+plist="$bundle/Contents/Info.plist"
+binary="$bundle/Contents/MacOS/HyprVoice"
+resources="$bundle/Contents/Resources"
+
+[[ "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" == de.frankhildebrandt.HyprVoice ]]
+[[ "$(plutil -extract LSUIElement raw -o - "$plist")" == true ]]
+[[ -n "$(plutil -extract NSMicrophoneUsageDescription raw -o - "$plist")" ]]
+[[ "$(lipo -archs "$binary")" == arm64 ]]
+otool -L "$binary" | grep 'Speech.framework/' >/dev/null
+otool -L "$binary" | grep 'AVFoundation.framework/' >/dev/null
+cmp Examples/voice.lua "$resources/voice.lua"
+for locale in en de fr es it; do
+  strings="$resources/$locale.lproj/InfoPlist.strings"
+  [[ -n "$(plutil -extract NSMicrophoneUsageDescription raw -o - "$strings")" ]]
+done
+bash scripts/check-icon.sh "$bundle"
+codesign --verify --strict "$bundle"
+codesign --verify --strict "$cli"
+"$cli" --help | grep 'hyprmacctl voice status' >/dev/null
+echo "Verified HyprVoice, speech frameworks, permission strings, Lua template, signatures and CLI."
