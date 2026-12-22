@@ -79,8 +79,10 @@ nach oben und verblassen. Korrigiert die Erkennung ein Wort, erscheint die
 Korrektur sofort.
 
 Die beiden Fenster lassen Klicks durch. Sie passen sich dem Platz am
-Eingabefeld an und lassen die Schreibmarke nach Möglichkeit frei. Das
-durchscheinende macOS-Material greift die Farben im Hintergrund auf.
+Eingabefeld an und lassen die Schreibmarke nach Möglichkeit frei. Meldet
+die App nur die Größe und Position ihres Fensters, erscheinen beide Anzeigen
+bei genügend Platz unten mittig in diesem Fenster. Das durchscheinende
+macOS-Material greift die Farben im Hintergrund auf.
 Dafür braucht HyprVoice keine Bildschirmaufnahme. **Transparenz reduzieren**
 macht die Flächen deckend. Mit **Bewegung reduzieren** erscheinen die Wörter
 direkt und die Pegelanzeige reagiert ohne seitliche Bewegung.

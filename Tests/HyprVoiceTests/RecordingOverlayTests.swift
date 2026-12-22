@@ -107,3 +107,11 @@ func theMeterUsesTheActualCaptureAndClearsItBetweenRecordings() async throws {
   #expect(voice.state.trace.levels.allSatisfy { $0 == 0 })
   try voice.execute(.cancel)
 }
+
+@Test func windowOnlyGeometryKeepsBothPanelsInsideTheFocusedWindow() {
+  let screen = CGRect(x: 0, y: 30, width: 1440, height: 870)
+  let window = CGRect(x: 170, y: 402, width: 680, height: 306)
+  let pair = OverlayPlacement.panels(for: window, window: window, available: screen)
+  #expect(window.insetBy(dx: 10, dy: 10).contains(pair.meter.union(pair.transcript)))
+  #expect(pair.meter.midX == window.midX)
+}

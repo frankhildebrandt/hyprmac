@@ -77,7 +77,9 @@ lines. New words appear character by character. Older lines move up and
 fade away. Corrections from the recognizer appear immediately.
 
 Both panels let clicks through. They fit the space around the text field
-and leave the insertion point clear where possible. Translucent macOS
+and leave the insertion point clear where possible. If the app reports
+only the size and position of its window, the panels appear near the
+bottom center of that window when space allows. Translucent macOS
 material picks up the colors behind the panels without requiring Screen
 Recording permission. **Reduce transparency** makes the panels opaque.
 With **Reduce motion**, words appear immediately and the level meter
