@@ -30,25 +30,51 @@ func drawDictationStatesIntoBitmapsWithoutPresentingWindows() async throws {
   voice.settings = try config("option('locale', 'de-DE')")
   let text = AppText(.de, bundle: renderBundle.flatMap(Bundle.init(path:)) ?? .main)
   let initial = NSApp?.windows.count ?? 0
-  func render(_ name: String) throws {
-    let hud = VoiceHUD(state: voice.state, text: text) { _ in }
-    let bitmap = ImageRenderer(content: hud)
+  func save(_ view: some View, name: String, size: CGSize) throws {
+    let bitmap = ImageRenderer(content: view)
     bitmap.scale = 2
     let image = try #require(bitmap.cgImage)
-    #expect(image.width == 976)
-    #expect(image.height == 336)
+    #expect(image.width == Int(2 * size.width))
+    #expect(image.height == Int(2 * size.height))
     let data = try #require(
       NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
     try data.write(to: URL(fileURLWithPath: folder).appending(path: name + ".png"))
+  }
+  func render(_ name: String) throws {
+    try #require(voice.state.overlay == .notice)
+    let hud = VoiceHUD(state: voice.state, text: text) { _ in }
+    try save(
+      hud.environment(\.colorScheme, .dark), name: name, size: CGSize(width: 488, height: 168))
+  }
+  func live(_ name: String, _ scheme: ColorScheme) throws {
+    try #require(voice.state.overlay == .meterAndTranscript)
+    var trace = VoiceTrace()
+    for (index, level) in Waveform.bars(level: 0.94, time: 0.3, reduceMotion: false)
+      .suffix(45).enumerated()
+    {
+      trace.record(level, at: (Double(index) + 0.5) / 30)
+    }
+    let stack = VStack(spacing: 8) {
+      RecordingMeter(
+        time: "01:25", trace: trace,
+        processing: voice.state.dictation.phase == .transcribing, opaque: false)
+      TranscriptCard(words: voice.state.words, width: 424, opaque: false)
+    }
+    .padding(24).background(Color(white: scheme == .light ? 0.91 : 0.18))
+    .environment(\.colorScheme, scheme)
+    try save(stack, name: name, size: CGSize(width: 472, height: 212))
   }
   try voice.execute(.start)
   let id = try #require(voice.state.dictation.id)
   try await waitForVoice { !voice.state.words.isEmpty }
   try #require(!voice.state.words.isEmpty)
-  voice.state.dictation.update("Ich schicke dir den Entwurf gleich nach unserem Gespräch.", for: id)
-  try render("dictation")
+  voice.state.dictation.update(
+    "Bitte prüfe noch einmal die Skizze für das neue Fenster. Ich schicke dir den Entwurf gleich nach unserem Gespräch. Dann sehen wir uns die letzten Details morgen gemeinsam an.",
+    for: id)
+  try live("dictation", .dark)
+  try live("dictation-light", .light)
   try voice.execute(.stop)
-  try render("finishing")
+  try live("finishing", .dark)
   try voice.execute(.cancel)
   voice.state.pending = "Die Vorschau bleibt hier, bis du den Text übernimmst."
   try render("copy")

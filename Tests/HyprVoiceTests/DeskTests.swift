@@ -179,3 +179,26 @@ func remoteStartsNeedConfirmationAndQuickReleasesAndDisconnectsCannotLeaveAudioR
   setup.viaHyprMac = false
   #expect(setup.observeOption)
 }
+
+@Test @MainActor func theOverlayReceivesWindowGeometryButNoAXObjectsOverIPC() async throws {
+  let access = DictationAccess()
+  access.trusted = { true }
+  let box = CGRect(x: 830, y: 120, width: 390, height: 630)
+  let caret = CGRect(x: 1170, y: 534, width: 1, height: 20)
+  access.current = {
+    Target(name: "Chat", bundle: "chat", focus: focus().focus, anchor: caret, windowBounds: box)
+  }
+  let ticket = try #require(await access.capture())
+  let data = try JSONEncoder().encode(ticket)
+  let target = try JSONDecoder().decode(FieldTicket.self, from: data).target
+  #expect(target.windowBounds == box)
+  #expect(target.anchor == caret)
+  #expect(target.focus.window == nil)
+  #expect(target.focus.field == nil)
+  var legacy = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+  legacy.removeValue(forKey: "windowBounds")
+  let older = try JSONDecoder().decode(
+    FieldTicket.self, from: JSONSerialization.data(withJSONObject: legacy))
+  #expect(older.target.windowBounds == nil)
+  #expect(older.target.anchor == caret)
+}

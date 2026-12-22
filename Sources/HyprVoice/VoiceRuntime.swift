@@ -65,6 +65,7 @@ import HyprIPC
 
   func release() throws {
     guard let id = state.dictation.release() else { throw CommandError("No recording") }
+    state.stopped = Date()
     expire(id, after: transcriptionLimit, with: .timeout)
     stop?()
     stop = nil
@@ -93,6 +94,7 @@ import HyprIPC
     }
     expire(id, after: limit, with: .tooLong)
     state.started = Date()
+    state.stopped = nil
     state.missingPreview = false
     state.failure = nil
     let stream: SpeechTake.Live
@@ -108,7 +110,12 @@ import HyprIPC
     let take = SpeechTake(
       profile: profile, live: stream,
       partial: { [weak self] text in
-        Task { @MainActor in self?.state.dictation.update(text, for: id) }
+        Task { @MainActor in
+          guard let self, self.state.dictation.id == id else { return }
+          let previous = self.state.overlay
+          self.state.dictation.update(text, for: id)
+          if previous != self.state.overlay { self.changed() }
+        }
       },
       unavailable: { [weak self] failure in
         Task { @MainActor in
@@ -129,7 +136,7 @@ import HyprIPC
       do {
         try await input.collect(into: take) { level in
           guard self?.state.dictation.id == id else { return }
-          self?.state.level = level
+          self?.state.trace.record(level, at: ProcessInfo.processInfo.systemUptime)
         }
         guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
         else { return }
@@ -216,6 +223,6 @@ import HyprIPC
     state.dictation.cancel()
     state.usingChatGPT = false
     owner = nil
-    state.level = 0
+    state.trace = VoiceTrace()
   }
 }

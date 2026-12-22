@@ -1,6 +1,34 @@
 import Foundation
 
 package enum OverlayPlacement {
+  package static let meterSize = CGSize(width: 264, height: 54)
+  package static let transcriptSize = CGSize(width: 424, height: 102)
+
+  /// Reserve the full transcript height so the meter stays put when words arrive.
+  package static func panels(
+    for anchor: CGRect?, window: CGRect?, available: CGRect
+  ) -> (meter: CGRect, transcript: CGRect) {
+    let visible = window?.intersection(available) ?? .null
+    var region = visible.width >= 280 ? visible : available
+    let size = CGSize(
+      width: min(transcriptSize.width, region.width - 28),
+      height: meterSize.height + 8 + transcriptSize.height)
+    let above = region.maxY - (anchor?.maxY ?? region.minY)
+    let below = (anchor?.minY ?? region.minY) - region.minY
+    if max(above, below) < size.height + 26 {
+      region.origin.y = available.minY
+      region.size.height = available.height
+    }
+    let area = frame(for: anchor, available: region, size: size)
+    let width = min(meterSize.width, size.width)
+    let meter = CGRect(
+      x: area.midX - width / 2, y: area.maxY - meterSize.height, width: width,
+      height: meterSize.height)
+    let transcript = CGRect(
+      x: area.minX, y: area.minY, width: area.width, height: transcriptSize.height)
+    return (meter, transcript)
+  }
+
   package static func appKitRect(_ bounds: CGRect, primaryHeight: CGFloat) -> CGRect {
     CGRect(
       x: bounds.minX, y: primaryHeight - bounds.maxY, width: bounds.width, height: bounds.height)

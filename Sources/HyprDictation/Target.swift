@@ -7,20 +7,25 @@ import Carbon
   package let bundle: String
   package let focus: Focus
   package let anchor: CGRect?
+  private let capturedBounds: CGRect?
   package let ticket: UUID?
   private let electron: Bool
 
   package init(
     name: String, bundle: String, focus: Focus, anchor: CGRect?, ticket: UUID? = nil,
-    electron: Bool = false
+    electron: Bool = false, windowBounds: CGRect? = nil
   ) {
     self.name = name
     self.bundle = bundle
     self.focus = focus
     self.anchor = anchor
+    self.capturedBounds = windowBounds
     self.ticket = ticket
     self.electron = electron
   }
+
+  /// Read geometry only for presentation, never for the repeated focus checks.
+  package var windowBounds: CGRect? { capturedBounds ?? focus.window?.bounds }
 
   package var identified: Bool {
     !focus.secure && (ticket != nil || (focus.field != nil && focus.window != nil))

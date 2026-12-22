@@ -51,7 +51,8 @@ must be signed with the same Apple team ID and Hardened Runtime enabled.
 Ad hoc builds require a separate permission for HyprVoice.
 
 HyprMac observes Right Option when bound in Lua and remembers the input field
-for one dictation. HyprVoice receives the target app and the preview position.
+for one dictation. HyprVoice receives the target app, the insertion point
+and the window bounds when the app provides them.
 HyprMac receives no audio. HyprVoice sends the final text over a private local
 channel to HyprMac for insertion. HyprMac checks the window, field and selection
 again. When the target changes, HyprVoice offers **Copy**. Quitting HyprMac
@@ -69,9 +70,23 @@ bind("ctrl+alt+v", "voice.hold")
 bind("ctrl+alt+x", "voice.cancel")
 ```
 
-The overlay shows the target app, language, final recognition model and
-elapsed time. It avoids covering the insertion point where possible.
-With **Reduce motion** enabled in macOS, the waveform stops travelling.
+While you dictate, the upper panel shows elapsed recording time and your
+voice waveform. The timer stops on release. Once the recognizer returns
+the first words, a separate text panel opens below. It grows to three
+lines. New words appear character by character. Older lines move up and
+fade away. Corrections from the recognizer appear immediately.
+
+Both panels let clicks through. They fit the space around the text field
+and leave the insertion point clear where possible. Translucent macOS
+material picks up the colors behind the panels without requiring Screen
+Recording permission. **Reduce transparency** makes the panels opaque.
+With **Reduce motion**, words appear immediately and the level meter
+responds without moving sideways.
+
+Hover over the HyprVoice menu bar icon to check the target app, language
+and model. Its menu also offers **Insert** and **Cancel**. Confirmations,
+errors and **Copy** appear in an interactive panel when needed.
+
 Dictations are limited to five minutes. Reaching the time limit discards
 the recording.
 
@@ -285,11 +300,11 @@ In **Settings → ChatGPT**, **Continue with ChatGPT** opens the
 in your default browser. Eligible Plus and Pro accounts can grant permission
 to use their plan. The [preview](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
 supports text correction. Choose a separate speech recognition model.
-With Apple, Whisper or Parakeet, audio stays on your Mac.
-The separately billed audio API requires an API key.
+With Apple, local Whisper or Parakeet, audio stays on your Mac.
+The OpenAI and Groq audio APIs each require their own API key.
 
 Correction is off by default. Choose **Lua**, **Off** or **All apps**.
-When correction is active, the preview shows **+ ChatGPT** and a cloud
+When correction is active, the menu bar tooltip shows **+ ChatGPT**
 next to the speech model.
 This setting and the text model apply until you select **Back to Lua** or quit.
 With **Lua**, each app follows its own rule. Extend an existing rule in the same entry.

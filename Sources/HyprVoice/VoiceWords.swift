@@ -67,6 +67,18 @@ extension VoiceFailure {
 }
 
 extension VoiceState {
+  func modelDescription(_ text: AppText) -> String? {
+    guard let profile else { return nil }
+    let name = profile.model == .openaiLive ? "OpenAI Live" : profile.model.name(text)
+    return name + (usingChatGPT ? " + ChatGPT" : "") + " · " + profile.languageCode.uppercased()
+  }
+
+  package func menuDescription(_ text: AppText) -> String {
+    guard dictation.phase != .idle else { return "HyprVoice" }
+    return [heading(text), target?.name, modelDescription(text)]
+      .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+  }
+
   func heading(_ text: AppText) -> String {
     if confirmation != nil { return text("Confirmation required") }
     if failure != nil { return "HyprVoice" }

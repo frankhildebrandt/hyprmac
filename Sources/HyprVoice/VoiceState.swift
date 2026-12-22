@@ -10,13 +10,24 @@ import Observation
   package var confirmation: VoiceCommand?
   package internal(set) var usingChatGPT = false
   package internal(set) var target: Target?
-  var level = 0.0
+  package internal(set) var trace = VoiceTrace()
   package internal(set) var profile: VoiceProfile?
   var started = Date()
-  var missingPreview = false
-  package var visible: Bool {
-    dictation.phase != .idle || confirmation != nil || pending != nil || failure != nil
+  var stopped: Date?
+
+  package func recordingTime(at date: Date) -> String {
+    let seconds = max(0, min(Recording.seconds, Int((stopped ?? date).timeIntervalSince(started))))
+    return String(format: "%02d:%02d", seconds / 60, seconds % 60)
   }
+
+  var missingPreview = false
+  package enum Overlay { case hidden, meter, meterAndTranscript, notice }
+  package var overlay: Overlay {
+    if confirmation != nil || pending != nil || failure != nil { return .notice }
+    guard dictation.phase != .idle else { return .hidden }
+    return dictation.preview.contains { !$0.isWhitespace } ? .meterAndTranscript : .meter
+  }
+  package var visible: Bool { overlay != .hidden }
 
   package var action: VoiceCommand? {
     if let confirmation { return confirmation }
