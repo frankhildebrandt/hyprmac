@@ -10,35 +10,47 @@ import HyprIPC
   private let present: (StageState) -> Void
   private let perform: (AvatarCommand) -> Void
   private let activity: () -> Message
+  private let picture: @MainActor () async throws -> Data
   private let watcher = ConfigWatch()
   private var server: LocalServer?
   private var state: StageState?
   private var configError: String?
+  private lazy var desk = AddonDesk(
+    directory: environment.addons, confirm: confirm,
+    changed: { [weak self] in self?.addonsChanged() })
+  private let confirm: AddonConsent
   package private(set) var settings = AvatarSettings()
+
+  package var addons: [AddonManifest] {
+    desk.addons.values.map(\.manifest).sorted { $0.id < $1.id }
+  }
 
   package init(
     environment: AvatarEnvironment, register: @escaping ([String: [String]]) throws -> Void,
     present: @escaping (StageState) -> Void, perform: @escaping (AvatarCommand) -> Void,
-    activity: @escaping () -> Message
+    activity: @escaping () -> Message, confirm: @escaping AddonConsent,
+    picture: @escaping @MainActor () async throws -> Data
   ) {
     self.environment = environment
     self.register = register
     self.present = present
     self.perform = perform
     self.activity = activity
+    self.confirm = confirm
+    self.picture = picture
   }
 
   package func start() throws {
     server = try LocalServer(directory: environment.root) { [weak self] line in
-      DispatchQueue.main.sync {
-        Wire.reply(line, commands: AvatarCommand.actions) { args in
-          guard let self else { throw CommandError("HyprAvatar is stopping") }
-          return try self.execute(args)
-        }
+      Wire.reply(line, commands: AvatarCommand.actions) { args in
+        guard let self else { throw CommandError("HyprAvatar is stopping") }
+        if args == [AvatarCommand.picture.rawValue] { return try self.savedPicture() }
+        return try Wire.decode(DispatchQueue.main.sync { try Wire.encode(self.execute(args)) })
       }
     }
+    try desk.load()
     do { try load() } catch { configError = error.localizedDescription }
-    try show(settings.start())
+    try show(settings.start(desk.addons))
     try watcher.start(environment.config) { [weak self] in
       _ = try? self?.execute([AvatarCommand.reload.rawValue])
     }
@@ -58,12 +70,21 @@ import HyprIPC
     case .status: return try status(next)
     case .activate, .quit: perform(command)
     case .reload: try reload()
-    case .resetScene: try show(settings.start())
-    case .setScene, .light, .gesture, .move, .turn, .camera:
-      try next.apply(args, lights: settings.lights)
+    case .resetScene: try show(settings.start(desk.addons))
+    case .listAddons: return try desk.list()
+    case .installAddon: return try desk.install(args[1])
+    case .removeAddon: try desk.remove(args[1])
+    case .picture: throw CommandError("A picture is only available over the socket")
+    case .setScene, .light, .gesture, .move, .turn, .camera, .use, .setProp, .removeProp, .callProp:
+      try next.apply(args, lights: settings.lights, addons: desk.addons)
       show(next)
     }
     return ["accepted": true]
+  }
+
+  func savePicture() async throws -> String {
+    try await picture().write(to: environment.picture, options: .atomic)
+    return environment.picture.path
   }
 
   private func show(_ next: StageState) {
@@ -73,7 +94,7 @@ import HyprIPC
 
   /// Keep the previous configuration unless every declaration and shortcut works.
   private func load() throws {
-    let candidate = try AvatarSettings.read(environment.config)
+    let candidate = try AvatarSettings.read(environment.config, addons: desk.addons)
     if environment.registerGlobalShortcuts { try register(candidate.shortcuts.global) }
     settings = candidate
     configError = nil
@@ -95,11 +116,20 @@ import HyprIPC
     show(next)
   }
 
+  /// A configuration may have waited for the add-on that has just arrived.
+  private func addonsChanged() {
+    do { try load() } catch { configError = error.localizedDescription }
+    guard var next = state else { return }
+    next.refresh(desk.addons)
+    show(next)
+  }
+
   private func status(_ state: StageState) throws -> Message {
     var message = activity()
     message["scene"] = try state.message()
     message["lights"] = settings.lights.names
     message["configError"] = configError
+    message["pendingAddon"] = desk.waiting
     return message
   }
 }

@@ -39,6 +39,14 @@ extension Room {
   ]
 }
 
+extension Prop {
+  static let numbers = [
+    NumberField("x", \Prop.x, Floor.x), NumberField("y", \Prop.y, Floor.y),
+    NumberField("z", \Prop.z, Floor.z), NumberField("yaw", \Prop.yaw, -360...360),
+    NumberField("scale", \Prop.scale, 0.05...20),
+  ]
+}
+
 extension Spot {
   static let numbers = [
     NumberField("x", \Spot.x, Floor.x), NumberField("y", \Spot.y, Floor.y),

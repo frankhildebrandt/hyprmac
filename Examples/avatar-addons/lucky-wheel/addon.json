@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "lucky-wheel",
+  "name": "Lucky wheel",
+  "kind": "prop",
+  "main": "main.js",
+  "description": "A wheel with eight fields. The caller decides where it stops.",
+  "functions": {
+    "spin": {
+      "description": "Spin the wheel until the field is at the top",
+      "parameters": {
+        "field": { "type": "integer", "minimum": 1, "maximum": 8, "default": 1 },
+        "turns": { "type": "integer", "minimum": 0, "maximum": 10, "default": 5 }
+      }
+    },
+    "light": {
+      "description": "Switch the lamps on the rim on or off",
+      "parameters": { "on": { "type": "boolean", "default": false } }
+    }
+  }
+}

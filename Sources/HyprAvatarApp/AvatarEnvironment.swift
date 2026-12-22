@@ -6,6 +6,8 @@ package struct AvatarEnvironment: Sendable {
   package let session: UUID?
 
   package var root: URL { Endpoint.avatar.directory(session: session) }
+  package var addons: URL { root.appending(path: "addons") }
+  package var picture: URL { root.appending(path: "picture.png") }
   package var registerGlobalShortcuts: Bool { session == nil }
   package var config: URL {
     guard session == nil else { return root.appending(path: "config.lua") }

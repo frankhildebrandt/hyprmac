@@ -23,14 +23,29 @@ extension ScenePatch {
     return schema
   }
 
-  private static func properties<Root>(_ fields: [NumberField<Root>]) -> Message {
+  static func properties<Root>(_ fields: [NumberField<Root>]) -> Message {
     Dictionary(uniqueKeysWithValues: fields.map { ($0.name, $0.schema) })
   }
 
-  private static func object(_ properties: Message, required: [String] = []) -> Message {
+  static func object(_ properties: Message, required: [String] = []) -> Message {
     [
       "type": "object", "properties": properties, "required": required,
       "additionalProperties": false,
     ]
+  }
+}
+
+extension PropPatch {
+  static var schema: Message {
+    var fields = ScenePatch.properties(Prop.numbers)
+    fields["id"] = ["type": "string", "pattern": ScenePatch.idPattern]
+    fields["addon"] = [
+      "type": "string", "pattern": AddonManifest.idPattern,
+      "description": "The installed prop to place. Defaults to the ID.",
+    ]
+    var schema = ScenePatch.object(fields, required: ["id"])
+    schema["description"] =
+      "A prop by its own ID. Omitted values stay as they are. Positions in metres, yaw in degrees."
+    return schema
   }
 }

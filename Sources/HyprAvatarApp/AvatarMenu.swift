@@ -9,7 +9,7 @@ import HyprConfig
 
   init(send: @escaping ([String]) -> Void) { self.send = send }
 
-  func update(_ settings: AvatarSettings) {
+  func update(_ settings: AvatarSettings, addons: [AddonManifest]) {
     let text = AppText(settings.language)
     menu = NSMenu()
     let app = section("HyprAvatar")
@@ -34,7 +34,34 @@ import HyprConfig
     for shot in CameraShot.allCases {
       add(camera, text(Self.title(of: shot)), .camera, shot.rawValue)
     }
+    addAddons(addons, text)
     NSApp.mainMenu = menu
+  }
+
+  private func addAddons(_ addons: [AddonManifest], _ text: AppText) {
+    let section = section(text("Add-ons"))
+    let install = NSMenuItem(
+      title: text("Install Add-on…"), action: #selector(chooseAddon), keyEquivalent: "")
+    install.target = self
+    section.addItem(install)
+    section.addItem(.separator())
+    add(section, "Axo", .use, "axo")
+    add(section, text("White Room"), .use, "construct")
+    for addon in addons {
+      if addon.kind == .prop {
+        add(section, addon.name, .setProp, #"{"id":"\#(addon.id)"}"#)
+      } else {
+        add(section, addon.name, .use, addon.id)
+      }
+    }
+  }
+
+  @objc private func chooseAddon() {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    guard panel.runModal() == .OK, let folder = panel.url else { return }
+    send([AvatarCommand.installAddon.rawValue, folder.path])
   }
 
   private static func title(of shot: CameraShot) -> String {

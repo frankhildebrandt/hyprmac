@@ -1,0 +1,92 @@
+import Foundation
+import HyprIPC
+
+package enum AddonValue: Codable, Equatable, Sendable {
+  case number(Double)
+  case bool(Bool)
+  case text(String)
+
+  /// JSON numbers and booleans both arrive as NSNumber.
+  init?(_ value: Any?) {
+    if let text = value as? String {
+      self = .text(text)
+    } else if let number = value as? NSNumber {
+      self =
+        CFGetTypeID(number) == CFBooleanGetTypeID()
+        ? .bool(number.boolValue) : .number(number.doubleValue)
+    } else {
+      return nil
+    }
+  }
+
+  package init(from decoder: any Decoder) throws {
+    let value = try decoder.singleValueContainer()
+    if let bool = try? value.decode(Bool.self) {
+      self = .bool(bool)
+    } else if let number = try? value.decode(Double.self) {
+      self = .number(number)
+    } else {
+      self = .text(try value.decode(String.self))
+    }
+  }
+
+  package func encode(to encoder: any Encoder) throws {
+    var value = encoder.singleValueContainer()
+    switch self {
+    case .number(let number): try value.encode(number)
+    case .bool(let bool): try value.encode(bool)
+    case .text(let text): try value.encode(text)
+    }
+  }
+}
+
+/// One parameter of a prop function, declared with a small part of JSON Schema.
+struct AddonParameter: Equatable, Sendable {
+  enum Kind: String { case number, integer, boolean, string }
+
+  static let fields: Set = ["type", "description", "default", "minimum", "maximum", "enum"]
+  static let maxText = 500
+
+  let kind: Kind
+  let minimum: Double
+  let maximum: Double
+  let choices: [String]?
+  let standard: AddonValue
+
+  init(_ name: String, _ fields: Message) throws {
+    try Manifest.expect(fields, only: Self.fields, in: name)
+    guard let kind = (fields["type"] as? String).flatMap(Kind.init(rawValue:)) else {
+      throw CommandError("Parameter \(name) needs the type number, integer, boolean or string")
+    }
+    guard let standard = AddonValue(fields["default"]) else {
+      throw CommandError("Parameter \(name) needs a default")
+    }
+    self.kind = kind
+    minimum = try Self.optional("minimum", of: name, fields) ?? -.greatestFiniteMagnitude
+    maximum = try Self.optional("maximum", of: name, fields) ?? .greatestFiniteMagnitude
+    choices = try Self.optional("enum", of: name, fields)
+    self.standard = standard
+    guard accepts(standard) else { throw CommandError("The default of \(name) does not fit") }
+  }
+
+  private static func optional<Value>(_ field: String, of name: String, _ fields: Message) throws
+    -> Value?
+  {
+    guard let value = fields[field] else { return nil }
+    guard let value = value as? Value else {
+      throw CommandError("Invalid \(field) of parameter \(name)")
+    }
+    return value
+  }
+
+  func accepts(_ value: AddonValue) -> Bool {
+    switch (kind, value) {
+    case (.number, .number(let number)): minimum <= number && number <= maximum
+    case (.integer, .number(let number)):
+      minimum <= number && number <= maximum && number.rounded() == number
+    case (.boolean, .bool): true
+    case (.string, .text(let text)): choices?.contains(text) ?? (text.utf8.count <= Self.maxText)
+    default: false
+    }
+  }
+}
