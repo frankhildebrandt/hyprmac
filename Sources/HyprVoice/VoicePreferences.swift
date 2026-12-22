@@ -2,12 +2,15 @@ import HyprConfig
 import SwiftUI
 
 package enum VoicePage: String, CaseIterable {
-  case general, dictation, dictionary, audio, models, chatgpt
+  case general, dictation, dictionary, audio, models, chatgpt, fieldContext
+
+  var tab: Self { self == .fieldContext ? .dictation : self }
 
   func title(_ text: AppText) -> String {
     switch self {
     case .general: text("General")
     case .dictation: text("Dictation")
+    case .fieldContext: text("Field context")
     case .dictionary: text("Dictionary")
     case .audio: text("Audio")
     case .models: text("Models")
@@ -30,6 +33,7 @@ package struct VoicePreferences: View {
         switch setup.page {
         case .general: GeneralPreferences(setup: setup)
         case .dictation: DictationPreferences(setup: setup)
+        case .fieldContext: ContextPreferences(setup: setup) { setup.page = .dictation }
         case .dictionary: DictionaryPreferences(setup: setup)
         case .audio: AudioPreferences(setup: setup)
         case .models: ModelPreferences(setup: setup)
@@ -39,10 +43,10 @@ package struct VoicePreferences: View {
       Spacer(minLength: 0)
       Divider()
       HStack {
-        if setup.page == .dictionary {
+        if setup.page == .dictionary || setup.page == .fieldContext {
           Label(
             text("Personal entries are saved, even when you return to Lua."),
-            systemImage: "book.closed"
+            systemImage: setup.page == .dictionary ? "book.closed" : "text.cursor"
           ).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         } else {
           Image(systemName: setup.overrides.active ? "clock" : "doc.text")
@@ -69,8 +73,8 @@ package struct VoicePreferences: View {
 
   private var tabs: some View {
     HStack(spacing: 4) {
-      ForEach(VoicePage.allCases, id: \.self) { page in
-        let current = setup.page == page
+      ForEach(VoicePage.allCases.filter { $0 == $0.tab }, id: \.self) { page in
+        let current = setup.page.tab == page
         Button {
           setup.page = page
         } label: {

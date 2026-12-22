@@ -96,6 +96,23 @@ extension VoiceState {
 
   package func caption(_ text: AppText) -> String {
     if let confirmation {
+      if let profile, profile.context == .cloud, let provider = profile.model.audioProvider {
+        let recipient = provider == .groq ? "Groq" : "OpenAI"
+        switch confirmation {
+        case .start where profile.model == .openaiLive:
+          return text(
+            "Stream audio and up to 500 characters before the cursor to OpenAI? API charges apply.")
+        case .start:
+          return text(
+            "Start dictation? On release, %@ receives audio and up to 500 characters before the cursor.",
+            recipient)
+        case .stop where profile.model != .openaiLive:
+          return text(
+            "Send audio and up to 500 characters before the cursor to %@ and insert the result?",
+            recipient)
+        default: break
+        }
+      }
       switch confirmation {
       case .start where profile?.model == .openaiLive:
         return text("Stream audio to OpenAI for this client? API charges apply.")

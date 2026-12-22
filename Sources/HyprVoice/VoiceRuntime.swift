@@ -103,16 +103,21 @@ import HyprIPC
       stream =
         LiveSpeech(
           key: credential,
-          approvedKeywords: { [weak self] in
-            guard !profile.cloudWords.isEmpty else { return [] }
+          hints: { [weak self] in
             guard let self else { throw VoiceFailure.noTarget }
-            return try await self.uploadProfile(profile, for: app, id: id).openAIKeywords
+            let (current, text) = try await self.hints(for: profile, app: app, id: id)
+            return (current.openAIKeywords, current.cloudContext(text))
           },
           connect: connectLive,
           valid: permission(for: app, id: id)
         ).transcribe
     } else if profile.model == .appleDictation {
-      stream = dictation(Array(profile.dictionaryWords.prefix(100)))
+      stream = { [weak self, dictation] audio, locale, publish in
+        let text = try await self?.hints(for: profile, app: app, id: id).1
+        let hints = profile.appleHints(before: text)
+        try Task.checkCancellation()
+        return try await dictation(hints)(audio, locale, publish)
+      }
     } else {
       stream = live
     }
@@ -157,9 +162,9 @@ import HyprIPC
         }) { [weak self] wave, profile in
           if let credential {
             guard let self else { throw VoiceFailure.noTarget }
-            let upload = try await self.uploadProfile(profile, for: app, id: id)
+            let (upload, context) = try await self.hints(for: profile, app: app, id: id)
             return try await CloudSpeech.transcribe(
-              wave, for: upload, key: credential, send: cloudSend)
+              wave, for: upload, key: credential, context: context, send: cloudSend)
           }
           return try await models.transcribe(wave, for: profile)
         }
@@ -171,24 +176,6 @@ import HyprIPC
         self?.changed()
       }
     }
-  }
-
-  /// New grants wait for the next recording. Revocations during the target check still apply.
-  private func uploadProfile(_ original: VoiceProfile, for app: Target, id: UUID) async throws
-    -> VoiceProfile
-  {
-    let versions = original.cloudWords.isEmpty ? nil : settings.wordVersions
-    let allowed = versions == nil ? [] : await settings.allowedWords(for: app.bundle)
-    guard await permission(for: app, id: id)() else { throw VoiceFailure.noTarget }
-    guard !original.cloudWords.isEmpty else { return original }
-    var profile = original
-    if let versions, versions == settings.wordVersions {
-      let current = allowed.intersection(settings.profile(for: app.bundle).cloudWords)
-      profile.cloudWords = original.cloudWords.filter(current.contains)
-    } else {
-      profile.cloudWords = []
-    }
-    return profile
   }
 
   /// Recheck ownership after the desktop replies. The hold can end while IPC is in flight.

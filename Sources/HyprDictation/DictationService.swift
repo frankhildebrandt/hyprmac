@@ -7,6 +7,8 @@ enum DictationPacket: Codable, Sendable {
   case capture
   case target(FieldTicket?)
   case check(UUID)
+  case precedingText(id: UUID, bundle: String)
+  case context(id: UUID, bundle: String, text: String?)
   case insert(UUID, String)
   case result(Bool)
   case discard
@@ -65,17 +67,21 @@ extension LocalChannel {
       let trusted = access.trusted()
       peer.post(.ready(trusted))
       if trusted && rightOption {
-        option = OptionMonitor { [weak peer] command in
+        option = OptionMonitor { [weak peer, weak access] command in
           switch command {
           case .start: peer?.post(.start)
           case .stop: peer?.post(.stop)
-          case .cancel: peer?.post(.cancel)
+          case .cancel:
+            access?.cancelContext()
+            peer?.post(.cancel)
           default: break
           }
         }
       }
     case .capture: peer.post(.target(await access.capture()))
     case .check(let id): peer.post(.result(access.matches(id)))
+    case .precedingText(let id, let bundle):
+      peer.post(.context(id: id, bundle: bundle, text: access.precedingText(id, bundle: bundle)))
     case .insert(let id, let words): peer.post(.result(await access.deliver(words, id: id)))
     case .discard: access.discard()
     default: peer.close()
@@ -84,6 +90,7 @@ extension LocalChannel {
 
   package func reset() {
     option?.reset()
+    access.cancelContext()
     channel?.post(.cancel)
   }
 

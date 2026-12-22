@@ -268,6 +268,60 @@ recalled. If either file is invalid, the last working local rules remain in
 effect and cloud hints pause. HyprVoice never overwrites a broken dictionary
 file.
 
+## Text before the cursor
+
+Go to **Settings → Dictation → Field context** and choose an app or enter
+its bundle ID. Open **App rules** to review configured apps. Select a rule
+and confirm it. The rule applies to the **entire app**, including all sites
+and profiles in a browser.
+
+- **Local only** is the default. **Apple Dictation** extracts potential
+  names and terms such as SwiftUI from the text before the cursor. Your
+  dictionary entries take priority. The original **Apple** model, Whisper,
+  Parakeet and external tools receive no field text.
+- **Allow cloud** also lets the selected cloud speech provider receive the
+  excerpt. It may include names you entered in the dictionary for local
+  correction only. Sharing dictionary entries alone never grants access
+  to field text.
+- **Off** skips reading the field. Your dictionary still applies.
+- **Lua** removes this app’s saved rule. The Lua rule applies again and
+  may itself allow cloud access.
+
+HyprVoice saves app rules in `~/.hyprvoice/field-context.json` and leaves
+your Lua file unchanged. A saved rule takes priority, even after restarting
+or selecting **Back to Lua** for temporary settings. Without a saved rule,
+you can configure context as follows. Combine all options for an app in
+a single `app(...)` call.
+
+```lua
+option("context", "local")
+app("com.example.editor", { model = "apple-dictation", context = "local" })
+app("com.example.chat", { model = "openai", context = "cloud" })
+app("com.example.private", { context = "off" })
+```
+
+`option("context", ...)` accepts only `"off"` and `"local"`. The `"cloud"`
+mode requires a specific bundle ID. It does not change the selected model.
+If you later switch to a cloud model, existing permissions also apply to
+the new provider. HyprVoice reminds you when you change models.
+
+Once per dictation at most, HyprVoice requests up to 500 UTF-16 units before
+the cursor. An emoji can take several units. When HyprMac handles field
+access, it returns only this excerpt over the private connection. With an
+older HyprMac version, insertion still works without the excerpt. HyprVoice
+continues without context for selections, protected fields, ambiguous focus,
+unsupported range queries or slow replies. If the excerpt reaches the limit,
+Apple Dictation skips a possibly truncated first word.
+HyprVoice does not store the excerpt, expose it to CLI or
+MCP clients or send it separately to optional ChatGPT text correction. The
+model can use words from the excerpt in the transcript.
+
+`apple-dictation` uses hints at the start. `openai-live` sends the approved
+excerpt once when connecting. `openai` and both Groq models send it on
+release. For Groq, approved words and the end of the sentence share a
+224-byte UTF-8 budget. Revoking permission stops the next transmission.
+It cannot recall data already sent.
+
 ## Models and privacy
 
 `apple` is the default. In **Settings → Models**, macOS prepares the Apple model
@@ -282,8 +336,10 @@ Under **Models**, choose the language, select **Prepare** if needed, then
 that app’s Lua rule instead. The original `apple` model remains the default.
 
 Apple Dictation receives up to 100 [vocabulary hints](https://developer.apple.com/documentation/speech/analysiscontext/contextualstrings)
-from the dictionary, starting with spellings for the active app. Short names
-and technical terms work best. Recognition can still vary. For all models,
+per dictation, starting with spellings for the active app, followed by global
+entries. HyprVoice can use remaining slots for terms from the
+[text before the cursor](#text-before-the-cursor). Short names and technical
+terms work best. Recognition can still vary. For all models,
 HyprVoice replaces variants such as “Hyper Voice” locally after recognition,
 including entries beyond the first 100.
 
@@ -352,8 +408,9 @@ app("com.example.team", { model = "groq-whisper-large-v3-turbo", locale = "de-DE
 The preview runs locally. On release, HyprVoice checks the text field and
 sends the recording and any [approved spellings](#sharing-individual-spellings)
 to Groq. It omits the language hint for language codes
-longer than two letters. The app ID, field contents and local replacements
-stay on your Mac. The free plan has [usage limits](https://console.groq.com/docs/rate-limits).
+longer than two letters. An excerpt of the [text before the cursor](#text-before-the-cursor)
+can be included only with separate approval for this app. The app ID and local
+replacement rules stay on your Mac. The free plan has [usage limits](https://console.groq.com/docs/rate-limits).
 Charges may apply depending on your plan. If an error occurs or you reach
 a limit, HyprVoice never retries automatically or sends the audio to another provider.
 
@@ -386,8 +443,9 @@ HyprVoice discards the preview and makes no automatic retry.
 
 Both options use [separate API billing](https://openai.com/api/pricing/).
 Audio already sent may incur charges even if you cancel. Both options
-support [approved spellings](#sharing-individual-spellings). The request
-excludes app ID, field contents and local replacements. Local models
+support [approved spellings](#sharing-individual-spellings). You can separately
+approve [text before the cursor](#text-before-the-cursor) for individual apps.
+The app ID and local replacement rules stay on your Mac. Local models
 never switch to the cloud automatically.
 
 ## Optional text correction with ChatGPT
@@ -429,7 +487,9 @@ keeps you signed in.
 ## Insertion and cancellation
 
 HyprVoice checks the app, window, text field and available selection
-without reading surrounding text. Recognized secure fields block recording.
+without reading surrounding text. Recognition follows the separate rules
+for [text before the cursor](#text-before-the-cursor). Recognized secure
+fields block recording.
 When focus changes, nothing is inserted automatically. With `openai` and Groq, a target
 mismatch prevents the upload. With `openai-live`, HyprVoice checks the target
 before every chunk and at the end of the dictation. A change stops further
@@ -469,8 +529,8 @@ hyprmacctl voice dictionary
 
 The [Command API](Control.md) reports only the current phase, whether
 confirmation is pending and whether text is ready to copy. For CLI or MCP
-requests, confirm starting, inserting, copying and dictionary changes
-directly on your Mac. `voice dictionary` opens Settings and returns no entries.
+requests, confirm starting, inserting, copying and changes to the dictionary
+or field context directly on your Mac. `voice dictionary` opens Settings and returns no entries.
 
 `swift test --filter HyprVoiceTests` uses simulated recordings, tools and
 network replies. The separate test below exercises live preview and
@@ -486,8 +546,9 @@ HYPRVOICE_TEST_AUDIO="$PWD/.build/voice-checks/Anna.wav" swift test --filter app
 
 The second test requires **Apple Dictation** configured for German.
 It checks the preview and runs the same recording with “Sabrina Maier” and
-“Sabrina Meyer” as alternate hints. There is no replacement rule between
-the two spellings. Results can vary with the installed speech model version.
+“Sabrina Meyer” as alternate hints. Each spelling comes from the dictionary
+in one run and a simulated field in another. No rule replaces one spelling
+with the other. Results can vary with the installed speech model version.
 
 ```sh
 mkdir -p .build/voice-checks

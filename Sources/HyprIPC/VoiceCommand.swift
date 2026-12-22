@@ -26,6 +26,10 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
         "Request removal of a personal spelling for * or a bundle ID. Requires local confirmation.",
         stringFields: ["target", "spelling"]),
       Action(
+        "voice.context", ["bundle", "mode"],
+        "Request a persistent field context rule for one app bundle ID (off, local, cloud, lua). Requires local confirmation. Never returns field text.",
+        stringFields: ["bundle", "mode"]),
+      Action(
         "voice.download", ["model"],
         "Request apple, apple-dictation, whisper-tiny, whisper-base, whisper-small or parakeet. Requires local confirmation.",
         stringFields: ["model"]),

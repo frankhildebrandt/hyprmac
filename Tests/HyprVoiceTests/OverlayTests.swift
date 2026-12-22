@@ -137,6 +137,7 @@ func allVoiceSettingsPagesFitTheSameWindowWithoutLaunchingAnApp(_ model: VoiceCh
       bundle: "*", spelling: "HyprVoice", variants: ["Hyper Voice", "Hyper-Voice", "HyperVoice"]))
   setup.overrides.locale = "de-DE"
   setup.overrides.model = model
+  try setup.contexts.set(.cloud, for: "com.example.editor")
   let prefix = model == .whisperSmall ? "" : model.rawValue + "-"
   for language in [AppLanguage.de, .en, .it, .es, .fr] {
     setup.overrides.language = language

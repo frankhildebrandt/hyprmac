@@ -44,7 +44,7 @@ struct GeneralPreferences: View {
         Button("Groq…") { keyFor = .groq }
       }.padding(.horizontal, 6)
       Text(
-        verbatim: setup.effective.profile(for: "").model.apiNotice(text)
+        verbatim: setup.apiNotice(for: setup.effective.profile(for: "").model)
           ?? text("Saving a key does not enable cloud transcription. Select a model in Dictation.")
       )
       .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

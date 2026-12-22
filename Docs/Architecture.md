@@ -40,6 +40,13 @@ prüfen beide Apps am separaten Socket `~/.hyprmac/voice/control.sock` die
 Audit-Tokens und Codesignaturen der Gegenstelle. Nur HyprMac hält die
 AX-Objekte. Eine einmalige Kennung bindet das Einfügen an das erfasste Feld.
 
+Für den [Text vor dem Cursor](HyprVoice.md#text-vor-dem-cursor) prüft
+HyprVoice die Freigabe der Ziel-App gesondert. Nach bestätigtem Start
+darf es für dieselbe Kennung einmalig bis zu 500 UTF-16-Einheiten abfragen.
+HyprMac prüft den Fokus vor und nach dem Bereichsabruf. Bei älteren
+Gegenstellen bleibt der Abruf aus. Der öffentliche Socket gibt keinen
+Feldinhalt zurück. Eine Wörterbuchfreigabe gilt nur für die Schreibweise.
+
 Für Sitzungen, die auch das Beenden von [HyprTerm](HyprTerm.md) überleben,
 bevorzugen wir einen eigenen Sitzungsdienst. Die
 [Übergabe an Ghosttys Metal-Renderer](HyprTerm.md#voraussetzungen-für-die-übernahme-mit-metal)

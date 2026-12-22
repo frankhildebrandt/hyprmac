@@ -26,6 +26,7 @@ import SwiftUI
   var deferredReload = false
   private let watch = ConfigWatch()
   private var dictionaryWatch: ConfigWatch?
+  private var contextWatch: ConfigWatch?
   private var server: LocalServer?
   private var preferences: NSWindow?
   private var panel: DictationPanel?
@@ -57,6 +58,7 @@ import SwiftUI
       try keys.install { [weak self] args in self?.binding(args, pressed: false) }
       try watch.start(VoiceSetup.config) { [weak self] in self?.refresh() }
       dictionaryWatch = try setup.watchDictionary()
+      contextWatch = try setup.watchContexts()
       refresh()
       let workspace = NSWorkspace.shared.notificationCenter
       for signal in [
@@ -101,6 +103,7 @@ import SwiftUI
     runtime.clear()
     watch.stop()
     dictionaryWatch?.stop()
+    contextWatch?.stop()
     monitor?.stop()
     server?.stop()
   }

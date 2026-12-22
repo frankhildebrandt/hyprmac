@@ -10,10 +10,12 @@ import Observation
   static let config = URL.homeDirectory.appending(path: ".config/hyprvoice/config.lua")
   package var settings = VoiceSettings() { didSet { settingsChanged(effective) } }
   package var dictionary: VoiceDictionary { didSet { settingsChanged(effective) } }
+  package var contexts: ContextRules { didSet { settingsChanged(effective) } }
   package var overrides = VoiceOverrides() { didSet { settingsChanged(effective) } }
   package var library = ModelLibrary()
   package var proposal: VoiceProposal?
   package var wordEditor: WordDraft?
+  package var contextSaveFailed = false
   package var fetch: SpeechStorage.Fetch = ModelDownload.fetch
   package internal(set) var downloading: VoiceChoice?
   package internal(set) var received = 0
@@ -24,6 +26,8 @@ import Observation
   package var effective: VoiceSettings {
     var config = settings
     config.words = dictionary.words + settings.words
+    config.personalContexts = contexts.modes
+    config.contextPaused = invalid || contexts.invalid
     config.sharingPaused = invalid || dictionary.invalid
     config.overrides = overrides
     config.local.library = library
@@ -54,6 +58,8 @@ import Observation
     bundle: Bundle = .main, chat: ChatPlan? = nil, dictionaryFile: URL = VoiceDictionary.location
   ) {
     dictionary = VoiceDictionary(file: dictionaryFile)
+    contexts = ContextRules(
+      file: dictionaryFile.deletingLastPathComponent().appending(path: "field-context.json"))
     self.bundle = bundle
     self.chat = chat ?? ChatPlan()
   }

@@ -3,7 +3,7 @@ import HyprConfig
 import HyprIPC
 
 /// Detect replacements, in-place writes and permission changes while a target check is in flight.
-struct WordFileVersion: Equatable {
+struct VoiceRuleVersion: Equatable {
   private let inode: ino_t
   private let seconds: time_t
   private let nanoseconds: Int
@@ -24,14 +24,21 @@ extension VoiceSetup {
     return watch
   }
 
+  package func watchContexts() throws -> ConfigWatch {
+    let watch = ConfigWatch(privateFile: true)
+    try watch.start(contexts.file) { [weak self] in self?.contexts.reload() }
+    return watch
+  }
+
   /// Keep the last working setup on failure, but never reuse stale permission to send words.
   package func loadConfiguration(
     _ file: URL, register: ([String: [String]]) throws -> Void = { _ in }
   ) throws {
     dictionary.reload()
+    contexts.reload()
     do {
       var next = try VoiceSettings.read(file)
-      next.wordFiles = (file, dictionary.file)
+      next.ruleFiles = (file, dictionary.file, contexts.file)
       try register(next.carbon)
       invalid = false
       settings = next
@@ -44,23 +51,29 @@ extension VoiceSetup {
 }
 
 extension VoiceSettings {
-  var wordVersions: [WordFileVersion]? {
-    guard let wordFiles else { return [] }
-    guard let lua = WordFileVersion(wordFiles.lua),
-      let dictionary = WordFileVersion(wordFiles.dictionary)
+  var ruleVersions: [VoiceRuleVersion]? {
+    guard let ruleFiles else { return [] }
+    guard let lua = VoiceRuleVersion(ruleFiles.lua),
+      let dictionary = VoiceRuleVersion(ruleFiles.dictionary),
+      let context = VoiceRuleVersion(ruleFiles.context)
     else { return nil }
-    return [lua, dictionary]
+    return [lua, dictionary, context]
   }
 
-  /// Read both sources before sending, even if a running dictation deferred the normal reload.
-  @concurrent func allowedWords(for bundle: String) async -> Set<String> {
-    let active = Set(profile(for: bundle).cloudWords)
-    guard !active.isEmpty, let wordFiles else { return active }
-    var personal = VoiceDictionary(file: wordFiles.dictionary)
+  /// Re-read permissions before the first field access and upload, even during deferred reloads.
+  @concurrent func currentRules(for bundle: String) async -> VoiceProfile? {
+    guard let ruleFiles else { return profile(for: bundle) }
+    guard var current = try? Self.read(ruleFiles.lua) else { return nil }
+    var personal = VoiceDictionary(file: ruleFiles.dictionary)
+    var contexts = ContextRules(file: ruleFiles.context)
     personal.reload()
-    guard !personal.invalid, var current = try? Self.read(wordFiles.lua) else { return [] }
+    contexts.reload()
     current.words = personal.words + current.words
-    return active.intersection(current.profile(for: bundle).cloudWords)
+    current.sharingPaused = personal.invalid
+    current.personalContexts = contexts.modes
+    current.contextPaused = contexts.invalid
+    current.overrides = overrides
+    return current.profile(for: bundle)
   }
 
   package static func install(_ template: URL, at destination: URL) throws {

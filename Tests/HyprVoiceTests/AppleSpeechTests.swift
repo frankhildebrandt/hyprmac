@@ -80,8 +80,8 @@ private let dictationAudio = ProcessInfo.processInfo.environment["HYPRVOICE_DICT
 /// No aliases: the spelling has to come from the local recognizer itself.
 @Test(
   .enabled(if: dictationAudio != nil), .serialized, .timeLimit(.minutes(1)),
-  arguments: ["Sabrina Maier", "Sabrina Meyer"]) @MainActor
-func appleDictationRecognizesSyntheticNames(_ name: String) async throws {
+  arguments: ["Sabrina Maier", "Sabrina Meyer"], [false, true]) @MainActor
+func appleDictationRecognizesSyntheticNames(_ name: String, fromField: Bool) async throws {
   let path = try #require(dictationAudio)
   let file = try AVAudioFile(
     forReading: URL(fileURLWithPath: path), commonFormat: .pcmFormatInt16, interleaved: false)
@@ -90,10 +90,11 @@ func appleDictationRecognizesSyntheticNames(_ name: String) async throws {
   voice.settings = try config(
     """
     app("private.app", {model="apple-dictation", locale="de-DE"})
-    word("private.app", "\(name)")
+    \(fromField ? "" : #"word("private.app", "\#(name)")"#)
     word("private.app", "Markus Schmitt")
     word("private.app", "Meier Consulting")
     """)
+  let field = fromField ? contextField(voice, "Notiz für \(name).") : nil
   let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
   voice.capture = { _ in (audio, { feed.finish() }) }
   var inserted = [String]()
@@ -117,5 +118,6 @@ func appleDictationRecognizesSyntheticNames(_ name: String) async throws {
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.state.failure == nil)
   #expect(inserted.count == 1)
+  if let field { #expect(field.queries.count == 1) }
   #expect(inserted.first?.contains(name) == true)
 }

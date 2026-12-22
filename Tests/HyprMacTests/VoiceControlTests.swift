@@ -145,3 +145,31 @@ import Testing
   #expect((input["required"] as? [String])?.contains("sharing") == true)
   #expect(input["additionalProperties"] as? Bool == false)
 }
+
+@Test func voiceContextHasItsOwnModesAcrossMCPAndCLI() throws {
+  let command = try #require(Command.all.first { $0.name == "voice.context" })
+  let input = try #require(command.schema["inputSchema"] as? Message)
+  let fields = try #require(input["properties"] as? Message)
+  let mode = try #require(fields["mode"] as? Message)
+  let modes = ["off", "local", "cloud", "lua"]
+  #expect(mode["enum"] as? [String] == modes)
+  for choice in modes {
+    let args = ["voice", "context", "com.example.chat", choice]
+    let line = try Client.request(args)
+    let params = ["bundle": "com.example.chat", "mode": choice]
+    #expect(try Wire.decode(line)["params"] as? [String: String] == params)
+    let request = try Wire.encode([
+      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+      "params": ["name": "voice_context", "arguments": params] as Message,
+    ])
+    var actions = [[String]]()
+    _ = RPC.reply(request, mcp: true) {
+      actions.append($0)
+      return ["confirmationRequired": true]
+    }
+    #expect(actions == [["voice.context", "com.example.chat", choice]])
+  }
+  for (bundle, value) in [("*", "cloud"), ("team", "toggle"), ("app", "on"), ("app", "yes")] {
+    #expect(throws: CommandError.self) { _ = try Client.request(["voice.context", bundle, value]) }
+  }
+}

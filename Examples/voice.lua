@@ -15,6 +15,12 @@ option("model", "apple")
 -- app("com.example.notes", { model = "apple-dictation", locale = "de-DE" })
 option("punctuation", "keep")
 
+-- Personal app rules in Settings > Dictation > Field context take precedence.
+-- option("context", "local") -- or "off". Cloud access requires one explicit bundle ID.
+-- app("com.example.private", { context = "off" })
+-- app("com.example.correspondence", { model = "openai", context = "cloud" })
+-- "cloud" allows up to 500 UTF-16 units before the cursor for the entire app.
+
 -- Playback while the microphone is active: "off", "lower" or "pause".
 -- "pause" uses Mac media controls. Unclear player status falls back to "lower".
 -- A fraction of the current output volume, e.g. 0.4 leaves 40% of the original level.

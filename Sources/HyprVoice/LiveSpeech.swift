@@ -4,7 +4,7 @@ import Foundation
 struct LiveSpeech: Sendable {
   static let model = "gpt-live-transcribe"
   let key: String
-  let approvedKeywords: @MainActor @Sendable () async throws -> [String]
+  let hints: @MainActor @Sendable () async throws -> ([String], String?)
   let connect: @Sendable (URLRequest) -> any LiveConnection
   let valid: @MainActor @Sendable () async -> Bool
 
@@ -21,8 +21,8 @@ struct LiveSpeech: Sendable {
       defer { socket.close() }
       do {
         try await expect("session.created", from: socket)
-        let keywords = try await approvedKeywords()
-        try await socket.send(configuration(locale: locale, keywords: keywords))
+        let (keywords, prompt) = try await hints()
+        try await socket.send(configuration(locale: locale, keywords: keywords, prompt: prompt))
         try await expect("session.updated", from: socket)
         return try await turn(audio, over: socket, partial: partial)
       } catch {
@@ -84,11 +84,12 @@ struct LiveSpeech: Sendable {
     try Task.checkCancellation()
   }
 
-  private func configuration(locale: String, keywords: [String]) throws -> String {
+  private func configuration(locale: String, keywords: [String], prompt: String?) throws -> String {
     var transcription: [String: Any] = [
       "model": Self.model, "languages": [VoiceProfile.languageCode(for: locale)], "delay": "low",
     ]
     if !keywords.isEmpty { transcription["keywords"] = keywords }
+    if let prompt { transcription["prompt"] = prompt }
     let input: [String: Any] = [
       "format": ["type": "audio/pcm", "rate": VoiceModel.openaiLive.sampleRate],
       "transcription": transcription,

@@ -99,10 +99,11 @@ Use `hyprmacctl voice status` or the MCP tool
 | `voice.word.remove <target> <spelling>` | Request removal of a personal entry. |
 | `voice.chatgpt` | Open local account settings. Sign in and out on the Mac. |
 | `voice.preference <setting> <value>` | Request a temporary change. |
+| `voice.context <bundle> <mode>` | Request a persistent rule for text before the cursor in one app. |
 | `voice.reset` | Request a return to the current Lua settings. |
 | `voice.download <model>` | Download a local model. Both Apple models use the currently selected default language. |
 | `voice.cancel_download` | Cancel a Whisper or Parakeet download in progress. |
-| `voice.reload` | Reload Lua and the personal dictionary when idle. |
+| `voice.reload` | Reload Lua, the personal dictionary and field context rules when idle. |
 | `voice.quit` | Quit when idle with no text waiting to be copied. |
 
 Options for `model` are `apple`, `apple-dictation`, `whisper-tiny`, `whisper-base`, `whisper-small`,
@@ -152,6 +153,17 @@ Change requests return only `confirmationRequired`. No command lists entries
 or checks whether a spelling exists. For sensitive terms, use the
 [dictionary](HyprVoice.md#personal-dictionary) directly, as your shell or
 MCP client may keep a record of the arguments.
+
+### Setting field context
+
+Use `hyprmacctl voice context com.example.editor local` or the MCP tool
+`voice_context` (`bundle`, `mode`) to propose a rule for an exact bundle ID.
+Confirm it on the Mac. Use `off` to skip field access, `local` for local
+hints and `cloud` to also share a [text excerpt](HyprVoice.md#text-before-the-cursor)
+with the selected speech model throughout this app. Use `lua` to remove
+the saved rule. If this or `cloud` enables sharing the excerpt, you must also
+select the sharing checkbox in the confirmation dialog. `voice.reset` leaves
+saved rules in place. No command returns text from the field.
 
 ## HyprTerm sessions
 

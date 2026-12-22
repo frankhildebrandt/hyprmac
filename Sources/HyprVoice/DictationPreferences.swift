@@ -14,7 +14,7 @@ struct DictationPreferences: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(alignment: .leading, spacing: 12) {
       Text(
         verbatim: text(
           "Changes apply to your next dictation in every app. Your Lua file stays unchanged.")
@@ -67,7 +67,7 @@ struct DictationPreferences: View {
         }
       }
       .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
-      if let notice = profile.model.apiNotice(text) {
+      if let notice = setup.apiNotice(for: profile.model) {
         Label(notice, systemImage: "icloud")
           .foregroundStyle(.orange).font(.callout)
           .fixedSize(horizontal: false, vertical: true)
@@ -86,6 +86,12 @@ struct DictationPreferences: View {
             Text(verbatim: text("Models"))
           }.fixedSize()
         }
+      }
+      Button {
+        setup.contextSaveFailed = false
+        setup.page = .fieldContext
+      } label: {
+        Label(text("Field context"), systemImage: "text.cursor")
       }
     }
   }
