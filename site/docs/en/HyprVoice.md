@@ -83,10 +83,14 @@ bind("ctrl+alt+x", "voice.cancel")
 ```
 
 While you dictate, the upper panel shows elapsed recording time and your
-voice waveform. The timer stops on release. Once the recognizer returns
-the first words, a separate text panel opens below. It grows to three
-lines. New words appear character by character. Older lines move up and
-fade away. Corrections from the recognizer appear immediately.
+voice waveform. Once the recognizer returns the first words, a separate
+text panel opens below. It grows to three lines. New words appear character
+by character. Older lines move up and fade away. Corrections from the
+recognizer appear immediately.
+
+The timer stops when you release the key. While HyprVoice processes the
+text, three dots replace the waveform and light up in turn. With
+**Reduce motion**, all three stay evenly lit.
 
 Both panels let clicks through. They fit the space around the text field
 and leave the insertion point clear where possible. If the app reports

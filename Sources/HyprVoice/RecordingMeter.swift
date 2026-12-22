@@ -36,10 +36,15 @@ package struct RecordingMeter: View {
       Text(verbatim: time)
         .font(.system(size: 17, weight: .semibold, design: .rounded)).monospacedDigit()
         .fixedSize()
-      VoiceBars(heights: heights, light: scheme == .light)
-        .frame(height: 32)
-        .opacity(processing ? 0.50 : 1)
-        .accessibilityHidden(true)
+      Group {
+        if processing {
+          ProcessingDots(reduced: reduced)
+        } else {
+          VoiceBars(heights: heights, light: scheme == .light)
+        }
+      }
+      .frame(height: 32)
+      .accessibilityHidden(true)
     }
     .padding(.horizontal, 21)
     .frame(idealWidth: OverlayPlacement.meterSize.width, maxWidth: OverlayPlacement.meterSize.width)
