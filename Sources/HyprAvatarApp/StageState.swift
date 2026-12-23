@@ -213,7 +213,7 @@ package struct StageState: Codable, Equatable, Sendable {
   }
 
   /// The pictures of the display and of the whole talk.
-  var slides: Set<String> { Set((deck?.sources ?? []) + [display?.source].compactMap(\.self)) }
+  var slides: Set<String> { Set((deck?.pictures ?? []) + [display?.picture].compactMap(\.self)) }
 
   /// The page and a client only need the place in the talk, not all of its slides.
   package func message() throws -> Message {

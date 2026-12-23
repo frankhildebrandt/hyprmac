@@ -50,7 +50,7 @@ package struct Deck: Codable, Equatable, Sendable {
     return last.steps[last.step].slide != steps[step].slide
   }
 
-  package var sources: [String] { slides.map(\.display.source) }
+  package var pictures: [String] { slides.compactMap(\.display.picture) }
 
   /// The place in the talk and the notes for it.
   package var summary: Message {

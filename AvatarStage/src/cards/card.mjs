@@ -15,10 +15,11 @@ export function card(createCanvas = browserCanvas, paint = face) {
   const now = moment()
   let content, areas = [], isFinished = false, wanted, timer, tick
 
-  /** shown is the number of visible entries, focus the entry that stands out. ends is the time at which a timer is over. */
-  function set({ card: next, shown, focus, ends }, time) {
+  /** shown is the number of visible entries, focus the entry that stands out. ends is the time at which a timer is over, image the loaded picture of the card. */
+  function set({ card: plain, image, shown, focus, ends }, time) {
+    const next = { ...plain, image }
     timer = ends
-    const key = JSON.stringify([next, shown, focus])
+    const key = JSON.stringify([plain, shown, focus])
     if (key === wanted) return
     wanted = key
     content = next

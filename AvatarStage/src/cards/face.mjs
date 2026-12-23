@@ -1,4 +1,5 @@
 /** Lay out a card and paint it at one moment. The same card and moment always give the same picture. */
+import * as side from './aside.mjs'
 import * as bars from './bars.mjs'
 import * as code from './code.mjs'
 import * as items from './items.mjs'
@@ -12,14 +13,13 @@ import * as timer from './timer.mjs'
 
 const charts = { bars, line, ring }, contents = { items, number, table, code, timer }
 const bodyOf = card => charts[card.chart?.kind] ?? contents[Object.keys(contents).find(name => card[name])]
-const inner = width - 2 * margin
 
 /** The places of the heading, the caption and the content between them. */
 function layout(context, card) {
-  const body = bodyOf(card), label = card.label && { lines: [card.label.toUpperCase()], size: 40, weight: 700 }
+  const body = bodyOf(card), inner = side.roomBeside(card), label = card.label && { lines: [card.label.toUpperCase()], size: 40, weight: 700 }
   const isTitle = !body && !card.text
   const title = card.title && fit(context, card.title,
-    { width: inner, lines: isTitle ? 3 : 2, size: isTitle ? 170 : 98, least: isTitle ? 90 : 60, weight: 700 })
+    { width: inner, lines: isTitle || card.image ? 3 : 2, size: isTitle ? 170 : 98, least: isTitle ? 90 : 60, weight: 700 })
   const heading = (label ? 78 : 0) + (title ? heightOf(title) : 0)
   const text = card.text && fit(context, card.text, body
     ? { width: inner, lines: 2, size: 54, least: 38, weight: 400 }
@@ -59,6 +59,7 @@ export function face(context, plain, now, locale) {
   const { body, label, title, text, top, box, captionTop } = layout(context, card)
   context.globalAlpha = 1
   background(context, card.accent)
+  side.paint(context, card, now)
   if (label) {
     context.letterSpacing = '5px'
     rise(context, label, { x: margin, y: top, colour: card.accent, progress: now.enter(0) })

@@ -41,6 +41,13 @@ extension Card {
         ],
         ["seconds"],
         "A countdown, for example for a break. At its end a pulse runs through the room."),
+      "picture": [
+        "type": "string", "pattern": "^/",
+        "description":
+          "Absolute path of a picture on this Mac. It stands to the right of the other parts.",
+      ],
+      "qr": text(
+        maxLink, "A link that the audience opens with a camera. The stage draws the QR code."),
       "accent": ["type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"],
     ])
     schema["description"] =

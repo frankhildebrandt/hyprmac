@@ -222,9 +222,12 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `code` | Source code with up to 20 lines, in colors. |
 | `timer` | Countdown of `seconds`, at most 24 hours. |
+| `picture` | Absolute path of a picture that stands to the right of the other parts. |
+| `qr` | Link or text of up to 500 characters as a QR code, beside the other parts or alone. |
 | `accent` | Color, such as `#46d6ff`. |
 
-A card holds at most one of `items`, `number`, `chart`, `table`, `code` and `timer`.
+A card holds at most one of `items`, `number`, `chart`, `table`, `code` and `timer`,
+and also either `picture` or `qr`.
 With `focus` the figure points at an entry, a value, a row of a table or a line of
 code, and the others step back. With `"shown": 1`, then `2` and so on, you reveal
 them while you talk. If you send the same card with other values, numbers
@@ -235,6 +238,7 @@ hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table":
   "columns": ["Team", "2025", "2026"],
   "rows": [["Nord", "4,1", "5,6"], ["Süd", "3,0", "2,9"]] } } }'
 hyprmacctl avatar display set '{ "card": { "title": "Kaffeepause", "timer": { "seconds": 600 } } }'
+hyprmacctl avatar display set '{ "card": { "title": "Fragen?", "qr": "https://example.com/fragen" } }'
 ```
 
 A countdown keeps running while you change other things on the stage, even across a

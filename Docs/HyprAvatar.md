@@ -223,10 +223,12 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `code` | Quelltext mit bis zu 20 Zeilen, farbig hervorgehoben. |
 | `timer` | Countdown über `seconds`, höchstens 24 Stunden. |
+| `picture` | Absoluter Pfad eines Bildes, das rechts neben den übrigen Teilen steht. |
+| `qr` | Link oder Text bis 500 Zeichen als QR-Code, neben den übrigen Teilen oder allein. |
 | `accent` | Farbe, etwa `#46d6ff`. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `table`, `code`
-und `timer`. Mit `focus` zeigt die Figur auf einen Punkt, einen Wert, eine Tabellen-
+und `timer`, dazu entweder `picture` oder `qr`. Mit `focus` zeigt die Figur auf einen Punkt, einen Wert, eine Tabellen-
 oder eine Codezeile, die anderen treten zurück. Mit `"shown": 1`, dann `2` und so
 weiter deckst du sie beim Erzählen auf. Schickst du dieselbe Karte mit
 anderen Werten, gleiten Zahlen und Balken an ihre neue Stelle. So lassen sich
@@ -237,6 +239,7 @@ hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table":
   "columns": ["Team", "2025", "2026"],
   "rows": [["Nord", "4,1", "5,6"], ["Süd", "3,0", "2,9"]] } } }'
 hyprmacctl avatar display set '{ "card": { "title": "Kaffeepause", "timer": { "seconds": 600 } } }'
+hyprmacctl avatar display set '{ "card": { "title": "Fragen?", "qr": "https://example.com/fragen" } }'
 ```
 
 Ein Countdown läuft weiter, während du anderes auf der Bühne änderst, auch über

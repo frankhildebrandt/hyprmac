@@ -209,15 +209,11 @@ import HyprIPC
     else { return nil }
     state.restore(settings.lights, desk.addons)
     if let photo = state.photo, !photos.contains(photo.source) { state.photo = nil }
-    if let slide = state.display, slide.card == nil, !slides.contains(slide.source) {
+    if let picture = state.display?.picture, !slides.contains(picture) {
       state.show(nil)
     }
     state.deck?.pause()
-    if let deck = state.deck,
-      !deck.slides.allSatisfy({ $0.display.card != nil || slides.contains($0.display.source) })
-    {
-      state.deck = nil
-    }
+    if let deck = state.deck, !deck.pictures.allSatisfy(slides.contains) { state.deck = nil }
     return state
   }
 

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { card } from '../src/cards/card.mjs'
+import { aside } from '../src/cards/aside.mjs'
 import { entries, face } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
 import { tokens } from '../src/cards/syntax.mjs'
 import { isNumeric } from '../src/cards/table.mjs'
 import { clock } from '../src/cards/timer.mjs'
+import { contents } from '../src/display/content.mjs'
 import { surface } from './surface.mjs'
 
 const table = { title: 'Umsatz', table: { columns: ['Team', '2025', '2026'], rows: [['Nord', '4,1', '5,6'], ['Süd', '3,0', '2,9']] } }
@@ -62,4 +64,35 @@ test('a running timer keeps its card alive until a moment after the end', () => 
   assert.equal(Math.round(seen.at(-1)), 30)
   for (const time of [100, 101, 102]) shown.draw(time)
   assert.equal(seen.length, 5)
+})
+
+test('text keeps clear of the picture beside it', () => {
+  const words = 'Ein Satz, der ohne das Bild über die ganze Breite der Karte laufen würde, weil er lang ist'
+  for (const [width, height] of [[1600, 900], [900, 1200], [500, 500]]) {
+    const content = { title: words, items: [words, words], picture: '/slides/a.png', image: { width, height } }
+    const { left } = aside(content)
+    assert.ok(left > 860 && left < 1920)
+    for (const { text, x } of written(content)) assert.ok(x + text.length * 20 < left, text)
+    for (const { x, width } of entries(surface().context, content)) assert.ok((x + width / 2) * 1920 < left)
+  }
+  assert.equal(aside({ title: 'x' }), undefined)
+})
+
+test('the card with a picture waits until the picture is there', async () => {
+  let arrive
+  const load = source => new Promise(resolve => { arrive = () => resolve({ source, image: { width: 4, height: 3 }, dispose() {} }) })
+  const seen = []
+  const createCard = () => ({ texture: {}, set: next => seen.push(next.image), area() {}, draw() {}, dispose() {} })
+  const shown = contents(assert.fail, load, createCard)
+  shown.set({ source: 'a', card: { title: 'x', picture: '/slides/a.png' } })
+  assert.equal(shown.ready(0), undefined)
+  arrive()
+  await shown.settled()
+  assert.ok(shown.ready(1).texture)
+  assert.deepEqual(seen, [{ width: 4, height: 3 }])
+  shown.set({ source: 'b', card: { qr: 'https://a.b/?c=d&e' } })
+  assert.equal(shown.ready(2), undefined)
+  arrive()
+  await shown.settled()
+  assert.ok(shown.ready(3).texture)
 })

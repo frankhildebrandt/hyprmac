@@ -91,3 +91,22 @@ func anInvalidDisplayIsRejected(_ json: String) {
     try AvatarCommand.validated(["avatar.display.set", json])
   }
 }
+
+@MainActor @Test func aCardKeepsItsOwnCopyOfAPicture() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.set(["card": ["title": "Bay", "picture": talk.url("one").path]])
+  let shown = try #require(talk.display)
+  #expect(shown.card?.picture?.hasPrefix("/slides/") == true)
+  try FileManager.default.removeItem(at: talk.url("one"))
+  talk.fixture.restart()
+  try talk.fixture.runtime.start()
+  #expect(talk.display == shown)
+  let slides = talk.fixture.environment.root.appending(path: "slides")
+  #expect(try FileManager.default.contentsOfDirectory(atPath: slides.path).count == 1)
+  talk.fixture.runtime.stop()
+  try FileManager.default.removeItem(at: slides)
+  talk.fixture.restart()
+  try talk.fixture.runtime.start()
+  #expect(talk.display == nil)
+}

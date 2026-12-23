@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import HyprAvatarControl
 import HyprIPC
@@ -26,6 +27,8 @@ private func card(_ json: String) throws -> Card {
   (#"{"table":{"rows":[]}}"#, "rows"), (#"{"table":{"rows":[["a"],[1]]}}"#, "rows"),
   (#"{"table":{"columns":["a"],"rows":[["a","b"]]}}"#, "columns"),
   (#"{"table":{"rows":[["a"]]},"code":"x"}"#, "one of"), (#"{"code":"\n"}"#, "code"),
+  (#"{"picture":"a.png","title":"a"}"#, "absolute path"), (#"{"picture":"/a.png"}"#, "at least"),
+  (#"{"picture":"/a.png","qr":"b","title":"a"}"#, "either picture or qr"), (#"{"qr":""}"#, "qr"),
   (#"{"timer":{"seconds":0}}"#, "seconds"), (#"{"timer":{"minutes":5}}"#, "seconds"),
 ])
 func faultyCardContentNamesItsFault(_ json: String, _ reason: String) {
@@ -73,4 +76,24 @@ func faultyCardContentNamesItsFault(_ json: String, _ reason: String) {
     #"{"autoplay":true,"slides":[{"card":{"timer":{"seconds":60}}},{"card":{"title":"Weiter"}}]}"#)
   let deck = try plan.deck(pages: [], side: .right) { $0 }
   #expect(deck.duration > 60 && deck.duration < 70)
+}
+
+/// A link that a camera can read again.
+@MainActor @Test func aQRCodeHasAnAddressOnTheStage() throws {
+  let served = StageFiles(directory: URL(filePath: "/stage"), addons: nil, pictures: nil)
+  let link = "https://example.com/a?b=c&d=ä"
+  let address = try #require(
+    URL(string: "avatar://stage/qr")?.appending(queryItems: [
+      URLQueryItem(name: "text", value: link)
+    ]))
+  let (data, type) = try #require(served.content(of: address))
+  #expect(type == "image/png")
+  let image = try #require(CIImage(data: data))
+  let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil)
+  let found = detector?.features(in: image).first as? CIQRCodeFeature
+  #expect(found?.messageString == link)
+}
+
+@Test func aQRCodeMayStandAlone() throws {
+  #expect(try card(#"{"qr":"https://example.com"}"#).qr == "https://example.com")
 }

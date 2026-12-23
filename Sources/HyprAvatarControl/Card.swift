@@ -23,6 +23,7 @@ package struct Card: Codable, Equatable, Sendable {
 
   static let contents = "items, number, chart, table, code and timer"
   static let maxItems = 6
+  static let maxLink = 500
   static let maxValues = 24
 
   /// A short line above the title.
@@ -35,6 +36,10 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var table: Table?
   package private(set) var code: String?
   package private(set) var timer: Timer?
+  /// Stands beside the other parts. First the path of the file, then the address of the copy.
+  package internal(set) var picture: String?
+  /// The text of a QR code, beside the other parts or alone.
+  package private(set) var qr: String?
   package private(set) var accent: String?
 
   /// List items, values of a chart, rows of a table or lines of code. The figure can point at each of them.
@@ -55,10 +60,15 @@ package struct Card: Codable, Equatable, Sendable {
     table = try fields.take("table").map(Table.init)
     code = try fields.take("code").map(Self.code)
     timer = try fields.take("timer").map(Timer.init)
+    picture = try fields.path("picture", of: "a picture")
+    qr = try fields.text("qr", limit: Self.maxLink)
     try fields.finish()
+    guard picture == nil || qr == nil else {
+      throw CommandError("A card shows either picture or qr")
+    }
     let contents = [items as Any?, number, chart, table, code, timer].count { $0 != nil }
     guard contents < 2 else { throw CommandError("A card holds only one of " + Self.contents) }
-    guard contents == 1 || title != nil || text != nil else {
+    guard contents == 1 || title != nil || text != nil || qr != nil else {
       throw CommandError("A card needs at least a title, a text or one of " + Self.contents)
     }
     if let accent, !ScenePatch.matches(accent, "^#[0-9A-Fa-f]{6}$") {

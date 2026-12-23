@@ -3,6 +3,7 @@ import HyprIPC
 
 /// Another slide, another detail of the shown one, or both.
 package struct DisplayPatch {
+  /// The picture that the caller copies, for the whole display or for the card.
   package let file: String?
   private let card: Card?
   private let shown: Int?
@@ -19,9 +20,10 @@ package struct DisplayPatch {
   init(_ values: Message) throws {
     var fields = values
     guard !fields.isEmpty else { throw CommandError("Expected a file or a change to the display") }
-    file = try PictureFile.take(from: &fields)
+    let picture = try PictureFile.take(from: &fields)
     card = try fields.removeValue(forKey: "card").map(Card.init)
-    guard file == nil || card == nil else { throw CommandError("Expected either file or card") }
+    guard picture == nil || card == nil else { throw CommandError("Expected either file or card") }
+    file = picture ?? card?.picture
     shown = try Self.count("shown", from: &fields)
     focus = try Self.count("focus", from: &fields)
     side = try ObjectFields.choice("side", from: &fields)
@@ -37,6 +39,8 @@ package struct DisplayPatch {
   package func applied(
     to display: Display?, source: String?, side usual: Display.Side, size: Display.Size? = nil
   ) throws -> Display {
+    var card = card
+    if let source { card?.picture = source }
     guard let source = card?.source ?? source ?? display?.source else {
       throw CommandError(
         "The display shows nothing yet. Name a picture in file or describe a card.")
