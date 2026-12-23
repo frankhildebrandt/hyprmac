@@ -57,8 +57,9 @@ extension Card {
     package private(set) var nodes: [Node]
     package private(set) var links: [Link]
 
-    /// Without links every box leads to the next one.
+    /// Without links every box leads to the next one. A text is a flowchart of Mermaid.
     init(_ value: Any) throws {
+      let value = try (value as? String).map(Mermaid.fields) ?? value
       var fields = try ObjectFields(value, in: "flow")
       let nodes = try Card.list("nodes", 1...Self.maxNodes, fields.take("nodes") ?? [], Node.init)
       let links = try fields.take("links").map {
