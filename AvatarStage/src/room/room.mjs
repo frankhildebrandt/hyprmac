@@ -2,6 +2,7 @@
 import { Color, DirectionalLight, Scene } from 'three'
 import { backdrop, holodeck, panel } from './backdrop.mjs'
 import { pictures } from '../pictures.mjs'
+import { uploading } from '../texture.mjs'
 import { floorShadow } from './shadow.mjs'
 import { photographer } from './shot.mjs'
 import { softboxes } from './softbox.mjs'
@@ -26,13 +27,13 @@ export function room(renderer, camera, root, report) {
   const house = scene.children.filter(light => light.isLight).map(light => [light, light.intensity])
   const exposure = scene.environmentIntensity
   const shadow = floorShadow(scene, renderer, front)
-  const light = spots(scene, tint)
+  const lamps = spots(scene, tint)
   const photograph = photographer(renderer, scene, camera)
   /** The picture also holds the soft shadows of the room. */
   const wall = backdrop(scene, root.position, room =>
     photograph([wall.mesh, shadow.floor, room], wall.uniforms, () => shadow.cast(sun, shades)))
-  const photos = pictures(report)
-  const lamps = blend(blank)
+  const photos = pictures(report, uploading(renderer))
+  const mood = blend(blank)
   let shown = blank, lit = blank, shades = [], photo
   let wanted = { ...blank, backdrop: holodeck }
 
@@ -47,7 +48,7 @@ export function room(renderer, camera, root, report) {
    * that leaves falls together with the wall. Comes before the room changes.
    */
   function change(time, leaving) {
-    lamps.set(paintable(wanted), time)
+    mood.set(paintable(wanted), time)
     const texture = photos.get(photo?.source)
     if (!photo || texture) wall.set(wanted, time, photo && { ...photo, texture }, leaving)
     else if (leaving) wall.set({ ...wanted, backdrop: holodeck }, time, undefined, leaving)
@@ -61,19 +62,19 @@ export function room(renderer, camera, root, report) {
 
   /** The boxes hold everything that casts a soft shadow on the floor. A show may change the light and send waves. */
   function draw(time, boxes, show = {}) {
-    shown = lamps.at(time)
+    shown = mood.at(time)
     lit = show.light ? show.light(shown) : shown
     dress(time, show)
     tint.set(lit.backdrop).multiplyScalar(lit.ambient)
     scene.environmentIntensity = exposure * lit.ambient
     for (const [lamp, intensity] of house) lamp.intensity = intensity * lit.ambient
     shadow.backdrop.copy(tint)
-    light(lit.spots, time)
+    lamps.light(lit.spots, time)
     shades = boxes
     wall.portray()
     shadow.cast(sun, shades)
     renderer.render(scene, camera)
   }
 
-  return { scene, wall, set, change, draw, settled: photos.settled }
+  return { scene, wall, set, change, draw, rehearsals: lamps.rehearsals, settled: photos.settled }
 }

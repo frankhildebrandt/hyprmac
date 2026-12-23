@@ -620,7 +620,9 @@ weder das Netz noch deine Dateien. Sie liegen in `~/.hypravatar/addons`.
 und `scale` an. Ohne `addon` gilt die `id` als Name des Add-ons. Dieselbe
 Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen. Requisiten kommen
 und gehen in einem Lichtstrahl, ebenso wechseln Figuren. Räume bauen sich vor dem
-[Holodeck](#holodeck) auf und zerbrechen, wenn sie gehen.
+[Holodeck](#holodeck) auf und zerbrechen, wenn sie gehen. Ein Wechsel beginnt erst, wenn
+das Neue vollständig geladen ist. Ein großer Raum braucht dafür ein paar Sekunden, so lange
+bleibt das Alte stehen.
 
 Auch Figuren und Räume können eigene Funktionen haben, etwa besondere Gesten. Sie
 gelten, solange die Figur oder der Raum auf der Bühne ist:

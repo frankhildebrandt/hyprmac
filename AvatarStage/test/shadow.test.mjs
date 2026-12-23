@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Box3, BoxGeometry, Group, Mesh, Vector3 } from 'three'
+import { Box3, BoxGeometry, Color, Group, Mesh, Scene, Vector3 } from 'three'
 import { castOnFloor, footprint } from '../src/room/shadow.mjs'
+import { spots } from '../src/room/spots.mjs'
 
 const box = (...values) => new Box3(new Vector3(...values.slice(0, 3)), new Vector3(...values.slice(3)))
 const sun = new Vector3(-3.3, 6.4, 4)
@@ -29,4 +30,13 @@ test('only parts that cast a shadow need room for one', () => {
   lamp.position.set(3, 1, 0)
   const shade = castOnFloor(root.add(wall, lamp))
   assert.deepEqual([shade.min.toArray(), shade.max.toArray()], [[2.5, 0, -.5], [3.5, 2, .5]])
+})
+
+test('rehearsals draw with every number of lamps and leave them as they were', () => {
+  const scene = new Scene(), lamps = spots(scene, new Color()), counts = []
+  const cue = { id: 'a', x: 0, y: 3, z: 0, targetX: 0, targetY: 0, targetZ: 0, angle: 40, intensity: 1, color: '#ffffff', beam: 0 }
+  const lit = () => { let count = 0; scene.traverseVisible(part => { count += Number(Boolean(part.isSpotLight)) }); return count }
+  lamps.light([cue], 0)
+  for (const rehearse of lamps.rehearsals) rehearse(() => counts.push(lit()))
+  assert.deepEqual([counts, lit()], [[0, 1, 2, 3], 1])
 })

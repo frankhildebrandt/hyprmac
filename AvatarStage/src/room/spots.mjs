@@ -45,8 +45,21 @@ export function spots(scene, tint) {
   const lamps = Array.from({ length: maxSpots }, () => lamp(bank))
   scene.add(bank)
 
-  return (cues, seconds) => {
+  function light(cues, seconds) {
     const lit = lamps.map((set, i) => set(cues[i], seconds))
     bank.visible = lit.includes(true)
   }
+
+  /** Draw with this many lamps, then return to the lamps of before. */
+  const rehearsal = lit => draw => {
+    const beams = bank.children.filter(part => part.isLight), last = [bank, ...beams].map(part => part.visible)
+    bank.visible = lit > 0
+    beams.forEach((beam, i) => { beam.visible = i < lit })
+    try {
+      draw()
+    } finally {
+      ;[bank, ...beams].forEach((part, i) => { part.visible = last[i] })
+    }
+  }
+  return { light, rehearsals: Array.from({ length: maxSpots + 1 }, (_, lit) => rehearsal(lit)) }
 }

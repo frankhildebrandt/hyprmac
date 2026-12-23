@@ -442,6 +442,14 @@ Holowand: Es baut sich auf oder zerbricht. Das klappt mit jedem Material, auch m
 eigenen `ShaderMaterial`. Teile, die näher an der Kamera stehen als die Figur, liegen
 während dieser Zeit hinter ihr.
 
+## Vor dem ersten Bild
+
+Die Bühne lädt alle Texturen und Shader deines Add-ons auf die Grafikkarte, bevor es
+jemand sieht. So stockt keine Animation. Dafür muss alles in `root` stecken, wenn deine
+Funktion fertig ist. Unsichtbare Teile zählen mit. Was du erst in `update` erzeugst, kann
+beim ersten Bild ruckeln. Ändere dort auch nicht `visible` von Lichtern, sondern ihre
+`intensity`: Mit der Anzahl der Lichter entstehen alle Shader neu.
+
 ## Grenzen und Fehler
 
 Add-ons laufen abgeschottet. Netz, andere Dateien, `eval`, Worker und Frames

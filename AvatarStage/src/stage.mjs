@@ -8,6 +8,7 @@ import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
 import { venue } from './addon/venue.mjs'
+import { warmer } from './addon/warm.mjs'
 import { across, body, framing, usualHeight } from './camera.mjs'
 import { display } from './display/display.mjs'
 import { effects } from './effects/effects.mjs'
@@ -20,6 +21,7 @@ import { notices } from './notices/notices.mjs'
 import { accompany } from './room/accompany.mjs'
 import { room } from './room/room.mjs'
 import { footing, subtitle } from './speech/subtitle.mjs'
+import { uploading } from './texture.mjs'
 
 /** The camera returns so slowly after the last words that it hardly moves in the pause between two slides. */
 const settling = 4
@@ -30,21 +32,28 @@ export function stage(canvas, report) {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   const camera = new PerspectiveCamera()
-  const addons = loader()
-  const { create } = addons
   const mark = new Group()
   mark.name = 'Presenter'
-  const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const set = room(renderer, camera, mark, report)
-  const place = venue(set.scene, set.wall), scenery = holder({ create, report, parent: place.body, light: place })
+  const warm = warmer(renderer, set.scene, camera, set.rehearsals)
+  const addons = loader(undefined, warm), { create } = addons
+  const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
+  const place = venue(set.scene, set.wall)
+  const scenery = holder({ create: source => create(source, place.body), report, parent: place.body, light: place })
   const furniture = props(set.scene, { create, report })
-  const screen = display(set.scene, report)
+  const screen = display(set.scene, report, uploading(renderer))
   const news = notices(set.scene)
   const captions = subtitle(set.scene)
   const acting = performer(), special = effects(set.scene)
   const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
   let photo, isAuto
+  prepareStage()
+
+  /** The figure and everything that belongs to the stage is ready for any number of lamps. */
+  function prepareStage() {
+    return warm(new Group())
+  }
 
   function resize(width, height, ratio = 1) {
     renderer.setPixelRatio(ratio)
