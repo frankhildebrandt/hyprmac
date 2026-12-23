@@ -184,3 +184,50 @@ private let onePixel = Data(
   base64Encoded:
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 )!
+
+@MainActor @Test func theFilmRepeatsTheLiveOpeningAfterEarlierDisplays() async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  let runtime = studio.fixture.runtime
+  try runtime.execute([
+    "avatar.display.set", #"{"card":{"title":"Before"},"side":"right","projection":"scan"}"#,
+  ])
+  let deck =
+    #"{"side":"right","slides":[{"card":{"title":"One"}},{"side":"left","card":{"title":"Two"}}]}"#
+  try runtime.execute(["avatar.deck.open", deck])
+  let start = studio.fixture.shown.last?.display?.projection
+  try runtime.execute(["avatar.deck.go", "next"])
+  let second = studio.fixture.shown.last?.display?.projection
+  #expect([start, second] == [.scan, .tiles])
+  try runtime.execute(["avatar.film.export", Wire.encode(["file": studio.file])])
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let shoot = try #require(studio.fixture.shoots.first)
+  defer { shoot.end(nil) }
+  let cues = shoot.talk.script().cues
+  let styles = cues.map { ($0.state["display"] as? Message)?["projection"] as? String }
+  #expect(styles == [start?.rawValue, second?.rawValue])
+}
+
+@MainActor @Test func anIndependentFilmIgnoresTheOpenTalkAndHonoursItsOwnStartSlide() async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  try studio.fixture.runtime.execute([
+    "avatar.deck.open", #"{"projection":"tiles","slides":[{"card":{"title":"Live"}}]}"#,
+  ])
+  let plan: Message = [
+    "slide": 2,
+    "slides": [
+      ["card": ["title": "Skipped"], "projection": "line"],
+      ["card": ["title": "A"], "side": "right"],
+      ["card": ["title": "B"], "side": "left"],
+    ],
+  ]
+  try studio.export(["deck": plan])
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let shoot = try #require(studio.fixture.shoots.first)
+  defer { shoot.end(nil) }
+  let styles = shoot.talk.script().cues.map {
+    ($0.state["display"] as? Message)?["projection"] as? String
+  }
+  #expect(styles == ["unfold", "scan"])
+}
