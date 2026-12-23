@@ -62,7 +62,7 @@ public enum Client {
           command.fields.map { "<\($0)>" }.joined(separator: " "), "-", command.description)
       }
     } else {
-      let commands = discovery.commands()
+      let commands = try discovery.commands(for: args[0].prefix { $0 != "." })
       print(try RPC.encode(call(args, session: discovery.session, commands: commands)))
     }
   }

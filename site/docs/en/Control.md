@@ -67,28 +67,45 @@ has its own CLI commands and its own MCP server, started with `hyprkeepr mcp`.
 
 ## Tool discovery
 
-For `--help`, CLI calls, `tools/list` and `tools/call`, `hyprmacctl` first
-requests `tools/catalog` with empty parameters on the five apps' private
-sockets. Discovery reads only tool metadata. It starts no apps and needs
-neither focus nor status data. HyprTerm requires a unique running process
-ID. Even when a development build advertises tools, terminal actions still
-require an installation at `/Applications/HyprTerm.app` and, depending on
-the command, focus.
+Before a CLI command or `tools/call`, `hyprmacctl` requests `tools/catalog`
+with empty parameters only on the target app’s private socket. Discovery
+starts no apps and reads neither focus nor status data. The client waits up
+to five seconds for the catalog. On timeout it reports the connection error
+and sends no action. It never retries an action it has sent.
+
+For `--help`, `tools/list` and background checks, the client queries apps in
+parallel with a shared 250 ms deadline. Only full checks can trigger a tool
+list change notification.
+
+When multiple HyprTerm processes share the bundle ID, exactly one must have
+finished launching as a regular app at `/Applications/HyprTerm.app`.
+Otherwise its tools stay hidden. A single development build can advertise
+its catalog. Terminal actions still require the regular installation and,
+depending on the command, focus.
 
 The running server supplies the catalog even if its build was removed or
 replaced. For closed apps the client checks known bundles in `/Applications`
 first, then `~/Applications`. If an older app lacks a catalog or returns
-`-32601` (method not found), the client uses that app's built-in commands.
-The same applies to a known running app without a reachable socket. Invalid
-catalogs, interrupted replies and timeouts hide the affected app's tools.
+`-32601` (method not found), the client uses the built-in set of commands
+that predates catalogs. Later additions require a catalog. The same applies
+to a known running app without a reachable socket. Invalid catalogs,
+interrupted replies and timeouts hide the affected app from the list.
 
 [Catalog version 1](Architecture.md#tool-catalogs) contains the bundle ID
 and each command's method name, description, field order and input schemas.
 A valid catalog replaces all previous commands for that app. The client
 accepts up to 512 KiB and 256 commands per app, restricted to its own
-domains and supported schema types. New domains or incompatible formats
-require a client update. The app executing a command still checks arguments
-and requires local confirmations.
+domains and supported schema types. Command and field descriptions allow
+up to 1024 UTF-8 bytes each, with no control characters or line breaks.
+New domains or incompatible formats require a client update.
+
+MCP checks required fields and JSON types before converting arguments to
+IPC text. Extra fields are invalid. Boolean fields take `true` or `false`.
+Numeric fields take JSON numbers. Objects must be passed as objects.
+For a string field such as `value` in `terminal_view_set`, even a font size
+must be a string. CLI and MCP check the published field constraints. The
+app decides what the values mean, including the allowed font size range,
+even when field names and types stay the same. Local confirmations still apply.
 
 The stdio server advertises `tools.listChanged: true` during `initialize`.
 After `notifications/initialized`, it checks catalogs about once per second

@@ -71,29 +71,49 @@ bringt eigene CLI-Befehle und mit `hyprkeepr mcp` einen eigenen MCP-Server mit.
 
 ## Werkzeugerkennung
 
-Für `--help`, CLI-Aufrufe, `tools/list` und `tools/call` fragt `hyprmacctl`
-zuerst die privaten Sockets der fünf Apps nach `tools/catalog` mit leeren
-Parametern. Die Abfrage liest ausschließlich Werkzeugdaten. Sie startet
-keine App und benötigt weder Fokus noch Statusdaten. HyprTerm braucht
-eine eindeutige laufende Prozess-ID. Auch wenn ein Entwicklungsbuild seine
-Werkzeuge meldet, setzen Terminalaktionen weiterhin die Installation unter
-`/Applications/HyprTerm.app` und je nach Befehl den Fokus voraus.
+Vor einem CLI-Befehl oder `tools/call` fragt `hyprmacctl` nur die zuständige
+App über ihren privaten Socket nach `tools/catalog` mit leeren Parametern.
+Die Abfrage startet keine App und liest weder Fokus noch Statusdaten. Der
+Client wartet bis zu fünf Sekunden auf den Katalog. Bei einer
+Zeitüberschreitung meldet er den Verbindungsfehler und sendet keine Aktion.
+Er wiederholt eine gesendete Aktion nicht.
+
+Für `--help`, `tools/list` und den Hintergrundabgleich fragt der Client die
+Apps parallel mit einer gemeinsamen Frist von 250 ms ab. Nur vollständige
+Abgleiche können eine Änderung der Werkzeugliste melden.
+
+Laufen mehrere HyprTerm-Prozesse mit derselben Bundle-ID, muss genau einer
+davon regulär unter `/Applications/HyprTerm.app` laufen und den Start
+abgeschlossen haben. Sonst bleiben die Werkzeuge verborgen. Ein einzelner
+Entwicklungsbuild kann seinen Katalog melden. Terminalaktionen erfordern
+weiterhin die reguläre Installation und je nach Befehl den Fokus.
 
 Der laufende Server bestimmt den Katalog, selbst wenn sein Build gelöscht
 oder ersetzt wurde. Bei geschlossenen Apps prüft der Client die bekannten
 Bundles zuerst in `/Applications`, dann in `~/Applications`. Fehlt einer
 älteren App der Katalog oder antwortet sie mit `-32601` (Methode unbekannt),
-gelten die eingebauten Befehle dieser App. Das gilt auch für eine bekannte
+gilt der eingebaute Befehlssatz aus der Zeit vor Einführung der Kataloge.
+Spätere Ergänzungen setzen einen Katalog voraus. Das gilt auch für eine bekannte
 laufende App ohne erreichbaren Socket. Ungültige Kataloge, abgebrochene
-Antworten und Zeitüberschreitungen blenden den betroffenen Bereich aus.
+Antworten und Zeitüberschreitungen blenden die App in der Liste aus.
 
 [Katalogversion 1](Architecture.md#werkzeugkataloge) enthält die Bundle-ID
 und pro Befehl den Methodennamen, die Beschreibung, die Feldreihenfolge und
 die Eingabeschemata. Ein gültiger Katalog ersetzt alle bisherigen Befehle
 seiner App. Der Client akzeptiert höchstens 512 KiB und 256 Befehle pro App,
-nur die zugeordneten Domains und die unterstützten Schematypen. Neue
-Domains oder inkompatible Formate erfordern ein Client-Update. Die
-ausführende App prüft die Argumente und verlangt weiterhin lokale Bestätigungen.
+nur die zugeordneten Domains und die unterstützten Schematypen. Beschreibungen
+von Befehlen und Feldern dürfen höchstens 1024 UTF-8-Bytes und keine
+Steuerzeichen oder Zeilenumbrüche enthalten. Neue Domains oder inkompatible
+Formate erfordern ein Client-Update.
+
+MCP prüft vor der Umwandlung in IPC-Text alle Pflichtfelder und JSON-Typen.
+Zusätzliche Felder sind unzulässig. Ein boolesches Feld erwartet `true`
+oder `false`. Ein Zahlenfeld erwartet eine JSON-Zahl. Ein Objekt muss als
+Objekt übergeben werden. Für ein Zeichenkettenfeld wie `value` bei
+`terminal_view_set` bleibt auch eine Schriftgröße eine Zeichenkette.
+CLI und MCP prüfen die übermittelten Feldregeln. Die App entscheidet über
+die fachliche Bedeutung, etwa den gültigen Größenbereich, auch bei gleich
+gebliebenen Feldnamen und Typen. Lokale Bestätigungen bleiben erforderlich.
 
 Der stdio-Server meldet `tools.listChanged: true` bei `initialize`. Nach
 `notifications/initialized` prüft er die Kataloge auch bei ruhender Eingabe

@@ -7,17 +7,19 @@ package struct Action: Equatable, Sendable {
   package let stringFields: Set<String>
   /// Explicit field schemas take precedence over string declarations and default types.
   package let schemas: [String: String]
+  package let fromCatalog: Bool
   private let choices: [String: [String]]
 
   package init(
     _ name: String, _ fields: [String], _ description: String, stringFields: Set<String> = [],
-    schemas: [String: String] = [:], choices: [String: [String]] = [:]
+    schemas: [String: String] = [:], choices: [String: [String]] = [:], fromCatalog: Bool = false
   ) {
     self.name = name
     self.fields = fields
     self.description = description
     self.stringFields = stringFields
     self.schemas = schemas
+    self.fromCatalog = fromCatalog
     self.choices = choices
   }
 

@@ -28,6 +28,20 @@ import Testing
   #expect(TerminalLaunch.requiresFocus("terminal.demo"))
 }
 
+@Test func anInstalledTerminalKeepsItsCatalogAlongsideADevelopmentBuild() throws {
+  let fixture = try ToolFixture()
+  let directory = Endpoint.terminal(456).directory(session: fixture.session)
+  let server = try LocalServer(directory: directory, temporary: true) { line in
+    Wire.reply(line, commands: [Action("terminal.demo", [], "Demo")], app: .terminal) { _ in [:] }
+  }
+  defer { server.stop() }
+  let discovery = ToolDiscovery(
+    session: fixture.session, processes: { $0 == .terminal ? [457, 456] : [] },
+    installedTerminal: { 456 })
+  #expect(discovery.commands().map(\.name) == ["terminal.demo"])
+  #expect(try discovery.commands(for: "terminal").map(\.name) == ["terminal.demo"])
+}
+
 @Test func existingSessionsWithoutTestInstallationsKeepTheirStaticCommandSet() {
   let discovery = ToolDiscovery(session: UUID())
   #expect(discovery.commands().map(\.name) == Command.all.map(\.name))

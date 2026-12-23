@@ -37,6 +37,12 @@ import Testing
   #expect(tools.compactMap { $0["name"] as? String } == ToolApp.avatar.actions.map(\.tool))
 }
 
+@Test func directLookupInAStaticTestSessionExcludesUnselectedApps() throws {
+  let discovery = ToolDiscovery(session: UUID(), apps: [.avatar])
+  #expect(try discovery.commands(for: "voice").isEmpty)
+  #expect(try discovery.commands(for: "avatar") == ToolApp.avatar.actions)
+}
+
 @Test(arguments: [
   ("avatar", ToolApp.avatar), ("windows", .desktop), ("browser", .browser),
   ("terminal", .terminal), ("voice", .voice),
