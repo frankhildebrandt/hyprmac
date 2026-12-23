@@ -26,6 +26,9 @@ extension AddonCalls {
     guard var function = addon.manifest.functions[name], var call = self[name] else {
       throw CommandError("\(addon.manifest.id) has no function \(name)")
     }
+    if addon.manifest.isWheel && name == "draw" {
+      throw CommandError("A slide can replay. Use spin with a fixed field instead of draw.")
+    }
     if addon.manifest.isWheel && name == "spin" {
       let wheel = try Wheel(self["fill"]?.values["entries"])
       function.parameters["field"]?.maximum = Double(wheel.entries.count)

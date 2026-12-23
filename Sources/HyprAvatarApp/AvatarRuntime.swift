@@ -202,8 +202,9 @@ import HyprIPC
       .removeProp,
       .callProp,
       .callAddon, .removeNotice:
-      try next.keep { try $0.apply(args, lights: settings.lights, addons: desk.addons) }
+      let reply = try next.keep(args, lights: settings.lights, addons: desk.addons)
       show(next)
+      return reply
     }
     return ["accepted": true]
   }

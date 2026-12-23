@@ -44,6 +44,21 @@ struct Wheel {
   }
 }
 
+extension Prop {
+  /// Resolve a live draw before applying the same spin to the stage and the opening of a talk.
+  package func draw(
+    _ name: String, _ values: String, of addon: Addon, choosing pick: (ClosedRange<Int>) -> Int
+  ) throws -> (field: Int, text: String)? {
+    guard addon.manifest.isWheel && name == "draw" else { return nil }
+    guard try AddonFunction.decode(values).isEmpty else {
+      throw CommandError("Use draw with {} for a random choice or spin with a field to choose it")
+    }
+    let wheel = try Wheel(calls["fill"]?.values["entries"])
+    let field = pick(1...wheel.entries.count)
+    return (field, wheel.entries[field - 1])
+  }
+}
+
 extension AddonCalls {
   /// Values from an older add-on can fit each parameter but disagree about the field count.
   mutating func checkWheel(of addon: Addon) {

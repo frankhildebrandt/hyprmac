@@ -149,3 +149,36 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
   #expect(updated.calls["fill"]?.values["entries"] == .text("1\n2\n3\n4\n5\n6\n7\n8"))
   #expect(updated.calls["spin"]?.values["field"] == .number(1))
 }
+
+@Test func aLiveDrawChoosesOnceForTheStageTheTalkAndTheSavedScene() throws {
+  let lights = LightTable()
+  let addons = ["lucky-wheel": try wheel()]
+  var stage = try StageState(light: "day", camera: .auto, lights: lights)
+  let place = ["avatar.prop.set", #"{"id":"lunch","addon":"lucky-wheel"}"#]
+  try stage.apply(place, lights: lights, addons: addons)
+  stage.open(addons)
+  let fill = ["avatar.prop.call", "lunch", "fill", try Wire.encode(["entries": lunch])]
+  _ = try stage.keep(fill, lights: lights, addons: addons)
+  let draw = ["avatar.prop.call", "lunch", "draw"]
+  var draws: [ClosedRange<Int>] = []
+  func pick(_ range: ClosedRange<Int>) -> Int {
+    draws.append(range)
+    return range.upperBound
+  }
+  let before = stage
+  let error = #expect(throws: CommandError.self) {
+    try stage.keep(draw + [#"{"field":2}"#], lights: lights, addons: addons, choosing: pick)
+  }
+  #expect(error?.message.contains("draw") == true && error?.message.contains("{}") == true)
+  #expect(stage == before && draws.isEmpty)
+  let result = try stage.keep(draw + ["{}"], lights: lights, addons: addons, choosing: pick)
+  #expect(result["field"] as? Int == 5 && result["text"] as? String == "Pasta")
+  let calls = try #require(stage.props.first?.calls)
+  #expect(calls["spin"]?.values["field"] == .number(5))
+  #expect(stage.beforeTalk(lights, addons).props.first?.calls == calls)
+  stage = try JSONDecoder().decode(StageState.self, from: JSONEncoder().encode(stage))
+  stage.restore(lights, addons)
+  stage.close(addons)
+  #expect(stage.props.first?.calls == calls)
+  #expect(draws == [1...5])
+}
