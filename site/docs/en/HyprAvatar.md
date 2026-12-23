@@ -5,7 +5,7 @@ hoodie, stands in the holodeck, speaks with subtitles, points at slides and char
 reacts to what happens. You or your agent control everything through MCP, the CLI, Lua or
 the app menu.
 
-![Axo points at a line chart, a notice floats at the top left](../../../assets/avatar-stage.jpg)
+![Axo points at a line chart, a notice floats at the top left](../../../assets/avatar-stage-en.jpg)
 
 - [Show](#presentation-display): pictures, movies and drawn [cards](#cards) with lists,
   numbers, charts, tables or source code
@@ -15,7 +15,9 @@ the app menu.
 - [Notify](#notices): notices with progress, also from scripts and Claude Code
 - [Equip](#add-ons): further figures, rooms and props with functions of their own
 
-The app runs on Apple Silicon with macOS 26 or later and needs no other app.
+The app runs on Apple Silicon with macOS 26 or later, independently of
+[HyprBrowser](BrowserGettingStarted.md), [HyprTerm](HyprTerm.md) and [HyprVoice](HyprVoice.md).
+HyprMac is optional too.
 When [HyprMac](GettingStarted.md) is active and tiles the window, the title
 bar disappears and the stage fills the whole tile.
 

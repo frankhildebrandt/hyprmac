@@ -4,9 +4,10 @@ HyprMac 0.2 is an initial release you can run locally on Apple Silicon with macO
 It automatically arranges your app windows and keeps the familiar macOS window frames.
 
 The [shared DMG on GitHub](https://github.com/frankhildebrandt/hyprmac/releases/latest)
-includes all four apps. [HyprBrowser](BrowserGettingStarted.md),
-[HyprTerm](HyprTerm.md) and the dictation app [HyprVoice](HyprVoice.md) have separate build instructions.
-Each app runs independently, reads its own Lua file and works with `hyprmacctl`.
+includes HyprMac, [HyprBrowser](BrowserGettingStarted.md), [HyprTerm](HyprTerm.md) and the
+dictation app [HyprVoice](HyprVoice.md). The stage [HyprAvatar](HyprAvatar.md) is only available
+as a local build so far. Each app has its own build instructions. All five run independently,
+read their own Lua file and work with `hyprmacctl`.
 
 ## System protection and permissions
 

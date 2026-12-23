@@ -5,10 +5,11 @@ Sie ordnet die Fenster deiner Apps automatisch an und behält die gewohnten
 macOS-Fensterrahmen bei.
 
 Die [gemeinsame DMG auf GitHub](https://github.com/frankhildebrandt/hyprmac/releases/latest)
-enthält alle vier Apps. Für [HyprBrowser](BrowserGettingStarted.md),
-[HyprTerm](HyprTerm.md) und die Diktier-App [HyprVoice](HyprVoice.md)
-gibt es separate Bauanleitungen. Die vier Apps laufen unabhängig, lesen jeweils eine eigene Lua-Datei und
-lassen sich mit `hyprmacctl` steuern.
+enthält HyprMac, [HyprBrowser](BrowserGettingStarted.md), [HyprTerm](HyprTerm.md)
+und die Diktier-App [HyprVoice](HyprVoice.md). Die Bühne [HyprAvatar](HyprAvatar.md)
+gibt es bisher nur als eigenen Build. Jede App hat eine eigene Bauanleitung. Alle fünf
+laufen unabhängig, lesen jeweils eine eigene Lua-Datei und lassen sich mit
+`hyprmacctl` steuern.
 
 ## Systemschutz und Berechtigungen
 
