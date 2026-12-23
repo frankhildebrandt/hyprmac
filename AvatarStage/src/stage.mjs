@@ -5,7 +5,7 @@ import {
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
-import { framing } from './camera.mjs'
+import { body, framing, usualHeight } from './camera.mjs'
 import { figure } from './figure/figure.mjs'
 import { performer } from './motion/performer.mjs'
 import { room } from './room/room.mjs'
@@ -51,9 +51,11 @@ export function stage(canvas, report) {
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     scenery.update({}, time)
     furniture.draw(time)
-    frame.place(mark.position, time, canvas.width / canvas.height, actor.item.height, furniture.boxes(),
-      Boolean(photo))
-    set.draw(time)
+    const { height = usualHeight } = actor.item
+    const boxes = furniture.boxes()
+    frame.place(mark.position, time, canvas.width / canvas.height, height, boxes, Boolean(photo))
+    const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
+    set.draw(time, shades.filter(shade => !shade.isEmpty()))
   }
   /** Wait until every requested add-on and photo is there or has failed. */
   const settled = () => Promise.all([addons.settled(), set.settled()])

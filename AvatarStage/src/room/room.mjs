@@ -21,7 +21,7 @@ export function room(renderer, camera, root, report) {
   scene.add(root, fill)
   const house = scene.children.filter(light => light.isLight).map(light => [light, light.intensity])
   const exposure = scene.environmentIntensity
-  const shadow = floorShadow(scene, renderer, root, front)
+  const shadow = floorShadow(scene, renderer, front)
   const light = spots(scene, tint)
   const wall = backdrop(scene, root.position)
   const pictures = photos(report)
@@ -44,7 +44,8 @@ export function room(renderer, camera, root, report) {
     pictures.release(wall.uses)
   }
 
-  function draw(time) {
+  /** The boxes hold everything that casts a soft shadow on the floor. */
+  function draw(time, boxes) {
     const progress = target.duration ? MathUtils.clamp((time - start) / target.duration, 0, 1) : 1
     shown = blendRoom(from, target, progress)
     dress(time)
@@ -53,7 +54,7 @@ export function room(renderer, camera, root, report) {
     for (const [lamp, intensity] of house) lamp.intensity = intensity * shown.ambient
     shadow.backdrop.copy(tint)
     light(shown.spots, time)
-    shadow.cast(.45)
+    shadow.cast(.45, boxes)
     renderer.render(scene, camera)
   }
 

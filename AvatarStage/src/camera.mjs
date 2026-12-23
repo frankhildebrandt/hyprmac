@@ -35,7 +35,7 @@ function portrait({ center, height, width, side, above }, { subject, aspect, fig
 }
 
 /** Room for the figure with slightly raised arms. */
-function body({ x, z }, height) {
+export function body({ x, z }, height) {
   const size = height / usualHeight
   return new Box3(new Vector3(x - .42 * size, 0, z - .25 * size), new Vector3(x + .42 * size, height, z + .25 * size))
 }

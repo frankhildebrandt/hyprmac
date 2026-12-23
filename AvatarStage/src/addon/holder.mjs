@@ -4,7 +4,7 @@ import { castOnFloor } from '../room/shadow.mjs'
 
 export function holder({ create, parent, report, initial }) {
   let wanted, item = initial, failed = false
-  const bounds = new Box3()
+  const bounds = new Box3(), shade = new Box3()
   show(initial)
 
   function show(next) {
@@ -12,9 +12,10 @@ export function holder({ create, parent, report, initial }) {
     item = next
     failed = false
     bounds.makeEmpty()
+    shade.makeEmpty()
     if (!item) return
     bounds.setFromObject(item.root)
-    castOnFloor(item.root)
+    shade.copy(castOnFloor(item.root))
     parent.add(item.root)
   }
 
@@ -39,5 +40,5 @@ export function holder({ create, parent, report, initial }) {
       report(wanted, error)
     }
   }
-  return { use, update, bounds, get item() { return item } }
+  return { use, update, bounds, shade, get item() { return item } }
 }
