@@ -19,7 +19,10 @@ struct AppRowResize {
     switch (before, after) {
     case (.leaf(let id), _):
       sizes[id] = size
-    case (.branch(let axis, let old, let a, let b, let share), .branch(_, let new, let x, let y, _)):
+    case (
+      .branch(let axis, let old, let a, let b, let share),
+      .branch(_, let new, let x, let y, let edited)
+    ):
       if share == nil {
         if old != new, let id = b.ids.first { overflowRatios[id] = new }
         measure(a, x, size: size)
@@ -30,7 +33,7 @@ struct AppRowResize {
           b, y,
           size: Size(height: size.height, widthFactor: size.widthFactor * (1 - new) / (1 - old)))
       } else {
-        if old != new { changesHeight = true }
+        if old != new || share?.manuallySized != edited?.manuallySized { changesHeight = true }
         measure(a, x, size: Size(height: size.height * new))
         measure(b, y, size: Size(height: size.height * (1 - new)))
       }
@@ -60,7 +63,7 @@ struct AppRowResize {
       guard var size = sizes[key] else { return (tree, nil, Size(height: height)) }
       size.height = changesHeight ? size.height * available : height
       return (tree, key, size)
-    case .branch(let axis, let ratio, let a, let b, let share):
+    case .branch(let axis, let ratio, let a, let b, var share):
       let row = !axis && share != nil
       let first = scaled(a, height: row ? height * ratio : height, available: available)
       let second = scaled(b, height: row ? height * (1 - ratio) : height, available: available)
@@ -75,6 +78,7 @@ struct AppRowResize {
         size.widthFactor = width + (1 - ratio) * second.size.widthFactor
         next = width / size.widthFactor
       } else {
+        if changesHeight { share?.manuallySized = true }
         size.height = first.size.height + second.size.height
         next = changesHeight ? first.size.height / size.height : ratio
       }

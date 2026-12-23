@@ -6,6 +6,8 @@ indirect enum Split: Codable, Equatable {
   struct Share: Codable, Equatable {
     let ratio: Double
     let trailingGaps: Int
+    /// An edit with hidden rows can equal the full tree's automatic ratio.
+    var manuallySized: Bool?
   }
 
   case leaf(String)

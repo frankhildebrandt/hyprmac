@@ -4,6 +4,29 @@ import Testing
 @testable import HyprMacKit
 
 extension WorkspaceAppTests {
+  @Test func aVisibleResizeCanMatchTheDefaultRatioOfTheCompleteTree() throws {
+    var desktop = Desktop()
+    let rows = "5:a,1:b"
+    try connect(&desktop, rows: rows)
+    try desktop.execute(["workspace.focus", "6"])
+    for id in ["a", "b", "extra"] { open(id, in: &desktop, on: "side") }
+    let full = desktop.frames(gap: 0)
+    desktop.hidden = ["a"]
+    #expect(desktop.frames(gap: 0)["b"]?.height == 600)
+    try desktop.execute(["layout.ratio", "0.25"])
+    #expect(desktop.frames(gap: 0)["b"]?.height == 300)
+    #expect(desktop.frames(gap: 0)["extra"]?.height == 900)
+
+    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
+    desktop = try Snapshot.read(data, session: "boot").desktop
+    try connect(&desktop, rows: rows)
+    #expect(desktop.frames(gap: 0) == full)
+    desktop.hidden = ["a"]
+    #expect(desktop.frames(gap: 0)["b"]?.height == 300)
+    try connect(&desktop, rows: "3:a,1:b")
+    #expect(desktop.frames(gap: 0)["b"]?.height == 600)
+  }
+
   @Test(arguments: [[], ["b", "c"]])
   func incompleteTargetsAfterWorkspaceFocusDoNotHideRows(_ ready: [String]) throws {
     var desktop = Desktop()

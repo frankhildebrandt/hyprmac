@@ -83,9 +83,10 @@ extension Split {
   }
 
   fileprivate var defaults: Split {
-    guard case .branch(let horizontal, _, let a, let b, let share?) = self else {
+    guard case .branch(let horizontal, _, let a, let b, var share?) = self else {
       return self
     }
+    share.manuallySized = nil
     return .branch(
       horizontal: horizontal, ratio: share.ratio, a.defaults, b.defaults, share: share)
   }
