@@ -74,3 +74,11 @@ test('a new caption comes in while the rest of the card stays', () => {
   assert.ok(now.at(20.1).caption < .5 && now.at(20.1).enter(0) === 1 && now.at(20.1).arrival(0) === 1)
   assert.equal(now.at(22).caption, 1)
 })
+
+test('few points of a comparison are larger and spread over the column', () => {
+  const both = items => [{ title: 'A', items }, { title: 'B', items }]
+  const points = items => shown({ columns: both(items) }).filter(({ text }) => items.includes(text)).slice(0, items.length)
+  const few = points(['eins', 'zwei']), many = points(['eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs'])
+  assert.ok(few[0].size > many[0].size * 1.3)
+  assert.ok(few[1].y - few[0].y > (many[1].y - many[0].y) * 1.8)
+})
