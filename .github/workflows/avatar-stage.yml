@@ -4,6 +4,7 @@ on:
   pull_request:
     paths: &paths
       - 'AvatarStage/**'
+      - 'Examples/avatar-addons/lucky-wheel/**'
       - site/.nvmrc
       - .github/workflows/avatar-stage.yml
   push:
