@@ -194,7 +194,7 @@ gesture or on the way to another mark, the figure takes its arm back.
 | `point` | Middle of the detail with `x` and `y` from the top left, `0` to `1`. With `width` and `height` the outline is a rectangle, without them it is round. `null` takes it away. |
 | `zoom` | Magnification from `1` to `6` around the detail. |
 | `side` | `left` or `right`. By default the display opens where fewer props stand and then stays on its side. |
-| `size` | `normal` or `large`. The large display is a screen for [talks](#talks). |
+| `size` | `normal`, `large` or `cinema`. `large` turns the display into a screen for [talks](#talks). With `cinema` it fills almost the whole window and the figure stands small in front of it. |
 | `transition` | Change to the next slide: `dissolve`, `wipe`, `slide` or `cut`. The default is `dissolve`. |
 
 A video starts as soon as it appears and then keeps showing its last frame. It has no
@@ -374,7 +374,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `autoplay` | `true` turns the pages by itself. |
 | `loop` | `true` begins again after the last slide, for example at a stand. |
 | `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say` and can be set per slide. |
-| `size` | `large` or `normal`. The default is `large`. |
+| `size` | `normal`, `large` or `cinema`. The default is `large`. |
 | `side`, `transition` | As for the presentation display, for all slides without their own value. |
 
 - If a card starts with `"shown": 1`, `next` first reveals its other entries. The

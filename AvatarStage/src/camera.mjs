@@ -28,8 +28,8 @@ function direction({ side, above }) {
   return new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
 }
 
-/** Free space around everyone in the picture. */
-const margin = 1.14
+/** Free space around everyone in the picture. A prop can ask for less. */
+const marginOf = props => Math.min(1.14, ...props.map(({ margin = 1.14 }) => margin))
 
 /** A framing around the figure alone. */
 function portrait({ center, height, width, side, above }, { subject, aspect, figureHeight }) {
@@ -62,6 +62,7 @@ function group(shot, { subject, aspect, figureHeight, props, hasPhoto }) {
   const toCamera = direction(shot)
   const right = new Vector3(0, 1, 0).cross(toCamera).normalize(), up = toCamera.clone().cross(right)
   const points = [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners)
+  const margin = marginOf(props)
   const across = fit(points, right, toCamera, slope * aspect / margin)
   const along = fit(points, up, toCamera, slope / margin)
   const distance = Math.max(across.distance, along.distance)
@@ -75,6 +76,7 @@ function inside(view, limit, { subject, aspect, figureHeight, props }) {
   if (view.distance <= limit) return view
   const toCamera = direction(view)
   const right = new Vector3(0, 1, 0).cross(toCamera).normalize(), up = toCamera.clone().cross(right)
+  const margin = marginOf(props)
   const needed = [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners).map(corner => {
     const p = corner.sub(view.focus)
     return margin * Math.max(Math.abs(p.dot(right)) / aspect, Math.abs(p.dot(up))) / Math.max(.1, limit - p.dot(toCamera))

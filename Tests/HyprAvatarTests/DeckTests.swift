@@ -223,7 +223,7 @@ func aSlideOnlyTakesCommandsForTheStage(_ command: String) {
   (#"{"slides":[{"card":{"title":"a"}},{"card":{}}]}"#, "slide 2"),
   (#"{"slides":[{"card":{"title":"a"},"notes":7}]}"#, "notes"),
   (#"{"slides":[{"card":{"title":"a"},"effect":"rain"}]}"#, "confetti"),
-  (#"{"slides":[{"card":{"title":"a"}}],"size":"huge"}"#, "normal, large"),
+  (#"{"slides":[{"card":{"title":"a"}}],"size":"huge"}"#, "normal, large, cinema"),
   (#"{"slides":[{"card":{"title":"a"}}],"speed":1}"#, "speed"),
   (#"{"file":"/a.pdf","autoplay":1}"#, "autoplay"),
 ])

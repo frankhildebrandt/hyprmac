@@ -46,6 +46,7 @@
           { "label": "Lager", "value": 41, "unit": "%", "rating": "warning", "history": [9, 8, 7, 6, 5, 4] }
         ]
       },
+      "size": "cinema",
       "focus": 2,
       "say": "Laufende Werte passen auf Kacheln. Hier sollte mal jemand hinschauen."
     },
@@ -57,6 +58,7 @@
           "rows": [["Agent", "Schreibt den Ablauf", "10"], ["Axo", "Trägt ihn vor", "10"], ["Du", "Schaust zu", "0"]]
         }
       },
+      "size": "large",
       "say": "Tabellen gehen auch. Die Rollen sind klar verteilt."
     },
     {

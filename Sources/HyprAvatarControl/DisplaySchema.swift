@@ -21,7 +21,8 @@ extension DisplayPatch {
     ]
     fields["size"] = [
       "type": "string", "enum": Display.Size.allCases.map(\.rawValue),
-      "description": "large turns the display into a wall for a talk.",
+      "description":
+        "large turns the display into a wall for a talk. In cinema it fills the picture and the figure is small.",
     ]
     fields["transition"] = [
       "type": "string", "enum": Display.Transition.allCases.map(\.rawValue),

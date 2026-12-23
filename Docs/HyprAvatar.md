@@ -196,7 +196,7 @@ Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurüc
 | `point` | Mitte des Details mit `x` und `y` von links oben, `0` bis `1`. Mit `width` und `height` wird die Umrandung eckig, ohne sie ist sie rund. `null` nimmt sie weg. |
 | `zoom` | Vergrößerung von `1` bis `6` um das Detail. |
 | `side` | `left` oder `right`. Ohne Angabe öffnet sich die Anzeige dort, wo weniger Requisiten stehen, und bleibt dann auf ihrer Seite. |
-| `size` | `normal` oder `large`. Die große Anzeige ist eine Leinwand für [Vorträge](#vorträge). |
+| `size` | `normal`, `large` oder `cinema`. Mit `large` wird die Anzeige zur Leinwand für [Vorträge](#vorträge). Mit `cinema` füllt sie fast das ganze Fenster, und die Figur steht klein davor. |
 | `transition` | Wechsel zur nächsten Folie: `dissolve`, `wipe`, `slide` oder `cut`. Ohne Angabe `dissolve`. |
 
 Ein Video läuft los, sobald es erscheint, und zeigt danach sein letztes Bild. Es
@@ -378,7 +378,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `autoplay` | `true` blättert von selbst weiter. |
 | `loop` | `true` beginnt nach der letzten Folie von vorn, etwa für einen Messestand. |
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say` und lässt sich je Folie setzen. |
-| `size` | `large` oder `normal`. Ohne Angabe `large`. |
+| `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. |
 | `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
 
 - Beginnt eine Karte mit `"shown": 1`, deckt `next` erst ihre übrigen Einträge auf.
