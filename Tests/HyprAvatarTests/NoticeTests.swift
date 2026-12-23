@@ -108,3 +108,13 @@ func aFaultyNoticeNamesItsFault(_ json: String, _ reason: String) {
   try desk.notify(#"{"id":"call","text":"Room 2"}"#)
   #expect(desk.notices.first?.seconds == 0 && desk.notices.first?.text == "Room 2")
 }
+
+@MainActor @Test func aNoticeThatIsReplacedByTheSameOneGetsItsWholeTime() async throws {
+  let desk = try Desk()
+  defer { desk.fixture.close() }
+  try desk.notify(#"{"id":"tea","title":"Tea"}"#)
+  let first = desk.notices
+  try desk.fixture.runtime.execute(["avatar.notice.remove", "tea"])
+  try desk.notify(#"{"id":"tea","title":"Tea"}"#)
+  #expect(desk.notices != first)
+}

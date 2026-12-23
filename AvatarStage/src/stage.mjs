@@ -40,7 +40,7 @@ export function stage(canvas, report) {
   const acting = performer(), special = effects(set.scene)
   const frame = framing(camera), tall = follow(usualHeight, .8)
 
-  let photo
+  let photo, isAuto
 
   function resize(width, height, ratio = 1) {
     renderer.setPixelRatio(ratio)
@@ -49,6 +49,7 @@ export function stage(canvas, report) {
 
   function show(state, time) {
     photo = state.photo
+    isAuto = state.camera === 'auto'
     set.set(state.room, photo, time)
     acting.set(state.avatar, time, state.speech)
     frame.set(state.camera, time, state.place.space?.cameraDistance)
@@ -86,7 +87,7 @@ export function stage(canvas, report) {
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space, margin: screen.margin }]
     tall.go(height, time)
     frame.place(mark.position, time, aspect, tall.at(time), seen, Boolean(photo), news.covered(time, aspect))
-    news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', seen.length > 0)
+    news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', isAuto && seen.length > 0)
     captions.draw(words, camera, across(body(mark.position, height), camera), time)
     actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]

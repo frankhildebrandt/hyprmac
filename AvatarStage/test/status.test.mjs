@@ -102,5 +102,6 @@ test('a step leaves its old state with the sign and colour of that state', () =>
   }
   assert.deepEqual(seals('failed', 'active', 10.3), ['bad'])
   assert.deepEqual(seals('done', 'open', 10.3), ['good'])
+  assert.deepEqual([seals('failed', 'done', 10.2), seals('failed', 'done', 20)], [['bad'], ['good']])
   assert.deepEqual([seals('failed', 'active', 20), seals('done', 'open', 20)], [[], []])
 })

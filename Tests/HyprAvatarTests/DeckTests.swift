@@ -367,3 +367,29 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
   #expect(try talk.open(#"{"autoplay":true,\#(slides)}"#)["seconds"] as? Double == 68)
   #expect(try talk.open("{\(slides)}")["seconds"] == nil)
 }
+
+@MainActor @Test func everySlideStartsItsOwnCountdown() async throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  var ends: Date? { talk.fixture.shown.last?.timer?.ends }
+  try talk.open(
+    #"{"slides":[{"card":{"text":"Übung 1","timer":{"seconds":300}}},{"zoom":2},{"card":{"text":"Übung 2","timer":{"seconds":300}}}]}"#
+  )
+  let first = try #require(ends)
+  try await Task.sleep(for: .milliseconds(20))
+  try talk.go("next")
+  #expect(ends == first)
+  try talk.go("next")
+  #expect(try #require(ends) > first)
+}
+
+/// Whether a notice is still there depends on the time that the talk takes.
+@MainActor @Test func theRehearsalDoesNotJudgeNoticesThatMayBeOver() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  let others = (1...4).map { #"["avatar.notice.set",{"title":"\#($0)","seconds":1}]"# }
+  let reply = try talk.open(
+    #"{"slides":[{"card":{"title":"a"},"commands":[["avatar.notice.set",{"id":"a","title":"a"}],\#(others.joined(separator: ","))]},{"card":{"title":"b"},"commands":[["avatar.notice.remove","a"]]}]}"#
+  )
+  #expect(reply["problems"] == nil)
+}

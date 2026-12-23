@@ -33,6 +33,8 @@ package struct StageState: Codable, Equatable, Sendable {
   package var deck: Deck?
   /// The newest one is last.
   package private(set) var notices: [Notice]? = nil
+  /// Counts every notice and every change, so that no two look the same.
+  private var noticeSerial: Int?
   package private(set) var avatar = Presenter()
   package private(set) var figure = StageSource.axo
   package private(set) var place = StageSource.construct
@@ -95,9 +97,9 @@ package struct StageState: Codable, Equatable, Sendable {
     }
   }
 
-  /// Put a slide on the display or close it. Its timer starts to run, an expired one only if its card is sent again.
-  package mutating func show(_ slide: Display?, isSentAgain: Bool = false) {
-    timer = Countdown(slide, after: timer, isSentAgain: isSentAgain)
+  /// Put a slide on the display or close it. Its timer starts to run.
+  package mutating func show(_ slide: Display?, timer start: Countdown.Start = .goesOn) {
+    timer = Countdown(slide, after: timer, start: start)
     display = slide
   }
 
@@ -112,7 +114,9 @@ package struct StageState: Codable, Equatable, Sendable {
     var list = notices ?? []
     let id = patch.id ?? "n\((1...).first { n in !list.contains { $0.id == "n\(n)" } } ?? 1)"
     let index = list.firstIndex { $0.id == id }
-    let notice = try patch.applied(to: index.map { list[$0] }, id: id)
+    let serial = (noticeSerial ?? 0) + 1
+    let notice = try patch.applied(to: index.map { list[$0] }, id: id, serial: serial)
+    noticeSerial = serial
     if let index { list[index] = notice } else { list.append(notice) }
     if list.count > Notice.limit {
       list.remove(at: list.dropLast().firstIndex { $0.kind != .error } ?? 0)

@@ -78,6 +78,19 @@ extension Card {
         rating = try fields.choice("rating") ?? column
         try fields.finish()
       }
+
+      private enum CodingKeys: String, CodingKey { case text, rating }
+
+      /// Files from before the ratings hold only the text.
+      package init(from decoder: any Decoder) throws {
+        if let text = try? decoder.singleValueContainer().decode(String.self) {
+          (self.text, rating) = (text, nil)
+          return
+        }
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        text = try fields.decode(String.self, forKey: .text)
+        rating = try fields.decodeIfPresent(Rating.self, forKey: .rating)
+      }
     }
 
     package let title: String?
