@@ -41,6 +41,7 @@ package struct StageState: Codable, Equatable, Sendable {
   package private(set) var room: Room
   /// Stays when the light changes.
   package var photo: Photo?
+  package var display: Display?
   package private(set) var avatar = Presenter()
   package private(set) var figure = Source.axo
   package private(set) var place = Source.construct
@@ -85,10 +86,16 @@ package struct StageState: Codable, Equatable, Sendable {
       let index = try index(of: args[1])
       guard let addon = addons[props[index].addon] else { return }
       try props[index].call(args[2], args[3], of: addon)
-    case .status, .resetScene, .setPhoto, .removePhoto, .listProps, .listAddons, .installAddon,
+    case .status, .resetScene, .setPhoto, .removePhoto, .setDisplay, .removeDisplay, .listProps,
+      .listAddons, .installAddon,
       .removeAddon, .picture, .activate, .reload, .quit:
       break
     }
+  }
+
+  /// A new display opens where fewer props stand.
+  var freeSide: Display.Side {
+    props.count { $0.x > 0 } > props.count { $0.x < 0 } ? .left : .right
   }
 
   /// Follow installed, updated and removed add-ons.

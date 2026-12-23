@@ -1,0 +1,93 @@
+/**
+ * What the display shows at any time. Details of one slide can follow each other freely. Another
+ * slide waits until the last two have finished blending, and only the latest request counts.
+ */
+import { MathUtils } from 'three'
+import { glide, viewOf } from './layout.mjs'
+
+const { lerp, smootherstep, smoothstep } = MathUtils
+const opening = 1.6, closing = 1.1, reaction = .9
+const durations = { dissolve: .8, wipe: 1.02, slide: 1.08, cut: 0 }
+const middle = { x: .5, y: .5 }
+
+const mix = (a, b, t) => Object.fromEntries(Object.keys(b).map(key => [key, lerp(a[key] ?? b[key], b[key], t)]))
+
+/** The outline moves between two details of a slide, otherwise the old one fades first. */
+function outline(from, point, t, sameSlide) {
+  if (sameSlide && from.mark && point) return { mark: mix(from.mark, point, t), glow: lerp(from.glow, 1, t) }
+  if (from?.mark && t < .4) return { mark: from.mark, glow: from.glow * (1 - t / .4), isOld: !sameSlide }
+  return { mark: point, glow: point ? smoothstep(t, .55, 1) : 0 }
+}
+
+export function track() {
+  let current, waiting, requested, opened = 0, closed
+
+  const fadeAt = time => closed ? 1 - smootherstep(time - closed.time, 0, closing) : 1
+  const alphaAt = time => (closed?.alpha ?? smootherstep(time - opened, 0, opening)) * fadeAt(time)
+
+  function sample(time) {
+    const { slide, from, outgoing } = current
+    const { source, texture, side, point } = slide
+    const age = Math.max(0, time - current.start), fade = fadeAt(time)
+    const t = smootherstep(age, 0, reaction)
+    const sameSlide = from?.source === source
+    const view = sameSlide ? glide(from.view, current.view, t) : current.view
+    const { mark, glow, isOld } = outline(from, point, t, sameSlide)
+    const rest = 1 - (point ? .65 : 1) * smootherstep(age, 2, 3)
+    return {
+      source, texture, side, view, mark, outgoing, effect: current.effect, alpha: alphaAt(time),
+      markView: isOld ? from.view : view, glow: glow * fade,
+      fraction: outgoing ? smootherstep(age, 0, current.duration) : 1,
+      goal: mix(from?.goal ?? middle, { x: point?.x ?? .5, y: point?.y ?? .5 }, t),
+      strength: lerp(from?.strength ?? 0, point ? 1 : 0, t) * fade,
+      look: lerp(from?.look ?? 0, rest, smootherstep(age, 0, .5)) * fade,
+    }
+  }
+
+  function begin(slide, time) {
+    const from = current && sample(time)
+    if (!current) opened = time
+    const effect = slide.transition ?? 'dissolve'
+    const duration = from && from.source !== slide.source ? durations[effect] : 0
+    const outgoing = duration ? { texture: from.texture, view: from.view } : undefined
+    current = { slide, from, outgoing, effect, duration, start: time, view: viewOf(slide.point, slide.zoom) }
+  }
+
+  function close(time) {
+    if (current && !closed) closed = { time, alpha: alphaAt(time) }
+  }
+
+  function advance(time) {
+    if (!current) return
+    const end = closed ? closed.time + closing : current.start + current.duration
+    if (time < end) return
+    if (closed) current = closed = undefined
+    else current.outgoing = undefined
+    if (!waiting) return
+    const next = waiting
+    waiting = undefined
+    begin(next, end)
+    advance(time)
+  }
+
+  function set(slide, time) {
+    const key = slide && JSON.stringify([slide.source, slide.side, slide.zoom, slide.point])
+    if (key === requested) return
+    requested = key
+    advance(time)
+    waiting = undefined
+    if (!slide) return close(time)
+    if (current && slide.side !== current.slide.side) close(time)
+    if (closed || current?.outgoing) waiting = slide
+    else begin(slide, time)
+  }
+
+  function at(time) {
+    advance(time)
+    return current && sample(time)
+  }
+
+  const uses = texture =>
+    [current?.slide.texture, current?.outgoing?.texture, waiting?.texture].includes(texture)
+  return { set, at, uses, get side() { return current && !closed ? current.slide.side : undefined } }
+}

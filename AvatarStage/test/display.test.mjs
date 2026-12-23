@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { place, viewOf } from '../src/display/layout.mjs'
+import { track } from '../src/display/track.mjs'
+
+const slide = (source, more = {}) =>
+  ({ source, side: 'right', zoom: 1, point: undefined, texture: { source, image: { width: 1600, height: 900 } }, ...more })
+
+test('the display unfolds once and closes completely', () => {
+  const show = track()
+  assert.equal(show.at(0), undefined)
+  show.set(slide('a'), 0)
+  assert.equal(show.at(0).alpha, 0)
+  const middle = show.at(.8).alpha
+  assert.ok(middle > 0 && middle < 1)
+  assert.deepEqual([show.at(3).alpha, show.at(3).outgoing], [1, undefined])
+  show.set(undefined, 5)
+  assert.equal(show.at(5).alpha, 1)
+  assert.ok(show.at(5.6).alpha < 1)
+  assert.equal(show.at(8), undefined)
+})
+
+test('the next slide blends on the same glass, a cut is immediate', () => {
+  const show = track()
+  show.set(slide('a'), 0)
+  show.set(slide('b', { transition: 'wipe' }), 5)
+  const middle = show.at(5.5)
+  assert.ok(middle.outgoing.texture.source === 'a' && middle.texture.source === 'b' && middle.alpha === 1)
+  assert.ok(middle.fraction > 0 && middle.fraction < 1)
+  assert.equal(middle.effect, 'wipe')
+  assert.equal(show.at(8).outgoing, undefined)
+  show.set(slide('c', { transition: 'cut' }), 9)
+  assert.ok(show.at(9).texture.source === 'c' && !show.at(9).outgoing)
+})
+
+test('a detail of the same slide glides into view and lights up', () => {
+  const show = track(), point = { x: .8, y: .2, width: .2, height: .1 }
+  show.set(slide('a'), 0)
+  show.set(slide('a', { zoom: 2, point }), 5)
+  const middle = show.at(5.4), end = show.at(8)
+  assert.ok(!middle.outgoing && middle.view.size < 1 && middle.view.size > .5)
+  assert.deepEqual([end.view.size, end.mark, end.glow, end.strength], [.5, point, 1, 1])
+  show.set(slide('a'), 9)
+  assert.ok(show.at(9.1).glow < 1 && show.at(9.1).glow > 0)
+  assert.deepEqual([show.at(12).glow, show.at(12).strength], [0, 0])
+})
+
+test('nothing jumps when a new detail interrupts the last one', () => {
+  const show = track()
+  show.set(slide('a', { point: { x: .1, y: .1 }, zoom: 3 }), 0)
+  show.set(slide('a', { point: { x: .9, y: .9 } }), 5)
+  const before = show.at(5.3)
+  show.set(slide('a', { point: { x: .5, y: .2 }, zoom: 2 }), 5.3)
+  const after = show.at(5.3)
+  for (const key of ['view', 'goal', 'glow', 'strength', 'look', 'mark']) assert.deepEqual(after[key], before[key], key)
+})
+
+test('of several quick slides the last one stays and only its picture is kept', () => {
+  const show = track(), [a, b, c] = ['a', 'b', 'c'].map(name => slide(name))
+  show.set(a, 0)
+  show.set(b, 5)
+  show.set(c, 5.2)
+  assert.ok(show.uses(a.texture) && show.uses(c.texture))
+  assert.equal(show.at(5.4).texture.source, 'b')
+  assert.equal(show.at(9).texture.source, 'c')
+  assert.ok(!show.uses(a.texture) && !show.uses(b.texture))
+})
+
+test('changing sides closes the display before it opens on the other one', () => {
+  const show = track()
+  show.set(slide('a'), 0)
+  show.set(slide('a', { side: 'left' }), 5)
+  assert.equal(show.at(5.5).side, 'right')
+  assert.equal(show.at(9).side, 'left')
+  assert.equal(show.at(9).alpha, 1)
+})
+
+test('the figure looks at a change and then back to the audience', () => {
+  const show = track()
+  show.set(slide('a'), 0)
+  assert.ok(show.at(1).look > .9)
+  assert.equal(show.at(10).look, 0)
+  show.set(slide('a', { point: { x: .5, y: .5 } }), 11)
+  assert.ok(show.at(12).look > .9)
+  assert.ok(show.at(20).look > 0 && show.at(20).look < .5)
+})
+
+test('the display keeps clear of the figure, beside it or above it', () => {
+  for (const ratio of [.6, 1, 16 / 9, 3]) for (const height of [.9, 1.5, 1.9]) {
+    for (const side of ['left', 'right']) {
+      const { center, width, sign } = place(1.5, ratio, side, height)
+      assert.equal(sign, side === 'left' ? -1 : 1)
+      assert.ok(sign * center.x - width / 2 > .45, 'beside ' + ratio)
+      const portrait = place(.6, ratio, side, height)
+      assert.ok(portrait.center.y - portrait.height / 2 > height + .2, 'above ' + ratio)
+    }
+  }
+})
+
+test('a zoomed view stays inside the picture', () => {
+  assert.deepEqual(viewOf(undefined, 1), { x: 0, y: 0, size: 1 })
+  assert.deepEqual(viewOf({ x: 1, y: 0 }, 2), { x: .5, y: 0, size: .5 })
+})

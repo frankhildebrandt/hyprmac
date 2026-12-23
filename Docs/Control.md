@@ -183,10 +183,11 @@ Werte und Grenzen.
 Über MCP übergibst du `scene` als Objekt. `tools/list` beschreibt jedes Feld
 mit seinen Grenzwerten. CLI und Lua übergeben dasselbe Objekt als JSON-Text
 mit höchstens 16 KiB. Ein ungültiger Wert verwirft die ganze Änderung.
-Dasselbe gilt für `prop` in `avatar.prop.set` und `values` in `avatar.prop.call`.
+Dasselbe gilt für `photo` in `avatar.photo.set`, `display` in `avatar.display.set`,
+`prop` in `avatar.prop.set` und `values` in `avatar.prop.call`.
 
 Der MCP-Server beschreibt sich beim Verbinden mit einem kurzen Hauptprompt
-(`instructions`). Er weist das Modell auf Requisiten hin. Welche es gibt und was
+(`instructions`). Er weist das Modell auf Requisiten und die Anzeige für Folien hin. Welche es gibt und was
 sie können, steht erst in `avatar.prop.list`, damit `tools/list` kurz bleibt.
 
 ## HyprTerm-Sitzungen

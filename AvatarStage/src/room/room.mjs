@@ -1,7 +1,7 @@
 /** Seamless white stage. State changes run on the clock that the caller passes in. */
 import { Color, DirectionalLight, MathUtils, Scene } from 'three'
 import { backdrop, holodeck, panel } from './backdrop.mjs'
-import { photos } from './photos.mjs'
+import { pictures } from '../pictures.mjs'
 import { floorShadow } from './shadow.mjs'
 import { softboxes } from './softbox.mjs'
 import { spots } from './spots.mjs'
@@ -26,7 +26,7 @@ export function room(renderer, camera, root, report) {
   const shadow = floorShadow(scene, renderer, front)
   const light = spots(scene, tint)
   const wall = backdrop(scene, root.position)
-  const pictures = photos(report)
+  const photos = pictures(report)
   let from = blank, target = blank, shown = blank, start = 0, photo
   let look = { ...blank, backdrop: holodeck }
 
@@ -36,16 +36,16 @@ export function room(renderer, camera, root, report) {
     look = next
     start = time
     photo = picture
-    pictures.use(photo?.source)
+    photos.use(photo?.source)
   }
 
   /** The previous look stays until the requested photo has loaded. */
   function dress(time) {
-    const texture = pictures.get(photo?.source)
+    const texture = photos.get(photo?.source)
     if (!photo) wall.set(look, time)
     else if (texture) wall.set(look, time, { ...photo, texture })
     wall.tick(time, shown.ambient)
-    pictures.release(wall.uses)
+    photos.release(wall.uses)
   }
 
   /** The boxes hold everything that casts a soft shadow on the floor. */
@@ -62,5 +62,5 @@ export function room(renderer, camera, root, report) {
     renderer.render(scene, camera)
   }
 
-  return { scene, set, draw, settled: pictures.settled }
+  return { scene, set, draw, settled: photos.settled }
 }

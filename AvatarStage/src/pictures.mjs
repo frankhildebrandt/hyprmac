@@ -1,7 +1,7 @@
-/** Load the requested photo and free every texture that the holo wall no longer needs. */
-import { loadTexture } from '../texture.mjs'
+/** Load the requested picture and free every texture that nobody shows any more. */
+import { loadTexture } from './texture.mjs'
 
-export function photos(report, load = loadTexture) {
+export function pictures(report, load = loadTexture) {
   const textures = new Set()
   let wanted, ready, loading
 

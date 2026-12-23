@@ -49,13 +49,15 @@ func save(_ image: CGImage, to url: URL, as type: UTType = .png, orientation: In
   }
 
   func copies() throws -> [String] {
-    try FileManager.default.contentsOfDirectory(atPath: fixture.environment.photos.path)
+    try FileManager.default.contentsOfDirectory(
+      atPath: fixture.environment.root.appending(path: "photos").path)
   }
 
   /// Width and height of the copy that the stage shows.
   func size() throws -> [Int] {
     let name = try #require(photo).source.split(separator: "/").last.map(String.init)
-    let file = fixture.environment.photos.appending(path: try #require(name))
+    let file = fixture.environment.root.appending(path: "photos").appending(
+      path: try #require(name))
     let copy = try #require(NSBitmapImageRep(data: Data(contentsOf: file)))
     return [copy.pixelsWide, copy.pixelsHigh]
   }
@@ -130,7 +132,8 @@ func save(_ image: CGImage, to url: URL, as type: UTType = .png, orientation: In
   try album.set("bay.png")
   try album.fixture.runtime.execute(["avatar.light", "stage"])
   album.fixture.restart()
-  try FileManager.default.removeItem(at: album.fixture.environment.photos)
+  try FileManager.default.removeItem(
+    at: album.fixture.environment.root.appending(path: "photos"))
   try album.fixture.runtime.start()
   #expect(album.photo == nil && album.fixture.shown.last?.light == "stage")
 }

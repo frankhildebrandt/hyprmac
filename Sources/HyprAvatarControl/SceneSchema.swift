@@ -56,15 +56,39 @@ extension PropPatch {
 extension PhotoPatch {
   static var schema: Message {
     var fields = ScenePatch.properties(Photo.numbers)
-    fields["file"] = [
-      "type": "string", "pattern": "^/",
-      "description": "Absolute path of a picture on this Mac, such as JPEG, PNG or HEIC.",
-    ]
+    fields["file"] = PictureFile.schema
     var schema = ScenePatch.object(fields)
     schema["description"] =
       "A new photo or another crop of the shown one. x and y name the most important point from "
       + "the top left, 0 to 1. It stays in view when the window cuts the picture. "
       + "Omitted values stay as they are, a different photo starts in the middle."
+    return schema
+  }
+}
+
+extension DisplayPatch {
+  static var schema: Message {
+    var fields = ScenePatch.properties(Display.numbers)
+    fields["file"] = PictureFile.schema
+    fields["side"] = [
+      "type": "string", "enum": Display.Side.allCases.map(\.rawValue),
+      "description": "Seen from the audience. By default the side without props.",
+    ]
+    fields["transition"] = [
+      "type": "string", "enum": Display.Transition.allCases.map(\.rawValue),
+      "description": "How a different slide arrives. dissolve by default.",
+    ]
+    var point = ScenePatch.object(
+      ScenePatch.properties(Display.Point.numbers), required: ["x", "y"])
+    point["type"] = ["object", "null"]
+    point["description"] =
+      "The middle of a detail and optionally its size, as shares of the whole slide from the top "
+      + "left. The figure points at it and it lights up. null ends that."
+    fields["point"] = point
+    var schema = ScenePatch.object(fields)
+    schema["description"] =
+      "A new slide or another detail of the shown one. zoom enlarges the slide around the point. "
+      + "Omitted values stay as they are, a different slide starts complete and without a detail."
     return schema
   }
 }

@@ -14,6 +14,9 @@ extension AvatarCommand {
     case .setPhoto:
       "Show a photo from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
     case .removePhoto: "Take the photo away and return to the backdrop behind it"
+    case .setDisplay:
+      "Show a slide or screenshot on the glass display beside the figure, or point at a detail of it."
+    case .removeDisplay: "Close the display"
     case .use:
       "Show an installed figure or room by its ID. axo and construct are the built-in ones."
     case .listProps:

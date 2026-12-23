@@ -1,6 +1,6 @@
 /** Play the requested mark and gestures. A gesture from before the first state is over. Every value follows from the clock that is passed in. */
 import { MathUtils } from 'three'
-import { gestureAt } from './gestures.mjs'
+import { effort, gestureAt } from './gestures.mjs'
 import { idle } from './idle.mjs'
 import { add, blend, rest } from './pose.mjs'
 import { gait, walk } from './walk.mjs'
@@ -31,7 +31,7 @@ export function performer() {
 
   function at(time) {
     const step = route.at(time - departed)
-    return { pose: add(add(blended(time), idle(time)), gait(step)), step }
+    return { pose: add(add(blended(time), idle(time)), gait(step)), step, busy: effort(gesture?.name, time - started) }
   }
   return { set, at }
 }
