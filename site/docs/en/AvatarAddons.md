@@ -340,7 +340,10 @@ figure, which lies at negative `x`.
 | `gills`, `tail` | expression of Axo: lift and flare, sway and lift |
 
 `step` contains `phase` (angle of the step in radians) and `stride` (0 when
-standing, 1 when walking). The stage moves and turns the figure itself, for example
+standing, 1 when walking). If your figure can sit down, also return `sits: true` next to
+`root`. While it rests, `step` then contains `sit` from 0 (standing) to 1 (sitting): The
+thighs point forward, the seat is 32 cm above the floor, and the feet can dangle with
+`phase`. Without `sits` it only walks about. The stage moves and turns the figure itself, for example
 towards its display, so do not move or turn `root`. `height` is the size in metres. The camera framings follow it. The
 default is 1.5.
 

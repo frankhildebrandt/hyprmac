@@ -342,7 +342,10 @@ Figur, sie liegt bei negativem `x`.
 | `gills`, `tail` | Ausdruck von Axo: Heben und Spreizen, Schwingen und Heben |
 
 `step` enthält `phase` (Winkel des Schritts in Radiant) und `stride` (0 im
-Stand, 1 im Gehen). Die Bühne bewegt und dreht die Figur selbst, etwa zu ihrer Anzeige.
+Stand, 1 im Gehen). Kann sich deine Figur hinsetzen, gib neben `root` auch `sits: true`
+zurück. Dann enthält `step` in Ruhepausen `sit` von 0 (steht) bis 1 (sitzt): Die
+Oberschenkel zeigen nach vorn, die Sitzfläche liegt 32 cm über dem Boden, und die Füße
+können mit `phase` baumeln. Ohne `sits` geht sie nur umher. Die Bühne bewegt und dreht die Figur selbst, etwa zu ihrer Anzeige.
 Verschiebe und drehe `root` daher nicht. `height` ist die Größe in Metern, danach
 richten sich die Kameraausschnitte. Ohne Angabe gilt 1,5.
 

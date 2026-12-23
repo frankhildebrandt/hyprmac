@@ -14,6 +14,7 @@ import { torso } from './torso.mjs'
 const { degToRad } = MathUtils
 export const standing = { phase: 0, stride: 0 }
 
+/** sits tells that it follows step.sit and can sit down on a seat. */
 export function figure() {
   const root = new Group()
   root.name = 'Axo'
@@ -43,5 +44,5 @@ export function figure() {
     wag(pose.tail)
     walk(step, pose.hips)
   }
-  return { root, update }
+  return { root, update, sits: true }
 }

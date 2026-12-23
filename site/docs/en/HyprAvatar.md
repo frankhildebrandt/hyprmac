@@ -547,6 +547,13 @@ the mood belongs in `commands`, for example `["avatar.mood", "serious"]`.
 While the figure waits, it shifts its weight now and then, looks around or tilts
 its head. It stops that while it speaks, walks or gestures.
 
+After about twelve seconds without work it sets off: It strolls across the stage, looks
+around and sits down on a cube of light for a while. Then it returns to its place and greets
+you with a smile. After a pause it begins again. It walks around props, and in a room it
+stays within its limits. Every change of the scene calls it back. While it speaks, or while
+a display or a notice is visible, it stays there, and so it does with every framing other
+than `auto`.
+
 ### Effects
 
 Effects mark a highlight. Each one plays once for a few seconds, several can

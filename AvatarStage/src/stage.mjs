@@ -1,6 +1,6 @@
 /** Turn complete states into pictures. The caller owns the clock, live or frame by frame. */
 import {
-  ACESFilmicToneMapping, Group, MathUtils, PCFShadowMap, PerspectiveCamera, WebGLRenderer,
+  ACESFilmicToneMapping, Group, MathUtils, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer,
 } from 'three'
 import { beam } from './addon/beam.mjs'
 import { blame } from './addon/blame.mjs'
@@ -10,17 +10,19 @@ import { props } from './addon/props.mjs'
 import { sizeOf } from './addon/size.mjs'
 import { venue } from './addon/venue.mjs'
 import { warmer } from './addon/warm.mjs'
-import { across, body, framing, usualHeight } from './camera.mjs'
+import { across, body, framing, surroundings, usualHeight } from './camera.mjs'
 import { display } from './display/display.mjs'
 import { effects } from './effects/effects.mjs'
 import { figure } from './figure/figure.mjs'
 import { follow } from './follow.mjs'
 import { attend, yielding } from './motion/attend.mjs'
 import { facing, towardsAudience } from './motion/facing.mjs'
+import { isClear } from './motion/paths.mjs'
 import { performer } from './motion/performer.mjs'
 import { notices } from './notices/notices.mjs'
 import { accompany } from './room/accompany.mjs'
 import { room } from './room/room.mjs'
+import { seat } from './room/seat.mjs'
 import { footing, subtitle } from './speech/subtitle.mjs'
 import { uploading } from './texture.mjs'
 
@@ -45,11 +47,11 @@ export function stage(canvas, report, measured) {
   const furniture = props(set.scene, { create, report })
   const screen = display(set.scene, report, uploading(renderer))
   const news = notices(set.scene)
-  const captions = subtitle(set.scene)
+  const captions = subtitle(set.scene), cube = seat(set.scene)
   const acting = performer(), special = effects(set.scene)
   const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
-  let photo, isAuto
+  let photo, isAuto, home
   prepareStage()
 
   function prepare(root, predecessor, source) {
@@ -72,7 +74,8 @@ export function stage(canvas, report, measured) {
     photo = state.photo
     isAuto = state.camera === 'auto'
     set.set(state.room, photo)
-    acting.set(state.avatar, time, state.speech)
+    home = state.avatar
+    acting.set(state.avatar, time, state.speech, hasWork(state) ? undefined : ground(state))
     speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
     frame.set(state.camera, time, state.place.space?.cameraDistance)
     frame.ride(Boolean(state.deck), time)
@@ -83,6 +86,18 @@ export function stage(canvas, report, measured) {
     news.set(state.notices ?? [], time)
     if (special.set(state.effect, time) === 'beam') actor.again()
   }
+
+  /** Only in the usual framing, because a figure would walk out of the others. */
+  const hasWork = ({ speech, display, notices, camera }) => Boolean(speech || display || notices?.length || camera !== 'auto')
+
+  /** Where a figure without work may walk. A narrow window shows less of the stage. */
+  const ground = ({ place }) => ({
+    space: place.space,
+    get width() { return wandering() },
+    get sits() { return Boolean(actor.item?.sits) },
+    isClear: (from, to) => isClear(from, to, furniture.boxes().map(({ box }) => box)),
+  })
+  const wandering = () => MathUtils.clamp(.75 * canvas.width / canvas.height, .4, 1.1)
 
   /**
    * What the figure attends to from its own point of view. While it points at the display, it
@@ -119,7 +134,8 @@ export function stage(canvas, report, measured) {
     const { pose, step, busy, words } = acting.at(time, news.feeling(time))
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
-    screen.draw(time, mark.position, aspect, height)
+    /** The display does not follow a figure that is still on its way back to it. */
+    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, aspect, height)
     if (!scenery.isLoading) set.change(time, scenery.isLeaving && !place.isLeaving ? place.body : undefined)
     scenery.advance(time)
     scenery.update(scenery.calls(time), time)
@@ -127,7 +143,9 @@ export function stage(canvas, report, measured) {
     const boxes = furniture.boxes()
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: `display ${screen.side}`, box: screen.space, margin: screen.margin }]
     tall.go(height, time)
-    frame.place(mark.position, time, aspect, tall.at(time), seen, Boolean(photo), covered(time, aspect))
+    const around = step.isRoaming ? [{ id: 'way', box: surroundings(home, wandering(), height) }] : []
+    frame.place(mark.position, time, aspect, tall.at(time), [...seen, ...around], Boolean(photo), covered(time, aspect))
+    cube.draw(step.seat, time)
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', isAuto && seen.length > 0)
     captions.draw(words, camera, across(body(mark.position, height), camera), time)
     actor.update({ ...present(step, pose, busy, height), calls: actor.calls(time) }, time)

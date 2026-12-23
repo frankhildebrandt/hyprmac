@@ -4,26 +4,54 @@ import { cues } from './cue.mjs'
 import { speaker } from '../speech/speaker.mjs'
 import { effort, gestureAt } from './gestures.mjs'
 import { idle } from './idle.mjs'
-import { temper } from './mood.mjs'
-import { add, blend, bounded, rest } from './pose.mjs'
+import { moods, temper } from './mood.mjs'
+import { comeHome, pastime } from './pastime.mjs'
+import { add, blend, bounded, rest, scaled } from './pose.mjs'
+import { seated } from './seat.mjs'
 import { talk } from './talk.mjs'
 import { gait, walk } from './walk.mjs'
 
 const crossfade = .22
 
+const placeOf = ({ x, z, yaw }) => [x, z, yaw].join('/')
+
 export function performer() {
   const isNew = cues(), speech = speaker(), mood = temper()
   let route = walk({ x: 0, z: 0, yaw: 0 }, { x: 0, z: 0, yaw: 0 })
-  let mark, gesture, before = rest, departed = 0, started = 0
+  let mark, gesture, before = rest, departed = 0, started = 0, leisure, leisureStart = 0
 
-  const acting = time => gestureAt(gesture?.name, time - started) ?? rest
+  /** Where the figure is and what it does there, if it has nothing else to do. */
+  const stepAt = time => leisure && time >= leisureStart ? leisure.at(time - leisureStart) : route.at(time - departed)
+
+  const acting = time => {
+    const own = stepAt(time).gesture
+    return (own ? gestureAt(own.name, own.seconds) : gestureAt(gesture?.name, time - started)) ?? rest
+  }
   const blended = time => blend(before, acting(time), MathUtils.smoothstep(time - started, 0, crossfade))
 
-  function set(next, time, said) {
+  /** Whatever the figure does for itself ends here. It hurries back to its mark. */
+  function call(next, time) {
+    const step = stepAt(time)
+    if (!leisure || time < leisureStart) return
+    if (step.gesture) {
+      before = blended(time)
+      gesture = undefined
+      started = time
+    }
+    leisure = undefined
+    if (!step.isRoaming) return
+    route = comeHome(step, next)
+    mark = placeOf(next)
+    departed = time
+  }
+
+  /** ground tells where a figure without work may walk, nothing keeps it at its mark. */
+  function set(next, time, said, ground) {
+    call(next, time)
     speech.set(said, time)
     mood.set(next.mood, time)
     const first = mark === undefined
-    const place = next.x + '/' + next.z + '/' + next.yaw
+    const place = placeOf(next)
     if (place !== mark) {
       route = walk(first ? next : route.at(time - departed), next)
       mark = place
@@ -34,14 +62,16 @@ export function performer() {
       gesture = next.gesture
       started = time
     }
+    leisure = ground && pastime({ x: next.x, z: next.z, yaw: next.yaw }, ground)
+    leisureStart = Math.max(time, departed + route.duration)
   }
 
   /** A feeling is an offset that passes, for example the answer to a notice. */
   function at(time, feeling = {}) {
-    const step = route.at(time - departed)
-    const busy = effort(gesture?.name, time - started), words = speech.at(time)
+    const step = stepAt(time), own = step.gesture
+    const busy = own ? effort(own.name, own.seconds) : effort(gesture?.name, time - started), words = speech.at(time)
     const calm = (1 - busy) * (1 - step.stride) * (1 - (words?.strength ?? 0))
-    const quiet = [idle(time, calm), mood.at(time), feeling, gait(step)].reduce(add, blended(time))
+    const quiet = [idle(time, calm), mood.at(time), feeling, gait(step), seated(step), scaled(moods.happy, step.smile ?? 0)].reduce(add, blended(time))
     const pose = words ? add(quiet, talk(words, busy)) : quiet
     return { pose: { ...bounded(pose), visemes: words?.visemes ?? {} }, step, busy, words }
   }
