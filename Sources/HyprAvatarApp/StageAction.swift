@@ -20,6 +20,12 @@ struct StageAction: Equatable, Identifiable {
     (self.panel, self.isOn, self.isEnabled) = (panel, isOn, isEnabled)
   }
 
+  /// A call of a function that an add-on brings along.
+  init(_ title: String, calling args: [String], isOn: Bool = false) {
+    (self.title, self.args) = (title, args)
+    (panel, self.isOn, isEnabled) = (nil, isOn, true)
+  }
+
   /// The complete command, or nil if the user cancels the panel.
   @MainActor func command() -> [String]? {
     guard let panel else { return args }

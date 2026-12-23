@@ -1,3 +1,4 @@
+import HyprAvatarControl
 import SwiftUI
 
 /// The whole console: two columns in a wide window, one in a narrow one.
@@ -38,6 +39,8 @@ struct ConsoleView: View {
     SpeechPanel(console: console, stage: stage)
     grid("Gestures", stage.gestures, stage)
     grid("Mood", stage.moods, stage)
+    if stage.figures.count > 1 { grid("Figure", stage.figures, stage) }
+    specials(stage, .avatar)
     grid("Effects", stage.effects, stage)
   }
 
@@ -46,15 +49,21 @@ struct ConsoleView: View {
       FloorPlanView(plan: FloorPlan(stage), send: console.send)
       ActionGrid(actions: stage.directions, perform: console.perform)
     }
+    if stage.rooms.count > 1 { grid("Room", stage.rooms, stage) }
+    specials(stage, .room)
     grid("Light", stage.lights, stage)
     grid("Camera", stage.cameras, stage)
     if !stage.props.isEmpty { grid("Props", stage.props, stage) }
-    ForEach(stage.functions) { FunctionForm(function: $0, stage: stage, console: console) }
-    if stage.figures.count > 1 { grid("Appearance", stage.figures, stage) }
-    if stage.rooms.count > 1 { grid("Room", stage.rooms, stage) }
+    specials(stage, .prop)
     ConsoleSection(title: stage.text("Scene")) {
       ActionGrid(
         actions: [stage.setPhoto, stage.removePhoto, stage.resetScene], perform: console.perform)
+    }
+  }
+
+  private func specials(_ stage: StageActions, _ kind: AddonManifest.Kind) -> some View {
+    ForEach(stage.specials.filter { $0.kind == kind }) {
+      SpecialsPanel(specials: $0, stage: stage, console: console)
     }
   }
 

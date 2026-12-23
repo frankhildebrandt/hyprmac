@@ -121,6 +121,11 @@ Zustand: Ein Häkchen zeigt, was gerade gilt, und was gerade nicht geht, ist gra
 | **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, Mikrofon und Sprechen beenden. |
 | **Vortrag** | Öffnen, blättern, abspielen, beenden, einzelne Folien, Design und Export. |
 
+Gesten, Stimmungen und Einstellungen von Räumen und Requisiten kommen aus den Add-ons, die
+gerade auf der Bühne stehen. Hat ein Raum eigene Lichtstimmungen, stehen sie unter **Bühne**. Wechselst
+du die Figur, wechseln auch ihre Gesten. Wie ein Add-on das festlegt, steht unter
+[Knöpfe in Menü und Regie](AvatarAddons.md#knöpfe-in-menü-und-regie).
+
 ### Regie
 
 Die Regie ist ein eigenes Fenster neben der Bühne. Lege die Bühne auf den Beamer oder in
@@ -139,8 +144,10 @@ wenn ein Agent oder die CLI ihn ändert:
 - **Sprechen**: Text eingeben, und die Figur sagt ihn sofort.
 - **Bühnenplan**: die Bühne von oben, das Publikum sitzt unten. Ziehe Figur und Requisiten an
   ihren Platz oder klicke dorthin, wo die Figur stehen soll.
-- **Alles andere**: Licht, Kamera, Gesten, Stimmung, Effekte, Requisiten, Figuren und Räume. Steht
-  etwas mit [eigenen Funktionen](#add-ons) auf der Bühne, erscheinen diese mit ihren Werten.
+- **Figur, Raum und Requisiten**: Was auf der Bühne steht, bringt seine eigenen Knöpfe mit, etwa
+  Gesten, Posen oder das Licht eines Raums. Was sich nur mit Reglern einstellen lässt, liegt
+  darunter in der **Feineinstellung**.
+- **Alles andere**: Licht, Kamera, Effekte und das Wechseln von Figur, Raum und Requisiten.
 
 Klappt ein Befehl nicht, steht der Grund am unteren Rand. Nach einem Neustart bleibt die Regie
 geschlossen.

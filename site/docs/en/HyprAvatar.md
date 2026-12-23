@@ -120,6 +120,11 @@ mark shows what is on, and what is not possible right now is grey.
 | **Figure** | Appearance, mood, gestures, direction, microphone and stop speaking. |
 | **Presentation** | Open, turn pages, play, end, single slides, design and export. |
 
+Gestures, moods and the settings of rooms and props come from the add-ons that are on the stage
+right now. If a room has its own light, you find it under **Stage**. When you change the
+figure, its gestures change too. [Buttons in the menu and the
+console](AvatarAddons.md#buttons-in-the-menu-and-the-console) explains how an add-on sets this.
+
 ### Director’s console
 
 The director’s console is a window of its own beside the stage. Put the stage on the projector
@@ -138,8 +143,9 @@ when an agent or the CLI changes it:
 - **Speech**: enter a text, and the figure says it at once.
 - **Floor plan**: the stage from above with the audience at the lower edge. Drag the figure and
   props to their marks or click where the figure should go.
-- **Everything else**: light, camera, gestures, mood, effects, props, figures and rooms. If
-  something with [functions of its own](#add-ons) is on the stage, they appear with their values.
+- **Figure, room and props**: whatever is on the stage brings its own buttons, such as gestures,
+  poses or the light of a room. What needs sliders is below them under **Fine Adjustment**.
+- **Everything else**: light, camera, effects and changing the figure, the room and the props.
 
 If a command does not work, the reason is at the lower edge. After a restart, the console stays
 closed.

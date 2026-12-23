@@ -4,18 +4,17 @@ import SwiftUI
 /// Calls a function of the figure, the room or a prop with values of the user.
 struct FunctionForm: View {
   let function: StageFunction
-  let stage: StageActions
   let console: Console
   /// What the user has changed since the last call.
   @State private var changes: [String: AddonValue] = [:]
 
   var body: some View {
-    ConsoleSection(title: function.owner) {
+    VStack(alignment: .leading, spacing: 8) {
       Text(verbatim: function.description).font(.callout).foregroundStyle(Color.holoSoft)
       ForEach(function.parameters.sorted { $0.key < $1.key }, id: \.key) { name, parameter in
         ParameterField(name: name, parameter: parameter, value: value(name, parameter))
       }
-      Button(action: call) { Label(function.name, systemImage: "play.fill").lineLimit(1) }
+      Button(action: call) { Label(function.name.readable, systemImage: "play.fill").lineLimit(1) }
         .buttonStyle(ConsoleButtonStyle())
     }
   }

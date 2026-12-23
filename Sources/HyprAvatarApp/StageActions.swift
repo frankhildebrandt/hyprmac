@@ -81,16 +81,23 @@ extension StageActions {
       + installed(.avatar, instead: state.figure.addon)
   }
 
+  /// The own moods of the figure and the shared ones that suit it.
   var moods: [StageAction] {
-    Mood.allCases.map {
-      StageAction(
-        text($0.rawValue.capitalized), .mood, $0.rawValue,
-        isOn: (state.avatar.mood ?? .neutral) == $0)
-    }
+    own("mood")
+      + (figure?.moods ?? Mood.allCases).map {
+        StageAction(
+          text($0.rawValue.capitalized), .mood, $0.rawValue,
+          isOn: (state.avatar.mood ?? .neutral) == $0)
+      }
   }
 
+  /// The own gestures of the figure and the shared ones that suit it. An own one replaces a shared one of the same name.
   var gestures: [StageAction] {
-    Gesture.allCases.map { StageAction(text($0.rawValue.capitalized), .gesture, $0.rawValue) }
+    let own = own("gesture").map { StageAction($0.title, calling: $0.args) }
+    let shared = (figure?.gestures ?? Gesture.allCases).map {
+      StageAction(text($0.rawValue.capitalized), .gesture, $0.rawValue)
+    }
+    return own + shared.filter { action in !own.contains { $0.title == action.title } }
   }
 
   var directions: [StageAction] {

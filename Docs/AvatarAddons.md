@@ -98,6 +98,7 @@ hyprmacctl avatar picture
 | `functions` | Bis zu 32 Funktionen, bei jeder Art mit Code erlaubt. |
 | `scene` | Nur bei `room`: das Licht, mit dem der Raum erscheint. |
 | `space` | Nur bei `room`: der [freie Platz](#enge-räume) zwischen Wänden und Möbeln. |
+| `gestures`, `moods` | Nur bei `avatar`: die gemeinsamen Gesten und Stimmungen, die zur Figur passen, etwa `["nod", "wave"]`. Ohne Angabe sind es alle. |
 | `design` | Nur bei `design`, dann ohne `main` und `functions`: das [Aussehen der Karten](#ein-firmendesign). |
 
 Schreibe `prompt` für ein Modell, das die Requisite noch nie gesehen hat. Es
@@ -117,6 +118,26 @@ Teil von JSON Schema:
 Aussehen beim Aufstellen. Eine `description` je Parameter ist möglich. Lässt ein
 Aufruf einen Wert weg, bleibt der zuletzt gesetzte erhalten. Namen beginnen mit
 einem Kleinbuchstaben und enthalten Buchstaben, Ziffern oder `_`.
+
+### Knöpfe in Menü und Regie
+
+Was auf der Bühne steht, bringt seine Funktionen in Menü und
+[Regie](HyprAvatar.md#regie) mit. Die Parameter bestimmen, wie sie aussehen:
+
+| Parameter | Darstellung |
+| --- | --- |
+| Genau ein `enum`, sonst höchstens Zahlen | Ein Knopf je Wert. Die Zahlen behalten ihren letzten Wert. |
+| Nur ein `boolean` | Ein Schalter. |
+| Keine | Ein Knopf. |
+| Alles andere | Ein Formular, nur in der Regie unter **Feineinstellung**. |
+
+Bei einer Figur stehen die Werte eines `enum` mit dem Namen `gesture` bei den Gesten und
+die von `mood` bei den Stimmungen, jeweils vor den gemeinsamen. Eine eigene Geste ersetzt
+die gemeinsame mit demselben Namen. Passt eine gemeinsame nicht zur Figur, lass sie in
+`gestures` oder `moods` weg. Die beiden Listen ordnen nur die Auswahl und stehen auch in
+`avatar.addon.list`. `avatar.gesture` und `avatar.mood` nehmen weiterhin jeden Namen an.
+
+### Das Modul
 
 `main.js` baut die Requisite einmal auf und zeichnet danach nur noch:
 
