@@ -28,8 +28,7 @@ import Testing
   let first = try #require(fixture.shown.last?.speech)
   try fixture.runtime.execute(["avatar.say", "Nein."])
   #expect(fixture.shown.last?.speech?.serial == first.serial + 1)
-  try await Task.sleep(for: .seconds(1.5))
-  #expect(fixture.shown.last?.speech == nil)
+  #expect(await eventually { fixture.shown.last?.speech == nil })
 }
 
 @MainActor @Test func silenceEndsTheSpeechAndARestartDoesNotRepeatIt() throws {

@@ -19,9 +19,8 @@ import HyprIPC
     directory: environment.addons, confirm: confirm,
     changed: { [weak self] in self?.addonsChanged() })
   private let confirm: AddonConsent
-  /// Ends the time of each visible notice.
-  private var timers: [String: Task<Void, Never>] = [:]
-  private var talking: Task<Void, Never>?
+  /// They end notices and speeches and turn the pages of a deck that plays by itself.
+  private let timers = Timers()
   private var photos: PictureStore { PictureStore(environment.root, .photos) }
   private var slides: PictureStore { PictureStore(environment.root, .slides) }
   package private(set) var settings = AvatarSettings()
@@ -62,8 +61,7 @@ import HyprIPC
 
   package func stop() {
     watcher.stop()
-    for timer in timers.values { timer.cancel() }
-    talking?.cancel()
+    timers.cancelAll()
     server?.stop()
     server = nil
   }
@@ -100,7 +98,8 @@ import HyprIPC
       try deck.go(args[1])
       return turn(&next, to: deck)
     case .closeDeck:
-      (next.deck, next.display) = (nil, nil)
+      timers.cancel("deck")
+      (next.deck, next.display, next.speech) = (nil, nil, nil)
       show(next)
     case .setNotice:
       let notice = try next.notify(NoticePatch(args[1]))
@@ -133,40 +132,47 @@ import HyprIPC
 
   /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
   private func turn(_ next: inout StageState, to deck: Deck) -> Message {
-    if deck.opensSlide(after: next.deck) {
+    let isNew = deck.opensSlide(after: next.deck)
+    if isNew {
+      if next.deck?.slide.say != nil { next.speech = nil }
       deck.slide.gesture.map { next.play($0) }
       deck.slide.effect.map { next.play($0) }
     }
     (next.deck, next.display) = (deck, deck.display)
-    show(next)
+    if isNew, let text = deck.slide.say { say(text, on: &next) } else { show(next) }
+    if deck.isPlaying {
+      timers.set("deck", after: deck.duration) { [weak self] in
+        _ = try? self?.execute([AvatarCommand.goDeck.rawValue, "next"])
+      }
+    } else {
+      timers.cancel("deck")
+    }
     return deck.summary.merging(["accepted": true]) { $1 }
   }
 
   /// The speech leaves the state when it is over. Returns its length in seconds.
+  @discardableResult
   private func say(_ text: String, on next: inout StageState) -> Double {
     let speech = Speech(text, after: next.speech)
     next.speech = speech
     show(next)
-    talking?.cancel()
-    talking = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(speech.seconds))
-      guard !Task.isCancelled, let self, var next = self.state, next.speech == speech else {
-        return
-      }
-      next.speech = nil
-      self.show(next)
-    }
+    change("speech", after: speech.seconds) { $0.speech = nil }
     return speech.seconds
   }
 
   private func expire(_ notice: Notice) {
-    timers.removeValue(forKey: notice.id)?.cancel()
-    guard notice.seconds > 0 else { return }
-    timers[notice.id] = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(notice.seconds))
-      guard !Task.isCancelled, let self, var next = self.state, next.dismiss(notice.id) else {
-        return
-      }
+    let name = "notice " + notice.id
+    guard notice.seconds > 0 else { return timers.cancel(name) }
+    change(name, after: notice.seconds) { _ = $0.dismiss(notice.id) }
+  }
+
+  /// Change the state that the stage has at that time.
+  private func change(
+    _ name: String, after seconds: Double, _ edit: @escaping (inout StageState) -> Void
+  ) {
+    timers.set(name, after: seconds) { [weak self] in
+      guard let self, var next = self.state else { return }
+      edit(&next)
       self.show(next)
     }
   }
@@ -194,6 +200,7 @@ import HyprIPC
     if let slide = state.display, slide.card == nil, !slides.contains(slide.source) {
       state.display = nil
     }
+    state.deck?.pause()
     if let deck = state.deck,
       !deck.slides.allSatisfy({ $0.display.card != nil || slides.contains($0.display.source) })
     {

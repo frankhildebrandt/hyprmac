@@ -106,7 +106,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .openDeck: _ = try DeckPlan(values[0])
     case .goDeck:
       guard ScenePatch.matches(values[0], Deck.targets) else {
-        throw CommandError("Expected next, previous, first, last or the number of a slide")
+        throw CommandError(
+          "Expected next, previous, first, last, play, pause or the number of a slide")
       }
     case .setPhoto: _ = try PhotoPatch(values[0])
     case .setNotice: _ = try NoticePatch(values[0])

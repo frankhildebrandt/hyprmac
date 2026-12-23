@@ -47,6 +47,15 @@ struct ObjectFields {
     return file
   }
 
+  /// Without a value it is false.
+  mutating func flag(_ name: String) throws -> Bool {
+    guard let value = take(name) else { return false }
+    guard case .bool(let flag)? = AddonValue(value) else {
+      throw CommandError("Expected \(name) as true or false")
+    }
+    return flag
+  }
+
   mutating func choice<Value: RawRepresentable & CaseIterable>(_ name: String) throws -> Value?
   where Value.RawValue == String {
     try Self.choice(name, from: &fields)
