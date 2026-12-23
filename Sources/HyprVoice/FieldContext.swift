@@ -51,16 +51,16 @@ extension VoiceProfile {
 }
 
 extension VoiceProfile {
-  /// Only narrow the grants from the start of this dictation.
+  /// Retain the starting rules and order, narrowing consent by the spelling sent to the provider.
   mutating func restrictHints(to current: VoiceProfile?) {
     guard let current, model == current.model else {
       context = .off
-      cloudWords = []
+      cloudEntries = []
       return
     }
     if current.context != context { context = .off }
     let allowed = Set(current.cloudWords)
-    cloudWords.removeAll { !allowed.contains($0) }
+    cloudEntries.removeAll { !allowed.contains($0.spelling) }
   }
 }
 
@@ -70,7 +70,7 @@ extension VoiceRuntime {
     -> (VoiceProfile, String?)
   {
     let cloud = original.model.audioProvider != nil
-    guard original.usesFieldContext || (cloud && !original.cloudWords.isEmpty) else {
+    guard original.usesFieldContext || (cloud && !original.cloudEntries.isEmpty) else {
       if original.model.upload != nil, !(await permission(for: app, id: id)()) {
         throw VoiceFailure.noTarget
       }
@@ -100,6 +100,10 @@ extension VoiceRuntime {
       }
     }
     if cloud, !(await permission(for: app, id: id)()) { throw VoiceFailure.noTarget }
+    if profile.model.audioProvider == .groq, app.identified, !profile.cloudEntries.isEmpty {
+      profile.frequencies =
+        settings.usage?.frequencies(for: app.bundle, entries: profile.cloudEntries) ?? [:]
+    }
     narrow()
     guard profile.usesFieldContext, state.dictation.id == id, !Task.isCancelled else {
       return (profile, nil)

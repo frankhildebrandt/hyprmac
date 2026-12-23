@@ -1,0 +1,98 @@
+---
+import { projectLink, type Language } from '../links'
+import { tools } from '../tools'
+import { ui } from '../ui'
+import Icon from './Icon.astro'
+interface Props {
+  lang: Language
+}
+const { lang } = Astro.props
+---
+
+<nav class="tools" aria-labelledby="tools">
+  <strong id="tools">{ui[lang].tools}</strong>
+  {tools.map((tool) => (
+    <a href={projectLink(tool.guide, lang)}>
+      <span class="prompt">
+        <Icon name="terminal" size={18} />
+      </span>
+      <span class="details">
+        <span class="name">{tool.name}</span>
+        <span>{tool[lang]}</span>
+      </span>
+      <Icon name="arrow" size={16} />
+    </a>
+  ))}
+</nav>
+
+<style>
+  .tools {
+    width: min(97% - 14px, 1666px);
+    margin: 14px auto 7px;
+    display: grid;
+    grid-template-columns: auto repeat(2, minmax(0, 1fr));
+    align-items: center;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #15141e;
+  }
+  strong {
+    padding: 0 26px 0 22px;
+    font: 560 17px/1.3 var(--display);
+    letter-spacing: -0.035em;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    padding: 13px 20px;
+    border-left: 1px solid var(--border);
+    color: #c9b8ff;
+  }
+  a:is(:hover, :focus-visible) {
+    background: #ffffff0b;
+  }
+  a:focus-visible {
+    outline-offset: -3px;
+  }
+  .prompt {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #2c2838;
+  }
+  .details {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #cbc9d8;
+  }
+  .name {
+    display: block;
+    font: 560 15px/1.5 var(--mono);
+    color: var(--ink);
+  }
+  @media (max-width: 900px) {
+    .tools {
+      grid-template-columns: minmax(0, 1fr);
+      margin-block: 8px 0;
+    }
+    strong {
+      padding: 12px 14px 10px;
+    }
+    a {
+      padding: 11px 14px;
+      border: 0;
+      border-top: 1px solid var(--border);
+    }
+    .details {
+      font-size: 13px;
+    }
+  }
+</style>

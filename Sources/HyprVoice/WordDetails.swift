@@ -10,7 +10,12 @@ struct WordDetails: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text(verbatim: word.spelling).fontWeight(.semibold)
+      HStack {
+        if word.favorite == true {
+          Image(systemName: "star.fill").accessibilityLabel(text("Favorite for Groq"))
+        }
+        Text(verbatim: word.spelling).fontWeight(.semibold)
+      }
       HStack(spacing: 8) {
         if overridden {
           Label(text("Overridden"), systemImage: "square.on.square")

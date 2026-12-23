@@ -101,6 +101,8 @@ oder das MCP-Werkzeug `voice_status`.
 | `voice.settings` | Einstellungen öffnen. |
 | `voice.dictionary` | Das Wörterbuch auf diesem Mac öffnen. |
 | `voice.word.set <target> <spelling> <variants> <sharing>` | Persönlichen Wörterbucheintrag anlegen oder ersetzen lassen. |
+| `voice.word.favorite <target> <spelling> <favorite>` | Persönlichen Favoriten mit `on` setzen oder mit `off` entfernen lassen. |
+| `voice.reset_usage` | Wortzähler für alle Apps zurücksetzen lassen. |
 | `voice.word.remove <target> <spelling>` | Entfernen eines persönlichen Eintrags anfragen. |
 | `voice.chatgpt` | Die lokale Kontoverwaltung öffnen. Anmeldung und Abmeldung erfolgen am Mac. |
 | `voice.preference <setting> <value>` | Eine befristete Änderung anfragen. |
@@ -135,10 +137,18 @@ eine [lokale Lua-Belegung](HyprVoice.md#tastatur-und-vorschau).
 hyprmacctl voice dictionary
 hyprmacctl voice word set '*' HyprVoice '["Hyper Voice","Hyper-Voice","HyperVoice"]' local
 hyprmacctl voice word set com.example.editor CodeKit '[]' cloud
+hyprmacctl voice word favorite com.example.editor CodeKit on
+hyprmacctl voice reset_usage
 hyprmacctl voice word remove com.example.editor CodeKit
 ```
 
-Die MCP-Tools heißen `voice_dictionary`, `voice_word_set` und `voice_word_remove`.
+Mit `voice_word_favorite` (`target`, `spelling`, `favorite` als `on` oder `off`)
+änderst du nur die Priorität eines vorhandenen persönlichen Eintrags für
+Groq. `voice_reset_usage` löscht nach Bestätigung am Mac die lokalen
+Wortzähler aller Apps. Kein Befehl gibt Zählerstände zurück. `voice.reset`
+behält die Zähler, `set` behält den Favoritenstatus.
+
+Weitere MCP-Tools sind `voice_dictionary`, `voice_word_set` und `voice_word_remove`.
 Für `set` sind alle vier Argumente Zeichenketten. `target` ist `*` oder
 eine exakte Bundle-ID, `spelling` die gewünschte Schreibweise. Wie im
 Wörterbuch gelten pro Schreibweise und Variante höchstens 128 Zeichen und

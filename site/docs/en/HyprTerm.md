@@ -4,7 +4,8 @@
 
 HyprTerm is a terminal prototype for Apple Silicon running macOS 26 or later
 with SIP enabled. You can build it separately. [HyprMac](GettingStarted.md),
-[HyprBrowser](BrowserGettingStarted.md) and [HyprVoice](HyprVoice.md) run independently.
+[HyprBrowser](BrowserGettingStarted.md), [HyprVoice](HyprVoice.md) and
+[HyprAvatar](HyprAvatar.md) run independently.
 
 ## Build and launch
 
@@ -31,7 +32,9 @@ leaves installation and launch to you. For Lua, this build needs the Homebrew pa
 `luajit` at `/opt/homebrew/opt/luajit`. To build the optional shared CLI,
 run `swift build -c release --product hyprmacctl` at the repository root.
 
-## The first native window
+## Windows and sessions
+
+### The first native window
 
 The [window prototype (German)](../../../Experiments/HyprTerm/NativeWindow/README.md)
 connects an AppKit window to a shell through a pseudoterminal (PTY).
@@ -62,7 +65,7 @@ your home directory. The shell reads its usual startup files, such as
 [HyprTerm template](../../../Examples/terminal.lua) for `~/.config/hyprterm/config.lua`.
 Each new window reads the file again.
 
-## Background sessions
+### Background sessions
 
 **⌘W** and the red close button close an idle shell immediately. You lose
 any unsent text at the prompt. If jobs are running or suspended, a program
@@ -98,7 +101,7 @@ The [CLI and MCP](Control.md#independent-ipc-servers) can ask HyprMac to open
 a window or close the active HyprTerm window. An expanded SessionView and a separate
 session service are planned.
 
-## Launching tools
+### Launching tools
 
 Add the programs you want to open directly to `~/.config/hyprterm/config.lua`.
 With these examples, the **Tools** menu appears in the next window you open.
@@ -148,7 +151,9 @@ The [CLI and MCP](Control.md#independent-ipc-servers) can also open tools
 without a key binding. Enable only entries you want to make available
 this way. Project files such as `.hyprterm.lua` cannot affect these tools.
 
-## Keyboard shortcuts in the terminal
+## Keyboard, mouse and clipboard
+
+### Keyboard shortcuts in the terminal
 
 HyprTerm passes **Ctrl** combinations and special keys to the foreground
 program. **Shift+Tab** is distinct from **Tab** and **Ctrl+Y**. Programs
@@ -165,7 +170,7 @@ modifier on arrow keys and Backspace.
 The **⌘** shortcuts you bind in Lua belong to HyprTerm's menu bar.
 **⌘C** copies a selection. **Ctrl+C** goes to the foreground program.
 
-## Scrolling
+### Scrolling
 
 Scroll with the mouse wheel or two fingers on the trackpad to read earlier
 output. New lines leave your reading position in place until that part of
@@ -178,7 +183,7 @@ position. On the alternate screen, it can request arrow keys for the wheel
 instead. Hold **Shift** to scroll only the current screen's history without
 sending input to the program.
 
-## Mouse clicks
+### Mouse clicks
 
 When a program enables mouse reporting, it receives left, middle and right
 clicks. Depending on the mode it requests, it can also receive drags and
@@ -189,7 +194,7 @@ To select text, hold **Shift** before you press the left mouse button.
 When mouse reporting is off or you are reading scrollback, select text as
 usual without **Shift**. **⌘-click** still opens web links.
 
-## Opening web links
+### Opening web links
 
 Hold **⌘** and click an HTTP or HTTPS address. HyprTerm also recognizes links
 across soft wraps and in scrollback. If the label of an OSC 8 link differs
@@ -216,7 +221,7 @@ applies to closed named windows. T3 thread links still follow the
 [local search rules](Control.md#browser-commands). Without a matching local
 instance, HyprBrowser won't open the thread in the cloud.
 
-## Copy and paste
+### Copy and paste
 
 With the [local template](Lua.md#hyprterm), shortcuts take effect in the
 next window you open. Drag to select text, holding **Shift** if
@@ -235,7 +240,9 @@ This includes a single line ending in a line break. If the text and
 its control sequences do not fit in the 1 MiB write buffer, HyprTerm
 rejects the entire paste. Try a smaller selection or wait a moment.
 
-## Appearance per window
+## Appearance
+
+### Appearance per window
 
 Activate HyprTerm and choose **View** in the macOS menu bar.
 **HyprTerm → Settings…** opens the last section you used.
@@ -276,7 +283,7 @@ option("cursor_color", "auto")
 Colors use Display P3 `#RRGGBB`. The `cursor_color` setting also accepts
 `"auto"`. These options are available only in the personal file.
 
-## Background and opacity
+### Background and opacity
 
 For 80% background opacity and a 60% cloud blend, add these lines to
 `~/.config/hyprterm/config.lua`. Open a new window to load your personal
@@ -328,7 +335,33 @@ Use absolute paths or `~/`. More specific rules extend outer rules. A project
 file overrides only the values it sets. When you leave a directory, the
 settings for the new destination take effect.
 
-## What the experiments show
+## Control and security
+
+All windows share the app’s IPC server. The CLI and MCP can use
+the [shared Command API](Control.md#independent-ipc-servers) to request a
+copy or paste. You confirm each external clipboard request in the active
+window. The response contains no terminal or clipboard text.
+[Appearance commands](Control.md#hyprterm-appearance) take effect directly.
+Only `terminal.view.save` saves the default. The protocol, server
+ownership and commands available while the UI is closed remain open
+questions for the planned session service.
+
+Terminal input can execute commands. Previews and output can expose secrets. Sending
+input and reading content require separate permissions enforced by the server. A user ID
+alone [cannot distinguish programs](Control.md#transport-and-results). Status reports,
+search results, and logs exclude terminal content and environment variable values.
+HyprTerm does not save previews. The CLI and MCP require the same confirmation when
+data is at risk.
+
+HyprTerm’s own Lua file will support live reload. Only explicit `bind(...)` calls register
+global shortcuts. Without bindings, all keys remain free. The first window supports
+German, English, French, Spanish, and Italian. The app uses its per-app macOS language
+with English as the fallback. Lua can override the selection. Machine-readable formats
+remain language-independent.
+
+## Experiments
+
+### What the experiments show
 
 The three preliminary experiments ran without windows and used synthetic output.
 In the first two experiments, the child process kept running when the client
@@ -371,7 +404,7 @@ pixel for pixel. The new VT view ran in the same process. The synthetic
 PTY child kept its PID. The time from a physical keystroke to a visible
 response on the display remains unmeasured.
 
-## Requirements for a Metal handoff
+### Requirements for a Metal handoff
 
 The client requires a local patch to Ghostty’s
 [internal renderer](Animations.md#limitations-and-alternatives). The patch is tied
@@ -381,7 +414,9 @@ when changing versions.
 The preferred design still uses a dedicated session service with a pseudoterminal
 (PTY) and libghostty-vt. tmux remains an alternative.
 
-## Detaching and reattaching
+## Planned
+
+### Detaching and reattaching
 
 In the proposed design, each **session** has a stable ID. The service owns the shell and
 its running programs, the PTY, the normal and alternate screens, scrollback, and parser
@@ -416,7 +451,7 @@ resizing, and buffer limits for slow clients remain open. We still need to decid
 the service starts and shuts down after the last session. Another open question is how
 to handle different snapshot versions when an older service survives an app update.
 
-## Windows and SessionView
+### Windows and SessionView
 
 In the planned UI, a **pane** displays one session. A tab arranges panes in splits,
 and a window holds tabs. You can move a session out of a split into its own window
@@ -430,7 +465,7 @@ You can create, name, pin, attach, detach, and end sessions here. Search covers 
 such as name, project, working directory, and worktree. A preview shows current output.
 Activity and unread output indicators remain visible even with previews hidden.
 
-## Lua environments and worktrees
+### Lua environments and worktrees
 
 The design calls for reusable Lua templates for named sessions, working directories,
 startup commands, environment variables, windows, tabs, and splits. Each worktree
@@ -453,7 +488,7 @@ state is unclear and asks for confirmation if data could be lost. Automatic clea
 is limited to worktrees HyprTerm can verify it created. The conditions for running
 cleanup remain open.
 
-## Coding agents
+### Coding agents
 
 The plan calls for separate adapters for tools such as Codex and Claude Code.
 HyprTerm uses hooks and events to associate a detected agent’s status with its
@@ -463,27 +498,3 @@ notify you when a task finishes.
 
 T3 Code stays unchanged. Native task management and project controls across apps
 are options for later.
-
-## Control and security
-
-All windows share the app’s IPC server. The CLI and MCP can use
-the [shared Command API](Control.md#independent-ipc-servers) to request a
-copy or paste. You confirm each external clipboard request in the active
-window. The response contains no terminal or clipboard text.
-[Appearance commands](Control.md#hyprterm-appearance) take effect directly.
-Only `terminal.view.save` saves the default. The protocol, server
-ownership and commands available while the UI is closed remain open
-questions for the planned session service.
-
-Terminal input can execute commands. Previews and output can expose secrets. Sending
-input and reading content require separate permissions enforced by the server. A user ID
-alone [cannot distinguish programs](Control.md#transport-and-results). Status reports,
-search results, and logs exclude terminal content and environment variable values.
-HyprTerm does not save previews. The CLI and MCP require the same confirmation when
-data is at risk.
-
-HyprTerm’s own Lua file will support live reload. Only explicit `bind(...)` calls register
-global shortcuts. Without bindings, all keys remain free. The first window supports
-German, English, French, Spanish, and Italian. The app uses its per-app macOS language
-with English as the fallback. Lua can override the selection. Machine-readable formats
-remain language-independent.

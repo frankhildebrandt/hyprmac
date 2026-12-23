@@ -39,11 +39,18 @@ export const apps = [
     de: { summary: 'Systemweit diktieren mit Live-Vorschau', anchor: 'bauen-und-starten' },
     en: { summary: 'System-wide dictation with live preview', anchor: 'build-and-launch' },
   },
+  {
+    name: 'HyprAvatar',
+    icon: avatar,
+    guide: 'HyprAvatar.md',
+    de: { summary: '3D-Bühne für Vorträge und Hinweise', anchor: 'bauen-und-starten' },
+    en: { summary: '3D stage for talks and notices', anchor: 'build-and-launch' },
+  },
 ]
 
 export function guideIcon(file: string) {
   if (file === 'HyprVoice.md') return voice
-  if (file === 'HyprAvatar.md') return avatar
+  if (file.includes('Avatar')) return avatar
   if (file.startsWith('HyprTerm')) return terminal
   if (file.includes('Browser') || file === 'T3Client.md') return browser
   return mac

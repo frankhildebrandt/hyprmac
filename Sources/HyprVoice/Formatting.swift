@@ -7,16 +7,41 @@ extension VoiceProfile {
     phrase.folding(options: .caseInsensitive, locale: nil).precomposedStringWithCanonicalMapping
   }
 
+  /// Use the same literal phrase boundaries for formatting and dictionary hints.
+  private static func expression(for keys: Dictionary<String, String>.Keys) -> NSRegularExpression?
+  {
+    guard !keys.isEmpty else { return nil }
+    let phrases = keys.sorted { $0.count > $1.count }
+      .map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+    let pattern = #"(?<![\p{L}\p{M}\p{N}_])(?:"# + phrases + #")(?![\p{L}\p{M}\p{N}_])"#
+    return try? NSRegularExpression(pattern: pattern, options: .caseInsensitive)
+  }
+
+  /// Resolve the longest phrase across all rules before checking its cloud permission.
+  func matchedSpellings(in text: String, clipped: Bool = false) -> Set<String> {
+    guard !cloudEntries.isEmpty, let words = Self.expression(for: vocabulary.keys) else {
+      return []
+    }
+    var approved: [String: String] = [:]
+    for entry in cloudEntries {
+      for phrase in entry.phrases { approved[phrase] = entry.spelling }
+    }
+    let text = text.precomposedStringWithCanonicalMapping
+    let source = text as NSString
+    var found = Set<String>()
+    for match in words.matches(in: text, range: NSRange(location: 0, length: source.length)) {
+      if clipped && match.range.location == 0 { continue }
+      let key = Self.vocabularyKey(source.substring(with: match.range))
+      if let spelling = approved[key] { found.insert(spelling) }
+    }
+    return found
+  }
+
   /// Match the longest phrase at each position in the original speech, keeping replacements literal.
   private func applyVocabulary(to text: String) -> String {
     guard !vocabulary.isEmpty else { return text }
     let text = text.precomposedStringWithCanonicalMapping
-    let phrases = vocabulary.keys.sorted { $0.count > $1.count }
-      .map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
-    let pattern = #"(?<![\p{L}\p{M}\p{N}_])(?:"# + phrases + #")(?![\p{L}\p{M}\p{N}_])"#
-    guard let words = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else {
-      return text
-    }
+    guard let words = Self.expression(for: vocabulary.keys) else { return text }
     let source = text as NSString
     var end = 0
     var result = ""

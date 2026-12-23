@@ -19,7 +19,9 @@ package struct VoiceDictionary {
 
   package mutating func reload() {
     do {
-      let saved = try VoiceRulesFile(file: file).read(default: [VoiceWord]()) { $0.count * 4 }
+      let saved = try VoiceRulesFile(file: file).read(default: [VoiceWord]()) { words in
+        words.reduce(0) { $0 + ($1.favorite == nil ? 4 : 5) }
+      }
       try VoiceWord.validate(saved)
       words = saved
       invalid = false
