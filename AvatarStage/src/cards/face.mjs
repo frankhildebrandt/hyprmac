@@ -34,9 +34,14 @@ const lowest = 80
 const linesOf = ({ items, steps, table, columns }) =>
   (items ?? steps ?? table?.rows)?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
 
-/** A title usually has two lines, a very long one takes a third. */
-function headline(context, { title, image }, isTitle, room, largest) {
-  const limits = { width: room, lines: isTitle || image ? 3 : 2, size: isTitle ? 170 : largest, least: isTitle ? 90 : Math.min(60, largest * .8), weight: 700 }
+/** The longest text that still counts as the line below the title of an opening slide. */
+const subtitle = 120
+const isOpening = card => !bodyOf(card) && !(card.text?.length > subtitle)
+
+/** A title usually has two lines, a very long one takes a third. On an opening slide it is the largest. */
+function headline(context, card, room, largest) {
+  const { title, text, image } = card, isTitle = isOpening(card)
+  const limits = { width: room, lines: isTitle || image ? 3 : 2, size: isTitle ? text ? 140 : 170 : largest, least: isTitle ? 90 : Math.min(60, largest * .8), weight: 700 }
   const block = fit(context, title, limits)
   return block.isCut ? fit(context, title, { ...limits, lines: 3, least: isTitle ? 60 : 44 }) : block
 }
@@ -44,7 +49,7 @@ function headline(context, { title, image }, isTitle, room, largest) {
 /** The places of the heading, the introduction, the caption and the content between them. */
 function layout(context, card, type = usual) {
   const body = bodyOf(card), inner = side.roomBeside(card), label = card.label && heading(context, card.label, inner)
-  const title = card.title && headline(context, card, !body && !card.text, inner, type.title)
+  const title = card.title && headline(context, card, inner, type.title)
   const lead = card.lead && fit(context, card.lead, { width: inner, lines: 2, size: type.words, least: type.least, weight: 400 })
   const below = (label ? 78 : 0) + (title ? heightOf(title) : 0), leadTop = below && lead ? below + 14 : below
   const above = leadTop + (lead ? heightOf(lead) : 0)
