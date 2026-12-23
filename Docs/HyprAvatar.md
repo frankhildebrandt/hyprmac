@@ -341,6 +341,8 @@ hyprmacctl avatar display set '{ "card": { "title": "So kommt eine Bestellung an
     { "from": "api", "to": "paid" },
     { "from": "paid", "to": "db", "text": "ja" },
     { "from": "paid", "to": "mail", "text": "nein" }] } } }'
+hyprmacctl avatar display set '{ "card": { "title": "Darf es live gehen?",
+  "flow": "flowchart LR\n test{Tests grün?} -->|ja| live[(Live)]\n test -->|nein| fix[Nachbessern]" } }'
 ```
 
 | Feld | Bedeutung |
@@ -357,6 +359,10 @@ Die Kästen erscheinen in der Reihenfolge von `nodes`, ein Pfeil kommt mit seine
 Kasten. Mit `shown` und `focus` erklärst du sie nacheinander. Schickst du die Karte mit
 anderen Werten in `note`, `rating` oder `active`, bleibt alles an seinem Platz. So zeigt
 ein Architekturbild auch, wo es gerade klemmt.
+
+Statt des Objekts nimmt `flow` auch ein `flowchart` in der Schreibweise von
+[Mermaid](https://mermaid.js.org/syntax/flowchart.html). Richtung, Farben und Gruppen darin
+haben keine Wirkung, `note`, `rating` und `active` gibt es nur im Objekt.
 
 #### Countdown
 
@@ -433,6 +439,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Tabelle, Codeblock | Tabelle und Quelltext auf der Karte. |
 | `![](bild.png)` | Allein füllt das Bild oder Video die Anzeige, sonst steht das Bild auf der Karte neben dem Text. Der Pfad gilt ab dem Ordner der Datei. |
 | Mehrere Bilder | 2 bis 4 stehen nebeneinander. Der Text in `![Vorher](a.png)` ist die Beschriftung. |
+| Codeblock `mermaid` | Ein `flowchart` wird als [Ablauf](#abläufe-und-architektur) gezeichnet, andere Diagramme erscheinen als Quelltext. |
 | `<!-- Text -->` | Notizen für dich. |
 | `<!-- say: Text -->` | Diesen Text [spricht](#sprechen) die Figur. |
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |

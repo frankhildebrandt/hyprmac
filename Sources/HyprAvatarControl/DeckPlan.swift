@@ -144,8 +144,8 @@ extension DeckPlan {
         "type": "string", "pattern": "^/",
         "description":
           "Absolute path of a PDF, a Markdown file or a JSON file with these fields. In Markdown, a heading or --- begins "
-          + "a slide, * lists reveal their points one by one, <!-- comments --> are notes, <!-- say: words --> are spoken "
-          + "and a code block named slide holds the other fields of a slide as JSON.",
+          + "a slide, * lists reveal their points one by one, <!-- comments --> are notes, <!-- say: words --> are spoken, "
+          + "a mermaid block with a flowchart is drawn and a code block named slide holds the other fields of a slide as JSON.",
       ],
       "slides": [
         "type": "array", "items": ["type": "object"], "minItems": 1, "maxItems": Deck.limit,

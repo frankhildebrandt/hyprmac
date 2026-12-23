@@ -110,13 +110,16 @@ extension Card {
         "text": text(Flow.Link.textLimit, "Such as yes or HTTPS"),
         "active": ["type": "boolean", "description": "Light runs along the link"],
       ], ["from", "to"])
-    return object(
+    let fields = object(
       [
         "nodes": list(1...Flow.maxNodes, ["anyOf": [text(Flow.Node.textLimit), node]]),
         "links": list(0...Flow.maxLinks, link, "Without links every box leads to the next one."),
-      ], ["nodes"],
-      "Boxes and arrows for a process, a decision, a hierarchy or an architecture. The stage arranges them. Up to 8 boxes stay large. Send the card again when a note, a rating or active changes."
-    )
+      ], ["nodes"])
+    return [
+      "anyOf": [fields, ["type": "string", "description": "A flowchart of Mermaid"]],
+      "description":
+        "Boxes and arrows for a process, a decision, a hierarchy or an architecture. The stage arranges them. Up to 8 boxes stay large. Send the card again when a note, a rating or active changes.",
+    ]
   }
 
   private static var rating: Message {

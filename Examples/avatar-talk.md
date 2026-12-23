@@ -34,6 +34,16 @@ Diese Datei ist der ganze Vortrag. Jede Überschrift beginnt eine Folie.
 | PDF | Seiten | keine |
 | JSON | `slides` | `notes` |
 
+# Auch Abläufe
+
+```mermaid
+flowchart LR
+  text([Text]) --> agent[Agent]
+  agent --> check{Passt alles?}
+  check -->|ja| stage[Bühne]
+  check -->|nein| text
+```
+
 # Auch Quelltext
 
 ```swift
