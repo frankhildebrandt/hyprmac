@@ -36,6 +36,9 @@ import HyprWindowing
   private var focused: FocusedKeys?
   private let loudspeaker = Loudspeaker()
   private lazy var menu = AvatarMenu { [weak self] in self?.runtime.run($0) }
+  private lazy var microphone = Microphone(
+    heard: { [weak self] in self?.window.stage.hear($0) },
+    failed: { [weak self] in self?.report($0) })
   private lazy var tiling = WindowTiling(session: environment.session) { [weak self] in
     self?.window.applyTiles($0)
   }
@@ -127,6 +130,18 @@ import HyprWindowing
       menu.update(runtime.settings, addons: runtime.addons)
     }
     window.stage.show(state)
+    menu.isListening = state.microphone == true
+    microphone.listen(state.microphone == true)
+  }
+
+  private func report(_ failure: Microphone.Failure) {
+    let text = AppText(runtime.settings.language)
+    let reason =
+      switch failure {
+      case .denied: text("Allow it in System Settings under Privacy & Security → Microphone.")
+      case .missing: text("macOS found no microphone or lost it.")
+      }
+    runtime.microphoneFailed(reason)
   }
 
   /// Quit after the reply has reached the client that asked for it.
@@ -156,6 +171,7 @@ import HyprWindowing
 
   func applicationWillTerminate(_ notification: Notification) {
     tiling.stop()
+    microphone.listen(false)
     if let monitor { NSEvent.removeMonitor(monitor) }
     runtime.stop()
   }

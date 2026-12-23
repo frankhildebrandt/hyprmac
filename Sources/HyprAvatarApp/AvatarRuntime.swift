@@ -193,6 +193,12 @@ import HyprIPC
     case .silence:
       next.speech = nil
       show(next)
+    case .microphone:
+      let mode = MicrophoneMode(rawValue: args[1])
+      let isOn = mode == .toggle ? next.microphone == nil : mode == .on
+      next.microphone = isOn ? true : nil
+      show(next)
+      return ["accepted": true, "on": isOn]
     case .listAddons:
       return try desk.list(
         on: [next.figure.addon, next.place.addon, next.design?.addon].compactMap(\.self))
@@ -256,6 +262,18 @@ import HyprIPC
       "kind": (error == nil ? Notice.Kind.success : .error).rawValue,
     ]
     log { try execute([AvatarCommand.setNotice.rawValue, Wire.encode(notice)]) }
+  }
+
+  /// The mode ends without a microphone. A notice names the reason, because macOS may answer long after the command.
+  package func microphoneFailed(_ reason: String) {
+    let title = AppText(settings.language)("The microphone does not work")
+    log { try execute([AvatarCommand.microphone.rawValue, "off"]) }
+    log {
+      let notice = try Wire.encode([
+        "id": "microphone", "title": title, "text": reason, "kind": "error",
+      ])
+      return try execute([AvatarCommand.setNotice.rawValue, notice])
+    }
   }
 
   /// The stage has built an add-on and knows its size.

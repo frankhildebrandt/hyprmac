@@ -358,3 +358,33 @@ func theOutlineIsAsThickOnALargeDisplay() async throws {
   let large = try await thickness("large", at: 100)
   #expect(normal > 6 && abs(normal - large) <= 1, "\(normal) \(large)")
 }
+
+/// The lips follow the microphone while the page draws on its own, without a new state for every sound.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aHeardVowelOpensTheMouthAndSilenceClosesIt() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  var state = try StageState(light: "day", camera: .close, lights: LightTable())
+  state.microphone = true
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  /// Points as dark as the inside of the mouth in the middle of the face.
+  func opening(_ visemes: [String: Double]) async throws -> Int {
+    stage.hear(visemes)
+    try await Task.sleep(for: .milliseconds(300))
+    let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
+    let points = stride(from: 0.35, to: 0.65, by: 0.01).flatMap { x in
+      stride(from: 0.6, to: 1, by: 0.01).map { (x, $0) }
+    }
+    return try points.count { x, y in
+      let place = (Int(x * Double(picture.pixelsWide)), Int(y * Double(picture.pixelsHigh)))
+      let colour = try #require(picture.colorAt(x: place.0, y: place.1))
+      return colour.redComponent < 0.45 && colour.redComponent > 2 * colour.greenComponent
+    }
+  }
+  let closed = try await opening([:])
+  let wide = try await opening(["aa": 1])
+  let round = try await opening(["U": 1])
+  let again = try await opening([:])
+  #expect(
+    wide > 2 * round && round > closed && again < round, "\(closed) \(wide) \(round) \(again)")
+}
