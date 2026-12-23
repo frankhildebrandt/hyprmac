@@ -42,7 +42,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.light <light>` | Choose a named light. It replaces the previous light completely. |
 | `avatar.photo.set <photo>` | Put a photo behind the scene or change its crop. |
 | `avatar.photo.remove` | Return to the backdrop without a photo. |
-| `avatar.display.set <display>` | Show a slide beside the figure or point at a detail. |
+| `avatar.display.set <display>` | Show a slide or a drawn card beside the figure or point at a detail. |
 | `avatar.display.remove` | Close the display. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
@@ -174,6 +174,9 @@ gesture or on the way to another mark, the figure takes its arm back.
 | Field | Meaning |
 | --- | --- |
 | `file` | Absolute path of a picture, such as PNG, JPEG or HEIC. |
+| `card` | A [card](#cards) from text and values instead of a picture. |
+| `focus` | Entry of the card that the figure points at, from `1`. `0` ends that. |
+| `shown` | How many entries of the card are visible. By default all of them. |
 | `point` | Middle of the detail with `x` and `y` from the top left, `0` to `1`. With `width` and `height` the outline is a rectangle, without them it is round. `null` takes it away. |
 | `zoom` | Magnification from `1` to `6` around the detail. |
 | `side` | `left` or `right`. By default the display opens where fewer props stand and then stays on its side. |
@@ -183,6 +186,36 @@ Positions always refer to the whole slide, even when it is magnified. Another
 slide starts without a detail or magnification. HyprAvatar stores a copy, reduced
 to 4K, in `~/.hypravatar/slides` and keeps only the current one. If you changed the
 file, pass it in `file` again.
+
+### Cards
+
+A card needs no picture. You send text and values, and the stage draws them
+sharply and in motion: lines rise, lists appear point by point, numbers count up,
+bars grow and lines run across the picture.
+
+```sh
+hyprmacctl avatar display set '{ "card": {
+  "label": "Quartalsbericht", "title": "Umsatz je Quartal",
+  "chart": { "kind": "bars", "unit": "Mio. €", "values": [
+    { "label": "Q1", "value": 2.1 }, { "label": "Q2", "value": 2.6 }] },
+  "text": "Das zweite Quartal lief besser." } }'
+hyprmacctl avatar display set '{ "focus": 2 }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `label` | Short line above the title. |
+| `title` | Title. Alone it makes a title slide. |
+| `text` | Alone a quote, with a title a paragraph, below other content a caption. |
+| `items` | Numbered list with up to 6 points. |
+| `number` | One large number with `value` and `unit`. |
+| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 24 or `ring` up to 8 values. |
+| `accent` | Color, such as `#46d6ff`. |
+
+`items`, `number` and `chart` exclude each other. With `focus` the figure points at
+one entry and the others step back. With `"shown": 1`, then `2` and so on, you
+reveal a list while you talk. If you send the same card with other values, numbers
+and bars glide to their new place. This suits live measurements.
 
 ## Add-ons
 

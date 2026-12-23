@@ -120,3 +120,36 @@ func theDisplayShowsTheSlideInItsOwnColours() async throws {
   #expect(try #require(red.max()) < (try #require(blue.min())))
   #expect(try #require(blue.max()) < 950)
 }
+
+/// Bars in green grow on a card that needs no picture. They reach further up for a higher value.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aCardDrawsItsValuesAndMovesToNewOnes() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  let start = try StageState(light: "day", camera: .auto, lights: LightTable())
+  stage.show(start)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  func state(_ value: Int) throws -> StageState {
+    var state = start
+    state.display = try DisplayPatch(
+      ##"{"card":{"accent":"#00ff00","chart":{"kind":"bars","values":[{"label":"a","value":\##(value)},{"label":"b","value":10}]}}}"##
+    ).applied(to: nil, source: nil, side: .right)
+    return state
+  }
+  var green: [Int] = []
+  for (index, states) in try [[state(2)], [state(2), state(9)]].enumerated() {
+    let timed = states.enumerated().map { ($1, seconds: Double(index * 100 + $0 * 20)) }
+    let data = try await stage.still(timed, at: Double(index * 100 + 50), width: 960, height: 540)
+    let picture = try #require(NSBitmapImageRep(data: data))
+    var count = 0
+    for x in stride(from: 0, to: 960, by: 4) {
+      for y in stride(from: 0, to: 540, by: 4) {
+        let colour = try #require(picture.colorAt(x: x, y: y))
+        if colour.greenComponent > 0.5 && colour.redComponent < 0.2 && colour.blueComponent < 0.3 {
+          count += 1
+        }
+      }
+    }
+    green.append(count)
+  }
+  #expect(green[0] > 100 && green[1] > green[0] * 5 / 4, "\(green)")
+}

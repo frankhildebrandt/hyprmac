@@ -7,8 +7,8 @@ extension RPC {
     of their own, such as a wheel that spins. When you present or explain something on the stage, \
     read avatar_prop_list once: it says what each prop is for and how to call it. Place a prop \
     with avatar_prop_set, then use its functions with avatar_prop_call. Figures and rooms can have \
-    functions too: avatar_addon_list describes them, avatar_addon_call uses them. Show your slides, \
-    charts and screenshots with avatar_display_set; the figure points at the detail you name.
+    functions too: avatar_addon_list describes them, avatar_addon_call uses them. Show text, \
+    lists, numbers, charts and pictures with avatar_display_set; the figure points at them.
     """
 
   static func discovery(_ method: String, params: Object) -> Object? {

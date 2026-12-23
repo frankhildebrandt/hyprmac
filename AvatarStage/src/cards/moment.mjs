@@ -1,0 +1,63 @@
+/**
+ * Everything that moves on a card, as shares of 1 at any time. Entries are list items or values of a
+ * chart. New values continue from the visible ones, so live data glides instead of starting over.
+ */
+import { MathUtils } from 'three'
+
+const { lerp, smootherstep, smoothstep } = MathUtils
+/** The glass opens first, then the content follows. */
+const opening = .45, stagger = .11, counting = 1.2
+const dimmed = .32
+
+const extremes = values => ({ low: Math.min(0, ...values), high: Math.max(0, ...values) })
+
+export function moment() {
+  let values = [], count = 0, focus = 0, arrivals = [], changed = 0, born, last = 0
+  let before = { values: [], range: extremes([]), focus: 0 }
+
+  const settling = (time, i) => smootherstep(time - changed - i * .06, 0, counting)
+  const valueAt = (time, i) => lerp(before.values[i] ?? 0, values[i] ?? 0, settling(time, i))
+  const arrivalAt = (time, { start, from, to }) => lerp(from, to, smootherstep(time - start, 0, .7))
+  const rangeAt = time => {
+    const now = extremes(values), t = settling(time, 0)
+    return { low: lerp(before.range.low, now.low, t), high: lerp(before.range.high, now.high, t) }
+  }
+  const lit = (chosen, i) => !chosen || chosen === i + 1 ? 1 : dimmed
+
+  /** Entries that are already visible stay, further ones follow one after the other. */
+  function reveal(shown, time) {
+    const next = Array.from({ length: count }, (_, i) => arrivals[i] ?? { start: 0, from: 0, to: 0 })
+    let order = 0
+    arrivals = next.map((entry, i) => {
+      const to = i < shown ? 1 : 0
+      if (to === entry.to) return entry
+      return { from: arrivalAt(time, entry), to, start: time + (to ? order++ * stagger : 0) }
+    })
+  }
+
+  function set(next, time) {
+    const isFirst = born === undefined, start = isFirst ? time + opening : time
+    if (isFirst) born = start
+    const wanted = next.values ?? []
+    before = {
+      values: values.map((_, i) => valueAt(time, i)), range: isFirst ? extremes(wanted) : rangeAt(time), focus,
+    }
+    values = wanted
+    count = next.count
+    focus = next.focus ?? 0
+    changed = start
+    reveal(next.shown ?? count, start)
+    last = start + 2 + count * stagger
+  }
+
+  const at = time => ({
+    seconds: Math.max(0, time - born),
+    /** Headings and captions by their order. */
+    enter: order => smootherstep(time - born - order * .13, 0, .8),
+    arrival: i => arrivals[i] ? arrivalAt(time, arrivals[i]) : 0,
+    value: i => valueAt(time, i),
+    light: i => lerp(lit(before.focus, i), lit(focus, i), smoothstep(time - changed, 0, .45)),
+    range: rangeAt(time),
+  })
+  return { set, at, moves: time => time < last }
+}
