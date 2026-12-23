@@ -41,7 +41,9 @@ function bar(context, { x, width, top, bottom, colour, corners }) {
   })
 }
 
+/** The answer are the places of all bars. */
 function bars(context, { chart, accent }, scale, now, { digits, locale }) {
+  const blocks = []
   const { series, stacked } = chart, wide = Math.min(scale.slot * .8, (stacked ? 1 : series.length) * 170), width = stacked ? wide : wide / series.length
   const all = chart.values.flatMap(entry => stacked ? [sum(entry.values)] : entry.values)
   const size = Math.min(...all.map(value => fit(context, format(value, digits, locale), { width: width * (stacked ? 1.2 : .92), size: 46, least: 14, weight: 700 }).size))
@@ -51,18 +53,22 @@ function bars(context, { chart, accent }, scale, now, { digits, locale }) {
     const arrival = now.arrival(i)
     if (!arrival) return
     const left = scale.middle(i) - wide / 2, list = parts(chart, now, i)
+    const light = Math.min(1, arrival * 2) * now.light(i)
     apart(context, () => {
-      context.globalAlpha = Math.min(1, arrival * 2) * now.light(i)
+      context.globalAlpha = light
       list.forEach(([from, to], s) => {
         const [zero, end] = [from, to].map(value => scale.level(0) + (scale.level(value) - scale.level(0)) * arrival)
         const x = left + (stacked ? 0 : s * width + 3), gap = stacked && s ? 3 : 0, corners = to < from ? round.below : stacked && s < list.length - 1 ? round.none : round.above
-        bar(context, { x, width: width - (stacked ? 0 : 6), top: Math.min(zero, end), bottom: Math.max(zero, end) - gap, colour: colourOf(s, accent), corners })
+        const shape = { x, width: width - (stacked ? 0 : 6), top: Math.min(zero, end), bottom: Math.max(zero, end) - gap, colour: colourOf(s, accent), corners }
+        bar(context, shape)
+        blocks.push({ ...shape, y: shape.top, height: shape.bottom - shape.top, light })
         if (!stacked && size >= 18) write(to, x + width / 2 - 3, to < 0 ? end + 8 : end - size * 1.3, { progress: arrival })
       })
       const top = list.at(-1)[1]
       if (stacked) write(top, scale.middle(i), scale.level(0) + (scale.level(top) - scale.level(0)) * arrival - size * 1.35, { progress: arrival })
     })
   })
+  return blocks
 }
 
 function lines(context, { chart, accent }, scale, now) {
@@ -88,6 +94,7 @@ export function paint(context, card, box, now, locale) {
   legend(context, card, box, now, { digits, locale })
   baseline(context, inner, scale.level(0), now.enter(1))
   if (chart.kind === 'line') lines(context, card, scale, now)
-  else bars(context, card, scale, now, { digits, locale })
+  const blocks = chart.kind === 'line' ? [] : bars(context, card, scale, now, { digits, locale })
   names(context, card, inner, now, scale)
+  return chart.solid ? blocks : []
 }

@@ -4,14 +4,16 @@ import { follow } from '../follow.mjs'
 import { contents } from './content.mjs'
 import { glassPlate } from './glass.mjs'
 import { between, border, onGlass, placeAt, ratioOf, stepOf } from './layout.mjs'
+import { emergence, solids } from './solid.mjs'
 import { track } from './track.mjs'
 
 const { clamp } = MathUtils
 
 export function display(scene, report, load, createCard) {
   const content = contents(report, load, createCard)
-  const plate = glassPlate(), shown = track()
+  const plate = glassPlate(), shown = track(), blocks = solids()
   plate.panel.visible = false
+  plate.panel.add(blocks.mesh)
   scene.add(plate.panel)
   let frame, attention, grown, deck, side
   const progress = follow(0, .9), talking = follow(0, .9)
@@ -68,6 +70,7 @@ export function display(scene, report, load, createCard) {
     frame = now.outgoing ? between(standing(now.outgoing.texture), target, now.fraction) : target
     plate.place(frame, mark)
     plate.show({ ...now, ...advance(time) }, time)
+    blocks.show(content.blocks(now.texture), emergence(now), frame)
     plate.panel.updateMatrixWorld()
     const { sign, above } = frame, { strength, look, facing, turning, turned } = now
     attention = { goal: locate(now.goal, now.view), sign, above, strength, look, facing, turning, turned }

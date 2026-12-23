@@ -102,6 +102,7 @@ function background(context, colour) {
   context.fillRect(0, 0, width, height)
 }
 
+/** The answer are the parts that stand out of the display as blocks. */
 export function face(context, plain, now, locale) {
   const card = { accent, ...plain }
   const { body, label, title, lead, text, author, mark, top, box, leadTop, captionTop, authorTop } = layout(context, card)
@@ -115,9 +116,10 @@ export function face(context, plain, now, locale) {
   }
   if (title) rise(context, title, { x: margin, y: top + (label ? 78 : 0), colour: ink, progress: now.enter(1) })
   if (lead) rise(context, lead, { x: margin, y: leadTop, colour: soft, progress: now.enter(2) })
-  if (body) body.paint(context, card, box, now, locale)
+  const blocks = body?.paint(context, card, box, now, locale) ?? []
   if (mark) quote.paintMark(context, { x: margin, y: top, colour: card.accent, progress: now.enter(1) })
   if (author) rise(context, author, { x: margin, y: authorTop, colour: soft, progress: now.enter(5) })
   if (text) rise(context, text, { x: margin, y: captionTop, colour: title || body ? soft : ink, progress: body ? now.caption : now.enter(2) })
   context.font = font(40)
+  return blocks
 }
