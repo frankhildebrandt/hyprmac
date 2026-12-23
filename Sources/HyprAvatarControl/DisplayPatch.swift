@@ -6,6 +6,7 @@ package struct DisplayPatch {
   /// The picture that the caller copies, for the whole display or for the card.
   package let file: String?
   private let card: Card?
+  package var hasCard: Bool { card != nil }
   private let shown: Int?
   private let focus: Int?
   private let side: Display.Side?

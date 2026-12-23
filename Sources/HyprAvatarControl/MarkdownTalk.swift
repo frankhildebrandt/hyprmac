@@ -39,7 +39,8 @@ enum MarkdownTalk {
   }
 
   private static func value(_ text: Substring) -> Any {
-    Bool(String(text)) as Any? ?? Double(text) ?? String(text)
+    let number = Double(text).flatMap { $0.isFinite ? $0 : nil }
+    return Bool(String(text)) as Any? ?? number ?? String(text)
   }
 }
 

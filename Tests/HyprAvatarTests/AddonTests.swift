@@ -289,3 +289,15 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   try fixture.runtime.start()
   #expect(fixture.shown.last?.light == "holodeck")
 }
+
+@MainActor @Test func anUpdateCannotTurnAFigureIntoARoom() throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  try fixture.install("foo", "avatar")
+  let error = #expect(throws: CommandError.self) { try fixture.install("foo", "room") }
+  #expect(
+    error?.message
+      == "foo is installed as avatar. Remove it first or choose another ID for the room."
+  )
+  #expect(fixture.runtime.addons.map(\.kind) == [.avatar])
+}

@@ -137,3 +137,29 @@ func save(_ image: CGImage, to url: URL, as type: UTType = .png, orientation: In
   try album.fixture.runtime.start()
   #expect(album.photo == nil && album.fixture.shown.last?.light == "stage")
 }
+
+@MainActor @Test func aPreparedPictureWaitsForItsCommandAndIsReadOnlyOnce() throws {
+  let album = try Album()
+  defer { album.fixture.close() }
+  let files = FileDesk(album.fixture.environment)
+  let file = album.url("bay.png")
+  try save(redAndBlue(), to: file)
+  let args = ["avatar.photo.set", #"{"file":"\#(file.path)"}"#]
+  #expect(try files.prepare(args) == args)
+  files.photos.keep(only: [])
+  #expect(try album.copies().count == 1)
+  try FileManager.default.removeItem(at: file)
+  let source = try files.photos.take(file.path)
+  #expect(files.photos.store.contains(source))
+  files.photos.keep(only: [])
+  #expect(try album.copies().isEmpty)
+}
+
+@MainActor @Test func aShortcutOpensAPhotoWithoutHoldingUpTheStage() async throws {
+  let album = try Album()
+  defer { album.fixture.close() }
+  try save(redAndBlue(), to: album.url("bay.png"))
+  album.fixture.runtime.run(["avatar.photo.set", #"{"file":"\#(album.url("bay.png").path)"}"#])
+  #expect(album.photo == nil)
+  #expect(await eventually { album.photo != nil })
+}

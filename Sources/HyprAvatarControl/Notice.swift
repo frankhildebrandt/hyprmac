@@ -15,6 +15,11 @@ package struct Notice: Codable, Equatable, Sendable {
   package let progress: Double?
   /// How long the notice stays. 0 keeps it until it is removed.
   package let seconds: Double
+
+  fileprivate var isRunning: Bool { Self.isRunning(progress) }
+  fileprivate static func isRunning(_ progress: Double?) -> Bool {
+    progress.map { $0 < 1 } ?? false
+  }
 }
 
 /// A new notice or a change to a visible one. Omitted fields stay as they are.
@@ -49,8 +54,9 @@ package struct NoticePatch {
       throw CommandError("There is no notice \(id). A new one needs a title.")
     }
     let progress = progress ?? notice?.progress
-    let isRunning = progress.map { $0 < 1 } ?? false
-    let usual: Double = isRunning ? 0 : notice.map { $0.seconds > 0 ? $0.seconds : 8 } ?? 8
+    let isRunning = Notice.isRunning(progress)
+    let lasting = notice.flatMap { $0.isRunning && $0.seconds == 0 ? nil : $0.seconds }
+    let usual = isRunning ? 0 : lasting ?? 8
     return Notice(
       id: id, title: title, text: text ?? notice?.text, kind: kind ?? notice?.kind ?? .info,
       progress: progress, seconds: seconds ?? usual)

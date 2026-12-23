@@ -51,11 +51,8 @@ package struct Deck: Codable, Equatable, Sendable {
   package var slide: Slide { slides[steps[step].slide] }
   package var display: Display { steps[step].display }
 
-  /// Turning back to a slide or opening the deck counts, revealing another entry does not.
-  package func opensSlide(after last: Deck?) -> Bool {
-    guard let last, last.slides == slides else { return true }
-    return last.steps[last.step].slide != steps[step].slide
-  }
+  /// The first slide always has content of its own.
+  package var isAtFirstSlide: Bool { steps[step].slide == 0 }
 
   package var pictures: [String] { slides.compactMap(\.display.picture) }
 
@@ -68,9 +65,11 @@ package struct Deck: Codable, Equatable, Sendable {
   }
 
   /// Nothing happens beyond the first and the last step, unless the talk is a loop. Play at the end starts over.
-  package mutating func go(_ target: String) throws {
-    let steps = steps
+  /// The answer tells whether a slide begins. Revealing another entry does not count, a new round does.
+  @discardableResult package mutating func go(_ target: String) throws -> Bool {
+    let (steps, last) = (steps, step)
     let isAtEnd = step == steps.count - 1
+    let startsOver = isAtEnd && target == (loop == true ? "next" : "play")
     switch target {
     case "next": step = isAtEnd ? (loop == true ? 0 : step) : step + 1
     case "previous": step = max(step - 1, 0)
@@ -87,6 +86,7 @@ package struct Deck: Codable, Equatable, Sendable {
       step = index
     }
     if step == steps.count - 1, loop != true { isPlaying = false }
+    return startsOver || steps[step].slide != steps[last].slide
   }
 
   static let targets = "^(next|previous|first|last|play|pause|[1-9][0-9]{0,2})$"

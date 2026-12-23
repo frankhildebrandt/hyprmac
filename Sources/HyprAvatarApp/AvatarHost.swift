@@ -32,7 +32,7 @@ import HyprWindowing
   private var shown: AvatarSettings?
   private var listed: [AddonManifest]?
   private var focused: FocusedKeys?
-  private lazy var menu = AvatarMenu { [weak self] in self?.performCommand($0) }
+  private lazy var menu = AvatarMenu { [weak self] in self?.runtime.run($0) }
   private lazy var tiling = WindowTiling(session: environment.session) { [weak self] in
     self?.window.applyTiles($0)
   }
@@ -74,12 +74,12 @@ import HyprWindowing
 
   private func press(_ code: UInt16, flags: NSEvent.ModifierFlags, repeated: Bool) -> Bool {
     guard window.isKey, let args = focused?.match(code, flags: flags) else { return false }
-    if !repeated { performCommand(args) }
+    if !repeated { runtime.run(args) }
     return true
   }
 
   func performCommand(_ args: [String]) {
-    do { try runtime.execute(args) } catch { NSLog("%@", error.localizedDescription) }
+    runtime.run(args)
   }
 
   private func ask(about addons: [AddonManifest], answer: @escaping @MainActor (Bool) -> Void) {

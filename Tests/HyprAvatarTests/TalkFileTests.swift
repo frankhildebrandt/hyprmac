@@ -142,3 +142,16 @@ func aFaultyTalkNamesItsFault(_ markdown: String, _ reason: String) {
     try fixture.runtime.execute(["avatar.deck.open", #"{"file":"/nowhere/talk.md"}"#])
   }
 }
+
+@Test(arguments: ["Infinity", "nan", "1e999"])
+func aHeadWithoutAUsualNumberIsAnError(_ value: String) throws {
+  let json = try TalkFile.expanded(#"{"file":"/talk.md"}"#) { _ in
+    "---\nseconds: \(value)\n---\n# Hello"
+  }
+  #expect(throws: CommandError.self) { try DeckPlan(json) }
+}
+
+@Test func aNumberBeyondAllLimitsCannotBeSent() throws {
+  let message = try Wire.decode(#"{"x":-1e310}"#)
+  #expect(throws: CommandError.self) { try Wire.encode(message) }
+}

@@ -107,6 +107,16 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     }
   }
 
+  package static func mayBringFiles(_ args: [String]) -> Bool {
+    [.setPhoto, .setDisplay, .openDeck].contains(args.first.flatMap(Self.init(rawValue:)))
+  }
+
+  /// The document whose pages become the slides of a new deck.
+  package static func document(_ args: [String]) -> String? {
+    guard args.count == 2, args[0] == Self.openDeck.rawValue else { return nil }
+    return (try? DeckPlan(args[1]))?.document
+  }
+
   @discardableResult
   package static func validated(_ args: [String]) throws -> Self {
     guard let command = args.first.flatMap(Self.init(rawValue:)),

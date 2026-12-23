@@ -67,6 +67,8 @@ func faultyCardContentNamesItsFault(_ json: String, _ reason: String) {
   let first = try #require(fixture.shown.last?.timer?.ends)
   #expect(await eventually { fixture.shown.last?.effect?.name == .pulse })
   #expect(first.timeIntervalSinceNow <= 0)
+  try fixture.runtime.execute(["avatar.display.set", #"{"side":"left"}"#])
+  #expect(fixture.shown.last?.timer?.ends == first)
   try fixture.runtime.execute(timer)
   #expect(try #require(fixture.shown.last?.timer?.ends) > first)
 }

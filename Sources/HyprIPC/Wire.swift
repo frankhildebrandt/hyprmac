@@ -3,7 +3,11 @@ import Foundation
 package typealias Message = [String: Any]
 
 package enum Wire {
+  /// JSON has no infinite numbers, and JSONSerialization would end the process.
   package static func encode(_ object: Message) throws -> String {
+    guard JSONSerialization.isValidJSONObject(object) else {
+      throw CommandError("Expected values that JSON can hold")
+    }
     let data = try JSONSerialization.data(
       withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
     return String(decoding: data, as: UTF8.self)

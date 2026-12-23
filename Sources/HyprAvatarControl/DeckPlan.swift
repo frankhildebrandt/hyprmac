@@ -67,10 +67,11 @@ package struct DeckPlan {
             to: previous, source: source, side: side, size: size)
           display.transition = display.transition ?? transition
           previous = display
+          previous?.shown = nil
           return Deck.Slide(
             display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
             say: slide.say,
-            seconds: slide.seconds ?? (slide.say == nil ? seconds : nil),
+            seconds: slide.seconds ?? (slide.say == nil && !display.takesItsTime ? seconds : nil),
             commands: slide.commands.isEmpty ? nil : slide.commands)
         }
       }, isPlaying: isPlaying, loop: loop)
@@ -91,6 +92,9 @@ package struct DeckPlan {
         var fields = try ObjectFields(value, in: "slides")
         let notes = try fields.text("notes", limit: 4000)
         let say = try fields.text("say", limit: Speech.limit)
+        if let say, Speech(say, after: nil).phrases.isEmpty {
+          throw CommandError("Expected words in say")
+        }
         let seconds = try fields.optionalNumber("seconds", in: seconds)
         let commands = try fields.take("commands").map(SlideCommands.read) ?? []
         let (gesture, effect): (Gesture?, Effect?) =
@@ -107,6 +111,11 @@ package struct DeckPlan {
       throw CommandError("In slide \(index + 1): " + error.message)
     }
   }
+}
+
+extension Display {
+  /// A countdown or a movie tells itself how long it takes.
+  fileprivate var takesItsTime: Bool { card?.timer != nil || movieSeconds != nil }
 }
 
 extension DeckPlan {
@@ -140,7 +149,8 @@ extension DeckPlan {
       ],
       "seconds": [
         "type": "number", "minimum": seconds.lowerBound, "maximum": seconds.upperBound,
-        "description": "How long a slide stays with autoplay. A slide can have its own seconds.",
+        "description":
+          "How long a slide without say, timer and movie stays with autoplay. A slide can have its own seconds.",
       ],
       "size": [
         "type": "string", "enum": Display.Size.allCases.map(\.rawValue),

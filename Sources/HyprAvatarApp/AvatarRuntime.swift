@@ -21,9 +21,8 @@ import HyprIPC
   private let confirm: AddonConsent
   /// They end notices and speeches and turn the pages of a deck that plays by itself.
   private let timers = Timers()
-  private let movies = MovieQueue()
-  private var photos: PictureStore { PictureStore(environment.root, .photos) }
-  private var slides: PictureStore { PictureStore(environment.root, .slides) }
+  private let files: FileDesk
+  private var scene: SavedScene { SavedScene(url: environment.scene) }
   package private(set) var settings = AvatarSettings()
 
   package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
@@ -35,6 +34,7 @@ import HyprIPC
     picture: @escaping @MainActor () async throws -> Data
   ) {
     self.environment = environment
+    files = FileDesk(environment)
     self.register = register
     self.present = present
     self.perform = perform
@@ -44,22 +44,19 @@ import HyprIPC
   }
 
   package func start() throws {
-    let (photos, slides, movies) = (photos, slides, movies)
+    let files = files
     server = try LocalServer(directory: environment.root) { [weak self] line in
       Wire.reply(line, commands: AvatarCommand.actions) { args in
         guard let self else { throw CommandError("HyprAvatar is stopping") }
         if args == [AvatarCommand.picture.rawValue] { return try self.savedPicture() }
-        let args = try TalkFile.expanded(args)
-        let store = args.first == AvatarCommand.setPhoto.rawValue ? photos : slides
-        try movies.prepare(AvatarCommand.files(args).filter(MovieClip.isMovie)) {
-          _ = try? store.take($0)
-        }
+        let args = try files.prepare(args)
         return try Wire.decode(DispatchQueue.main.sync { try Wire.encode(self.execute(args)) })
       }
     }
     try desk.load()
     do { try load() } catch { configError = error.localizedDescription }
-    try show(saved() ?? settings.start(desk.addons))
+    try show(
+      scene.load(settings.lights, desk.addons, files) ?? settings.start(desk.addons))
     desk.ask()
     try watcher.start(environment.config) { [weak self] in
       _ = try? self?.execute([AvatarCommand.reload.rawValue])
@@ -71,6 +68,20 @@ import HyprIPC
     timers.cancelAll()
     server?.stop()
     server = nil
+  }
+
+  /// For the menu and shortcuts. Files are read in the background, so that the stage goes on meanwhile.
+  package func run(_ args: [String]) {
+    guard AvatarCommand.mayBringFiles(args) else { return log { try execute(args) } }
+    let files = files
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      let ready = Result { try files.prepare(args, patience: .seconds(600)) }
+      DispatchQueue.main.async { self?.log { try self?.execute(ready.get()) } }
+    }
+  }
+
+  private func log(_ work: () throws -> Message?) {
+    do { _ = try work() } catch { NSLog("%@", error.localizedDescription) }
   }
 
   @discardableResult
@@ -85,7 +96,7 @@ import HyprIPC
     case .resetScene: try show(settings.start(desk.addons))
     case .setPhoto:
       let patch = try PhotoPatch(args[1])
-      next.photo = try patch.applied(to: next.photo, source: patch.file.map(photos.take))
+      next.photo = try patch.applied(to: next.photo, source: patch.file.map(files.photos.take))
       show(next)
     case .removePhoto:
       next.photo = nil
@@ -94,18 +105,20 @@ import HyprIPC
       let patch = try DisplayPatch(args[1])
       next.show(
         try patch.applied(
-          to: next.display, source: patch.file.map(slides.take), side: next.freeSide))
+          to: next.display, source: patch.file.map(files.slides.take), side: next.freeSide),
+        isSentAgain: patch.hasCard)
       show(next)
     case .removeDisplay:
       next.show(nil)
       show(next)
-    case .openDeck: return try turn(&next, to: open(args[1], side: next.freeSide))
+    case .openDeck:
+      return try turn(&next, to: open(args[1], side: next.freeSide), isNew: true)
     case .goDeck:
       guard var deck = next.deck else {
         throw CommandError("There is no deck. Start one with avatar.deck.open.")
       }
-      try deck.go(args[1])
-      return turn(&next, to: deck)
+      let isNew = try deck.go(args[1])
+      return turn(&next, to: deck, isNew: isNew)
     case .closeDeck:
       timers.cancel("deck")
       (next.deck, next.speech) = (nil, nil)
@@ -138,21 +151,21 @@ import HyprIPC
   private func open(_ plan: String, side: Display.Side) throws -> Deck {
     let plan = try DeckPlan(plan)
     return try plan.deck(
-      pages: plan.document.map(slides.takePages) ?? [], side: side, picture: slides.take)
+      pages: plan.document.map(files.slides.takePages) ?? [], side: side, picture: files.slides.take
+    )
   }
 
   /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
-  private func turn(_ next: inout StageState, to deck: Deck) -> Message {
-    let isNew = deck.opensSlide(after: next.deck)
+  private func turn(_ next: inout StageState, to deck: Deck, isNew: Bool) -> Message {
     var problems: [String] = []
     if isNew {
       problems = direct(&next, deck.slide.commands ?? [])
-      if next.deck?.slide.say != nil { next.speech = nil }
+      if deck.slide.say == nil, next.deck?.slide.say != nil { next.speech = nil }
       deck.slide.gesture.map { next.play($0) }
       deck.slide.effect.map { next.play($0) }
     }
     next.deck = deck
-    next.show(deck.display)
+    next.show(deck.display, isSentAgain: isNew && deck.isAtFirstSlide)
     if isNew, let text = deck.slide.say { say(text, on: &next) } else { show(next) }
     if deck.isPlaying {
       timers.set("deck", after: deck.duration) { [weak self] in
@@ -220,30 +233,9 @@ import HyprIPC
     if next.timer != state?.timer { watch(next.timer) }
     state = next
     present(next)
-    save(next)
-    photos.keep(only: Set([next.photo?.source].compactMap(\.self)))
-    slides.keep(only: next.slides)
-  }
-
-  /// The scene from the last run. A damaged or outdated file is ignored.
-  private func saved() -> StageState? {
-    guard let data = try? Data(contentsOf: environment.scene),
-      var state = try? JSONDecoder().decode(StageState.self, from: data)
-    else { return nil }
-    state.restore(settings.lights, desk.addons)
-    if let photo = state.photo, !photos.contains(photo.source) { state.photo = nil }
-    if let picture = state.display?.picture, !slides.contains(picture) {
-      state.show(nil)
-    }
-    state.deck?.pause()
-    if let deck = state.deck, !deck.pictures.allSatisfy(slides.contains) { state.deck = nil }
-    return state
-  }
-
-  private func save(_ state: StageState) {
-    do { try JSONEncoder().encode(state).write(to: environment.scene, options: .atomic) } catch {
-      NSLog("%@", error.localizedDescription)
-    }
+    scene.save(next)
+    files.photos.keep(only: Set([next.photo?.source].compactMap(\.self)))
+    files.slides.keep(only: next.slides)
   }
 
   /// Keep the previous configuration unless every declaration and shortcut works.

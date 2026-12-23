@@ -202,8 +202,8 @@ Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurüc
 Ein Video läuft los, sobald es erscheint, und zeigt danach sein letztes Bild. Es
 hat noch keinen Ton. In einem Vortrag mit `autoplay` wartet die Folie auf sein Ende.
 Videos in H.264 sind sofort bereit, andere Formate wandelt HyprAvatar vorher in Full
-HD um. Dauert das länger, bittet die Antwort um einen neuen Versuch nach ein paar
-Sekunden.
+HD um. Dauert das oder das Lesen vieler Bilder länger, bittet die Antwort um einen neuen
+Versuch nach ein paar Sekunden.
 
 Positionen gelten immer für die ganze Folie, auch wenn sie vergrößert ist. Eine
 andere Folie beginnt ohne Detail und Vergrößerung. HyprAvatar legt eine auf 4K
@@ -377,7 +377,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `commands` | Je Folie bis zu 12 Bühnenbefehle, die beim Erscheinen laufen. |
 | `autoplay` | `true` blättert von selbst weiter. |
 | `loop` | `true` beginnt nach der letzten Folie von vorn, etwa für einen Messestand. |
-| `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say` und lässt sich je Folie setzen. |
+| `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say`, Countdown und Video und lässt sich je Folie setzen. |
 | `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. |
 | `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
 

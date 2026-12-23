@@ -84,14 +84,17 @@ import Testing
   #expect(AvatarCommand.files(["avatar.gesture", "wave"]).isEmpty)
 }
 
-@Test func aLongMovieIsPreparedInTheBackgroundOnlyOnce() async throws {
-  let queue = MovieQueue()
+@MainActor @Test func aLongMovieIsPreparedInTheBackgroundOnlyOnce() async throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  let queue = PictureIntake(PictureStore(fixture.environment.root, .slides))
   let reads = Mutex(0)
   let gate = DispatchSemaphore(value: 0)
   @Sendable func ask(_ patience: Duration) throws {
     try queue.prepare(["/long.mov"], patience: patience) { _ in
       reads.withLock { $0 += 1 }
       gate.wait()
+      return []
     }
   }
   let error = #expect(throws: CommandError.self) { try ask(.milliseconds(300)) }

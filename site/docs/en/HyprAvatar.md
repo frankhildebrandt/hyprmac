@@ -199,8 +199,8 @@ gesture or on the way to another mark, the figure takes its arm back.
 
 A video starts as soon as it appears and then keeps showing its last frame. It has no
 sound yet. In a talk with `autoplay`, the slide waits for its end. Videos in H.264 are
-ready at once, HyprAvatar first converts other formats to Full HD. If that takes
-longer, the reply asks for another try after a few seconds.
+ready at once, HyprAvatar first converts other formats to Full HD. If that or
+reading many pictures takes longer, the reply asks for another try after a few seconds.
 
 Positions always refer to the whole slide, even when it is magnified. Another
 slide starts without a detail or magnification. HyprAvatar stores a copy, reduced
@@ -373,7 +373,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `commands` | Up to 12 stage commands for a slide, run when it appears. |
 | `autoplay` | `true` turns the pages by itself. |
 | `loop` | `true` begins again after the last slide, for example at a stand. |
-| `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say` and can be set per slide. |
+| `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. |
 | `size` | `normal`, `large` or `cinema`. The default is `large`. |
 | `side`, `transition` | As for the presentation display, for all slides without their own value. |
 
