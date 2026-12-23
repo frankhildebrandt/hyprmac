@@ -82,8 +82,9 @@ struct Desktop {
   {
     var result: [String: CGRect] = [:]
     for id in areas.keys {
-      if let area = layoutArea(on: id), let name = visible[id], var space = spaces[name] {
-        for id in excluding.union(hidden) { space.remove(id) }
+      if let area = layoutArea(on: id), let name = visible[id],
+        let space = spaces[name]?.excluding(excluding.union(hidden))
+      {
         result.merge(space.frames(in: area, gap: gap, minimums: minimums)) { first, _ in first }
       }
     }

@@ -23,6 +23,18 @@ extension Workspace {
     layout != .dwindle || !occupiedRows.contains { $0.ids.contains(id) || $0.ids.contains(target) }
   }
 
+  /// Project a temporary absence without promoting another window of the same app.
+  func excluding(_ ids: Set<String>) -> Workspace {
+    guard !ids.isEmpty else { return self }
+    var visible = self
+    if appRule != nil, !ids.isDisjoint(with: order) {
+      let placed = Set(occupiedRows.flatMap(\.ids))
+      visible.bundles = bundles.filter { placed.contains($0.key) }
+    }
+    for id in ids { visible.remove(id) }
+    return visible
+  }
+
   mutating func arrangeApps() {
     let occupied = occupiedRows
     guard let scale = occupied.map(\.weight).max() else {
