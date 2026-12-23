@@ -486,16 +486,12 @@ export default function gallery({ THREE, shape, ease }) {
 Without `projector` the standard cyan projector stays in place. To change the
 colour of the lens, lights and rays, return `projector: { color }` from the
 module. Change the `THREE.Color` in `update` using room time (linear RGB from
-0 to 1). This example also colours a lamp and supplies a custom casing.
+0 to 1). This example shifts between cyan and orange and supplies a custom casing.
 
 ```js
 export default function room({ THREE }) {
   const root = new THREE.Group()
   const color = new THREE.Color()
-  const lamp = new THREE.PointLight(0xffffff, 3)
-  lamp.position.set(0, 2, 1)
-  root.add(lamp)
-
   const model = new THREE.Group()
   const metal = new THREE.MeshStandardMaterial({ color: 0x364459 })
   const box = new THREE.Mesh(new THREE.BoxGeometry(.34, .1, .24), metal)
@@ -506,7 +502,6 @@ export default function room({ THREE }) {
 
   function update(calls, time) {
     color.lerpColors(cool, warm, .5 + .5 * Math.sin(time))
-    lamp.color.copy(color)
   }
   return { root, update, projector: { color, model, outlet } }
 }
@@ -526,9 +521,9 @@ unchanged. With a custom model, the casing and glass appear in front of the
 scenery. The figure and props can still obscure them.
 
 Use up to 128 visible groups and meshes with at most 100,000 vertices in total.
-Use static geometry and one opaque `MeshBasicMaterial` or
-`MeshStandardMaterial` per mesh with normal depth testing. Omit textures,
-custom shaders and render callbacks.
+The casing has its own material rules. Use static geometry and one opaque
+`MeshStandardMaterial` or `MeshBasicMaterial` per mesh with normal depth
+testing. Omit textures, custom shaders and render callbacks.
 
 If the description is invalid or drawing fails, the stage reports
 `Projector: …` under the room ID in `addonErrors` and uses the standard

@@ -488,16 +488,13 @@ export default function gallery({ THREE, shape, ease }) {
 Ohne `projector` bleibt der cyanfarbene Standardprojektor. Für eine andere Farbe
 von Linse, Leuchten und Strahlen reicht `projector: { color }` im Rückgabewert
 des Moduls. Ändere die `THREE.Color` in `update` mit der Uhr des Raums
-(lineares RGB von 0 bis 1). Dieses Beispiel färbt auch eine Lampe und liefert ein eigenes Gehäuse.
+(lineares RGB von 0 bis 1). Dieses Beispiel wechselt zwischen Cyan und Orange
+und liefert ein eigenes Gehäuse.
 
 ```js
 export default function room({ THREE }) {
   const root = new THREE.Group()
   const color = new THREE.Color()
-  const lamp = new THREE.PointLight(0xffffff, 3)
-  lamp.position.set(0, 2, 1)
-  root.add(lamp)
-
   const model = new THREE.Group()
   const metal = new THREE.MeshStandardMaterial({ color: 0x364459 })
   const box = new THREE.Mesh(new THREE.BoxGeometry(.34, .1, .24), metal)
@@ -508,7 +505,6 @@ export default function room({ THREE }) {
 
   function update(calls, time) {
     color.lerpColors(cool, warm, .5 + .5 * Math.sin(time))
-    lamp.color.copy(color)
   }
   return { root, update, projector: { color, model, outlet } }
 }
@@ -528,8 +524,10 @@ Mit eigenem Modell erscheinen Gehäuse und Glas vor der Kulisse. Figur und
 Requisiten können sie weiterhin verdecken.
 
 Verwende höchstens 128 sichtbare Gruppen und Meshes mit insgesamt höchstens
-100.000 Eckpunkten. Nutze statische Geometrien und je Mesh ein deckendes `MeshBasicMaterial` oder `MeshStandardMaterial` mit
-normalem Tiefentest, ohne Texturen, eigene Shader oder Renderfunktionen.
+100.000 Eckpunkten. Für das Gehäuse gelten eigene Materialregeln. Nutze
+statische Geometrien und je Mesh ein deckendes `MeshStandardMaterial` oder
+`MeshBasicMaterial` mit normalem Tiefentest, ohne Texturen, eigene Shader
+oder Renderfunktionen.
 
 Bei ungültigen Angaben oder einem Fehler beim Zeichnen meldet die Bühne
 `Projector: …` unter der Raum-ID in `addonErrors` und verwendet für diesen
