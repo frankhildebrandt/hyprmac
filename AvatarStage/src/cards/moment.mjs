@@ -3,6 +3,7 @@
  * chart. New values continue from the visible ones, so live data glides instead of starting over.
  */
 import { MathUtils } from 'three'
+import { extremes } from './number.mjs'
 
 const { lerp, smootherstep, smoothstep } = MathUtils
 /** The glass opens first, then the content follows. */
@@ -11,8 +12,6 @@ const dimmed = .5
 
 /** WebKit paints a gradient white if it is almost transparent. The first moment of an entrance is therefore still empty. */
 const visible = share => share < .001 ? 0 : share
-
-const extremes = values => ({ low: Math.min(0, ...values), high: Math.max(0, ...values) })
 
 export function moment() {
   let values = [], count = 0, focus = 0, arrivals = [], changed = 0, born, last = 0
@@ -27,10 +26,11 @@ export function moment() {
   const arrivalAt = (time, { start, from, to }) => visible(lerp(from, to, smootherstep(time - start, 0, .7)))
   /** Each end of the scale moves together with the value that defines it. No visible value lies outside. */
   const rangeAt = time => {
-    const { low, high } = extremes(values), shown = extremes(values.map((_, i) => valueAt(time, i))), at = edge => settling(time, Math.max(0, values.indexOf(edge)))
+    const { low, high, below } = extremes(values), shown = extremes(values.map((_, i) => valueAt(time, i))), at = edge => settling(time, Math.max(0, values.indexOf(edge)))
     return {
       low: Math.min(shown.low, lerp(before.range.low, low, at(low))),
       high: Math.max(shown.high, lerp(before.range.high, high, at(high))),
+      below: lerp(before.range.below, below, settling(time, 0)),
     }
   }
   const chosenAt = (time, i) => lerp(before.chosen[i] ?? 0, Number(focus === i + 1), smoothstep(time - changed, 0, .45))
@@ -81,8 +81,10 @@ export function moment() {
     caption: renewed === undefined ? enterAt(time, 5) : smootherstep(time - renewed, 0, .8),
     arrival: i => arrivals[i] ? arrivalAt(time, arrivals[i]) : 0,
     value: i => valueAt(time, i),
-    /** The value before the last change. */
-    former: i => before.values[i] ?? 0,
+    /** The value before the last change, if there was one. */
+    former: i => before.values[i],
+    /** How much of the way from the former to the new value is done. */
+    settled: i => settling(time, i),
     light: i => lightAt(time, i),
     /** How much an entry is the chosen one. */
     chosen: i => chosenAt(time, i),

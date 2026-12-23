@@ -1,6 +1,6 @@
 /** What bars and lines share: a column for each value, its scale and its texts. */
 import { font, ink, soft } from './style.mjs'
-import { decimals, format } from './number.mjs'
+import { decimals, extremes, format } from './number.mjs'
 import { fit, rise } from './text.mjs'
 
 const head = 78, foot = 74
@@ -18,12 +18,12 @@ const roomy = 8
 const isBeside = ({ unit, values: { length } }) => Boolean(unit) && unit.length <= 3 && (length <= roomy || length > crowded)
 export const amountOf = (value, digits, chart, locale) => format(value, digits, locale) + (isBeside(chart) ? ' ' + chart.unit : '')
 
-/** The middle of every column, and the vertical place of a value between the texts. A low box has less room for them. The amounts of a waterfall never stand below. */
-export function axis({ chart: { kind, values, solid } }, box, range) {
+/** The middle of every column, and the vertical place of a value between the texts. A low box has less room for them. */
+export function axis({ chart: { values, solid } }, box, range) {
   const slot = box.width / values.length
   const most = box.height / 4, over = Math.min(head, most)
   const top = box.y + over, bottom = box.y + box.height - Math.min(foot + (solid ? depth : 0), most)
-  const least = range.low < 0 && kind !== 'waterfall' ? bottom - over : bottom
+  const least = bottom - over * (range.below ?? 0)
   const span = range.high - range.low || 1
   return {
     slot, top, bottom, middle: i => box.x + (i + .5) * slot,
@@ -52,7 +52,7 @@ function reach(context, { label, value }, middle, digits, chart, box) {
 /** The part of a column that belongs to its value, with both texts. */
 export function areas(context, card, box) {
   const { values, unit } = card.chart, amounts = values.map(entry => entry.value), digits = decimals(amounts, unit)
-  const { slot, level, middle } = axis(card, box, { low: Math.min(0, ...amounts), high: Math.max(0, ...amounts) })
+  const { slot, level, middle } = axis(card, box, extremes(amounts))
   return values.map((entry, i) => {
     const top = Math.min(level(entry.value), level(0)) - head
     const [from, to] = values.length > crowded ? reach(context, entry, middle(i), digits, card.chart, box) : [-.44, .44].map(share => middle(i) + share * slot)
@@ -81,9 +81,21 @@ const named = (i, step, count, now) => Math.max(now.chosen(i),
 const counted = (i, count, now) => count <= crowded ? 1
   : Math.max(now.chosen(i), i === count - 1 ? 1 - Math.max(...Array.from({ length: count }, (_, k) => now.chosen(k))) : 0)
 
-/** Whether a line comes to this point only from above, so that it would cross an amount over the point. */
-const isValley = (kind, i, count, now) => kind === 'line'
-  && [i - 1, i + 1].every(k => k < 0 || k >= count || now.value(k) > now.value(i))
+/** The upper edge of an amount at the end of its bar. */
+export const beside = (end, size, isBelow) => isBelow ? end + 18 : end - size * 1.35
+
+/** An amount that changes its side fades out at the old one and appears at the new one, so that it never crosses its bar. */
+export function turning(was, is, settled) {
+  const share = was === is ? 1 : settled
+  return { isBelow: share < .5 ? was : is, opacity: Math.abs(1 - 2 * share) }
+}
+
+/** Whether an amount stands below its value. That is also where a line comes only from above, so that it would cross the amount. */
+function isBelow(card, box, amounts, i, size) {
+  if (amounts[i] < 0) return true
+  const isValley = card.chart.kind === 'line' && [amounts[i - 1], amounts[i + 1]].every(next => next === undefined || next > amounts[i])
+  return isValley && beside(axis(card, box, extremes(amounts)).level(amounts[i]), size, true) + size * 1.1 < box.y + box.height - 58
+}
 
 /** The name of every column below the chart. */
 export function names(context, { chart }, box, now, { slot, middle }) {
@@ -100,6 +112,7 @@ export function names(context, { chart }, box, now, { slot, middle }) {
 
 export function texts(context, card, box, now, locale, scale) {
   const { chart } = card, { values, unit } = chart, count = values.length, { slot, middle, level } = scale
+  const goal = values.map(entry => entry.value), former = goal.map((value, i) => now.former(i) ?? value)
   const digits = decimals(values.map(entry => entry.value), unit), amounts = values.map(entry => amountOf(entry.value, digits, chart, locale))
   const size = count > crowded ? single
     : common(context, amounts, { width: slot * .94, size: Math.min(56, slot * .3), least: 16, weight: 700 })
@@ -108,9 +121,8 @@ export function texts(context, card, box, now, locale, scale) {
     const progress = now.arrival(i), opacity = now.light(i), value = now.value(i), isCounted = counted(i, count, now)
     if (!isCounted) return
     const amount = { lines: [amountOf(value, digits, chart, locale)], size, weight: 700 }
-    const below = level(value) + 18, hasRoom = below + size * 1.1 < box.y + box.height - 58
-    const y = value < 0 || hasRoom && isValley(chart.kind, i, count, now) ? below : level(value) - size * 1.35
-    rise(context, amount, { x: inside(context, amount, middle(i), box), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted, halo: '#0a1a27' })
+    const side = turning(...[former, goal].map(list => isBelow(card, box, list, i, size)), now.settled(i)), y = beside(level(value), size, side.isBelow)
+    rise(context, amount, { x: inside(context, amount, middle(i), box), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted * side.opacity, halo: '#0a1a27' })
   })
 }
 
