@@ -1,5 +1,6 @@
 /** Blend two complete room states. Neither the prior nor the requested state is changed. */
 import { Color, MathUtils } from 'three'
+import { isSame } from '../same.mjs'
 import { maxSpots } from './spots.mjs'
 
 const { clamp, lerp, smootherstep } = MathUtils
@@ -39,17 +40,13 @@ export function blendRoom(prior, next, progress) {
   }
 }
 
-/** The same values make the same text, whatever their order. */
-const textOf = room => JSON.stringify(room, (_, value) =>
-  value?.constructor === Object ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1)) : value)
-
 /** The room at any time. Every state brings its room, but only a different one starts a new change. */
 export function change(initial) {
   let from = initial, target = initial, start = 0
   const at = time => blendRoom(from, target, target.duration ? clamp((time - start) / target.duration, 0, 1) : 1)
 
   function set(next, time) {
-    if (textOf(next) === textOf(target)) return
+    if (isSame(next, target)) return
     from = at(time)
     target = next
     start = time

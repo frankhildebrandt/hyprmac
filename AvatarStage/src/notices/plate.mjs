@@ -44,7 +44,8 @@ function glint(context, colour, age) {
   })
 }
 
-function badge(context, kind, colour, age) {
+/** The ring closes when the notice arrives and then runs out with its time. */
+function badge(context, kind, colour, age, left) {
   const middle = [178, height / 2], radius = 66, pulse = Math.max(0, 1 - Math.abs(clamp(age, .45, 1.6) - .5) * 2)
   context.strokeStyle = colour
   context.lineWidth = 4
@@ -58,9 +59,12 @@ function badge(context, kind, colour, age) {
   context.beginPath()
   context.arc(...middle, radius, 0, 7)
   context.fill()
+  context.strokeStyle = colour + '44'
+  context.stroke()
+  context.strokeStyle = colour
   glowing(context, colour, 22, () => {
     context.beginPath()
-    context.arc(...middle, radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * clamp(age, .15, .8))
+    context.arc(...middle, radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(left, clamp(age, .15, .8)))
     context.stroke()
     sign(context, kind, middle, 62, clamp(age, .5, 1.1))
   })
@@ -80,12 +84,12 @@ function bar(context, colour, progress) {
   })
 }
 
-function paint(context, { title, text, kind, progress }, age, shownProgress, call) {
+function paint(context, { notice: { title, text, kind, progress }, age, progress: shownProgress, call, left }) {
   const colour = colours[kind], hasBar = progress !== undefined
   context.clearRect(0, 0, width, height)
   glass(context, colour)
   glint(context, colour, call)
-  badge(context, kind, colour, call)
+  badge(context, kind, colour, call, left)
   const place = { width: width - 290 - 90 }
   const head = fit(context, title, { ...place, size: 62, least: 42, weight: 700, lines: text || hasBar ? 1 : 2 })
   const body = text && fit(context, text, { ...place, size: 44, least: 34, weight: 400, lines: hasBar ? 1 : 2 })
@@ -96,6 +100,8 @@ function paint(context, { title, text, kind, progress }, age, shownProgress, cal
   if (hasBar) bar(context, colour, shownProgress)
 }
 
+/** The ring runs out in this many steps, so that a waiting notice is seldom painted. */
+const steps = 180
 const browserCanvas = () => Object.assign(document.createElement('canvas'), { width, height })
 
 /** It is painted again only when something on it has changed. The sign draws itself with every call. */
@@ -104,11 +110,12 @@ export function plate(createCanvas = browserCanvas) {
   const texture = liveTexture(canvas)
   texture.anisotropy = 4
   let last
-  function draw(notice, age, progress, call) {
-    const key = JSON.stringify([notice, Math.min(age, 2), progress, Math.min(call, 2)])
+  function draw(item) {
+    const { notice, age, progress, call } = item, left = Math.ceil(item.left * steps) / steps
+    const key = JSON.stringify([notice, Math.min(age, 2), progress, Math.min(call, 2), left])
     if (key === last) return
     last = key
-    paint(context, notice, age, progress, call)
+    paint(context, { ...item, left })
     texture.needsUpdate = true
   }
   return { texture, draw, dispose: () => texture.dispose() }

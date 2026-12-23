@@ -502,7 +502,7 @@ hyprmacctl avatar notice remove upload
 | `text` | One or two short lines. |
 | `kind` | `info`, `success`, `warning`, `error`, `reminder` or `message`. Sets the color and the sign. |
 | `progress` | A bar from `0` to `1`. The notice stays until it is full. |
-| `seconds` | Duration, 8 seconds by default. `0` keeps it. |
+| `seconds` | Duration, 8 seconds by default. `0` keeps it. The ring around the sign shows how much of it is left. |
 | `id` | The same ID changes a visible notice. Without one, HyprAvatar assigns an ID and returns it in `notice`. |
 
 At most four notices are visible at the same time, and another one pushes out the
