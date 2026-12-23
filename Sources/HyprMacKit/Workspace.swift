@@ -3,6 +3,13 @@ import Foundation
 
 enum Layout: String, Codable, CaseIterable { case dwindle, master }
 
+/// Window rules match at discovery time. A later title change must not undo their decision.
+struct WindowApp: Codable, Equatable {
+  let bundle: String
+  let isException: Bool
+  var place: String? { isException ? nil : bundle }
+}
+
 struct Workspace: Codable, Equatable {
   /// Persist selection and layout without temporary maximization.
   private enum CodingKeys: String, CodingKey {
@@ -24,15 +31,18 @@ struct Workspace: Codable, Equatable {
   var order: [String] = []
   var floating: [String: CGRect] = [:]
   var appRule: WorkspaceApps?
-  var appBundles: [String: String]?
-  var bundles: [String: String] {
+  var appBundles: [String: WindowApp]?
+  var bundles: [String: WindowApp] {
     get { appBundles ?? [:] }
     set { appBundles = newValue.isEmpty ? nil : newValue }
   }
 
-  func hasPlace(for bundle: String) -> Bool {
+  func lists(_ bundle: String) -> Bool {
     appRule?.rows.contains { $0.apps.contains(bundle) } == true
-      && !order.contains { bundles[$0] == bundle }
+  }
+
+  func hasTile(for bundle: String) -> Bool {
+    order.contains { bundles[$0]?.place == bundle }
   }
 
   mutating func remove(_ id: String) {

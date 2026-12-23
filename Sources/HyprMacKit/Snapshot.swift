@@ -20,7 +20,7 @@ struct Snapshot: Codable {
     spaces = desktop.spaces
     for (name, space) in spaces where space.appBundles != nil {
       let apps = Set(space.appRule?.rows.flatMap(\.apps) ?? [])
-      spaces[name]?.bundles = space.bundles.filter { apps.contains($0.value) }
+      spaces[name]?.bundles = space.bundles.filter { apps.contains($0.value.bundle) }
     }
     relocationSources = desktop.relocationSources.isEmpty ? nil : desktop.relocationSources
   }

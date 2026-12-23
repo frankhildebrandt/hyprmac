@@ -40,27 +40,30 @@ struct Desktop {
     _ id: String, on display: String, bundle: String, title: String, frame: CGRect, rules: [Rule],
     native: NativeDesktop? = nil
   ) {
-    if let owner = owner(of: id) {
-      if !bundle.isEmpty, spaces[owner]?.bundles[id] != bundle {
-        spaces[owner]?.bundles[id] = bundle
-        spaces[owner]?.arrangeApps()
-      }
-      return
-    }
-    let place = spaces.first { $0.value.hasPlace(for: bundle) }
-    let preceding = rules.prefix(place?.value.appRule?.ruleIndex ?? rules.count)
-    let rule = preceding.first {
+    let owner = owner(of: id)
+    if let owner, bundle.isEmpty || spaces[owner]?.bundles[id] != nil { return }
+    let place = spaces.first { $0.value.lists(bundle) }
+    let match = rules.firstIndex {
       $0.bundle == bundle && ($0.title.map { title.contains($0) } ?? true)
+    }
+    let exception = match.map { $0 < (place?.value.appRule?.ruleIndex ?? 0) } ?? false
+    let app = WindowApp(bundle: bundle, isException: exception)
+    if let owner {
+      spaces[owner]?.bundles[id] = app
+      spaces[owner]?.arrangeApps()
+      return
     }
     guard let area = areas[display],
       let front = native.map({ workspace(on: $0) }) ?? visible[display]
     else { return }
-    let requested = rule == nil ? place?.key : rule?.workspace
+    let claim = !exception && place?.value.hasTile(for: bundle) == false
+    let rule = claim ? nil : match.map { rules[$0] }
+    let requested = claim ? place?.key : rule?.workspace
     let target = requested.flatMap { isAvailable(front) && isAvailable($0) ? $0 : nil } ?? front
     bind(target, like: front)
     expectRelocation(
       id, from: spaces[front]?.location?.screen, to: spaces[target]?.location?.screen)
-    if !bundle.isEmpty { spaces[target, default: Workspace()].bundles[id] = bundle }
+    if !bundle.isEmpty { spaces[target, default: Workspace()].bundles[id] = app }
     if rule?.floating == true {
       spaces[target, default: Workspace()].setFloating(id, frame: frame)
     } else {

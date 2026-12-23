@@ -12,7 +12,7 @@ extension Workspace {
     guard let appRule, let tree else { return [] }
     var first: [String: String] = [:]
     for id in tree.ids {
-      if let bundle = bundles[id], first[bundle] == nil { first[bundle] = id }
+      if let bundle = bundles[id]?.place, first[bundle] == nil { first[bundle] = id }
     }
     return appRule.rows.compactMap { row in
       let ids = row.apps.compactMap { first[$0] }

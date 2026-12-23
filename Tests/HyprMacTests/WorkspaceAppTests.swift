@@ -81,7 +81,8 @@ struct WorkspaceAppTests {
     let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
     var state = try RPC.decode(String(decoding: data, as: UTF8.self))
     var spaces = try #require(state["spaces"] as? [String: Object])
-    spaces["6"]?["appBundles"] = ["gone": "a"]
+    let apps = try #require(spaces["6"]?["appBundles"] as? Object)
+    spaces["6"]?["appBundles"] = ["gone": try #require(apps["first"])]
     state["spaces"] = spaces
     let invalid = Data(try RPC.encode(state).utf8)
     #expect(throws: CommandError.self) { try Snapshot.read(invalid, session: "boot") }

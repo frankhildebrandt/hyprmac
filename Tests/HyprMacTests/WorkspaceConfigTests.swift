@@ -72,6 +72,34 @@ struct WorkspaceConfigTests {
     #expect(desktop.owner(of: "second") == "extra")
   }
 
+  @Test func anEarlierTitleExceptionOnTheSameWorkspaceLeavesTheAppPlaceFree() throws {
+    var settings = Settings()
+    try reload(
+      """
+      rule("app", "", false, "Auxiliary")
+      workspace(6, {monitor = "main", apps = {"app"}})
+      """, into: &settings)
+    var desktop = Desktop()
+    let area = CGRect(x: 0, y: 0, width: 900, height: 900)
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    try desktop.execute(["workspace.focus", "6"])
+    desktop.discover(
+      "aux", on: "d", bundle: "app", title: "Auxiliary", frame: area, rules: settings.rules)
+    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
+    desktop = try Snapshot.read(data, session: "boot").desktop
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    desktop.discover(
+      "aux", on: "d", bundle: "app", title: "New title", frame: area, rules: settings.rules)
+    try desktop.execute(["workspace.focus", "1"])
+    desktop.discover(
+      "first", on: "d", bundle: "app", title: "Document", frame: area, rules: settings.rules)
+    try desktop.execute(["workspace.focus", "6"])
+    #expect(desktop.frames(gap: 0)["first"] == CGRect(x: 0, y: 0, width: 900, height: 450))
+    #expect(desktop.frames(gap: 0)["aux"] == CGRect(x: 0, y: 450, width: 900, height: 450))
+  }
+
   @Test(arguments: [
     "apps = false", "apps = {}", "apps = {{}}", "apps = {'a', [3] = 'b'}",
     "apps = {{'a', typo = 'b'}}", "apps = {{17}}", "apps = {'a+b'}", "apps = {'2:a'}",
