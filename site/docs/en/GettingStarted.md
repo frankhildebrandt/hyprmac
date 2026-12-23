@@ -154,6 +154,7 @@ If you already have your own file, copy just the missing bindings from the templ
 | Ctrl + Option + D or M | Select Dwindle or Master |
 | Ctrl + Option + Return | Temporarily maximize or restore the window |
 | Ctrl + Option + N | Focus the next window |
+| Ctrl + Option + Cmd + P | Open or close the [global search](#global-search) |
 | Cmd + Ctrl + Option + → | Reveal or close the right edge of the desktop |
 
 Right Arrow increases width and Left Arrow decreases it. Down Arrow increases height and
@@ -173,6 +174,32 @@ HyprMac numbers the first automatic workspaces from left to right, skipping numb
 reserved in Lua. Without a display rule, a new name opens a workspace on the active
 display. The menu offers the first four numbers and the existing workspaces on the
 active desktops.
+
+### Global search
+
+**Ctrl + Option + Cmd + P** opens a search across all apps. Before you type, it shows your
+windows and your [Lua actions](Lua.md#actions-for-the-search). The other window you used last
+is at the top, so **Return** takes you straight back to it. Once you type, HyprMac searches
+everything else too.
+
+| Entry | On Return |
+| --- | --- |
+| Window | Bring it forward, even if it's minimized, hidden, or in another workspace |
+| Lua action | Run the commands defined with `action` |
+| Browser tab | Select the tab in HyprBrowser if the browser is running |
+| Lua shortcut | Run the command assigned with `bind` |
+| Workspace and menu command | Switch, choose a layout, pause tiling, and more |
+| App | Open it or bring it forward |
+| Search the web | Search for the text in an open HyprBrowser window |
+
+Use the arrow keys to choose. **Esc** or a click outside closes the search. Every word must
+appear in the title or the app name. Case and accents don't matter. The workspace or the
+matching shortcut appears on the right.
+
+All shortcuts are free while tiling is paused. In that case, open the search from the menu with
+**Search…** or run `hyprmacctl launcher show`. Windows on another macOS desktop appear once
+HyprMac has seen them. Reach any others, such as full-screen windows, through the entry for
+their app.
 
 ## Arrange windows
 

@@ -292,6 +292,38 @@ Beide Listen sind anfangs leer. Sie akzeptieren exakte IDs ohne Platzhalter.
 Steht dieselbe App in beiden Listen, hat `live_resize` Vorrang. Entferne
 die betreffende Zeile, um die Einstellung beim Speichern zurückzunehmen.
 
+## Aktionen für die Suche
+
+Mit `action` gibst du einem oder mehreren Befehlen einen Namen. Du findest
+die Aktion danach in der [globalen Suche](GettingStarted.md#globale-suche),
+auch ohne eigenes Tastenkürzel.
+
+```lua
+bind("ctrl+alt+cmd+p", "launcher.show")
+
+action("Morning", function()
+  run("workspace.focus", 1)
+  for _, app in ipairs({"com.apple.mail", "com.apple.iCal"}) do
+    run("app.open", app)
+  end
+end)
+
+action("Calendar", "app.open", "com.apple.iCal")
+bind("ctrl+alt+cmd+k", "action.run", "Calendar")
+```
+
+- In der Funktion startet `run` jeweils einen [Befehl](#befehle-für-bind)
+  mit seinen Werten. HyprMac führt sie der Reihe nach aus und hört beim
+  ersten Fehler auf. Manche Befehle, etwa `app.open`, bestätigen nur die Annahme.
+  Der nächste Befehl wartet dann nicht, bis die App offen ist.
+- Für einen einzelnen Befehl genügt die Kurzform wie bei `Calendar`.
+- `action.run` startet eine Aktion über ein Kürzel, die CLI oder MCP.
+- Jeder Name ist einmalig. Eine Aktion kann keine andere Aktion starten.
+
+HyprMac ruft die Funktion schon beim Laden auf und merkt sich die Befehle.
+Tippfehler fallen dadurch sofort auf. Die Funktion kann den Zustand beim
+späteren Start nicht abfragen, etwa welches Fenster gerade offen ist.
+
 ## Befehle für bind
 
 Die Beispiele zeigen jeweils den Befehlsnamen und alle Argumente.
@@ -312,6 +344,7 @@ die ID beim erneuten Öffnen ändert. Richtungen heißen `"left"`, `"right"`,
 | Befehl mit Beispielwerten | Wirkung |
 | --- | --- |
 | `"window.focus", "left"` | Linken Nachbarn fokussieren. Auch `"next"` oder eine Fenster-ID ist möglich. |
+| `"window.activate", "4711-1766500000-42"` | Ein beliebiges offenes Fenster über seine ID nach vorn holen, auch minimiert oder bei pausiertem Tiling. |
 | `"window.swap", "focused", "up"` | Mit der Kachel darüber tauschen. |
 | `"window.move_monitor", "focused", "right"` | Auf den rechten Monitor verschieben und dem Fenster folgen. |
 | `"window.move", "focused", "code"` | Auf den Workspace `code` verschieben. |
@@ -361,6 +394,10 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 
 | Befehl mit Beispielwerten | Wirkung |
 | --- | --- |
+| `"launcher.show"` | Die [globale Suche](GettingStarted.md#globale-suche) öffnen oder schließen. |
+| `"launcher.list"` | Einträge der Suche mit ihren Befehlen abfragen. |
+| `"action.run", "Calendar"` | Eine [benannte Aktion](#aktionen-für-die-suche) ausführen. |
+| `"app.open", "com.apple.mail"` | Eine installierte App über ihre Bundle-ID öffnen oder nach vorn holen. |
 | `"config.reload"` | Die Konfiguration sofort neu laden. |
 | `"app.login", true` | Bei der Anmeldung öffnen. Mit `false` wieder ausschalten. |
 | `"voice.status"` | Diktatstatus ohne Audio oder Text lesen. |
@@ -413,8 +450,8 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"desktop.status"` | Zustand der laufenden App abfragen. |
 | `"events.since", 0` | Verfügbare Ereignisse seit dem angegebenen Zähler abrufen. |
 
-Ein Tastenkürzel zeigt keine Rückgabewerte an. Für die letzten beiden
-Abfragen nutze [CLI oder MCP](GettingStarted.md#cli-und-mcp).
+Ein Tastenkürzel zeigt keine Rückgabewerte an. Für Abfragen wie
+`launcher.list`, `desktop.status` und `events.since` nutze [CLI oder MCP](GettingStarted.md#cli-und-mcp).
 
 ### HyprTerm
 
@@ -646,14 +683,16 @@ Zeilen, wenn du lieber zwei Schrittweiten nutzen möchtest.
 
 | Verfügbar | Namen |
 | --- | --- |
-| HyprMac | `option`, `bezier`, `bind`, `workspace`, `rule`, `live_resize`, `stream` |
+| HyprMac | `option`, `bezier`, `bind`, `action`, `run`, `workspace`, `rule`, `live_resize`, `stream` |
 | Hilfsfunktionen | `pairs`, `ipairs`, `tostring`, `tonumber` |
 | Bibliotheken | `math`, `string`, `table` |
 
 `require`, `dofile`, `os`, `io` und `print` stehen nicht zur Verfügung.
 HyprMac sammelt beim Einlesen nur Deklarationen. Ein `bind` erwartet einen
-Befehlsnamen und feste Argumente. Lua-Funktionen als Reaktion auf einen
-Tastendruck oder ein Fensterereignis unterstützt HyprMac derzeit nicht.
+Befehlsnamen und feste Argumente. Die Funktion einer
+[Aktion](#aktionen-für-die-suche) läuft ebenfalls nur beim Laden.
+Lua-Funktionen als Reaktion auf ein Fensterereignis unterstützt HyprMac
+derzeit nicht.
 
 Die Datei darf maximal 256 KiB Lua-Quelltext enthalten. Die gesammelten
 Deklarationen müssen zusammen unter 64 KiB bleiben. HyprMac begrenzt die

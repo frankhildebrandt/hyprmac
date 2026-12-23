@@ -60,7 +60,7 @@ extension WindowEvents {
         return
       default: break
       }
-      guard host.settings.focusMouse else { return }
+      guard host.settings.focusMouse, !host.launcher.isOpen else { return }
       let hit = host.window(at: point)
       if lastHover != hit {
         lastHover = hit

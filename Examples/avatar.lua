@@ -48,4 +48,4 @@ bind("cmd+q", "avatar.quit")
 -- Global while HyprAvatar is running. Without HyprMac this is the way to control the
 -- stage during a presentation. With HyprMac, bind the same commands in its config.lua.
 -- bind({ global = "ctrl+alt+cmd+a" }, "avatar.activate")
--- bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
+-- bind({ global = "ctrl+alt+cmd+g" }, "avatar.gesture", "present")

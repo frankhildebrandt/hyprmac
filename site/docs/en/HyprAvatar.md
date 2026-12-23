@@ -378,7 +378,7 @@ light("showroom", {
 })
 
 bind("cmd+g", "avatar.gesture", "wave")
-bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
+bind({ global = "ctrl+alt+cmd+g" }, "avatar.gesture", "present")
 ```
 
 `light` defines your own light with the same fields as `avatar.scene.set`, or
