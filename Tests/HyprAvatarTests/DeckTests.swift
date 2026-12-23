@@ -393,3 +393,26 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
   )
   #expect(reply["problems"] == nil)
 }
+
+@MainActor @Test func aTalkCanBeginInTheMiddleAndTellsItsStep() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  let slides = String(agenda.dropLast()) + #","slide":2}"#
+  let place = try talk.open(slides)
+  #expect(place["slide"] as? Int == 2 && place["notes"] as? String == "Explain")
+  #expect(place["step"] as? Int == 1 && place["steps"] as? Int == 3)
+  #expect(try talk.go("next")["step"] as? Int == 2)
+  #expect(try talk.go("previous")["slide"] as? Int == 2)
+  let first = try talk.go("first")
+  #expect(first["slide"] as? Int == 1 && first["step"] == nil && first["steps"] == nil)
+}
+
+@MainActor @Test(arguments: ["0", "4", "1.5", "\"last\""])
+func aTalkWithoutTheNamedSlideDoesNotBegin(_ slide: String) throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  #expect(throws: CommandError.self) {
+    try talk.open(String(agenda.dropLast()) + #","slide":\#(slide)}"#)
+  }
+  #expect(talk.display == nil)
+}

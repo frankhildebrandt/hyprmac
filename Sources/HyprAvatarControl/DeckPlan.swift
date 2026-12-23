@@ -3,6 +3,8 @@ import HyprIPC
 /// The description of a new talk: the pages of a PDF document or a list of slides. TalkFile has already opened other files.
 package struct DeckPlan {
   package let document: String?
+  /// The slide that appears first, for example after a correction.
+  package let start: Int
   private struct Entry {
     let patch: DisplayPatch
     let notes: String?
@@ -32,6 +34,7 @@ package struct DeckPlan {
     seconds = try fields.optionalNumber("seconds", in: Self.seconds)
     isPlaying = try fields.flag("autoplay")
     loop = try fields.flag("loop")
+    start = try fields.take("slide").map(Self.start) ?? 1
     slides = try fields.take("slides").map(Self.slides) ?? []
     try fields.finish()
     guard document == nil || slides.isEmpty else {
@@ -87,6 +90,13 @@ package struct DeckPlan {
     return display
   }
 
+  private static func start(_ value: Any) throws -> Int {
+    guard case .number(let number)? = AddonValue(value), let slide = Int(exactly: number),
+      1...Deck.limit ~= slide
+    else { throw CommandError("Expected slide as a number from 1 to \(Deck.limit)") }
+    return slide
+  }
+
   private static func slides(_ value: Any) throws -> [Entry] {
     guard let list = value as? [Any], 1...Deck.limit ~= list.count else {
       throw CommandError("Expected slides as a list of 1 to \(Deck.limit) slides")
@@ -139,6 +149,11 @@ extension DeckPlan {
           + "Allowed are \(SlideCommands.names). "
           + "A card with shown reveals its other entries one by one. A slide without "
           + "file and card continues the previous one, for example with a detail.",
+      ],
+      "slide": [
+        "type": "integer", "minimum": 1, "maximum": Deck.limit,
+        "description":
+          "Begin with this slide, for example to go on after a correction. The commands of earlier slides do not run.",
       ],
       "autoplay": [
         "type": "boolean",
