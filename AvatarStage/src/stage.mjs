@@ -17,7 +17,10 @@ import { attend, yielding } from './motion/attend.mjs'
 import { performer } from './motion/performer.mjs'
 import { notices } from './notices/notices.mjs'
 import { room } from './room/room.mjs'
-import { subtitle } from './speech/subtitle.mjs'
+import { footing, subtitle } from './speech/subtitle.mjs'
+
+/** The camera returns so slowly after the last words that it hardly moves in the pause between two slides. */
+const settling = 4
 
 export function stage(canvas, report) {
   const renderer = new WebGLRenderer({ canvas, antialias: true })
@@ -38,7 +41,7 @@ export function stage(canvas, report) {
   const news = notices(set.scene)
   const captions = subtitle(set.scene)
   const acting = performer(), special = effects(set.scene)
-  const frame = framing(camera), tall = follow(usualHeight, .8)
+  const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
   let photo, isAuto
 
@@ -52,6 +55,7 @@ export function stage(canvas, report) {
     isAuto = state.camera === 'auto'
     set.set(state.room, photo, time)
     acting.set(state.avatar, time, state.speech)
+    speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
     frame.set(state.camera, time, state.place.space?.cameraDistance)
     frame.ride(Boolean(state.deck), time)
     actor.set(state.figure, time)
@@ -73,6 +77,12 @@ export function stage(canvas, report) {
     return yielding({ ...aim, goal: mark.worldToLocal(aim.goal.clone()) }, busy, stride)
   }
 
+  /** What notices and words cover. Below a display or in a tall window the words would stand in front of the figure. */
+  function covered(time, aspect) {
+    const isBelow = isAuto && (aspect < 1 || screen.attention?.above)
+    return { ...news.covered(time, aspect), bottom: isBelow ? speaking.at(time) * footing(aspect) : 0 }
+  }
+
   function paint(time) {
     actor.advance(time)
     const { height = usualHeight } = actor.item, aspect = canvas.width / canvas.height
@@ -86,7 +96,7 @@ export function stage(canvas, report) {
     const boxes = furniture.boxes()
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space, margin: screen.margin }]
     tall.go(height, time)
-    frame.place(mark.position, time, aspect, tall.at(time), seen, Boolean(photo), news.covered(time, aspect))
+    frame.place(mark.position, time, aspect, tall.at(time), seen, Boolean(photo), covered(time, aspect))
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', isAuto && seen.length > 0)
     captions.draw(words, camera, across(body(mark.position, height), camera), time)
     actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)

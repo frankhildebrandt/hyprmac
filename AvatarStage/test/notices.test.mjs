@@ -216,3 +216,12 @@ test('the same notice begins its time again when it returns while it leaves', ()
   show.set([note('a', { seconds: 4 })], 4.2)
   assert.ok(show.at(5.2)[0].left > .7)
 })
+
+test('in a tall window every notice gets room, but never much more than half of the picture', () => {
+  const shown = notices(new Scene(), () => ({ texture: {}, draw() {}, dispose() {} }))
+  shown.set(['a', 'b'].map(id => note(id)), 0)
+  const two = shown.covered(5, .5).top
+  shown.set(['a', 'b', 'c', 'd'].map(id => note(id)), 6)
+  assert.ok(shown.covered(9, .5).top > two * 1.7)
+  assert.equal(shown.covered(9, .8).top, .56)
+})

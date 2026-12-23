@@ -115,26 +115,30 @@ function heights(view, up, { subject, figureHeight, props }) {
 
 /** The lowest place for feet in the picture. */
 const ground = -.9
+/** The least height that is left for a group, where 2 is the whole picture. */
+const least = .85
 
 /**
  * Make room for notices: a figure alone steps aside. A group and a narrow picture sink to the lower
- * edge and only shrink if that is not enough.
+ * edge, stay above the words there and only shrink if that is not enough. Before the display becomes too
+ * small to read, the feet go behind the words.
  */
-function yielding(view, { side, top }, scene) {
+function yielding(view, { side, top, bottom }, scene) {
   const right = new Vector3(0, 1, 0).cross(direction(view)).normalize(), up = direction(view).cross(right)
   const focus = view.focus.clone()
   if (!scene.props.length && scene.aspect >= 1) {
     const step = evasion(side, scene, view) * view.slope * scene.aspect * view.distance
     return { ...view, focus: focus.addScaledVector(right, step) }
   }
-  const [low, high] = heights(view, up, scene), free = 1 - 2 * top
-  if (!top || high <= free) return view
-  const scale = Math.max(1, (high - low) / Math.max(.2, free - Math.min(low, ground)))
-  const slope = Math.min(widest, view.slope * scale), drop = high * view.slope / slope - free
+  const [low, high] = heights(view, up, scene), ceiling = 1 - 2 * top, floor = 2 * bottom - 1
+  if ((!top || high <= ceiling) && (!bottom || low >= floor)) return view
+  const lowest = Math.max(floor, Math.min(low, ground)), scale = Math.max(1, (high - low) / Math.max(least, ceiling - lowest))
+  const slope = Math.min(widest, view.slope * scale), share = view.slope / slope
+  const lift = bottom ? Math.max(0, floor - low * share) : 0, drop = -Math.min(lift, ceiling - high * share)
   return { ...view, slope, focus: focus.addScaledVector(up, drop * slope * view.distance) }
 }
 
-const uncovered = { side: 0, top: 0 }
+const uncovered = { side: 0, top: 0, bottom: 0 }
 
 export function framing(camera) {
   let name = 'full', members = 'false', limit = Infinity, start = -change, from, shown
@@ -163,7 +167,7 @@ export function framing(camera) {
     const target = isGroup ? inside(group(shots.auto, scene), limit, scene)
       : inside(portrait(shots[name], scene), limit, { ...scene, props: [] })
     shown = from ? blend(from, target, smootherstep(time - start, 0, change)) : target
-    const view = yielding(glide.along(shown, time, hasPhoto), covered, { ...scene, props: isGroup ? props : [] })
+    const view = yielding(glide.along(shown, time, hasPhoto), { ...uncovered, ...covered }, { ...scene, props: isGroup ? props : [] })
     camera.position.copy(direction(view)).multiplyScalar(view.distance).add(view.focus)
     camera.fov = 2 * radToDeg(Math.atan(view.slope))
     camera.aspect = aspect

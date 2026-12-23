@@ -512,8 +512,8 @@ hyprmacctl avatar effect confetti
 
 Notices float in front of the stage and keep their size with every camera. They
 swing in from the side and stack up. The camera makes room, so that they cover nothing.
-Beside a display or props, the third and fourth stand on the other side for that. Only in
-a tall, narrow window they then cover something. In the holodeck, a wave of their
+Beside a display or props, the third and fourth stand on the other side for that. In a
+tall, narrow window all of them stand in one column. In the holodeck, a wave of their
 color runs through the grid. The figure glances at every new one, and for a moment its
 face matches: it is happy about a success and sad about an error. A notice that changes
 its kind calls in the same way.

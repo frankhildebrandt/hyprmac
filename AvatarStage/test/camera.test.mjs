@@ -142,6 +142,27 @@ test('a group and a narrow picture leave room above for notices', () => {
   }
 })
 
+test('the words at the lower edge of a tall window cover neither the figure nor the display', () => {
+  const figure = box(-.42, 0, -.25, .42, 1.5, .25), above = { id: 'display', box: box(-1.4, 1.9, -1, 1.4, 3.5, -.8) }
+  for (const aspect of [.5, .75, 1.05]) for (const props of aspect < 1 ? [[], [above]] : [[above]]) for (const top of [0, .4]) {
+    const camera = new PerspectiveCamera(), view = framing(camera)
+    view.set('auto', 0)
+    view.place(middle, 9, aspect, 1.5, props, false, { side: top ? 1 : 0, top, bottom: .15 })
+    for (const target of [figure, ...props.map(({ box }) => box)]) {
+      const { min, max } = extent(camera, target)
+      assert.ok(min.y > -1 + 2 * .15 - .03 && max.y < 1 - 2 * top + .05, `${aspect}, ${top}: ${min.y} to ${max.y}`)
+    }
+  }
+})
+
+test('a display stays readable and free when notices and words leave too little room', () => {
+  const camera = new PerspectiveCamera(), view = framing(camera), above = { id: 'display', box: box(-1.4, 1.9, -1, 1.4, 3.5, -.8) }
+  view.set('auto', 0)
+  view.place(middle, 9, .7, 1.5, [above], false, { side: 1, top: .56, bottom: .15 })
+  const { min, max } = extent(camera, above.box)
+  assert.ok(max.y < 1 - 2 * .56 + .05 && max.y - min.y > .35, `${min.y} to ${max.y}`)
+})
+
 test('during a talk the camera glides slowly around the scene and loses nobody', () => {
   const figure = box(-.42, 0, -.25, .42, 1.5, .25)
   for (const aspect of [.7, 1.6]) {
