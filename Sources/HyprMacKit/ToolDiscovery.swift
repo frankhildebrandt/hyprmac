@@ -2,7 +2,7 @@ import AppKit
 import HyprIPC
 import Synchronization
 
-struct ToolDiscovery {
+struct ToolDiscovery: Sendable {
   let session: UUID?
   let catalogs = ToolCatalogCache()
   private let processes: @Sendable (ToolApp) -> [pid_t]
@@ -25,16 +25,20 @@ struct ToolDiscovery {
       }
   }
 
+  /// Each blocking socket gets its own queue so a silent peer cannot starve the next app.
   func commands() -> [Command] {
     if staticTestSession { return Command.all }
     let apps = ToolApp.allCases
     let results = Mutex([ToolApp: [Command]]())
+    let group = DispatchGroup()
     let deadline = ContinuousClock.now + .milliseconds(250)
-    DispatchQueue.concurrentPerform(iterations: apps.count) { index in
-      let app = apps[index]
-      let actions = running(app, until: deadline) ?? installed(app)
-      results.withLock { $0[app] = actions }
+    for app in apps {
+      DispatchQueue(label: "HyprMac.discovery." + app.rawValue).async(group: group) {
+        let actions = running(app, until: deadline) ?? installed(app)
+        results.withLock { $0[app] = actions }
+      }
     }
+    group.wait()
     return results.withLock { entries in apps.flatMap { entries[$0] ?? [] } }
   }
 

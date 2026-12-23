@@ -68,6 +68,19 @@ import Testing
   #expect(actions.map(\.name).contains("avatar.display.set"))
 }
 
+/// Nested concurrentPerform has limited parallelism even on a machine with many cores.
+@Test func discoveryReachesTheResponsiveAppWhenTheCallerHasLimitedParallelism() {
+  let width = max(4, ProcessInfo.processInfo.activeProcessorCount)
+  DispatchQueue.concurrentPerform(iterations: width) { index in
+    guard index == 0 else { return }
+    do {
+      try silentPeersShareAShortDeadlineAndDoNotHideAResponsiveApp()
+    } catch {
+      Issue.record(error)
+    }
+  }
+}
+
 @Test func discoveryNeverFollowsARedirectedSocket() throws {
   let fixture = try ToolFixture()
   let directory = Endpoint.avatar.directory(session: fixture.session)
