@@ -334,7 +334,9 @@ können die Werte negativ sein.
 | `"workspace.previous"` | Zum vorherigen belegten Workspace wechseln. |
 | `"workspace.last"` | Zum zuletzt verlassenen Workspace zurückkehren, auch wenn er leer ist. |
 | `"workspace.set_rule", "code", "main", "master"` | Monitor und Startlayout temporär setzen. Alle drei Werte sind Pflicht. |
-| `"workspace.clear_rule", "code"` | Monitorbindung temporär lösen. |
+| `"workspace.clear_rule", "code"` | Monitorbindung und feste App-Plätze temporär entfernen. |
+| `"workspace.set_apps", "code", "2:com.example.a,com.example.b+com.example.c"` | App-Reihen einer vorhandenen Workspace-Regel bis zum Reload ersetzen. Komma trennt Reihen, Plus trennt Apps. Hier ist die obere Reihe doppelt so hoch. |
+| `"workspace.clear_apps", "code"` | Nur die festen App-Plätze temporär entfernen. |
 | `"layout.set", "master"` | `"master"` oder `"dwindle"` auf dem aktiven Workspace wählen. |
 | `"layout.ratio", 0.65` | Anteil der Hauptspalte oder der ersten Dwindle-Teilung auf 65 % setzen. Erlaubt sind `0.1` bis `0.9`. |
 

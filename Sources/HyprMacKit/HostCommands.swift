@@ -41,7 +41,7 @@ extension Host {
     case "app.quit":
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
     case "config.reload": try reload()
-    case "workspace.set_rule", "workspace.clear_rule":
+    case "workspace.set_rule", "workspace.clear_rule", "workspace.set_apps", "workspace.clear_apps":
       try settings.apply(args)
       applyWorkspaceRules()
     case "animation.stream", "animation.live_resize":

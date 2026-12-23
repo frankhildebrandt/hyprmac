@@ -307,7 +307,9 @@ increases to the right and y increases downward. On other displays, values can b
 | `"workspace.previous"` | Switch to the previous occupied workspace. |
 | `"workspace.last"` | Return to the last workspace you left, even if it's empty. |
 | `"workspace.set_rule", "code", "main", "master"` | Temporarily set the display and initial layout. All three values are required. |
-| `"workspace.clear_rule", "code"` | Temporarily release the display binding. |
+| `"workspace.clear_rule", "code"` | Temporarily remove the display binding and fixed app positions. |
+| `"workspace.set_apps", "code", "2:com.example.a,com.example.b+com.example.c"` | Replace the app rows of an existing workspace rule until reload. Commas separate rows and plus signs separate apps. The first row here is twice as tall. |
+| `"workspace.clear_apps", "code"` | Temporarily remove just the fixed app positions. |
 | `"layout.set", "master"` | Select `"master"` or `"dwindle"` on the active workspace. |
 | `"layout.ratio", 0.65` | Set the share of the main column or first Dwindle split to 65%. Allowed values range from `0.1` to `0.9`. |
 
