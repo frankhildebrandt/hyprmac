@@ -55,3 +55,26 @@ private struct Show {
   show.stage.close(show.addons)
   #expect(show.stage.props == before)
 }
+
+@MainActor @Test func eachSlideThatRefillsAndSpinsSendsANewSpinToThePage() throws {
+  let show = try Show()
+  let deck = #"""
+    {"seconds":4,"slides":[
+      {"card":{"title":"First"},"commands":[["avatar.prop.call","lunch","fill",{"entries":"A\nB"}],
+        ["avatar.prop.call","lunch","spin",{"field":2}]]},
+      {"card":{"title":"Second"},"commands":[["avatar.prop.call","lunch","fill",{"entries":"C\nD"}],
+        ["avatar.prop.call","lunch","spin",{"field":2}]]}
+    ]}
+    """#
+  let place = ["avatar.prop.set", #"{"id":"lunch","addon":"lucky-wheel"}"#]
+  let film = try script(deck, on: [place], addons: show.addons)
+  let spins = try film.cues.map { cue in
+    let prop = try #require((cue.state["props"] as? [Message])?.first)
+    let spin = try #require((prop["calls"] as? [String: Message])?["spin"])
+    #expect((spin["previous"] as? Message)?["field"] as? Int == 1)
+    return try #require(spin["serial"] as? Int)
+  }
+  #expect(film.problems.isEmpty)
+  #expect(film.cues.map(\.seconds) == [0, 4])
+  #expect(spins.count == 2 && spins[0] > 0 && spins[1] > spins[0])
+}

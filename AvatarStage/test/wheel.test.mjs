@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { Box3, Color, Raycaster, Vector3 } from 'three'
+import { callClock } from '../src/addon/calls.mjs'
 import { loader } from '../src/addon/loader.mjs'
 import { surface } from './surface.mjs'
 
@@ -23,13 +24,44 @@ async function wheel() {
     })
     item.root.updateMatrixWorld(true)
   }
-  return { root: item.root, show, written, colours }
+  return { root: item.root, update: item.update, show, written, colours }
 }
 
 test('the first picture shows fields 1 to 8 from the manifest', async () => {
   const { show, written } = await wheel()
   show()
   assert.deepEqual(written.map(word => word.text), ['1', '2', '3', '4', '5', '6', '7', '8'])
+})
+
+test('consecutive slides each play one spin, a reset and a still play none', async () => {
+  const { root, update, written } = await wheel()
+  let clock = callClock()
+  function frame(time, serial, entries, field) {
+    const calls = {
+      fill: { serial, values: { entries } },
+      spin: { serial, values: { field, turns: 5 }, previous: { field: 1 } },
+      light: { serial: 0, values: { on: false }, previous: { on: false } },
+    }
+    clock.set(calls, time)
+    update(clock.at(calls, time))
+    root.updateMatrixWorld(true)
+    return root.getObjectByName('Wheel').rotation.z
+  }
+  frame(0, 0, numbers, 1)
+  for (const [time, serial, entries] of [[0, 1, 'A\nB'], [4, 2, 'C\nD']]) {
+    assert.equal(frame(time, serial, entries, 2), 0)
+    assert.equal(pointed(root, written), entries[0])
+    const moving = frame(time + 1, serial, entries, 2)
+    const end = frame(time + 4, serial, entries, 2)
+    assert.ok(0 < moving && moving < end)
+    assert.equal(pointed(root, written), entries.at(-1))
+  }
+  const reset = frame(8, 0, 'E\nF', 1)
+  assert.equal(frame(9, 0, 'E\nF', 1), reset)
+  assert.equal(pointed(root, written), 'E')
+  clock = callClock()
+  frame(10, 2, 'C\nD', 2)
+  assert.equal(pointed(root, written), 'D')
 })
 
 function visible(root, name) {

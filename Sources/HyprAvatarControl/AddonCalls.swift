@@ -2,15 +2,23 @@ import HyprIPC
 
 /// The last call of one function. It is the state that the stage draws.
 package struct AddonCall: Codable, Equatable, Sendable {
-  /// A new number plays the same call again. 0 means that nobody has called it yet.
+  /// A new number plays the same call again. 0 shows the current values without playing.
   package private(set) var serial = 0
+  private var lastPlayed: Int?
   package private(set) var values: [String: AddonValue]
   package private(set) var previous: [String: AddonValue]
 
   init(_ defaults: [String: AddonValue]) { (values, previous) = (defaults, defaults) }
 
   mutating func play(_ next: [String: AddonValue]) {
-    (serial, previous, values) = (serial + 1, values, next)
+    (serial, previous, values) = ((lastPlayed ?? serial) + 1, values, next)
+    lastPlayed = nil
+  }
+
+  /// A reset and the next call can arrive together in a single frame.
+  mutating func reset(_ next: [String: AddonValue]) {
+    if serial > 0 { lastPlayed = serial }
+    (serial, previous, values) = (0, next, next)
   }
 }
 
@@ -39,7 +47,7 @@ extension AddonCalls {
       next["entries"] = try Wheel(next["entries"]).text
       if var spin = self["spin"]?.values {
         spin["field"] = .number(1)
-        self["spin"] = AddonCall(spin)
+        self["spin"]?.reset(spin)
       }
     }
     call.play(next)
