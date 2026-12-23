@@ -59,6 +59,11 @@ import HyprWindowing
     alert.beginSheetModal(for: window) { answer($0 == .alertFirstButtonReturn) }
   }
 
+  /// An open question would keep the app from quitting. It counts as declined.
+  func withdrawQuestion() {
+    if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
+  }
+
   func applyTiles(_ numbers: Set<Int>) {
     window.setHyprTiled(numbers.contains(window.windowNumber))
   }
