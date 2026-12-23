@@ -7,7 +7,7 @@ import { MathUtils } from 'three'
 const { lerp, smootherstep, smoothstep } = MathUtils
 /** The glass opens first, then the content follows. */
 const opening = .45, stagger = .11, counting = 1.2, latest = 8
-const dimmed = .32
+const dimmed = .5
 
 const extremes = values => ({ low: Math.min(0, ...values), high: Math.max(0, ...values) })
 
