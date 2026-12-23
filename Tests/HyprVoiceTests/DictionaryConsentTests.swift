@@ -90,3 +90,21 @@ func deferredFileChangesDuringTheFocusCheckCannotLeakARevokedSpelling() async th
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(inserted)
 }
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func togglingAGroqFavoriteLeavesApprovedOpenAIKeywordsAlone() async throws {
+  let voice = runtime()
+  voice.settings = try config(#"option("model","openai") word("*","Code",{}, {cloud=true})"#)
+  voice.cloudKey = { _ in "example" }
+  voice.cloudSend = { request in
+    let body = String(decoding: try #require(request.httpBody), as: UTF8.self)
+    #expect(body.contains("name=\"keywords[]\"\r\n\r\nCode\r\n"))
+    return (Data(#"{"text":"Done"}"#.utf8), 200)
+  }
+  voice.insert = { _, _ in true }
+  try voice.hold(.start)
+  voice.settings = try config(
+    #"option("model","openai") word("*","Code",{}, {cloud=true,favorite=true})"#)
+  try voice.hold(.stop)
+  try await waitForVoice { voice.state.dictation.phase == .idle }
+}

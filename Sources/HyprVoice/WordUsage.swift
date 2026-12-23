@@ -123,9 +123,12 @@ extension VoiceRuntime {
     else { return }
     let found = profile.matchedSpellings(in: text)
     guard !found.isEmpty else { return }
-    profile.restrictHints(to: await settings.currentRules(for: app.bundle))
-    guard !Task.isCancelled, versions == settings.usageVersions else { return }
-    profile.restrictHints(to: settings.profile(for: app.bundle))
+    guard let current = await settings.currentRules(for: app.bundle),
+      !Task.isCancelled, versions == settings.usageVersions
+    else { return }
+    let eligible = Set(current.cloudEntries).intersection(
+      settings.profile(for: app.bundle).cloudEntries)
+    profile.cloudEntries.removeAll { !eligible.contains($0) }
     try? usage.record(found, in: app.bundle, profile: profile)
   }
 }

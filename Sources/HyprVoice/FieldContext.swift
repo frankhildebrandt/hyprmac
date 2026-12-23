@@ -59,8 +59,13 @@ extension VoiceProfile {
       return
     }
     if current.context != context { context = .off }
-    let allowed = Set(current.cloudEntries)
-    cloudEntries.removeAll { !allowed.contains($0) }
+    if model.audioProvider == .openai {
+      let allowed = Set(current.cloudWords)
+      cloudEntries.removeAll { !allowed.contains($0.spelling) }
+    } else {
+      let allowed = Set(current.cloudEntries)
+      cloudEntries.removeAll { !allowed.contains($0) }
+    }
   }
 }
 
@@ -70,7 +75,7 @@ extension VoiceRuntime {
     -> (VoiceProfile, String?)
   {
     let cloud = original.model.audioProvider != nil
-    guard original.usesFieldContext || (cloud && !original.cloudWords.isEmpty) else {
+    guard original.usesFieldContext || (cloud && !original.cloudEntries.isEmpty) else {
       if original.model.upload != nil, !(await permission(for: app, id: id)()) {
         throw VoiceFailure.noTarget
       }
