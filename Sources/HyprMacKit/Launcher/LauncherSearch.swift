@@ -66,12 +66,13 @@ import Observation
 extension LauncherEntry {
   /// A name that starts with the query comes first, then words that do, then any part of a word.
   fileprivate func rank(for query: String) -> Int? {
-    let label = title + " " + subtitle
+    let names = [title, alias, subtitle]
+    let label = names.joined(separator: " ")
     let words = query.split(whereSeparator: \.isWhitespace)
     guard words.allSatisfy({ label.finds($0) }) else { return nil }
-    if title.finds(query, atStart: true) || subtitle.finds(query, atStart: true) { return 0 }
-    let names = label.split { !$0.isLetter && !$0.isNumber }
-    return words.allSatisfy { word in names.contains { $0.finds(word, atStart: true) } } ? 1 : 2
+    if names.contains(where: { $0.finds(query, atStart: true) }) { return 0 }
+    let parts = label.split { !$0.isLetter && !$0.isNumber }
+    return words.allSatisfy { word in parts.contains { $0.finds(word, atStart: true) } } ? 1 : 2
   }
 }
 

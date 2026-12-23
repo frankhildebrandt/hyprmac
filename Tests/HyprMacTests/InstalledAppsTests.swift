@@ -24,6 +24,7 @@ private func addApp(_ path: String, id: String?, to root: URL) throws {
   #expect(apps.map(\.title) == ["Atlas", "Zed"])
   #expect(apps.map(\.steps) == [[["app.open", "test.atlas"]], [["app.open", "test.zed"]]])
   #expect(apps.map(\.bundle) == ["test.atlas", "test.zed"])
+  #expect(apps.map(\.alias) == ["Atlas", "Zed"])
 }
 
 @Test func aHiddenLinkCountsBecauseMacOSShipsSafariThatWay() throws {

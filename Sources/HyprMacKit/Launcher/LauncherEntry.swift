@@ -8,6 +8,8 @@ struct LauncherEntry: Identifiable, Equatable {
 
   let kind: Kind
   let title: String
+  /// Another name that finds the entry but is not shown.
+  var alias = ""
   var subtitle = ""
   var detail = ""
   var bundle: String?

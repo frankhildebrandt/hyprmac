@@ -43,6 +43,15 @@ private func entry(
     #expect(titles("mail") == ["Inbox", "Mail", "All mail", "Hotmail"])
   }
 
+  @Test func aTranslatedAppIsAlsoFoundByItsFileName() {
+    search.entries = [
+      entry(.app, "Local Calculators"),
+      LauncherEntry(kind: .app, title: "Rechner", alias: "Calculator", steps: [["app.open"]]),
+    ]
+    #expect(titles("calc") == ["Rechner", "Local Calculators"])
+    #expect(titles("rech") == ["Rechner"])
+  }
+
   @Test func theSelectionWrapsAndStaysOnItsEntryWhileResultsArrive() {
     let a = entry(.window, "A")
     let b = entry(.window, "B")
