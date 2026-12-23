@@ -37,8 +37,8 @@ function heading(context, text, room) {
 const usual = { title: 98, words: 54, least: 38 }, crowded = { title: 64, words: 36, least: 30 }
 /** The lowest line of the content that can be read well. */
 const lowest = 80
-const linesOf = ({ items, steps, table, columns }) =>
-  (items ?? steps ?? table?.rows)?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
+const linesOf = ({ items, steps, table, columns, chart }) =>
+  (items ?? steps ?? table?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
 
 /** The longest text that still counts as the line below the title of an opening slide. */
 const subtitle = 120
