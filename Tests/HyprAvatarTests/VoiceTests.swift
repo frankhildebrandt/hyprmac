@@ -234,10 +234,12 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
 @MainActor
 @Test(arguments: [
   #"option("voice_key", "AIzaSyExample-Key_1234567890)"#,
+  #"option("voice_key", "AQ.Example-Key_1234567890)"#,
+  "option(\"voice_key\", AIzaSyExample-Key_1234567890)",
   #"option("voice_key", "AIzaSyExample-Key_1234567890 ")"#,
 ])
 func aFaultyConfigurationDoesNotRevealTheKey(_ config: String) throws {
-  let fixture = try RuntimeFixture(config: config)
+  let fixture = try RuntimeFixture(config: config + "\n")
   defer { fixture.close() }
   try fixture.runtime.start()
   let error = try fixture.runtime.execute(["avatar.status"])["configError"] as? String

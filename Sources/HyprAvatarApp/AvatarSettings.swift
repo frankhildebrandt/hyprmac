@@ -60,11 +60,12 @@ package struct AvatarSettings: Equatable, Sendable {
     return settings
   }
 
-  /// Lua repeats the faulty line in its error. Everybody can read that, so it must not hold the key.
+  /// Lua repeats the faulty text after near. Everybody can read the error, so it must not hold the key, which may
+  /// also stand there as a name.
   private static func declared(in url: URL) throws -> [[String]] {
     do { return try LuaReader.read(url, declarations: declarations) } catch let error
       as CommandError
-    { throw CommandError(error.message.replacing(/AIza[\w\-]+/, with: "…")) }
+    { throw CommandError(error.message.replacing(/(?s) near .*|AIza[\w\-]+/, with: "…")) }
   }
 
   private mutating func setOption(_ name: String, _ value: String) throws {
