@@ -59,7 +59,7 @@ export function display(scene, report, load, createCard) {
     deck = talk
   }
 
-  function draw(time, mark, aspect, figureHeight, room) {
+  function draw(time, mark, aspect, figureHeight, room, projector) {
     request(time)
     const now = shown.at(time)
     content.draw(time, shown.uses)
@@ -79,7 +79,7 @@ export function display(scene, report, load, createCard) {
     if (outside) foreground = plate.panel
     suspension ??= follow(outside, .9)
     suspension.go(outside, time)
-    plate.place(frame, mark, suspension.at(time))
+    plate.place(frame, mark, suspension.at(time), projector)
     plate.show({ ...now, ...advance(time) }, time)
     const { texture, emerged } = blocksAt(now)
     blocks.show(content.blocks(texture), emerged, frame)

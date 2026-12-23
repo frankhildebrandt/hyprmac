@@ -8,6 +8,7 @@ import { free } from './addon/free.mjs'
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
+import { roomItem } from './addon/room-item.mjs'
 import { sizeOf } from './addon/size.mjs'
 import { venue } from './addon/venue.mjs'
 import { warmer } from './addon/warm.mjs'
@@ -45,7 +46,8 @@ export function stage(canvas, report, measured) {
   const addons = loader(undefined, prepare), { create } = addons
   const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const place = venue(set.scene, set.wall)
-  const scenery = holder({ create: source => create(source, place.body), report, parent: place.body, light: place })
+  const createRoom = async source => roomItem(await create(source, place.body), source, report)
+  const scenery = holder({ create: createRoom, report, parent: place.body, light: place })
   const furniture = props(set.actors, { create, report })
   const screen = display(set.presentation, report, uploading(renderer))
   const news = notices(set.presentation)
@@ -147,7 +149,8 @@ export function stage(canvas, report, measured) {
     scenery.advance(time)
     scenery.update(scenery.calls(time), time)
     /** The display does not follow a figure that is still on its way back to it. */
-    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, aspect, height, scenery.space)
+    const anchor = step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position
+    screen.draw(time, anchor, aspect, height, scenery.space, scenery.item?.projector)
     furniture.draw(time)
     const boxes = furniture.boxes()
     const seen = [...boxes, ...screen.boxes()]

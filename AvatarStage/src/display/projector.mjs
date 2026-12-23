@@ -41,10 +41,11 @@ const shade = `
 const glint = `
   varying vec2 v;
   uniform float alpha;
+  uniform vec3 gleam;
   void main() {
     vec2 p = (v - .5) * 2.;
     float glow = exp(-length(p * vec2(4., 3.))) + .73 * exp(-abs(p.x)*3. - abs(p.y)*23.);
-    gl_FragColor = vec4(.025, .89, 1., alpha * .91 * glow * (1. - smoothstep(.68, 1., length(p))));
+    gl_FragColor = vec4(gleam, alpha * .91 * glow * (1. - smoothstep(.68, 1., length(p))));
   }`
 
 export function projector(panel, fan, layer) {
@@ -60,9 +61,30 @@ export function projector(panel, fan, layer) {
   glow.renderOrder = 3
   panel.add(device, shadow, glow)
   let contact = 1
+  const { tint, gleam } = fan.material.uniforms
+  const colours = device.geometry.attributes.color, original = colours.array.slice()
+  const cyan = new Color(.11, .88, 1), flare = new Color(.025, .89, 1)
+  let tinted
+
+  /** Keep the reflections on the casing and the brightness gradient across the lens. */
+  function illuminate(color) {
+    if (tinted === Boolean(color) && (!color || tint.value.equals(color))) return
+    tinted = Boolean(color)
+    tint.value.copy(color ?? cyan)
+    gleam.value.copy(color ?? flare)
+    if (!color) colours.array.set(original)
+    else for (let i = 0; i < colours.count; i++) {
+      const [radius, y] = profile[i % profile.length]
+      if (radius > .07 && (y < .056 || y > .064)) continue
+      const brightness = original[3 * i + 2]
+      colours.setXYZ(i, brightness * color.r, brightness * color.g, brightness * color.b)
+    }
+    colours.needsUpdate = true
+  }
 
   /** The cone meets the luminous line around the lower edge of the slide. */
-  function place({ center, width, height: tall, lift }, outside) {
+  function place({ center, width, height: tall, lift }, outside, projector) {
+    illuminate(projector?.color)
     const hanging = Math.max(lift, outside)
     const scale = MathUtils.lerp(MathUtils.clamp(.83 + .069 * width, .92, 1.34), .9 - .18 * lift, hanging)
     const y = MathUtils.lerp(-center.y, -tall / 2 - .23, hanging)
