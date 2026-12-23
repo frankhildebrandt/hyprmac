@@ -9,7 +9,7 @@ import { callClock } from './calls.mjs'
 import { free } from './free.mjs'
 
 export function holder({ create, parent, report, initial, light, onDrop, isDrawn = false }) {
-  let wanted, shown, item = initial, failed = false, coming, isLoading = false
+  let wanted, shown, item = initial, failed = false, coming, isLoading = false, generation = 0
   const bounds = new Box3(), shade = new Box3()
   show(initial)
 
@@ -68,7 +68,8 @@ export function holder({ create, parent, report, initial, light, onDrop, isDrawn
 
   /** What was shown before stays until the next item has loaded or failed. */
   async function load(source) {
-    const isWanted = () => source === wanted.source
+    const request = ++generation
+    const isWanted = () => request === generation && source === wanted.source
     isLoading = Boolean(source)
     try {
       const next = source ? await create(source) : initial

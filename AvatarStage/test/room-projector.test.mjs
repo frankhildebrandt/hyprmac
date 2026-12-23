@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Box3, BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, PointLight, Scene, ShaderMaterial, Texture, Vector3 } from 'three'
+import {
+  Box3, BoxGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
+  PointLight, Scene, ShaderMaterial, Texture, Vector3,
+} from 'three'
 import { holder } from '../src/addon/holder.mjs'
 import { roomItem } from '../src/addon/room-item.mjs'
 import { display } from '../src/display/display.mjs'
@@ -25,9 +28,8 @@ test('the built-in lens, glow and rays follow the room colour and return to cyan
   const projector = { color }
   draw(projector)
   assert.equal(lens.getY(lens.count - 1), 0)
-  for (const name of ['Lens glow', 'Light fan']) {
-    assert.ok(find(name).material.uniforms[name === 'Lens glow' ? 'gleam' : 'tint'].value.equals(color))
-  }
+  assert.equal(find('Lens glow').material.uniforms.gleam.value.getHex(), 0xff0000)
+  assert.ok(find('Light fan').material.uniforms.tint.value.equals(color))
   color.setRGB(0, .5, .25)
   draw(projector, 3)
   assert.equal(lens.getY(lens.count - 1), .5)
@@ -173,6 +175,8 @@ test('a projector cannot borrow objects or resources from the room', () => {
 test('only visible solid meshes with ordinary depth and finite geometry enter the display', () => {
   for (const change of [
     part => { part.material.transparent = true },
+    part => { part.material.alphaHash = true },
+    part => { part.material.vertexColors = true; part.geometry.setAttribute('color', new Float32BufferAttribute(new Float32Array(96), 4)) },
     part => { part.material.depthWrite = false },
     part => { part.material.color.r = NaN },
     part => { part.material.map = new Texture() },
@@ -197,6 +201,10 @@ test('after an update breaks the static projector the next frames keep the room 
     p => { p.model.children[0].position.x = 2 },
     p => { p.model.children[0].material = null },
     p => { p.model.children[0].material.color.b = NaN },
+    p => { p.model.children[0].material.transparent = false },
+    p => { p.model.children[0].material.colorWrite = false },
+    p => { p.model.children[0].geometry.deleteAttribute('position') },
+    p => { p.model.children[0].layers.disableAll() },
     p => { p.model.children[0].geometry.attributes.position.needsUpdate = true },
     (p, root) => root.add(p.model),
   ]) {
@@ -248,5 +256,114 @@ test('bad projector descriptions fall back at load even without a slide', () => 
     const room = roomItem({ root: new Group(), projector }, 'hall', (source, error) => errors.push(error.message))
     assert.equal(errors.length, 1, String(projector))
     assert.equal(room.projector, undefined)
+  }
+})
+
+test('a late first load of the same room cannot replace the current projector', async () => {
+  const first = Promise.withResolvers()
+  const current = fixture(), old = fixture()
+  let calls = 0, freed = 0
+  old.projector.model.children[0].geometry.addEventListener('dispose', () => freed++)
+  const place = holder({
+    parent: new Group(), report: assert.fail, onDrop: room => room.release(),
+    create: async source => roomItem(++calls === 1 ? await first.promise : current, source, assert.fail),
+  })
+  const hall = { addon: 'hall', source: 'one' }
+  const pending = place.set(hall, 0)
+  await place.set({ addon: 'construct' }, 1)
+  await place.set(hall, 2)
+  first.resolve(old)
+  await pending
+  assert.equal(freed, 1)
+  assert.ok(place.item.root === current.root)
+})
+
+test('a broken disposal listener cannot block the next room or leak the other resources', async () => {
+  const item = fixture(), errors = []
+  const part = item.projector.model.children[0]
+  let freed = false
+  part.material.addEventListener('dispose', () => { throw new Error('jammed') })
+  part.geometry.addEventListener('dispose', () => { freed = true })
+  const place = holder({
+    parent: new Group(), report: assert.fail, onDrop: room => room.release(),
+    create: async source => roomItem(item, source, (id, error) => errors.push(error.message)),
+  })
+  await place.set({ addon: 'hall', source: 'one' }, 0)
+  await place.set({ addon: 'construct' }, 1)
+  assert.ok(!place.item && freed)
+  assert.deepEqual(errors, ['Projector: jammed'])
+})
+
+test('two loaded rooms cannot own the same projector geometry', () => {
+  const first = fixture(), second = fixture(), errors = []
+  second.projector.model.children[0].geometry = first.projector.model.children[0].geometry
+  const room = roomItem(first, 'hall', assert.fail)
+  const next = roomItem(second, 'studio', (id, error) => errors.push([id, error.message]))
+  assert.ok(!next.projector)
+  assert.equal(errors[0][0], 'studio')
+  room.update({}, 1)
+  assert.ok(room.projector)
+  room.release()
+})
+
+test('a broken world transform falls back before the renderer receives the frame', async () => {
+  const { draw, find } = await stage()
+  const item = fixture(), errors = []
+  const room = roomItem(item, 'hall', (id, error) => errors.push(error.message))
+  item.projector.model.updateMatrixWorld = () => { throw new Error('broken transform') }
+  draw(room.projector)
+  assert.deepEqual(errors, ['Projector: broken transform'])
+  assert.ok(find('Projector').visible && !find('Bronze'))
+})
+
+test('only a room housing needs the foreground on an unobstructed floor', async () => {
+  const { draw, find, screen } = await stage()
+  const { projector } = roomItem(fixture(), 'hall', assert.fail)
+  draw(projector)
+  assert.ok(screen.foreground === find('Display'))
+  assert.ok(find('Contact shadow').visible)
+  assert.ok(Math.abs(new Box3().setFromObject(find('Bronze')).min.y) < 1e-6)
+  draw({ color: new Color() })
+  assert.equal(screen.foreground, undefined)
+})
+
+test('even a throwing room update cannot leave a broken material on the display', async () => {
+  const { draw, find } = await stage()
+  const item = fixture(), errors = []
+  item.update = () => {
+    item.projector.model.children[0].material = null
+    throw new Error('room failed')
+  }
+  const report = (source, error) => errors.push(error.message)
+  const place = holder({ parent: new Group(), report, create: async source => roomItem(item, source, report) })
+  await place.set({ addon: 'hall', source: 'one' }, 0)
+  place.update({}, 2)
+  assert.ok(!place.item.projector)
+  draw(place.item.projector)
+  assert.ok(find('Projector').visible && !find('Bronze'))
+  assert.match(errors[0], /^Projector:/)
+  assert.equal(errors[1], 'room failed')
+})
+
+test('the glow uses display RGB while the fan, lens and room share linear RGB', async () => {
+  const { draw, find } = await stage()
+  const color = new Color(.25, .5, .75)
+  draw({ color })
+  const glow = find('Lens glow').material.uniforms.gleam.value
+  assert.ok(Math.abs(glow.r - .537099) < .00001)
+  assert.ok(Math.abs(glow.g - .735357) < .00001)
+  assert.ok(Math.abs(glow.b - .880825) < .00001)
+  assert.deepEqual(find('Light fan').material.uniforms.tint.value.toArray(), [.25, .5, .75])
+  draw()
+  assert.deepEqual(glow.toArray(), [.025, .89, 1])
+})
+
+test('the room housing stays out of the scene between frames while other add-ons warm up', async () => {
+  const { draw, find, screen } = await stage()
+  const { projector } = roomItem(fixture(), 'hall', assert.fail)
+  for (const time of [2, 3]) {
+    draw(projector, time)
+    screen.render(() => assert.ok(find('Bronze')))
+    assert.ok(!find('Bronze'))
   }
 })

@@ -1,5 +1,8 @@
-/** The projector in metres, from its foot to the top of the cyan lens. */
-import { AdditiveBlending, CircleGeometry, Color, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MathUtils, Vector2 } from 'three'
+/** The projector in metres, from its foot to the top of the lens. */
+import {
+  AdditiveBlending, CircleGeometry, Color, Float32BufferAttribute, Group, LatheGeometry, Mesh,
+  MeshBasicMaterial, MathUtils, Vector2,
+} from 'three'
 
 const height = .122, aperture = .112
 const profile = [
@@ -78,7 +81,8 @@ export function projector(panel, fan, layer) {
     if (tinted === Boolean(color) && (!color || tint.value.equals(color))) return
     tinted = Boolean(color)
     tint.value.copy(color ?? cyan)
-    gleam.value.copy(color ?? flare)
+    if (color) gleam.value.copyLinearToSRGB(color)
+    else gleam.value.copy(flare)
     if (!color) colours.array.set(original)
     else for (let i = 0; i < colours.count; i++) {
       const [radius, y] = profile[i % profile.length]
@@ -99,13 +103,11 @@ export function projector(panel, fan, layer) {
       model?.removeFromParent()
       stand.removeFromParent()
       model = projector?.model
-      if (model) {
-        stand.add(model)
-        panel.add(stand)
-      }
+      if (model) panel.add(stand)
     }
     const source = y + (model ? projector.outlet.y : height) * scale, rim = -tall / 2 - .014
     if (model) {
+      if (model.parent !== stand) stand.add(model)
       stand.position.set(-projector.outlet.x * scale, y, -projector.outlet.z * scale)
       stand.scale.setScalar(scale)
       lens.position.copy(projector.outlet)

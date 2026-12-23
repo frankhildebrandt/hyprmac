@@ -27,12 +27,14 @@ private let examples = URL(filePath: #filePath).deletingLastPathComponent()
 
   /// Install an add-on with the given module and further files.
   func install(
-    _ id: String, kind: String = "prop", module: String, files: [String: Data] = [:]
+    _ id: String, kind: String = "prop", space: String? = nil, module: String,
+    files: [String: Data] = [:]
   ) throws {
     let folder = directory.appending(path: id)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let bounds = space.map { #","space":\#($0)"# } ?? ""
     let manifest =
-      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"}"#
+      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"\#(bounds)}"#
     try manifest.write(to: folder.appending(path: "addon.json"), atomically: true, encoding: .utf8)
     try module.write(to: folder.appending(path: "main.js"), atomically: true, encoding: .utf8)
     for (name, data) in files { try data.write(to: folder.appending(path: name)) }
@@ -266,4 +268,41 @@ func aRoomSurvivesItsProjectorDrawFailure() async throws {
     }
   }
   #expect(cyan)
+}
+
+/// Only the standard material on the suspended housing can produce magenta in front of this wall.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aSuspendedProjectorKeepsTheRoomLightInFrontOfScenery() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  try staged.install(
+    "booth", kind: "room", space: #"{"minX":-1,"maxX":1}"#,
+    module: """
+      export default ({ THREE }) => {
+        const root = new THREE.Group()
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: 0 }))
+        wall.position.z = .5
+        root.add(wall, new THREE.AmbientLight(0xffffff, 3))
+        const paint = new THREE.MeshStandardMaterial({ color: 0xff00ff, roughness: 1 })
+        const box = new THREE.Mesh(new THREE.BoxGeometry(.4, .14, .3), paint)
+        box.position.y = .07
+        const model = new THREE.Group().add(box)
+        return { root, projector: { model, outlet: new THREE.Vector3(0, .14, 0) } }
+      }
+      """)
+  var state = try staged.state(after: [["avatar.use", "booth"]])
+  state.show(
+    try DisplayPatch(#"{"card":{"title":"Light"}}"#).applied(to: nil, sources: [], side: .right))
+  let data = try await staged.picture([(state, seconds: 10)], at: 20)
+  #expect(staged.stage.addonErrors.isEmpty)
+  let picture = try #require(NSBitmapImageRep(data: data))
+  var magenta = 0
+  for y in 180..<220 {
+    for x in 380..<450 {
+      let color = try #require(picture.colorAt(x: x, y: y))
+      let weaker = min(color.redComponent, color.blueComponent)
+      if weaker > 0.6 && weaker - color.greenComponent > 0.2 { magenta += 1 }
+    }
+  }
+  #expect(magenta > 20)
 }

@@ -150,8 +150,7 @@ export function stage(canvas, report, measured) {
     scenery.update(scenery.calls(time), time)
     /** The display does not follow a figure that is still on its way back to it. */
     const anchor = step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position
-    const project = projector => screen.draw(time, anchor, aspect, height, scenery.space, projector)
-    project(scenery.item?.projector)
+    screen.draw(time, anchor, aspect, height, scenery.space, scenery.item?.projector)
     furniture.draw(time)
     const boxes = furniture.boxes()
     const seen = [...boxes, ...screen.boxes()]
@@ -166,17 +165,10 @@ export function stage(canvas, report, measured) {
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
     const render = () => set.draw(time, shades.filter(shade => !shade.isEmpty()), {
-      display: screen.foreground, venue: place.body,
+      display: screen.foreground, litDisplay: screen.hasHousing, venue: place.body,
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(accompany(room, mark.position), time, subject),
     })
-    try {
-      render()
-    } catch (error) {
-      if (!scenery.item?.projector?.model) throw error
-      project()
-      render()
-      scenery.item.failProjector(error)
-    }
+    screen.render(render)
   }
 
   /** One add-on that cannot be drawn does not take the others along. */

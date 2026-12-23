@@ -5,12 +5,20 @@ import {
 } from 'three'
 
 const tolerance = 1e-6
+const claimed = new WeakSet()
 
-function solid(material) {
+function surface(material, geometry) {
   return [MeshBasicMaterial, MeshStandardMaterial].includes(material?.constructor)
-    && material.visible && material.opacity === 1 && !material.transparent && !material.alphaTest
+    && material.visible && !material.alphaTest
+    && !material.alphaHash && !material.alphaToCoverage && !(material.vertexColors && geometry.attributes.color?.itemSize === 4)
     && material.depthWrite && material.depthTest && material.depthFunc === LessEqualDepth && material.colorWrite
     && material.blending === NormalBlending && !material.polygonOffset && !material.stencilWrite && !material.wireframe
+    && Number.isFinite(material.opacity)
+    && Number.isFinite(material.color.r) && Number.isFinite(material.color.g) && Number.isFinite(material.color.b)
+}
+
+function solid(material, geometry) {
+  return surface(material, geometry) && material.opacity === 1 && !material.transparent
     && Object.values(material).every(value => !value?.isTexture
       && (!value?.isColor || value.toArray().every(Number.isFinite))
       && (typeof value !== 'number' || Number.isFinite(value)))
@@ -43,11 +51,11 @@ function independent(root, model) {
     }
     seen.add(part)
     if (part.isMesh) {
-      if (!solid(part.material)) throw new Error('Expected opaque basic or standard materials without maps')
+      if (!solid(part.material, part.geometry)) throw new Error('Expected opaque basic or standard materials without maps')
       count += vertices(part.geometry)
     }
     if (seen.size > 128 || count > 100000) throw new Error('Projector model too complex')
-    if (room.has(part) || room.has(part.geometry) || room.has(part.material)) {
+    if ([part, part.geometry, part.material].some(value => room.has(value) || claimed.has(value))) {
       throw new Error('Use separate projector objects, geometries and materials')
     }
     for (const child of part.children) visit(child, part)
@@ -75,15 +83,18 @@ function fit(root, model, outlet) {
 function watch(part) {
   const { parent, material, geometry } = part
   const children = [...part.children], matrix = part.matrix.clone()
-  const buffers = geometry ? [...Object.values(geometry.attributes), geometry.index].filter(Boolean) : []
-  const versions = buffers.map(buffer => buffer.version)
+  const attributes = geometry ? { ...geometry.attributes, index: geometry.index } : {}
+  const buffers = Object.entries(attributes).map(([name, buffer]) => {
+    const version = buffer?.version
+    return () => (name === 'index' ? geometry.index : geometry.attributes[name]) === buffer && buffer?.version === version
+  })
   return () => {
     part.updateMatrix()
-    return part.parent === parent && part.visible && part.matrix.equals(matrix)
+    return part.parent === parent && part.visible && part.layers.mask === 1 && part.matrix.equals(matrix)
       && children.length === part.children.length && children.every((child, i) => child === part.children[i])
       && part.material === material && part.geometry === geometry
-      && buffers.every((buffer, i) => buffer.version === versions[i])
-      && (!material || material.color.toArray().every(Number.isFinite) && material.depthWrite && material.depthTest)
+      && buffers.every(unchanged => unchanged())
+      && (!material || material.transparent && surface(material, geometry))
   }
 }
 
@@ -92,6 +103,7 @@ export function housing(root, model, outlet) {
   const mount = new Group().add(model), point = outlet.clone(), checks = []
   const resources = new Set()
   model.traverse(part => {
+    claimed.add(part)
     part.renderOrder = part.isMesh ? 1 : 0
     part.castShadow = false
     if (part.isMesh) {
@@ -102,6 +114,8 @@ export function housing(root, model, outlet) {
     checks.push(watch(part))
   })
 
+  for (const resource of resources) claimed.add(resource)
+
   function verify(description) {
     if (description.model !== model || !point.equals(description.outlet) || !checks.every(check => check())) {
       throw new Error('Keep the model and outlet static')
@@ -109,9 +123,16 @@ export function housing(root, model, outlet) {
   }
 
   function dispose() {
-    mount.removeFromParent()
-    model.removeFromParent()
-    for (const resource of resources) resource.dispose()
+    let failure
+    for (const resource of [mount, model, ...resources]) {
+      try {
+        if (resource.isObject3D) resource.removeFromParent()
+        else resource.dispose()
+      } catch (error) {
+        failure ??= error
+      }
+    }
+    return failure
   }
 
   return { model: mount, outlet: point, verify, dispose }

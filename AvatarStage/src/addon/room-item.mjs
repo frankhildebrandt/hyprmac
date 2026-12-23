@@ -13,15 +13,12 @@ function checked(color, target = new Color()) {
 export function roomItem(item, source, report) {
   let description, projector
 
-  function release() {
+  function release(error) {
     const current = projector
     projector = description = undefined
-    current?.dispose?.()
-  }
-
-  function fail(error) {
-    release()
-    report(source, new Error('Projector: ' + (error?.message ?? error)))
+    const cleanup = current?.dispose?.()
+    const failure = error ?? cleanup
+    if (failure) report(source, new Error('Projector: ' + (failure.message ?? failure)))
   }
 
   try {
@@ -31,23 +28,29 @@ export function roomItem(item, source, report) {
       const { model, outlet } = description
       const color = checked(description.color)
       const casing = model !== undefined || outlet !== undefined ? housing(item.root, model, outlet) : undefined
-      projector = { ...casing, color }
+      projector = { ...casing, color, fail: release }
     }
   } catch (error) {
-    fail(error)
+    release(error)
   }
 
   function update(calls, time) {
-    item.update?.(calls, time)
-    if (!projector) return
+    try {
+      item.update?.(calls, time)
+    } finally {
+      if (projector) refresh()
+    }
+  }
+
+  function refresh() {
     try {
       if (item.projector !== description) throw new Error('Keep the same projector description')
       projector.verify?.(description)
       projector.color = checked(description.color, projector.color)
     } catch (error) {
-      fail(error)
+      release(error)
     }
   }
 
-  return { root: item.root, update, release, failProjector: fail, get projector() { return projector } }
+  return { root: item.root, update, release, get projector() { return projector } }
 }

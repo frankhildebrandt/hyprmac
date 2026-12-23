@@ -22,7 +22,7 @@ export function display(scene, report, load, createCard) {
   plate.panel.visible = false
   plate.panel.add(blocks.mesh)
   scene.add(plate.panel)
-  let frame, attention, grown, suspension, deck, side, foreground
+  let frame, attention, grown, suspension, deck, side, foreground, housing
   const progress = follow(0, .9), talking = follow(0, .9)
   const space = new Box3(), base = new Box3()
 
@@ -60,6 +60,7 @@ export function display(scene, report, load, createCard) {
   }
 
   function draw(time, mark, aspect, figureHeight, room, projector) {
+    housing = undefined
     request(time)
     const now = shown.at(time)
     content.draw(time, shown.uses)
@@ -76,17 +77,47 @@ export function display(scene, report, load, createCard) {
     const target = standing(now.texture)
     frame = now.outgoing ? between(standing(now.outgoing.texture), target, now.fraction) : target
     const outside = beyond(frame, mark, room)
-    if (outside) foreground = plate.panel
     suspension ??= follow(outside, .9)
     suspension.go(outside, time)
-    plate.place(frame, mark, suspension.at(time), projector)
-    plate.show({ ...now, ...advance(time) }, time)
+    const lift = suspension.at(time), state = { ...now, ...advance(time) }
     const { texture, emerged } = blocksAt(now)
     blocks.show(content.blocks(texture), emerged, frame)
-    plate.panel.updateMatrixWorld()
+    function position(source) {
+      foreground = outside || source?.model ? plate.panel : undefined
+      plate.place(frame, mark, lift, source)
+      plate.show(state, time)
+      plate.panel.updateMatrixWorld()
+      if (now.takesRoom) reserve(frame, mark)
+    }
+    if (projector?.model) housing = { projector, reset: () => position() }
+    try {
+      position(projector)
+    } catch (error) {
+      recover(error)
+    }
     const { sign, above } = frame, { strength, look, facing, turning, turned } = now
     attention = { goal: locate(now.goal, now.view), sign, above, strength, look, facing, turning, turned }
-    if (now.takesRoom) reserve(frame, mark)
+  }
+
+  /** Retry once with the standard device. Only blame the projector if the same frame succeeds. */
+  function recover(error, retry) {
+    if (!housing) throw error
+    const { projector, reset } = housing
+    housing = undefined
+    reset()
+    retry?.()
+    projector.fail(error)
+  }
+
+  /** A later warm-up reveals hidden parts of the whole scene. Keep the room model out of that draw. */
+  function render(work) {
+    try {
+      work()
+    } catch (error) {
+      recover(error, work)
+    } finally {
+      housing?.projector.model.removeFromParent()
+    }
   }
 
   /**
@@ -106,7 +137,7 @@ export function display(scene, report, load, createCard) {
   ]
 
   return {
-    set, draw, boxes, space, settled: content.settled, get attention() { return attention },
-    get side() { return side }, get foreground() { return foreground },
+    set, draw, render, boxes, space, settled: content.settled, get attention() { return attention },
+    get hasHousing() { return Boolean(housing) }, get side() { return side }, get foreground() { return foreground },
   }
 }
