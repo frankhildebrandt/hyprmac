@@ -185,7 +185,8 @@ private let onePixel = Data(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 )!
 
-@MainActor @Test func theFilmRepeatsTheLiveOpeningAfterEarlierDisplays() async throws {
+@MainActor @Test(arguments: ["", #","projection":"tiles""#])
+func theFilmRepeatsTheLiveOpeningAfterEarlierDisplays(_ choice: String) async throws {
   let studio = try Studio()
   defer { studio.fixture.close() }
   let runtime = studio.fixture.runtime
@@ -193,7 +194,7 @@ private let onePixel = Data(
     "avatar.display.set", #"{"card":{"title":"Before"},"side":"right","projection":"scan"}"#,
   ])
   let deck =
-    #"{"side":"right","slides":[{"card":{"title":"One"}},{"side":"left","card":{"title":"Two"}}]}"#
+    #"{"side":"right","slides":[{"card":{"title":"One"}\#(choice)},{"side":"left","card":{"title":"Two"}}]}"#
   try runtime.execute(["avatar.deck.open", deck])
   let start = studio.fixture.shown.last?.display?.projection
   try runtime.execute(["avatar.deck.go", "next"])
@@ -230,4 +231,19 @@ private let onePixel = Data(
     ($0.state["display"] as? Message)?["projection"] as? String
   }
   #expect(styles == ["unfold", "scan"])
+}
+
+@MainActor @Test func aLateLiveStartDoesNotOverrideTheOpeningOfTheWholeFilm() async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  let deck =
+    #"{"slide":3,"slides":[{"card":{"title":"A"}},{"card":{"title":"B"}},{"projection":"tiles","card":{"title":"C"}}]}"#
+  try studio.fixture.runtime.execute(["avatar.deck.open", deck])
+  #expect(studio.fixture.shown.last?.display?.projection == .tiles)
+  try studio.fixture.runtime.execute(["avatar.film.export", Wire.encode(["file": studio.file])])
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let shoot = try #require(studio.fixture.shoots.first)
+  defer { shoot.end(nil) }
+  let first = try #require(shoot.talk.script().cues.first?.state["display"] as? Message)
+  #expect(first["projection"] as? String == "unfold")
 }

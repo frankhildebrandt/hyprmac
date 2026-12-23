@@ -222,10 +222,7 @@ import HyprIPC
 
   /// The film gets its own copy of the stage, so that the live one can go on.
   private func film(_ plan: FilmPlan, from state: StageState) throws -> Message {
-    var stage = state.beforeTalk(settings.lights, desk.addons)
-    if plan.deck == nil, let first = state.opening?.projection {
-      stage.projections = ProjectionCycle(next: first)
-    }
+    let stage = state.beforeTalk(settings.lights, desk.addons)
     guard
       let deck = try plan.deck.map({ try open($0, side: stage.freeSide) }) ?? state.deck
     else { throw CommandError("There is no talk. Open one or name it in deck.") }

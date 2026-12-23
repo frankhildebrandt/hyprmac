@@ -109,7 +109,6 @@ package struct StageState: Codable, Equatable, Sendable {
     var cycle = projections ?? ProjectionCycle()
     display = cycle.show(slide, after: display, now: now)
     projections = cycle
-    if opening?.projection == nil { opening?.projection = display?.projection }
     makeWay()
   }
 

@@ -2,8 +2,6 @@ import HyprAvatarControl
 
 /// Everything on the stage that slides can change and that stays afterwards.
 struct StageSetting: Codable, Equatable, Sendable {
-  /// The opening the film will replay, even after live navigation.
-  var projection: Display.Projection?
   fileprivate let room: Room
   fileprivate let light: String?
   fileprivate(set) var photo: Photo?
@@ -44,10 +42,7 @@ extension StageState {
     var before = self
     before.setting = opening
     before.show(nil)
-    if (try? change(&before)) != nil {
-      self.opening = before.setting
-      self.opening?.projection = opening.projection
-    }
+    if (try? change(&before)) != nil { self.opening = before.setting }
   }
 
   /// Remember the stage at the beginning of a talk. It ends the last one.

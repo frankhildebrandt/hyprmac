@@ -3,10 +3,8 @@ import HyprAvatarControl
 
 /// The live stage and the film both choose at the cue, independently of image loading and frame rate.
 struct ProjectionCycle: Codable, Equatable, Sendable {
-  private var next: Display.Projection
+  private var next: Display.Projection = .unfold
   private var closedAt: Date?
-
-  init(next: Display.Projection = .unfold) { self.next = next }
 
   /// During the 1.1 seconds of withdrawal in track.mjs all requests compete for one opening.
   mutating func show(_ slide: Display?, after previous: Display?, now: Date) -> Display? {
