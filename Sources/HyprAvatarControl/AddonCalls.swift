@@ -26,7 +26,12 @@ extension AddonCalls {
     guard let function = addon.manifest.functions[name], var call = self[name] else {
       throw CommandError("\(addon.manifest.id) has no function \(name)")
     }
-    call.play(try function.values(values, keeping: call.values))
+    let refilling = addon.manifest.isWheel && name == "fill"
+    var next = try function.values(values, keeping: refilling ? [:] : call.values)
+    if refilling {
+      next["entries"] = try Wheel(next["entries"]).text
+    }
+    call.play(next)
     self[name] = call
   }
 

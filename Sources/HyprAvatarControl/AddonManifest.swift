@@ -9,7 +9,7 @@ package struct AddonManifest: Equatable, Sendable {
   static let filePattern = "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.m?js$"
   static let maxFunctions = 32
   private static let fields: Set = [
-    "format", "id", "name", "kind", "main", "prompt", "functions", "scene", "space",
+    "format", "id", "name", "kind", "main", "prompt", "functions", "scene", "space", "behavior",
   ]
 
   package let id: String
@@ -17,6 +17,7 @@ package struct AddonManifest: Equatable, Sendable {
   package let kind: Kind
   package let main: String
   package let functions: [String: AddonFunction]
+  let isWheel: Bool
   /// Tells a model in a few words what this is and when to use it.
   package let prompt: String
   /// The walls of a room. Without them the whole floor is free.
@@ -39,12 +40,17 @@ package struct AddonManifest: Equatable, Sendable {
       throw CommandError("Expected avatar, room or prop as kind")
     }
     self.kind = kind
+    isWheel = fields["behavior"] as? String == "wheel"
+    guard fields["behavior"] == nil || (kind == .prop && isWheel) else {
+      throw CommandError("Only a prop can declare behavior \"wheel\"")
+    }
     let entries = try Manifest.objects(fields["functions"], in: "functions")
     guard entries.count <= Self.maxFunctions else {
       throw CommandError("Expected up to \(Self.maxFunctions) functions")
     }
     functions = try Dictionary(
       uniqueKeysWithValues: entries.map { ($0, try AddonFunction($0, $1)) })
+    if isWheel { try Wheel.check(functions) }
     guard kind == .room || (fields["scene"] == nil && fields["space"] == nil) else {
       throw CommandError("Only a room can declare a scene or a space")
     }

@@ -3,7 +3,7 @@ import HyprIPC
 /// Something that a prop can do. Its last values are the state that the stage draws.
 package struct AddonFunction: Equatable, Sendable {
   static let maxParameters = 16
-  private let parameters: [String: AddonParameter]
+  let parameters: [String: AddonParameter]
 
   init(_ name: String, _ fields: Message) throws {
     try Manifest.expect(fields, only: ["description", "parameters"], in: name)

@@ -1,0 +1,45 @@
+import Foundation
+import HyprIPC
+
+/// One line per field, in clockwise order from the top.
+struct Wheel {
+  let entries: [String]
+  var text: AddonValue { .text(entries.joined(separator: "\n")) }
+
+  /// Ensure every field can be reached and only the app can pick the result of a draw.
+  static func check(_ functions: [String: AddonFunction]) throws {
+    guard let fill = functions["fill"]?.parameters, fill.count == 1,
+      let entries = fill["entries"], entries.kind == .string, entries.choices == nil
+    else { throw CommandError("A wheel needs fill with one string parameter entries") }
+    guard try Wheel(entries.standard).text == entries.standard else {
+      throw CommandError("Separate the default entries with newlines and trim each line")
+    }
+    guard let field = functions["spin"]?.parameters["field"], field.kind == .integer,
+      field.minimum == 1, field.maximum == 12, field.standard == .number(1)
+    else { throw CommandError("A wheel needs spin.field as an integer from 1 to 12, default 1") }
+    guard functions["draw"]?.parameters.isEmpty == true else {
+      throw CommandError("A wheel needs draw without parameters")
+    }
+  }
+
+  init(_ value: AddonValue?) throws {
+    guard case .text(let text) = value else { throw CommandError("Expected entries as text") }
+    let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+    guard (2...12).contains(lines.count) else {
+      throw CommandError("Expected entries as 2 to 12 lines, one entry per line")
+    }
+    entries = try lines.enumerated().map { index, line in
+      let entry = line.trimmingCharacters(in: .whitespaces)
+      guard
+        entry.unicodeScalars.contains(where: {
+          !$0.properties.isDefaultIgnorableCodePoint && !$0.properties.isWhitespace
+            && $0.properties.generalCategory != .control
+        })
+      else { throw CommandError("Empty entry on line \(index + 1)") }
+      guard entry.count <= 12 else {
+        throw CommandError("Shorten the entry on line \(index + 1) to at most 12 characters")
+      }
+      return entry
+    }
+  }
+}

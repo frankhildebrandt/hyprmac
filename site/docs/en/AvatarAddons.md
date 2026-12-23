@@ -68,6 +68,7 @@ Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
   "id": "lucky-wheel",
   "name": "Lucky wheel",
   "kind": "prop",
+  "behavior": "wheel",
   "main": "main.js",
   "prompt": "Lucky wheel for raffles and decisions. Starts with 1 to 8 clockwise from the top. Use fill with one string, e.g. {\"entries\":\"Pizza\\nSushi\"}, then draw {} for a fair choice or spin {\"field\":2} to choose the target yourself. Each wheel has its own entries. Wait 4 seconds after a spin or draw before changing it.",
   "functions": {
