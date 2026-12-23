@@ -28,7 +28,8 @@ the module.
 2. Create a folder with `addon.json` and `main.js`.
 3. Install it with `avatar_addon_install` and its absolute path. The user
    confirms a new add-on on the Mac. Ask them to do so and wait as long as
-   `avatar_status` names the ID in `pendingAddon`. A new version of an installed
+   `avatar_status` names the ID in `pendingAddons`. You may install more in the
+   meantime, the next question covers them together. A new version of an installed
    ID applies at once.
 4. Check with `avatar_prop_list` how the prop is introduced to another model.
    Figures and rooms are in `avatar_addon_list`.

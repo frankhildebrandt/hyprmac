@@ -10,7 +10,7 @@ import HyprIPC
   var shown: [StageState] = []
   var actions: [AvatarCommand] = []
   /// Questions about new add-ons that nobody has answered yet.
-  var questions: [(manifest: AddonManifest, answer: @MainActor (Bool) -> Void)] = []
+  var questions: [(manifests: [AddonManifest], answer: @MainActor (Bool) -> Void)] = []
   private(set) lazy var runtime = launch()
 
   private func launch() -> AvatarRuntime {

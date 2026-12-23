@@ -17,11 +17,11 @@ import Testing
   let reply = try fixture.runtime.execute(["avatar.addon.install", fixture.addon("lamp")])
   #expect(reply["confirmationRequired"] as? Bool == true)
   #expect(try fixture.installed().isEmpty)
-  #expect(try fixture.runtime.execute(["avatar.status"])["pendingAddon"] as? String == "lamp")
-  #expect(fixture.questions.first?.manifest.id == "lamp")
+  #expect(try fixture.runtime.execute(["avatar.status"])["pendingAddons"] as? [String] == ["lamp"])
+  #expect(fixture.questions.first?.manifests.map(\.id) == ["lamp"])
   fixture.questions[0].answer(true)
   #expect(try fixture.installed() == ["lamp"])
-  #expect(try fixture.runtime.execute(["avatar.status"])["pendingAddon"] == nil)
+  #expect(try fixture.runtime.execute(["avatar.status"])["pendingAddons"] == nil)
 }
 
 @MainActor @Test func aDeclinedAddonLeavesNothingBehind() throws {
@@ -34,13 +34,44 @@ import Testing
   #expect(left.isEmpty)
 }
 
-@MainActor @Test func onlyOneQuestionIsOpenAtATime() throws {
+@MainActor @Test func addonsThatArriveDuringAQuestionAreAskedForTogetherAfterwards() throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  for id in ["lamp", "wheel", "robot", "wheel"] {
+    try fixture.runtime.execute(["avatar.addon.install", fixture.addon(id)])
+  }
+  #expect(fixture.questions.map { $0.manifests.map(\.id) } == [["lamp"]])
+  let pending = try fixture.runtime.execute(["avatar.status"])["pendingAddons"] as? [String]
+  #expect(pending == ["lamp", "robot", "wheel"])
+  fixture.questions.removeFirst().answer(false)
+  #expect(fixture.questions.map { $0.manifests.map(\.id) } == [["robot", "wheel"]])
+  fixture.questions.removeFirst().answer(true)
+  #expect(try fixture.installed() == ["robot", "wheel"] && fixture.questions.isEmpty)
+}
+
+@MainActor @Test func anOpenQuestionComesBackAfterARestart() throws {
   let fixture = try started()
   defer { fixture.close() }
   try fixture.runtime.execute(["avatar.addon.install", fixture.addon("lamp")])
-  #expect(throws: CommandError.self) {
-    try fixture.runtime.execute(["avatar.addon.install", fixture.addon("wheel")])
+  fixture.questions = []
+  fixture.restart()
+  try fixture.runtime.start()
+  #expect(fixture.questions.first?.manifests.map(\.id) == ["lamp"])
+  #expect(try fixture.installed().isEmpty)
+  fixture.questions[0].answer(true)
+  #expect(try fixture.installed() == ["lamp"])
+}
+
+@MainActor @Test func aNewerVersionDuringTheQuestionFollowsTheAnswer() throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  for text in ["first", "second"] {
+    let folder = try fixture.addon("lamp", files: ["main.js": text])
+    try fixture.runtime.execute(["avatar.addon.install", folder])
   }
+  fixture.questions.removeFirst().answer(true)
+  let main = fixture.environment.addons.appending(path: "lamp/main.js")
+  #expect(try String(contentsOf: main, encoding: .utf8) == "second" && fixture.questions.isEmpty)
 }
 
 @MainActor @Test func whatTheUserConfirmedIsWhatIsInstalled() throws {

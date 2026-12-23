@@ -82,8 +82,8 @@ import HyprWindowing
     do { try runtime.execute(args) } catch { NSLog("%@", error.localizedDescription) }
   }
 
-  private func ask(about addon: AddonManifest, answer: @escaping @MainActor (Bool) -> Void) {
-    window.ask(about: addon, AppText(runtime.settings.language), answer: answer)
+  private func ask(about addons: [AddonManifest], answer: @escaping @MainActor (Bool) -> Void) {
+    window.ask(about: addons, AppText(runtime.settings.language), answer: answer)
   }
 
   private func present(_ state: StageState) {
