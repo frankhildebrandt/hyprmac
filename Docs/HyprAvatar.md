@@ -208,7 +208,8 @@ hyprmacctl avatar display set '{ "zoom": 1, "point": null }'
 hyprmacctl avatar display remove
 ```
 
-Die Figur schaut kurz zu jeder neuen Folie und weist mit dem Arm darauf, wenn sie nicht gerade eine Geste spielt. Mit `point` zeigt sie auf das Detail,
+Die Figur wendet sich mit dem ganzen Körper der Anzeige zu, ihr Gesicht bleibt beim
+Publikum. Sie schaut kurz zu jeder neuen Folie und weist mit dem Arm darauf, wenn sie nicht gerade eine Geste spielt. Mit `point` zeigt sie auf das Detail,
 und eine Umrandung hebt es hervor. Das können auch Figuren aus Add-ons. Bei einer
 Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurück.
 

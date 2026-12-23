@@ -341,9 +341,9 @@ Figur, sie liegt bei negativem `x`.
 | `gills`, `tail` | Ausdruck von Axo: Heben und Spreizen, Schwingen und Heben |
 
 `step` enthält `phase` (Winkel des Schritts in Radiant) und `stride` (0 im
-Stand, 1 im Gehen). Die Bühne bewegt die Figur selbst. Verschiebe `root` daher
-nicht. `height` ist die Größe in Metern, danach richten sich die
-Kameraausschnitte. Ohne Angabe gilt 1,5.
+Stand, 1 im Gehen). Die Bühne bewegt und dreht die Figur selbst, etwa zu ihrer Anzeige.
+Verschiebe und drehe `root` daher nicht. `height` ist die Größe in Metern, danach
+richten sich die Kameraausschnitte. Ohne Angabe gilt 1,5.
 
 ## Ein Raum
 

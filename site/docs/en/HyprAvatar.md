@@ -204,7 +204,8 @@ hyprmacctl avatar display set '{ "zoom": 1, "point": null }'
 hyprmacctl avatar display remove
 ```
 
-The figure briefly looks at every new slide and shows it with its arm unless it plays a gesture. With `point` it points at the detail,
+The figure turns its whole body to the display, while its face stays with the audience.
+It briefly looks at every new slide and shows it with its arm unless it plays a gesture. With `point` it points at the detail,
 and an outline highlights it. Figures from add-ons can do this too. During a
 gesture or on the way to another mark, the figure takes its arm back.
 

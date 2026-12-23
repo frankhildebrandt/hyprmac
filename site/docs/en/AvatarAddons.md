@@ -339,8 +339,8 @@ figure, which lies at negative `x`.
 | `gills`, `tail` | expression of Axo: lift and flare, sway and lift |
 
 `step` contains `phase` (angle of the step in radians) and `stride` (0 when
-standing, 1 when walking). The stage moves the figure itself, so do not move
-`root`. `height` is the size in metres. The camera framings follow it. The
+standing, 1 when walking). The stage moves and turns the figure itself, for example
+towards its display, so do not move or turn `root`. `height` is the size in metres. The camera framings follow it. The
 default is 1.5.
 
 ## A room
