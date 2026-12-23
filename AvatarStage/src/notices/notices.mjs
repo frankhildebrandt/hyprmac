@@ -111,7 +111,7 @@ export function notices(scene, createPlate = plate) {
     for (const item of visible) {
       if (!plates.has(item.id)) create(item.id)
       const { face, mesh } = plates.get(item.id)
-      face.draw(item.notice, item.age, item.progress, item.call)
+      face.draw(item)
       place(mesh, item, camera.aspect, side.at(time))
     }
     group.updateMatrixWorld(true)

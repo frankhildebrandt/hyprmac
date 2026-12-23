@@ -507,7 +507,7 @@ hyprmacctl avatar notice remove upload
 | `text` | Eine oder zwei kurze Zeilen. |
 | `kind` | `info`, `success`, `warning`, `error`, `reminder` oder `message`. Bestimmt Farbe und Zeichen. |
 | `progress` | Balken von `0` bis `1`. Der Hinweis bleibt, bis er voll ist. |
-| `seconds` | Dauer, ohne Angabe 8 Sekunden. `0` lässt ihn stehen. |
+| `seconds` | Dauer, ohne Angabe 8 Sekunden. `0` lässt ihn stehen. Der Ring um das Zeichen zeigt, wie viel davon noch bleibt. |
 | `id` | Dieselbe ID ändert einen sichtbaren Hinweis. Ohne Angabe vergibt HyprAvatar eine und nennt sie in `notice`. |
 
 Es sind höchstens vier Hinweise gleichzeitig zu sehen, ein weiterer verdrängt den

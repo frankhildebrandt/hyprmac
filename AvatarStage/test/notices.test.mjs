@@ -158,3 +158,14 @@ test('a new notice with a used name calls for attention again', () => {
     assert.ok(call < .2 && progress <= .1)
   }
 })
+
+test('a notice shows how much of its time is left', () => {
+  const show = board(), left = time => show.at(time)[0].left
+  show.set([note('a', { seconds: 10 })], 0)
+  assert.deepEqual([0, 5, 10].map(left), [1, .5, 0])
+  show.set([{ seconds: 10, ...note('a') }, note('b', { seconds: 0 })], 6)
+  assert.equal(left(7.5), .25)
+  assert.equal(show.at(99)[1].left, 1)
+  show.set([note('a', { seconds: 10, text: 'more' })], 8)
+  assert.equal(left(8), 1)
+})
