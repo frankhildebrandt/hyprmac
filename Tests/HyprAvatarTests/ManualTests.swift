@@ -15,13 +15,13 @@ private func expanded(_ word: String) throws -> String {
   return try String(contentsOf: root.appending(path: String(file)), encoding: .utf8)
 }
 
-/// The shell examples of the manual name fields and values that exist.
-@Test(arguments: ["Docs", "site/docs/en"])
-func everyExampleOfTheManualIsAValidCommand(_ docs: String) throws {
+/// The shell examples of the manuals name fields and values that exist.
+@Test(arguments: ["Docs", "site/docs/en"], ["HyprAvatar.md", "AvatarTalks.md"])
+func everyExampleOfTheManualIsAValidCommand(_ docs: String, _ chapter: String) throws {
   let manual = try String(
-    contentsOf: root.appending(path: docs + "/HyprAvatar.md"), encoding: .utf8)
+    contentsOf: root.appending(path: docs + "/" + chapter), encoding: .utf8)
   let examples = manual.matches(of: /(?m)^hyprmacctl avatar ((?:'[^']*'|"[^"\n]*"|[^'"\n])+)$/)
-  #expect(examples.count > 30)
+  #expect(examples.count > 15)
   for example in examples {
     let words = try example.1.matches(of: /'([^']*)'|"([^"]*)"|(\S+)/).map {
       try expanded(String($0.1 ?? $0.2 ?? $0.3 ?? ""))

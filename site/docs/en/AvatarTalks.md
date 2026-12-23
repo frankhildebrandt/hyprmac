@@ -1,0 +1,382 @@
+# Talks with HyprAvatar
+
+This chapter shows how the figure of [HyprAvatar](HyprAvatar.md) presents something: from a
+single slide and a whole talk with a voice to the finished film. The chapter
+[HyprAvatar](HyprAvatar.md#control-through-cli-and-mcp) explains how to control the stage, light
+and camera. It also covers [effects](HyprAvatar.md#effects) and [notices](HyprAvatar.md#notices).
+
+## Presentation display
+
+A glass plate beside the figure shows slides, charts and screenshots in their own
+colors. In a portrait window it floats above the figure. Choose **Show Slide…** in
+the **Scene** menu or pass the absolute path:
+
+```sh
+hyprmacctl avatar display set '{ "file": "/Users/me/Slides/sales.png" }'
+hyprmacctl avatar display set '{ "zoom": 2, "point": { "x": 0.8, "y": 0.4, "width": 0.2, "height": 0.5 } }'
+hyprmacctl avatar display set '{ "zoom": 1, "point": null }'
+hyprmacctl avatar display remove
+```
+
+The figure turns its whole body to the display, while its face stays with the audience.
+It briefly looks at every new slide and shows it with its arm unless it plays a gesture. With `point` it points at the detail,
+and an outline highlights it. Figures from add-ons can do this too. During a
+gesture or on the way to another mark, the figure takes its arm back.
+
+| Field | Meaning |
+| --- | --- |
+| `file` | Absolute path of a picture, such as PNG, JPEG or HEIC, or of a video, such as MP4 or MOV. |
+| `loop` | `true` plays a video again and again. |
+| `card` | A [card](#cards) from text and values instead of a picture. |
+| `focus` | Entry of the card that the figure points at, from `1`. `0` ends that. |
+| `shown` | How many entries of the card are visible. By default all of them. |
+| `point` | Middle of the detail with `x` and `y` from the top left, `0` to `1`. With `width` and `height` the outline is a rectangle, without them it is round. `null` takes it away. |
+| `zoom` | Magnification from `1` to `6` around the detail. |
+| `side` | `left` or `right`. By default the display opens where props take less space and then stays on its side. |
+| `size` | `normal`, `large` or `cinema`. `large` turns the display into a screen for [talks](#talks). With `cinema` it fills almost the whole window and the figure stands small in front of it. |
+| `transition` | Change to the next slide: `dissolve`, `wipe`, `slide` or `cut`. The default is `dissolve`. |
+
+A video starts as soon as it appears and then keeps showing its last frame. It has no
+sound yet. In a talk with `autoplay`, the slide waits for its end. Videos in H.264 are
+ready at once, HyprAvatar first converts other formats to Full HD. If that or
+reading many pictures takes longer, the reply asks for another try after a few seconds.
+
+Positions always refer to the whole slide, even when it is magnified. Another
+slide starts without a detail or magnification. HyprAvatar stores a copy, reduced
+to 4K, in `~/.hypravatar/slides` and keeps only those of the current slides. If you changed the
+file, pass it in `file` again.
+
+## Cards
+
+A card needs no picture. You send text and values, and the stage draws them
+sharply and in motion: lines rise, lists appear point by point, numbers count up,
+bars grow and lines run across the picture.
+
+```sh
+hyprmacctl avatar display set '{ "card": {
+  "label": "Quartalsbericht", "title": "Umsatz je Quartal",
+  "chart": { "kind": "bars", "unit": "Mio. €", "values": [
+    { "label": "Q1", "value": 2.1 }, { "label": "Q2", "value": 2.6 }] },
+  "text": "Das zweite Quartal lief besser." } }'
+hyprmacctl avatar display set '{ "focus": 2 }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `label` | Short line above the title. |
+| `title` | Title. Alone it makes a title slide. |
+| `text` | Alone a quote, with a title a paragraph, below other content a caption. Line breaks stay if there is room. If the last line of a quote begins with `—`, it names the author in small letters. |
+| `lead` | An introductory sentence between title and content. |
+| `items` | Numbered list with up to 8 points. `"bullets": true` shows dots instead of numbers. |
+| `number` | One large number with `value` and `unit`. |
+| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. |
+| `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
+| `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
+| `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
+| `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
+| `code` | Source code with up to 20 lines, in colors. |
+| `timer` | Countdown of `seconds`, at most 24 hours. |
+| `pictures` | 2 to 4 pictures side by side, such as before and after. Each one is an absolute path or an object with `file` and `label`. |
+| `picture` | Absolute path of a picture that stands to the right of the other parts. |
+| `qr` | Link or text of up to 500 characters as a QR code, beside the other parts or alone. |
+| `accent` | Color, such as `#46d6ff`. |
+
+A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `columns`,
+`table`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+no room for these beside `pictures`. With `focus` the
+figure points at an entry, such as a point, a tile or a line of code, and the others
+step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table": {
+  "columns": ["Team", "2025", "2026"],
+  "rows": [["Nord", "4,1", "5,6"], ["Süd", "3,0", "2,9"]] } } }'
+hyprmacctl avatar display set '{ "card": { "title": "Kaffeepause", "timer": { "seconds": 600 } } }'
+hyprmacctl avatar display set '{ "card": { "title": "Die neue Suche", "pictures": [
+  { "file": "/Users/me/Slides/before.png", "label": "Vorher" },
+  { "file": "/Users/me/Slides/after.png", "label": "Nachher" }] } }'
+hyprmacctl avatar display set '{ "card": { "title": "Fragen?", "qr": "https://example.com/fragen" } }'
+```
+
+**Live values:** If you send the same card with other values, numbers, bars and
+curves glide to their new place, and steps get their tick. `text` may change as well,
+for example for the time. Titles and labels stay the same, otherwise a new card
+begins.
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "So läuft der Shop", "text": "Stand 12:04 Uhr", "tiles": [
+  { "label": "Besuche", "value": 12840, "trend": 12.5, "rating": "good", "history": [8, 9, 11, 13] },
+  { "label": "Fehlerquote", "value": 2.7, "unit": "%", "trend": 1.9, "rating": "bad" }] } }'
+hyprmacctl avatar display set '{ "card": { "title": "Release 2.4", "steps": [
+  { "text": "Bauen", "state": "done", "note": "2:14 min" },
+  { "text": "Testen", "state": "active" }, { "text": "Veröffentlichen" }] } }'
+hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns": [
+  { "title": "Vorher", "rating": "bad", "items": ["Folien von Hand bauen"] },
+  { "title": "Nachher", "rating": "good", "items": ["Der Agent schreibt den Ablauf", { "text": "Braucht klare Vorgaben", "rating": "warning" }] }] } }'
+```
+
+- `state` is `open`, `active`, `done` or `failed`, and `open` if you leave it out.
+- `rating` colors with `good`, `warning` or `bad`. In columns, every point gets the
+  matching sign. A point made of `text` and `rating` has its own.
+- `trend` is the change and gets an arrow. `history` draws 2 to 24 earlier values as a
+  small curve, the oldest first.
+
+A countdown keeps running while you change other things on the stage, even across a
+restart. At its end it lights up and a wave runs through the grid. In a talk with
+`autoplay`, the slide waits until it is over.
+
+## Talks
+
+A talk is a row of slides on a large display. The easiest way is a PDF, for example
+from Keynote or PowerPoint: Choose **Open Presentation…** in the **Scene** menu or pass the
+absolute path. Every page becomes a slide. A line below the display shows how far
+you have come.
+
+```sh
+hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/talk.pdf" }'
+hyprmacctl avatar deck go next
+hyprmacctl avatar deck go 7
+hyprmacctl avatar deck close
+```
+
+`next` and `previous` turn the pages, `first`, `last` or a number jump.
+
+`close` tidies up the stage: Everything that the slides changed about light, camera, figure,
+props and notices is as it was before the talk. What you change yourself in the meantime
+stays. A new talk also begins on the tidy stage.
+
+### Talks from Markdown
+
+You can also write a talk as text and open the file in the same way:
+
+````markdown
+---
+transition: slide
+---
+
+# Unser Jahr
+
+Ein kurzer Rückblick
+
+<!-- Alle begrüßen. -->
+
+# Drei Ziele
+
+* Messen
+* Verstehen
+* Handeln
+
+# Umsatz
+
+![](bilder/umsatz.png)
+
+<!-- say: Das vierte Quartal war das beste. -->
+
+```slide
+{ "effect": "sparkle", "commands": [["avatar.light", "stage"]] }
+```
+````
+
+```sh
+hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
+```
+
+| Markdown | On the stage |
+| --- | --- |
+| Heading or `---` | Begins a slide. The heading is its title. |
+| Paragraph or quotation | Text of the card. Before a list, a table or source code it stands above, after them below. |
+| Text between two lists | Reports an error. Indent the points below points of their own or begin a new slide. |
+| New paragraph, `<br>`, two spaces at the end of a line | New line. |
+| List with `-` or numbers | All points at once, with numbers only for a numbered list. |
+| List with `*` | The points appear one by one with `next`. |
+| Indented points | If 2 or 3 points with `-` or `*` all have points of their own, they stand side by side as columns. Otherwise the inner points follow in the same line. |
+| `- [x]` and `- [ ]` | Finished and open steps. |
+| Table, code block | Table and source code on the card. |
+| `![](picture.png)` | Alone, the picture or movie fills the display. Otherwise the picture stands on the card beside the text. The path starts at the folder of the file. |
+| Several pictures | 2 to 4 stand side by side. The text in `![Before](a.png)` is the label. |
+| `<!-- text -->` | Notes for you. |
+| `<!-- say: text -->` | The figure [speaks](#speech) this text. |
+| Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
+
+Between two `---` at the beginning of the file you set values for the whole talk, one
+per line: `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. `title`,
+`author` and `date` may stand there too and have no effect. A card shows only one kind
+of content, for example a list or a table. A slide holds up to 8 points of 160
+characters each, 8 steps of 100 characters each, 8 table rows with 6 columns, 20 lines
+of source code or 500 characters of text. Pictures have to be on this Mac. If something
+does not fit, the reply names the affected slides. An example to adapt is
+[`Examples/avatar-talk.md`](../../../Examples/avatar-talk.md).
+
+### Your own slides
+
+For full control, pass a list. Every slide has the fields of the
+[presentation display](#presentation-display):
+
+```sh
+hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
+  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen.", "gesture": "wave" },
+  { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
+  { "file": "/Users/me/Slides/sales.png", "notes": "Erst das ganze Bild zeigen." },
+  { "point": { "x": 0.8, "y": 0.4 }, "zoom": 2, "notes": "Dann das vierte Quartal." }] }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `file` | Absolute path of a PDF with up to 200 pages, of a Markdown file or of a JSON file with these fields. |
+| `slides` | Up to 200 slides instead of a file. |
+| `notes` | The text you want to say for a slide. The stage does not show it, `avatar.deck.go` returns it. |
+| `gesture`, `effect` | A gesture and an [effect](HyprAvatar.md#effects) for a slide. Both play once when it appears. |
+| `say` | The text the figure [speaks](#speech) when a slide appears. |
+| `commands` | Up to 12 stage commands for a slide, run when it appears. |
+| `autoplay` | `true` turns the pages by itself. |
+| `slide` | Number of the slide to begin with, for example to go on after a correction. Light, camera and props are then as the slides before leave them. |
+| `loop` | `true` begins again after the last slide, for example at a stand. |
+| `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. Points that appear one by one share the time. |
+| `size` | `normal`, `large` or `cinema`. The default is `large`. A slide can have its own size. |
+| `side`, `transition` | As for the presentation display, for all slides without their own value. |
+
+- If a card starts with `"shown": 1`, `next` first reveals its other entries. The
+  figure points at the new entry.
+- A slide without `file` and `card` continues the previous one, for example with a
+  detail.
+- `avatar.display.set` shows something in between, `avatar.display.remove` hides the
+  display. `next` then continues the talk.
+
+With `commands`, a slide directs the stage: light, scene, camera, walks, gestures, mood,
+effects, figures, rooms, props and [notices](HyprAvatar.md#notices). Each command is a list of its name and values:
+
+```sh
+hyprmacctl avatar deck open '{ "slides": [
+  { "card": { "title": "Guten Abend" }, "commands": [["avatar.light", "stage"], ["avatar.gesture", "bow"]] },
+  { "card": { "number": { "value": 1000, "unit": "Gäste" } }, "effect": "fireworks",
+    "commands": [["avatar.light", "holodeck"], ["avatar.move", -0.4, 0.6]] }] }'
+```
+
+If a command fails, for example because a prop is missing, the talk goes on anyway.
+When a talk opens, HyprAvatar tries all commands on a copy of the scene and names in
+`problems` what will not work. If you go back or jump, the stage looks again as it
+belongs to the slide. Gestures, effects and notices of skipped slides are left out.
+
+With `autoplay`, the talk runs without you. A slide stays for as long as the figure
+speaks. Without `say` and `seconds`, the number of entries decides:
+
+```sh
+hyprmacctl avatar deck open '{ "autoplay": true, "seconds": 6, "slides": [
+  { "card": { "title": "Unser Jahr" }, "say": "Willkommen! Hier ist unser Jahr in einer Minute.", "gesture": "wave" },
+  { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
+  { "card": { "title": "Eure Bewertung", "number": { "value": 4.8, "unit": "Sterne" } }, "say": "Und so zufrieden seid ihr.", "effect": "sparkle" }] }'
+hyprmacctl avatar deck go pause
+hyprmacctl avatar deck go play
+```
+
+A complete show of one minute, to watch and to adapt, is in
+[`Examples/avatar-show.json`](../../../Examples/avatar-show.json). Open it from
+the menu, with `file` or like this:
+
+```sh
+hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
+```
+
+`playing` in the reply shows that the talk is running, and `seconds` tells its length when
+it opens. Five seconds after the last slide it ends by itself and tidies up the stage. With
+`pause` it stops, and so it does after a restart. With `"loop": true` it begins again instead
+and runs until you stop it. If you turn a page yourself, it continues from there. `play` on
+the last slide starts the talk over.
+
+The reply names the place in the talk with `slide`, `of` and `notes`, and so does
+`scene.deck` in `avatar.status`. While a slide reveals its entries one by one, `step`
+and `steps` are added. `last` is there when nothing follows. The talk survives a restart. Set the keys in
+the [configuration](HyprAvatar.md#lua-configuration) of HyprAvatar:
+
+```lua
+bind("right", "avatar.deck.go", "next")
+bind("pagedown", "avatar.deck.go", "next")
+```
+
+Inside the stage window, keys also work without a modifier. Most presenter remotes
+send `pagedown` and `pageup`.
+
+## Film
+
+`avatar.film.export` turns a talk into an MP4 with picture and sound (H.264 and AAC):
+
+```sh
+hyprmacctl avatar film export '{ "file": "/Users/me/Movies/jahr.mp4" }'
+hyprmacctl avatar film export '{ "file": "/Users/me/Movies/hochformat.mp4", "width": 1080, "height": 1920, "fps": 60,
+  "deck": { "file": "/Users/me/Slides/jahr.md" } }'
+hyprmacctl avatar status
+hyprmacctl avatar film cancel
+```
+
+| Field | Meaning |
+| --- | --- |
+| `file` | Absolute path of the new file, ending in `.mp4`. Its folder must exist. |
+| `deck` | A talk with the fields of `avatar.deck.open`. Without it, the open talk is filmed from its first slide. |
+| `width`, `height` | Size in pixels, even numbers from 240 to 3840. 1920 × 1080 by default. |
+| `fps` | Pictures per second, 12 to 60. 30 by default. |
+| `replace` | `true` replaces an existing file. Otherwise HyprAvatar rejects the request. |
+
+The film is made in the background on a stage of its own that has no window. You can keep using
+the visible stage meanwhile. The command replies at once. `seconds` tells the length and
+`problems` lists the commands of the slides that won't work. After that, `film` in
+`avatar.status` shows `state` (`running`, `done`, `failed` or `cancelled`), `progress` from 0
+to 1, `file` and, after a failure, `error`. At the end, a notice appears on the stage. Only then
+is the file in its place.
+
+- In a film the talk always runs by itself, even without `autoplay`, and only once, even with
+  `loop`. The time of each slide follows the same rules as live.
+- The film begins with the room, the light and the props that were on stage before the talk.
+  Open notices stay out of it. It ends with the last slide.
+- With a [voice](#voice), the export waits until every sentence is there. If one fails, it
+  stops and tells the reason. Without a voice, the film gets a silent audio track.
+- Movies on the display play along, but without sound, as on the stage.
+- Only one film is made at a time. If you quit the app, the unfinished one is lost.
+
+On an Apple Silicon Mac, an export in 1920 × 1080 with 30 pictures per second takes about half
+as long as the talk. In the menu it is under **Scene → Export as Film…**.
+
+## Speech
+
+The figure speaks with moving lips and small gestures. The text appears sentence by
+sentence as subtitles, and the current word lights up. With a [voice](#voice) it speaks
+aloud, and lips and subtitles follow the sound.
+
+```sh
+hyprmacctl avatar say 'Hallo zusammen! Heute zeige ich euch drei Dinge.'
+hyprmacctl avatar silence
+```
+
+`avatar.say` takes up to 4,000 characters and returns the duration as `seconds`. A new
+text replaces the old one. Gestures, slides and effects can play at the same time.
+
+## Voice
+
+The figure speaks with Google Cloud Text-to-Speech. You need a Google Cloud project of
+your own with the Text-to-Speech API enabled, and an API key. Restrict it to this one API
+in the Google console.
+
+1. Choose **HyprAvatar → Key for the Voice…** in the menu or call
+   `hyprmacctl avatar voice key`.
+2. Paste the key. It stays in the keychain of this Mac. There is no command that takes it,
+   on purpose.
+3. The figure introduces itself with its voice. If that fails, a notice names the reason.
+
+By default, Chirp 3 HD “Kore” speaks the language of the app. Choose another
+[voice](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd) in the
+[configuration](HyprAvatar.md#lua-configuration), `off` turns the sound off:
+
+```lua
+option("voice", "de-DE-Chirp3-HD-Puck")
+```
+
+**Everything the figure says goes to Google and may cost money.** Each sentence is fetched
+only once while HyprAvatar is running. A talk fetches the sentences of all slides when it
+opens, so that nothing stalls later. If that takes longer than four seconds, the reply asks
+for the same command again. If the voice fails, the figure goes on without sound but with
+subtitles, and `avatar.status` names the error in `voice`.
+
+Google does not tell when each word is spoken. So macOS listens to every sentence once on
+your Mac before the figure says it. Subtitles and lips then follow the real words and
+pauses. The sound waits for this for half a second at most. On a slower Mac, or without a
+matching Apple speech model, HyprAvatar estimates the time of each word from its length.
+You can download the speech model with [HyprVoice](HyprVoice.md), for example.

@@ -134,10 +134,10 @@ erklärt die Zugriffe auf Mikrofon und Bedienungshilfen. Über
 [![Axo zeigt im Holodeck auf ein Liniendiagramm](assets/avatar-stage.jpg)](Docs/HyprAvatar.md)
 
 Die [Bühne](Docs/HyprAvatar.md) stellt eine 3D-Figur ins Holodeck. Axo hält
-[Vorträge](Docs/HyprAvatar.md#vorträge) aus PDF, Markdown oder eigenen Folien und blendet
+[Vorträge](Docs/AvatarTalks.md#vorträge) aus PDF, Markdown oder eigenen Folien und blendet
 [Hinweise](Docs/HyprAvatar.md#hinweise) aus Skripten und Claude Code ein. Einen Vortrag kannst du
-als [MP4](Docs/HyprAvatar.md#film) speichern. Untertitel gibt es immer, eine hörbare
-[Stimme](Docs/HyprAvatar.md#stimme) über Google Cloud nur mit eigenem Schlüssel. Der gesprochene
+als [MP4](Docs/AvatarTalks.md#film) speichern. Untertitel gibt es immer, eine hörbare
+[Stimme](Docs/AvatarTalks.md#stimme) über Google Cloud nur mit eigenem Schlüssel. Der gesprochene
 Text geht dann an Google. Weitere Figuren, Räume und Requisiten baust du oder dein Agent als
 [Add-ons](Docs/AvatarAddons.md). Die [Lua-Vorlage](Examples/avatar.lua) enthält Lichtstimmungen und
 Kürzel.
@@ -172,7 +172,8 @@ cargo run --release --manifest-path Keepr/Cargo.toml
 | [Systemaufbau](Docs/Architecture.md) | Welche Anwendung besitzt welchen Zustand? |
 | [HyprTerm](Docs/HyprTerm.md) | Was kann der Fensterprototyp und wie sollen Sitzungen später weiterlaufen? |
 | [HyprTerm – Shader-Katalog](Docs/HyprTermShaders.md) | Wie stelle ich Animation, Farben und die Zufallsauswahl pro Projekt ein? |
-| [HyprAvatar](Docs/HyprAvatar.md) | Wie halte ich mit der Figur Vorträge, zeige Hinweise und speichere Filme? |
+| [HyprAvatar](Docs/HyprAvatar.md) | Wie steuere ich Figur, Licht, Kamera und Hinweise? |
+| [Vorträge mit HyprAvatar](Docs/AvatarTalks.md) | Wie zeige ich Folien, lasse die Figur sprechen und speichere einen Film? |
 | [Add-ons für HyprAvatar](Docs/AvatarAddons.md) | Wie baut ein Agent Requisiten mit Funktionen, Figuren und Räume? |
 | [HyprVoice](Docs/HyprVoice.md) | Wie lege ich Modell, Sprache und Begriffe pro App fest? |
 | [HyprKeepr](Docs/HyprKeepr.md) | Wann gilt ein Branch als gemergt und wann lässt sich ein Worktree entfernen? |
