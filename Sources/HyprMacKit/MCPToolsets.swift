@@ -23,14 +23,12 @@ enum MCPToolsets {
     guard arguments.count == 2, arguments.first == "--toolsets", let list = arguments.last else {
       throw CommandError("Expected --help or --toolsets followed by one list.\n\(usage)")
     }
-    var selected = Set<ToolApp>()
-    for name in list.split(separator: ",", omittingEmptySubsequences: false) {
+    return try list.split(separator: ",", omittingEmptySubsequences: false).map { name in
       guard !name.isEmpty else { throw CommandError("Empty name in --toolsets.\n\(usage)") }
       guard let app = apps[String(name)] else {
         throw CommandError("Unknown toolset \(String(reflecting: name)).\n\(usage)")
       }
-      selected.insert(app)
+      return app
     }
-    return ToolApp.allCases.filter(selected.contains)
   }
 }

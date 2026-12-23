@@ -1,5 +1,6 @@
 import Foundation
 import HyprIPC
+import Synchronization
 import Testing
 
 @testable import HyprMacKit
@@ -46,4 +47,16 @@ func eachToolsetIncludesItsWholeLegacyApp(_ toolset: String, _ app: ToolApp) thr
   let client = try ToolConnection(fixture, toolsets: toolset)
   let tools = try client.list()
   #expect(tools.compactMap { $0["name"] as? String } == app.actions.map(\.tool))
+}
+
+@Test func discoveryChecksProcessesOncePerSelectedAppWithoutASocket() throws {
+  let fixture = try ToolFixture()
+  let probes = Mutex([ToolApp]())
+  let discovery = ToolDiscovery(session: fixture.session, apps: [.avatar, .avatar]) { app in
+    probes.withLock { $0.append(app) }
+    return [123]
+  }
+  let tools = discovery.commands()
+  try #require(probes.withLock { $0 } == [.avatar])
+  #expect(tools.map(\.tool) == ToolApp.avatar.actions.map(\.tool))
 }

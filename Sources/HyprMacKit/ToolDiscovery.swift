@@ -20,7 +20,7 @@ struct ToolDiscovery: Sendable {
     processes: (@Sendable (ToolApp) -> [pid_t])? = nil
   ) {
     self.session = session
-    self.apps = apps
+    self.apps = ToolApp.allCases.filter(apps.contains)
     self.processes =
       processes ?? { app in
         guard session == nil else { return [] }
