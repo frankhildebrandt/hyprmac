@@ -1,7 +1,7 @@
 /// The slide on the glass display beside the figure. The figure points at the detail.
 package struct Display: Codable, Equatable, Sendable {
   package enum Side: String, CaseIterable, Codable, Sendable { case left, right }
-  package enum Size: String, CaseIterable, Codable, Sendable { case normal, large }
+  package enum Size: String, CaseIterable, Codable, Sendable { case normal, large, cinema }
   package enum Transition: String, CaseIterable, Codable, Sendable {
     case dissolve, wipe, slide, cut
   }
@@ -25,7 +25,7 @@ package struct Display: Codable, Equatable, Sendable {
   /// The entry of the card that the figure points at, counted from 1.
   package internal(set) var focus: Int?
   package var side: Side
-  /// Normal beside the figure, or large for a talk.
+  /// Normal beside the figure, large for a talk, or cinema for a picture that counts more than the figure.
   package var size: Size?
   package var zoom = 1.0
   package var point: Point?

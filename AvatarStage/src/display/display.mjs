@@ -3,7 +3,7 @@ import { Box3, MathUtils, Vector3 } from 'three'
 import { follow } from '../follow.mjs'
 import { contents } from './content.mjs'
 import { glassPlate } from './glass.mjs'
-import { between, border, onGlass, place, ratioOf } from './layout.mjs'
+import { between, border, onGlass, placeAt, ratioOf, stepOf } from './layout.mjs'
 import { track } from './track.mjs'
 
 const { clamp } = MathUtils
@@ -32,9 +32,8 @@ export function display(scene, report, load, createCard) {
 
   /** A new display opens in its size, an open one grows or shrinks. */
   function grow(size, time) {
-    const goal = size === 'large' ? 1 : 0
-    grown ??= follow(goal, 1.2)
-    grown.go(goal, time)
+    grown ??= follow(stepOf(size), 1.2)
+    grown.go(stepOf(size), time)
     return grown.at(time)
   }
 
@@ -62,9 +61,8 @@ export function display(scene, report, load, createCard) {
       grown = undefined
       return
     }
-    const large = grow(now.size, time)
-    const standing = texture => between(...['normal', 'large'].map(size =>
-      place(aspect, ratioOf(texture), now.side, figureHeight, size)), large)
+    const step = grow(now.size, time)
+    const standing = texture => placeAt(step, aspect, ratioOf(texture), now.side, figureHeight)
     const target = standing(now.texture)
     frame = now.outgoing ? between(standing(now.outgoing.texture), target, now.fraction) : target
     plate.place(frame, mark)
@@ -81,5 +79,5 @@ export function display(scene, report, load, createCard) {
     space.setFromCenterAndSize(center.clone().add(new Vector3(x, 0, z)), size)
   }
 
-  return { set, draw, space, settled: content.settled, get attention() { return attention }, get side() { return shown.side } }
+  return { set, draw, space, settled: content.settled, get attention() { return attention }, get side() { return shown.side }, get margin() { return frame?.margin } }
 }

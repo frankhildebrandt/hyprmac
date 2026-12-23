@@ -76,7 +76,7 @@ export function stage(canvas, report) {
     scenery.update(scenery.calls(time), time)
     furniture.draw(time)
     const boxes = furniture.boxes()
-    const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space }]
+    const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space, margin: screen.margin }]
     frame.place(mark.position, time, aspect, height, seen, Boolean(photo), news.covered(time, aspect))
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right')
     captions.draw(words, camera)

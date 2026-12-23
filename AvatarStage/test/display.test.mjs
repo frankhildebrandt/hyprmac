@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { place, viewOf } from '../src/display/layout.mjs'
+import { margin } from '../src/cards/style.mjs'
+import { place, placeAt, stepOf, viewOf } from '../src/display/layout.mjs'
 import { track } from '../src/display/track.mjs'
 
 const slide = (source, more = {}) =>
@@ -105,6 +106,18 @@ test('the large display is a wall that stands behind the figure and never touche
     const tall = place(.7, ratio, 'right', height, 'large')
     assert.ok(tall.center.y - tall.height / 2 > height + .2 && tall.width > place(.7, ratio, 'right', height).width)
   }
+})
+
+test('in the cinema the slide is far larger and the figure hides none of its text', () => {
+  for (const height of [.9, 1.5, 1.9]) {
+    const cinema = place(1.6, 16 / 9, 'right', height, 'cinema'), wall = place(1.6, 16 / 9, 'right', height, 'large')
+    assert.ok(cinema.width > wall.width * 1.6 && cinema.margin < wall.margin)
+    const text = cinema.center.x - cinema.width / 2 + cinema.width * margin / 1920
+    assert.ok(text > .28 * height, `${height}`)
+  }
+  assert.deepEqual(placeAt(stepOf('large'), 1.6, 1, 'left', 1.5), place(1.6, 1, 'left', 1.5, 'large'))
+  const half = placeAt(1.5, 1.6, 16 / 9, 'right', 1.5).width
+  assert.ok(half > place(1.6, 16 / 9, 'right', 1.5, 'large').width && half < place(1.6, 16 / 9, 'right', 1.5, 'cinema').width)
 })
 
 test('a display that only changes its size stays open', () => {
