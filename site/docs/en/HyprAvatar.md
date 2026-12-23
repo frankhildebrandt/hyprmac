@@ -8,7 +8,7 @@ the app menu.
 ![Axo points at a line chart, a notice floats at the top left](../../../assets/avatar-stage-en.jpg)
 
 - [Show](AvatarTalks.md#presentation-display): pictures, movies and drawn [cards](AvatarTalks.md#cards) with lists,
-  numbers, charts, tables or source code
+  numbers, charts, processes, tables or source code
 - [Present](AvatarTalks.md#talks): a PDF, Markdown or slides of your own, also by itself with
   [speech](AvatarTalks.md#speech) and stage directions
 - [Film](AvatarTalks.md#film): save a talk as an MP4 with sound

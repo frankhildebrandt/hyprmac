@@ -55,6 +55,7 @@ extension Card {
           "columns": row,
           "rows": list(1...Table.maxRows, row),
         ], ["rows"], "Rows with one text per column. Columns of numbers align to the right."),
+      "flow": flow,
       "code": [
         "type": "string",
         "description":
@@ -89,6 +90,33 @@ extension Card {
       "A slide from text and values. Use at most one of " + contents
       + ". A card replaces the last one, so send all of its fields again when a value changes."
     return schema
+  }
+
+  private static var flow: Message {
+    let node = object(
+      [
+        "id": text(Flow.Node.textLimit, "Links use it. Without it they use the text."),
+        "text": text(Flow.Node.textLimit),
+        "note": text(Flow.Node.noteLimit, "Such as a technology or a duration"),
+        "shape": [
+          "type": "string", "enum": Flow.Node.Shape.allCases.map(\.rawValue),
+          "description": "round begins or ends, decision asks, store holds data",
+        ],
+        "rating": rating,
+      ], ["text"])
+    let link = object(
+      [
+        "from": text(Flow.Node.textLimit), "to": text(Flow.Node.textLimit),
+        "text": text(Flow.Link.textLimit, "Such as yes or HTTPS"),
+        "active": ["type": "boolean", "description": "Light runs along the link"],
+      ], ["from", "to"])
+    return object(
+      [
+        "nodes": list(1...Flow.maxNodes, ["anyOf": [text(Flow.Node.textLimit), node]]),
+        "links": list(0...Flow.maxLinks, link, "Without links every box leads to the next one."),
+      ], ["nodes"],
+      "Boxes and arrows for a process, a decision, a hierarchy or an architecture. The stage arranges them. Up to 8 boxes stay large. Send the card again when a note, a rating or active changes."
+    )
   }
 
   private static var rating: Message {

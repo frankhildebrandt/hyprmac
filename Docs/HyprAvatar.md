@@ -8,7 +8,7 @@ CLI, Lua oder das App-Menü.
 ![Axo zeigt auf ein Liniendiagramm, oben links steht ein Hinweis](../assets/avatar-stage.jpg)
 
 - [Zeigen](AvatarTalks.md#präsentationsdisplay): Bilder, Videos und gezeichnete [Karten](AvatarTalks.md#karten) mit
-  Listen, Zahlen, Diagrammen, Tabellen oder Quelltext
+  Listen, Zahlen, Diagrammen, Abläufen, Tabellen oder Quelltext
 - [Vortragen](AvatarTalks.md#vorträge): PDF, Markdown oder eigene Folien, auch von selbst mit
   [Sprache](AvatarTalks.md#sprechen) und Regie
 - [Filmen](AvatarTalks.md#film): einen Vortrag als MP4 mit Ton speichern

@@ -3,6 +3,7 @@ import * as side from './aside.mjs'
 import * as bars from './bars.mjs'
 import * as code from './code.mjs'
 import * as columns from './columns.mjs'
+import * as flow from './flow.mjs'
 import * as gallery from './gallery.mjs'
 import * as items from './items.mjs'
 import * as line from './line.mjs'
@@ -16,7 +17,7 @@ import { fit, heightOf, rise } from './text.mjs'
 import * as tiles from './tiles.mjs'
 import * as timer from './timer.mjs'
 
-const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, code, timer, pictures: gallery }
+const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, flow, code, timer, pictures: gallery }
 const bodyOf = card => charts[card.chart?.kind] ?? contents[Object.keys(contents).find(name => card[name])]
 
 const spacing = 5
@@ -71,8 +72,8 @@ function layout(context, card, type = usual) {
 /** The numbers of a card that glide to new ones. */
 export const values = card => bodyOf(card)?.values?.(card) ?? []
 
-/** Whether something on the card never comes to rest. */
-export const isAlive = card => Boolean(bodyOf(card)?.isAlive?.(card))
+/** Pictures per second of a card on which something never comes to rest. */
+export const pace = card => bodyOf(card)?.pace?.(card)
 
 /** The middle and size of every entry as shares of the card. */
 export function entries(context, card) {
