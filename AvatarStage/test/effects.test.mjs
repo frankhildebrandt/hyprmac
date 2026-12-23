@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Box3, PerspectiveCamera, Scene, Vector3 } from 'three'
 import { pageOf } from '../src/effects/page.mjs'
+import { confetti } from '../src/effects/confetti.mjs'
+import { snow } from '../src/effects/snow.mjs'
 import { durations, effects } from '../src/effects/effects.mjs'
 import { accompany } from '../src/room/accompany.mjs'
 import { spotlight } from '../src/effects/spotlight.mjs'
@@ -56,6 +58,16 @@ test('paper knows where the display stands in the picture', () => {
   assert.ok(left > 0 && left < right && right < 1 && Math.abs(bottom + top) < 1e-9 && top > .3)
   const [far, , near] = pageOf(new Box3(), camera)
   assert.ok(far > near)
+})
+
+test('flakes and paper both turn faint in front of the display', () => {
+  for (const create of [snow, confetti]) {
+    const { object, draw } = create(camera, subject), covered = [-.5, -.4, .6, .7]
+    draw(1, 500, covered)
+    const { uniforms, vertexShader } = (object.material ?? object.children[0].material)
+    assert.deepEqual(uniforms.page.value.toArray(), covered)
+    assert.match(vertexShader, /tint\.a \*= beside/)
+  }
 })
 
 test('a light on the figure walks along, one on something else stays', () => {

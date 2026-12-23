@@ -21,10 +21,11 @@ function finish(object, material, geometry) {
   object.frustumCulled = false
   object.renderOrder = 3
   const { uniforms } = material
+  /** page is the part of the picture that the display covers. */
   function draw(age, pixels, page) {
     uniforms.age.value = age
     uniforms.pixels.value = pixels
-    if (page) uniforms.page?.value.fromArray(page)
+    if (page) uniforms.page.value.fromArray(page)
   }
   function dispose() {
     geometry.dispose()
@@ -33,7 +34,7 @@ function finish(object, material, geometry) {
   return { object, draw, dispose }
 }
 
-const clock = () => ({ age: { value: 0 }, pixels: { value: 1 } })
+const shared = () => ({ age: { value: 0 }, pixels: { value: 1 }, page: { value: new Vector4(1, 1, -1, -1) } })
 const soft = `
   varying vec4 tint;
   void main() {
@@ -52,17 +53,19 @@ export function sparks(count, uniforms, flight) {
   geometry.setAttribute('seed', new BufferAttribute(seeds(count), 4))
   geometry.setAttribute('number', new BufferAttribute(Float32Array.from({ length: count }, (_, i) => i), 1))
   const material = new ShaderMaterial({
-    uniforms: { ...clock(), ...uniforms }, transparent: true, depthWrite: false, premultipliedAlpha: true,
+    uniforms: { ...shared(), ...uniforms }, transparent: true, depthWrite: false, premultipliedAlpha: true,
     toneMapped: false, fragmentShader: soft,
     vertexShader: `
       attribute vec4 seed;
       varying vec4 tint;
       uniform float age, pixels;
+      ${overPage}
       ${flight}
       void main() {
         float size;
         vec4 place = viewMatrix * vec4(fly(size), 1.);
         gl_Position = projectionMatrix * place;
+        tint.a *= beside(gl_Position.xy / gl_Position.w);
         gl_PointSize = max(1.5, size * projectionMatrix[1][1] * pixels / -place.z * .5);
       }`,
   })
@@ -77,7 +80,7 @@ export function papers(count, uniforms, flight) {
   geometry.instanceCount = count
   geometry.setAttribute('seed', new InstancedBufferAttribute(seeds(count), 4))
   const material = new ShaderMaterial({
-    uniforms: { ...clock(), page: { value: new Vector4(1, 1, -1, -1) }, ...uniforms }, transparent: true, side: 2, toneMapped: false,
+    uniforms: { ...shared(), ...uniforms }, transparent: true, side: 2, toneMapped: false,
     vertexShader: `
       attribute vec4 seed;
       varying vec4 tint;
