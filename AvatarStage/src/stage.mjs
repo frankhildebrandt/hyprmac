@@ -47,7 +47,7 @@ export function stage(canvas, report, measured) {
   const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const place = venue(set.scene, set.wall)
   const createRoom = async source => roomItem(await create(source, place.body), source, report)
-  const scenery = holder({ create: createRoom, report, parent: place.body, light: place })
+  const scenery = holder({ create: createRoom, report, parent: place.body, light: place, onDrop: room => room.release() })
   const furniture = props(set.actors, { create, report })
   const screen = display(set.presentation, report, uploading(renderer))
   const news = notices(set.presentation)
@@ -150,7 +150,8 @@ export function stage(canvas, report, measured) {
     scenery.update(scenery.calls(time), time)
     /** The display does not follow a figure that is still on its way back to it. */
     const anchor = step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position
-    screen.draw(time, anchor, aspect, height, scenery.space, scenery.item?.projector)
+    const project = projector => screen.draw(time, anchor, aspect, height, scenery.space, projector)
+    project(scenery.item?.projector)
     furniture.draw(time)
     const boxes = furniture.boxes()
     const seen = [...boxes, ...screen.boxes()]
@@ -164,10 +165,18 @@ export function stage(canvas, report, measured) {
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
-    set.draw(time, shades.filter(shade => !shade.isEmpty()), {
+    const render = () => set.draw(time, shades.filter(shade => !shade.isEmpty()), {
       display: screen.foreground, venue: place.body,
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(accompany(room, mark.position), time, subject),
     })
+    try {
+      render()
+    } catch (error) {
+      if (!scenery.item?.projector?.model) throw error
+      project()
+      render()
+      scenery.item.failProjector(error)
+    }
   }
 
   /** One add-on that cannot be drawn does not take the others along. */

@@ -1,5 +1,6 @@
 /** Keep an optional projector failure separate from the room and its clock. */
 import { Color } from 'three'
+import { housing } from './housing.mjs'
 
 function checked(color, target = new Color()) {
   if (color === undefined) return
@@ -12,14 +13,26 @@ function checked(color, target = new Color()) {
 export function roomItem(item, source, report) {
   let description, projector
 
+  function release() {
+    const current = projector
+    projector = description = undefined
+    current?.dispose?.()
+  }
+
   function fail(error) {
-    projector = undefined
+    release()
     report(source, new Error('Projector: ' + (error?.message ?? error)))
   }
 
   try {
     description = item.projector
-    if (description !== undefined) projector = { color: checked(description.color) }
+    if (description !== undefined) {
+      if (description?.constructor !== Object) throw new Error('Expected a projector description')
+      const { model, outlet } = description
+      const color = checked(description.color)
+      const casing = model !== undefined || outlet !== undefined ? housing(item.root, model, outlet) : undefined
+      projector = { ...casing, color }
+    }
   } catch (error) {
     fail(error)
   }
@@ -29,11 +42,12 @@ export function roomItem(item, source, report) {
     if (!projector) return
     try {
       if (item.projector !== description) throw new Error('Keep the same projector description')
+      projector.verify?.(description)
       projector.color = checked(description.color, projector.color)
     } catch (error) {
       fail(error)
     }
   }
 
-  return { root: item.root, update, get projector() { return projector } }
+  return { root: item.root, update, release, failProjector: fail, get projector() { return projector } }
 }

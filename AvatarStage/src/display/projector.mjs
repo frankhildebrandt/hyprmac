@@ -1,5 +1,5 @@
 /** The projector in metres, from its foot to the top of the cyan lens. */
-import { AdditiveBlending, Color, Float32BufferAttribute, LatheGeometry, Mesh, MeshBasicMaterial, MathUtils, Vector2 } from 'three'
+import { AdditiveBlending, CircleGeometry, Color, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MathUtils, Vector2 } from 'three'
 
 const height = .122, aperture = .112
 const profile = [
@@ -60,7 +60,14 @@ export function projector(panel, fan, layer) {
   glow.name = 'Lens glow'
   glow.renderOrder = 3
   panel.add(device, shadow, glow)
-  let contact = 1
+  const stand = new Group()
+  const lens = new Mesh(new CircleGeometry(aperture / 2, 48), new MeshBasicMaterial({
+    transparent: true, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  }))
+  lens.rotation.x = -Math.PI / 2
+  lens.renderOrder = 1.5
+  stand.add(lens)
+  let contact = 1, model
   const { tint, gleam } = fan.material.uniforms
   const colours = device.geometry.attributes.color, original = colours.array.slice()
   const cyan = new Color(.11, .88, 1), flare = new Color(.025, .89, 1)
@@ -88,7 +95,22 @@ export function projector(panel, fan, layer) {
     const hanging = Math.max(lift, outside)
     const scale = MathUtils.lerp(MathUtils.clamp(.83 + .069 * width, .92, 1.34), .9 - .18 * lift, hanging)
     const y = MathUtils.lerp(-center.y, -tall / 2 - .23, hanging)
-    const source = y + height * scale, rim = -tall / 2 - .014
+    if (model !== projector?.model) {
+      model?.removeFromParent()
+      stand.removeFromParent()
+      model = projector?.model
+      if (model) {
+        stand.add(model)
+        panel.add(stand)
+      }
+    }
+    const source = y + (model ? projector.outlet.y : height) * scale, rim = -tall / 2 - .014
+    if (model) {
+      stand.position.set(-projector.outlet.x * scale, y, -projector.outlet.z * scale)
+      stand.scale.setScalar(scale)
+      lens.position.copy(projector.outlet)
+      lens.material.color.copy(tint.value)
+    }
     device.position.set(0, y, 0)
     device.scale.set(scale, scale, .72 * scale)
     fan.position.set(0, (source + rim) / 2, 0)
@@ -102,9 +124,13 @@ export function projector(panel, fan, layer) {
     return aperture * scale / width
   }
   function show(alpha) {
-    device.visible = alpha >= .001
+    device.visible = !model && alpha >= .001
+    stand.visible = alpha >= .001
+    if (model) stand.traverse(part => {
+      if (part.isMesh) part.material.opacity = alpha
+    })
     material.opacity = alpha
     shadow.material.uniforms.alpha.value = alpha * contact
   }
-  return { device, place, show }
+  return { get device() { return model ? stand : device }, place, show }
 }

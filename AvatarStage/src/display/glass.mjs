@@ -169,5 +169,5 @@ export function glassPlate() {
     uniforms.extent.value.set(
       width * (mark.width ?? 0) / (2 * markView.size), height * (mark.height ?? 0) / (2 * markView.size))
   }
-  return { panel, device: light.device, place, show }
+  return { panel, get device() { return light.device }, place, show }
 }
