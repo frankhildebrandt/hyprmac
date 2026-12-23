@@ -1,5 +1,5 @@
 /** One card on its own canvas. It is painted again only while something on it moves. */
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { liveTexture } from '../live.mjs'
 import { entries, face, isAlive, values } from './face.mjs'
 import { moment } from './moment.mjs'
 import { height, width } from './style.mjs'
@@ -11,8 +11,7 @@ const browserCanvas = () => Object.assign(document.createElement('canvas'), { wi
 
 export function card(createCanvas = browserCanvas, paint = face) {
   const canvas = createCanvas(), context = canvas.getContext('2d')
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
+  const texture = liveTexture(canvas, { isOpaque: true })
   texture.anisotropy = 8
   const now = moment()
   let content, areas = [], isFinished = false, wanted, timer, tick

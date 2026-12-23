@@ -1,5 +1,6 @@
 /** The spoken words at the lower edge of the picture. They light up one after the other. */
-import { CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
+import { Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import { liveTexture } from '../live.mjs'
 import { font, ink } from '../cards/style.mjs'
 import { fit, leading } from '../cards/text.mjs'
 
@@ -49,8 +50,7 @@ export function subtitle(scene, createCanvas = browserCanvas) {
   let mesh, context, last
 
   function create() {
-    const canvas = createCanvas(), texture = new CanvasTexture(canvas)
-    texture.colorSpace = SRGBColorSpace
+    const canvas = createCanvas(), texture = liveTexture(canvas)
     texture.anisotropy = 4
     context = canvas.getContext('2d')
     mesh = new Mesh(new PlaneGeometry(width / height, 1), new MeshBasicMaterial({

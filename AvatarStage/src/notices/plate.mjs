@@ -1,5 +1,5 @@
 /** The face of one notice on its own canvas. */
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { liveTexture } from '../live.mjs'
 import { apart, glowing, ink, soft } from '../cards/style.mjs'
 import { fit, heightOf, rise } from '../cards/text.mjs'
 import { colours, sign } from './sign.mjs'
@@ -101,8 +101,7 @@ const browserCanvas = () => Object.assign(document.createElement('canvas'), { wi
 /** It is painted again only when something on it has changed. The sign draws itself with every call. */
 export function plate(createCanvas = browserCanvas) {
   const canvas = createCanvas(), context = canvas.getContext('2d')
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
+  const texture = liveTexture(canvas)
   texture.anisotropy = 4
   let last
   function draw(notice, age, progress, call) {
