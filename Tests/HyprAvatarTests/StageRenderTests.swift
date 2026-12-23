@@ -424,3 +424,34 @@ func projectionShapesDifferOnlyDuringTheirEntranceAndExit() async throws {
   #expect(middles.count == 1)
   #expect(endings.count == 4)
 }
+
+/// Sample red pixels on either side of the instant when the scan finishes.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theLastScanRowsFadeBeforeTheGlassSettles() async throws {
+  let pictures = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: pictures) }
+  try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
+  let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
+  var state = try StageState(light: "day", camera: .auto, lights: LightTable())
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  _ = try await stage.view.callAsyncJavaScript("avatar.running = false", contentWorld: .page)
+  var slide = Display(source: "/slides/a.png", side: .right)
+  slide.projection = .scan
+  state.show(slide)
+  let early = try await stage.still([(state, 10)], at: 11.279, width: 640, height: 360)
+  let late = try await stage.still([], at: 11.28, width: 640, height: 360)
+  let before = try #require(NSBitmapImageRep(data: early))
+  let after = try #require(NSBitmapImageRep(data: late))
+  var changes: [CGFloat] = []
+  for x in stride(from: 280, to: 480, by: 10) {
+    for y in 0..<360 {
+      let pixel = try #require(after.colorAt(x: x, y: y))
+      if pixel.redComponent > 0.99 && pixel.blueComponent < 0.01 {
+        changes.append(try #require(before.colorAt(x: x, y: y)).blueComponent)
+      }
+    }
+  }
+  #expect(changes.count > 80)
+  #expect(try #require(changes.max()) < 0.02)
+}

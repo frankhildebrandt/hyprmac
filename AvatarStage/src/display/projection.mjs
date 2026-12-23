@@ -35,6 +35,7 @@ export const projection = `
 
   vec4 openGlass(vec4 colour, vec2 uv, float t) {
     if (t >= 1.) return colour;
+    float light = 1. - smoothstep(.8, 1., t);
     vec2 p = abs(uv - .5);
     float d;
     if (style < .5) {
@@ -42,7 +43,7 @@ export const projection = `
     } else if (style < 1.5) {
       d = 1.14*t - .07 - uv.y;
       float rows = pow(.5 + .5*cos(uv.y * 201.062), 5.);
-      colour.rgb += tint * rows * .48 * exp(-abs(d) * 11.);
+      colour.rgb += tint * rows * light * .48 * exp(-abs(d) * 11.);
     } else if (style < 2.5) {
       d = tiles(uv, t);
     } else {
@@ -54,7 +55,7 @@ export const projection = `
       colour.rgb = mix(colour.rgb, tint * 1.9 + .2, glow);
       colour.a = max(colour.a, glow);
     }
-    return front(colour, d, 1. - smoothstep(.8, 1., t));
+    return front(colour, d, light);
   }
 
   /** Gather into a descending line, pinch to a point, shed columns or part in ribbons. */
