@@ -350,8 +350,8 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |
 
 Zwischen zwei `---` am Anfang der Datei stehen Angaben für den ganzen Vortrag, je
-Zeile eine: `size`, `side`, `transition`, `autoplay` und `seconds`. Eine Karte zeigt
-nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Ein Beispiel zum Abwandeln
+Zeile eine: `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. Eine Karte
+zeigt nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Ein Beispiel zum Abwandeln
 ist [`Examples/avatar-talk.md`](../Examples/avatar-talk.md).
 
 #### Eigene Folien
@@ -376,6 +376,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `say` | Je Folie der Text, den die Figur beim Erscheinen [spricht](#sprechen). |
 | `commands` | Je Folie bis zu 12 Bühnenbefehle, die beim Erscheinen laufen. |
 | `autoplay` | `true` blättert von selbst weiter. |
+| `loop` | `true` beginnt nach der letzten Folie von vorn, etwa für einen Messestand. |
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say` und lässt sich je Folie setzen. |
 | `size` | `large` oder `normal`. Ohne Angabe `large`. |
 | `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
@@ -421,7 +422,9 @@ hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
 `playing` in der Antwort zeigt, dass der Vortrag läuft. Er hält auf der letzten Folie
-an, ebenso nach einem Neustart. Blätterst du selbst, läuft er von dort weiter.
+an, ebenso nach einem Neustart. Mit `"loop": true` beginnt er stattdessen von vorn und
+läuft, bis du ihn anhältst. Blätterst du selbst, läuft er von dort weiter. `play` auf
+der letzten Folie startet den Vortrag noch einmal.
 
 Die Antwort nennt mit `slide`, `of` und `notes` die Stelle im Vortrag, ebenso
 `scene.deck` in `avatar.status`. Der Vortrag übersteht einen Neustart. Die

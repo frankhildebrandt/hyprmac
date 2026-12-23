@@ -242,3 +242,21 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
     #expect(throws: CommandError.self) { try AvatarCommand.validated(["avatar.deck.go", slide]) }
   }
 }
+
+@Test func aLoopBeginsAgainAfterTheLastSlide() throws {
+  let slides = #""slides":[{"card":{"title":"a"}},{"card":{"title":"b"}}]"#
+  var deck = try DeckPlan(#"{"autoplay":true,"loop":true,\#(slides)}"#)
+    .deck(pages: [], side: .right) { $0 }
+  try deck.go("next")
+  #expect(deck.isPlaying && deck.summary["slide"] as? Int == 2)
+  try deck.go("next")
+  #expect(deck.isPlaying && deck.summary["slide"] as? Int == 1)
+}
+
+@Test func playAtTheEndStartsTheTalkOver() throws {
+  var deck = try DeckPlan(#"{"slides":[{"card":{"title":"a"}},{"card":{"title":"b"}}]}"#)
+    .deck(pages: [], side: .right) { $0 }
+  try deck.go("last")
+  try deck.go("play")
+  #expect(deck.isPlaying && deck.summary["slide"] as? Int == 1)
+}

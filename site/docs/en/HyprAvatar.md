@@ -346,8 +346,8 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
 
 Between two `---` at the beginning of the file you set values for the whole talk, one
-per line: `size`, `side`, `transition`, `autoplay` and `seconds`. A card shows only
-one kind of content, for example a list or a table. An example to adapt is
+per line: `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. A card shows
+only one kind of content, for example a list or a table. An example to adapt is
 [`Examples/avatar-talk.md`](../../../Examples/avatar-talk.md).
 
 #### Your own slides
@@ -372,6 +372,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `say` | The text the figure [speaks](#speech) when a slide appears. |
 | `commands` | Up to 12 stage commands for a slide, run when it appears. |
 | `autoplay` | `true` turns the pages by itself. |
+| `loop` | `true` begins again after the last slide, for example at a stand. |
 | `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say` and can be set per slide. |
 | `size` | `large` or `normal`. The default is `large`. |
 | `side`, `transition` | As for the presentation display, for all slides without their own value. |
@@ -417,7 +418,9 @@ hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
 `playing` in the reply shows that the talk is running. It stops on the last slide and
-after a restart. If you turn a page yourself, it continues from there.
+after a restart. With `"loop": true` it begins again instead and runs until you stop it.
+If you turn a page yourself, it continues from there. `play` on the last slide starts
+the talk over.
 
 The reply names the place in the talk with `slide`, `of` and `notes`, and so does
 `scene.deck` in `avatar.status`. The talk survives a restart. Set the keys in
