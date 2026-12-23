@@ -30,3 +30,6 @@ export const outfits = (report, load = loadTexture, addFont = loadFont) => async
   }
   return { ...paletteOf(design), logo: picture?.image, footer, typeface: typefaceOf([font]), boldface: typefaceOf([boldFont, font]), dispose }
 }
+
+/** The same for a document or a film, where a file that is missing is an error. */
+export const completeOutfits = load => outfits((source, error) => { throw new Error(`${source}: ${error.message ?? 'cannot be loaded'}`) }, load)

@@ -38,6 +38,11 @@ extension StageView {
     return sizes
   }
 
+  /// Load the files of a design once. One that is missing is an error.
+  func check(_ design: Design) async throws {
+    _ = try await film("await film.check(design)", ["design": try Wire.message(design)])
+  }
+
   func open(_ state: Message, _ format: FilmFormat, bitrate: Int) async throws {
     let format: Message = [
       "width": format.width, "height": format.height, "fps": format.fps, "bitrate": bitrate,

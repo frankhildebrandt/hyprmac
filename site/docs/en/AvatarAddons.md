@@ -545,7 +545,7 @@ example belongs to an invented company:
   and bad remain, a little darker on a light background.
 - Finished pictures and PDF pages stay as they are.
 - If a file of the design cannot be loaded, a talk goes on without it and `addonErrors`
-  names it. A PDF export stops with a message.
+  names it. Films and PDFs stop with a message.
 
 ```sh
 hyprmacctl avatar addon install "$PWD/nordlicht"

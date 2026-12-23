@@ -3,7 +3,7 @@ import HyprIPC
 
 /// The look that a company gives its slides. The page derives everything else, such as readable texts and further colours
 /// for charts. Files are named relative to the add-on.
-package struct Design: Codable, Equatable, Sendable {
+package struct Design: Codable, Hashable, Sendable {
   /// The most important one comes first.
   package let colors: [String]
   /// One colour, or two for a gradient.

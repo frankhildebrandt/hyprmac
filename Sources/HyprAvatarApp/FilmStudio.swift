@@ -24,6 +24,7 @@ import HyprAvatarControl
     let stage = StageView(files: files, addons: addons, pictures: pictures)
     try await stage.prepareForFilm()
     let script = talk.script(try await stage.measure(talk.script().sources))
+    for design in Set(talk.pages.compactMap(\.design)) { try await stage.check(design) }
     let points = Double(format.width * format.height * format.fps)
     try await stage.open(script.opening, format, bitrate: Int(points * Self.quality))
     let count = max(1, Int((script.seconds * Double(format.fps)).rounded()))

@@ -1,7 +1,7 @@
 /** Slides as pages of a document. Everything on a page has arrived and nothing moves. */
 import { card } from '../cards/card.mjs'
 import { background } from '../cards/face.mjs'
-import { outfits } from '../cards/outfit.mjs'
+import { completeOutfits } from '../cards/outfit.mjs'
 import { dressed, height, width } from '../cards/style.mjs'
 import { album } from '../display/album.mjs'
 import { neededBy } from '../display/content.mjs'
@@ -21,9 +21,9 @@ function fitted(context, image) {
   context.drawImage(image, (width - wide) / 2, (height - high) / 2, wide, high)
 }
 
-/** The outfit of the last design. Later pages wear it too, even if its files change meanwhile. A file that is missing is an error. */
+/** The outfit of the last design. Later pages wear it too, even if its files change meanwhile. */
 function wardrobe(load) {
-  const create = outfits((source, error) => { throw new Error(`${source}: ${error.message ?? 'cannot be loaded'}`) }, load)
+  const create = completeOutfits(load)
   let name, outfit
   return async design => {
     const next = design && JSON.stringify(design)

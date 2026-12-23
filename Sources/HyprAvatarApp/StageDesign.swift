@@ -27,7 +27,7 @@ extension Display {
 }
 
 extension Wire {
-  fileprivate static func message(_ value: some Encodable) throws -> Message {
+  static func message(_ value: some Encodable) throws -> Message {
     try decode(String(decoding: JSONEncoder().encode(value), as: UTF8.self))
   }
 }

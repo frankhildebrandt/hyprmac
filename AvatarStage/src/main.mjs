@@ -1,4 +1,5 @@
 /** Page entry. HyprAvatar calls show with every new state and still for a single picture. */
+import { completeOutfits } from './cards/outfit.mjs'
 import { encoderOf } from './film/encoder.mjs'
 import { film } from './film/film.mjs'
 import { pages } from './film/page.mjs'
@@ -64,6 +65,8 @@ globalThis.avatar = {
   running: false,
   film: {
     measure: live.measure,
+    /** Fails if a file of this design is missing. */
+    check: async design => (await completeOutfits()(JSON.stringify(design))).dispose(),
     open(state, format) {
       globalThis.avatar.running = false
       return camera.open(state, format)

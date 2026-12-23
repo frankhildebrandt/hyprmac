@@ -547,7 +547,7 @@ werden nicht mitinstalliert. Das Beispiel gehört zu einer erfundenen Firma:
   Warnung und schlecht bleiben, auf hellem Grund etwas dunkler.
 - Fertige Bilder und PDF-Seiten bleiben, wie sie sind.
 - Lässt sich eine Datei des Designs nicht laden, geht ein Vortrag ohne sie weiter und
-  `addonErrors` nennt sie. Ein PDF-Export bricht mit einer Meldung ab.
+  `addonErrors` nennt sie. Film und PDF brechen mit einer Meldung ab.
 
 ```sh
 hyprmacctl avatar addon install "$PWD/nordlicht"
