@@ -88,6 +88,10 @@ extension VoiceRuntime {
     }
     profile.restrictHints(to: await settings.currentRules(for: app.bundle))
     narrow()
+    if profile.model.audioProvider == .groq, app.identified, !profile.cloudEntries.isEmpty {
+      profile.frequencies =
+        settings.usage?.frequencies(for: app.bundle, entries: profile.cloudEntries) ?? [:]
+    }
     var excerpt: String?
     if profile.usesFieldContext, app.identified, await permission(for: app, id: id)() {
       narrow()

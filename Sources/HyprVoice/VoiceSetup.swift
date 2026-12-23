@@ -9,7 +9,12 @@ import Observation
   var speechChoices: [String] = []
   static let config = URL.homeDirectory.appending(path: ".config/hyprvoice/config.lua")
   package var settings = VoiceSettings() { didSet { settingsChanged(effective) } }
-  package var dictionary: VoiceDictionary { didSet { settingsChanged(effective) } }
+  package var dictionary: VoiceDictionary {
+    didSet {
+      if dictionary.words != oldValue.words { effective.pruneUsage() }
+      settingsChanged(effective)
+    }
+  }
   package var contexts: ContextRules { didSet { settingsChanged(effective) } }
   package var overrides = VoiceOverrides() { didSet { settingsChanged(effective) } }
   package var library = ModelLibrary()

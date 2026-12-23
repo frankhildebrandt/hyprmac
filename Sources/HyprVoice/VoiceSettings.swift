@@ -49,6 +49,7 @@ package struct VoiceProfile: Equatable, Sendable {
   var newline: String?
   var vocabulary: [String: String] = [:]
   package internal(set) var dictionaryWords: [String] = []
+  var frequencies: [String: UInt32] = [:]
   var cloudEntries: [VoiceWord] = []
   package var cloudWords: [String] { cloudEntries.map(\.spelling) }
   package var locale = Locale.current.identifier(.bcp47)
@@ -71,6 +72,10 @@ package struct VoiceSettings: Sendable {
   var personalContexts: [String: FieldContext] = [:]
   var contextPaused = false
   var ruleFiles: (lua: URL, dictionary: URL, context: URL)?
+
+  var vocabularyScopes: Set<String> {
+    Set(words.map(\.bundle)).union(names.keys).subtracting(["*"])
+  }
 
   func context(for bundle: String) -> FieldContext {
     if contextPaused { return .off }

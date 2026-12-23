@@ -13,10 +13,10 @@ extension VoiceProfile {
           context?.utf16.count == FieldReader.utf16Limit && context?.first?.isWhitespace == false
         return matchedSpellings(in: line, clipped: clipped)
       } ?? []
-    func rank(_ word: VoiceWord) -> (Int, Int, Int) {
+    func rank(_ word: VoiceWord) -> (Int, Int, Int, UInt32) {
       (
         matches.contains(word.spelling) ? 1 : 0, word.bundle == "*" ? 0 : 1,
-        word.favorite == true ? 1 : 0
+        word.favorite == true ? 1 : 0, frequencies[word.spelling] ?? 0
       )
     }
     let ranked = cloudEntries.sorted { rank($0) > rank($1) }
