@@ -5,17 +5,22 @@ import Synchronization
 struct ToolDiscovery: Sendable {
   let session: UUID?
   let catalogs = ToolCatalogCache()
+  private let apps: [ToolApp]
   private let processes: @Sendable (ToolApp) -> [pid_t]
 
-  init(environment: [String: String]) throws {
+  init(environment: [String: String], apps: [ToolApp] = ToolApp.allCases) throws {
     let token = environment["HYPRMAC_TEST_SESSION"]
     let session = token.flatMap(UUID.init(uuidString:))
     guard token == nil || session != nil else { throw CommandError("Invalid test session") }
-    self.init(session: session)
+    self.init(session: session, apps: apps)
   }
 
-  init(session: UUID?, processes: (@Sendable (ToolApp) -> [pid_t])? = nil) {
+  init(
+    session: UUID?, apps: [ToolApp] = ToolApp.allCases,
+    processes: (@Sendable (ToolApp) -> [pid_t])? = nil
+  ) {
     self.session = session
+    self.apps = apps
     self.processes =
       processes ?? { app in
         guard session == nil else { return [] }
@@ -27,8 +32,7 @@ struct ToolDiscovery: Sendable {
 
   /// Each blocking socket gets its own queue so a silent peer cannot starve the next app.
   func commands() -> [Command] {
-    if staticTestSession { return Command.all }
-    let apps = ToolApp.allCases
+    if staticTestSession { return apps.flatMap(\.actions) }
     let results = Mutex([ToolApp: [Command]]())
     let group = DispatchGroup()
     let deadline = ContinuousClock.now + .milliseconds(250)

@@ -40,11 +40,17 @@ public enum Client {
   }
 
   public static func run(_ args: [String]) throws {
-    let discovery = try ToolDiscovery(environment: ProcessInfo.processInfo.environment)
-    if args == ["mcp"] {
+    let environment = ProcessInfo.processInfo.environment
+    if args.first == "mcp" {
+      let apps = try mcpApps(args.dropFirst())
+      let discovery = try ToolDiscovery(environment: environment, apps: apps)
       var server = MCPServer(discovery: discovery)
       try server.run()
-    } else if args.isEmpty || args == ["--help"] {
+      return
+    }
+
+    let discovery = try ToolDiscovery(environment: environment)
+    if args.isEmpty || args == ["--help"] {
       print("hyprmacctl mcp   (MCP over stdio)")
       for command in discovery.commands() {
         print(
@@ -55,5 +61,21 @@ public enum Client {
       let commands = discovery.commands()
       print(try RPC.encode(call(args, session: discovery.session, commands: commands)))
     }
+  }
+
+  private static func mcpApps(_ arguments: ArraySlice<String>) throws -> [ToolApp] {
+    if arguments.isEmpty { return ToolApp.allCases }
+    let toolsets: [String: ToolApp] = [
+      "avatar": .avatar, "windows": .desktop, "browser": .browser,
+      "terminal": .terminal, "voice": .voice,
+    ]
+    guard arguments.count == 2, arguments.first == "--toolsets", let list = arguments.last
+    else { throw CommandError("Invalid MCP toolset") }
+    var selected = Set<ToolApp>()
+    for name in list.split(separator: ",", omittingEmptySubsequences: false) {
+      guard let app = toolsets[String(name)] else { throw CommandError("Invalid MCP toolset") }
+      selected.insert(app)
+    }
+    return ToolApp.allCases.filter(selected.contains)
   }
 }
