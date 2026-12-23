@@ -77,6 +77,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.mood <mood>` | Give the figure a lasting [mood](#mood). |
 | `avatar.say <text>` | Let the figure speak with [subtitles](#speech). |
 | `avatar.silence` | Stop speaking. |
+| `avatar.voice.key` | Ask on the Mac for the key of the [voice](#voice). |
 | `avatar.effect <effect>` | Play an [effect](#effects) once. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
@@ -485,7 +486,8 @@ send `pagedown` and `pageup`.
 ### Speech
 
 The figure speaks with moving lips and small gestures. The text appears sentence by
-sentence as subtitles, and the current word lights up. There is no sound yet.
+sentence as subtitles, and the current word lights up. With a [voice](#voice) it speaks
+aloud, and lips and subtitles follow the sound.
 
 ```sh
 hyprmacctl avatar say 'Hallo zusammen! Heute zeige ich euch drei Dinge.'
@@ -494,6 +496,32 @@ hyprmacctl avatar silence
 
 `avatar.say` takes up to 4,000 characters and returns the duration as `seconds`. A new
 text replaces the old one. Gestures, slides and effects can play at the same time.
+
+### Voice
+
+The figure speaks with Google Cloud Text-to-Speech. You need a Google Cloud project of
+your own with the Text-to-Speech API enabled, and an API key. Restrict it to this one API
+in the Google console.
+
+1. Choose **HyprAvatar → Key for the Voice…** in the menu or call
+   `hyprmacctl avatar voice key`.
+2. Paste the key. It stays in the keychain of this Mac. There is no command that takes it,
+   on purpose.
+3. The figure introduces itself with its voice. If that fails, a notice names the reason.
+
+By default, Chirp 3 HD “Kore” speaks the language of the app. Choose another
+[voice](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd) in the
+[configuration](#lua-configuration), `off` turns the sound off:
+
+```lua
+option("voice", "de-DE-Chirp3-HD-Puck")
+```
+
+**Everything the figure says goes to Google and may cost money.** Each sentence is fetched
+only once while HyprAvatar is running. A talk fetches the sentences of all slides when it
+opens, so that nothing stalls later. If that takes longer than four seconds, the reply asks
+for the same command again. If the voice fails, the figure goes on without sound but with
+subtitles, and `avatar.status` names the error in `voice`.
 
 ### Mood
 

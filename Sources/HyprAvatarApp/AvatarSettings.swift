@@ -9,12 +9,20 @@ package struct AvatarSettings: Equatable, Sendable {
   /// An own choice wins over the light that a room brings along.
   private var chosenLight = false
   package private(set) var camera = CameraShot.auto
+  private var chosenVoice: GoogleVoice??
   package private(set) var lights = LightTable()
   private var cast: [String] = []
   private var props: [String] = []
   package private(set) var shortcuts = AppShortcuts(allowsBareKeys: true)
 
   package init() {}
+
+  /// Without a choice the figure speaks the language of the app. Off means no voice.
+  package var voice: GoogleVoice? {
+    if let chosenVoice { return chosenVoice }
+    let system = Bundle.main.preferredLocalizations.first.flatMap(AppLanguage.init(rawValue:))
+    return GoogleVoice(speaking: language ?? system ?? .en)
+  }
 
   /// The scene at the first launch and after a reset.
   package func start(_ addons: [String: Addon] = [:]) throws -> StageState {
@@ -60,6 +68,7 @@ package struct AvatarSettings: Equatable, Sendable {
         throw CommandError("Unknown camera " + value)
       }
       camera = shot
+    case "voice": chosenVoice = .some(value == "off" ? nil : try GoogleVoice(value))
     default: throw CommandError("Unknown option " + name)
     }
   }

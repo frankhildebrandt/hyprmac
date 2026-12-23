@@ -30,6 +30,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case mood = "avatar.mood"
   case say = "avatar.say"
   case silence = "avatar.silence"
+  case askForVoiceKey = "avatar.voice.key"
   case effect = "avatar.effect"
   case move = "avatar.move"
   case turn = "avatar.turn"
@@ -87,7 +88,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .callProp: [("prop", Self.name(ScenePatch.idPattern))] + Self.call
     case .callAddon: [("addon", Self.name(AddonManifest.idPattern))] + Self.call
     case .installAddon: [("folder", Self.name("^/"))]
-    case .status, .silence, .resetScene, .removePhoto, .removeDisplay, .closeDeck, .listProps,
+    case .status, .silence, .askForVoiceKey, .resetScene, .removePhoto, .removeDisplay, .closeDeck,
+      .listProps,
       .listAddons,
       .picture,
       .activate, .reload,
@@ -103,6 +105,16 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .setPhoto: (try? PhotoPatch(args[1]))?.file.map { [$0] } ?? []
     case .setDisplay: (try? DisplayPatch(args[1]))?.files ?? []
     case .openDeck: (try? DeckPlan(args[1]))?.files ?? []
+    default: []
+    }
+  }
+
+  /// The texts that the figure will speak because of this command.
+  package static func words(_ args: [String]) -> [String] {
+    guard args.count == 2 else { return [] }
+    return switch Self(rawValue: args[0]) {
+    case .say: [args[1]]
+    case .openDeck: (try? DeckPlan(args[1]))?.words ?? []
     default: []
     }
   }
@@ -171,7 +183,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       try Self.check(values[0], Floor.x)
       try Self.check(values[1], Floor.z)
     case .turn: try Self.check(values[0], -360...360)
-    case .status, .silence, .resetScene, .removePhoto, .removeDisplay, .closeDeck, .listProps,
+    case .status, .silence, .askForVoiceKey, .resetScene, .removePhoto, .removeDisplay, .closeDeck,
+      .listProps,
       .listAddons,
       .picture,
       .activate, .reload,

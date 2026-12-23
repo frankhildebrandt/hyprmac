@@ -77,7 +77,7 @@ func faultyCardContentNamesItsFault(_ json: String, _ reason: String) {
   let plan = try DeckPlan(
     #"{"autoplay":true,"slides":[{"card":{"timer":{"seconds":60}}},{"card":{"title":"Weiter"}}]}"#)
   let deck = try plan.deck(pages: [], side: .right) { $0 }
-  #expect(deck.duration > 60 && deck.duration < 70)
+  #expect(deck.duration() > 60 && deck.duration() < 70)
 }
 
 /// A link that a camera can read again.

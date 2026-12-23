@@ -5,6 +5,7 @@
 -- Light and camera at the first launch and after avatar.scene.reset. Later launches
 -- continue with the last scene.
 option("light", "holodeck") -- holodeck, day, studio, evening, stage, night or an own light
+-- option("voice", "de-DE-Chirp3-HD-Kore") -- Google Cloud Text-to-Speech, off for none
 option("camera", "auto") -- auto (figure and props), full, half, close, wide or side
 
 -- Installed add-ons that belong to this first scene.

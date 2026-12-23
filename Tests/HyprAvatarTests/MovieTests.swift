@@ -47,7 +47,7 @@ import Testing
       #"{"autoplay":true,"slides":[{"file":"\#(movie)"},{"card":{"title":"a"}}]}"#)
     let deck = try plan.deck(
       pages: [], side: .right, picture: PictureStore(fixture.environment.root, .slides).take)
-    #expect(deck.duration > 2 && deck.duration < 3)
+    #expect(deck.duration() > 2 && deck.duration() < 3)
   }
 }
 

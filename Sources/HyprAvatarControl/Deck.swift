@@ -33,13 +33,16 @@ package struct Deck: Codable, Equatable, Sendable {
 
   package mutating func pause() { isPlaying = false }
 
-  /// The time of the current step. A slide without its own time waits for its timer or movie, for the words or for a quick reader.
-  package var duration: Double { slide.pace }
+  /// The time of the current step. A slide without its own time waits for its timer or movie, for the words or for a quick reader. lengths holds the seconds of recorded sentences.
+  package func duration(_ lengths: [String: Double] = [:]) -> Double { slide.pace(lengths) }
 
   /// The time of the whole talk when it plays by itself.
-  package var length: Double {
-    slides.reduce(0) { $0 + $1.pace * Double($1.display.steps.count) }
+  package func length(_ lengths: [String: Double] = [:]) -> Double {
+    slides.reduce(0) { $0 + $1.pace(lengths) * Double($1.display.steps.count) }
   }
+
+  /// Everything the figure says during the talk.
+  package var words: [String] { slides.compactMap(\.say) }
 
   /// Everything the display shows during the talk, one after the other.
   private var steps: [(slide: Int, display: Display)] {
@@ -97,9 +100,9 @@ package struct Deck: Codable, Equatable, Sendable {
 
 extension Deck.Slide {
   /// The time of each step in seconds.
-  fileprivate var pace: Double {
+  fileprivate func pace(_ lengths: [String: Double]) -> Double {
     let count = Double(display.steps.count)
-    let words = say.map { Speech($0, after: nil).seconds + 1.2 }
+    let words = say.map { Speech($0, after: nil, lengths: lengths).seconds + 1.2 }
     let timer = display.card?.timer.map { $0.seconds + 4 }
     let movie = display.movieSeconds.map { $0 + 0.8 }
     let needed = [timer, movie, words].compactMap(\.self).max()

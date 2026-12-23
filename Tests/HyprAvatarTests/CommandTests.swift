@@ -6,7 +6,7 @@ import Testing
   ["avatar.status"], ["avatar.scene.set", #"{"ambient":0.4}"#], ["avatar.scene.reset"],
   ["avatar.light", "stage"], ["avatar.gesture", "wave"], ["avatar.mood", "curious"],
   ["avatar.effect", "confetti"],
-  ["avatar.say", "Hello there."], ["avatar.silence"],
+  ["avatar.say", "Hello there."], ["avatar.silence"], ["avatar.voice.key"],
   ["avatar.move", "-1.5", "2"],
   ["avatar.turn", "-90"], ["avatar.camera", "half"], ["avatar.camera", "auto"], ["avatar.activate"],
   ["avatar.reload"],

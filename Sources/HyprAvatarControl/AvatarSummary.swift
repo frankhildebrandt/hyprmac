@@ -11,8 +11,10 @@ extension AvatarCommand {
     case .mood:
       "Give the figure a lasting mood that its face and posture show, also while it speaks. neutral ends it."
     case .say:
-      "Let the figure say something. It moves its mouth and hands and the words appear as subtitles, without sound. The reply tells how many seconds it takes. A new text replaces the last one."
+      "Let the figure say something. It moves its mouth and hands and the words appear as subtitles. With a voice it speaks aloud, avatar.status tells whether it hasKey. The reply tells how many seconds it takes. A new text replaces the last one."
     case .silence: "Stop the figure in the middle of its speech"
+    case .askForVoiceKey:
+      "Ask the user on the Mac for the Google Cloud key of the voice. The key stays in the keychain and never belongs in a command or a chat."
     case .effect:
       "Play a show effect once: confetti, fireworks, sparkle around the figure, a pulse through the grid, searching spotlights, falling snow or a beam of light in which the figure goes and comes back"
     case .move: "Walk to a mark in metres, +x right and +z towards the audience"
