@@ -366,6 +366,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | --- | --- |
 | Überschrift oder `---` | Beginnt eine Folie. Die Überschrift ist ihr Titel. |
 | Absatz oder Zitat | Text der Karte. Vor einer Liste, einer Tabelle oder Quelltext steht er darüber, danach darunter. |
+| Text zwischen zwei Listen | Meldet einen Fehler. Rücke die Punkte unter eigene Punkte ein oder beginne eine neue Folie. |
 | Neuer Absatz, `<br>`, zwei Leerzeichen am Zeilenende | Neue Zeile. |
 | Liste mit `-` oder Zahlen | Alle Punkte auf einmal, mit Zahlen nur bei einer nummerierten Liste. |
 | Liste mit `*` | Die Punkte erscheinen mit `next` nacheinander. |
@@ -383,7 +384,7 @@ Zeile eine: `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. `tit
 nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Auf eine Folie passen bis zu
 8 Punkte mit je 160 Zeichen, 8 Schritte mit je 100 Zeichen, 8 Tabellenzeilen mit
 6 Spalten, 20 Zeilen Quelltext oder 500 Zeichen Text. Bilder müssen auf diesem Mac
-liegen. Passt etwas nicht, nennt die Antwort alle betroffenen Folien auf einmal. Ein
+liegen. Passt etwas nicht, nennt die Antwort die betroffenen Folien. Ein
 Beispiel zum Abwandeln ist [`Examples/avatar-talk.md`](../Examples/avatar-talk.md).
 
 #### Eigene Folien

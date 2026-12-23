@@ -14,8 +14,8 @@ extension Card {
         500,
         "Alone a quote, below other content a caption. Line breaks stay. A last line such as — Ada names the author of a quote."
       ),
-      "lead": text(300, "A sentence between the title and the content"),
-      "items": list(1...maxItems, text(160), "A numbered list"),
+      "lead": text(500, "A sentence between the title and the content"),
+      "items": list(1...maxItems, text(itemLimit), "A numbered list"),
       "bullets": ["type": "boolean", "description": "Dots instead of the numbers of items"],
       "number": object(
         ["value": ["type": "number"], "unit": unit], ["value"], "One large number that counts up"),
@@ -38,7 +38,7 @@ extension Card {
         1...Step.limit,
         object(
           [
-            "text": text(100), "note": text(24, "Such as a duration"),
+            "text": text(Step.textLimit), "note": text(24, "Such as a duration"),
             "state": ["type": "string", "enum": Step.State.allCases.map(\.rawValue)],
           ], ["text"]), "The progress of a job. Send the card again when a state changes."),
       "columns": list(

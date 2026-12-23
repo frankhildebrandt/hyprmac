@@ -44,6 +44,7 @@ extension Card {
   /// One part of a job whose progress the audience follows.
   package struct Step: Codable, Equatable, Sendable {
     package enum State: String, CaseIterable, Codable, Sendable { case open, active, done, failed }
+    static let textLimit = 100
     static let limit = 8
 
     package let text: String
@@ -53,7 +54,7 @@ extension Card {
 
     init(_ value: Any) throws {
       var fields = try ObjectFields(value, in: "steps")
-      text = try fields.required("text", limit: 100)
+      text = try fields.required("text", limit: Self.textLimit)
       state = try fields.choice("state") ?? .open
       note = try fields.text("note", limit: 24)
       try fields.finish()

@@ -6,15 +6,22 @@ struct MarkdownList {
     var text: String
     let isDone: Bool?
     var details: [String] = []
+
+    /// The point and its details as points of the same rank.
+    var parts: [Point] {
+      ([text] + details).map { Point(text: $0, isDone: isDone) }
+    }
   }
 
   private var points: [Point] = []
   private var isNumbered = false
   private(set) var revealsPoints = false
 
-  /// A point with a deeper indentation belongs to the one above it.
+  var isEmpty: Bool { points.isEmpty }
+
+  /// A point with a deeper indentation belongs to the one above it. A task has a state of its own and stays a point.
   mutating func add(_ text: String, marker: Character, isDone: Bool?, isDetail: Bool) {
-    if isDetail, !points.isEmpty {
+    if isDetail, isDone == nil, !points.isEmpty {
       points[points.count - 1].details.append(text)
       return
     }
@@ -26,9 +33,9 @@ struct MarkdownList {
   mutating func extend(_ text: String) {
     guard var point = points.popLast() else { return }
     if let detail = point.details.popLast() {
-      point.details.append(detail + " " + text)
+      point.details.append(detail.joined(text))
     } else {
-      point.text += " " + text
+      point.text = point.text.joined(text)
     }
     points.append(point)
   }
@@ -38,12 +45,21 @@ struct MarkdownList {
     if points.isEmpty { return [:] }
     if points.contains(where: { $0.isDone != nil }) {
       return [
-        "steps": points.map { ["text": $0.line, "state": $0.isDone == true ? "done" : "open"] }
+        "steps": lines(limit: Card.Step.textLimit).map {
+          ["text": $0.line, "state": $0.isDone == true ? "done" : "open"]
+        }
       ]
     }
     if let columns { return ["columns": columns] }
-    let items: Message = ["items": points.map(\.line)]
+    let items: Message = ["items": lines(limit: Card.itemLimit).map(\.line)]
     return isNumbered ? items : items.merging(["bullets": true]) { $1 }
+  }
+
+  /// Details that make a line too long become points as long as there is room for them.
+  private func lines(limit: Int) -> [Point] {
+    let parts = points.flatMap(\.parts)
+    let isTooLong = points.contains { $0.line.count > limit }
+    return isTooLong && parts.count <= Card.maxItems ? parts : points
   }
 
   /// Numbers tell an order, which columns side by side would lose.
@@ -57,6 +73,11 @@ struct MarkdownList {
       }
     return fits ? points.map { ["title": $0.title, "items": $0.plainDetails] } : nil
   }
+}
+
+extension String {
+  /// A hard break already separates the words.
+  fileprivate func joined(_ text: String) -> String { self + (hasSuffix("\n") ? "" : " ") + text }
 }
 
 extension MarkdownList.Point {

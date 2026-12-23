@@ -23,6 +23,7 @@ package struct Card: Codable, Equatable, Sendable {
 
   static let contents = "items, number, chart, tiles, steps, columns, table, code and timer"
   static let maxItems = 8
+  static let itemLimit = 160
   static let maxTitle = 160
   static let maxLink = 500
   static let maxValues = 31
@@ -65,7 +66,7 @@ package struct Card: Codable, Equatable, Sendable {
     title = try fields.text("title", limit: Self.maxTitle)
     text = try fields.text("text", limit: 500)
     accent = try fields.text("accent", limit: 7)
-    lead = try fields.text("lead", limit: 300)
+    lead = try fields.text("lead", limit: 500)
     items = try fields.take("items").map(Self.items)
     bullets = try fields.flag("bullets") ? true : nil
     number = try fields.take("number").map(Self.amount)
@@ -128,10 +129,10 @@ package struct Card: Codable, Equatable, Sendable {
   }
 
   private static func items(_ value: Any) throws -> [String] {
-    let expected = "Expected items as 1 to \(maxItems) texts of up to 160 characters"
+    let expected = "Expected items as 1 to \(maxItems) texts of up to \(itemLimit) characters"
     guard let items = value as? [String] else { throw CommandError(expected) }
     guard 1...maxItems ~= items.count else { throw CommandError(expected + ", not \(items.count)") }
-    guard items.allSatisfy({ 1...160 ~= $0.count }) else { throw CommandError(expected) }
+    guard items.allSatisfy({ 1...itemLimit ~= $0.count }) else { throw CommandError(expected) }
     return items
   }
 

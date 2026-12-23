@@ -25,8 +25,12 @@ function balanced(context, text, lines, width) {
 }
 
 /** The largest size between two limits at which the text needs no more than the given lines. Its own breaks stay if there is room for them. */
-export function fit(context, content, { width, lines: most = 1, size, least = size * .5, weight }) {
-  const text = content.split('\n').length > most ? content.replaceAll('\n', ' ') : content
+export function fit(context, text, limits) {
+  const block = fitted(context, text, limits)
+  return block.isCut && text.includes('\n') ? fitted(context, text.replaceAll('\n', ' '), limits) : block
+}
+
+function fitted(context, text, { width, lines: most = 1, size, least = size * .5, weight }) {
   for (let now = size; ; now *= .94) {
     context.font = font(now, weight)
     const lines = wrap(context, text, width)
