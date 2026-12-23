@@ -1,7 +1,7 @@
 /** Changes that lead from one amount to another. Every bar begins where the last one ended, a total stands on the ground. */
 import { amountOf, axis, baseline, names, unitText } from './axis.mjs'
 import { bar } from './bar.mjs'
-import { decimals } from './number.mjs'
+import { decimals, extremes } from './number.mjs'
 import { ratings } from './rating.mjs'
 import { apart, ink } from './style.mjs'
 import { fit, rise } from './text.mjs'
@@ -16,7 +16,7 @@ export const origins = values
 
 const isSum = (chart, i) => i === 0 || Boolean(chart.values[i].total)
 
-/** Where every bar begins and ends, and the range of all of them. */
+/** Where every bar begins and ends, and the range of all of them. The amounts never stand below. */
 function spans(chart, change) {
   let level = 0
   const bars = chart.values.map((_, i) => {
@@ -24,7 +24,7 @@ function spans(chart, change) {
     level += change(i)
     return [from, level]
   })
-  return { bars, range: { low: Math.min(0, ...bars.flat()), high: Math.max(0, ...bars.flat()) } }
+  return { bars, range: { ...extremes(bars.flat()), below: 0 } }
 }
 
 export function areas(context, card, box) {
