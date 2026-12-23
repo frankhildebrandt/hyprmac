@@ -21,11 +21,24 @@ function fitted(context, image) {
   context.drawImage(image, (width - wide) / 2, (height - high) / 2, wide, high)
 }
 
-/** report hears about a logo or a font that is missing. */
-export const pages = (report, load = album(loadTexture), createCanvas = sheet) => async ({ source, card: content, design }) => {
+/** The outfit of the last design. Later pages wear it too, even if its files change meanwhile. A file that is missing is an error. */
+function wardrobe(load) {
+  const create = outfits((source, error) => { throw new Error(`${source}: ${error.message ?? 'cannot be loaded'}`) }, load)
+  let name, outfit
+  return async design => {
+    const next = design && JSON.stringify(design)
+    if (next === name) return outfit
+    outfit?.dispose()
+    outfit = name = undefined
+    if (next) [name, outfit] = [next, await create(next)]
+    return outfit
+  }
+}
+
+export const pages = (load = album(loadTexture), createCanvas = sheet, dress = wardrobe(load)) => async ({ source, card: content, design }) => {
   const canvas = createCanvas(), context = canvas.getContext('2d')
   const needed = content ? neededBy(content) : source, loaded = needed && await load(needed, () => {})
-  const outfit = design && await outfits(report, load)(JSON.stringify(design)), words = listen({ context, width: canvas.width, height: canvas.height })
+  const outfit = await dress(design), words = listen({ context, width: canvas.width, height: canvas.height })
   context.scale(density, density)
   if (content) {
     const painted = card(() => canvas)
@@ -34,6 +47,5 @@ export const pages = (report, load = album(loadTexture), createCanvas = sheet) =
   } else dressed(outfit, () => fitted(context, loaded.image))
   const picture = canvas.toDataURL('image/jpeg', quality)
   loaded?.dispose()
-  outfit?.dispose()
   return { picture, words }
 }

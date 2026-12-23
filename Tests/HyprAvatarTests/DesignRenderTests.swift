@@ -23,13 +23,13 @@ private let example = URL(filePath: #filePath).deletingLastPathComponent()
   }
 
   /// A design whose titles use this font.
-  func install(font: Data) throws {
+  func install(font: Data?) throws {
     let folder = directory.appending(path: "acme")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let manifest =
-      ##"{"format":1,"id":"acme","name":"Acme","kind":"design","prompt":"Acme","design":{"colors":["#e30613"],"boldFont":"Bold.ttf"}}"##
+      ##"{"format":1,"id":"acme","name":"Acme","kind":"design","prompt":"Acme","design":{"colors":["#e30613"]\##(font == nil ? "" : #","boldFont":"Bold.ttf""#)}}"##
     try manifest.write(to: folder.appending(path: "addon.json"), atomically: true, encoding: .utf8)
-    try font.write(to: folder.appending(path: "Bold.ttf"))
+    try font?.write(to: folder.appending(path: "Bold.ttf"))
     try install(folder)
   }
 
@@ -75,8 +75,10 @@ func aDesignBringsItsOwnFont() async throws {
   try wardrobe.install(font: Data(contentsOf: narrow))
   let title = try await wardrobe.page("acme").words.first
   #expect(wardrobe.stage.addonErrors.isEmpty)
-  try wardrobe.install(font: Data("no font".utf8))
+  try wardrobe.install(font: nil)
   let usual = try await wardrobe.page("acme").words.first
   #expect(try #require(title).width < #require(usual).width)
-  #expect(await eventually { wardrobe.stage.addonErrors["acme"] != nil })
+  try wardrobe.install(font: Data("no font".utf8))
+  let error = await #expect(throws: (any Error).self) { try await wardrobe.page("acme") }
+  #expect("\(error?.localizedDescription ?? "")".contains("Bold.ttf"))
 }

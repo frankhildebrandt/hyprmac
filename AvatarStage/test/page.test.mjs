@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { glowing } from '../src/cards/style.mjs'
 import { pages } from '../src/film/page.mjs'
+import { listen } from '../src/film/words.mjs'
 import { surface } from './surface.mjs'
 
 /** A sheet of paper that is twice as dense as a card. */
@@ -13,7 +14,7 @@ function studio(files = {}) {
     if (!files[source]) throw new Error('Cannot load ' + source)
     return { image: files[source], dispose: () => freed.push(source) }
   }
-  return { page: pages(() => {}, load, () => context.canvas), pictures, loaded, freed }
+  return { page: pages(load, () => context.canvas), pictures, loaded, freed }
 }
 
 test('a page shows the whole card with every entry and tells where its words are', async () => {
@@ -48,4 +49,23 @@ test('light around a shape grows with the density of the page', () => {
   context.scale(2, 2)
   glowing(context, '#fff', 40, () => blurs.push(context.shadowBlur))
   assert.deepEqual(blurs, [80])
+})
+
+test('pages in the same design load its files once', async () => {
+  const set = studio({ '/a.png': { width: 10, height: 10 }, '/b.png': { width: 10, height: 10 } })
+  const inDesign = logo => ({ source: 'card:1', card: { title: 'a' }, design: { colors: ['#e30613'], background: ['#ffffff'], logo } })
+  for (const logo of ['/a.png', '/a.png', '/b.png']) await set.page(inDesign(logo))
+  assert.deepEqual([set.loaded, set.freed], [['/a.png', '/b.png'], ['/a.png']])
+})
+
+test('a page is not printed without the logo of its design', async () => {
+  const slide = { source: 'card:1', card: { title: 'a' }, design: { colors: ['#e30613'], background: ['#ffffff'], logo: '/gone.png' } }
+  await assert.rejects(studio().page(slide), /gone\.png/)
+})
+
+test('a text that is squeezed into its place stays so on a page', () => {
+  const widths = [], context = { ...surface().context, font: '40px a', textAlign: 'left', measureText: () => ({ width: 900 }), getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }), fillText: (...all) => widths.push(all[3]) }
+  const words = listen({ context, width: 1000, height: 1000 })
+  context.fillText('long', 0, 0, 500)
+  assert.deepEqual([widths, words[0].width], [[500], .5])
 })

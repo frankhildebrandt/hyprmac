@@ -14,10 +14,11 @@ export function contents(report, load = loadTexture, createCard = card) {
   let wanted
   const picture = () => wanted?.card ? neededBy(wanted.card) : wanted?.source
 
+  /** A picture has no design. The one of the cards stays for the next card. */
   function set(next) {
     wanted = next
     slides.use(picture())
-    designs.use(next?.card && next.design && JSON.stringify(next.design))
+    if (next?.card) designs.use(next.design && JSON.stringify(next.design))
   }
 
   /** The card of a source lives on while its values change. */
@@ -41,7 +42,6 @@ export function contents(report, load = loadTexture, createCard = card) {
 
   function draw(time, isShown) {
     slides.release(isShown)
-    designs.release(() => false)
     slides.play(time, Boolean(wanted?.loop))
     for (const [source, shown] of cards) {
       if (source === wanted?.source || isShown(shown.texture)) shown.draw(time)
@@ -50,6 +50,7 @@ export function contents(report, load = loadTexture, createCard = card) {
         cards.delete(source)
       }
     }
+    designs.release(outfit => [...cards.values()].some(shown => shown.outfit === outfit))
   }
   /** What stands out of the slide with this texture. */
   const blocks = texture => [...cards.values()].find(card => card.texture === texture)?.blocks ?? []

@@ -507,7 +507,8 @@ behind it during that time.
 
 A design gives all [cards](AvatarTalks.md#cards) the look of a company. It consists only
 of `addon.json`, the logo and, if needed, fonts. Because it contains no code, HyprAvatar
-installs it without asking. The example belongs to an invented company:
+installs it without asking. Files that `design` does not name are not installed. The
+example belongs to an invented company:
 
 ```json
 {
@@ -531,7 +532,7 @@ installs it without asking. The example belongs to an invented company:
 | `colors` | 1 to 8 colours of the company, the most important one first. It colours headings, numbers and simple charts. If a chart has more parts, matching lighter and darker tones follow. |
 | `background` | One colour, or two for a gradient. White by default. |
 | `ink`, `soft` | Colour of the text and of quiet texts. By default they match the background. |
-| `logo` | `svg`, `png`, `jpg` or `webp` in the folder. It has to stand out from the background. |
+| `logo` | `svg`, `png`, `jpg` or `webp` in the folder. It has to stand out from the background. An `svg` must not contain `foreignObject`. |
 | `font` | Name of a macOS font or a file in the folder (`woff2`, `woff`, `ttf`, `otf`). |
 | `boldFont` | A file of its own for titles and other bold texts. |
 | `footer` | A line at the bottom, up to 80 characters. |
@@ -543,6 +544,8 @@ installs it without asking. The example belongs to an invented company:
 - `accent` of a card has no effect with a design. Green, yellow and red for good, warning
   and bad remain, a little darker on a light background.
 - Finished pictures and PDF pages stay as they are.
+- If a file of the design cannot be loaded, a talk goes on without it and `addonErrors`
+  names it. A PDF export stops with a message.
 
 ```sh
 hyprmacctl avatar addon install "$PWD/nordlicht"

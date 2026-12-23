@@ -45,5 +45,5 @@ export function card(createCanvas = browserCanvas, paint = face) {
     blocks = dressed(outfit, () => paint(context, content, state))
     texture.needsUpdate = true
   }
-  return { texture, set, draw, area: entry => areas[entry - 1], dispose: () => texture.dispose(), get blocks() { return blocks } }
+  return { texture, set, draw, area: entry => areas[entry - 1], dispose: () => texture.dispose(), get blocks() { return blocks }, get outfit() { return outfit } }
 }

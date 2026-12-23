@@ -66,15 +66,19 @@ func aFaultyDesignNamesTheField(_ design: String, _ field: String) {
   }
 
   /// The logo is missing in the folder if there is no text for it.
-  @discardableResult func install(_ color: String = "#e30613", logo: String? = "<svg/>") throws
-    -> Message
+  @discardableResult func install(
+    _ color: String = "#e30613", logo: String? = "<svg/>", extra: [String: String] = [:]
+  )
+    throws -> Message
   {
     let manifest =
       ##"{"format":1,"id":"acme","name":"Acme","kind":"design","prompt":"The look of Acme","design":{"colors":["\##(color)"],"logo":"logo.svg"}}"##
     return try run(
       "avatar.addon.install",
       fixture.addon(
-        "acme", files: ["main.js": "", "addon.json": manifest, "logo.svg": logo ?? ""]))
+        "acme",
+        files: ["main.js": "", "addon.json": manifest, "logo.svg": logo ?? ""].merging(extra) { $1 }
+      ))
   }
 }
 
@@ -138,12 +142,50 @@ func aFaultyDesignNamesTheField(_ design: String, _ field: String) {
   #expect(try company.state.design == nil)
 }
 
-@MainActor @Test func aTalkInAnUnknownDesignSaysSo() throws {
+/// Otherwise a talk or a PDF would quietly appear in the wrong look.
+@MainActor @Test(arguments: ["nobody", "wheel"]) func aTalkOnlyWearsADesign(_ id: String) throws {
+  let company = try Company()
+  defer { company.fixture.close() }
+  try company.fixture.install("wheel")
+  let deck = #"{"design":"\#(id)","slides":[{"card":{"title":"a"}}]}"#
+  let file = company.fixture.environment.root.path + "/a.pdf"
+  for command in [
+    ["avatar.deck.open", deck],
+    ["avatar.film.export", #"{"file":"\#(file)","deck":\#(deck)}"#],
+  ] {
+    let error = #expect(throws: CommandError.self) { try company.fixture.runtime.execute(command) }
+    #expect(error?.message.contains(id) == true)
+  }
+}
+
+@MainActor @Test func aPDFTellsWhichCommandsOfItsSlidesFail() throws {
   let company = try Company()
   defer { company.fixture.close() }
   let reply = try company.run(
-    "avatar.deck.open", #"{"design":"nobody","slides":[{"card":{"title":"a"}}]}"#)
+    "avatar.film.export",
+    #"{"file":"\#(company.fixture.environment.root.path)/a.pdf","deck":{"slides":[{"card":{"title":"a"},"commands":[["avatar.use","nobody"]]}]}}"#
+  )
+  #expect(reply["pages"] as? Int == 1 && reply["seconds"] == nil)
   #expect((reply["problems"] as? [String])?.first?.contains("nobody") == true)
+}
+
+/// Nobody has agreed to anything else in the folder.
+@MainActor @Test func onlyTheNamedFilesOfADesignAreInstalled() throws {
+  let company = try Company()
+  defer { company.fixture.close() }
+  try company.install(extra: ["other.js": "alert()", "old/logo.svg": "<svg/>"])
+  let folder = company.fixture.environment.root.appending(path: "work/acme")
+  #expect(try AddonFolder(folder).files.sorted() == ["addon.json", "logo.svg"])
+}
+
+/// WebKit does not hand out a picture that contains such a logo.
+@MainActor @Test func aLogoWithForeignContentIsRefused() throws {
+  let company = try Company()
+  defer { company.fixture.close() }
+  let error = #expect(throws: CommandError.self) {
+    try company.install(logo: "<svg><foreignObject/></svg>")
+  }
+  #expect(error?.message.contains("logo.svg") == true)
 }
 
 @MainActor @Test func theConfigurationChoosesTheUsualDesign() throws {

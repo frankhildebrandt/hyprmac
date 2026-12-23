@@ -23,7 +23,7 @@ package struct DeckPlan {
   private let isPlaying: Bool
   private let loop: Bool
   /// The ID of a design for the whole talk.
-  private let design: String?
+  package let design: String?
 
   private static let seconds = 0.5...600
 

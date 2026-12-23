@@ -211,6 +211,12 @@ import HyprIPC
   }
 
   private func open(_ plan: DeckPlan, side: Display.Side) throws -> Deck {
+    if let design = plan.design, design != StageDesign.usual,
+      desk.addons[design]?.manifest.kind != .design
+    {
+      throw CommandError(
+        "There is no design \(design). avatar.addon.list names the installed ones.")
+    }
     var deck = try plan.deck(
       pages: plan.document.map(files.slides.takePages) ?? [], side: side, picture: files.slides.take
     )
@@ -229,13 +235,13 @@ import HyprIPC
       lights: settings.lights, addons: desk.addons)
     try films.start(talk, plan)
     var reply: Message = ["accepted": true, "file": plan.file]
-    guard plan.format != nil else {
-      reply["pages"] = talk.deck.pages.count
-      return reply
-    }
     let script = talk.script()
-    reply["seconds"] = script.seconds.rounded()
     reply["problems"] = script.problems.isEmpty ? nil : script.problems
+    if plan.format == nil {
+      reply["pages"] = talk.deck.pages.count
+    } else {
+      reply["seconds"] = script.seconds.rounded()
+    }
     return reply
   }
 

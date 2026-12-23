@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { card } from '../src/cards/card.mjs'
 import { contrast } from '../src/cards/colour.mjs'
+import { outfits } from '../src/cards/outfit.mjs'
 import { paletteOf } from '../src/cards/palette.mjs'
 import * as style from '../src/cards/style.mjs'
 import { contents } from '../src/display/content.mjs'
@@ -80,4 +81,50 @@ test('a block that steps back fades into the background of the design', () => {
   const [far, near] = shown.blocks
   assert.deepEqual([near.colour, near.light, far.light], ['#e30613', 1, 1])
   assert.equal(far.colour, '#f18389')
+})
+
+/** The fonts that a design asks for, by weight, and those that have been let go. */
+async function fonts(design) {
+  const freed = [], outfit = await outfits(assert.fail, undefined, async url => () => freed.push(url))(JSON.stringify({ ...white, ...design }))
+  const [regular, bold] = style.dressed(outfit, () => [style.font(40), style.font(40, 700)])
+  outfit.dispose()
+  return { regular, bold, freed }
+}
+
+test('a bold font of a design serves only bold texts', async () => {
+  const named = await fonts({ font: 'Avenir Next', boldFont: '/bold.ttf' })
+  assert.match(named.regular, /^400 40px "Avenir Next", /)
+  assert.match(named.bold, /^700 40px "[^"]*\/bold\.ttf", "Avenir Next", /)
+  const files = await fonts({ font: '/plain.ttf', boldFont: '/bold.ttf' })
+  assert.match(files.regular, /^400 40px "[^"]*\/plain\.ttf", (?!.*bold)/)
+  assert.match(files.bold, /^700 40px "[^"]*\/bold\.ttf"/)
+  assert.doesNotMatch((await fonts({ boldFont: '/bold.ttf' })).regular, /bold\.ttf/)
+})
+
+test('the fonts of a design go together with it', async () => {
+  assert.deepEqual((await fonts({ font: '/plain.ttf', boldFont: '/bold.ttf' })).freed.sort(), ['/bold.ttf', '/plain.ttf'])
+})
+
+test('a design stays loaded while a talk shows a picture, and as long as a card wears it', async () => {
+  const events = [], shown = new Set()
+  const load = async source => ({ image: source, dispose: () => events.push('free ' + source), ...events.push('load ' + source) && {} })
+  const createCard = () => ({ texture: {}, set({ outfit }) { this.outfit = outfit }, draw() {}, area() {}, dispose() {} })
+  const slides = contents(assert.fail, load, createCard), dressedCard = { source: 'card:1', card: { title: 'a' }, design: { ...white, logo: '/logo.png' } }
+  const show = async slide => {
+    slides.set(slide)
+    await slides.settled()
+    const { texture } = slides.ready(0)
+    shown.add(texture)
+    slides.draw(0, texture => shown.has(texture))
+  }
+  await show(dressedCard)
+  await show({ source: '/a.png' })
+  await show(dressedCard)
+  assert.deepEqual(events, ['load /logo.png', 'load /a.png'])
+  await show({ source: 'card:2', card: { title: 'b' } })
+  assert.ok(!events.includes('free /logo.png'), 'the outgoing card still wears it')
+  shown.clear()
+  slides.draw(1, () => false)
+  slides.draw(2, () => false)
+  assert.ok(events.includes('free /logo.png'))
 })

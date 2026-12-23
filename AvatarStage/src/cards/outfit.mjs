@@ -2,29 +2,31 @@
 import { loadTexture } from '../texture.mjs'
 import { hologram, paletteOf } from './palette.mjs'
 
-/** Every file is one font family, so that two versions of a design never mix. */
-async function loadFont(url, weight, family) {
-  const face = new FontFace(family, `url("${url}")`, { weight })
+/** Every file is a font family of its own, so that two versions of a design never mix. The answer lets it go. */
+async function loadFont(url, family) {
+  const face = new FontFace(family, `url("${url}")`, { weight: '100 900' })
   document.fonts.add(await face.load())
+  return () => document.fonts.delete(face)
 }
 
-/** A name of the system, or the files of the design. A bold one of its own serves titles. */
-async function typefaceOf({ font, boldFont }, load) {
-  const family = `design ${font ?? ''} ${boldFont ?? ''}`, isFile = font?.startsWith('/')
-  if (isFile) await load(font, boldFont ? '100 599' : '100 900', family)
-  if (boldFont) await load(boldFont, isFile ? '600 900' : '100 900', family)
-  return [isFile || boldFont ? family : undefined, isFile ? undefined : font].filter(Boolean).map(name => JSON.stringify(name)).concat(hologram.typeface).join(', ')
-}
+const isFile = font => font?.startsWith('/')
+const familyOf = font => isFile(font) ? `design ${font}` : font
+/** The first of these fonts that has a letter draws it. */
+const typefaceOf = fonts => [...fonts.filter(Boolean).map(font => JSON.stringify(familyOf(font))), hologram.typeface].join(', ')
 
 /** The design travels as text, because an outfit is found again by its name. */
 export const outfits = (report, load = loadTexture, addFont = loadFont) => async text => {
-  const design = JSON.parse(text)
+  const design = JSON.parse(text), { logo, font, boldFont, footer } = design
   const attempt = async (source, work) => {
     try { return await work() } catch (error) { report(source, error) }
   }
-  const [picture, typeface] = await Promise.all([
-    design.logo && attempt(design.logo, () => load(design.logo, () => {})),
-    attempt(design.font ?? design.boldFont, () => typefaceOf(design, addFont)),
+  const [picture, ...fonts] = await Promise.all([
+    logo && attempt(logo, () => load(logo, () => {})),
+    ...[font, boldFont].filter(isFile).map(file => attempt(file, () => addFont(file, familyOf(file)))),
   ])
-  return { ...paletteOf(design), logo: picture?.image, footer: design.footer, ...typeface && { typeface }, dispose: () => picture?.dispose() }
+  function dispose() {
+    picture?.dispose()
+    for (const letGo of fonts) letGo?.()
+  }
+  return { ...paletteOf(design), logo: picture?.image, footer, typeface: typefaceOf([font]), boldface: typefaceOf([boldFont, font]), dispose }
 }

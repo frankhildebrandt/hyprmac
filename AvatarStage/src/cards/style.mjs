@@ -7,9 +7,9 @@ export { blend, faded } from './colour.mjs'
 export const width = 1920, height = 1080, margin = 130
 
 /** The look of the card that is just being painted. A design replaces these values for that long. */
-export let { ink, soft, accent, further, ground, low, ratings, code, glow, typeface, background, logo, footer } = hologram
+export let { ink, soft, accent, further, ground, low, ratings, code, glow, typeface, boldface, background, logo, footer } = hologram
 
-const wear = look => ({ ink, soft, accent, further, ground, low, ratings, code, glow, typeface, background, logo, footer } = look)
+const wear = look => ({ ink, soft, accent, further, ground, low, ratings, code, glow, typeface, boldface, background, logo, footer } = look)
 
 /** Paint or measure in the look of a company, or in the usual one without an outfit. */
 export function dressed(outfit = hologram, paint) {
@@ -26,7 +26,7 @@ export const over = colour => ['#04202c', '#ffffff'].reduce((best, next) => cont
 /** A colour for words in front of the background. */
 export const legible = colour => readable(colour, ground, 3)
 
-export const font = (size, weight = 400) => `${weight} ${Math.round(size)}px ${typeface}`
+export const font = (size, weight = 400) => `${weight} ${Math.round(size)}px ${weight < 600 ? typeface : boldface}`
 export const mono = size => `500 ${Math.round(size * 10) / 10}px ui-monospace, Menlo, monospace`
 
 /** Low lines stand closer together so that their words stay large. */

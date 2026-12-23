@@ -19,7 +19,8 @@ struct SlidePage {
   let words: [Word]
 }
 
-/// Writes slides into a PDF. Its words are invisible, but they can be found and copied.
+/// Writes slides into a PDF. Its words are invisible, but they can be found and copied. They lie behind the picture,
+/// because emoji are always drawn.
 @MainActor final class SlideDocument {
   private static let page = CGRect(x: 0, y: 0, width: 960, height: 540)
   private let context: CGContext
@@ -41,9 +42,9 @@ struct SlidePage {
         intent: .defaultIntent)
     else { throw CommandError("The stage returned no picture") }
     context.beginPDFPage(nil)
-    context.draw(picture, in: Self.page)
     context.setTextDrawingMode(.invisible)
     slide.words.forEach(write)
+    context.draw(picture, in: Self.page)
     context.endPDFPage()
   }
 

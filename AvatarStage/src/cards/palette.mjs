@@ -1,6 +1,8 @@
 /** The colours of all cards. A company only names a few of its own, the others follow from them. */
 import { blend, luminance, readable } from './colour.mjs'
 
+const system = 'ui-sans-serif, system-ui, sans-serif'
+
 export const hologram = {
   ink: '#f3f9fd', soft: '#9db4c6', accent: '#46d6ff',
   further: ['#ff9f55', '#9a86ff', '#4fe3aa', '#ffd267', '#ff7596', '#74b9ff', '#c5ef7c'],
@@ -8,7 +10,7 @@ export const hologram = {
   ground: '#0a1a27', low: '#11303f',
   ratings: { good: '#4fe3aa', warning: '#ffc857', bad: '#ff6b81' },
   code: { word: '#ff8fb8', text: '#9be6a8', number: '#ffc46b', note: '#7189a0' },
-  glow: 1, typeface: 'ui-sans-serif, system-ui, sans-serif',
+  glow: 1, typeface: system, boldface: system,
 }
 
 /** On paper nothing glows, and the signal colours are darker. */

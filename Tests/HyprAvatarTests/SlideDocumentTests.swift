@@ -4,10 +4,11 @@ import Testing
 
 @testable import HyprAvatarApp
 
-@MainActor @Test func theDocumentHasWidePagesWhoseWordsCanBeFound() throws {
+@MainActor @Test(arguments: ["Übersicht 2027", "Start 🚀🎉 jetzt"])
+func theDocumentHasWidePagesWhoseWordsCanBeFound(_ text: String) throws {
   let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".pdf")
   defer { try? FileManager.default.removeItem(at: file) }
-  let word = SlidePage.Word(text: "Übersicht 2027", x: 0.1, y: 0.2, width: 0.4, size: 0.1)
+  let word = SlidePage.Word(text: text, x: 0.1, y: 0.2, width: 0.4, size: 0.1)
   let document = try SlideDocument(file, title: "Jahresplan")
   try document.add(SlidePage(picture: green(), words: [word]))
   try document.add(SlidePage(picture: green(), words: []))
@@ -19,7 +20,7 @@ import Testing
   let page = try #require(read.page(at: 0))
   let shape = CGRect(x: 0, y: 0, width: 960, height: 540)
   #expect(page.bounds(for: .mediaBox) == shape)
-  let found = try #require(read.findString("Übersicht 2027", withOptions: []).first)
+  let found = try #require(read.findString(text, withOptions: []).first)
   let place = found.bounds(for: page)
   #expect(abs(place.minX - 96) < 3 && abs(place.width - 384) < 8, "\(place)")
   #expect(place.minY < 432 && place.maxY > 450, "\(place)")
