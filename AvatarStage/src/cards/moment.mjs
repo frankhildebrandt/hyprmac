@@ -81,6 +81,8 @@ export function moment() {
     caption: renewed === undefined ? enterAt(time, 5) : smootherstep(time - renewed, 0, .8),
     arrival: i => arrivals[i] ? arrivalAt(time, arrivals[i]) : 0,
     value: i => valueAt(time, i),
+    /** The value before the last change. */
+    former: i => before.values[i] ?? 0,
     light: i => lightAt(time, i),
     /** How much an entry is the chosen one. */
     chosen: i => chosenAt(time, i),
