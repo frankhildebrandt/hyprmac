@@ -13,13 +13,36 @@ package struct Prop: Codable, Equatable, Sendable {
   package var yaw = 0.0
   package var scale = 1.0
   package private(set) var calls: AddonCalls
+  /// The space around its mark, as soon as the stage has measured it.
+  private var box: Box?
+  /// Nobody has chosen a position, so it gets a free one as soon as its size is known, and makes way for a display.
+  package fileprivate(set) var isLoose: Bool?
 
   package init(id: String, addon: Addon) {
     self.id = id
     self.addon = addon.manifest.id
     source = addon.source
     calls = AddonCalls(of: addon)
+    isLoose = true
   }
+
+  /// The space that it takes on the stage.
+  package var body: Box? { box?.placed(x: x, y: y, z: z, yaw: yaw, scale: scale) }
+
+  /// Remember its size. The answer tells whether it still needs its first spot.
+  package mutating func measure(_ size: Box) -> Bool {
+    defer { box = size }
+    return box == nil && isLoose == true
+  }
+
+  /// Move to a free spot, unless somebody has chosen the position.
+  package mutating func move(to spot: FreeSpot) {
+    guard isLoose == true, let box else { return }
+    (x, z) = spot.mark(for: box.placed(x: 0, y: y, z: 0, yaw: yaw, scale: scale))
+  }
+
+  /// The size of another copy that the stage has already measured.
+  package func size(of source: String) -> Box? { self.source == source ? box : nil }
 
   package mutating func call(_ name: String, _ values: String, of addon: Addon) throws {
     try calls.play(name, values, of: addon)
@@ -31,6 +54,7 @@ package struct Prop: Codable, Equatable, Sendable {
     var next = Prop(id: id, addon: addon)
     for field in Self.numbers { next[keyPath: field.path] = self[keyPath: field.path] }
     next.calls = calls.carried(to: addon)
+    next.isLoose = isLoose
     return next
   }
 }
@@ -58,6 +82,7 @@ package struct PropPatch {
     }
     var prop = prop
     try Prop.numbers.write(numbers, to: &prop, owner: "prop")
+    if numbers["x"] != nil || numbers["z"] != nil { prop.isLoose = nil }
     return prop
   }
 }

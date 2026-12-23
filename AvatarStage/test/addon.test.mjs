@@ -6,6 +6,7 @@ import { loader } from '../src/addon/loader.mjs'
 import { holder } from '../src/addon/holder.mjs'
 import { ease } from '../src/addon/ease.mjs'
 import { props } from '../src/addon/props.mjs'
+import { sizeOf } from '../src/addon/size.mjs'
 
 /** Modules by source. A deferred one resolves when the test calls open. */
 const library = modules => source => Promise.resolve(modules[source]).then(create => ({ default: create }))
@@ -237,4 +238,23 @@ test('a place tells while it waits for an item, until that one has loaded or fai
   assert.equal(place.isLoading, false)
   use(place, undefined)
   assert.equal(place.isLoading, false)
+})
+
+test('a prop that has not appeared yet moves to its new mark without a glide', async () => {
+  const { scene, load, set } = await stagedProps()
+  set.set([lamp()], 0)
+  set.draw(0)
+  set.set([lamp({ x: -2 })], .1)
+  await load.settled()
+  set.draw(.2)
+  assert.equal(scene.children[0].position.x, -2)
+})
+
+test('the size of an object is measured around its own mark, whatever is hidden', () => {
+  const root = new Group(), part = new Mesh(new BoxGeometry(2, 1, 1))
+  part.position.set(1, .5, 0)
+  part.visible = false
+  root.add(part)
+  assert.deepEqual(sizeOf(root), [0, 0, -.5, 2, 1, .5])
+  assert.equal(sizeOf(new Group()), undefined)
 })

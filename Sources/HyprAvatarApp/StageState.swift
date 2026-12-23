@@ -103,6 +103,7 @@ package struct StageState: Codable, Equatable, Sendable {
   package mutating func show(_ slide: Display?, timer start: Countdown.Start = .goesOn) {
     timer = Countdown(slide, after: timer, start: start)
     display = slide
+    makeWay()
   }
 
   mutating func play(_ gesture: Gesture) {
@@ -132,11 +133,6 @@ package struct StageState: Codable, Equatable, Sendable {
     guard let list = notices, list.contains(where: { $0.id == id }) else { return false }
     notices = list.count == 1 ? nil : list.filter { $0.id != id }
     return true
-  }
-
-  /// A new display opens where fewer props stand.
-  var freeSide: Display.Side {
-    props.count { $0.x > 0 } > props.count { $0.x < 0 } ? .left : .right
   }
 
   /// Follow installed, updated and removed add-ons.
@@ -211,6 +207,7 @@ package struct StageState: Codable, Equatable, Sendable {
       throw CommandError("The stage has room for \(Prop.limit) props")
     }
     props.append(try patch.applied(to: Prop(id: patch.id, addon: addon)))
+    settle(props.count - 1)
   }
 
   private func index(of id: String) throws -> Int {

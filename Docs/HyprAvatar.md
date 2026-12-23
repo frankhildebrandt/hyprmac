@@ -225,7 +225,7 @@ Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurüc
 | `shown` | Wie viele Einträge der Karte zu sehen sind. Ohne Angabe alle. |
 | `point` | Mitte des Details mit `x` und `y` von links oben, `0` bis `1`. Mit `width` und `height` wird die Umrandung eckig, ohne sie ist sie rund. `null` nimmt sie weg. |
 | `zoom` | Vergrößerung von `1` bis `6` um das Detail. |
-| `side` | `left` oder `right`. Ohne Angabe öffnet sich die Anzeige dort, wo weniger Requisiten stehen, und bleibt dann auf ihrer Seite. |
+| `side` | `left` oder `right`. Ohne Angabe öffnet sich die Anzeige dort, wo Requisiten weniger Platz einnehmen, und bleibt dann auf ihrer Seite. |
 | `size` | `normal`, `large` oder `cinema`. Mit `large` wird die Anzeige zur Leinwand für [Vorträge](#vorträge). Mit `cinema` füllt sie fast das ganze Fenster, und die Figur steht klein davor. |
 | `transition` | Wechsel zur nächsten Folie: `dissolve`, `wipe`, `slide` oder `cut`. Ohne Angabe `dissolve`. |
 
@@ -607,7 +607,7 @@ oder nenne den absoluten Pfad des Ordners:
 
 ```sh
 hyprmacctl avatar addon install "$PWD/Examples/avatar-addons/lucky-wheel"
-hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2 }'
+hyprmacctl avatar prop set '{ "id": "lucky-wheel" }'
 hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
 ```
 
@@ -618,8 +618,15 @@ weder das Netz noch deine Dateien. Sie liegen in `~/.hypravatar/addons`.
 
 `avatar.prop.set` nimmt ein JSON-Objekt mit `id`, `addon`, `x`, `y`, `z`, `yaw`
 und `scale` an. Ohne `addon` gilt die `id` als Name des Add-ons. Dieselbe
-Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen. Requisiten kommen
-und gehen in einem Lichtstrahl, ebenso wechseln Figuren. Räume bauen sich vor dem
+Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen.
+
+Ohne `x` und `z` sucht sich eine neue Requisite selbst einen freien Platz neben der Figur:
+Sie steckt in keiner anderen, verdeckt keine und bleibt in kleinen Räumen innerhalb der
+Wände. Öffnet sich dort später die Anzeige, macht sie ihr Platz. Eine Position, die du
+selbst angibst, bleibt immer. Stehen dabei zwei Dinge ineinander, nennt `avatar.status` sie
+unter `overlaps`.
+
+Requisiten kommen und gehen in einem Lichtstrahl, ebenso wechseln Figuren. Räume bauen sich vor dem
 [Holodeck](#holodeck) auf und zerbrechen, wenn sie gehen. Ein Wechsel beginnt erst, wenn
 das Neue vollständig geladen ist. Bis dahin bleibt das Alte stehen, das Bild läuft weiter und
 unten rechts zeigen kleine Kacheln, dass etwas unterwegs ist. Ein großer Raum braucht ein paar

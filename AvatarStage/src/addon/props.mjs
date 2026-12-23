@@ -17,9 +17,10 @@ function prop(scene, options) {
     return Object.fromEntries(channels.map(name => [name, lerp(from[name], state[name], t)]))
   }
 
+  /** A prop that nobody has seen yet stands at its new mark at once. */
   function set(next, time) {
     if (!state || channels.some(name => next[name] !== state[name])) {
-      from = state ? shown(time) : next
+      from = state && place.item ? shown(time) : next
       start = time
     }
     state = next

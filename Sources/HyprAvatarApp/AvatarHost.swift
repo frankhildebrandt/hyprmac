@@ -61,6 +61,7 @@ import HyprWindowing
       NSLog("%@", error.localizedDescription)
       return NSApp.terminate(nil)
     }
+    window.stage.measured = { [weak self] in self?.runtime.measured($0, $1) }
     window.show()
     tiling.start()
     monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in

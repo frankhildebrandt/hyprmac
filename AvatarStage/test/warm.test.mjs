@@ -95,5 +95,5 @@ test('an add-on is ready only when it is prepared', async () => {
   const steps = [], root = new Group()
   const load = loader(() => Promise.resolve({ default: () => ({ root }) }), async (...given) => { steps.push(given) }), last = new Group()
   await load.create('a', last)
-  assert.deepEqual(steps, [[root, last]])
+  assert.deepEqual(steps, [[root, last, 'a']])
 })
