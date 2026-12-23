@@ -62,9 +62,13 @@ const glass = `
     return colour;
   }
 
-  /** An orange outline with a dark seam around the detail, round without a given width. It reads on any slide. */
+  /**
+   * An orange outline with a dark seam around the detail, round without a given width. It reads on any slide
+   * and is bolder on a large display, because the camera stands further away.
+   */
   vec4 highlight(vec4 colour, vec2 uv, float edge) {
     vec2 delta = (uv - mark) * size;
+    float bold = pow(max(1., size.y / 1.3), .75);
     float d = length(delta) - clamp(min(size.x, size.y) * .055, .024, .054) * (1. + .055 * (sin(seconds * 2.7) * .5 + .5));
     if (extent.x > 0.) {
       vec2 b = abs(delta) - extent - .006;
@@ -73,8 +77,8 @@ const glass = `
     float arriving = 1. - smoothstep(.14, 1., glow);
     float shimmer = pow(max(0., cos(atan(delta.y, delta.x) - seconds * 2.6)), 8.);
     float inside = glow * (1. - smoothstep(-.01, 0., edge));
-    float seam = exp(-abs(d - .023 * arriving) * 60.) * .55 * inside;
-    float line = stripe(d - .023 * arriving, .0048) * inside;
+    float seam = exp(-abs(d - .023 * arriving) * 60. / bold) * .55 * inside;
+    float line = stripe(d - .023 * arriving, .0048 * bold) * inside;
     colour.rgb = mix(colour.rgb, vec3(.01,.02,.03), seam);
     colour.rgb = mix(colour.rgb, vec3(1.,.36,.03) * (1. + .5 * shimmer), line);
     colour.a = max(colour.a, line);

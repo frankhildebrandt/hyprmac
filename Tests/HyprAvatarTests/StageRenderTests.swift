@@ -304,3 +304,30 @@ func movingPicturesTakeTheFastWayToTheGraphicsCard() async throws {
   let counts = try #require(ways as? [String: Int])
   #expect(counts["texSubImage2D"] == 0 && counts["texImage2D", default: 0] > 4, "\(counts)")
 }
+
+/// The camera steps back for a large display. The orange outline stays as thick as on a normal one.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theOutlineIsAsThickOnALargeDisplay() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  let start = try StageState(light: "day", camera: .auto, lights: LightTable())
+  stage.show(start)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  /// The height of the upper and the lower orange line where both displays have their outline.
+  func thickness(_ size: String, at seconds: Double) async throws -> Int {
+    var state = start
+    state.show(
+      try DisplayPatch(#"{"size":"\#(size)","focus":2,"card":{"items":["a","b","c"]}}"#)
+        .applied(to: nil, sources: [], side: .right))
+    let data = try await stage.still(
+      [(state, seconds: seconds)], at: seconds + 20, width: 2560, height: 1440)
+    let picture = try #require(NSBitmapImageRep(data: data))
+    return try (300..<700).count { y in
+      let colour = try #require(picture.colorAt(x: 1030, y: y))
+      return colour.redComponent > 0.7 && colour.greenComponent < 0.75
+        && colour.blueComponent < 0.3
+    }
+  }
+  let normal = try await thickness("normal", at: 0)
+  let large = try await thickness("large", at: 100)
+  #expect(normal > 6 && abs(normal - large) <= 1, "\(normal) \(large)")
+}
