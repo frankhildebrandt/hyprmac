@@ -25,6 +25,12 @@ import HyprIPC
     changed: { [weak self] in self?.addonsChanged() })
   private let confirm: AddonConsent
   private let timers = Timers()
+  private let shoot: FilmShoot
+  private lazy var films = FilmDesk(
+    shoot: shoot,
+    ended: { [weak self] in
+      self?.announce($1 ?? $0.lastPathComponent, $1 == nil ? .success : .error)
+    })
   private let files: FileDesk
   private var scene: SavedScene { SavedScene(url: environment.scene) }
   package private(set) var settings = AvatarSettings()
@@ -36,7 +42,7 @@ import HyprIPC
     register: @escaping ([String: [String]]) throws -> Void,
     present: @escaping (StageState) -> Void, perform: @escaping (AvatarCommand) -> Void,
     activity: @escaping () -> Message, confirm: @escaping AddonConsent,
-    picture: @escaping @MainActor () async throws -> Data
+    picture: @escaping @MainActor () async throws -> Data, shoot: @escaping FilmShoot
   ) {
     self.environment = environment
     self.voice = voice
@@ -48,6 +54,7 @@ import HyprIPC
     self.activity = activity
     self.confirm = confirm
     self.picture = picture
+    self.shoot = shoot
   }
 
   package func start() throws {
@@ -77,6 +84,7 @@ import HyprIPC
   package func stop() {
     watcher.stop()
     timers.cancelAll()
+    films.stop()
     play(nil)
     server?.stop()
     server = nil
@@ -86,7 +94,7 @@ import HyprIPC
   package func run(_ args: [String]) {
     let words = AvatarCommand.words(args)
     guard AvatarCommand.mayBringFiles(args) || !words.isEmpty else {
-      return log { try execute(args) }
+      return attempt(args) { try execute(args) }
     }
     let (files, voice) = (files, voice)
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -95,7 +103,7 @@ import HyprIPC
         try voice.prepare(AvatarCommand.words(args), patience: .seconds(60))
         return args
       }
-      DispatchQueue.main.async { self?.log { try self?.execute(ready.get()) } }
+      DispatchQueue.main.async { self?.attempt(args) { try self?.execute(ready.get()) } }
     }
   }
 
@@ -118,6 +126,18 @@ import HyprIPC
           let notice = try Wire.encode(["title": problem, "text": failure, "kind": "error"])
           return try self?.execute([AvatarCommand.setNotice.rawValue, notice])
         }
+      }
+    }
+  }
+
+  /// Nobody reads the errors of the menu. Whoever waits for a film learns from the stage that there will be none.
+  private func attempt(_ args: [String], _ work: () throws -> Message?) {
+    log {
+      do { return try work() } catch {
+        if args.first == AvatarCommand.exportFilm.rawValue {
+          announce(error.localizedDescription, .error)
+        }
+        throw error
       }
     }
   }
@@ -160,6 +180,8 @@ import HyprIPC
     case .goDeck:
       return try director.go(args[1])
     case .closeDeck: director.close()
+    case .exportFilm: return try film(FilmPlan(args[1]), from: next)
+    case .cancelFilm: try films.cancel()
     case .setNotice:
       let notice = try director.notify(NoticePatch(args[1]))
       return ["accepted": true, "notice": notice.id]
@@ -190,6 +212,35 @@ import HyprIPC
     return deck
   }
 
+  /// The film gets its own copy of the stage, so that the live one can go on.
+  private func film(_ plan: FilmPlan, from state: StageState) throws -> Message {
+    let stage = state.beforeTalk(settings.lights, desk.addons)
+    guard
+      let deck = try plan.deck.map({ try open($0, side: stage.freeSide) }) ?? state.deck
+    else { throw CommandError("There is no talk. Open one or name it in deck.") }
+    let talk = FilmTalk(
+      deck: try deck.film(from: plan.deck == nil ? 1 : deck.index + 1), stage: stage, voice: voice,
+      lights: settings.lights, addons: desk.addons)
+    try films.start(talk, plan)
+    let script = talk.script()
+    var reply: Message = [
+      "accepted": true, "file": plan.file, "seconds": script.seconds.rounded(),
+    ]
+    reply["problems"] = script.problems.isEmpty ? nil : script.problems
+    return reply
+  }
+
+  /// How the film went. The notice goes to the live stage, never into a film.
+  private func announce(_ outcome: String, _ kind: Notice.Kind) {
+    let text = AppText(settings.language)
+    let notice: Message = [
+      "id": "film",
+      "title": kind == .success ? text("The film is ready") : text("The film failed"),
+      "text": String(outcome.prefix(240)), "kind": kind.rawValue,
+    ]
+    log { try execute([AvatarCommand.setNotice.rawValue, Wire.encode(notice)]) }
+  }
+
   /// The stage has built an add-on and knows its size.
   package func measured(_ source: String, _ box: Box) {
     director?.measured(source, box)
@@ -206,8 +257,8 @@ import HyprIPC
   private func arrive(_ next: StageState) {
     present(next)
     scene.save(next)
-    files.photos.keep(only: next.photos)
-    files.slides.keep(only: next.slides)
+    files.photos.keep(only: next.photos.union(films.photos))
+    files.slides.keep(only: next.slides.union(films.slides))
   }
 
   private func direct(_ first: StageState) {
@@ -267,6 +318,7 @@ import HyprIPC
     message["overlaps"] = state.overlaps.isEmpty ? nil : state.overlaps
     message["lights"] = settings.lights.names
     message["voice"] = voiceStatus
+    message["film"] = films.status
     message["configError"] = configError
     message["pendingAddons"] = desk.pending.isEmpty ? nil : desk.pending
     return message

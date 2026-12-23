@@ -93,7 +93,7 @@ package struct StageState: Codable, Equatable, Sendable {
     case .status, .say, .silence, .askForVoiceKey, .resetScene, .setPhoto, .removePhoto,
       .setDisplay,
       .removeDisplay,
-      .openDeck, .goDeck, .closeDeck, .listProps,
+      .openDeck, .goDeck, .closeDeck, .exportFilm, .cancelFilm, .listProps,
       .listAddons, .installAddon,
       .removeAddon, .picture, .activate, .reload, .quit:
       break

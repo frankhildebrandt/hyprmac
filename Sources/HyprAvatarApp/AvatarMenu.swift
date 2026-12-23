@@ -34,6 +34,8 @@ import UniformTypeIdentifiers
     add(scene, text("Next Slide"), .goDeck, "next")
     add(scene, text("Previous Slide"), .goDeck, "previous")
     add(scene, text("End Presentation"), .closeDeck)
+    choose(scene, text("Export as Film…"), #selector(chooseFilm), for: .exportFilm)
+    add(scene, text("Cancel Film Export"), .cancelFilm)
     scene.addItem(.separator())
     choose(scene, text("Photo as Backdrop…"), #selector(chooseMedium), for: .setPhoto)
     add(scene, text("Remove Photo"), .removePhoto)
@@ -94,6 +96,16 @@ import UniformTypeIdentifiers
     panel.allowedContentTypes = types
     guard panel.runModal() == .OK, let file = panel.url,
       let value = try? Wire.encode(["file": file.path])
+    else { return }
+    invoke(item, value)
+  }
+
+  /// The panel has already asked before it returns an existing file.
+  @objc private func chooseFilm(_ item: NSMenuItem) {
+    let panel = NSSavePanel()
+    panel.allowedContentTypes = [.mpeg4Movie]
+    guard panel.runModal() == .OK, let file = panel.url,
+      let value = try? Wire.encode(["file": file.path, "replace": true])
     else { return }
     invoke(item, value)
   }

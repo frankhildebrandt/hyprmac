@@ -21,7 +21,8 @@ import Testing
   ["avatar.photo.set", #"{"x":0.2}"#], ["avatar.photo.remove"],
   ["avatar.display.set", #"{"file":"/tmp/one.png","side":"left"}"#], ["avatar.display.remove"],
   ["avatar.deck.open", #"{"file":"/tmp/talk.pdf"}"#], ["avatar.deck.go", "next"],
-  ["avatar.deck.close"],
+  ["avatar.deck.close"], ["avatar.film.export", #"{"file":"/tmp/talk.mp4"}"#],
+  ["avatar.film.cancel"],
 ])
 func validAvatarCommandsAreAccepted(_ args: [String]) throws {
   #expect(try AvatarCommand.validated(args).rawValue == args[0])

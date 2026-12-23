@@ -42,6 +42,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case openDeck = "avatar.deck.open"
   case goDeck = "avatar.deck.go"
   case closeDeck = "avatar.deck.close"
+  case exportFilm = "avatar.film.export"
+  case cancelFilm = "avatar.film.cancel"
   case setNotice = "avatar.notice.set"
   case removeNotice = "avatar.notice.remove"
   case use = "avatar.use"
@@ -70,6 +72,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .setPhoto: [("photo", Self.json(PhotoPatch.schema))]
     case .setDisplay: [("display", Self.json(DisplayPatch.schema))]
     case .openDeck: [("deck", Self.json(DeckPlan.schema))]
+    case .exportFilm: [("film", Self.json(FilmPlan.schema))]
     case .goDeck: [("slide", Self.name(Deck.targets))]
     case .setNotice: [("notice", Self.json(NoticePatch.schema))]
     case .removeNotice: [("notice", Self.name(ScenePatch.idPattern))]
@@ -89,7 +92,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .callAddon: [("addon", Self.name(AddonManifest.idPattern))] + Self.call
     case .installAddon: [("folder", Self.name("^/"))]
     case .status, .silence, .askForVoiceKey, .resetScene, .removePhoto, .removeDisplay, .closeDeck,
-      .listProps,
+      .cancelFilm, .listProps,
       .listAddons,
       .picture,
       .activate, .reload,
@@ -104,12 +107,12 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     return switch Self(rawValue: args[0]) {
     case .setPhoto: (try? PhotoPatch(args[1]))?.file.map { [$0] } ?? []
     case .setDisplay: (try? DisplayPatch(args[1]))?.files ?? []
-    case .openDeck: (try? DeckPlan(args[1]))?.files ?? []
+    case .openDeck, .exportFilm: talk(args)?.files ?? []
     default: []
     }
   }
 
-  /// The texts that the figure will speak because of this command.
+  /// The texts that the figure will speak because of this command. A film waits for its own words.
   package static func words(_ args: [String]) -> [String] {
     guard args.count == 2 else { return [] }
     return switch Self(rawValue: args[0]) {
@@ -120,13 +123,23 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   }
 
   package static func mayBringFiles(_ args: [String]) -> Bool {
-    [.setPhoto, .setDisplay, .openDeck].contains(args.first.flatMap(Self.init(rawValue:)))
+    [.setPhoto, .setDisplay, .openDeck, .exportFilm].contains(
+      args.first.flatMap(Self.init(rawValue:)))
   }
 
   /// The document whose pages become the slides of a new deck.
   package static func document(_ args: [String]) -> String? {
-    guard args.count == 2, args[0] == Self.openDeck.rawValue else { return nil }
-    return (try? DeckPlan(args[1]))?.document
+    talk(args)?.document
+  }
+
+  /// The talk that a command opens or films.
+  private static func talk(_ args: [String]) -> DeckPlan? {
+    guard args.count == 2 else { return nil }
+    return switch Self(rawValue: args[0]) {
+    case .openDeck: try? DeckPlan(args[1])
+    case .exportFilm: (try? FilmPlan(args[1]))?.deck
+    default: nil
+    }
   }
 
   @discardableResult
@@ -144,6 +157,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .setScene: _ = try ScenePatch(values[0])
     case .setDisplay: _ = try DisplayPatch(values[0])
     case .openDeck: _ = try DeckPlan(values[0])
+    case .exportFilm: _ = try FilmPlan(values[0])
     case .goDeck:
       guard ScenePatch.matches(values[0], Deck.targets) else {
         throw CommandError(
@@ -184,7 +198,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       try Self.check(values[1], Floor.z)
     case .turn: try Self.check(values[0], -360...360)
     case .status, .silence, .askForVoiceKey, .resetScene, .removePhoto, .removeDisplay, .closeDeck,
-      .listProps,
+      .cancelFilm, .listProps,
       .listAddons,
       .picture,
       .activate, .reload,
