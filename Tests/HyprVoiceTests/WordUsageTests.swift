@@ -147,6 +147,32 @@ import Testing
     try await check("Star, First, Coffee Shop")
   }
 
+  @Test func repairingTheDictionaryPrunesLuaGrantsRevokedWhileItWasInvalid() async throws {
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let owner = try setup()
+    try owner.dictionary.save(VoiceWord(bundle: "*", spelling: "First", cloud: true))
+    let valid = try Data(contentsOf: dictionary)
+    let rule = #"word("*", "Second", {}, {cloud=true})"#
+    try rule.write(to: lua, atomically: true, encoding: .utf8)
+    try owner.loadConfiguration(lua)
+    let voice = runtime()
+    voice.settings = owner.effective
+    voice.insert = { _, _ in true }
+    try await dictate(voice, text: "Second")
+    try await check("Second, First")
+
+    try Data("{".utf8).write(to: dictionary)
+    try Data().write(to: lua)
+    try owner.loadConfiguration(lua)
+    try #require(owner.dictionary.invalid)
+    try valid.write(to: dictionary)
+    owner.dictionary.reload()
+    try #require(!owner.dictionary.invalid)
+
+    try rule.write(to: lua, atomically: true, encoding: .utf8)
+    try await check("First, Second")
+  }
+
   @Test func clearingUsageNeedsConfirmationAndPreservesSharingAndFavorites() async throws {
     defer { try? FileManager.default.removeItem(at: directory) }
     let voice = runtime()

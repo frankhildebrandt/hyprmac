@@ -11,7 +11,9 @@ import Observation
   package var settings = VoiceSettings() { didSet { settingsChanged(effective) } }
   package var dictionary: VoiceDictionary {
     didSet {
-      if dictionary.words != oldValue.words { effective.pruneUsage() }
+      if dictionary.words != oldValue.words || dictionary.invalid != oldValue.invalid {
+        effective.pruneUsage()
+      }
       settingsChanged(effective)
     }
   }
