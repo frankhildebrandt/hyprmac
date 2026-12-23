@@ -2,11 +2,11 @@
 import { MathUtils } from 'three'
 import { turning } from './axis.mjs'
 import { today as wordForToday, ticks } from './dates.mjs'
-import { apart, font, glowing, ink, soft } from './style.mjs'
+import { apart, blend, font, glowing, ink, soft } from './style.mjs'
 import { alike, fit, heightOf, rise, widthOf } from './text.mjs'
 
 const { lerp, smoothstep } = MathUtils
-const head = 40, foot = 62, gap = 50, tickSize = 32
+const dark = '#0a1a27', head = 40, foot = 62, gap = 50, tickSize = 32
 
 function layout(context, { timeline: { entries, today } }, box) {
   const top = box.y + (today ? head : 0), height = Math.min(120, (box.y + box.height - foot - top) / entries.length), isHigh = height >= 100, size = Math.min(48, height * (isHigh ? .4 : .52))
@@ -83,9 +83,12 @@ function marker(context, x, { top, bottom }, accent, progress, locale) {
   rise(context, { lines: [wordForToday(locale)], size: 30, weight: 700 }, { x, y: top - 52, colour: accent, progress, align: 'center' })
 }
 
-/** Whether a note stands before its bar, because there is no room behind it. That does not depend on a bar that still grows. */
-const isBefore = ({ to, from, span: [low, high] }, i, isBar, { width }, room) =>
-  ((isBar ? to[i] : from[i]) - low) / (high - low) * width + room > width
+/** A note stands after its bar, before it, or inside of it if there is no room beside it. That does not depend on a bar that still grows. */
+function sideOf({ to, from, span: [low, high] }, i, isBar, { width }, room) {
+  const [start, end] = [from[i], isBar ? to[i] : from[i]].map(day => (day - low) / (high - low) * width)
+  if (end + room <= width) return 'after'
+  return start < room && end - start >= room + 20 ? 'inside' : 'before'
+}
 
 export function paint(context, card, box, now, { days: { from, to, today, span: [low, high] }, glide, looks, locale }) {
   const drawn = layout(context, card, box), { top, height, names, left, width } = drawn
@@ -102,9 +105,13 @@ export function paint(context, card, box, now, { days: { from, to, today, span: 
       else diamond(context, x, middle, thick * .55 * arrival, colour)
       if (!note) return
       const words = fit(context, note, { width: width * .4, size: Math.min(32, height * .4), least: 18, weight: 500 }), room = widthOf(context, words)
-      const tip = isBar ? 0 : wide, { side, opacity } = glide(days => isBefore(days, i, isBar, drawn, tip + 20 + room), turning)
-      const place = side ? { x: Math.max(left + room, x - 20 - tip), align: 'right' } : { x: Math.min(x + wide + 20, left + width - room), align: 'left' }
-      rise(context, words, { ...place, y: middle - heightOf(words) / 2, colour: soft, progress: arrival, opacity, halo: '#0a1a27' })
+      const tip = isBar ? 0 : wide, { side, opacity } = glide(days => sideOf(days, i, isBar, drawn, tip + 20 + room), turning)
+      const place = {
+        after: { x: Math.min(x + wide + 20, left + width - room), align: 'left', colour: soft, halo: dark },
+        before: { x: Math.max(left + room, x - 20 - tip), align: 'right', colour: soft, halo: dark },
+        inside: { x: x + 20, align: 'left', colour: blend([[dark, 1 - openness], [ink, openness]]) },
+      }[side]
+      rise(context, words, { ...place, y: middle - heightOf(words) / 2, progress: arrival, opacity })
     })
   })
   if (today) marker(context, placeOf(today), drawn, card.accent, now.enter(4), locale)
