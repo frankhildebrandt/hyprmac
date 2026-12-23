@@ -20,7 +20,8 @@ private let fill = ["avatar.prop.call", "lunch", "fill"]
   #expect(call.values["turns"] == .number(5))
 }
 
-@Test func aLiveDrawDoesNotPickASecondWinnerOnTheOriginalWheel() throws {
+@Test(arguments: [draw, spin + [#"{"field":3}"#]])
+func aLiveChoiceDoesNotPickASecondWinnerOnTheOriginalWheel(_ command: [String]) throws {
   var show = try WheelShow()
   let original = fill + [#"{"entries":"A\nB\nC"}"#]
   try show.stage.apply(original, lights: show.lights, addons: show.addons)
@@ -30,14 +31,19 @@ private let fill = ["avatar.prop.call", "lunch", "fill"]
   let meals = fill + [#"{"entries":"Pizza\nSushi\nBurger"}"#]
   try show.stage.apply(meals, lights: show.lights, addons: show.addons)
   var draws = 0
-  let result = try show.stage.keep(draw, lights: show.lights, addons: show.addons) { _ in
+  let result = try show.stage.keep(command, lights: show.lights, addons: show.addons) { _ in
     draws += 1
     return 3
   }
-  #expect(draws == 1 && result["text"] as? String == "Burger")
+  if command == draw {
+    #expect(draws == 1 && result["text"] as? String == "Burger")
+  } else {
+    #expect(draws == 0)
+  }
   #expect(show.stage.props.first?.calls["spin"]?.values["field"] == .number(3))
   show.stage.close(show.addons)
-  #expect(show.stage.props == before)
+  #expect(show.stage.props.first?.calls["fill"] == before.first?.calls["fill"])
+  #expect(show.stage.props.first?.calls["spin"]?.values == before.first?.calls["spin"]?.values)
 }
 
 @MainActor @Test func jumpingOverSlidesAppliesTheSameTimeLimitsAsPlayingThem() throws {

@@ -66,8 +66,9 @@ extension Prop {
   }
 
   /// The same number on another list would announce a different winner.
-  package func hasSameEntries(as other: Prop) -> Bool {
-    addon == other.addon && calls["fill"]?.values == other.calls["fill"]?.values
+  package func canShare(_ name: String, of addon: Addon, with other: Prop) -> Bool {
+    guard addon.manifest.isWheel && name == "spin" else { return true }
+    return self.addon == other.addon && calls["fill"]?.values == other.calls["fill"]?.values
   }
 }
 

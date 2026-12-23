@@ -45,12 +45,13 @@ extension StageState {
     var command = args
     var reply: Message = ["accepted": true]
     if args.first == AvatarCommand.callProp.rawValue, args.count == 4,
-      let prop = props.first(where: { $0.id == args[1] }), let addon = addons[prop.addon],
-      let winner = try prop.draw(args[2], args[3], of: addon, at: now, choosing: pick)
+      let prop = props.first(where: { $0.id == args[1] }), let addon = addons[prop.addon]
     {
-      (command, reply) = winner
+      if let winner = try prop.draw(args[2], args[3], of: addon, at: now, choosing: pick) {
+        (command, reply) = winner
+      }
       if let original = opening?.props.first(where: { $0.id == prop.id }),
-        !prop.hasSameEntries(as: original)
+        !prop.canShare(command[2], of: addon, with: original)
       {
         try apply(command, lights: lights, addons: addons, now: now)
         return reply
