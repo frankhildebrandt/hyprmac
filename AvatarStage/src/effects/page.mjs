@@ -1,4 +1,4 @@
-/** The part of the picture that the display covers. Paper in front of it turns faint, so that the slide can still be read. */
+/** The part of the picture that the display covers. Everything that flies in front of it turns faint, so that the slide can still be read. */
 import { corners } from '../camera.mjs'
 
 /** Left, bottom, right and top from -1 to 1. Without a display nothing lies between them. */

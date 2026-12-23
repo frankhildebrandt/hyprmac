@@ -517,13 +517,16 @@ hyprmacctl avatar effect confetti
 
 | Effect | Result |
 | --- | --- |
-| `confetti` | Two cannons shoot paper into the picture, which slowly flutters down. In front of the display it is almost transparent, so the slide stays readable. |
+| `confetti` | Two cannons shoot paper into the picture, which slowly flutters down. |
 | `fireworks` | Rockets rise and the room grows darker. |
 | `sparkle` | Light rises around the figure. Good for an entrance. |
 | `pulse` | Three waves run from the figure through the grid. In front of a color or a photo, the grid shines through for a moment. A room add-on covers them. |
 | `spotlight` | The lights go out, two spotlights search for the figure and find it. |
 | `beam` | The figure disappears in a beam of light and comes back out of it, for example for its entrance. |
 | `snow` | Snow falls through the whole picture. The flakes lie on the floor for a moment and melt. |
+
+Paper, sparks and flakes are almost transparent in front of the display, so the
+slide stays readable.
 
 ### Notices
 
