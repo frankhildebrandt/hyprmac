@@ -18,13 +18,20 @@ struct AddonStore {
 
   init(_ directory: URL) { self.directory = directory }
 
-  /// Read what is installed and clear copies that an earlier run left behind.
-  mutating func load() throws {
+  private static let waiting = ".waiting-"
+
+  /// Read what is installed. Returns complete copies that still wait for an answer, unfinished ones go.
+  mutating func load() throws -> [Delivery] {
+    var deliveries: [String: Delivery] = [:]
     try files.createDirectory(at: directory, withIntermediateDirectories: true)
     (addons, damaged) = ([:], [])
     for name in try files.contentsOfDirectory(atPath: directory.path).sorted() {
       let folder = directory.appending(path: name)
-      if name.hasPrefix(".") {
+      if name.hasPrefix(Self.waiting), let manifest = try? AddonFolder(folder).manifest,
+        deliveries[manifest.id] == nil
+      {
+        deliveries[manifest.id] = Delivery(folder: folder, manifest: manifest)
+      } else if name.hasPrefix(".") {
         try files.removeItem(at: folder)
       } else if let manifest = try? AddonFolder(folder).manifest, manifest.id == name {
         addons[name] = Addon(manifest: manifest, revision: revision)
@@ -32,14 +39,19 @@ struct AddonStore {
         damaged.append(name)
       }
     }
+    return Array(deliveries.values)
   }
 
   /// Copy first and check the copy, so that later edits of the source change nothing.
   func take(_ source: URL) throws -> Delivery {
-    let folder = directory.appending(path: ".incoming-" + UUID().uuidString)
+    let name = UUID().uuidString
+    let folder = directory.appending(path: ".incoming-" + name)
     do {
       try AddonFolder(source).copy(to: folder)
-      return Delivery(folder: folder, manifest: try AddonFolder(folder).manifest)
+      let manifest = try AddonFolder(folder).manifest
+      let complete = directory.appending(path: Self.waiting + name)
+      try files.moveItem(at: folder, to: complete)
+      return Delivery(folder: complete, manifest: manifest)
     } catch {
       try? files.removeItem(at: folder)
       throw error

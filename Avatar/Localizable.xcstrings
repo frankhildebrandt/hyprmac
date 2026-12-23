@@ -1645,6 +1645,76 @@
           }
         }
       }
+    },
+    "Install %@ add-ons?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install %@ add-ons?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Add-ons installieren?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer %@ modules ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Instalar %@ complementos?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installare %@ componenti aggiuntivi?"
+          }
+        }
+      }
+    },
+    "%@\n\nThey run their own code on the stage. They cannot reach the network or your files. Later versions install without asking.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\n\nThey run their own code on the stage. They cannot reach the network or your files. Later versions install without asking."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\n\nSie führen eigenen Code auf der Bühne aus. Netz und deine Dateien erreichen sie nicht. Spätere Versionen werden ohne Rückfrage installiert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\n\nIls exécutent leur propre code sur la scène. Ils n’ont accès ni au réseau ni à vos fichiers. Les versions suivantes s’installent sans confirmation."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\n\nEjecutan su propio código en el escenario. No pueden acceder a la red ni a tus archivos. Las versiones posteriores se instalan sin preguntar."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\n\nEseguono il proprio codice sul palco. Non possono accedere alla rete né ai tuoi file. Le versioni successive vengono installate senza chiedere."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

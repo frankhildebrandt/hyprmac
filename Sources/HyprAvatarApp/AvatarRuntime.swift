@@ -53,6 +53,7 @@ import HyprIPC
     try desk.load()
     do { try load() } catch { configError = error.localizedDescription }
     try show(saved() ?? settings.start(desk.addons))
+    desk.ask()
     try watcher.start(environment.config) { [weak self] in
       _ = try? self?.execute([AvatarCommand.reload.rawValue])
     }
@@ -221,7 +222,7 @@ import HyprIPC
     message["scene"] = try state.message()
     message["lights"] = settings.lights.names
     message["configError"] = configError
-    message["pendingAddon"] = desk.waiting
+    message["pendingAddons"] = desk.pending.isEmpty ? nil : desk.pending
     return message
   }
 }

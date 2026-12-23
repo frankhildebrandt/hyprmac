@@ -28,8 +28,9 @@ dem Modul nur gültige Werte.
 2. Lege einen Ordner mit `addon.json` und `main.js` an.
 3. Spiele ihn mit `avatar_addon_install` und dem absoluten Pfad ein. Ein neues
    Add-on bestätigt der Benutzer am Mac. Bitte ihn darum und warte, solange
-   `avatar_status` die ID unter `pendingAddon` nennt. Eine neue Version einer
-   installierten ID gilt sofort.
+   `avatar_status` die ID unter `pendingAddons` nennt. Du darfst inzwischen weitere
+   einspielen, sie kommen gesammelt in die nächste Rückfrage. Eine neue Version
+   einer installierten ID gilt sofort.
 4. Prüfe mit `avatar_prop_list`, wie die Requisite einem anderen Modell
    vorgestellt wird. Figuren und Räume stehen in `avatar_addon_list`.
 5. Platziere die Requisite mit `avatar_prop_set` oder zeige Figur und Raum mit

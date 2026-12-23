@@ -45,23 +45,32 @@ import HyprWindowing
 
   /// Ask on the stage itself. The sheet waits without taking the focus from another app.
   func ask(
-    about addon: AddonManifest, _ text: AppText, answer: @escaping @MainActor (Bool) -> Void
+    about addons: [AddonManifest], _ text: AppText, answer: @escaping @MainActor (Bool) -> Void
   ) {
     let alert = NSAlert()
-    alert.messageText = text("Install the add-on “%@”?", addon.name)
-    alert.informativeText = text(
-      "It runs its own code on the stage. It cannot reach the network or your files. Later versions of “%@” install without asking.",
-      addon.id)
+    if addons.count == 1 {
+      alert.messageText = text("Install the add-on “%@”?", addons[0].name)
+      alert.informativeText = text(
+        "It runs its own code on the stage. It cannot reach the network or your files. Later versions of “%@” install without asking.",
+        addons[0].id)
+    } else {
+      alert.messageText = text("Install %@ add-ons?", String(addons.count))
+      alert.informativeText = text(
+        "%@\n\nThey run their own code on the stage. They cannot reach the network or your files. Later versions install without asking.",
+        addons.map(\.name).formatted(.list(type: .and, width: .narrow)))
+    }
     alert.addButton(withTitle: text("Install"))
     alert.addButton(withTitle: text("Cancel"))
     if !window.isVisible { window.orderFront(nil) }
     NSApp.requestUserAttention(.informationalRequest)
-    alert.beginSheetModal(for: window) { answer($0 == .alertFirstButtonReturn) }
+    alert.beginSheetModal(for: window) {
+      if $0 != .abort { answer($0 == .alertFirstButtonReturn) }
+    }
   }
 
-  /// An open question would keep the app from quitting. It counts as declined.
+  /// An open question would keep the app from quitting. Without an answer it comes back at the next launch.
   func withdrawQuestion() {
-    if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
+    if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .abort) }
   }
 
   func applyTiles(_ numbers: Set<Int>) {

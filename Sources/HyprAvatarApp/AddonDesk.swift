@@ -2,14 +2,17 @@ import Foundation
 import HyprAvatarControl
 import HyprIPC
 
-/// Ask the user about a new add-on. The answer may come at any later time.
+/// Ask the user about new add-ons. The answer may come at any later time.
 package typealias AddonConsent =
-  @MainActor (AddonManifest, _ answer: @escaping @MainActor (Bool) -> Void) -> Void
+  @MainActor ([AddonManifest], _ answer: @escaping @MainActor (Bool) -> Void) -> Void
 
 /// Installs add-ons. A new one waits for the user, an update of a known one does not.
 @MainActor final class AddonDesk {
   private var store: AddonStore
-  private var pending: AddonStore.Delivery?
+  /// What the open question is about.
+  private var asked: [AddonStore.Delivery] = []
+  /// What arrived during the question.
+  private var waiting: [AddonStore.Delivery] = []
   private let confirm: AddonConsent
   private let changed: () -> Void
 
@@ -20,9 +23,10 @@ package typealias AddonConsent =
   }
 
   var addons: [String: Addon] { store.addons }
-  var waiting: String? { pending?.manifest.id }
+  var pending: [String] { Set((asked + waiting).map(\.manifest.id)).sorted() }
 
-  func load() throws { try store.load() }
+  /// Read what is installed and what an earlier run left open.
+  func load() throws { waiting = try store.load() }
 
   var sorted: [Addon] { addons.values.sorted { $0.manifest.id < $1.manifest.id } }
 
@@ -54,17 +58,16 @@ package typealias AddonConsent =
   }
 
   func install(_ folder: String) throws -> Message {
-    guard pending == nil else {
-      throw CommandError("Another add-on is waiting for the user on the Mac")
-    }
     let delivery = try store.take(URL(filePath: folder))
     let id = delivery.manifest.id
     let known = addons[id] != nil
     if known {
       try finish(delivery)
     } else {
-      pending = delivery
-      confirm(delivery.manifest) { [weak self] in self?.answer($0) }
+      waiting.filter { $0.manifest.id == id }.forEach(store.discard)
+      waiting.removeAll { $0.manifest.id == id }
+      waiting.append(delivery)
+      ask()
     }
     return ["accepted": true, "addon": id, "confirmationRequired": !known]
   }
@@ -74,10 +77,26 @@ package typealias AddonConsent =
     changed()
   }
 
+  /// One question at a time covers everything that waits.
+  func ask() {
+    guard asked.isEmpty, !waiting.isEmpty else { return }
+    asked = waiting.sorted { $0.manifest.id < $1.manifest.id }
+    waiting = []
+    confirm(asked.map(\.manifest)) { [weak self] in self?.answer($0) }
+  }
+
+  /// Newer versions of an accepted add-on need no question of their own.
   private func answer(_ agreed: Bool) {
-    guard let delivery = pending else { return }
-    pending = nil
-    guard agreed else { return store.discard(delivery) }
+    let deliveries = asked
+    asked = []
+    if agreed { deliveries.forEach(accept) } else { deliveries.forEach(store.discard) }
+    let updates = waiting.filter { addons[$0.manifest.id] != nil }
+    waiting.removeAll { addons[$0.manifest.id] != nil }
+    updates.forEach(accept)
+    ask()
+  }
+
+  private func accept(_ delivery: AddonStore.Delivery) {
     do { try finish(delivery) } catch { NSLog("%@", error.localizedDescription) }
   }
 

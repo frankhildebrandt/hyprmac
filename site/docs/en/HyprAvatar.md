@@ -333,7 +333,8 @@ hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2 }'
 hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
 ```
 
-You confirm a new add-on once on the Mac. Later versions of the same ID then
+You confirm a new add-on once on the Mac. If more arrive in the meantime, HyprAvatar
+then asks for all of them together. Later versions of the same ID then
 apply without asking. Add-ons run their own code, but reach neither the network
 nor your files. They are stored in `~/.hypravatar/addons`.
 
