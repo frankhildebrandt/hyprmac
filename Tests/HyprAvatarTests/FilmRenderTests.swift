@@ -189,3 +189,25 @@ extension NSBitmapImageRep {
     }
   }
 }
+
+/// At the same instant the rising rows cover the lower part of the slide at both frame rates.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aScanBeginsAtTheBottomAtBothFilmRates() async throws {
+  for fps in [12, 30] {
+    let set = try Location()
+    defer { set.close() }
+    let film = try await set.shoot(
+      #"{"projection":"scan","slides":[{"file":"/slides/red.png","seconds":1.8}]}"#,
+      FilmFormat(width: 640, height: 360, fps: fps))
+    let midway = try await film.picture(at: 5.0 / 6)
+    let open = try await film.picture(at: 1.7)
+    func red(_ image: NSBitmapImageRep, _ y: Int) throws -> Bool {
+      let color = try #require(image.colorAt(x: 450, y: y))
+      return color.redComponent > 0.8 && color.blueComponent < 0.2
+    }
+    #expect(try !red(midway, 90))
+    #expect(try red(midway, 210))
+    #expect(try red(open, 90))
+    #expect(try red(open, 210))
+  }
+}
