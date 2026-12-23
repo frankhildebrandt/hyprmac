@@ -108,3 +108,36 @@ func togglingAGroqFavoriteLeavesApprovedOpenAIKeywordsAlone() async throws {
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
 }
+
+@Test(.timeLimit(.minutes(1)), arguments: [VoiceModel.groqWhisper, .groqTurbo]) @MainActor
+func groqKeepsOnlyContinuouslyApprovedSpellingsWhenEditingFavorites(_ model: VoiceModel)
+  async throws
+{
+  let voice = runtime()
+  voice.settings = try config(
+    """
+    option("model", "\(model.rawValue)")
+    word("*", "First", {}, {cloud=true})
+    word("*", "Code", {}, {cloud=true})
+    word("*", "Removed", {}, {cloud=true})
+    """)
+  voice.cloudKey = { _ in "example" }
+  voice.cloudSend = { request in
+    let body = String(decoding: try #require(request.httpBody), as: UTF8.self)
+    #expect(body.contains("name=\"prompt\"\r\n\r\nFirst, Code\r\n--"))
+    return (Data(#"{"text":"Done"}"#.utf8), 200)
+  }
+  voice.insert = { _, _ in true }
+  try voice.hold(.start)
+  voice.settings = try config(
+    """
+    option("model", "\(model.rawValue)")
+    word("*", "First", {"One"}, {cloud=true})
+    word("*", "Code", {}, {cloud=true, favorite=true})
+    word("*", "Removed")
+    word("*", "New", {}, {cloud=true})
+    """)
+  try voice.hold(.stop)
+  try await waitForVoice { voice.state.dictation.phase == .idle }
+  #expect(voice.state.failure == nil)
+}

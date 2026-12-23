@@ -51,7 +51,7 @@ extension VoiceProfile {
 }
 
 extension VoiceProfile {
-  /// Only narrow the grants from the start of this dictation.
+  /// Retain the starting rules and order, narrowing consent by the spelling sent to the provider.
   mutating func restrictHints(to current: VoiceProfile?) {
     guard let current, model == current.model else {
       context = .off
@@ -59,13 +59,8 @@ extension VoiceProfile {
       return
     }
     if current.context != context { context = .off }
-    if model.audioProvider == .openai {
-      let allowed = Set(current.cloudWords)
-      cloudEntries.removeAll { !allowed.contains($0.spelling) }
-    } else {
-      let allowed = Set(current.cloudEntries)
-      cloudEntries.removeAll { !allowed.contains($0) }
-    }
+    let allowed = Set(current.cloudWords)
+    cloudEntries.removeAll { !allowed.contains($0.spelling) }
   }
 }
 
