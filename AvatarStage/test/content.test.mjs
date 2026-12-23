@@ -104,3 +104,24 @@ test('a few entries grow until they fill most of the card', () => {
     assert.ok(y + height / 2 > .78, `${Object.keys(content)} end at ${y + height / 2}`)
   }
 })
+
+/** The left and right end of a written text, with the letters of the test surface. */
+const reach = ({ x, text, align, size }) => {
+  const wide = text.length * size / 2, left = align === 'right' ? x - wide : align === 'center' ? x - wide / 2 : x
+  return [left, left + wide]
+}
+
+test('long amounts and labels stay apart', () => {
+  const values = Array.from({ length: 9 }, (_, i) => ({ label: 'x', value: 99999.99 + i }))
+  const now = { value: i => values[i].value, range: { low: 0, high: 100_010 } }
+  const amounts = written({ chart: { kind: 'bars', values } }, now).filter(({ text }) => /^(99|100)\./.test(text)).map(reach)
+  assert.equal(amounts.length, 9)
+  for (let i = 1; i < 9; i++) assert.ok(amounts[i - 1][1] < amounts[i][0], `${amounts[i - 1]} | ${amounts[i]}`)
+
+  const tile = { label: 'Eine lange Beschriftung der Kachel', value: 1, trend: 123456789 }
+  const [label, trend] = [/^Eine/, /^123/].map(start => reach(written({ tiles: [tile, tile, tile] }, { value: () => 1 }).find(({ text }) => start.test(text))))
+  assert.ok(label[1] < trend[0], `${label} | ${trend}`)
+
+  const [heading] = written({ label: 'w'.repeat(20) + ' ' + 'w'.repeat(39), title: 'a', qr: 'x', image: { width: 9, height: 9 } }).map(reach)
+  assert.ok(heading[1] < 1240, String(heading))
+})

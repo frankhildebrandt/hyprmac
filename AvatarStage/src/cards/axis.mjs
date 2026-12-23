@@ -29,8 +29,15 @@ export function areas(context, card, box) {
   })
 }
 
+/** One size for all amounts, at which the widest one stays in its column. */
+function amountSize(context, amounts, slot) {
+  const limits = { width: slot * .94, size: Math.min(56, slot * .3), least: 16, weight: 700 }
+  return Math.min(...amounts.map(amount => fit(context, amount, limits).size))
+}
+
 export function texts(context, { chart: { values } }, box, now, locale, { slot, middle, level }) {
-  const digits = decimals(values.map(entry => entry.value)), size = Math.min(56, slot * .3)
+  const digits = decimals(values.map(entry => entry.value))
+  const size = amountSize(context, values.map(entry => format(entry.value, digits, locale)), slot)
   values.forEach(({ label }, i) => {
     const progress = now.arrival(i), opacity = now.light(i), value = now.value(i)
     const name = fit(context, label, { width: slot * .94, size: 44, least: 24, weight: 500 })
