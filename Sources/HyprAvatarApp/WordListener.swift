@@ -33,6 +33,7 @@ enum WordListener {
         equivalentTo: Locale(identifier: language)),
       await SpeechTranscriber.installedLocales.contains(locale)
     else { return [] }
+    try await AssetInventory.reserve(locale: locale)
     let transcriber = SpeechTranscriber(
       locale: locale, transcriptionOptions: [], reportingOptions: [],
       attributeOptions: [.audioTimeRange])
