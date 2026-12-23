@@ -25,13 +25,8 @@ extension DisplayPatch {
       "description":
         "normal beside the figure, large as a wall for a talk, cinema as the largest one. It fills the picture and the figure is small.",
     ]
-    fields["projection"] = [
-      "type": "string", "enum": Display.Projection.allCases.map(\.rawValue),
-    ]
-    fields["transition"] = [
-      "type": "string", "enum": Display.Transition.allCases.map(\.rawValue),
-      "description": "How a different slide arrives. dissolve by default.",
-    ]
+    fields["projection"] = Display.projectionSchema
+    fields["transition"] = Display.transitionSchema
     var point = ScenePatch.object(
       ScenePatch.properties(Display.Point.numbers), required: ["x", "y"])
     point["type"] = ["object", "null"]
@@ -45,5 +40,27 @@ extension DisplayPatch {
       + "values that the stage draws and animates. zoom enlarges the slide around the point. "
       + "Omitted values stay as they are, a different slide starts complete and without a detail."
     return schema
+  }
+}
+
+extension Display {
+  static var projectionSchema: Message {
+    [
+      "type": "string", "enum": Projection.allCases.map(\.rawValue),
+      "description":
+        "Only when the glass opens. unfold ripples out for a welcome, scan builds light rows from below for data, "
+        + "tiles joins groups of panes for diagrams, line expands a thin horizontal beam for a quiet title. "
+        + "Rotates automatically. A slide can override the deck.",
+    ]
+  }
+
+  static var transitionSchema: Message {
+    [
+      "type": "string", "enum": Transition.allCases.map(\.rawValue),
+      "description":
+        "Between slides on open glass. dissolve blends photos (default), wipe sweeps across comparisons, "
+        + "slide pushes the page for a sequence, cut switches instantly for precise timing. "
+        + "A slide can override the deck.",
+    ]
   }
 }

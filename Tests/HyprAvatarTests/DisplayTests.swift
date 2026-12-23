@@ -83,6 +83,7 @@ import Testing
 
 @Test(arguments: [
   "{}", #"{"file":"one.png"}"#, #"{"side":"top"}"#, #"{"zoom":9}"#, #"{"transition":"spin"}"#,
+  #"{"projection":"wipe"}"#, #"{"projection":1}"#,
   #"{"point":{"x":0.5}}"#, #"{"point":{"x":0.5,"y":2}}"#, #"{"point":{"x":0.5,"y":0.5,"r":1}}"#,
   #"{"point":7}"#, #"{"title":"One"}"#, #"{"point":{"x":0.5,"y":0.5,"width":0.2}}"#,
 ])

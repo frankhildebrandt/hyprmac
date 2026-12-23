@@ -393,7 +393,9 @@ func projectionShapesDifferOnlyDuringTheirEntranceAndExit() async throws {
   defer { try? FileManager.default.removeItem(at: pictures) }
   try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
   let empty = try StageState(light: "day", camera: .auto, lights: LightTable())
-  var openings = Set<[Int]>(), middles = Set<[Int]>(), endings = Set<[Int]>()
+  var openings = Set<[Int]>()
+  var middles = Set<[Int]>()
+  var endings = Set<[Int]>()
   for style in Display.Projection.allCases {
     let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
     stage.show(empty)
