@@ -5,9 +5,12 @@ enum Layout: String, Codable, CaseIterable { case dwindle, master }
 
 /// Window rules match at discovery time. A later title change must not undo their decision.
 struct WindowApp: Codable, Equatable {
+  private enum CodingKeys: String, CodingKey { case bundle, isException }
   let bundle: String
-  let isException: Bool
-  var place: String? { isException ? nil : bundle }
+  /// Nil until this bundle is covered by an app list for the first time.
+  let isException: Bool?
+  var pendingMatch: Rule?
+  var place: String? { isException == true ? nil : bundle }
 }
 
 struct Workspace: Codable, Equatable {

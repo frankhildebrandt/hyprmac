@@ -71,8 +71,15 @@ Mit [`apps` in Lua](Lua.md#feste-app-plätze) gibst du einem Workspace
 eine feste Reihenfolge. Das erste passende Fenster pro Bundle-ID erhält
 einen freien Platz. Dafür müssen Quell- und Zielschreibtisch aktiv sein.
 Ist der Platz belegt oder unerreichbar, gelten die normalen Fensterregeln
-einschließlich Floating. Bereits bekannte
-Fenster bleiben beim Neuladen auf ihrem bisherigen Workspace.
+einschließlich Floating. Bereits bekannte Fenster bleiben beim Neuladen
+auf ihrem bisherigen Workspace.
+
+Erhält eine App erstmals einen festen Platz, berücksichtigt HyprMac auch
+bei bekannten Fenstern die davor stehenden Ausnahmen. Ein früherer Treffer
+bleibt gültig. Offene Fälle prüft HyprMac beim nächsten Fensterabgleich
+vor den neuen Fenstern. Spätere Titeländerungen ändern die Entscheidung
+nicht. So kann ein Hilfsfenster auf demselben Workspace bleiben, ohne
+dem Hauptfenster den Platz zu nehmen.
 
 - **Dwindle** ordnet die belegten Reihen von oben nach unten und die Fenster
   darin von links nach rechts an. Die Reihen teilen sich die Höhe nach Abzug

@@ -62,7 +62,14 @@ desktop on the destination display.
 Use [`apps` in Lua](Lua.md#fixed-app-positions) to set the order for a workspace.
 The first matching window for each bundle ID takes a vacant position. Both the source
 and destination macOS desktops must be active. If the position is occupied or
-unavailable, the usual window rules apply, including floating. Reloading leaves known windows on their current workspaces.
+unavailable, the usual window rules apply, including floating. Reloading leaves
+known windows on their current workspaces.
+
+When an app first gets a fixed position, HyprMac also checks preceding exceptions
+for known windows. A previous match still counts. During the next scan, HyprMac
+checks undecided cases before processing new windows. Later title changes leave
+the decision intact. This lets a utility window stay on the same workspace
+without taking the main window's position.
 
 - **Dwindle** arranges occupied rows from top to bottom and windows in each row from
   left to right. Rows divide the height left after gaps according to `weights`. Columns in

@@ -4,7 +4,7 @@ import HyprIPC
 
 typealias CommandError = HyprIPC.CommandError
 
-struct Rule: Codable {
+struct Rule: Codable, Equatable {
   var bundle: String
   var title: String?
   var workspace: String?
@@ -36,17 +36,21 @@ struct Desktop {
     return layoutArea(on: display)
   }
 
-  /// Older snapshots have window IDs but no bundle IDs. Identify residents before new arrivals.
+  /// Classify residents after a legacy restore or a newly added app list before new arrivals.
   func orderedForDiscovery<Window>(_ windows: [Window], by id: KeyPath<Window, String>) -> [Window]
   {
-    var restored = Set<String>()
+    var residents = Set<String>()
     for space in spaces.values where space.appRule != nil {
-      restored.formUnion(space.order.filter { space.bundles[$0] == nil })
+      residents.formUnion(
+        space.order.filter { id in
+          guard let app = space.bundles[id] else { return true }
+          return app.isException == nil && space.lists(app.bundle)
+        })
     }
     return windows.sorted {
       let a = $0[keyPath: id]
       let b = $1[keyPath: id]
-      if restored.contains(a) != restored.contains(b) { return restored.contains(a) }
+      if residents.contains(a) != residents.contains(b) { return residents.contains(a) }
       return a < b
     }
   }
@@ -56,13 +60,17 @@ struct Desktop {
     native: NativeDesktop? = nil
   ) {
     let owner = owner(of: id)
-    if let owner, bundle.isEmpty || spaces[owner]?.bundles[id] != nil { return }
+    let known = owner.flatMap { spaces[$0]?.bundles[id] }
+    if owner != nil, bundle.isEmpty || known?.isException != nil { return }
     let place = spaces.first { $0.value.lists(bundle) }
-    let match = rules.firstIndex {
+    if known != nil, place == nil { return }
+    let match = rules.first {
       $0.bundle == bundle && ($0.title.map { title.contains($0) } ?? true)
     }
-    let exception = match.map { $0 < (place?.value.appRule?.ruleIndex ?? 0) } ?? false
-    let app = WindowApp(bundle: bundle, isException: exception)
+    let exception = match.map { place?.value.appRule?.precedingRules.contains($0) == true } ?? false
+    let app = WindowApp(
+      bundle: bundle, isException: place == nil ? nil : exception,
+      pendingMatch: place == nil ? match : nil)
     if let owner {
       spaces[owner]?.bundles[id] = app
       spaces[owner]?.arrangeApps()
@@ -77,7 +85,7 @@ struct Desktop {
     let claim = place.flatMap {
       exception || $0.value.hasTile(for: bundle) ? nil : available($0.key)
     }
-    let rule = claim == nil ? match.map { rules[$0] } : nil
+    let rule = claim == nil ? match : nil
     let target = claim ?? rule?.workspace.flatMap(available) ?? front
     bind(target, like: front)
     expectRelocation(
