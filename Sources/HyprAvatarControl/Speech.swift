@@ -6,6 +6,8 @@ package struct Speech: Codable, Equatable, Sendable {
     package let text: String
     package let start: Double
     package let end: Double
+    /// When each word is spoken, if somebody has listened to the sound.
+    package let words: [Span]?
   }
 
   package static let limit = 4000
@@ -23,14 +25,31 @@ package struct Speech: Codable, Equatable, Sendable {
 
   package var seconds: Double { phrases.last?.end ?? 0 }
 
-  /// A recorded sentence takes its real length, the others the usual pace.
-  package init(_ text: String, after last: Speech?, lengths: [String: Double] = [:]) {
+  /// A recorded sentence takes its real length and the times of its words, the others the usual pace.
+  package init(
+    _ text: String, after last: Speech?, lengths: [String: Double] = [:],
+    words: [String: [Span]] = [:]
+  ) {
     serial = (last?.serial ?? 0) + 1
     var time = 0.0
     phrases = Self.sentences(text).flatMap { sentence in
       let phrases = Self.phrases(of: sentence, from: time, lasting: lengths[sentence])
+      let spans = words[sentence]?.map { [time] in $0.moved(by: time) }
       time = (phrases.last?.end ?? time) + Self.pause
-      return phrases
+      return spans.map { Self.timed(phrases, by: $0) } ?? phrases
+    }
+  }
+
+  /// Every phrase begins with its first word. The last one ends with the sentence.
+  private static func timed(_ phrases: [Phrase], by words: [Span]) -> [Phrase] {
+    var rest = words[...]
+    return phrases.map { phrase in
+      let own = Array(rest.prefix(phrase.text.split(separator: " ").count))
+      rest = rest.dropFirst(own.count)
+      return Phrase(
+        text: phrase.text,
+        start: phrases.first == phrase ? phrase.start : own.first?.start ?? phrase.start,
+        end: rest.isEmpty ? phrase.end : own.last?.end ?? phrase.end, words: own)
     }
   }
 
@@ -43,7 +62,7 @@ package struct Speech: Codable, Equatable, Sendable {
     let stretch = length.map { $0 / total } ?? 1
     var time = start
     return zip(parts, usual).map { part, seconds in
-      let phrase = Phrase(text: part, start: time, end: time + seconds * stretch)
+      let phrase = Phrase(text: part, start: time, end: time + seconds * stretch, words: nil)
       time = phrase.end + breath * stretch
       return phrase
     }

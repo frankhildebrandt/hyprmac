@@ -14,12 +14,13 @@ import HyprIPC
   /// What the figure said aloud. A missing one stops the sound.
   var sounds: [Data?] = []
   private let google: FakeGoogle
+  private let listen: VoiceDesk.Listener
   private(set) lazy var runtime = launch()
 
   private func launch() -> AvatarRuntime {
     let google = google
     return AvatarRuntime(
-      environment: environment, voice: VoiceDesk { try google.send($0) },
+      environment: environment, voice: VoiceDesk(send: { try google.send($0) }, listen: listen),
       play: { [weak self] in self?.sounds.append($0) }, register: { _ in },
       present: { [weak self] in self?.shown.append($0) },
       perform: { [weak self] in self?.actions.append($0) }, activity: { ["stage": "ready"] },
@@ -32,8 +33,11 @@ import HyprIPC
     runtime = launch()
   }
 
-  init(config: String? = nil, google: FakeGoogle = FakeGoogle()) throws {
-    self.google = google
+  init(
+    config: String? = nil, google: FakeGoogle = FakeGoogle(),
+    listen: @escaping VoiceDesk.Listener = { _, _ in [] }
+  ) throws {
+    (self.google, self.listen) = (google, listen)
     environment = try AvatarEnvironment(sessionID: UUID().uuidString)
     if let config { try write(config) }
   }

@@ -20,7 +20,7 @@ package struct GoogleVoice: Equatable, Sendable {
     name = "\(language.rawValue)-\(region)-Chirp3-HD-Kore"
   }
 
-  private var languageCode: String { name.split(separator: "-").prefix(2).joined(separator: "-") }
+  var languageCode: String { name.split(separator: "-").prefix(2).joined(separator: "-") }
 
   func request(for text: String, key: String) throws -> URLRequest {
     guard let url = URL(string: "https://texttospeech.googleapis.com/v1/text:synthesize") else {

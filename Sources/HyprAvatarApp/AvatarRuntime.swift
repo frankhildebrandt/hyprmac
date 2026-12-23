@@ -245,7 +245,8 @@ import HyprIPC
   /// because the sound starts after the state has arrived. Returns its length in seconds.
   @discardableResult
   private func say(_ text: String, on next: inout StageState) -> Double {
-    let speech = Speech(text, after: next.speech, lengths: voice.lengths)
+    let speech = Speech(
+      text, after: next.speech, lengths: voice.lengths, words: voice.words)
     next.speech = speech
     show(next)
     play(voice.sound(of: text)?.wav)

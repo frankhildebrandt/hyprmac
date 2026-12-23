@@ -29,6 +29,24 @@ test('the words follow each other in reading order', () => {
   assert.deepEqual([0, .3, .99].map(share => talk.at(share).word), [0, 1, 3])
 })
 
+test('a word that takes long is spoken for as long as it was heard', () => {
+  const talk = readout('Am 24.12. da', [[0, .1], [.1, .8], [.9, 1]])
+  assert.deepEqual([0, .09, .11, .79, .85, .91].map(share => talk.at(share).word), [0, 0, 1, 1, 1, 2])
+  assert.ok(talk.at(.85).mouth[0] < .02, 'closed in the pause')
+})
+
+test('an unheard number takes longer than its few characters', () => {
+  const talk = readout('59 da')
+  assert.equal(talk.at(.6).word, 0)
+})
+
+test('the words of a phrase follow their own times', () => {
+  const talk = speaker()
+  talk.set(undefined, 0)
+  talk.set({ serial: 1, phrases: [{ text: 'Ja gut', start: 1, end: 5, words: [{ start: 1, end: 1.4 }, { start: 4, end: 5 }] }] }, 10)
+  assert.deepEqual([11.2, 13.9, 14.1].map(time => talk.at(time).word), [0, 0, 1])
+})
+
 test('a speech runs through its phrases once and pauses in between', () => {
   const talk = speaker()
   talk.set(undefined, 0)

@@ -14,7 +14,7 @@ CLI, Lua oder das App-Menü.
 - [Benachrichtigen](#hinweise): Hinweise mit Fortschritt, auch aus Skripten und Claude Code
 - [Ausstatten](#add-ons): weitere Figuren, Räume und Requisiten mit eigenen Funktionen
 
-Eine hörbare Stimme und der Export als Film folgen in [eigenen Schritten](#noch-offen).
+Der Export als Film folgt in einem [eigenen Schritt](#noch-offen).
 
 Die App läuft auf Apple Silicon ab macOS 26 und braucht keine andere App.
 Ist [HyprMac](GettingStarted.md) aktiv und kachelt das Fenster, verschwindet
@@ -530,6 +530,13 @@ Folien, damit später nichts stockt. Dauert das länger als vier Sekunden, bitte
 darum, denselben Befehl gleich noch einmal zu senden. Fällt die Stimme aus, spricht die
 Figur stumm mit Untertiteln weiter, und `avatar.status` nennt unter `voice` den Fehler.
 
+Google nennt nicht, wann welches Wort fällt. Deshalb hört macOS jeden Satz einmal auf
+deinem Mac ab, bevor die Figur ihn spricht. Untertitel und Lippen folgen dann den echten
+Wörtern und Pausen. Der Ton wartet darauf höchstens eine halbe Sekunde. Auf einem
+langsameren Mac oder ohne passendes Apple-Sprachmodell schätzt HyprAvatar die Zeit der
+Wörter aus ihrer Länge. Das Sprachmodell lädst du zum Beispiel mit
+[HyprVoice](HyprVoice.md) herunter.
+
 ### Stimmung
 
 Eine Stimmung verändert Gesicht und Haltung, bis eine andere folgt. Gesten und
@@ -744,6 +751,5 @@ Beispiel-Add-ons ohne Fenster rendern. `swift test` prüft Szene, Konfiguration 
 
 ## Noch offen
 
-- Hörbare Stimme über Cloudmodelle
 - Export als Film
 - Updates und Aufnahme in die gemeinsame DMG
