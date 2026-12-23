@@ -34,7 +34,7 @@ export function notices(scene, createPlate = plate) {
   /** Units are shares of the height of the window. */
   function place(mesh, { presence, row }, aspect, sign) {
     const isNarrow = aspect < 1
-    const wide = Math.min(.74, aspect * .84), high = wide / ratio
+    const wide = Math.min(.66, aspect * (isNarrow ? .84 : .5)), high = wide / ratio
     const away = 1 - presence
     const x = isNarrow ? 0 : sign * (aspect / 2 - wide / 2 - .022 + away * .22)
     mesh.position.set(x, .5 - high / 2 - .02 - row * high * .84 + (isNarrow ? away * .12 : 0), -away * .3)
