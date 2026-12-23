@@ -5,7 +5,8 @@ extension ToolApp {
   static let catalogLimit = 512 * 1024
   private static let methods = Dictionary(grouping: Command.all, by: \.tool)
 
-  func readReply(_ line: String) throws -> [Command] {
+  /// Only a valid method-not-found reply identifies an older server without a catalog.
+  func readReply(_ line: String) throws -> [Command]? {
     let response = try Wire.decode(line)
     guard response.count == 3, response["jsonrpc"] as? String == "2.0",
       let id = response["id"] as? NSNumber, CFGetTypeID(id) != CFBooleanGetTypeID(), id == 1
@@ -13,7 +14,7 @@ extension ToolApp {
     if let error = response["error"] as? Message, error["code"] as? Int == -32601,
       error["message"] is String
     {
-      return actions
+      return nil
     }
     guard let catalog = response["result"] as? Message else {
       throw CommandError("Missing catalog")

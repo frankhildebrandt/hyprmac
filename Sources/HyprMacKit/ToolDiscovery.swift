@@ -7,6 +7,7 @@ struct ToolDiscovery: Sendable {
   let catalogs = ToolCatalogCache()
   private let processes: @Sendable (ToolApp) -> [pid_t]
   private let installedTerminal: @Sendable () throws -> pid_t?
+  private let builtIns: @Sendable (ToolApp) -> [Command]
 
   init(environment: [String: String]) throws {
     let token = environment["HYPRMAC_TEST_SESSION"]
@@ -17,9 +18,11 @@ struct ToolDiscovery: Sendable {
 
   init(
     session: UUID?, processes: (@Sendable (ToolApp) -> [pid_t])? = nil,
-    installedTerminal: (@Sendable () throws -> pid_t?)? = nil
+    installedTerminal: (@Sendable () throws -> pid_t?)? = nil,
+    builtIns: @escaping @Sendable (ToolApp) -> [Command] = { $0.actions }
   ) {
     self.session = session
+    self.builtIns = builtIns
     self.installedTerminal =
       installedTerminal ?? {
         try session == nil ? TerminalLaunch.runningPID() : nil
@@ -35,8 +38,8 @@ struct ToolDiscovery: Sendable {
 
   /// Each blocking socket gets its own queue so a silent peer cannot starve the next app.
   func commands() -> [Command] {
-    if staticTestSession { return Command.all }
     let apps = ToolApp.allCases
+    if staticTestSession { return apps.flatMap(builtIns) }
     let results = Mutex([ToolApp: [Command]]())
     let group = DispatchGroup()
     let deadline = ContinuousClock.now + .milliseconds(250)
@@ -52,7 +55,7 @@ struct ToolDiscovery: Sendable {
 
   func commands(for domain: Substring) throws -> [Command] {
     guard let app = ToolApp(domain: domain) else { return [] }
-    if staticTestSession { return app.actions }
+    if staticTestSession { return builtIns(app) }
     return try commands(app, until: .now + .seconds(5))
   }
 
@@ -75,10 +78,20 @@ struct ToolDiscovery: Sendable {
       line = try endpoint.call(request, session: session, deadline: deadline)
     } catch let error as CommandError where error.unavailable {
       let running = app == .terminal ? !terminals.isEmpty : !processes(app).isEmpty
-      return running ? app.actions : installed(app)
+      return running ? legacyCommands(app) : installed(app)
     }
     guard line.utf8.count <= ToolApp.catalogLimit else { return [] }
-    return (try? catalogs.read(app, .reply(Data(line.utf8))) { try app.readReply(line) }) ?? []
+    return
+      (try? catalogs.read(app, .reply(Data(line.utf8))) {
+        try app.readReply(line) ?? legacyCommands(app)
+      }) ?? []
+  }
+
+  /// New commands require a catalog. Keep pre-catalog definitions shared with the host.
+  private static let catalogOnly: Set<String> = ["workspace.set_apps", "workspace.clear_apps"]
+
+  func legacyCommands(_ app: ToolApp) -> [Command] {
+    builtIns(app).filter { !Self.catalogOnly.contains($0.name) }
   }
 }
 
