@@ -1,4 +1,6 @@
 /** Page entry. HyprAvatar calls show with every new state and still for a single picture. */
+import { encoderOf } from './film/encoder.mjs'
+import { film } from './film/film.mjs'
 import { loadingSign } from './loading.mjs'
 import { stage } from './stage.mjs'
 
@@ -21,8 +23,9 @@ function draw(time) {
   live.draw(time)
 }
 
-/** The next picture is due even if this one fails. */
+/** The next picture is due even if this one fails. A film has its own clock. */
 function loop() {
+  if (!globalThis.avatar.running) return
   requestAnimationFrame(loop)
   draw(now())
 }
@@ -54,8 +57,19 @@ function catchUp(time) {
   for (let missed = Math.max(drawn, time - 6) + .3; missed < time; missed += .3) live.draw(missed)
 }
 
+const camera = film(live, encoderOf(canvas))
+
 globalThis.avatar = {
   running: false,
+  film: {
+    measure: live.measure,
+    open(state, format) {
+      globalThis.avatar.running = false
+      return camera.open(state, format)
+    },
+    shoot: camera.shoot,
+    finish: camera.finish,
+  },
   show(state) { show(state) },
   start() {
     addEventListener('resize', fit)
