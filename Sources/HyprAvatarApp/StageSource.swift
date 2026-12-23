@@ -10,6 +10,9 @@ package struct StageSource: Codable, Equatable, Sendable {
   /// The last calls of its functions. Built-in ones have none.
   package var calls: AddonCalls?
 
+  /// The walls that a room declares.
+  package private(set) var space: RoomSpace?
+
   init(addon: String, source: String? = nil) {
     self.addon = addon
     self.source = source
@@ -18,6 +21,7 @@ package struct StageSource: Codable, Equatable, Sendable {
   init(_ addon: Addon) {
     self.init(addon: addon.manifest.id, source: addon.source)
     calls = AddonCalls(of: addon)
+    space = addon.manifest.space
   }
 
   /// The current version of the add-on, or nil if it is gone.

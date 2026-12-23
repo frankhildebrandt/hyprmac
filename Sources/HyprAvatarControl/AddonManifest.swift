@@ -9,7 +9,7 @@ package struct AddonManifest: Equatable, Sendable {
   static let filePattern = "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.m?js$"
   static let maxFunctions = 32
   private static let fields: Set = [
-    "format", "id", "name", "kind", "main", "prompt", "functions", "scene",
+    "format", "id", "name", "kind", "main", "prompt", "functions", "scene", "space",
   ]
 
   package let id: String
@@ -19,6 +19,8 @@ package struct AddonManifest: Equatable, Sendable {
   package let functions: [String: AddonFunction]
   /// Tells a model in a few words what this is and when to use it.
   package let prompt: String
+  /// The walls of a room. Without them the whole floor is free.
+  package let space: RoomSpace?
   private let scene: String?
   private let json: String
 
@@ -43,9 +45,10 @@ package struct AddonManifest: Equatable, Sendable {
     }
     functions = try Dictionary(
       uniqueKeysWithValues: entries.map { ($0, try AddonFunction($0, $1)) })
-    guard kind == .room || fields["scene"] == nil else {
-      throw CommandError("Only a room can declare a scene")
+    guard kind == .room || (fields["scene"] == nil && fields["space"] == nil) else {
+      throw CommandError("Only a room can declare a scene or a space")
     }
+    space = try fields["space"].map(RoomSpace.init)
     scene = try (fields["scene"] as? Message).map(Wire.encode)
     self.json = json
     _ = try light()

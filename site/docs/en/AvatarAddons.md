@@ -95,6 +95,7 @@ Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
 | `prompt` | A short prompt of up to 400 characters: what is it, what can it do and when does it fit? |
 | `functions` | Up to 32 functions, allowed for every kind. |
 | `scene` | Only for `room`: the light in which the room appears. |
+| `space` | Only for `room`: the [free space](#small-rooms) between walls and furniture. |
 
 Write `prompt` for a model that has never seen the prop. From this text, the
 functions and their values alone, it decides whether and how to use the prop.
@@ -362,6 +363,7 @@ room is chosen.
       }
     }
   },
+  "space": { "minX": -5, "maxX": 5, "minZ": -1 },
   "scene": {
     "ambient": 0.72,
     "backdrop": "#e8e2d8",
@@ -408,13 +410,28 @@ export default function gallery({ THREE, shape, ease }) {
   not the scenery.
 - Keep the middle and the side towards the audience free. The camera stands
   there, about seven metres from the figure for `wide` and further away in narrow
-  windows.
+  windows. Closed rooms use `space`.
 - `update(calls, time)` is optional, for example for water or clouds. `calls`
   contains the calls of its functions as for a prop. Use them with
   `avatar_addon_call`. They do not change the light of the stage. Use
   `avatar_scene_set` for that.
 - `avatar_use` with `construct` returns to the empty stage, `axo` to the built-in
   figure.
+
+### Small rooms
+
+`space` tells the stage where there is room. All fields are optional and in
+metres:
+
+| Field | Meaning |
+| --- | --- |
+| `minX`, `maxX`, `minZ`, `maxZ` | Area in which the figure may stand. `avatar_move` refuses a mark outside and names the allowed values. |
+| `cameraDistance` | Greatest distance between the camera and what it shows, from `1` to `40`. |
+
+If the figure enters the room outside the area, it goes to the nearest free spot.
+If the camera would stand behind a wall, it stays within the allowed distance and
+uses a wider angle. This still looks natural from about two to three metres.
+Props may stand anywhere.
 
 ## Limits and errors
 

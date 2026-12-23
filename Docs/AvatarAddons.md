@@ -95,6 +95,7 @@ hyprmacctl avatar picture
 | `prompt` | Kurzer Prompt bis 400 Zeichen: Was ist es, was kann es und wann passt es? |
 | `functions` | Bis zu 32 Funktionen, bei jeder Art erlaubt. |
 | `scene` | Nur bei `room`: das Licht, mit dem der Raum erscheint. |
+| `space` | Nur bei `room`: der [freie Platz](#enge-räume) zwischen Wänden und Möbeln. |
 
 Schreibe `prompt` für ein Modell, das die Requisite noch nie gesehen hat. Es
 entscheidet allein anhand dieses Textes, der Funktionen und ihrer Werte, ob und
@@ -364,6 +365,7 @@ gewählt wird.
       }
     }
   },
+  "space": { "minX": -5, "maxX": 5, "minZ": -1 },
   "scene": {
     "ambient": 0.72,
     "backdrop": "#e8e2d8",
@@ -409,13 +411,29 @@ export default function gallery({ THREE, shape, ease }) {
 - Bei der Voreinstellung `auto` richtet sich die Kamera nach Figur und
   Requisiten, nicht nach der Kulisse.
 - Halte die Mitte und die Seite zum Publikum frei. Dort steht die Kamera, bei
-  `wide` rund sieben Meter vor der Figur, in schmalen Fenstern weiter weg.
+  `wide` rund sieben Meter vor der Figur, in schmalen Fenstern weiter weg. Für
+  geschlossene Räume gibt es `space`.
 - `update(calls, time)` ist optional, etwa für Wasser oder Wolken. `calls` enthält
   die Aufrufe seiner Funktionen wie bei einer Requisite. Du benutzt sie mit
   `avatar_addon_call`. Das Licht der Bühne ändern sie nicht, dafür gibt es
   `avatar_scene_set`.
 - `avatar_use` mit `construct` kehrt zur leeren Bühne zurück, `axo` zur
   eingebauten Figur.
+
+### Enge Räume
+
+`space` sagt der Bühne, wo Platz ist. Alle Felder sind optional und gelten in
+Metern:
+
+| Feld | Bedeutung |
+| --- | --- |
+| `minX`, `maxX`, `minZ`, `maxZ` | Bereich, in dem die Figur stehen darf. Ein Ziel außerhalb lehnt `avatar_move` mit den erlaubten Werten ab. |
+| `cameraDistance` | Größter Abstand der Kamera zu dem, was sie zeigt, von `1` bis `40`. |
+
+Betritt die Figur den Raum außerhalb des Bereichs, geht sie an den nächsten
+freien Platz. Würde die Kamera hinter einer Wand stehen, bleibt sie im erlaubten
+Abstand und nutzt einen größeren Blickwinkel. Ab etwa zwei bis drei Metern sieht
+das noch natürlich aus. Requisiten dürfen überall stehen.
 
 ## Grenzen und Fehler
 

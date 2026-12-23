@@ -45,7 +45,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.display.set <display>` | Show a slide beside the figure or point at a detail. |
 | `avatar.display.remove` | Close the display. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
-| `avatar.move <x> <z>` | Walk to a mark. |
+| `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
 | `avatar.camera <shot>` | Choose a framing: `auto`, `full`, `half`, `close`, `wide` or `side`. |
 | `avatar.use <addon>` | Show an installed figure or room. `axo` and `construct` are built in. |
