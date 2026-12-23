@@ -556,8 +556,9 @@ Beschränke ihn in der Google-Konsole auf diese eine API.
 
 1. Wähle im Menü **HyprAvatar → Schlüssel für die Stimme …** oder rufe
    `hyprmacctl avatar voice key` auf.
-2. Füge den Schlüssel ein. Er bleibt im Schlüsselbund dieses Macs. Einen Befehl, der ihn
-   entgegennimmt, gibt es absichtlich nicht.
+2. Füge den Schlüssel ein. Er bleibt im Schlüsselbund dieses Macs, falls du ihn nicht
+   selbst in die Lua-Datei schreibst. Einen Befehl, der ihn entgegennimmt, gibt es
+   absichtlich nicht.
 3. Die Figur stellt sich mit ihrer Stimme vor. Klappt das nicht, nennt ein Hinweis den Grund.
 
 Ohne Angabe spricht Chirp 3 HD „Kore“ in der Sprache der App. Eine andere
@@ -567,6 +568,18 @@ Ohne Angabe spricht Chirp 3 HD „Kore“ in der Sprache der App. Eine andere
 ```lua
 option("voice", "de-DE-Chirp3-HD-Puck")
 ```
+
+Bei eigenen Builds fragt macOS nach jedem Neustart, ob HyprAvatar den Schlüssel lesen
+darf. Das entfällt, wenn der Schlüssel in der Lua-Datei steht. Er gilt dann statt des
+Schlüssels aus dem Schlüsselbund und aus dem Menü:
+
+```lua
+option("voice_key", "AIza...")
+```
+
+Dort liegt er als lesbarer Text. Schütze die Datei mit
+`chmod 600 ~/.config/hypravatar/config.lua` und halte sie aus Git und geteilten Ordnern
+heraus. Im Status und in Fehlermeldungen erscheint der Schlüssel nicht.
 
 **Alles, was die Figur sagt, geht an Google und kann Geld kosten.** Jeder Satz wird nur
 einmal geholt, solange HyprAvatar läuft. Ein Vortrag holt beim Öffnen die Sätze aller

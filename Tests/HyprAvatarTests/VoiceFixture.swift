@@ -16,6 +16,10 @@ final class FakeGoogle: Sendable {
   var requests: [URLRequest] { state.withLock { $0.requests } }
   var texts: [String] { requests.compactMap(Self.text).sorted() }
 
+  var keys: [String] {
+    requests.compactMap { $0.value(forHTTPHeaderField: "X-Goog-Api-Key") }
+  }
+
   func answer(_ status: Int, after delay: Double = 0) {
     state.withLock { ($0.status, $0.delay) = (status, delay) }
   }

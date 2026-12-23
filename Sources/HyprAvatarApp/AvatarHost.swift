@@ -79,9 +79,9 @@ import HyprWindowing
     }
   }
 
-  /// Test sessions have no key and stay silent.
+  /// Test sessions have no key and stay silent. With a key in the configuration macOS has nothing to ask.
   private func unlockVoice() {
-    guard environment.session == nil else { return }
+    guard environment.session == nil, runtime.settings.voiceKey == nil else { return }
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
       let key = VoiceKeychain.load()
       DispatchQueue.main.async { self?.runtime.useVoiceKey(key) }
