@@ -183,20 +183,20 @@ test('only a room housing needs the foreground on an unobstructed floor', async 
 
 test('even a throwing room update cannot leave a broken material on the display', async () => {
   const { draw, find } = await stage()
-  const item = fixture(), errors = []
+  const item = fixture(), latest = new Map()
   item.update = () => {
     item.projector.model.children[0].material = null
     throw new Error('room failed')
   }
-  const report = (source, error) => errors.push(error.message)
+  const report = (source, error) => latest.set(source, error.message)
   const place = holder({ parent: new Group(), report, create: async source => roomItem(item, source, report) })
   await place.set({ addon: 'hall', source: 'one' }, 0)
   place.update({}, 2)
   assert.ok(!place.item.projector)
   draw(place.item.projector)
   assert.ok(find('Projector').visible && !find('Bronze'))
-  assert.match(errors[0], /^Projector:/)
-  assert.equal(errors[1], 'room failed')
+  assert.match(latest.get('one'), /Projector: .*model/)
+  assert.match(latest.get('one'), /room failed/)
 })
 
 test('the glow uses display RGB while the fan, lens and room share linear RGB', async () => {
@@ -220,4 +220,14 @@ test('the room housing stays out of the scene between frames while other add-ons
     screen.render(() => assert.ok(find('Bronze')))
     assert.ok(!find('Bronze'))
   }
+})
+
+test('a persistent error elsewhere in the scene leaves the room projector in service', async () => {
+  const { draw, find, screen } = await stage()
+  const room = roomItem(fixture(), 'hall', assert.fail)
+  draw(room.projector)
+  const fault = new Error('prop failed')
+  assert.throws(() => screen.render(() => { throw fault }), fault)
+  draw(room.projector, 3)
+  screen.render(() => assert.ok(find('Bronze') && !find('Projector').visible))
 })

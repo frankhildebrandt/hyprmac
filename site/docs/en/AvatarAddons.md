@@ -518,7 +518,9 @@ Create a detached model with fresh geometries and materials for each room
 instance. Keep it out of `root`. The stage takes ownership, skips a separate
 warm-up and disposes of the model on room changes. Leave the model and outlet
 unchanged. With a custom model, the casing and glass appear in front of the
-scenery. The figure and props can still obscure them.
+scenery. The figure and props can still obscure them. The stage draws the
+scenery first, so room reflections and refractions through glass omit the
+casing and display.
 
 Use up to 128 visible groups and meshes with at most 100,000 vertices in total.
 The casing has its own material rules. Use static geometry and one opaque

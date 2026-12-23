@@ -34,20 +34,28 @@ export function roomItem(item, source, report) {
     release(error)
   }
 
+  /** The host stores one message per source. Preserve both causes if one update breaks both. */
   function update(calls, time) {
+    let failure
     try {
       item.update?.(calls, time)
-    } finally {
-      if (projector) refresh()
+    } catch (error) {
+      failure = { error }
     }
+    if (projector) refresh(failure)
+    if (failure) throw failure.error
   }
 
-  function refresh() {
+  function refresh(failure) {
     try {
       if (item.projector !== description) throw new Error('Keep the same projector description')
       projector.verify?.(description)
       projector.color = checked(description.color, projector.color)
     } catch (error) {
+      if (failure) {
+        release()
+        throw new Error(`Projector: ${error?.message ?? error}. Room update: ${failure.error?.message ?? failure.error}`)
+      }
       release(error)
     }
   }

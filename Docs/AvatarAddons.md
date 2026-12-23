@@ -521,7 +521,9 @@ Erzeuge für jede Rauminstanz ein separates Modell mit frischen Geometrien und
 Materialien. Hänge es nicht an `root`. Die Bühne übernimmt es, wärmt es nicht
 separat vor und gibt es beim Wechsel frei. Lass Modell und Austritt unverändert.
 Mit eigenem Modell erscheinen Gehäuse und Glas vor der Kulisse. Figur und
-Requisiten können sie weiterhin verdecken.
+Requisiten können sie weiterhin verdecken. Die Bühne zeichnet die Kulisse
+zuerst. Projektionen in Spiegeln und brechendem Glas des Raums enthalten
+deshalb weder Gehäuse noch Anzeige.
 
 Verwende höchstens 128 sichtbare Gruppen und Meshes mit insgesamt höchstens
 100.000 Eckpunkten. Für das Gehäuse gelten eigene Materialregeln. Nutze

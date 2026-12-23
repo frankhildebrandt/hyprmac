@@ -306,3 +306,30 @@ func aSuspendedProjectorKeepsTheRoomLightInFrontOfScenery() async throws {
   }
   #expect(magenta > 20)
 }
+
+/// The host retains just the most recent diagnostic for a room source.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aSingleRoomDiagnosticKeepsBothUpdateFailures() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  try staged.install(
+    "hall", kind: "room",
+    module: """
+      export default ({ THREE }) => {
+        const part = new THREE.Mesh(new THREE.BoxGeometry(.32, .1, .2), new THREE.MeshBasicMaterial())
+        part.position.y = .05
+        const model = new THREE.Group().add(part)
+        const projector = { model, outlet: new THREE.Vector3(0, .1, 0) }
+        function update() {
+          part.material = null
+          throw new Error('room failed')
+        }
+        return { root: new THREE.Group(), projector, update }
+      }
+      """)
+  let state = try staged.state(after: [["avatar.use", "hall"]])
+  _ = try await staged.picture([(state, seconds: 0)], at: 1)
+  let message = try #require(staged.stage.addonErrors["hall"])
+  #expect(message.contains("Projector:") && message.contains("model"))
+  #expect(message.contains("room failed"))
+}
