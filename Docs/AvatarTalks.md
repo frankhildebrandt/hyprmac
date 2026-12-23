@@ -77,6 +77,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `flow` | [Ablauf oder Architektur](#abläufe-und-architektur) aus bis zu 12 Kästen in `nodes` und Pfeilen in `links`. |
+| `timeline` | [Zeitstrahl oder Projektplan](#zeitstrahl-und-projektplan) aus bis zu 10 `entries` mit Datum. |
 | `code` | Quelltext mit bis zu 20 Zeilen, farbig hervorgehoben. |
 | `timer` | Countdown über `seconds`, höchstens 24 Stunden. |
 | `pictures` | 2 bis 4 Bilder nebeneinander, etwa Vorher und Nachher. Jedes ist ein absoluter Pfad oder ein Objekt aus `file` und `label`. |
@@ -85,7 +86,8 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Farbe, etwa `#46d6ff`. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
-`columns`, `table`, `flow`, `code`, `timer` und `pictures`, dazu entweder `picture` oder `qr`.
+`columns`, `table`, `flow`, `timeline`, `code`, `timer` und `pictures`, dazu entweder
+`picture` oder `qr`.
 Neben `pictures` ist dafür kein Platz. Mit `focus`
 zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
 die anderen treten zurück. Mit `"shown": 1`, dann `2` und so weiter deckst du sie beim
@@ -185,6 +187,35 @@ ein Architekturbild auch, wo es gerade klemmt.
 Statt des Objekts nimmt `flow` auch ein `flowchart` in der Schreibweise von
 [Mermaid](https://mermaid.js.org/syntax/flowchart.html). Richtung, Farben und Gruppen darin
 haben keine Wirkung, `note`, `rating` und `active` gibt es nur im Objekt.
+
+#### Zeitstrahl und Projektplan
+
+`timeline` zeigt bis zu 10 Einträge mit Datum. Haben alle nur einen Anfang, stehen sie als
+Ereignisse auf einer Linie, etwa für eine Geschichte oder einen Fahrplan. Sobald ein
+Eintrag mit `to` ein Ende hat, wird daraus ein Projektplan mit einem Balken je Zeitraum.
+Einträge ohne `to` sind darin Meilensteine:
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "Der Umzug", "timeline": {
+  "today": "2026-03-10", "entries": [
+    { "text": "Planung", "from": "2026-01-12", "to": "2026-02-13", "state": "done" },
+    { "text": "Umzug der Daten", "from": "2026-02", "to": "2026-04", "state": "active" },
+    { "text": "Alles läuft", "from": "2026-05-04", "state": "open", "note": "Feiern!" }] } } }'
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `text` | Name des Eintrags. |
+| `from` | Ein Tag wie `2026-03-14`, ein Monat wie `2026-03` oder ein Jahr wie `2026`. |
+| `to` | Letzter Tag, Monat oder letztes Jahr eines Zeitraums, in derselben Schreibweise. |
+| `state` | Färbt den Eintrag als `open`, `active`, `done` oder `failed`. |
+| `note` | Kurze Bemerkung, etwa ein Ort oder eine Dauer. |
+| `today` | Neben `entries`: Eine Marke zeigt dieses Datum als heute. |
+
+Ereignisse stehen in der Reihenfolge ihrer Daten. Liegen sie dicht beieinander, rücken sie
+auseinander, bis alle Texte Platz haben. Die Zeilen eines Plans behalten deine Reihenfolge.
+Schickst du die Karte mit anderen Daten, Zuständen oder einem neuen `today`, gleiten Balken
+und Marke an ihren neuen Platz.
 
 #### Countdown
 

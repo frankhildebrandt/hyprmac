@@ -19,6 +19,12 @@ export function apart(context, paint) {
   context.restore()
 }
 
+const channels = colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16))
+
+/** A mixture of colours, each with its share of 1. */
+export const blend = parts => '#' + [0, 1, 2].map(i =>
+  Math.min(255, Math.round(parts.reduce((sum, [colour, share]) => sum + channels(colour)[i] * share, 0))).toString(16).padStart(2, '0')).join('')
+
 const faded = (colour, share) => share >= 1 ? colour : `color-mix(in srgb, ${colour} ${100 * share}%, transparent)`
 
 /**

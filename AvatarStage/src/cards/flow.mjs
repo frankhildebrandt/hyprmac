@@ -2,7 +2,7 @@
 import { MathUtils } from 'three'
 import { plan } from './plan.mjs'
 import { ratings } from './rating.mjs'
-import { apart, glowing, ink, soft } from './style.mjs'
+import { apart, blend, glowing, ink, soft } from './style.mjs'
 import { heightOf, rise } from './text.mjs'
 
 const { clamp } = MathUtils
@@ -17,13 +17,8 @@ export const pace = ({ flow: { links } }) => links.some(link => link.active) ? 3
 
 export const areas = (context, { flow }, box) => plan(context, flow, box).boxes.map(({ x, y, width, height }) => ({ x, y, width, height }))
 
-const channels = colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16))
-
 /** The colour of a box between the usual one and those of its ratings. */
-function tint(usual, shares) {
-  const rest = Math.max(0, 1 - shares.reduce((sum, share) => sum + share, 0)), parts = [[usual, rest], ...names.map((name, k) => [ratings[name], shares[k]])]
-  return '#' + [0, 1, 2].map(i => Math.round(clamp(parts.reduce((sum, [colour, share]) => sum + channels(colour)[i] * share, 0), 0, 255)).toString(16).padStart(2, '0')).join('')
-}
+const tint = (usual, shares) => blend([[usual, Math.max(0, 1 - shares.reduce((sum, share) => sum + share, 0))], ...names.map((name, k) => [ratings[name], shares[k]])])
 
 const outlines = {
   box: (context, { x, y, width, height }) => context.roundRect(x, y, width, height, 20),

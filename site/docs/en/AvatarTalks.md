@@ -75,6 +75,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `flow` | [Process or architecture](#processes-and-architecture) made of up to 12 boxes in `nodes` and arrows in `links`. |
+| `timeline` | [Timeline or project plan](#timelines-and-project-plans) made of up to 10 `entries` with dates. |
 | `code` | Source code with up to 20 lines, in colors. |
 | `timer` | Countdown of `seconds`, at most 24 hours. |
 | `pictures` | 2 to 4 pictures side by side, such as before and after. Each one is an absolute path or an object with `file` and `label`. |
@@ -83,7 +84,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Color, such as `#46d6ff`. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `columns`,
-`table`, `flow`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+`table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
 no room for these beside `pictures`. With `focus` the
 figure points at an entry, such as a point, a tile or a line of code, and the others
 step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
@@ -182,6 +183,34 @@ architecture also shows where it is stuck.
 Instead of the object, `flow` also takes a `flowchart` in the syntax of
 [Mermaid](https://mermaid.js.org/syntax/flowchart.html). Directions, colors and groups in it
 have no effect, and `note`, `rating` and `active` exist only in the object.
+
+#### Timelines and project plans
+
+`timeline` shows up to 10 entries with dates. If all of them only have a beginning, they
+stand as events on a line, for example for a history or a roadmap. As soon as one entry
+has an end in `to`, it becomes a project plan with a bar for each period. Entries without
+`to` are its milestones:
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "Der Umzug", "timeline": {
+  "today": "2026-03-10", "entries": [
+    { "text": "Planung", "from": "2026-01-12", "to": "2026-02-13", "state": "done" },
+    { "text": "Umzug der Daten", "from": "2026-02", "to": "2026-04", "state": "active" },
+    { "text": "Alles läuft", "from": "2026-05-04", "state": "open", "note": "Feiern!" }] } } }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `text` | Name of the entry. |
+| `from` | A day such as `2026-03-14`, a month such as `2026-03` or a year such as `2026`. |
+| `to` | Last day, month or year of a period, written the same way. |
+| `state` | Colors the entry as `open`, `active`, `done` or `failed`. |
+| `note` | Short remark, such as a place or a duration. |
+| `today` | Beside `entries`: a mark shows this date as today. |
+
+Events stand in the order of their dates. If they are close together, they move apart
+until all texts have room. The rows of a plan keep your order. If you send the card with
+other dates, states or a new `today`, the bars and the mark glide to their new places.
 
 #### Countdown
 

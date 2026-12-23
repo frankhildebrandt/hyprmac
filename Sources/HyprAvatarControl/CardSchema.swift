@@ -50,6 +50,7 @@ extension Card {
           "rows": list(1...Table.maxRows, row),
         ], ["rows"], "Rows with one text per column. Columns of numbers align to the right."),
       "flow": flow,
+      "timeline": timeline,
       "code": [
         "type": "string",
         "description":
@@ -140,6 +141,24 @@ extension Card {
       "description":
         "Boxes and arrows for a process, a decision, a hierarchy or an architecture. The stage arranges them. Up to 8 boxes stay large. Send the card again when a note, a rating or active changes.",
     ]
+  }
+
+  private static var timeline: Message {
+    let date: Message = ["type": "string", "pattern": Timeline.datePattern]
+    let entry = object(
+      [
+        "text": text(Timeline.Entry.textLimit), "from": date,
+        "to": date.merging(["description": "The last day, month or year of a period"]) { $1 },
+        "state": ["type": "string", "enum": Step.State.allCases.map(\.rawValue)],
+        "note": text(Timeline.Entry.noteLimit, "Such as a place or a duration"),
+      ], ["text", "from"])
+    return object(
+      [
+        "entries": list(1...Timeline.limit, entry),
+        "today": date.merging(["description": "Marks this date as today"]) { $1 },
+      ], ["entries"],
+      "Events on a line, for a history or a roadmap. With to in an entry a project plan with bars, and entries without to are milestones. Dates are 2026, 2026-03 or 2026-03-14. Send the card again when a date or a state changes."
+    )
   }
 
   private static var rating: Message {

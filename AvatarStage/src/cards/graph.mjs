@@ -2,6 +2,8 @@
  * Arrange linked boxes in ranks, so that the links lead forward and cross as little as possible.
  * at is the place within a rank, measured in boxes. A link passes the ranks between its ends in a narrow gap.
  */
+import { separate } from './separate.mjs'
+
 const passing = .35, sweeps = 6
 const mean = list => list.reduce((sum, value) => sum + value, 0) / list.length
 
@@ -79,21 +81,10 @@ function untangle(layers, cells) {
   for (const layer of layers) layer.sort((a, b) => a.order - b.order)
 }
 
-/** Move every cell as close to its neighbours as the distance to the next ones allows. Cells that touch move as one group. */
+/** Move every cell as close to its neighbours as the distance to the next ones allows. */
 function settle(layer) {
-  const groups = []
-  let start = 0
-  for (const [i, cell] of layer.entries()) {
-    if (i) start += (layer[i - 1].size + cell.size) / 2
-    const wish = cell.near.length ? mean(cell.near.map(next => next.at)) : cell.at
-    let group = { wishes: [wish - start], cells: [[cell, start]] }
-    while (groups.length && mean(groups.at(-1).wishes) > mean(group.wishes)) {
-      const last = groups.pop()
-      group = { wishes: [...last.wishes, ...group.wishes], cells: [...last.cells, ...group.cells] }
-    }
-    groups.push(group)
-  }
-  for (const { wishes, cells } of groups) for (const [cell, offset] of cells) cell.at = mean(wishes) + offset
+  const places = separate(layer.map(cell => ({ size: cell.size, wish: cell.near.length ? mean(cell.near.map(next => next.at)) : cell.at })))
+  layer.forEach((cell, i) => { cell.at = places[i] })
 }
 
 function spread(layers, cells) {

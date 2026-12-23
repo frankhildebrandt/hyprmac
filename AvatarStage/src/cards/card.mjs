@@ -1,6 +1,6 @@
 /** One card on its own canvas. It is painted again only while something on it moves. */
 import { liveTexture } from '../live.mjs'
-import { entries, face, pace, values } from './face.mjs'
+import { entries, face, origins, pace, values } from './face.mjs'
 import { moment } from './moment.mjs'
 import { height, width } from './style.mjs'
 
@@ -23,7 +23,7 @@ export function card(createCanvas = browserCanvas, paint = face) {
     wanted = key
     content = next
     areas = entries(context, next)
-    now.set({ values: values(next), count: areas.length, shown, focus, caption: next.text }, time)
+    now.set({ values: values(next), origins: origins(next), count: areas.length, shown, focus, caption: next.text }, time)
     isFinished = false
   }
 
