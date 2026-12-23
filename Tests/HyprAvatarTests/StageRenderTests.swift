@@ -262,3 +262,36 @@ func aMovieBehindTheSceneStartsAgainAtItsEnd() async throws {
     #expect((color.redComponent > color.blueComponent) == isRed, "after \(seconds) s")
   }
 }
+
+/// WebKit needs three times longer to write a canvas into an existing sRGB texture than to replace it.
+/// Cards, notices and movies change in every frame, so they must take the fast way.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func movingPicturesTakeTheFastWayToTheGraphicsCard() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  var state = try StageState(light: "holodeck", camera: .auto, lights: LightTable())
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  _ = try await stage.view.callAsyncJavaScript(
+    """
+    const gl = document.querySelector('canvas').getContext('webgl2')
+    globalThis.ways = { texImage2D: 0, texSubImage2D: 0 }
+    for (const name of Object.keys(ways)) {
+      const original = gl[name].bind(gl)
+      gl[name] = (...values) => {
+        if (values.at(-1) instanceof HTMLCanvasElement) ways[name]++
+        return original(...values)
+      }
+    }
+    """, contentWorld: .page)
+  state.show(
+    try DisplayPatch(#"{"card":{"number":{"value":7}}}"#)
+      .applied(to: nil, source: nil, side: .right))
+  _ = try state.notify(NoticePatch(#"{"title":"Tea"}"#))
+  state.speech = Speech("Hello there", after: nil)
+  for seconds in [10.2, 10.6, 11.0] {
+    _ = try await stage.still([(state, seconds: 10)], at: seconds, width: 320, height: 240)
+  }
+  let ways = try await stage.view.callAsyncJavaScript("return ways", contentWorld: .page)
+  let counts = try #require(ways as? [String: Int])
+  #expect(counts["texSubImage2D"] == 0 && counts["texImage2D", default: 0] > 4, "\(counts)")
+}
