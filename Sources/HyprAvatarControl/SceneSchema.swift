@@ -21,7 +21,7 @@ extension ScenePatch {
     room["removeSpots"] = ["type": "array", "items": id]
     var schema = object(room)
     schema["description"] =
-      "Changes to the room. Positions in metres, +x right, +y up, +z towards the audience. "
+      "Lighting and backdrop in the current room. Positions in metres, +x right, +y up, +z towards the audience. "
       + "Angles in degrees, duration in seconds."
     return schema
   }

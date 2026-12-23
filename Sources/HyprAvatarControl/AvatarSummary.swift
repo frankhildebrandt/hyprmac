@@ -2,14 +2,29 @@ extension AvatarCommand {
   /// Shown in the command line help and to MCP clients.
   var summary: String {
     switch self {
-    case .status: "Read the scene, the figure, the camera, available lights and errors"
-    case .setScene: "Change ambient light, backdrop and spotlights in one step"
+    case .status:
+      "Read the stage before making changes. Check the scene, figure, room (place), props, camera, "
+        + "notices, available lights and errors. Discover installed add-ons with avatar.addon.list "
+        + "and prop controls with avatar.prop.list."
+    case .setScene:
+      "Adjust ambient light, backdrop and individual spotlights together in the current room. "
+        + "Use avatar.light for a preset, avatar.mood for the figure's expression and avatar.use to switch rooms."
     case .resetScene:
       "Clear the stage and return to the configured scene, light and camera. The display, a talk and notices close too."
-    case .light: "Replace the light by a named mood. avatar.status lists the available names."
-    case .gesture: "Play a gesture once"
+    case .light:
+      """
+      Replace the stage lighting with a named preset. Defaults include holodeck for a grid \
+      with blue rim light, day for even white light, studio for soft light on pale blue, \
+      evening for a warm sunset, stage for warm and blue spotlights and night for dim blue \
+      moonlight. Lua can add or redefine presets. Check avatar.status for names. For a room's \
+      own lamps check avatar.addon.list.
+      """
+    case .gesture:
+      "Play a standard gesture once, e.g. wave to greet or nod to agree. For custom moves, "
+        + "check the active figure's functions in avatar.addon.list and use avatar.addon.call."
     case .mood:
-      "Give the figure a lasting mood that its face and posture show, also while it speaks. neutral ends it."
+      "Set the figure's lasting expression and posture, even during speech. Use serious for a solemn "
+        + "delivery and neutral to clear it. For stage lighting use avatar.light."
     case .say:
       "Let the figure say something. It moves its mouth and hands and the words appear as subtitles. With a voice it speaks aloud, avatar.status tells whether it hasKey. The reply tells how many seconds it takes. A new text replaces the last one."
     case .silence: "Stop the figure in the middle of its speech"
@@ -25,10 +40,32 @@ extension AvatarCommand {
       "Show a photo or a looping movie from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
     case .removePhoto: "Take the photo away and return to the backdrop behind it"
     case .setDisplay:
-      "Show a picture, a movie or a card on the glass display beside the figure, or point at a detail of it. A card is drawn from text and values: lists, charts, dashboards, tables, flowcharts, project plans, timelines, code and more."
+      """
+      On the glass display beside the figure, use display.file for an image or movie or \
+      display.card for text and values. Use title for a headline or text for a quote. Pick at \
+      most one main format. Use items for lists, number for one result, tiles for several \
+      KPIs and trends, steps for task states, columns for arguments side by side, table for \
+      exact values, code for source lines, timer for a countdown or pictures for comparing 2 \
+      to 4 images. Use flow for processes or architecture (nodes and links or a Mermaid \
+      flowchart), timeline for dated events (from) or a project plan (from and to), chart for \
+      data patterns. Set chart.kind to bars for comparisons, line for trends, ring for \
+      shares, waterfall for gains and losses or heatmap for a grid of intensities. Add \
+      picture for an illustration or qr for a link. Omit both with pictures. Use point for \
+      details, focus to point at entries and shown to reveal more. For background progress \
+      use avatar.notice.set.
+      """
     case .removeDisplay: "Close the display"
     case .openDeck:
-      "Start a talk from slides, a PDF or a Markdown file. The reply names the slide and its notes, avatar.deck.go turns the pages. problems lists commands of slides that will not work, seconds is the length with autoplay, after which the talk ends by itself. Without autoplay, end it with avatar.deck.close."
+      """
+      Start a talk from slides, PDF, Markdown or JSON. Begin with file or card. Later slides \
+      need content or a display field such as zoom. On entry, a slide can start speech (say), \
+      a gesture, an effect and up to \(SlideCommands.limit) commands. For delays use separate slides \
+      with autoplay. Set seconds on a slide to override its timing, even during speech. \
+      The reply identifies the slide and includes any notes. Check problems for commands \
+      that cannot run. With autoplay, seconds gives the planned duration and the talk \
+      closes automatically unless looping. avatar.deck.go turns the pages. End a manual \
+      talk with avatar.deck.close.
+      """
     case .goDeck:
       "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card, play and pause control autoplay. The reply holds the notes to speak and, while a card reveals its entries, step and steps. last tells that nothing follows."
     case .closeDeck:
@@ -37,21 +74,32 @@ extension AvatarCommand {
       "Make an MP4 film with sound of a whole talk, in the background and faster than it plays. The reply comes at once, seconds is the length. avatar.status shows film with its state, progress and file. A slide stays as long as with autoplay. A talk that has ended is no longer open, so pass its deck again."
     case .cancelFilm: "Stop making the film and remove the unfinished file"
     case .setNotice:
-      "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it. \(Notice.limit) fit on the stage. A further one pushes out the oldest, errors go last."
+      "Float a message in front of the stage without replacing the slide. The figure glances at it. "
+        + "For a background job send a title and progress from 0 to 1 (0.75 for 75%). "
+        + "Use the same id to update it. Up to \(Notice.limit) notices fit. A new one displaces the oldest, errors last."
     case .removeNotice: "Take a notice away before its time is over"
     case .use:
-      "Show an installed figure or room by its ID. axo and construct are the built-in ones."
+      "Switch to a figure or room by ID from avatar.addon.list. Built-ins are axo for the default "
+        + "axolotl in a hoodie and construct for the empty stage. Choosing construct keeps props and lighting. "
+        + "A room may set its own lighting and limit movement. Place objects with avatar.prop.set."
     case .listProps:
-      "Read which props are available, what each one is for and how to call its functions"
+      "Find installed props by purpose. For a writable board or a gauge, check the available "
+        + "functions, parameters and units before choosing one. Place it with avatar.prop.set. "
+        + "onStage lists instance IDs to use with avatar.prop.call."
     case .setProp:
       "Place an installed prop or move one that is already on the stage. Without x and z a new prop finds a free spot beside the figure and makes way for the display. avatar.status lists overlaps, for example after your own positions."
     case .removeProp: "Take a prop off the stage"
     case .callProp:
-      "Call a function of a prop. avatar.prop.list describes them. Omitted values keep their last setting."
+      "Call a function on a placed prop using its instance ID. See avatar.prop.list for functions "
+        + "and accepted values. Omitted values keep their last setting."
     case .listAddons:
-      "Read the installed figures, rooms and props, and how to call the functions of figures and rooms"
+      "Find installed figures, rooms and props by purpose and ID. For figures and rooms check "
+        + "onStage and functions for custom movements or lighting. Select one with avatar.use "
+        + "and call its functions with avatar.addon.call. For prop controls see avatar.prop.list."
     case .callAddon:
-      "Call a function of the figure or room on the stage. avatar.addon.list describes them. Omitted values keep their last setting."
+      "Call a function of the active figure or room. Check avatar.addon.list for names and values. "
+        + "Depending on the add-on, functions may play a custom gesture, change an idle motion "
+        + "or control room lamps. Omitted values keep their last setting."
     case .installAddon:
       "Install or update an add-on from a local folder. The user confirms a new one on the Mac. "
         + "Guide: https://frankhildebrandt.github.io/hyprmac/en/agents/avatar-addons.md"

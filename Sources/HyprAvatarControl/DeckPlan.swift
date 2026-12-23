@@ -150,13 +150,13 @@ extension DeckPlan {
       "slides": [
         "type": "array", "items": ["type": "object"], "minItems": 1, "maxItems": Deck.limit,
         "description":
-          "Each slide has the fields of display in avatar_display_set and optionally notes, the text "
-          + "you keep in mind. When it appears, gesture and effect play once, the figure speaks say and commands direct the stage, "
+          "Use the display fields of avatar_display_set directly on each slide. The first slide needs file or card. "
+          + "Later slides can continue the previous one with a field such as zoom. Commands alone cannot make a slide. "
+          + "Optional notes stay off screen. On entry, gesture and effect play once, the figure speaks say and commands direct the stage, "
           + #"such as [["avatar.light", "stage"], ["avatar.move", -1.5, 0], ["avatar.prop.call", "wheel", "spin", {}]]. "#
           + "A command is the name of a tool with dots, followed by its arguments in their order. "
           + "Allowed are \(SlideCommands.names). "
-          + "A card with shown reveals its other entries one by one. A slide without "
-          + "file and card continues the previous one, for example with a detail.",
+          + "With shown, the remaining entries appear one by one without replaying commands.",
       ],
       "slide": [
         "type": "integer", "minimum": 1, "maximum": Deck.limit,
