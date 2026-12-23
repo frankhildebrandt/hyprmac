@@ -4,8 +4,8 @@ struct TileResize {
   let original: CGRect
   let proposed: CGRect
 
-  /// Translate a dragged shared edge into a fraction of the available space, excluding the gap.
-  func ratio(_ a: CGRect, _ b: CGRect, horizontal: Bool) -> CGFloat? {
+  /// Measure movement against the same usable extent as the split, excluding all row gaps.
+  func ratio(_ a: CGRect, _ b: CGRect, horizontal: Bool, trailingGaps: Int = 0) -> CGFloat? {
     guard !a.isEmpty, !b.isEmpty else { return nil }
     let end: KeyPath<CGRect, CGFloat> = horizontal ? \.maxX : \.maxY
     let start: KeyPath<CGRect, CGFloat> = horizontal ? \.minX : \.minY
@@ -20,7 +20,10 @@ struct TileResize {
     }
     let delta = proposed[keyPath: edge] - original[keyPath: edge]
     guard abs(delta) > 1 else { return nil }
-    let total = a[keyPath: side] + b[keyPath: side]
+    let gap = max(0, b[keyPath: start] - a[keyPath: end])
+    let available = a[keyPath: side] + b[keyPath: side]
+    let remaining = available - CGFloat(trailingGaps) * gap
+    let total = remaining > 0 ? remaining : available
     return min(0.9, max(0.1, (a[keyPath: side] + delta) / total))
   }
 }
@@ -33,7 +36,11 @@ extension Split {
     case .branch(let horizontal, let old, let a, let b, let share):
       let first = a.adjusting(resize, frames: frames)
       let second = b.adjusting(resize, frames: frames)
-      let ratio = resize.ratio(first.bounds, second.bounds, horizontal: horizontal) ?? old
+      let ratio =
+        resize.ratio(
+          first.bounds, second.bounds, horizontal: horizontal,
+          trailingGaps: share?.trailingGaps ?? 0)
+        ?? old
       let tree = Split.branch(
         horizontal: horizontal, ratio: ratio, first.tree, second.tree, share: share)
       return (tree, first.bounds.union(second.bounds))

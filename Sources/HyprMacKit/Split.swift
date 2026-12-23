@@ -73,7 +73,7 @@ indirect enum Split: Codable, Equatable {
         horizontal, ratio, gap,
         first: a.minimum(horizontal: horizontal, gap: gap, sizes: minimums),
         second: b.minimum(horizontal: horizontal, gap: gap, sizes: minimums),
-        trailingGaps: share?.ratio == ratio ? share?.trailingGaps ?? 0 : 0)
+        trailingGaps: share?.trailingGaps ?? 0)
       return a.frames(in: left, gap: gap, minimums: minimums).merging(
         b.frames(in: right, gap: gap, minimums: minimums)
       ) { first, _ in first

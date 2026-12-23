@@ -4,6 +4,16 @@ import Testing
 @testable import HyprMacKit
 
 extension WorkspaceAppTests {
+  @Test func aSmallDividerMoveIsMeasuredAfterTheGapsBetweenLaterRows() throws {
+    var desktop = try populated()
+    let before = desktop.frames(gap: 12)
+    #expect(before["a"]?.height == 384)
+    try desktop.execute(["window.resize_step", "a", "down", "4"], frames: before)
+    #expect(desktop.frames(gap: 12)["a"]?.height == 388)
+    try connect(&desktop)
+    #expect(desktop.frames(gap: 12)["a"]?.height == 388)
+  }
+
   private func populated() throws -> Desktop {
     var desktop = Desktop()
     try connect(&desktop)
