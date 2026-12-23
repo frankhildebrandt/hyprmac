@@ -40,13 +40,22 @@ struct Desktop {
     _ id: String, on display: String, bundle: String, title: String, frame: CGRect, rules: [Rule],
     native: NativeDesktop? = nil
   ) {
-    guard owner(of: id) == nil else { return }
-    let rule = rules.first { $0.bundle == bundle && ($0.title.map { title.contains($0) } ?? true) }
+    if let owner = owner(of: id) {
+      if !bundle.isEmpty, spaces[owner]?.bundles[id] != bundle {
+        spaces[owner]?.bundles[id] = bundle
+      }
+      return
+    }
+    let place = spaces.first { $0.value.hasPlace(for: bundle) }
+    let preceding = rules.prefix(place?.value.appRule?.ruleIndex ?? rules.count)
+    let rule = preceding.first {
+      $0.bundle == bundle && ($0.title.map { title.contains($0) } ?? true)
+    }
     guard let area = areas[display],
       let front = native.map({ workspace(on: $0) }) ?? visible[display]
     else { return }
-    let target =
-      rule?.workspace.flatMap { isAvailable(front) && isAvailable($0) ? $0 : nil } ?? front
+    let requested = rule == nil ? place?.key : rule?.workspace
+    let target = requested.flatMap { isAvailable(front) && isAvailable($0) ? $0 : nil } ?? front
     bind(target, like: front)
     expectRelocation(
       id, from: spaces[front]?.location?.screen, to: spaces[target]?.location?.screen)
@@ -56,6 +65,7 @@ struct Desktop {
       let destination = layoutArea(for: target) ?? area
       spaces[target, default: Workspace()].insert(id, in: destination)
     }
+    if !bundle.isEmpty { spaces[target]?.bundles[id] = bundle }
   }
 
   mutating func add(_ id: String, on display: String) {

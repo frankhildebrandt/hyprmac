@@ -23,10 +23,16 @@ struct AppRow: Codable, Equatable {
   }
 }
 
+struct WorkspaceApps: Codable, Equatable {
+  let rows: [AppRow]
+  /// Only explicit window rules above the declaration can override a free place.
+  let ruleIndex: Int
+}
+
 struct WorkspaceRule: Codable, Equatable {
   let monitor: String
   let layout: Layout
-  var rows: [AppRow] = []
+  var apps: WorkspaceApps?
 
   static func validateName(_ name: String) throws {
     guard name.utf8.count <= 256, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,

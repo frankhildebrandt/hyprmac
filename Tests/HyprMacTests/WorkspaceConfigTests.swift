@@ -52,6 +52,26 @@ struct WorkspaceConfigTests {
     #expect(status["6"]?["weights"] as? [Double] == [37, 37, 26])
   }
 
+  @Test func appRowsFollowTheSameFirstMatchOrderAsTitleAndFloatingRules() throws {
+    var settings = Settings()
+    try reload(
+      """
+      rule("app", "", true, "Popup")
+      workspace(6, {monitor = "main", apps = {"app"}})
+      rule("app", "extra", false)
+      """, into: &settings)
+    var desktop = Desktop()
+    let area = CGRect(x: 0, y: 0, width: 900, height: 900)
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    for id in ["Popup", "first", "second"] {
+      desktop.discover(id, on: "d", bundle: "app", title: id, frame: area, rules: settings.rules)
+    }
+    #expect(desktop.current.floating["Popup"] == area)
+    #expect(desktop.owner(of: "first") == "6")
+    #expect(desktop.owner(of: "second") == "extra")
+  }
+
   @Test(arguments: [
     "apps = false", "apps = {}", "apps = {{}}", "apps = {'a', [3] = 'b'}",
     "apps = {{'a', typo = 'b'}}", "apps = {{17}}", "apps = {'a+b'}", "apps = {'2:a'}",

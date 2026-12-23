@@ -11,9 +11,9 @@ extension Desktop {
         "monitor": rule.monitor, "initialLayout": rule.layout.rawValue, "pending": true,
       ]
       row["display"] = display
-      if !rule.rows.isEmpty {
-        row["apps"] = rule.rows.map(\.apps)
-        row["weights"] = rule.rows.map(\.weight)
+      if let apps = rule.apps {
+        row["apps"] = apps.rows.map(\.apps)
+        row["weights"] = apps.rows.map(\.weight)
       }
       if let snapshot {
         let target = rule.resolve(in: snapshot.areas, primary: snapshot.primary)

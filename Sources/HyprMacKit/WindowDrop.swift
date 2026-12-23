@@ -36,7 +36,10 @@ extension Desktop {
     }
     let floating = spaces[source]?.floating[id]
     let crossing = source != destination
-    if crossing { spaces[source]?.remove(id) }
+    if crossing {
+      space.bundles[id] = spaces[source]?.bundles[id]
+      spaces[source]?.remove(id)
+    }
     if let floating {
       let centered = floating.offsetBy(dx: point.x - floating.midX, dy: point.y - floating.midY)
       space.setFloating(id, frame: (observedFrame ?? centered).fitting(area))
