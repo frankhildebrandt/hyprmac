@@ -89,6 +89,9 @@ Fenster bleiben beim Neuladen auf ihrem bisherigen Workspace.
   kann ein weiteres passendes Fenster auf diesem Workspace nachrücken.
   Ein ausgeblendetes, selbst minimiertes oder vorübergehend vom Tiling
   ausgenommenes Fenster gibt nur die Fläche bis zur Rückkehr frei.
+  Ziehen, `window.resize_step` und `layout.ratio` ändern die sichtbaren
+  Teilungen. Kehrt das Fenster zurück, erhält es seinen bisherigen Anteil.
+  Die übrigen Reihen und Spalten behalten ihr neues Verhältnis zueinander.
 - **Master** behält seine eigene Reihenfolge. Wechselst du zurück zu Dwindle,
   gelten wieder die festen Plätze.
 

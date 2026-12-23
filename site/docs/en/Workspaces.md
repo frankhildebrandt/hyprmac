@@ -76,7 +76,9 @@ window rules. Reloading leaves known windows on their current workspaces.
 - **Moving a window away or floating it** frees its position. When a window closes,
   another matching window on this workspace can take its place. A hidden, manually
   minimized or temporarily suspended window frees its area until it returns, keeping
-  its claim to the position.
+  its claim to the position. Dragging, `window.resize_step` and `layout.ratio`
+  adjust visible dividers. When the window returns, it gets its previous share
+  back. The other rows and columns retain their new proportions relative to each other.
 - **Master** keeps its own ordering. Switching back to Dwindle restores fixed positions.
 
 For restarts in the same macOS session, HyprMac remembers each listed window's bundle ID

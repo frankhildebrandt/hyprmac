@@ -26,7 +26,8 @@ indirect enum Split: Codable, Equatable {
         guard share.ratio > 0, share.ratio < 1, (0..<b.ids.count).contains(share.trailingGaps)
         else { return false }
       }
-      return (share?.ratio == ratio || (0.1...0.9).contains(ratio)) && a.valid && b.valid
+      let validRatio = share == nil ? (0.1...0.9).contains(ratio) : ratio > 0 && ratio < 1
+      return validRatio && a.valid && b.valid
     }
   }
 

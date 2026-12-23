@@ -34,11 +34,15 @@ extension Workspace {
   func excluding(_ ids: Set<String>) -> Workspace {
     guard !ids.isEmpty else { return self }
     var visible = self
-    if appRule != nil, !ids.isDisjoint(with: order) {
+    let projectsRows = layout == .dwindle && appRule != nil && !ids.isDisjoint(with: order)
+    if projectsRows {
       let placed = Set(occupiedRows.flatMap(\.ids))
       visible.bundles = bundles.filter { placed.contains($0.key) }
     }
     for id in ids { visible.remove(id) }
+    if projectsRows, let tree, tree != tree.defaults, let projected = visible.tree {
+      visible.tree = AppRowResize(from: tree.defaults, to: tree).applying(to: projected.defaults)
+    }
     return visible
   }
 
