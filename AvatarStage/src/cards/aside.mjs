@@ -38,7 +38,8 @@ function cover(context, image, { x, y, width, height }, zoom) {
 export function paint(context, card, now) {
   const place = aside(card)
   if (!place || !card.image) return
-  const progress = now.enter(1), { x, y, width, height } = place, radius = place.isFull ? 0 : 28
+  /** The white tile of a QR code waits until the slide before it has faded. */
+  const progress = now.enter(card.qr ? 4 : 1), { x, y, width, height } = place, radius = place.isFull ? 0 : 28
   apart(context, () => {
     context.globalAlpha = progress
     context.translate((1 - progress) * 70, 0)

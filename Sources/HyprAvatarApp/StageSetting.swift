@@ -25,7 +25,9 @@ extension StageState {
         props: props, avatar: avatar)
     }
     set {
-      (room, light, photo, camera) = (newValue.room, newValue.light, newValue.photo, newValue.camera)
+      (room, light, photo, camera) = (
+        newValue.room, newValue.light, newValue.photo, newValue.camera
+      )
       (figure, place, props) = (newValue.figure, newValue.place, newValue.props)
       let gesture = avatar.gesture
       avatar = newValue.avatar

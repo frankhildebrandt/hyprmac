@@ -401,8 +401,10 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
   let place = try talk.open(slides)
   #expect(place["slide"] as? Int == 2 && place["notes"] as? String == "Explain")
   #expect(place["step"] as? Int == 1 && place["steps"] as? Int == 3)
+  #expect(place["last"] == nil)
   #expect(try talk.go("next")["step"] as? Int == 2)
   #expect(try talk.go("previous")["slide"] as? Int == 2)
+  #expect(try talk.go("last")["last"] as? Bool == true)
   let first = try talk.go("first")
   #expect(first["slide"] as? Int == 1 && first["step"] == nil && first["steps"] == nil)
 }

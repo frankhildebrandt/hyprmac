@@ -63,6 +63,7 @@ package struct Deck: Codable, Equatable, Sendable {
     let parts = steps.indices.filter { steps[$0].slide == index }
     if parts.count > 1 { (message["step"], message["steps"]) = (step - parts[0] + 1, parts.count) }
     if isPlaying { message["playing"] = true }
+    if step == steps.count - 1, loop != true { message["last"] = true }
     return message
   }
 

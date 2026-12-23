@@ -16,6 +16,7 @@ import { follow } from './follow.mjs'
 import { attend, yielding } from './motion/attend.mjs'
 import { performer } from './motion/performer.mjs'
 import { notices } from './notices/notices.mjs'
+import { accompany } from './room/accompany.mjs'
 import { room } from './room/room.mjs'
 import { footing, subtitle } from './speech/subtitle.mjs'
 
@@ -104,7 +105,7 @@ export function stage(canvas, report) {
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
     set.draw(time, shades.filter(shade => !shade.isEmpty()), {
-      pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(room, time, subject),
+      pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(accompany(room, mark.position), time, subject),
     })
   }
 

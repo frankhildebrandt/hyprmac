@@ -412,7 +412,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `autoplay` | `true` turns the pages by itself. |
 | `slide` | Number of the slide to begin with, for example to go on after a correction. Light, camera and props are then as the slides before leave them. |
 | `loop` | `true` begins again after the last slide, for example at a stand. |
-| `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. |
+| `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. Points that appear one by one share the time. |
 | `size` | `normal`, `large` or `cinema`. The default is `large`. A slide can have its own size. |
 | `side`, `transition` | As for the presentation display, for all slides without their own value. |
 
@@ -467,7 +467,7 @@ the talk over.
 
 The reply names the place in the talk with `slide`, `of` and `notes`, and so does
 `scene.deck` in `avatar.status`. While a slide reveals its entries one by one, `step`
-and `steps` are added. The talk survives a restart. Set the keys in
+and `steps` are added. `last` is there when nothing follows. The talk survives a restart. Set the keys in
 the [configuration](#lua-configuration) of HyprAvatar:
 
 ```lua

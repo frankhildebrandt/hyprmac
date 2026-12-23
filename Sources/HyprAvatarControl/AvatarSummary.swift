@@ -18,7 +18,7 @@ extension AvatarCommand {
     case .move: "Walk to a mark in metres, +x right and +z towards the audience"
     case .turn: "Turn the figure in degrees. 0 faces the audience, 90 faces right."
     case .camera:
-      "Choose a framing. auto holds the figure, the display and all props. The others follow only the figure and may cut off the display."
+      "Choose a framing. auto holds the figure, the display and all props. The others, also wide, follow only the figure and cut off the display."
     case .setPhoto:
       "Show a photo or a looping movie from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
     case .removePhoto: "Take the photo away and return to the backdrop behind it"
@@ -28,7 +28,7 @@ extension AvatarCommand {
     case .openDeck:
       "Start a talk from slides, a PDF or a Markdown file. The reply names the slide and its notes, avatar.deck.go turns the pages. problems lists commands of slides that will not work, seconds is the length with autoplay."
     case .goDeck:
-      "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card, play and pause control autoplay. The reply holds the notes to speak and, while a card reveals its entries, step and steps."
+      "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card, play and pause control autoplay. The reply holds the notes to speak and, while a card reveals its entries, step and steps. last tells that nothing follows."
     case .closeDeck:
       "End the talk and close the display. Light, camera and props stay as the slides left them, avatar.scene.reset returns to the usual ones."
     case .setNotice:

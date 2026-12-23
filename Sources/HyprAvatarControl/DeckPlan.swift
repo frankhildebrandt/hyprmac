@@ -171,7 +171,7 @@ extension DeckPlan {
       "seconds": [
         "type": "number", "minimum": seconds.lowerBound, "maximum": seconds.upperBound,
         "description":
-          "How long a slide without say, timer and movie stays with autoplay. A slide can have its own seconds.",
+          "How long a slide without say, timer and movie stays with autoplay. Entries that appear one by one share this time. A slide can have its own seconds.",
       ],
       "size": [
         "type": "string", "enum": Display.Size.allCases.map(\.rawValue),
