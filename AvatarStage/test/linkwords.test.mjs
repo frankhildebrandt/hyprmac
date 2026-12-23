@@ -17,8 +17,9 @@ function words(flow, box) {
   return flow.links.flatMap((link, i) => {
     const back = flow.links.findIndex(other => other.from === link.to && other.to === link.from)
     if (!link.text || back < 0) return []
-    const { x, y, size, align } = written.find(({ text }) => text === link.text), width = link.text.length * size / 2
-    const area = { left: x - width * { left: 0, center: .5, right: 1 }[align], top: y - size * .75, width, height: size * .75 }
+    const lines = written.filter(({ text }) => drawn.links[i].text.lines.includes(text)), { x, y, size, align } = lines[0], width = Math.max(...lines.map(({ text }) => text.length)) * size / 2
+    assert.equal(lines.map(({ text }) => text).join(' '), link.text)
+    const area = { left: x - width * { left: 0, center: .5, right: 1 }[align], top: y - size * .75, width, height: lines.at(-1).y - y + size * .75 }
     const distance = ({ way }) => Math.min(...Array.from({ length: 200 }, (_, k) => {
       const [px, py] = way.at(k / 199 * way.length).point
       return Math.hypot(Math.max(area.left - px, 0, px - area.left - area.width), Math.max(area.top - py, 0, py - area.top - area.height))
@@ -42,3 +43,11 @@ for (const [name, names, box] of [['to the right', pair, wide], ['down', [...pai
     }
   })
 }
+
+test('the words of a steep link stay between its boxes', () => {
+  const names = ['Prüfen', 'Bauen', 'Liefern', 'Melden']
+  for (const text of ['nein', 'nein, es fehlt etwas']) {
+    const found = words(flowOf(names, [['Prüfen', 'Bauen', text], ['Bauen', 'Liefern'], ['Prüfen', 'Melden'], ['Bauen', 'Prüfen']]), wide)
+    for (const { own, other, inside } of found) assert.ok(!inside && other > own, `${text}: ${own} ${other} ${inside}`)
+  }
+})
