@@ -16,9 +16,10 @@ import { accent, font, height, ink, margin, soft, width } from './style.mjs'
 import * as table from './table.mjs'
 import { fit, heightOf, rise } from './text.mjs'
 import * as tiles from './tiles.mjs'
+import * as timeline from './timeline.mjs'
 import * as timer from './timer.mjs'
 
-const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, flow, code, timer, pictures: gallery }
+const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
 const bodyOf = card => (card.chart?.series ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
 
 const spacing = 5
@@ -72,6 +73,9 @@ function layout(context, card, type = usual) {
 
 /** The numbers of a card that glide to new ones. */
 export const values = card => bodyOf(card)?.values?.(card) ?? []
+
+/** The numbers from which the first ones glide, if they do not begin at 0. */
+export const origins = card => bodyOf(card)?.origins?.(card)
 
 /** Pictures per second of a card on which something never comes to rest. */
 export const pace = card => bodyOf(card)?.pace?.(card)

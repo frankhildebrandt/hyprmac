@@ -66,6 +66,10 @@ function shorten(context, line, width) {
 
 export const leading = 1.18
 export const heightOf = ({ lines, size }) => lines.length * size * leading
+export function widthOf(context, { lines, size, weight }) {
+  context.font = font(size, weight)
+  return Math.max(...lines.map(line => context.measureText(line).width))
+}
 
 /** The lines come up from behind their own baseline. y is the upper edge of the block. A halo keeps them readable on a drawing. */
 export function rise(context, { lines, size, weight }, { x, y, colour, progress, align = 'left', opacity = 1, halo }) {

@@ -60,7 +60,7 @@ export function moment() {
     caption = next.caption
     const wanted = next.values ?? []
     before = {
-      values: values.map((_, i) => valueAt(time, i)), range: isFirst ? extremes(wanted) : rangeAt(time),
+      values: isFirst ? next.origins ?? [] : values.map((_, i) => valueAt(time, i)), range: isFirst ? extremes(wanted) : rangeAt(time),
       chosen: Array.from({ length: count }, (_, i) => chosenAt(time, i)),
     }
     values = wanted
