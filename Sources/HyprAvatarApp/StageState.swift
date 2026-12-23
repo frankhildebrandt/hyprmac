@@ -94,9 +94,9 @@ package struct StageState: Codable, Equatable, Sendable {
     }
   }
 
-  /// Put a slide on the display or close it. Its timer starts to run.
-  package mutating func show(_ slide: Display?) {
-    timer = Countdown(slide, after: timer)
+  /// Put a slide on the display or close it. Its timer starts to run, an expired one only if its card is sent again.
+  package mutating func show(_ slide: Display?, isSentAgain: Bool = false) {
+    timer = Countdown(slide, after: timer, isSentAgain: isSentAgain)
     display = slide
   }
 

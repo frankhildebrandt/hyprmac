@@ -101,10 +101,21 @@ package typealias AddonConsent =
   }
 
   private func finish(_ delivery: AddonStore.Delivery) throws {
-    do { try store.add(delivery) } catch {
+    do {
+      try checkKind(delivery.manifest)
+      try store.add(delivery)
+    } catch {
       store.discard(delivery)
       throw error
     }
     changed()
+  }
+
+  /// The stage may use the known add-on as a figure, a room or a prop right now.
+  private func checkKind(_ new: AddonManifest) throws {
+    guard let kind = addons[new.id]?.manifest.kind, kind != new.kind else { return }
+    throw CommandError(
+      "\(new.id) is installed as \(kind.rawValue). Remove it first or choose another ID for the \(new.kind.rawValue)."
+    )
   }
 }

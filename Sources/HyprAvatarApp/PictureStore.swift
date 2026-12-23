@@ -26,11 +26,14 @@ struct PictureStore: Sendable {
 
   /// Copy a picture upright and at most in 4K. Screenshots stay free of losses. The same picture always gets the same source.
   private func takePicture(_ path: String) throws -> String {
-    guard let data = Self.read(path), let (image, isLossless) = Self.decode(data) else {
+    guard let data = Self.read(path) else { throw CommandError("Cannot read a picture in " + path) }
+    let id = Self.digest(data)
+    if let source = known(id) { return source }
+    guard let (image, isLossless) = Self.decode(data) else {
       throw CommandError("Cannot read a picture in " + path)
     }
     let type: UTType = Self.isOpaque(image) && !isLossless ? .jpeg : .png
-    return try save(image, as: type, Self.digest(data))
+    return try save(image, as: type, id)
   }
 
   /// A picture as it is or a movie as a clip. The same unchanged movie is read only once.
@@ -44,13 +47,18 @@ struct PictureStore: Sendable {
     let version =
       "\(path)|\(values.fileSize ?? 0)|\(values.contentModificationDate ?? .distantPast)"
     let id = Self.digest(Data(version.utf8))
-    let known = try? FileManager.default.contentsOfDirectory(atPath: directory.path)
-    if let name = known?.first(where: { $0.hasPrefix(id) }) { return prefix + name }
+    if let source = known(id) { return source }
     let clip = try MovieClip(file)
     let name = MovieSource.name(id, seconds: clip.header.seconds)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     try clip.write(to: directory.appending(path: name))
     return prefix + name
+  }
+
+  /// The copy that is already there.
+  private func known(_ id: String) -> String? {
+    let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path)
+    return names?.first { $0.hasPrefix(id) }.map { prefix + $0 }
   }
 
   func save(_ image: CGImage, as type: UTType, _ name: String) throws -> String {
@@ -76,20 +84,13 @@ struct PictureStore: Sendable {
     return FileManager.default.fileExists(atPath: directory.appending(path: name).path)
   }
 
-  /// Remove what nobody shows. A fresh clip may still wait for its command.
+  /// Remove everything else.
   func keep(only sources: Set<String>) {
     let files = FileManager.default
     for name in (try? files.contentsOfDirectory(atPath: directory.path)) ?? []
-    where !sources.contains(prefix + name) && !isFreshClip(name) {
+    where !sources.contains(prefix + name) {
       try? files.removeItem(at: directory.appending(path: name))
     }
-  }
-
-  private func isFreshClip(_ name: String) -> Bool {
-    guard name.hasSuffix("." + MovieSource.type) else { return false }
-    let file = directory.appending(path: name)
-    let made = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate
-    return (made ?? .distantPast).timeIntervalSinceNow > -600
   }
 
   private static func decode(_ data: Data) -> (CGImage, isLossless: Bool)? {

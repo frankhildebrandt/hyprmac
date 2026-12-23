@@ -260,3 +260,60 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
   try deck.go("play")
   #expect(deck.isPlaying && deck.summary["slide"] as? Int == 1)
 }
+
+@MainActor @Test func theWordsOfANewSlideReplaceTheOnesThatAreStillSpoken() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  var speech: Speech? { talk.fixture.shown.last?.speech }
+  try talk.open(
+    #"{"slides":[{"card":{"title":"a"},"say":"Eins."},{"card":{"title":"b"},"say":"Zwei."},{"card":{"title":"c"}}]}"#
+  )
+  let first = speech?.serial
+  try talk.go("next")
+  #expect(speech?.phrases.first?.text == "Zwei." && speech?.serial != first)
+  try talk.go("next")
+  #expect(speech == nil)
+}
+
+@MainActor @Test func aSlideThatContinuesAListKeepsItComplete() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(
+    #"{"slides":[{"card":{"items":["a","b"]},"shown":1},{"zoom":2,"point":{"x":0.5,"y":0.8}}]}"#)
+  try talk.go("next")
+  #expect(try talk.go("next")["slide"] as? Int == 2)
+  #expect(talk.display?.shown == nil && talk.display?.point != nil)
+}
+
+@MainActor @Test func aTalkThatOpensAgainStartsItsShowAgain() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  var waves: Int? { talk.fixture.shown.last?.avatar.gesture?.serial }
+  let slides = #"{"loop":true,"slides":[{"card":{"title":"a"},"gesture":"wave"}]}"#
+  for _ in 1...2 { try talk.open(slides) }
+  #expect(waves == 2)
+  try talk.go("next")
+  #expect(waves == 3)
+  try talk.go("previous")
+  #expect(waves == 3)
+}
+
+@Test func theTimeOfTheWholeTalkDoesNotCutOffACountdown() throws {
+  let plan = try DeckPlan(
+    #"{"seconds":6,"slides":[{"card":{"timer":{"seconds":60}}},{"card":{"title":"b"}},{"card":{"timer":{"seconds":60}},"seconds":2}]}"#
+  )
+  var deck = try plan.deck(pages: [], side: .right) { $0 }
+  var durations = [deck.duration]
+  for _ in 1...2 {
+    try deck.go("next")
+    durations.append(deck.duration)
+  }
+  #expect(durations == [64, 6, 2])
+}
+
+@Test func aSlideNeedsWordsToSay() {
+  let error = #expect(throws: CommandError.self) {
+    try DeckPlan(#"{"slides":[{"card":{"title":"a"},"say":" \n"}]}"#)
+  }
+  #expect(error?.message == "In slide 1: Expected words in say")
+}
