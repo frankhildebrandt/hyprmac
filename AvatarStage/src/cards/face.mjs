@@ -1,0 +1,68 @@
+/** Lay out a card and paint it at one moment. The same card and moment always give the same picture. */
+import * as bars from './bars.mjs'
+import * as items from './items.mjs'
+import * as line from './line.mjs'
+import * as number from './number.mjs'
+import * as ring from './ring.mjs'
+import { accent, font, height, ink, margin, soft, width } from './style.mjs'
+import { fit, heightOf, rise } from './text.mjs'
+
+const charts = { bars, line, ring }
+const bodyOf = card => card.items ? items : card.number ? number : charts[card.chart?.kind]
+const inner = width - 2 * margin
+
+/** The places of the heading, the caption and the content between them. */
+function layout(context, card) {
+  const body = bodyOf(card), label = card.label && { lines: [card.label.toUpperCase()], size: 40, weight: 700 }
+  const isTitle = !body && !card.text
+  const title = card.title && fit(context, card.title,
+    { width: inner, lines: isTitle ? 3 : 2, size: isTitle ? 170 : 98, least: isTitle ? 90 : 60, weight: 700 })
+  const heading = (label ? 78 : 0) + (title ? heightOf(title) : 0)
+  const text = card.text && fit(context, card.text, body
+    ? { width: inner, lines: 2, size: 54, least: 38, weight: 400 }
+    : { width: inner, lines: title ? 7 : 5, size: title ? 78 : 130, least: 40, weight: title ? 400 : 600 })
+  const caption = text ? heightOf(text) : 0
+  const content = body ? 0 : heading + caption + (text && heading ? 46 : 0)
+  const top = body ? margin - 20 : (height - content) / 2
+  const start = top + heading + (heading ? card.chart ? 74 : 52 : 0)
+  const box = { x: margin, y: start, width: inner, height: height - margin + 30 - start - (caption ? caption + 40 : 0) }
+  return { body, label, title, text, top, box, captionTop: body ? height - margin + 30 - caption : top + content - caption }
+}
+
+/** The middle and size of every entry as shares of the card. */
+export function entries(context, card) {
+  const { body, box } = layout(context, card)
+  return (body?.areas(context, card, box) ?? []).map(area => ({
+    x: (area.x + area.width / 2) / width, y: (area.y + area.height / 2) / height,
+    width: area.width / width, height: area.height / height,
+  }))
+}
+
+function background(context, colour) {
+  const depth = context.createLinearGradient(0, 0, width * .4, height)
+  depth.addColorStop(0, '#0d2436')
+  depth.addColorStop(1, '#060f18')
+  context.fillStyle = depth
+  context.fillRect(0, 0, width, height)
+  const shine = context.createRadialGradient(width * .92, 0, 0, width * .92, 0, width * .62)
+  shine.addColorStop(0, colour + '3d')
+  shine.addColorStop(1, colour + '00')
+  context.fillStyle = shine
+  context.fillRect(0, 0, width, height)
+}
+
+export function face(context, plain, now, locale) {
+  const card = { accent, ...plain }
+  const { body, label, title, text, top, box, captionTop } = layout(context, card)
+  context.globalAlpha = 1
+  background(context, card.accent)
+  if (label) {
+    context.letterSpacing = '5px'
+    rise(context, label, { x: margin, y: top, colour: card.accent, progress: now.enter(0) })
+    context.letterSpacing = '0px'
+  }
+  if (title) rise(context, title, { x: margin, y: top + (label ? 78 : 0), colour: ink, progress: now.enter(1) })
+  if (body) body.paint(context, card, box, now, locale)
+  if (text) rise(context, text, { x: margin, y: captionTop, colour: title || body ? soft : ink, progress: now.enter(body ? 5 : 2) })
+  context.font = font(40)
+}

@@ -1,30 +1,24 @@
 /** The presentation display. It stands beside the figure and tells it where to look and point. */
 import { Box3, MathUtils, Vector3 } from 'three'
-import { pictures } from '../pictures.mjs'
+import { contents } from './content.mjs'
 import { glassPlate } from './glass.mjs'
 import { between, border, onGlass, place, ratioOf } from './layout.mjs'
 import { track } from './track.mjs'
 
 const { clamp } = MathUtils
 
-export function display(scene, report, load) {
-  const slides = pictures(report, load)
+export function display(scene, report, load, createCard) {
+  const content = contents(report, load, createCard)
   const plate = glassPlate(), shown = track()
   plate.panel.visible = false
   scene.add(plate.panel)
-  let wanted, frame, attention
+  let frame, attention
   const space = new Box3()
-
-  function set(next) {
-    wanted = next
-    slides.use(next?.source)
-  }
 
   /** The previous slide stays until the next one has loaded. */
   function request(time) {
-    const texture = slides.get(wanted?.source)
-    if (!wanted) shown.set(undefined, time)
-    else if (texture) shown.set({ ...wanted, texture }, time)
+    const slide = content.ready(time)
+    if (slide || content.isEmpty) shown.set(slide, time)
   }
 
   /** The place of a point of the slide in the room. */
@@ -37,7 +31,7 @@ export function display(scene, report, load) {
   function draw(time, mark, aspect, figureHeight) {
     request(time)
     const now = shown.at(time)
-    slides.release(shown.uses)
+    content.draw(time, shown.uses)
     plate.panel.visible = Boolean(now)
     attention = undefined
     space.makeEmpty()
@@ -59,5 +53,5 @@ export function display(scene, report, load) {
     space.setFromCenterAndSize(center.clone().add(new Vector3(x, 0, z)), size)
   }
 
-  return { set, draw, space, settled: slides.settled, get attention() { return attention } }
+  return { set: content.set, draw, space, settled: content.settled, get attention() { return attention } }
 }

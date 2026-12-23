@@ -38,3 +38,25 @@ test('the room follows the glass when the next slide has another shape', async (
   assert.equal(start, flat)
   assert.ok(middle < start && middle > end)
 })
+
+test('new values reach the same card, another card replaces it', async () => {
+  const cards = []
+  const createCard = () => {
+    const texture = { image: { width: 1920, height: 1080 } }, seen = []
+    cards.push(seen)
+    return { texture, set: next => seen.push(next.card.value), draw() {}, dispose: () => seen.push('gone'), area: () => ({ x: .2, y: .5 }) }
+  }
+  const shown = display(new Scene(), assert.fail, load, createCard)
+  const show = (source, value, time) => {
+    shown.set({ source, card: { value }, side: 'right', zoom: 1, focus: 1 })
+    shown.draw(time, mark, 1.6, 1.5)
+  }
+  show('sales', 1, 0)
+  show('sales', 2, 5)
+  assert.deepEqual(cards, [[1, 2]])
+  assert.ok(shown.attention.strength === 1 || shown.attention.goal.x > 0)
+  show('team', 3, 6)
+  assert.equal(cards.length, 2)
+  shown.draw(20, mark, 1.6, 1.5)
+  assert.equal(cards[0].at(-1), 'gone')
+})

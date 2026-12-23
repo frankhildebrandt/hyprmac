@@ -42,7 +42,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.light <light>` | Eine benannte Lichtstimmung wählen. Sie ersetzt das bisherige Licht vollständig. |
 | `avatar.photo.set <photo>` | Ein Foto hinter die Szene legen oder seinen Ausschnitt ändern. |
 | `avatar.photo.remove` | Zum Hintergrund ohne Foto zurückkehren. |
-| `avatar.display.set <display>` | Eine Folie neben der Figur zeigen oder auf ein Detail deuten. |
+| `avatar.display.set <display>` | Eine Folie oder eine gezeichnete Karte neben der Figur zeigen oder auf ein Detail deuten. |
 | `avatar.display.remove` | Die Anzeige schließen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
@@ -175,6 +175,9 @@ Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurüc
 | Feld | Bedeutung |
 | --- | --- |
 | `file` | Absoluter Pfad eines Bildes, etwa PNG, JPEG oder HEIC. |
+| `card` | Statt eines Bildes eine [Karte](#karten) aus Text und Werten. |
+| `focus` | Eintrag der Karte, auf den die Figur zeigt, ab `1`. `0` beendet das. |
+| `shown` | Wie viele Einträge der Karte zu sehen sind. Ohne Angabe alle. |
 | `point` | Mitte des Details mit `x` und `y` von links oben, `0` bis `1`. Mit `width` und `height` wird die Umrandung eckig, ohne sie ist sie rund. `null` nimmt sie weg. |
 | `zoom` | Vergrößerung von `1` bis `6` um das Detail. |
 | `side` | `left` oder `right`. Ohne Angabe öffnet sich die Anzeige dort, wo weniger Requisiten stehen, und bleibt dann auf ihrer Seite. |
@@ -184,6 +187,37 @@ Positionen gelten immer für die ganze Folie, auch wenn sie vergrößert ist. Ei
 andere Folie beginnt ohne Detail und Vergrößerung. HyprAvatar legt eine auf 4K
 verkleinerte Kopie in `~/.hypravatar/slides` ab und behält nur die der aktuellen
 Folie. Hast du die Datei geändert, nenne sie noch einmal in `file`.
+
+### Karten
+
+Für eine Karte brauchst du kein Bild. Du schickst Text und Werte, die Bühne
+zeichnet sie scharf und bewegt: Zeilen steigen auf, Listen erscheinen Punkt für
+Punkt, Zahlen zählen hoch, Balken wachsen und Linien ziehen sich durch das Bild.
+
+```sh
+hyprmacctl avatar display set '{ "card": {
+  "label": "Quartalsbericht", "title": "Umsatz je Quartal",
+  "chart": { "kind": "bars", "unit": "Mio. €", "values": [
+    { "label": "Q1", "value": 2.1 }, { "label": "Q2", "value": 2.6 }] },
+  "text": "Das zweite Quartal lief besser." } }'
+hyprmacctl avatar display set '{ "focus": 2 }'
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `label` | Kurze Zeile über dem Titel. |
+| `title` | Titel. Allein ergibt er eine Titelfolie. |
+| `text` | Allein ein Zitat, mit Titel ein Absatz, unter anderem Inhalt eine Bildunterschrift. |
+| `items` | Nummerierte Liste mit bis zu 6 Punkten. |
+| `number` | Eine große Zahl mit `value` und `unit`. |
+| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 24 oder `ring` bis 8 Werte. |
+| `accent` | Farbe, etwa `#46d6ff`. |
+
+`items`, `number` und `chart` schließen sich aus. Mit `focus` zeigt die Figur auf
+einen Punkt oder Wert, die anderen treten zurück. Mit `"shown": 1`, dann `2` und
+so weiter deckst du eine Liste beim Erzählen auf. Schickst du dieselbe Karte mit
+anderen Werten, gleiten Zahlen und Balken an ihre neue Stelle. So lassen sich
+laufende Messwerte zeigen.
 
 ## Add-ons
 
