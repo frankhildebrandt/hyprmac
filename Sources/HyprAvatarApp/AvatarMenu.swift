@@ -1,6 +1,7 @@
 import AppKit
 import HyprAvatarControl
 import HyprConfig
+import HyprIPC
 
 /// Every entry sends the same command as the command line. Key equivalents belong to Lua.
 @MainActor final class AvatarMenu: NSObject {
@@ -24,6 +25,9 @@ import HyprConfig
       add(scene, title, .light, name)
     }
     scene.addItem(.separator())
+    choose(scene, text("Photo as Backdrop…"), #selector(choosePhoto))
+    add(scene, text("Remove Photo"), .removePhoto)
+    scene.addItem(.separator())
     add(scene, text("Reset Scene"), .resetScene)
 
     let gestures = section(text("Gestures"))
@@ -40,10 +44,7 @@ import HyprConfig
 
   private func addAddons(_ addons: [AddonManifest], _ text: AppText) {
     let section = section(text("Add-ons"))
-    let install = NSMenuItem(
-      title: text("Install Add-on…"), action: #selector(chooseAddon), keyEquivalent: "")
-    install.target = self
-    section.addItem(install)
+    choose(section, text("Install Add-on…"), #selector(chooseAddon))
     section.addItem(.separator())
     add(section, "Axo", .use, "axo")
     add(section, text("White Room"), .use, "construct")
@@ -62,6 +63,15 @@ import HyprConfig
     panel.canChooseFiles = false
     guard panel.runModal() == .OK, let folder = panel.url else { return }
     send([AvatarCommand.installAddon.rawValue, folder.path])
+  }
+
+  @objc private func choosePhoto() {
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.image]
+    guard panel.runModal() == .OK, let file = panel.url,
+      let photo = try? Wire.encode(["file": file.path])
+    else { return }
+    send([AvatarCommand.setPhoto.rawValue, photo])
   }
 
   private static func title(of shot: CameraShot) -> String {
@@ -87,6 +97,13 @@ import HyprConfig
     let item = NSMenuItem(title: title, action: #selector(invoke(_:)), keyEquivalent: "")
     item.target = self
     item.representedObject = [command.rawValue] + value
+    menu.addItem(item)
+  }
+
+  /// An entry that first opens a file panel.
+  private func choose(_ menu: NSMenu, _ title: String, _ action: Selector) {
+    let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+    item.target = self
     menu.addItem(item)
   }
 

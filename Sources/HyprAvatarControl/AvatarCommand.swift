@@ -20,6 +20,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case move = "avatar.move"
   case turn = "avatar.turn"
   case camera = "avatar.camera"
+  case setPhoto = "avatar.photo.set"
+  case removePhoto = "avatar.photo.remove"
   case use = "avatar.use"
   case listProps = "avatar.prop.list"
   case setProp = "avatar.prop.set"
@@ -42,6 +44,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   private var fields: [(name: String, schema: String)] {
     switch self {
     case .setScene: [("scene", Self.json(ScenePatch.schema))]
+    case .setPhoto: [("photo", Self.json(PhotoPatch.schema))]
     case .light: [("light", Self.name(ScenePatch.idPattern))]
     case .gesture: [("gesture", Self.choice(Gesture.allCases.map(\.rawValue)))]
     case .move: [("x", Self.number(Floor.x)), ("z", Self.number(Floor.z))]
@@ -56,7 +59,9 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
         ("values", Self.json(["type": "object"])),
       ]
     case .installAddon: [("folder", Self.name("^/"))]
-    case .status, .resetScene, .listProps, .listAddons, .picture, .activate, .reload, .quit: []
+    case .status, .resetScene, .removePhoto, .listProps, .listAddons, .picture, .activate, .reload,
+      .quit:
+      []
     }
   }
 
@@ -73,6 +78,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   private func validate(_ values: [String]) throws {
     switch self {
     case .setScene: _ = try ScenePatch(values[0])
+    case .setPhoto: _ = try PhotoPatch(values[0])
     case .light, .removeProp: try Self.check(values[0], ScenePatch.idPattern)
     case .use: try Self.check(values[0], AddonManifest.idPattern)
     case .removeAddon:
@@ -97,7 +103,9 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       try Self.check(values[0], Floor.x)
       try Self.check(values[1], Floor.z)
     case .turn: try Self.check(values[0], -360...360)
-    case .status, .resetScene, .listProps, .listAddons, .picture, .activate, .reload, .quit: break
+    case .status, .resetScene, .removePhoto, .listProps, .listAddons, .picture, .activate, .reload,
+      .quit:
+      break
     }
   }
 

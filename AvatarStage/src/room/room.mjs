@@ -1,6 +1,7 @@
 /** Seamless white stage. State changes run on the clock that the caller passes in. */
 import { Color, DirectionalLight, MathUtils, Scene } from 'three'
 import { backdrop } from './backdrop.mjs'
+import { photos } from './photos.mjs'
 import { floorShadow } from './shadow.mjs'
 import { softboxes } from './softbox.mjs'
 import { spots } from './spots.mjs'
@@ -8,7 +9,7 @@ import { blendRoom } from './transition.mjs'
 
 export const blank = { ambient: 1, backdrop: '#ffffff', spots: [], duration: 0 }
 
-export function room(renderer, camera, root) {
+export function room(renderer, camera, root, report) {
   const scene = new Scene()
   const tint = new Color()
   scene.background = tint
@@ -23,19 +24,30 @@ export function room(renderer, camera, root) {
   const shadow = floorShadow(scene, renderer, root, front)
   const light = spots(scene, tint)
   const wall = backdrop(scene, root.position)
-  let from = blank, target = blank, shown = blank, start = 0
+  const pictures = photos(report)
+  let from = blank, target = blank, shown = blank, start = 0, photo
 
-  function set(next, time) {
+  function set(next, picture, time) {
     from = shown
     target = next
     start = time
-    wall.set(next, time)
+    photo = picture
+    pictures.use(photo?.source)
+  }
+
+  /** The previous look stays until the requested photo has loaded. */
+  function dress(time) {
+    const texture = pictures.get(photo?.source)
+    if (!photo) wall.set(target, time)
+    else if (texture) wall.set(target, time, { ...photo, texture })
+    wall.tick(time, shown.ambient)
+    pictures.release(wall.uses)
   }
 
   function draw(time) {
     const progress = target.duration ? MathUtils.clamp((time - start) / target.duration, 0, 1) : 1
     shown = blendRoom(from, target, progress)
-    wall.tick(time, shown.ambient)
+    dress(time)
     tint.set(shown.backdrop).multiplyScalar(shown.ambient)
     scene.environmentIntensity = exposure * shown.ambient
     for (const [lamp, intensity] of house) lamp.intensity = intensity * shown.ambient
@@ -45,5 +57,5 @@ export function room(renderer, camera, root) {
     renderer.render(scene, camera)
   }
 
-  return { scene, set, draw }
+  return { scene, set, draw, settled: pictures.settled }
 }

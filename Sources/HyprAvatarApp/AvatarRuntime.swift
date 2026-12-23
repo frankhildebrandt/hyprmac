@@ -19,6 +19,7 @@ import HyprIPC
     directory: environment.addons, confirm: confirm,
     changed: { [weak self] in self?.addonsChanged() })
   private let confirm: AddonConsent
+  private var photos: PhotoStore { PhotoStore(directory: environment.photos) }
   package private(set) var settings = AvatarSettings()
 
   package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
@@ -69,6 +70,13 @@ import HyprIPC
     case .activate, .quit: perform(command)
     case .reload: try reload()
     case .resetScene: try show(settings.start(desk.addons))
+    case .setPhoto:
+      let patch = try PhotoPatch(args[1])
+      next.photo = try patch.applied(to: next.photo, source: patch.file.map(photos.take))
+      show(next)
+    case .removePhoto:
+      next.photo = nil
+      show(next)
     case .listAddons: return desk.list()
     case .listProps: return try desk.props(on: next.props)
     case .installAddon: return try desk.install(args[1])
@@ -90,6 +98,7 @@ import HyprIPC
     state = next
     present(next)
     save(next)
+    photos.keep(only: next.photo)
   }
 
   /// The scene from the last run. A damaged or outdated file is ignored.
@@ -98,6 +107,7 @@ import HyprIPC
       var state = try? JSONDecoder().decode(StageState.self, from: data)
     else { return nil }
     state.restore(settings.lights, desk.addons)
+    if let photo = state.photo, !photos.contains(photo) { state.photo = nil }
     return state
   }
 

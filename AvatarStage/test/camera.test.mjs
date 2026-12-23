@@ -76,3 +76,15 @@ test('a chosen framing stays on the figure', () => {
   view.place(middle, 9, 1, 1.5, [wheel])
   assert.equal(camera.position.x, 0)
 })
+
+test('in front of a photo everyone stands near the lower edge in any window', () => {
+  for (const aspect of [.45, .85, 1.3, 2.4]) for (const props of [[], [wheel]]) {
+    const camera = new PerspectiveCamera(), view = framing(camera)
+    view.set('auto', 0)
+    view.place(middle, 0, aspect, 1.5, props, true)
+    const figure = box(-.42, 0, -.25, .42, 1.5, .25)
+    assertVisible(camera, figure, 'figure ' + aspect)
+    const { min } = extent(camera, figure)
+    assert.ok(min.y < -.7, [aspect, props.length, min.y].join(' '))
+  }
+})

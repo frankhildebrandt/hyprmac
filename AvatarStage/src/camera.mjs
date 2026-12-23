@@ -50,16 +50,21 @@ function fit(points, axis, toCamera, tangent) {
   return { center: tangent * (high - low) / 2, distance: (high + low) / 2 }
 }
 
-/** The nearest framing that holds the figure and all props, with a margin around them. */
-function group(shot, { subject, aspect, figureHeight, props }) {
+/**
+ * The nearest framing that holds the figure and all props, with a margin around them. In front of a
+ * photo they stand at the lower edge, where its ground usually is.
+ */
+function group(shot, { subject, aspect, figureHeight, props, hasPhoto }) {
   const margin = 1.14
   const toCamera = direction(shot)
   const right = new Vector3(0, 1, 0).cross(toCamera).normalize(), up = toCamera.clone().cross(right)
   const points = [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners)
   const across = fit(points, right, toCamera, slope * aspect / margin)
   const along = fit(points, up, toCamera, slope / margin)
-  const focus = right.multiplyScalar(across.center).addScaledVector(up, along.center)
-  return { ...shot, focus, distance: Math.max(across.distance, along.distance) }
+  const distance = Math.max(across.distance, along.distance)
+  const height = hasPhoto ? along.center + slope / margin * (distance - along.distance) : along.center
+  const focus = right.multiplyScalar(across.center).addScaledVector(up, height)
+  return { ...shot, focus, distance }
 }
 
 const blend = (a, b, t) => ({
@@ -69,9 +74,9 @@ const blend = (a, b, t) => ({
 
 export function framing(camera) {
   camera.fov = fov
-  let name = 'full', members = '', start = -change, from, shown
+  let name = 'full', members = 'false', start = -change, from, shown
 
-  /** Continue from the last picture when the framing or the props change. */
+  /** Continue from the last picture when the framing, the props or the photo change. */
   function depart(time) {
     from = shown
     start = time
@@ -83,12 +88,12 @@ export function framing(camera) {
     depart(time)
   }
 
-  function place(subject, time, aspect, figureHeight = usualHeight, props = []) {
-    const present = props.map(({ id }) => id).sort().join()
+  function place(subject, time, aspect, figureHeight = usualHeight, props = [], hasPhoto = false) {
+    const present = [hasPhoto, ...props.map(({ id }) => id).sort()].join()
     if (name === 'auto' && present !== members) depart(time)
     members = present
-    const scene = { subject, aspect, figureHeight, props }
-    const target = name === 'auto' && props.length ? group(shots.auto, scene) : portrait(shots[name], scene)
+    const scene = { subject, aspect, figureHeight, props, hasPhoto }
+    const target = name === 'auto' && (hasPhoto || props.length) ? group(shots.auto, scene) : portrait(shots[name], scene)
     shown = from ? blend(from, target, smootherstep(time - start, 0, change)) : target
     camera.position.copy(direction(shown)).multiplyScalar(shown.distance).add(shown.focus)
     camera.aspect = aspect

@@ -49,3 +49,19 @@ extension PropPatch {
     return schema
   }
 }
+
+extension PhotoPatch {
+  static var schema: Message {
+    var fields = ScenePatch.properties(Photo.numbers)
+    fields["file"] = [
+      "type": "string", "pattern": "^/",
+      "description": "Absolute path of a picture on this Mac, such as JPEG, PNG or HEIC.",
+    ]
+    var schema = ScenePatch.object(fields)
+    schema["description"] =
+      "A new photo or another crop of the shown one. x and y name the most important point from "
+      + "the top left, 0 to 1. It stays in view when the window cuts the picture. "
+      + "Omitted values stay as they are, a different photo starts in the middle."
+    return schema
+  }
+}

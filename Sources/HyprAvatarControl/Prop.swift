@@ -77,12 +77,7 @@ package struct PropPatch {
       throw CommandError("\(id) already uses \(prop.addon). Remove it first or choose another ID.")
     }
     var prop = prop
-    for (name, value) in numbers {
-      guard let field = Prop.numbers.first(where: { $0.name == name }) else {
-        throw CommandError("Unknown prop field " + name)
-      }
-      try field.write(value, to: &prop)
-    }
+    try Prop.numbers.write(numbers, to: &prop, owner: "prop")
     return prop
   }
 }

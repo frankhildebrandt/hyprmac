@@ -489,6 +489,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.turn", 30` | Die Figur in Grad drehen. `0` blickt ins Publikum. |
 | `"avatar.scene.set", '{"ambient":0.5}'` | Einzelne Werte der [Szene](HyprAvatar.md#szene-ändern) als JSON ändern. |
 | `"avatar.scene.reset"` | Zur Szene aus der Lua-Datei von HyprAvatar zurückkehren. |
+| `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Ein [Foto](HyprAvatar.md#foto-als-hintergrund) hinter die Szene legen. |
+| `"avatar.photo.remove"` | Zur Hintergrundfarbe zurückkehren. |
 | `"avatar.use", "axo"` | Installierte Figur oder Raum zeigen. Eingebaut sind `"axo"` und `"construct"`. |
 | `"avatar.prop.list"` | Requisiten mit Prompt und Funktionen lesen. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Eine [Requisite](HyprAvatar.md#add-ons) aufstellen oder verschieben. |

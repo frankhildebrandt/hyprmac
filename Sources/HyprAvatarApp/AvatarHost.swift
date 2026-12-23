@@ -49,7 +49,8 @@ import HyprWindowing
   init(environment: AvatarEnvironment, files: URL) {
     self.environment = environment
     window = AvatarWindow(
-      files: files, addons: environment.addons, remembersFrame: environment.session == nil)
+      files: files, addons: environment.addons, photos: environment.photos,
+      remembersFrame: environment.session == nil)
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {

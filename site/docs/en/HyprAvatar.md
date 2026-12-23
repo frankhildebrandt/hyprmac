@@ -40,6 +40,8 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.scene.set <scene>` | Change light, backdrop and spotlights in one step. |
 | `avatar.scene.reset` | Return to the scene from the Lua file. |
 | `avatar.light <light>` | Choose a named light. It replaces the previous light completely. |
+| `avatar.photo.set <photo>` | Put a photo behind the scene or change its crop. |
+| `avatar.photo.remove` | Return to the backdrop color. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
 | `avatar.move <x> <z>` | Walk to a mark. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
@@ -73,8 +75,8 @@ without a title bar, and without activating the window first.
 
 ### Reload and restart
 
-HyprAvatar remembers the scene with its light, figure, room, position, camera
-and all props with their last values. After a restart or reload, everything is
+HyprAvatar remembers the scene with its light, photo, figure, room, position,
+camera and all props with their last values. After a restart or reload, everything is
 back. Gestures and movements don't play again. `avatar.scene.reset` returns to
 the scene from the Lua file.
 
@@ -93,7 +95,7 @@ hyprmacctl avatar scene set '{
 | Field | Meaning |
 | --- | --- |
 | `ambient` | Ambient light from `0` to `1.5`. |
-| `backdrop` | Color of the wall and floor, such as `#142f4d`. The holo wall briefly builds a grid when it changes. |
+| `backdrop` | Color of the wall and floor, such as `#142f4d`. A photo covers it. The holo wall briefly builds a grid when it changes. |
 | `spots` | Up to three spotlights. A known `id` changes the existing one, a new `id` adds one. |
 | `removeSpots` | IDs of spotlights to switch off. |
 | `duration` | Length of the transition from `0` to `5` seconds. The default is 1, or 2.4 seconds for a new color. |
@@ -103,6 +105,39 @@ A spotlight has a position `x`, `y`, `z`, a target `targetX`, `targetY`,
 (`12` to `80` degrees) and a visible `beam` (`0` to `1`). Positions are in
 metres from the centre of the stage: `x` to the right, `y` up and `z` towards
 the audience.
+
+### Photo as backdrop
+
+A photo fills the wall and floor behind the scene without distortion. Choose
+**Photo as Backdrop…** in the **Scene** menu or pass the absolute path:
+
+```sh
+hyprmacctl avatar photo set '{ "file": "/Users/me/Pictures/bay.jpg" }'
+hyprmacctl avatar photo set '{ "x": 0.6, "y": 0.4, "zoom": 1.3 }'
+hyprmacctl avatar photo remove
+```
+
+The change works like a holodeck: the old backdrop dissolves into particles of
+light, the stage goes dark for a moment, then a grid appears on the floor and
+the rear wall and the photo builds up from below. The figure and the props stay
+in place.
+
+| Field | Meaning |
+| --- | --- |
+| `file` | Absolute path of a picture, such as JPEG, PNG or HEIC. |
+| `x`, `y` | Most important point of the photo from the top left, `0` to `1`. It stays in view when the window cuts something off. |
+| `zoom` | Magnification from `1` to `4`. |
+| `duration` | Length of the transition from `0` to `5` seconds, 2.4 by default. |
+
+Another crop of the same photo glides into place without a grid. A new light
+keeps the photo and makes it brighter or darker. HyprAvatar stores a copy,
+reduced to 4K, in `~/.hypravatar/photos` and keeps only the current one. For
+protected folders such as **Downloads**, macOS asks once whether HyprAvatar may
+access them.
+
+The photo stays flat and does not move with the camera. With the camera `auto`,
+everyone stands near the lower edge. A picture with free ground in front works
+best. A room add-on with its own rear wall covers it.
 
 ## Add-ons
 
@@ -197,7 +232,7 @@ Neither opens a window.
 
 ## Still to come
 
-- Photos on the holo wall and the presentation display
+- Presentation display for slides
 - Speech from cloud models with lip sync
 - Film export
 - Updates and inclusion in the shared DMG

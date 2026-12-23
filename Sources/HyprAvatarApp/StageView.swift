@@ -22,11 +22,11 @@ import WebKit
   private let problems = StageProblems()
   private var current: StageState?
 
-  package init(files: URL, addons: URL? = nil) {
+  package init(files: URL, addons: URL? = nil, photos: URL? = nil) {
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = .nonPersistent()
     configuration.setURLSchemeHandler(
-      StageFiles(directory: files, addons: addons), forURLScheme: StageFiles.scheme)
+      StageFiles(directory: files, addons: addons, photos: photos), forURLScheme: StageFiles.scheme)
     configuration.userContentController.addUserScript(
       WKUserScript(
         source: StageProblems.isolation, injectionTime: .atDocumentStart, forMainFrameOnly: false))

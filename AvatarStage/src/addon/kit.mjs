@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as shape from '../shape.mjs'
+import { loadTexture } from '../texture.mjs'
 import { ease } from './ease.mjs'
 
 /** Opaque parts of a loaded model take part in light and shadow like built-in ones. */
@@ -18,11 +19,7 @@ export function kit(source) {
     THREE, shape, ease,
     load: {
       model: file => new GLTFLoader().loadAsync(url(file)).then(shaded),
-      async texture(file) {
-        const texture = await new THREE.TextureLoader().loadAsync(url(file))
-        texture.colorSpace = THREE.SRGBColorSpace
-        return texture
-      },
+      texture: file => loadTexture(url(file)),
       json: file => fetch(url(file)).then(answer => answer.json()),
     },
   }

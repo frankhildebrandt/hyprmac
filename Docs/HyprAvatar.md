@@ -40,6 +40,8 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.scene.set <scene>` | Licht, Hintergrund und Scheinwerfer in einem Schritt ändern. |
 | `avatar.scene.reset` | Zur Szene aus der Lua-Datei zurückkehren. |
 | `avatar.light <light>` | Eine benannte Lichtstimmung wählen. Sie ersetzt das bisherige Licht vollständig. |
+| `avatar.photo.set <photo>` | Ein Foto hinter die Szene legen oder seinen Ausschnitt ändern. |
+| `avatar.photo.remove` | Zur Hintergrundfarbe zurückkehren. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
@@ -73,7 +75,7 @@ auch gekachelt ohne Titelzeile und ohne das Fenster vorher zu aktivieren.
 
 ### Neu laden und neu starten
 
-HyprAvatar merkt sich die Szene mit Licht, Figur, Raum, Position, Kamera und
+HyprAvatar merkt sich die Szene mit Licht, Foto, Figur, Raum, Position, Kamera und
 allen Requisiten samt ihren zuletzt gesetzten Werten. Nach einem Neustart oder
 Neuladen steht alles wieder da. Gesten und Bewegungen laufen dabei nicht erneut
 ab. `avatar.scene.reset` kehrt zur Szene aus der Lua-Datei zurück.
@@ -93,7 +95,7 @@ hyprmacctl avatar scene set '{
 | Feld | Bedeutung |
 | --- | --- |
 | `ambient` | Grundlicht von `0` bis `1.5`. |
-| `backdrop` | Farbe von Wand und Boden, etwa `#142f4d`. Beim Wechsel baut die Holowand kurz ein Raster auf. |
+| `backdrop` | Farbe von Wand und Boden, etwa `#142f4d`. Ein Foto verdeckt sie. Beim Wechsel baut die Holowand kurz ein Raster auf. |
 | `spots` | Bis zu drei Scheinwerfer. Eine bekannte `id` ändert den vorhandenen, eine neue fügt einen hinzu. |
 | `removeSpots` | IDs der Scheinwerfer, die ausgehen sollen. |
 | `duration` | Dauer des Übergangs von `0` bis `5` Sekunden. Ohne Angabe 1, bei neuer Farbe 2,4 Sekunden. |
@@ -103,6 +105,40 @@ Ein Scheinwerfer hat eine Position `x`, `y`, `z`, ein Ziel `targetX`,
 (`0` bis `1`), den Öffnungswinkel `angle` (`12` bis `80` Grad) und den
 sichtbaren Lichtkegel `beam` (`0` bis `1`). Positionen gelten in Metern vom
 Bühnenmittelpunkt: `x` nach rechts, `y` nach oben, `z` zum Publikum.
+
+### Foto als Hintergrund
+
+Ein Foto füllt Wand und Boden hinter der Szene, ohne sich zu verzerren. Wähle im
+Menü **Szene** den Eintrag **Foto als Hintergrund …** oder nenne den absoluten
+Pfad:
+
+```sh
+hyprmacctl avatar photo set '{ "file": "/Users/me/Pictures/bay.jpg" }'
+hyprmacctl avatar photo set '{ "x": 0.6, "y": 0.4, "zoom": 1.3 }'
+hyprmacctl avatar photo remove
+```
+
+Der Wechsel läuft wie auf einem Holodeck ab: Der alte Hintergrund löst sich in
+Lichtpartikel auf, es wird kurz dunkel, dann erscheint ein Raster auf Boden und
+Rückwand und das Foto baut sich von unten auf. Figur und Requisiten bleiben
+dabei stehen.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `file` | Absoluter Pfad eines Bildes, etwa JPEG, PNG oder HEIC. |
+| `x`, `y` | Wichtigster Punkt des Fotos von links oben, `0` bis `1`. Er bleibt im Bild, wenn das Fenster etwas abschneidet. |
+| `zoom` | Vergrößerung von `1` bis `4`. |
+| `duration` | Dauer des Übergangs von `0` bis `5` Sekunden, ohne Angabe 2,4. |
+
+Ein anderer Ausschnitt desselben Fotos gleitet ohne Raster an seinen Platz. Eine
+neue Lichtstimmung behält das Foto und macht es heller oder dunkler. HyprAvatar
+legt eine auf 4K verkleinerte Kopie in `~/.hypravatar/photos` ab und behält nur
+die des aktuellen Fotos. Bei geschützten Ordnern wie **Downloads** fragt macOS
+beim ersten Mal, ob HyprAvatar zugreifen darf.
+
+Das Foto bleibt flach und bewegt sich bei einer Kamerafahrt nicht mit. Mit der
+Kamera `auto` stehen alle nahe am unteren Rand. Am besten passt ein Bild mit
+freiem Boden im Vordergrund. Ein Raum-Add-on mit eigener Rückwand verdeckt es.
 
 ## Add-ons
 
@@ -200,7 +236,7 @@ Beispiel-Add-ons ohne Fenster rendern. `swift test` prüft Szene, Konfiguration 
 
 ## Noch offen
 
-- Fotos auf der Holowand und das Präsentationsdisplay
+- Präsentationsdisplay für Folien
 - Sprachausgabe über Cloudmodelle mit Lippenbewegung
 - Export als Film
 - Updates und Aufnahme in die gemeinsame DMG

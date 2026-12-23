@@ -11,7 +11,8 @@ import Testing
   ["avatar.prop.list"], ["avatar.prop.remove", "lamp"],
   ["avatar.prop.call", "lamp", "switch", "{}"],
   ["avatar.addon.list"], ["avatar.addon.install", "/tmp/lamp"], ["avatar.addon.remove", "lamp"],
-  ["avatar.picture"],
+  ["avatar.picture"], ["avatar.photo.set", #"{"file":"/tmp/bay.jpg","zoom":1.5}"#],
+  ["avatar.photo.set", #"{"x":0.2}"#], ["avatar.photo.remove"],
 ])
 func validAvatarCommandsAreAccepted(_ args: [String]) throws {
   #expect(try AvatarCommand.validated(args).rawValue == args[0])
@@ -23,7 +24,10 @@ func validAvatarCommandsAreAccepted(_ args: [String]) throws {
   ["avatar.turn", "400"], ["avatar.camera", "back"], ["avatar.light", "two words"],
   ["avatar.scene.set", "{}"], ["avatar.prop.set", "{}"], ["avatar.use", "../robot"],
   ["avatar.prop.call", "lamp", "switch", "on"], ["avatar.addon.install", "lamp"],
-  ["avatar.addon.remove", "axo"],
+  ["avatar.addon.remove", "axo"], ["avatar.photo.set", "{}"],
+  ["avatar.photo.set", #"{"file":"bay.jpg"}"#],
+  ["avatar.photo.set", #"{"file":7}"#], ["avatar.photo.set", #"{"zoom":0.5}"#],
+  ["avatar.photo.set", #"{"file":"/tmp/bay.jpg","blur":1}"#],
 ])
 func invalidAvatarCommandsAreRejected(_ args: [String]) {
   #expect(throws: CommandError.self) { try AvatarCommand.validated(args) }

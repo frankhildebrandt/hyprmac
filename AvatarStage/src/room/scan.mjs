@@ -1,4 +1,4 @@
-/** Draw the temporary grid in metres. After the front passes, only the new backdrop remains. */
+/** Draw colour, photo and the temporary grid in metres. Behind the front only the new look remains. */
 import { dissolve } from './dissolve.mjs'
 
 const gone = .4
@@ -77,15 +77,33 @@ const passage = `
     return build();
   }`
 
+/** Fill the picture without distortion. The crop keeps the focus as close to the middle as it can. */
+const wall = `
+  uniform vec3 base, priorBase;
+  uniform vec4 crop, priorCrop;
+  uniform sampler2D photo, priorPhoto;
+  uniform float level, reveal;
+
+  vec3 wall(sampler2D source, vec4 crop, vec3 ground, float blur) {
+    if (crop.w == 0.) return ground;
+    float ratio = aspect / crop.w;
+    vec2 size = min(vec2(ratio, 1. / ratio), vec2(1.)) / crop.z;
+    vec2 start = clamp(crop.xy - size * .5, vec2(0.), 1. - size);
+    vec2 uv = .5 + (screen - .5) * (1. - .018 * blur);
+    vec4 colour = texture2D(source, start + size * uv, 4.65 * blur);
+    return mix(ground, colour.rgb * level, colour.a);
+  }`
+
 export const fragmentShader = `
   ${passage}
-  uniform vec3 base, priorBase;
+  ${wall}
   void main() {
-    vec3 colour = base;
-    if (progress < 1.) {
+    vec3 colour = wall(photo, crop, base, 0.);
+    if (progress < 1. && reveal > .5) {
       float blur;
       vec4 mask = transition(blur);
-      colour = mix(progress < ${gone} ? priorBase : base, mask.rgb, mask.a);
+      if (progress < ${gone}) colour = wall(priorPhoto, priorCrop, priorBase, blur);
+      colour = mix(colour, mask.rgb, mask.a);
     }
     gl_FragColor = vec4(colour, 1.);
     #include <colorspace_fragment>

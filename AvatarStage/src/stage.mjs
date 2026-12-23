@@ -16,15 +16,18 @@ export function stage(canvas, report) {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   const camera = new PerspectiveCamera()
-  const { create, settled } = loader()
+  const addons = loader()
+  const { create } = addons
   const mark = new Group()
   mark.name = 'Presenter'
   const actor = holder({ create, report, parent: mark, initial: figure() })
-  const set = room(renderer, camera, mark)
+  const set = room(renderer, camera, mark, report)
   const scenery = holder({ create, report, parent: set.scene })
   const furniture = props(set.scene, { create, report })
   const acting = performer()
   const frame = framing(camera)
+
+  let photo
 
   function resize(width, height, ratio = 1) {
     renderer.setPixelRatio(ratio)
@@ -32,7 +35,8 @@ export function stage(canvas, report) {
   }
 
   function show(state, time) {
-    set.set(state.room, time)
+    photo = state.photo
+    set.set(state.room, photo, time)
     acting.set(state.avatar, time)
     frame.set(state.camera, time)
     actor.use(state.figure.source)
@@ -47,8 +51,11 @@ export function stage(canvas, report) {
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     scenery.update({}, time)
     furniture.draw(time)
-    frame.place(mark.position, time, canvas.width / canvas.height, actor.item.height, furniture.boxes())
+    frame.place(mark.position, time, canvas.width / canvas.height, actor.item.height, furniture.boxes(),
+      Boolean(photo))
     set.draw(time)
   }
+  /** Wait until every requested add-on and photo is there or has failed. */
+  const settled = () => Promise.all([addons.settled(), set.settled()])
   return { show, draw, resize, settled }
 }

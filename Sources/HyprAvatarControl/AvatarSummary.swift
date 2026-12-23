@@ -11,6 +11,9 @@ extension AvatarCommand {
     case .turn: "Turn the figure in degrees. 0 faces the audience, 90 faces right."
     case .camera:
       "Choose a framing. auto holds the figure and all props, the others only the figure."
+    case .setPhoto:
+      "Show a photo from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
+    case .removePhoto: "Take the photo away and return to the backdrop colour"
     case .use:
       "Show an installed figure or room by its ID. axo and construct are the built-in ones."
     case .listProps:
