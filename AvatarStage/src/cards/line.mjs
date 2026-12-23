@@ -2,7 +2,7 @@
 import { apart, glowing, ink } from './style.mjs'
 import { axis, baseline, texts, unitText } from './axis.mjs'
 
-export { areas } from './axis.mjs'
+export { areas, values } from './axis.mjs'
 
 /** The points up to a share of the way, the last one between two values. */
 function trail(points, share) {

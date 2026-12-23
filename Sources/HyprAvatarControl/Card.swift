@@ -21,7 +21,7 @@ package struct Card: Codable, Equatable, Sendable {
     package let unit: String?
   }
 
-  static let contents = "items, number, chart, table, code and timer"
+  static let contents = "items, number, chart, tiles, steps, columns, table, code and timer"
   static let maxItems = 6
   static let maxLink = 500
   static let maxValues = 24
@@ -33,6 +33,9 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var items: [String]?
   package private(set) var number: Amount?
   package private(set) var chart: Chart?
+  package private(set) var tiles: [Tile]?
+  package private(set) var steps: [Step]?
+  package private(set) var columns: [Column]?
   package private(set) var table: Table?
   package private(set) var code: String?
   package private(set) var timer: Timer?
@@ -42,10 +45,13 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var qr: String?
   package private(set) var accent: String?
 
-  /// List items, values of a chart, rows of a table or lines of code. The figure can point at each of them.
+  /// List items, values, tiles, steps, columns, rows of a table or lines of code. The figure can point at each of them.
   package var entries: Int {
-    items?.count ?? chart?.values.count ?? table?.rows.count
-      ?? code?.split(separator: "\n", omittingEmptySubsequences: false).count ?? 0
+    let lines = code?.split(separator: "\n", omittingEmptySubsequences: false)
+    return [
+      items?.count, chart?.values.count, tiles?.count, steps?.count, columns?.count,
+      table?.rows.count, lines?.count,
+    ].compactMap(\.self).first ?? 0
   }
 
   init(_ value: Any) throws {
@@ -57,6 +63,11 @@ package struct Card: Codable, Equatable, Sendable {
     items = try fields.take("items").map(Self.items)
     number = try fields.take("number").map(Self.amount)
     chart = try fields.take("chart").map(Self.chart)
+    tiles = try fields.take("tiles").map { try Self.list("tiles", 1...Tile.limit, $0, Tile.init) }
+    steps = try fields.take("steps").map { try Self.list("steps", 1...Step.limit, $0, Step.init) }
+    columns = try fields.take("columns").map {
+      try Self.list("columns", Column.range, $0, Column.init)
+    }
     table = try fields.take("table").map(Table.init)
     code = try fields.take("code").map(Self.code)
     timer = try fields.take("timer").map(Timer.init)
@@ -66,7 +77,9 @@ package struct Card: Codable, Equatable, Sendable {
     guard picture == nil || qr == nil else {
       throw CommandError("A card shows either picture or qr")
     }
-    let contents = [items as Any?, number, chart, table, code, timer].count { $0 != nil }
+    let contents = [items as Any?, number, chart, tiles, steps, columns, table, code, timer].count {
+      $0 != nil
+    }
     guard contents < 2 else { throw CommandError("A card holds only one of " + Self.contents) }
     guard contents == 1 || title != nil || text != nil || qr != nil else {
       throw CommandError("A card needs at least a title, a text or one of " + Self.contents)
@@ -76,15 +89,31 @@ package struct Card: Codable, Equatable, Sendable {
     }
   }
 
-  /// The same for all cards that differ only in their values. Live values glide on the same card.
+  /// The same for all cards that differ only in their live parts. They glide on the same card.
   package var source: String {
-    var outline = self
-    outline.number?.value = 0
-    for index in outline.chart?.values.indices ?? 0..<0 { outline.chart?.values[index].value = 0 }
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
-    let digest = SHA256.hash(data: (try? encoder.encode(outline)) ?? Data()).prefix(12)
+    let digest = SHA256.hash(data: (try? encoder.encode(withoutLiveParts)) ?? Data()).prefix(12)
     return "/cards/" + digest.map { String(format: "%02x", $0) }.joined()
+  }
+
+  /// Values, states and the caption below them change while a card is visible.
+  private var withoutLiveParts: Self {
+    var card = self
+    card.number?.value = 0
+    for index in card.chart?.values.indices ?? 0..<0 { card.chart?.values[index].value = 0 }
+    for index in card.tiles?.indices ?? 0..<0 {
+      card.tiles?[index].value = 0
+      card.tiles?[index].trend = nil
+      card.tiles?[index].rating = nil
+      card.tiles?[index].history = nil
+    }
+    for index in card.steps?.indices ?? 0..<0 {
+      card.steps?[index].state = .open
+      card.steps?[index].note = nil
+    }
+    if entries > 0 || number != nil { card.text = text.map { _ in "" } }
+    return card
   }
 
   private static func items(_ value: Any) throws -> [String] {

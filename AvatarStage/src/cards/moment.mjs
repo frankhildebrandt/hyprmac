@@ -6,16 +6,17 @@ import { MathUtils } from 'three'
 
 const { lerp, smootherstep, smoothstep } = MathUtils
 /** The glass opens first, then the content follows. */
-const opening = .45, stagger = .11, counting = 1.2
+const opening = .45, stagger = .11, counting = 1.2, latest = 8
 const dimmed = .32
 
 const extremes = values => ({ low: Math.min(0, ...values), high: Math.max(0, ...values) })
 
 export function moment() {
   let values = [], count = 0, focus = 0, arrivals = [], changed = 0, born, last = 0
+  let caption, renewed
   let before = { values: [], range: extremes([]), focus: 0 }
 
-  const settling = (time, i) => smootherstep(time - changed - i * .06, 0, counting)
+  const settling = (time, i) => smootherstep(time - changed - Math.min(i, latest) * .06, 0, counting)
   const valueAt = (time, i) => lerp(before.values[i] ?? 0, values[i] ?? 0, settling(time, i))
   const arrivalAt = (time, { start, from, to }) => lerp(from, to, smootherstep(time - start, 0, .7))
   const rangeAt = time => {
@@ -38,6 +39,8 @@ export function moment() {
   function set(next, time) {
     const isFirst = born === undefined, start = isFirst ? time + opening : time
     if (isFirst) born = start
+    else if (next.caption !== caption) renewed = time
+    caption = next.caption
     const wanted = next.values ?? []
     before = {
       values: values.map((_, i) => valueAt(time, i)), range: isFirst ? extremes(wanted) : rangeAt(time), focus,
@@ -50,10 +53,14 @@ export function moment() {
     last = start + 2 + count * stagger
   }
 
+  const enterAt = (time, order) => smootherstep(time - born - order * .13, 0, .8)
+
   const at = time => ({
     seconds: Math.max(0, time - born),
     /** Headings and captions by their order. */
-    enter: order => smootherstep(time - born - order * .13, 0, .8),
+    enter: order => enterAt(time, order),
+    /** The line below the content. A new one rises again while the rest stays. */
+    caption: renewed === undefined ? enterAt(time, 5) : smootherstep(time - renewed, 0, .8),
     arrival: i => arrivals[i] ? arrivalAt(time, arrivals[i]) : 0,
     value: i => valueAt(time, i),
     light: i => lerp(lit(before.focus, i), lit(focus, i), smoothstep(time - changed, 0, .45)),

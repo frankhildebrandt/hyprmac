@@ -38,6 +38,19 @@
     },
     {
       "card": {
+        "label": "Alles im Blick",
+        "title": "So läuft der Shop",
+        "tiles": [
+          { "label": "Besuche", "value": 12840, "trend": 12.5, "rating": "good", "history": [8, 9, 8, 11, 10, 13] },
+          { "label": "Fehlerquote", "value": 2.7, "unit": "%", "trend": 1.9, "rating": "bad", "history": [1, 1, 2, 1, 5, 9] },
+          { "label": "Lager", "value": 41, "unit": "%", "rating": "warning", "history": [9, 8, 7, 6, 5, 4] }
+        ]
+      },
+      "focus": 2,
+      "say": "Laufende Werte passen auf Kacheln. Hier sollte mal jemand hinschauen."
+    },
+    {
+      "card": {
         "title": "Wer macht was?",
         "table": {
           "columns": ["Wer", "Aufgabe", "Folien"],

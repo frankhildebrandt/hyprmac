@@ -17,6 +17,8 @@ export function axis({ chart: { values } }, box, range) {
   }
 }
 
+export const values = ({ chart }) => chart.values.map(entry => entry.value)
+
 /** The part of a column that belongs to its value, with both texts. */
 export function areas(context, card, box) {
   const values = card.chart.values.map(entry => entry.value)

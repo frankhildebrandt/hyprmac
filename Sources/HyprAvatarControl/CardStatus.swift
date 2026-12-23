@@ -1,0 +1,97 @@
+import HyprIPC
+
+/// Contents that compare or that change while they are visible.
+extension Card {
+  package enum Rating: String, CaseIterable, Codable, Sendable { case good, warning, bad }
+
+  /// One value of a dashboard.
+  package struct Tile: Codable, Equatable, Sendable {
+    static let limit = 6
+    static let historyLimit = 24
+
+    package let label: String
+    package internal(set) var value: Double
+    package let unit: String?
+    /// The change since the last time, drawn with an arrow.
+    package internal(set) var trend: Double?
+    package internal(set) var rating: Rating?
+    /// Earlier values as a small line, the oldest first.
+    package internal(set) var history: [Double]?
+
+    init(_ value: Any) throws {
+      var fields = try ObjectFields(value, in: "tiles")
+      label = try fields.required("label", limit: 40)
+      self.value = try fields.number("value")
+      unit = try fields.text("unit", limit: 24)
+      trend = try fields.optionalNumber("trend", in: -1e15...1e15)
+      rating = try fields.choice("rating")
+      history = try fields.take("history").map(Self.history)
+      try fields.finish()
+    }
+
+    private static func history(_ value: Any) throws -> [Double] {
+      let list = (value as? [Any])?.compactMap { item -> Double? in
+        guard case .number(let number)? = AddonValue(item), abs(number) < 1e15 else { return nil }
+        return number
+      }
+      guard let list, 2...historyLimit ~= list.count, list.count == (value as? [Any])?.count else {
+        throw CommandError("Expected history as 2 to \(historyLimit) numbers")
+      }
+      return list
+    }
+  }
+
+  /// One part of a job whose progress the audience follows.
+  package struct Step: Codable, Equatable, Sendable {
+    package enum State: String, CaseIterable, Codable, Sendable { case open, active, done, failed }
+    static let limit = 8
+
+    package let text: String
+    package internal(set) var state: State
+    /// Stands at the end of the line, for example a duration.
+    package internal(set) var note: String?
+
+    init(_ value: Any) throws {
+      var fields = try ObjectFields(value, in: "steps")
+      text = try fields.required("text", limit: 100)
+      state = try fields.choice("state") ?? .open
+      note = try fields.text("note", limit: 24)
+      try fields.finish()
+    }
+  }
+
+  /// One side of a comparison.
+  package struct Column: Codable, Equatable, Sendable {
+    static let range = 2...3
+    static let maxItems = 6
+
+    package let title: String?
+    package let items: [String]
+    package let rating: Rating?
+
+    init(_ value: Any) throws {
+      var fields = try ObjectFields(value, in: "columns")
+      title = try fields.text("title", limit: 60)
+      rating = try fields.choice("rating")
+      guard let items = fields.take("items") as? [String], 1...Self.maxItems ~= items.count,
+        items.allSatisfy({ 1...100 ~= $0.count })
+      else {
+        throw CommandError(
+          "Expected items of columns as 1 to \(Self.maxItems) texts of up to 100 characters")
+      }
+      self.items = items
+      try fields.finish()
+    }
+  }
+
+  /// Read a list whose length lies in a range.
+  static func list<Part>(
+    _ name: String, _ range: ClosedRange<Int>, _ value: Any, _ part: (Any) throws -> Part
+  ) throws -> [Part] {
+    guard let list = value as? [Any], range ~= list.count else {
+      throw CommandError(
+        "Expected \(name) as a list of \(range.lowerBound) to \(range.upperBound) entries")
+    }
+    return try list.map(part)
+  }
+}

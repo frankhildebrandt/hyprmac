@@ -226,6 +226,9 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `items` | Numbered list with up to 6 points. |
 | `number` | One large number with `value` and `unit`. |
 | `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 24 or `ring` up to 8 values. |
+| `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
+| `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
+| `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `code` | Source code with up to 20 lines, in colors. |
 | `timer` | Countdown of `seconds`, at most 24 hours. |
@@ -233,12 +236,10 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `qr` | Link or text of up to 500 characters as a QR code, beside the other parts or alone. |
 | `accent` | Color, such as `#46d6ff`. |
 
-A card holds at most one of `items`, `number`, `chart`, `table`, `code` and `timer`,
-and also either `picture` or `qr`.
-With `focus` the figure points at an entry, a value, a row of a table or a line of
-code, and the others step back. With `"shown": 1`, then `2` and so on, you reveal
-them while you talk. If you send the same card with other values, numbers
-and bars glide to their new place. This suits live measurements.
+A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `columns`,
+`table`, `code` and `timer`, and also either `picture` or `qr`. With `focus` the
+figure points at an entry, such as a point, a tile or a line of code, and the others
+step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
 
 ```sh
 hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table": {
@@ -247,6 +248,29 @@ hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table":
 hyprmacctl avatar display set '{ "card": { "title": "Kaffeepause", "timer": { "seconds": 600 } } }'
 hyprmacctl avatar display set '{ "card": { "title": "Fragen?", "qr": "https://example.com/fragen" } }'
 ```
+
+**Live values:** If you send the same card with other values, numbers, bars and
+curves glide to their new place, and steps get their tick. `text` may change as well,
+for example for the time. Titles and labels stay the same, otherwise a new card
+begins.
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "So läuft der Shop", "text": "Stand 12:04 Uhr", "tiles": [
+  { "label": "Besuche", "value": 12840, "trend": 12.5, "rating": "good", "history": [8, 9, 11, 13] },
+  { "label": "Fehlerquote", "value": 2.7, "unit": "%", "trend": 1.9, "rating": "bad" }] } }'
+hyprmacctl avatar display set '{ "card": { "title": "Release 2.4", "steps": [
+  { "text": "Bauen", "state": "done", "note": "2:14 min" },
+  { "text": "Testen", "state": "active" }, { "text": "Veröffentlichen" }] } }'
+hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns": [
+  { "title": "Vorher", "rating": "bad", "items": ["Folien von Hand bauen"] },
+  { "title": "Nachher", "rating": "good", "items": ["Der Agent schreibt den Ablauf"] }] } }'
+```
+
+- `state` is `open`, `active`, `done` or `failed`, and `open` if you leave it out.
+- `rating` colors with `good`, `warning` or `bad`. In columns, every point gets the
+  matching sign.
+- `trend` is the change and gets an arrow. `history` draws 2 to 24 earlier values as a
+  small curve, the oldest first.
 
 A countdown keeps running while you change other things on the stage, even across a
 restart. At its end it lights up and a wave runs through the grid. In a talk with

@@ -4,29 +4,46 @@ extension Card {
   static var schema: Message {
     let unit = text(24, "Such as % or km")
     let entry = object(["label": text(40), "value": ["type": "number"]], ["label", "value"])
-    let row: Message = [
-      "type": "array", "items": ["type": "string", "maxLength": Table.cellLimit], "minItems": 1,
-      "maxItems": Table.maxColumns,
-    ]
+    let row = list(1...Table.maxColumns, ["type": "string", "maxLength": Table.cellLimit])
     var schema = object([
       "label": text(60, "Short line above the title"), "title": text(120),
       "text": text(500, "Alone a quote, below other content a caption"),
-      "items": [
-        "type": "array", "items": text(160), "minItems": 1, "maxItems": maxItems,
-        "description": "A numbered list",
-      ],
+      "items": list(1...maxItems, text(160), "A numbered list"),
       "number": object(
         ["value": ["type": "number"], "unit": unit], ["value"], "One large number that counts up"),
       "chart": object(
         [
           "kind": ["type": "string", "enum": Chart.Kind.allCases.map(\.rawValue)],
-          "values": ["type": "array", "items": entry, "minItems": 1, "maxItems": maxValues],
+          "values": list(1...maxValues, entry),
           "unit": unit,
         ], ["kind", "values"], "Up to 12 bars, 24 points of a line or 8 shares of a ring"),
+      "tiles": list(
+        1...Tile.limit,
+        object(
+          [
+            "label": text(40), "value": ["type": "number"], "unit": unit,
+            "trend": ["type": "number", "description": "Change since last time, with an arrow"],
+            "rating": rating,
+            "history": list(2...Tile.historyLimit, ["type": "number"], "Earlier values as a line"),
+          ], ["label", "value"]), "A dashboard with one value per tile"),
+      "steps": list(
+        1...Step.limit,
+        object(
+          [
+            "text": text(100), "note": text(24, "Such as a duration"),
+            "state": ["type": "string", "enum": Step.State.allCases.map(\.rawValue)],
+          ], ["text"]), "The progress of a job. Send the card again when a state changes."),
+      "columns": list(
+        Column.range,
+        object(
+          [
+            "title": text(60), "rating": rating,
+            "items": list(1...Column.maxItems, text(100)),
+          ], ["items"]), "A comparison side by side, such as before and after"),
       "table": object(
         [
           "columns": row,
-          "rows": ["type": "array", "items": row, "minItems": 1, "maxItems": Table.maxRows],
+          "rows": list(1...Table.maxRows, row),
         ], ["rows"], "Rows with one text per column. Columns of numbers align to the right."),
       "code": [
         "type": "string",
@@ -52,6 +69,20 @@ extension Card {
     ])
     schema["description"] =
       "A slide from text and values. Use at most one of " + contents + "."
+    return schema
+  }
+
+  private static var rating: Message {
+    ["type": "string", "enum": Rating.allCases.map(\.rawValue)]
+  }
+
+  private static func list(
+    _ range: ClosedRange<Int>, _ items: Message, _ description: String? = nil
+  ) -> Message {
+    var schema: Message = [
+      "type": "array", "items": items, "minItems": range.lowerBound, "maxItems": range.upperBound,
+    ]
+    schema["description"] = description
     return schema
   }
 
