@@ -225,7 +225,16 @@ npm run test:static
 npm test
 ```
 
-Der [GitHub-Workflow](.github/workflows/pages.yml) baut und testet die
-Website und das Swift-Paket bei Pull Requests und Änderungen an `main`.
-Nach erfolgreichen Prüfungen auf `main` veröffentlicht GitHub Pages
+GitHub baut und testet bei Pull Requests und Änderungen an `main` nur, was sich
+geändert hat. Jeder Teil hat einen eigenen Workflow, `paths` nennt die Dateien, die er liest:
+
+| Workflow | Läuft bei Änderungen an |
+| --- | --- |
+| [pages.yml](.github/workflows/pages.yml) | Website, Dokumentation, Bildern und Beispielen |
+| [swift.yml](.github/workflows/swift.yml) | Swift-Paket, Skripten, Beispielen, App-Texten und Kapiteln mit geprüften Befehlen |
+| [avatar-stage.yml](.github/workflows/avatar-stage.yml) | Bühne von HyprAvatar |
+| [keepr.yml](.github/workflows/keepr.yml) | HyprKeepr |
+
+Liest ein Test eine neue Datei außerhalb seines Teils, ergänze sie dort unter `paths`.
+Nach erfolgreicher Prüfung der Website auf `main` veröffentlicht GitHub Pages
 ausschließlich den Inhalt von `site/dist`.

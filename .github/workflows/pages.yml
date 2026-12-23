@@ -1,9 +1,16 @@
-name: Build and publish HyprMac
+name: Build and publish the website
 
 on:
   pull_request:
+    paths: &paths
+      - 'site/**'
+      - 'Docs/**'
+      - 'assets/**'
+      - 'Examples/**'
+      - .github/workflows/pages.yml
   push:
     branches: [main]
+    paths: *paths
 
 permissions:
   contents: read
@@ -39,53 +46,9 @@ jobs:
         with:
           path: site/dist
 
-  swift:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: brew install luajit
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-      - run: swift build
-      # On shared runners unrelated suites can starve timed IPC and MainActor tests.
-      - run: swift test --no-parallel
-
-  avatar-stage:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: AvatarStage
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: site/.nvmrc
-          cache: npm
-          cache-dependency-path: AvatarStage/package-lock.json
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-
-  keepr:
-    runs-on: macos-26
-    defaults:
-      run:
-        working-directory: Keepr
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
-
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [site, swift, avatar-stage, keepr]
+    needs: site
     runs-on: ubuntu-latest
     permissions:
       pages: write
