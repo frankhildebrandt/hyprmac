@@ -49,7 +49,8 @@ package struct VoiceProfile: Equatable, Sendable {
   var newline: String?
   var vocabulary: [String: String] = [:]
   package internal(set) var dictionaryWords: [String] = []
-  package internal(set) var cloudWords: [String] = []
+  var cloudEntries: [VoiceWord] = []
+  package var cloudWords: [String] { cloudEntries.map(\.spelling) }
   package var locale = Locale.current.identifier(.bcp47)
 }
 
@@ -84,7 +85,7 @@ package struct VoiceSettings: Sendable {
       for word in words where word.bundle == scope { profile.add(word) }
       profile.vocabulary.merge(names[scope, default: [:]]) { first, _ in first }
     }
-    if sharingPaused { profile.cloudWords = [] }
+    if sharingPaused { profile.cloudEntries = [] }
     return profile
   }
 

@@ -55,12 +55,12 @@ extension VoiceProfile {
   mutating func restrictHints(to current: VoiceProfile?) {
     guard let current, model == current.model else {
       context = .off
-      cloudWords = []
+      cloudEntries = []
       return
     }
     if current.context != context { context = .off }
-    let allowed = Set(current.cloudWords)
-    cloudWords.removeAll { !allowed.contains($0) }
+    let allowed = Set(current.cloudEntries)
+    cloudEntries.removeAll { !allowed.contains($0) }
   }
 }
 
