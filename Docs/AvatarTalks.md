@@ -548,6 +548,10 @@ gelten wie beim Film, `width`, `height` und `fps` gibt es nur dort. Statt `secon
 Antwort mit `pages` die Zahl der Seiten. Auch `avatar.status`, der Hinweis am Ende und
 `avatar.film.cancel` arbeiten wie beim Film.
 
+Auch beim PDF-Export prüft HyprAvatar die Folienbefehle nach dem Zeitplan des Films.
+Versuchst du etwa, das Glücksrad während der Drehung mit `fill` neu zu befüllen, steht
+der Fehler in `problems`, selbst wenn die PDF-Seite nur die Karte zeigt.
+
 - Eine Karte zeigt alle ihre Einträge auf einmal und in voller Helligkeit, auch wenn der
   Vortrag sie mit `shown` nacheinander aufdeckt oder mit `focus` einen hervorhebt.
 - Folien, die nur ein weiteres Detail derselben Folie zeigen, teilen sich eine Seite. Ändern

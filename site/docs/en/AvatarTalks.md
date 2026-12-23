@@ -541,6 +541,10 @@ for a film, while `width`, `height` and `fps` only exist there. Instead of `seco
 tells the number of `pages`. `avatar.status`, the notice at the end and `avatar.film.cancel`
 also work as for a film.
 
+HyprAvatar checks slide commands against the film’s timeline even when you export a PDF.
+If you try to refill the lucky wheel with `fill` while it’s still spinning, the reply lists
+the error in `problems` even if the PDF page shows only the card.
+
 - A card shows all its entries at once and in full brightness, even if the talk reveals them
   one by one with `shown` or highlights one with `focus`.
 - Slides that only show another detail of the same slide share a page. If the values of a card
