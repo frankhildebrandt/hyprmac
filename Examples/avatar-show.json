@@ -7,7 +7,7 @@
       "say": "Hallo und willkommen auf dem Holodeck! Ich bin Axo und zeige euch meine Bühne.",
       "gesture": "wave",
       "effect": "sparkle",
-      "commands": [["avatar.light", "holodeck"], ["avatar.camera", "auto"], ["avatar.move", 0, 0]]
+      "commands": [["avatar.light", "holodeck"], ["avatar.mood", "happy"], ["avatar.camera", "auto"], ["avatar.move", 0, 0]]
     },
     {
       "card": {
@@ -59,19 +59,20 @@
       "size": "normal",
       "say": "Und jetzt bitte einmal das Licht aus.",
       "effect": "spotlight",
-      "commands": [["avatar.light", "stage"]]
+      "commands": [["avatar.light", "stage"], ["avatar.mood", "curious"]]
     },
     {
       "card": { "title": "Mach mit", "text": "Alles steht in der Anleitung.", "qr": "https://frankhildebrandt.github.io/hyprmac/" },
       "say": "Den Link zur Anleitung gibt es hier. Einfach mit der Kamera scannen.",
       "gesture": "present",
-      "commands": [["avatar.light", "holodeck"]]
+      "commands": [["avatar.light", "holodeck"], ["avatar.mood", "happy"]]
     },
     {
       "card": { "title": "Danke fürs Zuschauen!" },
       "say": "Das war meine Bühne. Danke fürs Zuschauen!",
       "gesture": "bow",
-      "effect": "confetti"
+      "effect": "confetti",
+      "commands": [["avatar.mood", "neutral"]]
     }
   ]
 }

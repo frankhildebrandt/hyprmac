@@ -1,4 +1,4 @@
-/** Short legs with soft shoes. The stride swings them, a standing figure keeps both soles flat. */
+/** Short legs with soft shoes. The stride swings them, a standing figure keeps both soles flat where they are. */
 import { CapsuleGeometry, MathUtils } from 'three'
 import { joint, oval, part } from '../shape.mjs'
 
@@ -30,16 +30,26 @@ function leg(hips, side, material) {
   return { hip, knee, ankle, offset: side < 0 ? Math.PI : 0 }
 }
 
+/** Bend a standing leg so that its ankle stays in place although the hips have moved. A jump stretches it. */
+function planted([x, y, z]) {
+  const down = thigh + shin + Math.min(0, y), reach = Math.hypot(x, down, z)
+  const distance = Math.min(reach, thigh + shin - 1e-6)
+  const inner = Math.acos((thigh ** 2 + distance ** 2 - shin ** 2) / (2 * thigh * distance))
+  const bend = Math.PI - Math.acos((thigh ** 2 + shin ** 2 - distance ** 2) / (2 * thigh * shin))
+  return { forward: inner - Math.asin(z / reach), bend, sideways: Math.atan2(-x, down) }
+}
+
 /** Lift the swinging foot by bending the knee and keep the sole parallel to the floor. */
 export function legs(hips, material) {
   const pair = [-1, 1].map(side => leg(hips, side, material))
-  return ({ phase, stride }) => {
+  return ({ phase, stride }, shift) => {
+    const stand = planted(shift.map(value => value * (1 - stride)))
     for (const { hip, knee, ankle, offset } of pair) {
       const swing = widest * stride * Math.sin(phase + offset)
       const lift = 50 * stride * Math.max(0, Math.cos(phase + offset))
-      hip.rotation.x = -degToRad(swing + lift * .35)
-      knee.rotation.x = degToRad(lift)
-      ankle.rotation.x = degToRad(swing - lift * .65)
+      hip.rotation.set(-degToRad(swing + lift * .35) - stand.forward, 0, stand.sideways)
+      knee.rotation.x = degToRad(lift) + stand.bend
+      ankle.rotation.set(degToRad(swing - lift * .65) + stand.forward - stand.bend, 0, -stand.sideways)
     }
   }
 }

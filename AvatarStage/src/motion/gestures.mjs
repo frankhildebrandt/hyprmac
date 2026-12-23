@@ -28,6 +28,24 @@ const bowing = pose({
   armL: [-14, 20, 0, 18], mouth: [0, 1, .7], lids: [.72, 0], gills: [-14, 0], tail: [0, 18],
 })
 
+const opening = wide => pose({
+  armR: [26, 34 + wide, 20, 46], armL: [26, 34 + wide, 20, 46], handR: [2, 12, -10, -50], handL: [2, 12, -10, -50],
+  spine: [-3, 0, 0], head: [-5, 0, 0], mouth: [.34, 1.08, 1], gills: [12, .7], tail: [0, 14],
+})
+const clapping = apart => pose({
+  armR: [52, 7 + apart, -34, 74], armL: [52, 7 + apart, -34, 74], handR: [2, 1, 0, 84], handL: [2, 1, 0, 84],
+  head: [-4, 0, 4], mouth: [.36, 1.08, 1], lids: [.24, 0], gills: [10 + apart / 3, .6], tail: [0, 16],
+})
+const shrugging = pose({
+  hips: [0, -.012, 0], armR: [16, 26, 34, 84], armL: [16, 26, 34, 84], handR: [0, 12, -30, -70], handL: [0, 12, -30, -70],
+  head: [-2, 0, 13], mouth: [0, .8, -.5], lids: [.02, -8], gills: [10, .2],
+})
+const crouching = pose({ hips: [0, -.045, 0], spine: [8, 0, 0], head: [-4, 0, 0], armR: [8, 24, 8, 50], armL: [8, 24, 8, 50] })
+const startled = lift => pose({
+  hips: [0, lift, 0], spine: [-7, 0, 0], head: [-6, 0, 0], armR: [34, 48, 10, 104], armL: [34, 48, 10, 104],
+  handR: [0, 16, -12, 40], handL: [0, 16, -12, 40], mouth: [.75, .62, .2], lids: [-.06, 0], gills: [24, 1], tail: [0, 30],
+})
+
 export const gestures = {
   wave: [[0, rest], [.45, hello(62)], [.72, hello(98)], [.99, hello(62)], [1.26, hello(98)], [1.53, hello(66)], [1.85, hello(80)], [2.5, rest]],
   nod: [[0, rest], [.24, nodding(15)], [.48, nodding(-3)], [.74, nodding(12)], [1.2, rest]],
@@ -36,6 +54,10 @@ export const gestures = {
   think: [[0, rest], [.7, wondering], [2.9, wondering], [3.6, rest]],
   cheer: [[0, rest], [.24, cheering(-.03, .3)], [.46, cheering(.085, .8)], [.7, cheering(-.02, .7)], [.94, cheering(.07, .8)], [1.18, cheering(0, .6)], [1.6, cheering(0, .5)], [2.2, rest]],
   bow: [[0, rest], [.7, bowing], [1.35, bowing], [2.1, rest]],
+  welcome: [[0, rest], [.6, opening(18)], [1.1, opening(26)], [2.1, opening(22)], [2.9, rest]],
+  clap: [[0, rest], [.35, clapping(20)], ...[0, 1, 2, 3, 4].flatMap(n => [[.5 + n * .32, clapping(0)], [.66 + n * .32, clapping(18)]]), [2.5, rest]],
+  shrug: [[0, rest], [.4, shrugging], [1.35, shrugging], [1.9, rest]],
+  surprise: [[0, rest], [.14, crouching], [.32, startled(.06)], [.5, startled(0)], [1.5, startled(0)], [2.2, rest]],
 }
 
 /** How much a gesture needs the arms, from 0 to 1. */

@@ -84,3 +84,16 @@ private func state(after commands: [[String]], lights: LightTable = LightTable()
   try stage.apply(["avatar.scene.set", #"{"ambient":0.5}"#], lights: LightTable())
   #expect(stage.photo != nil)
 }
+
+@Test func aMoodStaysUntilItIsNeutralAgain() throws {
+  let happy = try state(after: [["avatar.mood", "happy"], ["avatar.gesture", "clap"]])
+  #expect(happy.avatar.mood == .happy)
+  let neutral = try state(after: [["avatar.mood", "happy"], ["avatar.mood", "neutral"]])
+  #expect(neutral.avatar.mood == nil)
+}
+
+@Test func aSceneFromBeforeTheMoodsStillLoads() throws {
+  let old = #"{"x":1,"z":0,"yaw":0}"#
+  let presenter = try JSONDecoder().decode(StageState.Presenter.self, from: Data(old.utf8))
+  #expect(presenter.x == 1 && presenter.mood == nil)
+}

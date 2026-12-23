@@ -329,7 +329,7 @@ figure, which lies at negative `x`.
 
 | Channel | Values |
 | --- | --- |
-| `hips` | Offset `x`, `y`, `z` |
+| `hips` | Offset `x`, `y`, `z`. With a negative `y` and a small `x`, the feet stay on the floor and the legs give way. |
 | `spine`, `head` | Rotation around `x`, `y`, `z` |
 | `armL`, `armR` | forward, outward, twist, elbow |
 | `handL`, `handR` | curl the fingers, spread, bend the wrist, twist |

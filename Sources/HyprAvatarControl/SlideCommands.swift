@@ -4,8 +4,8 @@ import HyprIPC
 enum SlideCommands {
   static let limit = 12
   private static let usable: Set<AvatarCommand> = [
-    .setScene, .light, .gesture, .effect, .move, .turn, .camera, .use, .setProp, .removeProp,
-    .callProp, .callAddon,
+    .setScene, .light, .gesture, .mood, .effect, .move, .turn, .camera, .use, .setProp,
+    .removeProp, .callProp, .callAddon,
   ]
 
   /// Each command is a list of its name and its values, as a client would send them.

@@ -43,6 +43,10 @@ import UniformTypeIdentifiers
     for gesture in Gesture.allCases {
       add(gestures, text(gesture.rawValue.capitalized), .gesture, gesture.rawValue)
     }
+    let moods = section(text("Mood"))
+    for mood in Mood.allCases {
+      add(moods, text(mood.rawValue.capitalized), .mood, mood.rawValue)
+    }
     let effects = section(text("Effects"))
     for effect in Effect.allCases {
       add(effects, text(effect.rawValue.capitalized), .effect, effect.rawValue)

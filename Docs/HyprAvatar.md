@@ -49,7 +49,8 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.deck.close` | Den Vortrag beenden und die Anzeige schließen. |
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
 | `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
-| `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
+| `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` oder `surprise`. |
+| `avatar.mood <mood>` | Der Figur eine bleibende [Stimmung](#stimmung) geben. |
 | `avatar.say <text>` | Die Figur mit [Untertiteln](#sprechen) sprechen lassen. |
 | `avatar.silence` | Das Sprechen beenden. |
 | `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
@@ -298,8 +299,8 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 - Mit `avatar.display.set` schiebst du etwas ein, mit `avatar.display.remove`
   blendest du die Anzeige aus. `next` macht danach im Vortrag weiter.
 
-Mit `commands` führt eine Folie Regie: Licht, Szene, Kamera, Wege, Gesten, Effekte,
-Figuren, Räume und Requisiten. Jeder Befehl ist eine Liste aus Name und Werten:
+Mit `commands` führt eine Folie Regie: Licht, Szene, Kamera, Wege, Gesten, Stimmung,
+Effekte, Figuren, Räume und Requisiten. Jeder Befehl ist eine Liste aus Name und Werten:
 
 ```sh
 hyprmacctl avatar deck open '{ "slides": [
@@ -358,6 +359,21 @@ hyprmacctl avatar silence
 
 `avatar.say` nimmt bis zu 4.000 Zeichen und nennt mit `seconds` die Dauer. Ein neuer
 Text löst den alten ab. Währenddessen kannst du Gesten, Folien und Effekte abspielen.
+
+### Stimmung
+
+Eine Stimmung verändert Gesicht und Haltung, bis eine andere folgt. Gesten und
+Sprechen laufen darüber weiter. `neutral` beendet sie.
+
+```sh
+hyprmacctl avatar mood happy
+```
+
+Zur Wahl stehen `neutral`, `happy`, `curious`, `serious`, `sad` und `sleepy`. In einem
+Vortrag gehört die Stimmung in `commands`, etwa `["avatar.mood", "serious"]`.
+
+Wartet die Figur, verlagert sie ab und zu ihr Gewicht, sieht sich um oder legt
+den Kopf schief. Beim Sprechen, Gehen und bei Gesten lässt sie das sein.
 
 ### Effekte
 
