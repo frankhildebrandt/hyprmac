@@ -45,11 +45,13 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.display.set <display>` | Show a slide or a drawn card beside the figure or point at a detail. |
 | `avatar.display.remove` | Close the display. |
 | `avatar.deck.open <deck>` | Start a talk from a PDF or your own slides. |
-| `avatar.deck.go <slide>` | Turn the pages: `next`, `previous`, `first`, `last` or a number. |
+| `avatar.deck.go <slide>` | Turn the pages: `next`, `previous`, `first`, `last` or a number. `play` and `pause` control a talk that runs by itself. |
 | `avatar.deck.close` | End the talk and close the display. |
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
 | `avatar.notice.remove <notice>` | Take a notice away early. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
+| `avatar.say <text>` | Let the figure speak with [subtitles](#speech). |
+| `avatar.silence` | Stop speaking. |
 | `avatar.effect <effect>` | Play an [effect](#effects) once. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
@@ -256,6 +258,9 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `slides` | Up to 200 slides instead of a PDF. |
 | `notes` | The text you want to say for a slide. The stage does not show it, `avatar.deck.go` returns it. |
 | `gesture`, `effect` | A gesture and an [effect](#effects) for a slide. Both play once when it appears. |
+| `say` | The text the figure [speaks](#speech) when a slide appears. |
+| `autoplay` | `true` turns the pages by itself. |
+| `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say` and can be set per slide. |
 | `size` | `large` or `normal`. The default is `large`. |
 | `side`, `transition` | As for the presentation display, for all slides without their own value. |
 
@@ -265,6 +270,21 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
   detail.
 - `avatar.display.set` shows something in between, `avatar.display.remove` hides the
   display. `next` then continues the talk.
+
+With `autoplay`, the talk runs without you. A slide stays for as long as the figure
+speaks. Without `say` and `seconds`, the number of entries decides:
+
+```sh
+hyprmacctl avatar deck open '{ "autoplay": true, "seconds": 6, "slides": [
+  { "card": { "title": "Unser Jahr" }, "say": "Willkommen! Hier ist unser Jahr in einer Minute.", "gesture": "wave" },
+  { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
+  { "card": { "title": "Eure Bewertung", "number": { "value": 4.8, "unit": "Sterne" } }, "say": "Und so zufrieden seid ihr.", "effect": "sparkle" }] }'
+hyprmacctl avatar deck go pause
+hyprmacctl avatar deck go play
+```
+
+`playing` in the reply shows that the talk is running. It stops on the last slide and
+after a restart. If you turn a page yourself, it continues from there.
 
 The reply names the place in the talk with `slide`, `of` and `notes`, and so does
 `scene.deck` in `avatar.status`. The talk survives a restart. Set the keys in
@@ -277,6 +297,19 @@ bind("pagedown", "avatar.deck.go", "next")
 
 Inside the stage window, keys also work without a modifier. Most presenter remotes
 send `pagedown` and `pageup`.
+
+### Speech
+
+The figure speaks with moving lips and small gestures. The text appears sentence by
+sentence as subtitles, and the current word lights up. There is no sound yet.
+
+```sh
+hyprmacctl avatar say 'Hallo zusammen! Heute zeige ich euch drei Dinge.'
+hyprmacctl avatar silence
+```
+
+`avatar.say` takes up to 4,000 characters and returns the duration as `seconds`. A new
+text replaces the old one. Gestures, slides and effects can play at the same time.
 
 ### Effects
 
@@ -423,6 +456,6 @@ Neither opens a window.
 
 ## Still to come
 
-- Speech from cloud models with lip sync
+- An audible voice from cloud models
 - Film export
 - Updates and inclusion in the shared DMG

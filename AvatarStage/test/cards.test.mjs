@@ -4,7 +4,7 @@ import { card } from '../src/cards/card.mjs'
 import { entries, face } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
 import { decimals, format } from '../src/cards/number.mjs'
-import { wrap } from '../src/cards/text.mjs'
+import { fit, wrap } from '../src/cards/text.mjs'
 
 /** A drawing surface that only records text. Every letter is half as wide as the font is high. */
 function surface() {
@@ -30,6 +30,11 @@ test('text breaks between words and a long word keeps its own line', () => {
   context.font = '100px x'
   assert.deepEqual(wrap(context, 'one two three', 400), ['one two', 'three'])
   assert.deepEqual(wrap(context, 'a unbelievably b', 300), ['a', 'unbelievably', 'b'])
+})
+
+test('no word stands alone in the last line of a title', () => {
+  const { lines } = fit(surface().context, 'one two three four five', { width: 950, lines: 2, size: 100, weight: 600 })
+  assert.deepEqual(lines, ['one two three', 'four five'])
 })
 
 test('a number keeps its own decimals while it counts', () => {

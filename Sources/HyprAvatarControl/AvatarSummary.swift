@@ -7,6 +7,9 @@ extension AvatarCommand {
     case .resetScene: "Return to the configured light, position and camera"
     case .light: "Replace the light by a named mood. avatar.status lists the available names."
     case .gesture: "Play a gesture once"
+    case .say:
+      "Let the figure say something. It moves its mouth and hands and the words appear as subtitles, without sound. The reply tells how many seconds it takes. A new text replaces the last one."
+    case .silence: "Stop the figure in the middle of its speech"
     case .effect:
       "Play a show effect once: confetti, fireworks, sparkle around the figure, a pulse through the grid or searching spotlights"
     case .move: "Walk to a mark in metres, +x right and +z towards the audience"
@@ -22,7 +25,7 @@ extension AvatarCommand {
     case .openDeck:
       "Start a talk from slides or a PDF. The reply names the slide and its notes, avatar.deck.go turns the pages."
     case .goDeck:
-      "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card. The reply holds the notes to speak."
+      "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card, play and pause control autoplay. The reply holds the notes to speak."
     case .closeDeck: "End the talk and close the display"
     case .setNotice:
       "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it."

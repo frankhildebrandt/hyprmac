@@ -141,6 +141,34 @@ private let agenda =
   #expect(state?.avatar.gesture?.serial == 2)
 }
 
+@MainActor @Test func aDeckCanSpeakAndTurnItsOwnPages() async throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  var place: Message? { talk.fixture.shown.last?.deck?.summary }
+  let reply = try talk.open(
+    #"{"autoplay":true,"slides":[{"card":{"title":"a"},"say":"Hallo zusammen.","seconds":0.5},{"card":{"items":["b","c"]},"shown":1,"seconds":1},{"card":{"title":"d"}}]}"#
+  )
+  #expect(reply["playing"] as? Bool == true)
+  #expect(talk.fixture.shown.last?.speech?.phrases.first?.text == "Hallo zusammen.")
+  #expect(await eventually { place?["slide"] as? Int == 3 && place?["playing"] == nil })
+  let steps = talk.fixture.shown.compactMap { $0.deck?.summary["slide"] as? Int }
+  #expect(steps == steps.sorted() && steps.contains(2))
+}
+
+@MainActor @Test func aPausedDeckWaitsUntilItPlaysAgain() async throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  var place: Message? { talk.fixture.shown.last?.deck?.summary }
+  try talk.open(
+    #"{"autoplay":true,"seconds":0.5,"slides":[{"card":{"title":"a"}},{"card":{"title":"b"}}]}"#)
+  try talk.go("pause")
+  try await Task.sleep(for: .seconds(0.7))
+  #expect(place?["slide"] as? Int == 1 && place?["playing"] == nil)
+  try talk.go("play")
+  #expect(place?["playing"] as? Bool == true)
+  #expect(await eventually { place?["slide"] as? Int == 2 && place?["playing"] == nil })
+}
+
 @MainActor @Test func closingTheDeckTakesTheDisplayAway() throws {
   let talk = try Talk()
   defer { talk.fixture.close() }
@@ -168,6 +196,7 @@ private let agenda =
   (#"{"slides":[{"card":{"title":"a"},"effect":"rain"}]}"#, "confetti"),
   (#"{"slides":[{"card":{"title":"a"}}],"size":"huge"}"#, "normal, large"),
   (#"{"slides":[{"card":{"title":"a"}}],"speed":1}"#, "speed"),
+  (#"{"file":"/a.pdf","autoplay":1}"#, "autoplay"),
 ])
 func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
   let error = #expect(throws: CommandError.self) {
@@ -177,7 +206,7 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
 }
 
 @Test func aSlideIsNamedByItsNumberOrItsDirection() throws {
-  for slide in ["next", "previous", "first", "last", "1", "200"] {
+  for slide in ["next", "previous", "first", "last", "play", "pause", "1", "200"] {
     #expect(try AvatarCommand.validated(["avatar.deck.go", slide]) == .goDeck)
   }
   for slide in ["0", "-1", "forward", "1.5", ""] {

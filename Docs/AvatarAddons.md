@@ -336,6 +336,7 @@ Figur, sie liegt bei negativem `x`.
 | `armL`, `armR` | nach vorn, nach außen, Drehung, Ellbogen |
 | `handL`, `handR` | Finger krümmen, spreizen, Handgelenk beugen, drehen |
 | `mouth` | Öffnung ab 0, Breite um 1, Lächeln von -1 bis 1 |
+| `visemes` | Beim Sprechen Gewichte von 0 bis 1 je Mundform, sonst leer. Namen: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
 | `lids` | Schließen von 0 bis 1, Neigung in Grad |
 | `gills`, `tail` | Ausdruck von Axo: Heben und Spreizen, Schwingen und Heben |
 

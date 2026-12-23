@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { performer } from '../src/motion/performer.mjs'
+import { closed, readout } from '../src/speech/readout.mjs'
+import { speaker } from '../src/speech/speaker.mjs'
+
+const speech = (serial, ...texts) =>
+  ({ serial, phrases: texts.map((text, i) => ({ text, start: i * 2, end: i * 2 + 1.5 })) })
+
+test('open vowels open the mouth and closing consonants close it', () => {
+  const talk = readout('Mama')
+  const samples = Array.from({ length: 101 }, (_, i) => talk.at(i / 100))
+  const openings = samples.map(({ mouth }) => mouth[0])
+  assert.ok(Math.max(...openings) > .5)
+  const valleys = openings.filter((open, i) => i && open <= openings[i - 1] && open < (openings[i + 1] ?? 9) && open < .1)
+  assert.ok(valleys.length >= 1)
+  assert.ok(samples.some(({ visemes }) => visemes.PP > .8) && samples.some(({ visemes }) => visemes.aa > .8))
+})
+
+test('round vowels are narrow and groups of letters make one sound', () => {
+  assert.ok(readout('uuu').at(.5).mouth[1] < .7)
+  assert.ok(readout('sch').at(.3).visemes.CH > .9)
+  assert.deepEqual(closed.visemes, {})
+})
+
+test('the words follow each other in reading order', () => {
+  const talk = readout('Wir sehen uns, bald.')
+  assert.deepEqual(talk.words, ['Wir', 'sehen', 'uns,', 'bald.'])
+  assert.deepEqual([0, .3, .99].map(share => talk.at(share).word), [0, 1, 3])
+})
+
+test('a speech runs through its phrases once and pauses in between', () => {
+  const talk = speaker()
+  talk.set(undefined, 0)
+  talk.set(speech(1, 'Hallo', 'Tschüss'), 10)
+  assert.equal(talk.at(10.7).text, 'Hallo')
+  assert.ok(talk.at(10.7).strength > .5)
+  assert.equal(talk.at(11.8).mouth[0], 0)
+  assert.equal(talk.at(12.7).text, 'Tschüss')
+  assert.equal(talk.at(20), undefined)
+  talk.set(speech(1, 'Hallo', 'Tschüss'), 21)
+  assert.equal(talk.at(21.5), undefined)
+})
+
+test('a speech that is stopped fades instead of jumping', () => {
+  const talk = speaker()
+  talk.set(undefined, 0)
+  talk.set(speech(1, 'Aaaaaa'), 1)
+  const before = talk.at(1.8).strength
+  talk.set(undefined, 1.8)
+  assert.equal(talk.at(1.8).strength, before)
+  assert.ok(talk.at(1.95).strength < before)
+  assert.equal(talk.at(3), undefined)
+})
+
+test('a new speech takes over from the last one', () => {
+  const talk = speaker()
+  talk.set(undefined, 0)
+  talk.set(speech(1, 'Hallo'), 1)
+  talk.set(speech(2, 'Moment'), 1.5)
+  assert.equal(talk.at(2).text, 'Moment')
+})
+
+test('the figure moves its mouth, its head and one hand while it talks', () => {
+  const actor = performer(), mark = { x: 0, z: 0, yaw: 0 }
+  actor.set(mark, 0)
+  const quiet = actor.at(2)
+  assert.deepEqual(quiet.pose.visemes, {})
+  actor.set(mark, 2, speech(1, 'Aaaaaaaaaaaa'))
+  const loud = actor.at(2.8)
+  assert.ok(loud.pose.mouth[0] > .3 && loud.pose.visemes.aa > .5)
+  assert.ok(Math.abs(loud.pose.armR[3] - quiet.pose.armR[3]) > 8)
+  assert.equal(actor.at(9).pose.mouth[0], 0)
+})

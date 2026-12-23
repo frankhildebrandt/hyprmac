@@ -1,7 +1,8 @@
 /**
  * Pose channels, blended as plain numbers. Angles are in degrees.
  * arm: forward, outward, twist, elbow. hand: curl, spread, wrist bend, twist.
- * mouth: open, width, smile. lids: closed, tilt. gills: lift, flare. tail: sway, lift.
+ * mouth: open, width, smile. lids: closed, tilt. gills: lift, flare. tail: sway, lift. The words of a speech also bring
+ * visemes, the weights of the mouth shapes for faces that have them.
  */
 import { MathUtils } from 'three'
 

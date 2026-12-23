@@ -17,9 +17,16 @@ function loop() {
   requestAnimationFrame(loop)
 }
 
+/** A covered window has no drawing loop. Changes still begin as soon as everything has loaded. */
+async function show(state) {
+  live.show(state, now())
+  await live.settled()
+  live.draw(now())
+}
+
 globalThis.avatar = {
   running: false,
-  show(state) { live.show(state, now()) },
+  show(state) { show(state) },
   start() {
     addEventListener('resize', fit)
     fit()

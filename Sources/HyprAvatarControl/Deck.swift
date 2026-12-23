@@ -9,13 +9,31 @@ package struct Deck: Codable, Equatable, Sendable {
     /// Played once when the slide appears.
     package let gesture: Gesture?
     package let effect: Effect?
+    /// Spoken by the figure when the slide appears.
+    package let say: String?
+    /// How long the slide stays when the deck plays by itself.
+    package let seconds: Double?
   }
 
   package static let limit = 200
   package let slides: [Slide]
   private var step = 0
+  /// Turns its own pages until the last slide.
+  package private(set) var isPlaying: Bool
 
-  package init(_ slides: [Slide]) { self.slides = slides }
+  package init(_ slides: [Slide], isPlaying: Bool = false) {
+    self.slides = slides
+    self.isPlaying = isPlaying
+  }
+
+  package mutating func pause() { isPlaying = false }
+
+  /// The time of the current step. A slide without its own time waits for the words or for a quick reader.
+  package var duration: Double {
+    let count = Double(steps.count { $0.slide == steps[step].slide })
+    let words = slide.say.map { Speech($0, after: nil).seconds + 1.2 }
+    return max(0.5, (slide.seconds ?? words ?? 3 + 2.5 * count) / count)
+  }
 
   /// Everything the display shows during the talk, one after the other.
   private var steps: [(slide: Int, display: Display)] {
@@ -37,6 +55,7 @@ package struct Deck: Codable, Equatable, Sendable {
   package var summary: Message {
     var message: Message = ["slide": steps[step].slide + 1, "of": slides.count]
     message["notes"] = slide.notes
+    if isPlaying { message["playing"] = true }
     return message
   }
 
@@ -47,6 +66,8 @@ package struct Deck: Codable, Equatable, Sendable {
     case "next": step = min(step + 1, steps.count - 1)
     case "previous": step = max(step - 1, 0)
     case "first": step = 0
+    case "pause": isPlaying = false
+    case "play": isPlaying = true
     case "last": step = steps.firstIndex { $0.slide == slides.count - 1 } ?? step
     default:
       guard let index = steps.firstIndex(where: { String($0.slide + 1) == target }) else {
@@ -54,9 +75,10 @@ package struct Deck: Codable, Equatable, Sendable {
       }
       step = index
     }
+    if step == steps.count - 1 { isPlaying = false }
   }
 
-  static let targets = "^(next|previous|first|last|[1-9][0-9]{0,2})$"
+  static let targets = "^(next|previous|first|last|play|pause|[1-9][0-9]{0,2})$"
 }
 
 extension Display {

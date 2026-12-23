@@ -13,6 +13,7 @@ import { attend, yielding } from './motion/attend.mjs'
 import { performer } from './motion/performer.mjs'
 import { notices } from './notices/notices.mjs'
 import { room } from './room/room.mjs'
+import { subtitle } from './speech/subtitle.mjs'
 
 export function stage(canvas, report) {
   const renderer = new WebGLRenderer({ canvas, antialias: true })
@@ -30,6 +31,7 @@ export function stage(canvas, report) {
   const furniture = props(set.scene, { create, report })
   const screen = display(set.scene, report)
   const news = notices(set.scene)
+  const captions = subtitle(set.scene)
   const acting = performer(), special = effects(set.scene)
   const frame = framing(camera)
 
@@ -43,7 +45,7 @@ export function stage(canvas, report) {
   function show(state, time) {
     photo = state.photo
     set.set(state.room, photo, time)
-    acting.set(state.avatar, time)
+    acting.set(state.avatar, time, state.speech)
     frame.set(state.camera, time, state.place.space?.cameraDistance)
     actor.set(state.figure, time)
     scenery.set(state.place, time)
@@ -66,7 +68,7 @@ export function stage(canvas, report) {
 
   function draw(time) {
     const { height = usualHeight } = actor.item, aspect = canvas.width / canvas.height
-    const { pose, step, busy } = acting.at(time)
+    const { pose, step, busy, words } = acting.at(time)
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     screen.draw(time, mark.position, aspect, height)
@@ -76,6 +78,7 @@ export function stage(canvas, report) {
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space }]
     frame.place(mark.position, time, aspect, height, seen, Boolean(photo))
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right')
+    captions.draw(words, camera)
     actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }

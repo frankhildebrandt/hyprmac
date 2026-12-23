@@ -8,12 +8,18 @@ package struct DeckPlan {
     let notes: String?
     let gesture: Gesture?
     let effect: Effect?
+    let say: String?
+    let seconds: Double?
   }
 
   private let slides: [Entry]
   private let size: Display.Size
   private let side: Display.Side?
   private let transition: Display.Transition?
+  private let seconds: Double?
+  private let isPlaying: Bool
+
+  private static let seconds = 0.5...600
 
   package init(_ json: String) throws {
     var fields = try ObjectFields(AddonFunction.decode(json, kibibytes: 256), in: "deck")
@@ -21,6 +27,8 @@ package struct DeckPlan {
     size = try fields.choice("size") ?? .large
     side = try fields.choice("side")
     transition = try fields.choice("transition")
+    seconds = try fields.optionalNumber("seconds", in: Self.seconds)
+    isPlaying = try fields.flag("autoplay")
     slides = try fields.take("slides").map(Self.slides) ?? []
     try fields.finish()
     guard document == nil || slides.isEmpty else {
@@ -37,7 +45,12 @@ package struct DeckPlan {
     let side = side ?? usual
     if document != nil {
       return Deck(
-        pages.map { Deck.Slide(display: display($0, side), notes: nil, gesture: nil, effect: nil) })
+        pages.map {
+          Deck.Slide(
+            display: display($0, side), notes: nil, gesture: nil, effect: nil, say: nil,
+            seconds: seconds)
+        },
+        isPlaying: isPlaying)
     }
     var previous: Display?
     return Deck(
@@ -49,9 +62,11 @@ package struct DeckPlan {
           display.transition = display.transition ?? transition
           previous = display
           return Deck.Slide(
-            display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect)
+            display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
+            say: slide.say,
+            seconds: slide.seconds ?? (slide.say == nil ? seconds : nil))
         }
-      })
+      }, isPlaying: isPlaying)
   }
 
   private func display(_ page: String, _ side: Display.Side) -> Display {
@@ -68,10 +83,13 @@ package struct DeckPlan {
       try named(index) {
         var fields = try ObjectFields(value, in: "slides")
         let notes = try fields.text("notes", limit: 4000)
+        let say = try fields.text("say", limit: Speech.limit)
+        let seconds = try fields.optionalNumber("seconds", in: seconds)
         let (gesture, effect): (Gesture?, Effect?) =
           (try fields.choice("gesture"), try fields.choice("effect"))
         return Entry(
-          patch: try DisplayPatch(fields.rest), notes: notes, gesture: gesture, effect: effect)
+          patch: try DisplayPatch(fields.rest), notes: notes, gesture: gesture, effect: effect,
+          say: say, seconds: seconds)
       }
     }
   }
@@ -95,8 +113,17 @@ extension DeckPlan {
         "type": "array", "items": ["type": "object"], "minItems": 1, "maxItems": Deck.limit,
         "description":
           "Each slide has the fields of display in avatar_display_set and optionally notes, the text "
-          + "you want to say, and a gesture or effect that plays when it appears. A card with shown reveals its other entries one by one. A slide without "
+          + "you keep in mind. When it appears, gesture and effect play once and the figure speaks say. A card with shown reveals its other entries one by one. A slide without "
           + "file and card continues the previous one, for example with a detail.",
+      ],
+      "autoplay": [
+        "type": "boolean",
+        "description":
+          "Turn the pages by itself, after the words of say or after seconds. avatar_deck_go also takes play and pause.",
+      ],
+      "seconds": [
+        "type": "number", "minimum": seconds.lowerBound, "maximum": seconds.upperBound,
+        "description": "How long a slide stays with autoplay. A slide can have its own seconds.",
       ],
       "size": [
         "type": "string", "enum": Display.Size.allCases.map(\.rawValue),

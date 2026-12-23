@@ -25,8 +25,7 @@ import Testing
   defer { desk.fixture.close() }
   let id = try desk.notify(#"{"title":"Tea is ready","seconds":0.05}"#)
   #expect(desk.notices.map(\.id) == [id] && desk.notices.first?.kind == .info)
-  for _ in 0..<100 where !desk.notices.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
-  #expect(desk.notices.isEmpty)
+  #expect(await eventually { desk.notices.isEmpty })
 }
 
 @MainActor @Test func anUpdateKeepsTheNoticeAndItsOtherValues() async throws {
