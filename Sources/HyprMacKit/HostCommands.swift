@@ -92,7 +92,7 @@ extension Host {
       } else {
         try desktop.execute(
           args, frames: targets, gap: settings.gap, minimums: minimums,
-          excluding: step == nil ? [] : excluded)
+          excluding: step != nil || command.name == "layout.ratio" ? excluded : [])
         if step != nil && previous == desktop.name { break }
         apply()
       }

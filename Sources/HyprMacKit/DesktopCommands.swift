@@ -24,9 +24,7 @@ extension Desktop {
       if current.layout == .master {
         current.masterRatio = ratio
       } else {
-        let missing =
-          frames.isEmpty ? hidden.union(excluding) : Set(current.order).subtracting(frames.keys)
-        try current.resizeDwindle(excluding: missing) { tree in
+        try current.resizeDwindle(excluding: hidden.union(excluding)) { tree in
           guard case .branch(let horizontal, _, let first, let second, let share) = tree else {
             throw CommandError("No split")
           }

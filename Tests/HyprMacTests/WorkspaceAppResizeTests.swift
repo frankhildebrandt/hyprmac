@@ -4,6 +4,20 @@ import Testing
 @testable import HyprMacKit
 
 extension WorkspaceAppTests {
+  @Test(arguments: [[], ["b", "c"]])
+  func incompleteTargetsAfterWorkspaceFocusDoNotHideRows(_ ready: [String]) throws {
+    var desktop = Desktop()
+    try connect(&desktop, rows: "a,b,c")
+    open("main", in: &desktop)
+    for id in ["a", "b", "c"] { open(id, in: &desktop) }
+    try desktop.execute(["workspace.focus", "6"])
+    let partial = desktop.frames(gap: 0).filter { $0.key == "main" || ready.contains($0.key) }
+    try desktop.execute(["layout.ratio", "0.6"], frames: partial)
+    #expect(desktop.frames(gap: 0)["a"]?.height == 720)
+    try desktop.execute(["layout.ratio", "0.4"], frames: partial, excluding: ["a"])
+    #expect(desktop.frames(gap: 0, excluding: ["a"])["b"]?.height == 480)
+  }
+
   @Test(arguments: ["9:a,b", "37:a,37:b,26:c+d"])
   func repeatedReturnsRespectTheEditedVisibleProportions(_ rows: String) throws {
     var desktop = Desktop()
