@@ -44,11 +44,16 @@ indirect enum Split: Codable, Equatable {
   }
 
   func removing(_ id: String) -> Split? {
+    removing { $0 == id }
+  }
+
+  func removing(where matches: (String) -> Bool) -> Split? {
     switch self {
-    case .leaf(let key): return key == id ? nil : self
+    case .leaf(let key): return matches(key) ? nil : self
     case .branch(let horizontal, let ratio, let a, let b, let share):
-      guard let first = a.removing(id) else { return b }
-      guard let second = b.removing(id) else { return a }
+      let first = a.removing(where: matches)
+      let second = b.removing(where: matches)
+      guard let first, let second else { return first ?? second }
       return .branch(horizontal: horizontal, ratio: ratio, first, second, share: share)
     }
   }

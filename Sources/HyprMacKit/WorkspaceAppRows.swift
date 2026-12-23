@@ -54,12 +54,13 @@ extension Workspace {
       }
       return (tiles, max(Double.ulpOfOne, row.weight / scale))
     }
-    if let rest = occupied.flatMap(\.ids).reduce(tree, { $0?.removing($1) }) {
+    let placed = Set(occupied.flatMap(\.ids))
+    if let rest = tree?.removing(where: placed.contains) {
       let mean = rows.reduce(0) { $0 + $1.1 } / Double(rows.count)
       rows.append((rest.ungrouped, mean))
     }
     let next = Split.join(rows, horizontal: false)
-    if tree?.defaults != next?.defaults { tree = next }
+    if tree?.defaults != next { tree = next }
   }
 }
 
@@ -71,12 +72,11 @@ extension Split {
   }
 
   fileprivate var defaults: Split {
-    switch self {
-    case .leaf: self
-    case .branch(let horizontal, let ratio, let a, let b, let share):
-      .branch(
-        horizontal: horizontal, ratio: share?.ratio ?? ratio, a.defaults, b.defaults, share: share)
+    guard case .branch(let horizontal, _, let a, let b, let share?) = self else {
+      return self
     }
+    return .branch(
+      horizontal: horizontal, ratio: share.ratio, a.defaults, b.defaults, share: share)
   }
 
   fileprivate static func join(_ parts: [(Split, Double)], horizontal: Bool) -> Split? {
