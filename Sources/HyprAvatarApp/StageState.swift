@@ -94,7 +94,7 @@ package struct StageState: Codable, Equatable, Sendable {
     case .setNotice: _ = try notify(NoticePatch(args[1]))
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
-    case .status, .say, .silence, .microphone, .askForVoiceKey, .resetScene, .setPhoto,
+    case .status, .say, .silence, .microphone, .console, .askForVoiceKey, .resetScene, .setPhoto,
       .removePhoto,
       .setDisplay,
       .removeDisplay,

@@ -43,7 +43,8 @@ struct MenuSection: Equatable {
     return MenuSection(
       title: text("Stage"),
       entries: [
-        .action(stage.showStage), .separator, .choice(text("Light"), stage.lights),
+        .action(stage.showStage), .action(stage.console), .separator,
+        .choice(text("Light"), stage.lights),
         .choice(text("Camera"), stage.cameras), .choice(text("Room"), stage.rooms),
         .choice(text("Props"), stage.props), .choice(text("Effects"), stage.effects), .separator,
         .action(stage.setPhoto), .action(stage.removePhoto), .separator, .action(stage.resetScene),
@@ -56,7 +57,8 @@ struct MenuSection: Equatable {
       title: text("Figure"),
       entries: [
         .choice(text("Appearance"), stage.figures), .choice(text("Mood"), stage.moods),
-        .choice(text("Gestures"), stage.gestures), .separator, .action(stage.microphone),
+        .choice(text("Gestures"), stage.gestures),
+        .choice(text("Direction"), stage.directions), .separator, .action(stage.microphone),
         .action(stage.silence),
       ])
   }

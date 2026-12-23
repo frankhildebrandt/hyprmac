@@ -98,6 +98,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.addon.remove <addon>` | Ein Add-on von Bühne und Mac entfernen. |
 | `avatar.picture` | Das aktuelle Bild als PNG speichern und den Pfad nennen. |
 | `avatar.activate` | Das Bühnenfenster öffnen und nach vorn holen. |
+| `avatar.console <mode>` | Die [Regie](#regie) mit `on` öffnen und nach vorn holen, mit `off` schließen. `toggle` wechselt. |
 | `avatar.reload` | Die Lua-Datei neu laden. |
 | `avatar.quit` | HyprAvatar beenden. |
 
@@ -116,9 +117,33 @@ Zustand: Ein Häkchen zeigt, was gerade gilt, und was gerade nicht geht, ist gra
 | Menü | Inhalt |
 | --- | --- |
 | **HyprAvatar** | Add-ons installieren, Schlüssel für die Stimme, Konfiguration, Beenden. |
-| **Bühne** | Licht, Kamera, Raum, Requisiten, Effekte, Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
-| **Figur** | Aussehen, Stimmung, Gesten, Mikrofon und Sprechen beenden. |
+| **Bühne** | [Regie](#regie), Licht, Kamera, Raum, Requisiten, Effekte, Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
+| **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, Mikrofon und Sprechen beenden. |
 | **Vortrag** | Öffnen, blättern, abspielen, beenden, einzelne Folien, Design und Export. |
+
+### Regie
+
+Die Regie ist ein eigenes Fenster neben der Bühne. Lege die Bühne auf den Beamer oder in
+die Videokonferenz und behalte die Regie auf deinem Bildschirm. Im Bild der Bühne und in
+Filmen kommt sie nie vor.
+
+```sh
+hyprmacctl avatar console on
+```
+
+Im Menü findest du sie unter **Bühne → Regie**. Sie zeigt immer den aktuellen Zustand, auch
+wenn ein Agent oder die CLI ihn ändert:
+
+- **Vortrag**: Notizen, nächste Folie, Blättern und Abspielen. Ein Klick auf den Titel
+  springt zu jeder anderen Folie.
+- **Sprechen**: Text eingeben, und die Figur sagt ihn sofort.
+- **Bühnenplan**: die Bühne von oben, das Publikum sitzt unten. Ziehe Figur und Requisiten an
+  ihren Platz oder klicke dorthin, wo die Figur stehen soll.
+- **Alles andere**: Licht, Kamera, Gesten, Stimmung, Effekte, Requisiten, Figuren und Räume. Steht
+  etwas mit [eigenen Funktionen](#add-ons) auf der Bühne, erscheinen diese mit ihren Werten.
+
+Klappt ein Befehl nicht, steht der Grund am unteren Rand. Nach einem Neustart bleibt die Regie
+geschlossen.
 
 ### Kamera und Fenster
 
@@ -414,7 +439,8 @@ Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
 `prop("lucky-wheel", { x = 1.2 })` schon in der
 ersten Szene bereit. Sie gilt beim ersten Start und nach `avatar.scene.reset`.
 
-Ein einfaches `bind` gilt nur im aktiven Bühnenfenster. Mit `{ global = … }`
+Ein einfaches `bind` gilt nur im aktiven Bühnenfenster und in der [Regie](#regie), dort aber
+nicht, während du Text eingibst. Mit `{ global = … }`
 gilt das Kürzel in jeder App, solange HyprAvatar läuft. Ohne `bind` bleiben
 alle Tasten frei.
 

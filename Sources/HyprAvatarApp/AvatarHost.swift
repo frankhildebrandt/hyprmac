@@ -29,6 +29,10 @@ import HyprWindowing
   private let environment: AvatarEnvironment
   private let window: AvatarWindow
   private let studio: FilmStudio
+  private lazy var console = Console { [weak self] in self?.runtime.run($0, failed: $1) }
+  private lazy var consoleWindow = ConsoleWindow(
+    console, remembersFrame: environment.session == nil,
+    close: { [weak self] in self?.runtime.run([AvatarCommand.console.rawValue, "off"]) })
   private var monitor: Any?
   private var shown: AvatarSettings?
   private var knowsKeychain = false
@@ -42,6 +46,7 @@ import HyprWindowing
     failed: { [weak self] in self?.report($0) })
   private lazy var tiling = WindowTiling(session: environment.session) { [weak self] in
     self?.window.applyTiles($0)
+    self?.consoleWindow.applyTiles($0)
   }
   private lazy var runtime = AvatarRuntime(
     environment: environment, voice: VoiceDesk(send: Connection.send, listen: WordListener.hear),
@@ -110,7 +115,9 @@ import HyprWindowing
   }
 
   private func press(_ code: UInt16, flags: NSEvent.ModifierFlags, repeated: Bool) -> Bool {
-    guard window.isKey, let args = focused?.match(code, flags: flags) else { return false }
+    guard window.isKey || consoleWindow.takesShortcuts,
+      let args = focused?.match(code, flags: flags)
+    else { return false }
     if !repeated { runtime.run(args) }
     return true
   }
@@ -131,6 +138,7 @@ import HyprWindowing
       NSApp.mainMenu = menu.bar()
     }
     window.stage.show(state)
+    console.stage = runtime.actions
     microphone.listen(state.microphone == true)
   }
 
@@ -148,6 +156,7 @@ import HyprWindowing
   private func perform(_ command: AvatarCommand) {
     switch command {
     case .activate: window.activate()
+    case .console: runtime.isConsoleOpen ? consoleWindow.show() : consoleWindow.hide()
     case .askForVoiceKey:
       window.askForVoiceKey(AppText(runtime.settings.language)) { [weak self] in
         self?.changeVoiceKey($0)

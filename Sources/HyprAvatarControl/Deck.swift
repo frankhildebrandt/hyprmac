@@ -68,12 +68,17 @@ package struct Deck: Codable, Equatable, Sendable {
 
   package var pictures: [String] { slides.flatMap(\.display.pictures) }
 
+  /// The place within a slide that reveals its entries, counted from 1. Other slides have none.
+  package var part: (step: Int, of: Int)? {
+    let parts = steps.indices.filter { steps[$0].slide == index }
+    return parts.count > 1 ? (step - parts[0] + 1, parts.count) : nil
+  }
+
   /// The place in the talk and the notes for it. A slide that reveals its entries also tells the step.
   package var summary: Message {
     var message: Message = ["slide": index + 1, "of": slides.count]
     message["notes"] = slide.notes
-    let parts = steps.indices.filter { steps[$0].slide == index }
-    if parts.count > 1 { (message["step"], message["steps"]) = (step - parts[0] + 1, parts.count) }
+    if let part { (message["step"], message["steps"]) = part }
     if isPlaying { message["playing"] = true }
     if isAtEnd { message["last"] = true }
     return message

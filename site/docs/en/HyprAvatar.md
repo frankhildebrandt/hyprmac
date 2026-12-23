@@ -98,6 +98,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |
 | `avatar.picture` | Save the current picture as PNG and return the path. |
 | `avatar.activate` | Open the stage window and bring it to the front. |
+| `avatar.console <mode>` | `on` opens the [director’s console](#directors-console) and brings it to the front, `off` closes it. `toggle` switches. |
 | `avatar.reload` | Reload the Lua file. |
 | `avatar.quit` | Quit HyprAvatar. |
 
@@ -115,9 +116,33 @@ mark shows what is on, and what is not possible right now is grey.
 | Menu | Content |
 | --- | --- |
 | **HyprAvatar** | Install add-ons, key for the voice, configuration, quit. |
-| **Stage** | Light, camera, room, props, effects, photo and reset. A prop with a check mark is on the stage, a click takes it off again. |
-| **Figure** | Appearance, mood, gestures, microphone and stop speaking. |
+| **Stage** | [Director’s console](#directors-console), light, camera, room, props, effects, photo and reset. A prop with a check mark is on the stage, a click takes it off again. |
+| **Figure** | Appearance, mood, gestures, direction, microphone and stop speaking. |
 | **Presentation** | Open, turn pages, play, end, single slides, design and export. |
+
+### Director’s console
+
+The director’s console is a window of its own beside the stage. Put the stage on the projector
+or into the video call and keep the console on your screen. It never appears in the picture of
+the stage or in a film.
+
+```sh
+hyprmacctl avatar console on
+```
+
+In the menu it is under **Stage → Director’s Console**. It always shows the current state, also
+when an agent or the CLI changes it:
+
+- **Presentation**: notes, the next slide, turning pages and playing. Click the title to jump to
+  any other slide.
+- **Speech**: enter a text, and the figure says it at once.
+- **Floor plan**: the stage from above with the audience at the lower edge. Drag the figure and
+  props to their marks or click where the figure should go.
+- **Everything else**: light, camera, gestures, mood, effects, props, figures and rooms. If
+  something with [functions of its own](#add-ons) is on the stage, they appear with their values.
+
+If a command does not work, the reason is at the lower edge. After a restart, the console stays
+closed.
 
 ### Camera and window
 
@@ -403,7 +428,8 @@ With `option("avatar", "tin-robot")`, `option("room", "gallery")`, `option("desi
 `prop("lucky-wheel", { x = 1.2 })`, installed add-ons are part of the first scene. It
 applies at the first launch and after `avatar.scene.reset`.
 
-A plain `bind` works only in the active stage window. With `{ global = … }` the
+A plain `bind` works only in the active stage window and in the
+[console](#directors-console), there not while you enter text. With `{ global = … }` the
 shortcut works in every app while HyprAvatar is running. Without `bind`, all
 keys stay free.
 

@@ -36,13 +36,17 @@ import HyprIPC
   private let files: FileDesk
   private var scene: SavedScene { SavedScene(url: environment.scene) }
   package private(set) var settings = AvatarSettings()
+  /// The window follows this, also when the user closes it. It stays closed after a restart.
+  private(set) var isConsoleOpen = false
 
   package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
 
   /// Missing until the first scene is there.
   var actions: StageActions? {
     state.map {
-      StageActions(state: $0, settings: settings, addons: addons, isExporting: films.isRunning)
+      StageActions(
+        state: $0, settings: settings, addons: addons, isExporting: films.isRunning,
+        isConsoleOpen: isConsoleOpen)
     }
   }
 
@@ -99,11 +103,14 @@ import HyprIPC
     server = nil
   }
 
-  /// For the menu and shortcuts. Files and the voice arrive in the background, so that the stage goes on meanwhile.
-  package func run(_ args: [String]) {
+  /// For the menu, the console and shortcuts. Files and the voice arrive in the background, so that the stage goes on
+  /// meanwhile. failed gets the reason if the command does not work.
+  package func run(
+    _ args: [String], failed: @escaping @MainActor (String) -> Void = { _ in }
+  ) {
     let words = AvatarCommand.words(args)
     guard AvatarCommand.mayBringFiles(args) || !words.isEmpty else {
-      return attempt(args) { try execute(args) }
+      return attempt(args, failed) { try execute(args) }
     }
     let (files, voice) = (files, voice)
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -112,7 +119,7 @@ import HyprIPC
         try voice.prepare(AvatarCommand.words(args), patience: .seconds(60))
         return args
       }
-      DispatchQueue.main.async { self?.attempt(args) { try self?.execute(ready.get()) } }
+      DispatchQueue.main.async { self?.attempt(args, failed) { try self?.execute(ready.get()) } }
     }
   }
 
@@ -141,13 +148,16 @@ import HyprIPC
     }
   }
 
-  /// Nobody reads the errors of the menu. Whoever waits for an export learns from the stage that there will be none.
-  private func attempt(_ args: [String], _ work: () throws -> Message?) {
+  /// Nobody reads the log. Whoever waits for an export learns from the stage that there will be none.
+  private func attempt(
+    _ args: [String], _ failed: (String) -> Void, _ work: () throws -> Message?
+  ) {
     log {
       do { return try work() } catch {
         if args.first == AvatarCommand.exportFilm.rawValue {
           announce(nil, error.localizedDescription)
         }
+        failed(error.localizedDescription)
         throw error
       }
     }
@@ -201,11 +211,14 @@ import HyprIPC
       next.speech = nil
       show(next)
     case .microphone:
-      let mode = MicrophoneMode(rawValue: args[1])
-      let isOn = mode == .toggle ? next.microphone == nil : mode == .on
+      let isOn = SwitchMode(rawValue: args[1])?.applied(to: next.microphone == true) == true
       next.microphone = isOn ? true : nil
       show(next)
       return ["accepted": true, "on": isOn]
+    case .console:
+      isConsoleOpen = SwitchMode(rawValue: args[1])?.applied(to: isConsoleOpen) == true
+      perform(command)
+      return ["accepted": true, "on": isConsoleOpen]
     case .listAddons:
       return try desk.list(
         on: [next.figure.addon, next.place.addon, next.design?.addon].compactMap(\.self))
@@ -362,6 +375,7 @@ import HyprIPC
     message["lights"] = settings.lights.names
     message["voice"] = voiceStatus
     message["film"] = films.status
+    message["console"] = isConsoleOpen
     message["configError"] = configError
     message["pendingAddons"] = desk.pending.isEmpty ? nil : desk.pending
     return message
