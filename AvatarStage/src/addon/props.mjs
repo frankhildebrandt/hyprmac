@@ -10,7 +10,7 @@ const channels = ['x', 'y', 'z', 'yaw', 'scale']
 function prop(scene, options) {
   const group = new Group()
   scene.add(group)
-  const light = beam(group, .4), place = holder({ ...options, parent: light.body, beam: light })
+  const light = beam(group, .4), place = holder({ ...options, parent: light.body, light })
   let state, from, start = 0, isLeaving = false
   const shown = time => {
     const t = smoothstep(time - start, 0, glide)

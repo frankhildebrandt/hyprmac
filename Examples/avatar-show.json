@@ -6,7 +6,7 @@
       "card": { "label": "HyprAvatar", "title": "Willkommen auf dem Holodeck" },
       "say": "Hallo und willkommen auf dem Holodeck! Ich bin Axo und zeige euch meine Bühne.",
       "gesture": "wave",
-      "effect": "sparkle",
+      "effect": "beam",
       "commands": [["avatar.light", "holodeck"], ["avatar.mood", "happy"], ["avatar.camera", "auto"], ["avatar.move", 0, 0]]
     },
     {

@@ -14,7 +14,7 @@ const load = () => loader(source => Promise.resolve({ default: () => items[sourc
 /** A holder with a beam that shows a at the start. */
 async function staged() {
   const parent = new Group(), light = beam(parent), adding = load()
-  const place = holder({ create: adding.create, parent: light.body, beam: light, report: assert.fail })
+  const place = holder({ create: adding.create, parent: light.body, light, report: assert.fail })
   const use = async (source, time) => {
     place.set({ addon: source, source, calls: { [source]: { serial: 0, values: {} } } }, time)
     await adding.settled()

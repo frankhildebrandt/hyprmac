@@ -437,6 +437,11 @@ freien Platz. Würde die Kamera hinter einer Wand stehen, bleibt sie im erlaubte
 Abstand und nutzt einen größeren Blickwinkel. Ab etwa zwei bis drei Metern sieht
 das noch natürlich aus. Requisiten dürfen überall stehen.
 
+Beim Wechsel zieht ein Vorhang aus Licht von links nach rechts durch den Raum und baut
+ihn auf. Dafür setzt die Bühne `clippingPlanes` an seinen Materialien. Ein eigenes
+`ShaderMaterial` braucht `clipping: true` und die Clipping-Bausteine von Three.js, sonst
+ist es sofort zu sehen.
+
 ## Grenzen und Fehler
 
 Add-ons laufen abgeschottet. Netz, andere Dateien, `eval`, Worker und Frames

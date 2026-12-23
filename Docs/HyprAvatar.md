@@ -563,7 +563,8 @@ weder das Netz noch deine Dateien. Sie liegen in `~/.hypravatar/addons`.
 `avatar.prop.set` nimmt ein JSON-Objekt mit `id`, `addon`, `x`, `y`, `z`, `yaw`
 und `scale` an. Ohne `addon` gilt die `id` als Name des Add-ons. Dieselbe
 Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen. Requisiten kommen
-und gehen in einem Lichtstrahl, ebenso wechseln Figuren.
+und gehen in einem Lichtstrahl, ebenso wechseln Figuren. Räume baut ein Vorhang aus Licht
+auf und ab.
 
 Auch Figuren und Räume können eigene Funktionen haben, etwa besondere Gesten. Sie
 gelten, solange die Figur oder der Raum auf der Bühne ist:

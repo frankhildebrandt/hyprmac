@@ -558,7 +558,8 @@ nor your files. They are stored in `~/.hypravatar/addons`.
 `avatar.prop.set` takes a JSON object with `id`, `addon`, `x`, `y`, `z`, `yaw`
 and `scale`. Without `addon`, the `id` is the name of the add-on. The same prop
 can stand on the stage several times under different IDs. Props come and go in a beam
-of light, and so do figures when they change.
+of light, and so do figures when they change. A curtain of light builds up rooms and takes
+them down.
 
 Figures and rooms can have functions of their own too, such as special gestures.
 They are available while the figure or room is on the stage:
