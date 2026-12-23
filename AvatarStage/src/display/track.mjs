@@ -19,6 +19,9 @@ function outline(from, point, t, sameSlide) {
   return { mark: point, glow: point ? smoothstep(t, .55, 1) : 0 }
 }
 
+/** For a moment the arm shows a slide that is new. */
+const showing = age => .6 * smootherstep(age, .3, 1.1) * (1 - smootherstep(age, 1.9, 2.9))
+
 export function track() {
   let current, waiting, requested, opened = 0, closed
 
@@ -39,7 +42,7 @@ export function track() {
       markView: isOld ? from.view : view, glow: glow * fade,
       fraction: outgoing ? smootherstep(age, 0, current.duration) : 1,
       goal: mix(from?.goal ?? middle, { x: point?.x ?? .5, y: point?.y ?? .5 }, t),
-      strength: lerp(from?.strength ?? 0, point ? 1 : 0, t) * fade,
+      strength: Math.max(lerp(from?.strength ?? 0, point ? 1 : 0, t), sameSlide || point ? 0 : showing(age)) * fade,
       look: lerp(from?.look ?? 0, rest, smootherstep(age, 0, .5)) * fade,
     }
   }
