@@ -27,6 +27,63 @@ struct WorkspaceConfigTests {
     #expect(settings.workspaceRules["7"]?.layout == .dwindle)
   }
 
+  @Test func statusReportsOrderedAppRowsWithEqualWeightsByDefault() throws {
+    var settings = Settings()
+    try reload(
+      """
+      workspace(6, {monitor = "portrait", apps = {
+        "com.example.a", "com.example.b", {"com.example.c", "com.example.d"}
+      }})
+      """, into: &settings)
+    let status = Desktop().workspaceRuleStatus(settings.workspaceRules, snapshot: nil)
+    #expect(
+      status["6"]?["apps"] as? [[String]]
+        == [["com.example.a"], ["com.example.b"], ["com.example.c", "com.example.d"]])
+    #expect(status["6"]?["weights"] as? [Double] == [1, 1, 1])
+  }
+
+  @Test func statusReportsTheDeclaredRelativeRowHeights() throws {
+    var settings = Settings()
+    try reload(
+      """
+      workspace(6, {monitor = "portrait", apps = {"a", "b", {"c", "d"}}, weights = {37, 37, 26}})
+      """, into: &settings)
+    let status = Desktop().workspaceRuleStatus(settings.workspaceRules, snapshot: nil)
+    #expect(status["6"]?["weights"] as? [Double] == [37, 37, 26])
+  }
+
+  @Test(arguments: [
+    "apps = false", "apps = {}", "apps = {{}}", "apps = {'a', [3] = 'b'}",
+    "apps = {{'a', typo = 'b'}}", "apps = {{17}}", "apps = {'a+b'}", "apps = {'2:a'}",
+    "apps = {'a,b'}", "apps = {''}", "apps = {'com.*'}", "apps = {string.rep('x', 257)}",
+    "weights = {1}", "apps = {'a'}, weights = false", "apps = {'a'}, weights = {1, 2}",
+    "apps = {'a'}, weights = {'1'}", "apps = {'a'}, weights = {1, x = 1}",
+    "apps = {'a'}, weights = {0}", "apps = {'a'}, weights = {-1}",
+    "apps = {'a'}, weights = {math.huge}", "apps = {'a'}, weights = {0 / 0}",
+  ])
+  func invalidAppRowsKeepThePreviousAssignment(_ options: String) throws {
+    var settings = Settings()
+    try reload("workspace(6, {monitor = 'portrait', apps = {'app'}})", into: &settings)
+    let baseline = settings.workspaceRules
+    #expect(throws: CommandError.self) {
+      try reload("workspace(6, {monitor = 'main', \(options)})", into: &settings)
+    }
+    #expect(settings.workspaceRules == baseline)
+  }
+
+  @Test(arguments: [
+    "workspace(6, {monitor = 'portrait', apps = {'a', {'a', 'b'}}})",
+    """
+    workspace(6, {monitor = 'portrait', apps = {'a'}})
+    workspace(7, {monitor = 'main', apps = {'a'}})
+    """,
+  ])
+  func eachBundleCanHaveOnlyOneFixedPlace(_ source: String) throws {
+    var settings = Settings()
+    #expect(throws: CommandError.self) { try reload(source, into: &settings) }
+    #expect(settings.workspaceRules.isEmpty)
+  }
+
   @Test(arguments: [
     "workspace('', { monitor = 'main' })",
     "workspace(nil, { monitor = 'main' })",

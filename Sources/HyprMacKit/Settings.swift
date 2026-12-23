@@ -37,14 +37,19 @@ struct Settings: Codable {
     switch (fields.first, fields.count) {
     case ("workspace.clear_rule", 2):
       workspaceRules[fields[1]] = nil
-    case ("workspace", 4), ("workspace.set_rule", 4):
+    case ("workspace", 4...5), ("workspace.set_rule", 4):
       let name = fields[1]
       try WorkspaceRule.validateName(name)
       if fields[0] == "workspace", workspaceRules[name] != nil {
         throw CommandError("Duplicate workspace name: " + name)
       }
       guard let layout = Layout(rawValue: fields[3]) else { throw CommandError("Invalid layout") }
-      workspaceRules[name] = try WorkspaceRule(monitor: fields[2], layout: layout)
+      var rule = try WorkspaceRule(monitor: fields[2], layout: layout)
+      if fields.count == 5 {
+        let assigned = Set(workspaceRules.values.flatMap(\.rows).flatMap(\.apps))
+        rule.rows = try AppRow.parse(fields[4], excluding: assigned)
+      }
+      workspaceRules[name] = rule
     case ("stream", 2), ("live_resize", 2):
       try Command.validateBundle(fields[1])
       if fields[0] == "stream" {
