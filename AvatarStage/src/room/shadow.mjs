@@ -8,6 +8,8 @@ import {
 const usualSpan = 4.8
 const below = .06
 const penumbra = .5
+/** The layer of everything that touches the floor softly. */
+const soft = 4
 
 /** Each channel holds a shorter or longer falloff from the surface to its shadow. */
 const heightMask = new ShaderMaterial({
@@ -60,13 +62,21 @@ function receiver(mask) {
   return mesh
 }
 
+export const castsOnFloor = mesh => mesh.layers.isEnabled(soft)
+
+/** Switch the soft shadow of one mesh. */
+export function touchFloor(mesh, isOn) {
+  if (isOn) mesh.layers.enable(soft)
+  else mesh.layers.disable(soft)
+}
+
 /** Opaque parts that cast shadows also touch the floor softly. Returns the space they take up. */
 export function castOnFloor(root) {
   const shade = new Box3()
   root.updateWorldMatrix(true, true)
   root.traverse(o => {
     if (!o.isMesh || !o.castShadow) return
-    o.layers.enable(4)
+    touchFloor(o, true)
     shade.expandByObject(o)
   })
   return shade
@@ -91,7 +101,7 @@ export function footprint(boxes, { x, y, z }) {
 export function floorShadow(scene, renderer, key) {
   const caster = new OrthographicCamera(-.5, .5, .5, -.5, 0, 1)
   caster.rotation.x = Math.PI / 2
-  caster.layers.set(4)
+  caster.layers.set(soft)
   const target = new WebGLRenderTarget(1024, 1024, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter })
   const floor = receiver(target.texture)
   scene.add(floor)

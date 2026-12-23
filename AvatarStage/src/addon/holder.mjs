@@ -1,12 +1,13 @@
 /**
  * One place for an exchangeable item and the calls of its functions. A failing add-on is reported
- * and never stops the stage. With a beam the items change in its light, but only once isDrawn tells that somebody sees them.
+ * and never stops the stage. With a light, a beam or a curtain, the items change in it, but only
+ * once isDrawn tells that somebody sees them.
  */
 import { Box3 } from 'three'
 import { castOnFloor } from '../room/shadow.mjs'
 import { callClock } from './calls.mjs'
 
-export function holder({ create, parent, report, initial, beam, isDrawn = false }) {
+export function holder({ create, parent, report, initial, light, isDrawn = false }) {
   let wanted, shown, item = initial, failed = false, coming
   const bounds = new Box3(), shade = new Box3()
   show(initial)
@@ -25,21 +26,21 @@ export function holder({ create, parent, report, initial, beam, isDrawn = false 
   }
 
   function change(next) {
-    if (beam && isDrawn) coming = { next, choice: wanted }
+    if (light && isDrawn) coming = { next, choice: wanted }
     else show(next)
   }
 
   /** The last item closes in the light before the next one opens. Comes before calls, which belong to the shown item. */
   function advance(time) {
     isDrawn = true
-    if (!beam) return
-    if (coming && item) beam.leave(time)
-    if (coming && (!item || beam.isClosed(time))) {
+    if (!light) return
+    if (coming && item) light.leave(time)
+    if (coming && (!item || light.isClosed(time))) {
       if (coming.next !== item) show(coming.next, coming.choice)
       coming = undefined
-      beam.arrive(time)
+      light.arrive(time)
     }
-    beam.draw(time, bounds)
+    light.draw(time, bounds)
   }
 
   /** The same item goes and comes back in the light. */
@@ -51,7 +52,7 @@ export function holder({ create, parent, report, initial, beam, isDrawn = false 
   function leave(time) {
     coming = undefined
     wanted = {}
-    beam.leave(time)
+    light.leave(time)
   }
 
   async function load(source) {

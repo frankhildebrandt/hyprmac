@@ -435,6 +435,11 @@ If the camera would stand behind a wall, it stays within the allowed distance an
 uses a wider angle. This still looks natural from about two to three metres.
 Props may stand anywhere.
 
+When rooms change, a curtain of light sweeps from left to right and builds up the new
+one. For this the stage sets `clippingPlanes` on its materials. A `ShaderMaterial` of
+your own needs `clipping: true` and the clipping chunks of Three.js, or it is visible at
+once.
+
 ## Limits and errors
 
 Add-ons run in isolation. The network, other files, `eval`, workers and frames

@@ -3,6 +3,7 @@ import {
   ACESFilmicToneMapping, Group, MathUtils, PCFShadowMap, PerspectiveCamera, WebGLRenderer,
 } from 'three'
 import { beam } from './addon/beam.mjs'
+import { curtain } from './addon/curtain.mjs'
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
@@ -22,14 +23,15 @@ export function stage(canvas, report) {
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
+  renderer.localClippingEnabled = true
   const camera = new PerspectiveCamera()
   const addons = loader()
   const { create } = addons
   const mark = new Group()
   mark.name = 'Presenter'
-  const light = beam(mark), actor = holder({ create, report, parent: light.body, beam: light, initial: figure() })
+  const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const set = room(renderer, camera, mark, report)
-  const scenery = holder({ create, report, parent: set.scene })
+  const sweep = curtain(set.scene), scenery = holder({ create, report, parent: sweep.body, light: sweep })
   const furniture = props(set.scene, { create, report })
   const screen = display(set.scene, report)
   const news = notices(set.scene)
@@ -76,6 +78,7 @@ export function stage(canvas, report) {
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     screen.draw(time, mark.position, aspect, height)
+    scenery.advance(time)
     scenery.update(scenery.calls(time), time)
     furniture.draw(time)
     const boxes = furniture.boxes()
