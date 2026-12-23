@@ -9,6 +9,11 @@ package struct AppText: Sendable {
     self.bundle = bundle
   }
 
+  /// For the names of languages and their order.
+  package var locale: Locale {
+    language.map { Locale(identifier: $0.rawValue) } ?? .autoupdatingCurrent
+  }
+
   package func callAsFunction(_ english: String) -> String {
     if let language {
       return bundle.localizedString(

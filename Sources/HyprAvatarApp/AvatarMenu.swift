@@ -17,13 +17,12 @@ import UniformTypeIdentifiers
 
   init(send: @escaping ([String]) -> Void) { self.send = send }
 
-  func update(_ settings: AvatarSettings, addons: [AddonManifest]) {
+  func update(_ settings: AvatarSettings, addons: [AddonManifest], voice: Voice?) {
     let text = AppText(settings.language)
     menu = NSMenu()
     let app = section("HyprAvatar")
     add(app, text("Show Stage"), .activate)
     add(app, text("Reload Configuration"), .reload)
-    add(app, text("Key for the Voice…"), .askForVoiceKey)
     microphone = add(app, text("Lips Follow the Microphone"), .microphone, "toggle")
     app.addItem(.separator())
     add(app, text("Quit HyprAvatar"), .quit)
@@ -50,6 +49,10 @@ import UniformTypeIdentifiers
     scene.addItem(.separator())
     add(scene, text("Reset Scene"), .resetScene)
 
+    let speech = section(text("Voice"))
+    VoiceMenu(text: text, voice: voice) { self.entry($0, .setVoice, [$1]) }.fill(speech)
+    speech.addItem(.separator())
+    add(speech, text("Key for the Voice…"), .askForVoiceKey)
     let gestures = section(text("Gestures"))
     for gesture in Gesture.allCases {
       add(gestures, text(gesture.rawValue.capitalized), .gesture, gesture.rawValue)
@@ -145,10 +148,15 @@ import UniformTypeIdentifiers
   private func add(_ menu: NSMenu, _ title: String, _ command: AvatarCommand, _ value: String...)
     -> NSMenuItem
   {
+    let item = entry(title, command, value)
+    menu.addItem(item)
+    return item
+  }
+
+  private func entry(_ title: String, _ command: AvatarCommand, _ value: [String]) -> NSMenuItem {
     let item = NSMenuItem(title: title, action: #selector(invoke(_:)), keyEquivalent: "")
     item.target = self
     item.representedObject = [command.rawValue] + value
-    menu.addItem(item)
     return item
   }
 
