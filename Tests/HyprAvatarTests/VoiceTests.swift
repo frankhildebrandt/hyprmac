@@ -52,7 +52,7 @@ func aVoiceNeedsItsFullName(_ name: String) {
 }
 
 private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
-  let desk = VoiceDesk { try google.send($0) }
+  let desk = VoiceDesk(send: { try google.send($0) }, listen: { _, _ in [] })
   desk.use(try GoogleVoice("de-DE-Chirp3-HD-Kore"))
   desk.unlock("secret")
   return desk
@@ -104,11 +104,11 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
 }
 
 /// A running app with a voice.
-@MainActor private func speaking(_ google: FakeGoogle, config: String? = nil) throws
-  -> RuntimeFixture
-{
+@MainActor private func speaking(
+  _ google: FakeGoogle, config: String? = nil, listen: @escaping VoiceDesk.Listener = { _, _ in [] }
+) throws -> RuntimeFixture {
   let fixture = try RuntimeFixture(
-    config: config ?? #"option("voice", "de-DE-Chirp3-HD-Kore")"#, google: google)
+    config: config ?? #"option("voice", "de-DE-Chirp3-HD-Kore")"#, google: google, listen: listen)
   try fixture.runtime.start()
   fixture.runtime.useVoiceKey("secret")
   return fixture
@@ -126,6 +126,38 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   #expect(try Recording(wav: sound).seconds == 2.35)
   try fixture.runtime.execute(["avatar.silence"])
   #expect(fixture.sounds.count == 2 && fixture.sounds[1] == nil)
+}
+
+@MainActor @Test func subtitlesFollowTheWordsThatWereHeard() async throws {
+  let fixture = try speaking(
+    FakeGoogle(),
+    listen: { _, _ in
+      [
+        HeardWord(text: "guten", span: Span(start: 0, end: 0.7)),
+        HeardWord(text: "tag", span: Span(start: 0.7, end: 1)),
+      ]
+    })
+  defer { fixture.close() }
+  _ = try await fixture.call("avatar.say", ["text": "Guten Tag."])
+  #expect(fixture.shown.last?.speech?.phrases.first?.words?.map(\.start) == [0, 0.7])
+}
+
+/// A slower Mac speaks in time, only its subtitles stay an estimate.
+@MainActor @Test func theVoiceDoesNotWaitForASlowListener() async throws {
+  let release = DispatchSemaphore(value: 0)
+  let fixture = try speaking(
+    FakeGoogle(),
+    listen: { _, _ in
+      release.wait()
+      return []
+    })
+  defer { fixture.close() }
+  defer { release.signal() }
+  let start = ContinuousClock.now
+  _ = try await fixture.call("avatar.say", ["text": "Guten Tag."])
+  #expect(ContinuousClock.now - start < .seconds(2))
+  let phrase = try #require(fixture.shown.last?.speech?.phrases.first)
+  #expect(phrase.words == nil && phrase.end == 1 && fixture.sounds.count == 1)
 }
 
 @MainActor @Test func aTalkHasItsWholeVoiceBeforeItBegins() async throws {

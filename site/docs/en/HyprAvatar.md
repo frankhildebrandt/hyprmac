@@ -14,7 +14,7 @@ the app menu.
 - [Notify](#notices): notices with progress, also from scripts and Claude Code
 - [Equip](#add-ons): further figures, rooms and props with functions of their own
 
-An audible voice and the export as a film follow in [separate steps](#still-to-come).
+The export as a film follows in a [separate step](#still-to-come).
 
 The app runs on Apple Silicon with macOS 26 or later and needs no other app.
 When [HyprMac](GettingStarted.md) is active and tiles the window, the title
@@ -523,6 +523,12 @@ opens, so that nothing stalls later. If that takes longer than four seconds, the
 for the same command again. If the voice fails, the figure goes on without sound but with
 subtitles, and `avatar.status` names the error in `voice`.
 
+Google does not tell when each word is spoken. So macOS listens to every sentence once on
+your Mac before the figure says it. Subtitles and lips then follow the real words and
+pauses. The sound waits for this for half a second at most. On a slower Mac, or without a
+matching Apple speech model, HyprAvatar estimates the time of each word from its length.
+You can download the speech model with [HyprVoice](HyprVoice.md), for example.
+
 ### Mood
 
 A mood changes the face and the posture until another one follows. Gestures and
@@ -732,6 +738,5 @@ Neither opens a window.
 
 ## Still to come
 
-- An audible voice from cloud models
 - Film export
 - Updates and inclusion in the shared DMG

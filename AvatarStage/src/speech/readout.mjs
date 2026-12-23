@@ -18,46 +18,64 @@ const sounds = [
   ['s', 'SS'], ['z', 'SS'], ['ß', 'SS'], ['c', 'SS'], ['x', 'kk', 'SS'], ['j', 'I'], ['k', 'kk'], ['g', 'kk'], ['q', 'kk'], ['h', 'E'], ['r', 'RR'],
 ].sort(([a], [b]) => b.length - a.length)
 const vowels = new Set(['aa', 'AE', 'E', 'I', 'O', 'OE', 'U', 'UE'])
-/** Numbers and foreign letters still move the mouth. */
-const unknown = ['?', 'aa', 'nn']
+/** Foreign letters still move the mouth. A digit is spoken as a whole word. */
+const unknown = ['?', 'aa', 'nn'], digit = ['?', 'aa', 'nn', 'E', 'nn']
 
 export const closed = { mouth: [0, 1], visemes: {} }
 
 function shapesOf(word) {
   const list = []
   for (let rest = word.toLowerCase().normalize('NFC'); rest;) {
-    const [letters, ...names] = sounds.find(([group]) => rest.startsWith(group)) ?? (/^[\p{L}\p{N}]/u.test(rest) ? unknown : ['?'])
+    const [letters, ...names] = sounds.find(([group]) => rest.startsWith(group)) ?? (/^\p{N}/u.test(rest) ? digit : /^\p{L}/u.test(rest) ? unknown : ['?'])
     list.push(...names)
     rest = rest.slice(letters.length)
   }
   return list
 }
 
-/** Every shape gets its share of the time, a vowel more than a consonant. Words are separated by a short closing. */
-export function readout(text) {
-  const words = text.split(/\s+/).filter(Boolean), beats = []
-  let length = 0
-  const add = (name, word, weight) => {
-    beats.push({ name, word, middle: length + weight / 2 })
-    length += weight
-  }
-  words.forEach((word, i) => {
-    for (const name of shapesOf(word)) add(name, i, vowels.has(name) ? 1.6 : 1)
-    add(undefined, i, /[.!?:;,–]$/.test(word) ? 2 : .5)
+const weight = name => vowels.has(name) ? 1.6 : 1
+const total = names => names.reduce((sum, name) => sum + weight(name), 0)
+
+/** When each word starts and ends if nobody has listened: by its shapes, with a short pause after it. */
+function estimate(words, shapes) {
+  let time = 0
+  const spans = words.map((word, i) => {
+    const span = [time, time + total(shapes[i])]
+    time = span[1] + (/[.!?:;,–]$/.test(word) ? 2 : .5)
+    return span
+  })
+  return spans.map(span => span.map(value => value / (time || 1)))
+}
+
+/**
+ * Every word has a start and an end from 0 to 1. Its shapes divide that time, a vowel gets more than a consonant.
+ * The mouth stays closed between two words.
+ */
+export function readout(text, times) {
+  const words = text.split(/\s+/).filter(Boolean), names = words.map(shapesOf)
+  const spans = times ?? estimate(words, names)
+  const beats = words.flatMap((_, i) => {
+    const [start, end] = spans[i], pace = (end - start) / (total(names[i]) || 1)
+    let time = start
+    const list = names[i].map(name => {
+      const length = weight(name) * pace
+      time += length
+      return { name, middle: time - length / 2 }
+    })
+    return [...list, { middle: end }, { middle: spans[i + 1]?.[0] ?? 1 }]
   })
 
   /** Two neighbouring shapes blend. The share runs from 0 to 1. */
-  function at(share) {
-    const place = share * length
+  function at(place) {
     const next = beats.findIndex(({ middle }) => middle > place)
-    const b = beats[next] ?? { word: words.length - 1, middle: length }, a = beats[(next < 0 ? beats.length : next) - 1] ?? { word: 0, middle: 0 }
+    const b = beats[next] ?? { middle: 1 }, a = beats[(next < 0 ? beats.length : next) - 1] ?? { middle: 0 }
     const t = smoothstep(place, lerp(a.middle, b.middle, .15), lerp(a.middle, b.middle, .85))
     const [from, to] = [a, b].map(({ name }) => shapes[name] ?? closed.mouth)
     const visemes = {}
     for (const [name, weight] of [[a.name, 1 - t], [b.name, t]]) {
       if (name && weight) visemes[name] = (visemes[name] ?? 0) + weight
     }
-    return { mouth: from.map((value, i) => lerp(value, to[i], t)), visemes, word: t < .5 ? a.word : b.word }
+    return { mouth: from.map((value, i) => lerp(value, to[i], t)), visemes, word: Math.max(0, spans.findLastIndex(([start]) => start <= place)) }
   }
   return { words, at }
 }

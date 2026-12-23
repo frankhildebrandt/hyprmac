@@ -3,15 +3,25 @@ import HyprAvatarControl
 import HyprIPC
 import Synchronization
 
+/// A sentence that has been spoken. The words get their times a moment later.
+private struct Take {
+  let recording: Recording
+  var words: [Span]?
+}
+
 /// Has the sentences spoken before the figure needs them, and keeps them. Without a key or a voice it stays silent.
 package final class VoiceDesk: Sendable {
   package typealias Transport = @Sendable (URLRequest) throws -> (Data, Int)
+
+  /// When the words of a recording in this language are spoken. It may take its time.
+  package typealias Listener = @Sendable (Recording, String) throws -> [HeardWord]
 
   fileprivate struct Work {
     var voice: GoogleVoice?
     var key: String?
     var running: Set<String> = []
-    var ready: [String: Recording] = [:]
+    var ready: [String: Take] = [:]
+    var listening: Set<String> = []
     /// The oldest sentence comes first and goes first.
     var order: [String] = []
     var failure: String?
@@ -21,12 +31,17 @@ package final class VoiceDesk: Sendable {
   fileprivate static let limit = 256 << 20
   private let work = Mutex(Work())
   private let queue = OperationQueue()
+  /// Few at once and after everything else, so that a slower Mac still draws at full speed.
+  private let ears = OperationQueue()
   private let send: Transport
+  private let listen: Listener
 
-  package init(send: @escaping Transport) {
-    self.send = send
+  package init(send: @escaping Transport, listen: @escaping Listener) {
+    (self.send, self.listen) = (send, listen)
     queue.maxConcurrentOperationCount = 8
     queue.qualityOfService = .userInitiated
+    ears.maxConcurrentOperationCount = 2
+    ears.qualityOfService = .utility
   }
 
   /// Another voice says everything anew.
@@ -43,13 +58,16 @@ package final class VoiceDesk: Sendable {
   var hasKey: Bool { work.withLock { $0.key != nil } }
 
   /// The length of every sentence that is ready, in seconds.
-  var lengths: [String: Double] { work.withLock { $0.ready.mapValues(\.seconds) } }
+  var lengths: [String: Double] { work.withLock { $0.ready.mapValues(\.recording.seconds) } }
+
+  /// The times of the words in every sentence that somebody has listened to.
+  var words: [String: [Span]] { work.withLock { $0.ready.compactMapValues(\.words) } }
 
   /// The whole text, or nothing as long as one of its sentences is missing.
   func sound(of text: String) -> Recording? {
     let ready = work.withLock(\.ready)
     let sentences = Speech.sentences(text)
-    let list = sentences.compactMap { ready[$0] }
+    let list = sentences.compactMap { ready[$0]?.recording }
     return list.count == sentences.count ? .joined(list, pause: Speech.pause) : nil
   }
 
@@ -67,7 +85,7 @@ package final class VoiceDesk: Sendable {
   }
 
   /// Wait a moment for the sentences. A client gives up after five seconds, so more work asks for another try.
-  /// After a failure the figure speaks without sound.
+  /// After a failure the figure speaks without sound. The times of the words are not worth a long wait.
   func prepare(_ texts: [String], patience: Duration) throws {
     fetch(texts)
     let sentences = Set(texts.flatMap(Speech.sentences))
@@ -77,6 +95,12 @@ package final class VoiceDesk: Sendable {
         throw CommandError(
           "HyprAvatar is still preparing the voice. Send the same command again in a few seconds.")
       }
+      Thread.sleep(forTimeInterval: 0.02)
+    }
+    let enough = min(deadline, ContinuousClock.now + .milliseconds(500))
+    while ContinuousClock.now < enough,
+      work.withLock({ !$0.listening.isDisjoint(with: sentences) })
+    {
       Thread.sleep(forTimeInterval: 0.02)
     }
   }
@@ -101,19 +125,35 @@ package final class VoiceDesk: Sendable {
       guard $0.voice == voice else { return }
       $0.running.remove(sentence)
       switch result {
-      case .success(let recording): $0.keep(sentence, recording)
+      case .success(let recording):
+        $0.keep(sentence, recording)
+        $0.listening.insert(sentence)
+        ears.addOperation { [self] in time(sentence, recording, voice) }
       case .failure(let error): $0.failure = error.localizedDescription
       case nil: break
       }
+    }
+  }
+
+  /// Without the times the subtitles stay an estimate.
+  private func time(_ sentence: String, _ recording: Recording, _ voice: GoogleVoice) {
+    let heard = (try? listen(recording, voice.languageCode)) ?? []
+    let words = WordTimes.of(sentence, heard: heard, pauses: recording.pauses)
+    work.withLock {
+      guard $0.voice == voice else { return }
+      $0.listening.remove(sentence)
+      $0.ready[sentence]?.words = words
     }
   }
 }
 
 extension VoiceDesk.Work {
   fileprivate mutating func keep(_ sentence: String, _ recording: Recording) {
-    ready[sentence] = recording
+    ready[sentence] = Take(recording: recording)
     order.append(sentence)
-    while ready.values.reduce(0, { $0 + $1.samples.count }) > VoiceDesk.limit, order.count > 1 {
+    while ready.values.reduce(0, { $0 + $1.recording.samples.count }) > VoiceDesk.limit,
+      order.count > 1
+    {
       ready[order.removeFirst()] = nil
     }
   }

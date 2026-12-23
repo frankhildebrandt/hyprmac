@@ -6,13 +6,17 @@ import { closed, readout } from './readout.mjs'
 const { clamp, smoothstep } = MathUtils
 const ease = .22, fading = .4
 
+/** The times of the words as shares of their phrase. */
+const shares = ({ words, start, end }) =>
+  words?.map(word => [word.start, word.end].map(time => (time - start) / (end - start)))
+
 export function speaker() {
   const isNew = cues()
   let phrases, start = 0, stopped = Infinity
 
   function set(speech, time) {
     if (isNew(speech)) {
-      phrases = speech.phrases.map(phrase => ({ ...phrase, readout: readout(phrase.text) }))
+      phrases = speech.phrases.map(phrase => ({ ...phrase, readout: readout(phrase.text, shares(phrase)) }))
       start = time
       stopped = Infinity
     } else if (!speech) stopped = Math.min(stopped, time)
