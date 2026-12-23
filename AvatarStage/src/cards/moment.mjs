@@ -9,6 +9,8 @@ const { lerp, smootherstep, smoothstep } = MathUtils
 /** The glass opens first, then the content follows. */
 const opening = .45, stagger = .11, slowest = 1.6, counting = 1.2, latest = 8
 const dimmed = .5
+/** So many changes in a row are remembered while they are still on their way. */
+const longest = 6
 
 /** WebKit paints a gradient white if it is almost transparent. The first moment of an entrance is therefore still empty. */
 const visible = share => share < .001 ? 0 : share
@@ -17,12 +19,19 @@ export function moment() {
   let values = [], count = 0, focus = 0, arrivals = [], changed = 0, born, last = 0
   let caption, renewed
   let before = { values: [], range: extremes([]), chosen: [] }
+  /** The last changes, the newest first. */
+  let changes = []
 
   /** The time between two entries. Many of them hurry, so that the last one does not come too late. */
   const rhythm = many => Math.min(stagger, slowest / Math.max(1, many))
 
-  const settling = (time, i) => smootherstep(time - changed - Math.min(i, latest) * .06, 0, counting)
+  const settledAt = (since, i) => smootherstep(since - Math.min(i, latest) * .06, 0, counting), settling = (time, i) => settledAt(time - changed, i)
   const valueAt = (time, i) => lerp(before.values[i] ?? 0, values[i] ?? 0, settling(time, i))
+  /** What follows from all values moves from its visible state to the next one. Every change starts at the state of the one before, which counts until the last value has settled. */
+  const glideAt = (time, measure, i, mix, k = 0) => {
+    const { values: list, start } = changes[k], isMoving = changes[k + 1] && settledAt(time - start, latest) < 1
+    return mix(isMoving ? glideAt(start, measure, i, mix, k + 1) : undefined, measure(list), isMoving ? settledAt(time - start, i) : 1)
+  }
   const arrivalAt = (time, { start, from, to }) => visible(lerp(from, to, smootherstep(time - start, 0, .7)))
   /** Each end of the scale moves together with the value that defines it. No visible value lies outside. */
   const rangeAt = time => {
@@ -67,6 +76,7 @@ export function moment() {
     count = next.count
     focus = next.focus ?? 0
     changed = start
+    changes = [{ values, start }, ...changes].slice(0, longest)
     reveal(next.shown ?? count, start)
     last = start + 2 + count * rhythm(count)
   }
@@ -83,8 +93,8 @@ export function moment() {
     value: i => valueAt(time, i),
     /** The value before the last change, if there was one. */
     former: i => before.values[i],
-    /** How much of the way from the former to the new value is done. */
-    settled: i => settling(time, i),
+    /** What measure makes of all values, on its way to the next ones together with the i-th value. mix gets the state before, if it still counts. */
+    glide: (measure, i = 0, mix = (from, to, share) => lerp(from ?? to, to, share)) => glideAt(time, measure, i, mix),
     light: i => lightAt(time, i),
     /** How much an entry is the chosen one. */
     chosen: i => chosenAt(time, i),
