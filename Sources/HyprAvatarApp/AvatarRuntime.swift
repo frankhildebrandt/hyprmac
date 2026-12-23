@@ -49,6 +49,7 @@ import HyprIPC
       Wire.reply(line, commands: AvatarCommand.actions) { args in
         guard let self else { throw CommandError("HyprAvatar is stopping") }
         if args == [AvatarCommand.picture.rawValue] { return try self.savedPicture() }
+        let args = try TalkFile.expanded(args)
         let store = args.first == AvatarCommand.setPhoto.rawValue ? photos : slides
         try movies.prepare(AvatarCommand.files(args).filter(MovieClip.isMovie)) {
           _ = try? store.take($0)
@@ -75,6 +76,7 @@ import HyprIPC
   @discardableResult
   package func execute(_ args: [String]) throws -> Message {
     guard var next = state else { throw CommandError("HyprAvatar is not ready") }
+    let args = try TalkFile.expanded(args)
     let command = try AvatarCommand.validated(args)
     switch command {
     case .status: return try status(next)

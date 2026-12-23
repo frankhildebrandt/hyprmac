@@ -44,7 +44,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.photo.remove` | Return to the backdrop without a photo. |
 | `avatar.display.set <display>` | Show a slide or a drawn card beside the figure or point at a detail. |
 | `avatar.display.remove` | Close the display. |
-| `avatar.deck.open <deck>` | Start a talk from a PDF or your own slides. |
+| `avatar.deck.open <deck>` | Start a talk from a PDF, a Markdown file or your own slides. |
 | `avatar.deck.go <slide>` | Turn the pages: `next`, `previous`, `first`, `last` or a number. `play` and `pause` control a talk that runs by itself. |
 | `avatar.deck.close` | End the talk and close the display. |
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
@@ -283,7 +283,7 @@ restart. At its end it lights up and a wave runs through the grid. In a talk wit
 ### Talks
 
 A talk is a row of slides on a large display. The easiest way is a PDF, for example
-from Keynote or PowerPoint: Choose **Present PDF…** in the **Scene** menu or pass the
+from Keynote or PowerPoint: Choose **Open Presentation…** in the **Scene** menu or pass the
 absolute path. Every page becomes a slide. A line below the display shows how far
 you have come.
 
@@ -294,8 +294,65 @@ hyprmacctl avatar deck go 7
 hyprmacctl avatar deck close
 ```
 
-`next` and `previous` turn the pages, `first`, `last` or a number jump. For a talk
-from your own slides, pass a list. Every slide has the fields of the
+`next` and `previous` turn the pages, `first`, `last` or a number jump.
+
+#### Talks from Markdown
+
+You can also write a talk as text and open the file in the same way:
+
+````markdown
+---
+transition: slide
+---
+
+# Unser Jahr
+
+Ein kurzer Rückblick
+
+<!-- Alle begrüßen. -->
+
+# Drei Ziele
+
+* Messen
+* Verstehen
+* Handeln
+
+# Umsatz
+
+![](bilder/umsatz.png)
+
+<!-- say: Das vierte Quartal war das beste. -->
+
+```slide
+{ "effect": "sparkle", "commands": [["avatar.light", "stage"]] }
+```
+````
+
+```sh
+hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
+```
+
+| Markdown | On the stage |
+| --- | --- |
+| Heading or `---` | Begins a slide. The heading is its title. |
+| Paragraph or quotation | Text of the card. |
+| List with `-` or numbers | All points at once. |
+| List with `*` | The points appear one by one with `next`. |
+| `- [x]` and `- [ ]` | Finished and open steps. |
+| Table, code block | Table and source code on the card. |
+| `![](picture.png)` | Alone, the picture or movie fills the display. Otherwise the picture stands on the card beside the text. The path starts at the folder of the file. |
+| `<!-- text -->` | Notes for you. |
+| `<!-- say: text -->` | The figure [speaks](#speech) this text. |
+| Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
+
+Between two `---` at the beginning of the file you set values for the whole talk, one
+per line: `size`, `side`, `transition`, `autoplay` and `seconds`. A card shows only
+one kind of content, for example a list or a table. An example to adapt is
+[`Examples/avatar-talk.md`](../../../Examples/avatar-talk.md).
+
+#### Your own slides
+
+For full control, pass a list. Every slide has the fields of the
 [presentation display](#presentation-display):
 
 ```sh
@@ -308,8 +365,8 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 
 | Field | Meaning |
 | --- | --- |
-| `file` | Absolute path of a PDF with up to 200 pages. |
-| `slides` | Up to 200 slides instead of a PDF. |
+| `file` | Absolute path of a PDF with up to 200 pages, of a Markdown file or of a JSON file with these fields. |
+| `slides` | Up to 200 slides instead of a file. |
 | `notes` | The text you want to say for a slide. The stage does not show it, `avatar.deck.go` returns it. |
 | `gesture`, `effect` | A gesture and an [effect](#effects) for a slide. Both play once when it appears. |
 | `say` | The text the figure [speaks](#speech) when a slide appears. |
@@ -352,7 +409,8 @@ hyprmacctl avatar deck go play
 ```
 
 A complete show of one minute, to watch and to adapt, is in
-[`Examples/avatar-show.json`](../../../Examples/avatar-show.json):
+[`Examples/avatar-show.json`](../../../Examples/avatar-show.json). Open it from
+the menu, with `file` or like this:
 
 ```sh
 hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"

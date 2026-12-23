@@ -1,6 +1,6 @@
 import HyprIPC
 
-/// The description of a new talk: the pages of a PDF document or a list of slides.
+/// The description of a new talk: the pages of a PDF document or a list of slides. TalkFile has already opened other files.
 package struct DeckPlan {
   package let document: String?
   private struct Entry {
@@ -24,7 +24,7 @@ package struct DeckPlan {
 
   package init(_ json: String) throws {
     var fields = try ObjectFields(AddonFunction.decode(json, kibibytes: 256), in: "deck")
-    document = try fields.path("file", of: "a PDF document")
+    document = try fields.path("file", of: "a document")
     size = try fields.choice("size") ?? .large
     side = try fields.choice("side")
     transition = try fields.choice("transition")
@@ -113,7 +113,10 @@ extension DeckPlan {
     var fields = ScenePatch.object([
       "file": [
         "type": "string", "pattern": "^/",
-        "description": "Absolute path of a PDF document. Every page becomes a slide.",
+        "description":
+          "Absolute path of a PDF, a Markdown file or a JSON file with these fields. In Markdown, a heading or --- begins "
+          + "a slide, * lists reveal their points one by one, <!-- comments --> are notes, <!-- say: words --> are spoken "
+          + "and a code block named slide holds the other fields of a slide as JSON.",
       ],
       "slides": [
         "type": "array", "items": ["type": "object"], "minItems": 1, "maxItems": Deck.limit,

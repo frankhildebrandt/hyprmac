@@ -44,7 +44,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.photo.remove` | Zum Hintergrund ohne Foto zurückkehren. |
 | `avatar.display.set <display>` | Eine Folie oder eine gezeichnete Karte neben der Figur zeigen oder auf ein Detail deuten. |
 | `avatar.display.remove` | Die Anzeige schließen. |
-| `avatar.deck.open <deck>` | Einen Vortrag aus einem PDF oder eigenen Folien beginnen. |
+| `avatar.deck.open <deck>` | Einen Vortrag aus einem PDF, einer Markdown-Datei oder eigenen Folien beginnen. |
 | `avatar.deck.go <slide>` | Blättern: `next`, `previous`, `first`, `last` oder eine Zahl. `play` und `pause` steuern den Ablauf von selbst. |
 | `avatar.deck.close` | Den Vortrag beenden und die Anzeige schließen. |
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
@@ -288,7 +288,7 @@ In einem Vortrag mit `autoplay` wartet die Folie, bis er abgelaufen ist.
 
 Ein Vortrag ist eine Reihe von Folien auf einer großen Anzeige. Am einfachsten
 nimmst du ein PDF, etwa aus Keynote oder PowerPoint: Wähle im Menü **Szene** den
-Eintrag **PDF vorführen …** oder nenne den absoluten Pfad. Jede Seite wird eine
+Eintrag **Vortrag öffnen …** oder nenne den absoluten Pfad. Jede Seite wird eine
 Folie. Eine Linie unter der Anzeige zeigt, wie weit du bist.
 
 ```sh
@@ -298,8 +298,65 @@ hyprmacctl avatar deck go 7
 hyprmacctl avatar deck close
 ```
 
-`next` und `previous` blättern, `first`, `last` oder eine Zahl springen. Für einen
-Vortrag aus eigenen Folien übergibst du eine Liste. Jede Folie hat die Felder des
+`next` und `previous` blättern, `first`, `last` oder eine Zahl springen.
+
+#### Vorträge aus Markdown
+
+Du kannst einen Vortrag auch als Text schreiben und die Datei genauso öffnen:
+
+````markdown
+---
+transition: slide
+---
+
+# Unser Jahr
+
+Ein kurzer Rückblick
+
+<!-- Alle begrüßen. -->
+
+# Drei Ziele
+
+* Messen
+* Verstehen
+* Handeln
+
+# Umsatz
+
+![](bilder/umsatz.png)
+
+<!-- say: Das vierte Quartal war das beste. -->
+
+```slide
+{ "effect": "sparkle", "commands": [["avatar.light", "stage"]] }
+```
+````
+
+```sh
+hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
+```
+
+| Markdown | Auf der Bühne |
+| --- | --- |
+| Überschrift oder `---` | Beginnt eine Folie. Die Überschrift ist ihr Titel. |
+| Absatz oder Zitat | Text der Karte. |
+| Liste mit `-` oder Zahlen | Alle Punkte auf einmal. |
+| Liste mit `*` | Die Punkte erscheinen mit `next` nacheinander. |
+| `- [x]` und `- [ ]` | Erledigte und offene Schritte. |
+| Tabelle, Codeblock | Tabelle und Quelltext auf der Karte. |
+| `![](bild.png)` | Allein füllt das Bild oder Video die Anzeige, sonst steht das Bild auf der Karte neben dem Text. Der Pfad gilt ab dem Ordner der Datei. |
+| `<!-- Text -->` | Notizen für dich. |
+| `<!-- say: Text -->` | Diesen Text [spricht](#sprechen) die Figur. |
+| Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |
+
+Zwischen zwei `---` am Anfang der Datei stehen Angaben für den ganzen Vortrag, je
+Zeile eine: `size`, `side`, `transition`, `autoplay` und `seconds`. Eine Karte zeigt
+nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Ein Beispiel zum Abwandeln
+ist [`Examples/avatar-talk.md`](../Examples/avatar-talk.md).
+
+#### Eigene Folien
+
+Für volle Kontrolle übergibst du eine Liste. Jede Folie hat die Felder des
 [Präsentationsdisplays](#präsentationsdisplay):
 
 ```sh
@@ -312,8 +369,8 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 
 | Feld | Bedeutung |
 | --- | --- |
-| `file` | Absoluter Pfad eines PDF mit bis zu 200 Seiten. |
-| `slides` | Statt eines PDF bis zu 200 Folien. |
+| `file` | Absoluter Pfad eines PDF mit bis zu 200 Seiten, einer Markdown-Datei oder einer JSON-Datei mit diesen Feldern. |
+| `slides` | Statt einer Datei bis zu 200 Folien. |
 | `notes` | Je Folie der Text, den du sagen willst. Die Bühne zeigt ihn nicht, `avatar.deck.go` gibt ihn zurück. |
 | `gesture`, `effect` | Je Folie eine Geste und ein [Effekt](#effekte), die beim Erscheinen einmal laufen. |
 | `say` | Je Folie der Text, den die Figur beim Erscheinen [spricht](#sprechen). |
@@ -356,7 +413,8 @@ hyprmacctl avatar deck go play
 ```
 
 Eine fertige Show von einer Minute zum Ansehen und Abwandeln liegt in
-[`Examples/avatar-show.json`](../Examples/avatar-show.json):
+[`Examples/avatar-show.json`](../Examples/avatar-show.json). Du öffnest sie im
+Menü, mit `file` oder so:
 
 ```sh
 hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"

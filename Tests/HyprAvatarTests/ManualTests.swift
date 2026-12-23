@@ -35,17 +35,17 @@ func everyExampleOfTheManualIsAValidCommand(_ docs: String) throws {
   }
 }
 
-/// The show plays from the first to the last slide without help.
-@MainActor @Test func theExampleShowRunsToItsEnd() throws {
-  let show = try String(
-    contentsOf: root.appending(path: "Examples/avatar-show.json"), encoding: .utf8)
+/// Every slide appears without a problem.
+@MainActor @Test(arguments: ["avatar-show.json", "avatar-talk.md"])
+func theExampleTalksRunToTheirEnd(_ name: String) throws {
+  let file = root.appending(path: "Examples/" + name).path
   let fixture = try RuntimeFixture()
   defer { fixture.close() }
   try fixture.runtime.start()
-  var reply = try fixture.runtime.execute(["avatar.deck.open", show])
-  while reply["playing"] != nil {
+  var reply = try fixture.runtime.execute(["avatar.deck.open", #"{"file":"\#(file)"}"#])
+  while reply["slide"] as? Int != reply["of"] as? Int {
     #expect(reply["problems"] == nil)
     reply = try fixture.runtime.execute(["avatar.deck.go", "next"])
   }
-  #expect(reply["slide"] as? Int == reply["of"] as? Int && reply["problems"] == nil)
+  #expect(reply["problems"] == nil)
 }
