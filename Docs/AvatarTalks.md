@@ -1,7 +1,7 @@
 # Vorträge mit HyprAvatar
 
 Dieses Kapitel zeigt, wie die Figur von [HyprAvatar](HyprAvatar.md) etwas vorträgt: von einer
-einzelnen Folie über einen ganzen Vortrag mit Stimme bis zum fertigen Film. Bühne, Licht und
+einzelnen Folie über einen ganzen Vortrag mit Stimme bis zum fertigen Film oder PDF. Bühne, Licht und
 Kamera steuerst du wie im Kapitel [HyprAvatar](HyprAvatar.md#mit-cli-und-mcp-steuern)
 beschrieben. Dort findest du auch [Effekte](HyprAvatar.md#effekte) und
 [Hinweise](HyprAvatar.md#hinweise).
@@ -503,7 +503,7 @@ hyprmacctl avatar film cancel
 
 | Feld | Bedeutung |
 | --- | --- |
-| `file` | Absoluter Pfad der neuen Datei mit der Endung `.mp4`. Der Ordner muss schon da sein. |
+| `file` | Absoluter Pfad der neuen Datei mit der Endung `.mp4`, für [Folien](#folien-als-pdf) `.pdf`. Der Ordner muss schon da sein. |
 | `deck` | Ein Vortrag mit den Feldern von `avatar.deck.open`. Ohne Angabe wird der offene Vortrag von der ersten Folie an gefilmt. |
 | `width`, `height` | Größe in Bildpunkten, gerade Zahlen von 240 bis 3840. Ohne Angabe 1920 × 1080. |
 | `fps` | Bilder je Sekunde, 12 bis 60. Ohne Angabe 30. |
@@ -523,10 +523,37 @@ der Bühne. Erst dann liegt die Datei an ihrem Platz.
 - Mit einer [Stimme](#stimme) wartet der Export, bis alle Sätze da sind. Fehlt einer, bricht
   er mit dem Grund ab. Ohne Stimme bekommt der Film eine stumme Tonspur.
 - Videos auf dem Display laufen mit, aber wie auf der Bühne ohne Ton.
-- Es entsteht immer nur ein Film. Beendest du die App, geht der halbe verloren.
+- Es entsteht immer nur ein Film oder PDF. Beendest du die App, geht der halbe verloren.
 
 Auf einem Apple-Silicon-Mac dauert der Export in 1920 × 1080 mit 30 Bildern je Sekunde etwa
 halb so lange wie der Vortrag. Im Menü findest du ihn unter **Szene → Als Film exportieren…**.
+
+## Folien als PDF
+
+Endet `file` auf `.pdf`, schreibt derselbe Befehl die Folien des Vortrags in ein PDF:
+
+```sh
+hyprmacctl avatar film export '{ "file": "/Users/me/Documents/jahr.pdf" }'
+hyprmacctl avatar film export '{ "file": "/Users/me/Documents/jahr.pdf", "replace": true,
+  "deck": { "file": "/Users/me/Slides/jahr.md" } }'
+```
+
+Jede Folie bekommt eine Seite im Format 16:9, ohne Figur und Raum. `deck` und `replace`
+gelten wie beim Film, `width`, `height` und `fps` gibt es nur dort. Statt `seconds` nennt die
+Antwort mit `pages` die Zahl der Seiten. Auch `avatar.status`, der Hinweis am Ende und
+`avatar.film.cancel` arbeiten wie beim Film.
+
+- Eine Karte zeigt alle ihre Einträge auf einmal und in voller Helligkeit, auch wenn der
+  Vortrag sie mit `shown` nacheinander aufdeckt oder mit `focus` einen hervorhebt.
+- Folien, die nur ein weiteres Detail derselben Folie zeigen, teilen sich eine Seite. Ändern
+  sich die Werte einer Karte, bekommt der neue Stand seine eigene.
+- Ein Bild erscheint ganz, auch wenn der Vortrag hineinzoomt. Von einem Video bleibt das erste
+  Bild, ein Timer zeigt seine volle Zeit.
+- Der Text der Karten lässt sich im PDF suchen und kopieren.
+- `say`, `notes` und `commands` stehen nicht im PDF. Der Export wartet deshalb auch nicht auf
+  die Stimme.
+
+Im Menü findest du ihn unter **Szene → Folien als PDF exportieren…**.
 
 ## Sprechen
 

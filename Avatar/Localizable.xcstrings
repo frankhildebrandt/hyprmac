@@ -2451,41 +2451,6 @@
         }
       }
     },
-    "Cancel Film Export": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel Film Export"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Filmexport abbrechen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annuler l’export vidéo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancelar la exportación del vídeo"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annulla l’esportazione del video"
-          }
-        }
-      }
-    },
     "The film is ready": {
       "extractionState": "manual",
       "localizations": {
@@ -2521,37 +2486,142 @@
         }
       }
     },
-    "The film failed": {
+    "Export Slides as PDF…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The film failed"
+            "value": "Export Slides as PDF…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Film ist fehlgeschlagen"
+            "value": "Folien als PDF exportieren…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La vidéo a échoué"
+            "value": "Exporter les diapositives en PDF…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El vídeo ha fallado"
+            "value": "Exportar diapositivas como PDF…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il video non è riuscito"
+            "value": "Esporta diapositive come PDF…"
+          }
+        }
+      }
+    },
+    "Cancel Export": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Export"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export abbrechen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler l’export"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar la exportación"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla l’esportazione"
+          }
+        }
+      }
+    },
+    "The slides are ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The slides are ready"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Folien sind fertig"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les diapositives sont prêtes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las diapositivas están listas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le diapositive sono pronte"
+          }
+        }
+      }
+    },
+    "The export failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The export failed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Export ist fehlgeschlagen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’export a échoué"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación ha fallado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’esportazione non è riuscita"
           }
         }
       }

@@ -475,7 +475,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.deck.go", "next"` | Turn the page, also `previous`, `first`, `last`, `play`, `pause` or a number. |
 | `"avatar.deck.close"` | End the talk. |
 | `"avatar.film.export", '{"file":"/Users/me/talk.mp4"}'` | Save the open talk as a [film](AvatarTalks.md#film). |
-| `"avatar.film.cancel"` | Cancel the running film. |
+| `"avatar.film.export", '{"file":"/Users/me/talk.pdf"}'` | Save the slides of the open talk as a [PDF](AvatarTalks.md#slides-as-a-pdf). |
+| `"avatar.film.cancel"` | Cancel the running export. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Show a [notice](HyprAvatar.md#notices). |
 | `"avatar.notice.remove", "n1"` | Take a notice away. |
 | `"avatar.use", "axo"` | Show an installed figure or room. `"axo"` and `"construct"` are built in. |

@@ -97,7 +97,8 @@ export function entries(context, card) {
   }))
 }
 
-function background(context, colour) {
+/** What lies behind everything. */
+export function background(context, colour = accent) {
   const depth = context.createLinearGradient(0, 0, width * .4, height)
   depth.addColorStop(0, '#0d2436')
   depth.addColorStop(1, '#060f18')

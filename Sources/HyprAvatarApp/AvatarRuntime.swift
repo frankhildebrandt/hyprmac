@@ -31,7 +31,7 @@ import HyprIPC
   private lazy var films = FilmDesk(
     shoot: shoot,
     ended: { [weak self] in
-      self?.announce($1 ?? $0.lastPathComponent, $1 == nil ? .success : .error)
+      self?.announce($0, $1)
     })
   private let files: FileDesk
   private var scene: SavedScene { SavedScene(url: environment.scene) }
@@ -134,12 +134,12 @@ import HyprIPC
     }
   }
 
-  /// Nobody reads the errors of the menu. Whoever waits for a film learns from the stage that there will be none.
+  /// Nobody reads the errors of the menu. Whoever waits for an export learns from the stage that there will be none.
   private func attempt(_ args: [String], _ work: () throws -> Message?) {
     log {
       do { return try work() } catch {
         if args.first == AvatarCommand.exportFilm.rawValue {
-          announce(error.localizedDescription, .error)
+          announce(nil, error.localizedDescription)
         }
         throw error
       }
@@ -216,7 +216,7 @@ import HyprIPC
     return deck
   }
 
-  /// The film gets its own copy of the stage, so that the live one can go on.
+  /// A film or PDF gets its own copy of the stage, so that the live one can go on.
   private func film(_ plan: FilmPlan, from state: StageState) throws -> Message {
     let stage = state.beforeTalk(settings.lights, desk.addons)
     guard
@@ -226,21 +226,26 @@ import HyprIPC
       deck: try deck.film(from: plan.deck == nil ? 1 : deck.index + 1), stage: stage, voice: voice,
       lights: settings.lights, addons: desk.addons)
     try films.start(talk, plan)
+    var reply: Message = ["accepted": true, "file": plan.file]
+    guard plan.format != nil else {
+      reply["pages"] = talk.deck.pages.count
+      return reply
+    }
     let script = talk.script()
-    var reply: Message = [
-      "accepted": true, "file": plan.file, "seconds": script.seconds.rounded(),
-    ]
+    reply["seconds"] = script.seconds.rounded()
     reply["problems"] = script.problems.isEmpty ? nil : script.problems
     return reply
   }
 
-  /// How the film went. The notice goes to the live stage, never into a film.
-  private func announce(_ outcome: String, _ kind: Notice.Kind) {
+  /// How the export went. The notice goes to the live stage, never into a film.
+  private func announce(_ file: URL?, _ error: String?) {
     let text = AppText(settings.language)
+    let isPDF = file?.pathExtension.lowercased() == "pdf"
+    let title = isPDF ? text("The slides are ready") : text("The film is ready")
     let notice: Message = [
-      "id": "film",
-      "title": kind == .success ? text("The film is ready") : text("The film failed"),
-      "text": String(outcome.prefix(240)), "kind": kind.rawValue,
+      "id": "film", "title": error == nil ? title : text("The export failed"),
+      "text": String((error ?? file?.lastPathComponent ?? "").prefix(240)),
+      "kind": (error == nil ? Notice.Kind.success : .error).rawValue,
     ]
     log { try execute([AvatarCommand.setNotice.rawValue, Wire.encode(notice)]) }
   }

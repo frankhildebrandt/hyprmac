@@ -505,7 +505,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.deck.go", "next"` | Weiterblättern, auch `previous`, `first`, `last`, `play`, `pause` oder eine Zahl. |
 | `"avatar.deck.close"` | Den Vortrag beenden. |
 | `"avatar.film.export", '{"file":"/Users/me/talk.mp4"}'` | Den offenen Vortrag als [Film](AvatarTalks.md#film) speichern. |
-| `"avatar.film.cancel"` | Den laufenden Film abbrechen. |
+| `"avatar.film.export", '{"file":"/Users/me/talk.pdf"}'` | Die Folien des offenen Vortrags als [PDF](AvatarTalks.md#folien-als-pdf) speichern. |
+| `"avatar.film.cancel"` | Den laufenden Export abbrechen. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Einen [Hinweis](HyprAvatar.md#hinweise) einblenden. |
 | `"avatar.notice.remove", "n1"` | Einen Hinweis wegnehmen. |
 | `"avatar.use", "axo"` | Installierte Figur oder Raum zeigen. Eingebaut sind `"axo"` und `"construct"`. |

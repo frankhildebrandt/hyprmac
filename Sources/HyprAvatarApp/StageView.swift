@@ -67,17 +67,17 @@ import WebKit
         "states": states.map { [try $0.message(), $1] as [Any] }, "seconds": seconds,
         "width": width, "height": height,
       ], contentWorld: .page)
-    return try Self.png(picture)
+    return try Self.picture(picture)
   }
 
   /// What the stage shows right now, in the size of its window.
   package func picture() async throws -> Data {
     guard phase == .ready else { throw CommandError("The stage is not ready") }
-    return try Self.png(
+    return try Self.picture(
       await view.callAsyncJavaScript("return avatar.picture()", contentWorld: .page))
   }
 
-  private static func png(_ picture: Any?) throws -> Data {
+  static func picture(_ picture: Any?) throws -> Data {
     guard let text = picture as? String, let comma = text.firstIndex(of: ","),
       let data = Data(base64Encoded: String(text[text.index(after: comma)...]))
     else { throw CommandError("The stage returned no picture") }

@@ -497,7 +497,7 @@ hyprmacctl avatar film cancel
 
 | Field | Meaning |
 | --- | --- |
-| `file` | Absolute path of the new file, ending in `.mp4`. Its folder must exist. |
+| `file` | Absolute path of the new file, ending in `.mp4`, or in `.pdf` for [slides](#slides-as-a-pdf). Its folder must exist. |
 | `deck` | A talk with the fields of `avatar.deck.open`. Without it, the open talk is filmed from its first slide. |
 | `width`, `height` | Size in pixels, even numbers from 240 to 3840. 1920 × 1080 by default. |
 | `fps` | Pictures per second, 12 to 60. 30 by default. |
@@ -517,10 +517,36 @@ is the file in its place.
 - With a [voice](#voice), the export waits until every sentence is there. If one fails, it
   stops and tells the reason. Without a voice, the film gets a silent audio track.
 - Movies on the display play along, but without sound, as on the stage.
-- Only one film is made at a time. If you quit the app, the unfinished one is lost.
+- Only one film or PDF is made at a time. If you quit the app, the unfinished one is lost.
 
 On an Apple Silicon Mac, an export in 1920 × 1080 with 30 pictures per second takes about half
 as long as the talk. In the menu it is under **Scene → Export as Film…**.
+
+## Slides as a PDF
+
+If `file` ends in `.pdf`, the same command writes the slides of the talk into a PDF:
+
+```sh
+hyprmacctl avatar film export '{ "file": "/Users/me/Documents/jahr.pdf" }'
+hyprmacctl avatar film export '{ "file": "/Users/me/Documents/jahr.pdf", "replace": true,
+  "deck": { "file": "/Users/me/Slides/jahr.md" } }'
+```
+
+Every slide gets a page in 16:9, without the figure and the room. `deck` and `replace` work as
+for a film, while `width`, `height` and `fps` only exist there. Instead of `seconds`, the reply
+tells the number of `pages`. `avatar.status`, the notice at the end and `avatar.film.cancel`
+also work as for a film.
+
+- A card shows all its entries at once and in full brightness, even if the talk reveals them
+  one by one with `shown` or highlights one with `focus`.
+- Slides that only show another detail of the same slide share a page. If the values of a card
+  change, the new state gets a page of its own.
+- A picture appears as a whole, even if the talk zooms in. A movie leaves its first picture, and
+  a timer shows its full time.
+- The text of the cards can be searched and copied in the PDF.
+- `say`, `notes` and `commands` are not in the PDF, so the export does not wait for the voice.
+
+In the menu it is under **Scene → Export Slides as PDF…**.
 
 ## Speech
 

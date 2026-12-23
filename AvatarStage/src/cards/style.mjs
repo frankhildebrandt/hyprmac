@@ -30,13 +30,14 @@ const faded = (colour, share) => share >= 1 ? colour : `color-mix(in srgb, ${col
 /**
  * A soft light around everything that paint draws. WebKit ignores the opacity of the context as soon as
  * there is a shadow. Therefore paint gets a function that puts it into a colour, together with a share of its own.
+ * A shadow also does not grow with the drawing by itself.
  */
 export function glowing(context, colour, blur, paint) {
   apart(context, () => {
     const opacity = context.globalAlpha
     context.globalAlpha = 1
     context.shadowColor = colour
-    context.shadowBlur = blur
+    context.shadowBlur = blur * context.getTransform().a
     paint((colour, share = 1) => faded(colour, opacity * share))
   })
 }
