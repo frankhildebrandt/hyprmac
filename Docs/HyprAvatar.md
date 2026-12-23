@@ -279,6 +279,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `notes` | Je Folie der Text, den du sagen willst. Die Bühne zeigt ihn nicht, `avatar.deck.go` gibt ihn zurück. |
 | `gesture`, `effect` | Je Folie eine Geste und ein [Effekt](#effekte), die beim Erscheinen einmal laufen. |
 | `say` | Je Folie der Text, den die Figur beim Erscheinen [spricht](#sprechen). |
+| `commands` | Je Folie bis zu 12 Bühnenbefehle, die beim Erscheinen laufen. |
 | `autoplay` | `true` blättert von selbst weiter. |
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say` und lässt sich je Folie setzen. |
 | `size` | `large` oder `normal`. Ohne Angabe `large`. |
@@ -289,6 +290,19 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 - Eine Folie ohne `file` und `card` setzt die vorige fort, etwa mit einem Detail.
 - Mit `avatar.display.set` schiebst du etwas ein, mit `avatar.display.remove`
   blendest du die Anzeige aus. `next` macht danach im Vortrag weiter.
+
+Mit `commands` führt eine Folie Regie: Licht, Szene, Kamera, Wege, Gesten, Effekte,
+Figuren, Räume und Requisiten. Jeder Befehl ist eine Liste aus Name und Werten:
+
+```sh
+hyprmacctl avatar deck open '{ "slides": [
+  { "card": { "title": "Guten Abend" }, "commands": [["avatar.light", "stage"], ["avatar.gesture", "bow"]] },
+  { "card": { "number": { "value": 1000, "unit": "Gäste" } }, "effect": "fireworks",
+    "commands": [["avatar.light", "holodeck"], ["avatar.move", -0.4, 0.6]] }] }'
+```
+
+Klappt ein Befehl nicht, etwa weil eine Requisite fehlt, geht der Vortrag trotzdem
+weiter. Die Antwort nennt den Grund in `problems`.
 
 Mit `autoplay` läuft der Vortrag ohne dich. Eine Folie bleibt so lange stehen, wie
 die Figur spricht. Ohne `say` und `seconds` richtet sich die Dauer nach der Zahl der
@@ -301,6 +315,13 @@ hyprmacctl avatar deck open '{ "autoplay": true, "seconds": 6, "slides": [
   { "card": { "title": "Eure Bewertung", "number": { "value": 4.8, "unit": "Sterne" } }, "say": "Und so zufrieden seid ihr.", "effect": "sparkle" }] }'
 hyprmacctl avatar deck go pause
 hyprmacctl avatar deck go play
+```
+
+Eine fertige Show von einer Minute zum Ansehen und Abwandeln liegt in
+[`Examples/avatar-show.json`](../Examples/avatar-show.json):
+
+```sh
+hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
 `playing` in der Antwort zeigt, dass der Vortrag läuft. Er hält auf der letzten Folie

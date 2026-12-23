@@ -1,0 +1,77 @@
+{
+  "autoplay": true,
+  "transition": "slide",
+  "slides": [
+    {
+      "card": { "label": "HyprAvatar", "title": "Willkommen auf dem Holodeck" },
+      "say": "Hallo und willkommen auf dem Holodeck! Ich bin Axo und zeige euch meine Bühne.",
+      "gesture": "wave",
+      "effect": "sparkle",
+      "commands": [["avatar.light", "holodeck"], ["avatar.camera", "auto"], ["avatar.move", 0, 0]]
+    },
+    {
+      "card": {
+        "title": "Das kann die Bühne",
+        "items": ["Folien, Karten und PDFs zeigen", "Vorträge halten", "Hinweise einblenden"]
+      },
+      "shown": 1,
+      "seconds": 7.5
+    },
+    {
+      "card": {
+        "label": "Lebendige Zahlen",
+        "title": "Besuche pro Tag",
+        "chart": {
+          "kind": "line",
+          "values": [
+            { "label": "Mo", "value": 12 }, { "label": "Di", "value": 19 }, { "label": "Mi", "value": 15 },
+            { "label": "Do", "value": 28 }, { "label": "Fr", "value": 41 }
+          ]
+        }
+      },
+      "say": "Zahlen zeichne ich live. Hier seht ihr eine ganze Woche."
+    },
+    {
+      "focus": 5,
+      "say": "Und der Freitag war der beste Tag.",
+      "effect": "pulse"
+    },
+    {
+      "card": {
+        "title": "Wer macht was?",
+        "table": {
+          "columns": ["Wer", "Aufgabe", "Folien"],
+          "rows": [["Agent", "Schreibt den Ablauf", "9"], ["Axo", "Trägt ihn vor", "9"], ["Du", "Schaust zu", "0"]]
+        }
+      },
+      "say": "Tabellen gehen auch. Die Rollen sind klar verteilt."
+    },
+    {
+      "card": {
+        "title": "So beginnt ein Vortrag",
+        "code": "-- Eine Taste reicht\nbind(\"cmd+p\", \"avatar.deck.open\",\n  '{\"file\":\"/Users/me/talk.pdf\"}')\nbind(\"right\", \"avatar.deck.go\", \"next\")"
+      },
+      "focus": 2,
+      "say": "Für alle, die gern selbst Hand anlegen: ein paar Zeilen Lua genügen."
+    },
+    {
+      "card": { "text": "Und jetzt bitte einmal das Licht aus." },
+      "size": "normal",
+      "say": "Und jetzt bitte einmal das Licht aus.",
+      "effect": "spotlight",
+      "commands": [["avatar.light", "stage"]]
+    },
+    {
+      "card": { "title": "Mach mit", "text": "Alles steht in der Anleitung.", "qr": "https://frankhildebrandt.github.io/hyprmac/" },
+      "say": "Den Link zur Anleitung gibt es hier. Einfach mit der Kamera scannen.",
+      "gesture": "present",
+      "commands": [["avatar.light", "holodeck"]]
+    },
+    {
+      "card": { "title": "Danke fürs Zuschauen!" },
+      "say": "Das war meine Bühne. Danke fürs Zuschauen!",
+      "gesture": "bow",
+      "effect": "confetti"
+    }
+  ]
+}

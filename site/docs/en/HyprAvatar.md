@@ -278,6 +278,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `notes` | The text you want to say for a slide. The stage does not show it, `avatar.deck.go` returns it. |
 | `gesture`, `effect` | A gesture and an [effect](#effects) for a slide. Both play once when it appears. |
 | `say` | The text the figure [speaks](#speech) when a slide appears. |
+| `commands` | Up to 12 stage commands for a slide, run when it appears. |
 | `autoplay` | `true` turns the pages by itself. |
 | `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say` and can be set per slide. |
 | `size` | `large` or `normal`. The default is `large`. |
@@ -290,6 +291,19 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 - `avatar.display.set` shows something in between, `avatar.display.remove` hides the
   display. `next` then continues the talk.
 
+With `commands`, a slide directs the stage: light, scene, camera, walks, gestures,
+effects, figures, rooms and props. Each command is a list of its name and values:
+
+```sh
+hyprmacctl avatar deck open '{ "slides": [
+  { "card": { "title": "Guten Abend" }, "commands": [["avatar.light", "stage"], ["avatar.gesture", "bow"]] },
+  { "card": { "number": { "value": 1000, "unit": "Gäste" } }, "effect": "fireworks",
+    "commands": [["avatar.light", "holodeck"], ["avatar.move", -0.4, 0.6]] }] }'
+```
+
+If a command fails, for example because a prop is missing, the talk goes on anyway.
+The reply names the reason in `problems`.
+
 With `autoplay`, the talk runs without you. A slide stays for as long as the figure
 speaks. Without `say` and `seconds`, the number of entries decides:
 
@@ -300,6 +314,13 @@ hyprmacctl avatar deck open '{ "autoplay": true, "seconds": 6, "slides": [
   { "card": { "title": "Eure Bewertung", "number": { "value": 4.8, "unit": "Sterne" } }, "say": "Und so zufrieden seid ihr.", "effect": "sparkle" }] }'
 hyprmacctl avatar deck go pause
 hyprmacctl avatar deck go play
+```
+
+A complete show of one minute, to watch and to adapt, is in
+[`Examples/avatar-show.json`](../../../Examples/avatar-show.json):
+
+```sh
+hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
 `playing` in the reply shows that the talk is running. It stops on the last slide and
