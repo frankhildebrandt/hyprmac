@@ -29,7 +29,7 @@ import UniformTypeIdentifiers
     choose(scene, text("Show Slide…"), #selector(chooseMedium), for: .setDisplay)
     add(scene, text("Close Display"), .removeDisplay)
     scene.addItem(.separator())
-    choose(scene, text("Present PDF…"), #selector(chooseDocument), for: .openDeck)
+    choose(scene, text("Open Presentation…"), #selector(chooseDocument), for: .openDeck)
     add(scene, text("Next Slide"), .goDeck, "next")
     add(scene, text("Previous Slide"), .goDeck, "previous")
     add(scene, text("End Presentation"), .closeDeck)
@@ -83,7 +83,10 @@ import UniformTypeIdentifiers
   }
 
   @objc private func chooseMedium(_ item: NSMenuItem) { chooseFile([.image, .movie], for: item) }
-  @objc private func chooseDocument(_ item: NSMenuItem) { chooseFile([.pdf], for: item) }
+  @objc private func chooseDocument(_ item: NSMenuItem) {
+    chooseFile(
+      [.pdf] + TalkFile.types.compactMap { UTType(filenameExtension: $0) }, for: item)
+  }
 
   private func chooseFile(_ types: [UTType], for item: NSMenuItem) {
     let panel = NSOpenPanel()

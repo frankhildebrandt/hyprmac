@@ -1296,37 +1296,37 @@
         }
       }
     },
-    "Present PDF…": {
+    "Open Presentation…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Present PDF…"
+            "value": "Open Presentation…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "PDF vorführen …"
+            "value": "Vortrag öffnen …"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Présenter un PDF…"
+            "value": "Ouvrir une présentation…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presentar un PDF…"
+            "value": "Abrir presentación…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Presenta un PDF…"
+            "value": "Apri presentazione…"
           }
         }
       }
