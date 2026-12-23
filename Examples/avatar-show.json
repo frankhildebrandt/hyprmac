@@ -54,7 +54,7 @@
         "title": "Wer macht was?",
         "table": {
           "columns": ["Wer", "Aufgabe", "Folien"],
-          "rows": [["Agent", "Schreibt den Ablauf", "9"], ["Axo", "Trägt ihn vor", "9"], ["Du", "Schaust zu", "0"]]
+          "rows": [["Agent", "Schreibt den Ablauf", "10"], ["Axo", "Trägt ihn vor", "10"], ["Du", "Schaust zu", "0"]]
         }
       },
       "say": "Tabellen gehen auch. Die Rollen sind klar verteilt."

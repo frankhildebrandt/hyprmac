@@ -47,6 +47,7 @@ export function stage(canvas, report) {
     set.set(state.room, photo, time)
     acting.set(state.avatar, time, state.speech)
     frame.set(state.camera, time, state.place.space?.cameraDistance)
+    frame.ride(Boolean(state.deck), time)
     actor.set(state.figure, time)
     scenery.set(state.place, time)
     furniture.set(state.props, time)

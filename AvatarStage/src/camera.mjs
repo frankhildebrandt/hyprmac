@@ -1,5 +1,6 @@
 /** Named framings. Wide windows keep the height, narrow ones step back. */
 import { Box3, MathUtils, Vector3 } from 'three'
+import { ride } from './ride.mjs'
 
 const { degToRad, lerp, radToDeg, smootherstep } = MathUtils
 const change = 1.1
@@ -128,6 +129,7 @@ const uncovered = { side: 0, top: 0 }
 
 export function framing(camera) {
   let name = 'full', members = 'false', limit = Infinity, start = -change, from, shown
+  const glide = ride()
 
   /** Continue from the last picture when the framing, the props or the photo change. */
   function depart(time) {
@@ -152,7 +154,7 @@ export function framing(camera) {
     const target = isGroup ? inside(group(shots.auto, scene), limit, scene)
       : inside(portrait(shots[name], scene), limit, { ...scene, props: [] })
     shown = from ? blend(from, target, smootherstep(time - start, 0, change)) : target
-    const view = yielding(shown, covered, { ...scene, props: isGroup ? props : [] })
+    const view = yielding(glide.along(shown, time, hasPhoto), covered, { ...scene, props: isGroup ? props : [] })
     camera.position.copy(direction(view)).multiplyScalar(view.distance).add(view.focus)
     camera.fov = 2 * radToDeg(Math.atan(view.slope))
     camera.aspect = aspect
@@ -161,5 +163,5 @@ export function framing(camera) {
     camera.lookAt(view.focus)
     camera.updateProjectionMatrix()
   }
-  return { set, place }
+  return { set, place, ride: glide.go }
 }

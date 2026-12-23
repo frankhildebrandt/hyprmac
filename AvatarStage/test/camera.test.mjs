@@ -141,3 +141,41 @@ test('a group and a narrow picture leave room above for notices', () => {
     }
   }
 })
+
+test('during a talk the camera glides slowly around the scene and loses nobody', () => {
+  const figure = box(-.42, 0, -.25, .42, 1.5, .25)
+  for (const aspect of [.7, 1.6]) {
+    const camera = new PerspectiveCamera(), view = framing(camera)
+    view.set('auto', 0)
+    view.ride(true, 0)
+    let last, least = Infinity, most = -Infinity
+    for (let time = 5; time < 125; time += .1) {
+      view.place(middle, time, aspect, 1.5, [wheel])
+      for (const target of [figure, wheel.box]) assertVisible(camera, target, 'at ' + time)
+      const side = Math.atan2(camera.position.x, camera.position.z)
+      if (last !== undefined) assert.ok(Math.abs(side - last) < .0012, 'too fast at ' + time)
+      last = side
+      least = Math.min(least, side)
+      most = Math.max(most, side)
+    }
+    assert.ok(most - least > .04, 'range ' + (most - least))
+  }
+})
+
+test('the glide starts and ends softly and never moves a flat photo', () => {
+  const camera = new PerspectiveCamera(), view = framing(camera)
+  const at = (time, hasPhoto = false) => {
+    view.place(middle, time, 1, 1.5, [], hasPhoto)
+    return camera.position.clone()
+  }
+  const still = at(9)
+  assert.deepEqual(at(19), still)
+  view.ride(true, 20)
+  assert.ok(at(20).distanceTo(still) < 1e-9 && at(20.2).distanceTo(still) < .01)
+  assert.ok(at(31).distanceTo(still) > .01)
+  view.ride(false, 40)
+  assert.ok(at(50).distanceTo(still) < 1e-9)
+  view.ride(true, 60)
+  const photo = at(70, true)
+  assert.deepEqual(at(77, true), photo)
+})
