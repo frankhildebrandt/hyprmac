@@ -29,10 +29,9 @@ export function display(scene, report, load, createCard) {
   /** The previous slide stays until the next one has loaded. */
   function request(time) {
     const slide = content.ready(time)
-    if (slide || content.isEmpty) {
-      shown.set(slide, requestedAt ?? time)
-      requestedAt = undefined
-    }
+    if (slide || content.isEmpty) shown.set(slide, requestedAt ?? time)
+    else shown.loading(requestedAt ?? time)
+    requestedAt = undefined
   }
 
   /** The place of a point of the slide in the room. */
@@ -89,7 +88,7 @@ export function display(scene, report, load, createCard) {
     blocks.show(content.blocks(texture), emerged, frame)
     function position(source) {
       foreground = outside || source?.model ? plate.panel : undefined
-      plate.place(frame, mark, lift, source)
+      plate.place(frame, mark, lift, source, now.opened)
       plate.show(state, time)
       plate.panel.updateMatrixWorld()
       if (now.takesRoom) reserve(frame, mark)

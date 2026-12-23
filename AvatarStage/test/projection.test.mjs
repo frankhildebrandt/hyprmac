@@ -64,6 +64,7 @@ test('the lens lights first and remains after fan and glass', async () => {
   await screen.settled()
   draw(0)
   assert.deepEqual(draw(.08), [true, false, false])
+  assert.ok(scene.getObjectByName('Projector').material.opacity > .1)
   assert.deepEqual(draw(.18), [true, true, false])
   assert.deepEqual(draw(.4), [true, true, true])
   screen.set(undefined)
@@ -84,7 +85,7 @@ test('film and live begin a ready slide at the cue even between frames', async (
     }
     const camera = film(live, () => ({ add() {}, take() {} }))
     await camera.open(undefined, { width: 640, height: 400, fps })
-    await camera.shoot([[slide('scan'), .23]], 0, fps + 1)
+    await camera.shoot([[slide('scan'), .23]], 0, fps / 3 + 1)
     const power = scene.getObjectByName('Projector').material.opacity
     live.show(undefined, 20)
     live.draw(20)
@@ -92,7 +93,7 @@ test('film and live begin a ready slide at the cue even between frames', async (
     live.show(slide('scan'), 25.23)
     await live.settled()
     live.draw(25.23)
-    live.draw(26)
+    live.draw(25 + 1 / 3)
     assert.ok(Math.abs(scene.getObjectByName('Projector').material.opacity - power) < 1e-8, fps + ' fps')
   }
 })
@@ -111,5 +112,51 @@ test('remove and set between consecutive draws still finish the old projection',
   draw(2.56)
   assert.ok(Math.abs(scene.getObjectByName('Projector').material.opacity - .5) < 1e-8)
   draw(3.12)
+  assert.equal(scene.getObjectByName('Glass').visible, false)
+})
+
+test('a later update cannot change an opening that started between draws', () => {
+  const show = track()
+  show.set(slide('unfold'), 0)
+  show.set(slide('scan', 'left'), 2)
+  show.set(slide('tiles', 'left'), 3.2)
+  assert.equal(show.at(3.21).projection, 'scan')
+})
+
+test('resizing across portrait keeps the interrupted front anchored on its original edge', async () => {
+  const scene = new Scene()
+  const screen = display(scene, assert.fail, async () => ({ image: { width: 160, height: 90 }, dispose() {} }))
+  const draw = (time, aspect) => screen.draw(time, new Vector3(), aspect, 1.5)
+  screen.set(slide('unfold'))
+  await screen.settled()
+  draw(0, 1.6)
+  draw(.65, 1.6)
+  const origin = scene.getObjectByName('Glass').material.uniforms.origin.value
+  const edge = origin.clone()
+  screen.set(undefined)
+  draw(.65, 1.6)
+  draw(.75, .6)
+  assert.deepEqual(origin, edge)
+})
+
+test('a late image cancels the queued slide before the next projection begins', async () => {
+  const scene = new Scene()
+  const texture = { image: { width: 160, height: 90 }, dispose() {} }
+  let finish
+  const screen = display(scene, assert.fail, source => source === 'late'
+    ? new Promise(resolve => { finish = resolve }) : texture)
+  const draw = time => screen.draw(time, new Vector3(), 1.6, 1.5)
+  screen.set(slide('unfold'), undefined, undefined, 0)
+  await screen.settled()
+  draw(0)
+  screen.set(slide('scan', 'left'), undefined, undefined, 2)
+  draw(2)
+  screen.set({ ...slide('line', 'left'), source: 'late' }, undefined, undefined, 2.4)
+  draw(3.35)
+  assert.equal(screen.side, undefined)
+  finish(texture)
+  await screen.settled()
+  draw(3.36)
+  assert.equal(screen.side, 'left')
   assert.equal(scene.getObjectByName('Glass').visible, false)
 })

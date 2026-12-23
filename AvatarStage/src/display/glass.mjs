@@ -110,7 +110,7 @@ export function glassPlate() {
     mark: { value: new Vector2() }, extent: { value: new Vector2() }, origin: { value: new Vector2() },
     style: { value: 0 }, reveal: { value: 0 }, retire: { value: 0 },
     seconds: { value: 0 }, alpha: { value: 0 }, glow: { value: 0 },
-    progress: { value: 0 }, talking: { value: 0 }, aperture: { value: 0 }, power: { value: 0 },
+    progress: { value: 0 }, talking: { value: 0 }, aperture: { value: 0 }, power: { value: 0 }, lamp: { value: 0 },
   }
   const layer = (fragmentShader, options) => new Mesh(new PlaneGeometry(), new ShaderMaterial({
     uniforms, vertexShader, fragmentShader, side: DoubleSide, transparent: true, toneMapped: false,
@@ -123,17 +123,35 @@ export function glassPlate() {
   panel.add(screen, beam)
   const light = projector(panel, beam, layer)
 
-  function place(frame, { x, z }, outside, projector) {
+  let opening
+  function place(frame, { x, z }, outside, projector, opened) {
     const { center, yaw, width, height, sign, above } = frame
     panel.position.set(center.x + x, center.y, center.z + z)
     panel.rotation.y = yaw
     uniforms.size.value.set(width, height)
-    uniforms.origin.value.set(above ? .5 : sign > 0 ? 0 : 1, above ? 1 : .68)
+    if (opened !== opening) {
+      opening = opened
+      uniforms.origin.value.set(above ? .5 : sign > 0 ? 0 : 1, above ? 0 : .32)
+    }
     screen.scale.set(width + border * 2, height + border * 2, 1)
     uniforms.aperture.value = light.place(frame, outside, projector)
   }
 
-  function show({ texture, view, outgoing, fraction, effect, alpha, projection, reveal, retire, mark, markView, glow, progress, talking }, time) {
+  function project({ projection, reveal, retire, alpha, lamp }) {
+    uniforms.alpha.value = alpha
+    uniforms.lamp.value = lamp
+    uniforms.style.value = projections[projection]
+    uniforms.reveal.value = reveal
+    uniforms.retire.value = retire
+    const power = MathUtils.smoothstep(reveal, .06, .25) * (1 - MathUtils.smoothstep(retire, .75, .93))
+    beam.visible = power > 0
+    uniforms.power.value = power
+    screen.visible = reveal > .12 && retire < .84
+    light.show(alpha)
+  }
+
+  function show(state, time) {
+    const { texture, view, outgoing, fraction, effect, mark, markView, glow, progress, talking } = state
     const { x: width, y: height } = uniforms.size.value
     uniforms.slide.value = texture
     uniforms.outgoing.value = outgoing?.texture ?? null
@@ -144,15 +162,7 @@ export function glassPlate() {
     uniforms.fraction.value = fraction
     uniforms.effect.value = effects[effect]
     uniforms.seconds.value = time
-    uniforms.alpha.value = alpha
-    uniforms.style.value = projections[projection]
-    uniforms.reveal.value = reveal
-    uniforms.retire.value = retire
-    const power = MathUtils.smoothstep(reveal, .06, .25) * (1 - MathUtils.smoothstep(retire, .75, .93))
-    beam.visible = power > 0
-    uniforms.power.value = power
-    screen.visible = reveal > .12 && retire < .84
-    light.show(alpha)
+    project(state)
     uniforms.progress.value = progress
     uniforms.talking.value = talking
     uniforms.glow.value = mark ? glow : 0

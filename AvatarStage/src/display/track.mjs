@@ -36,21 +36,23 @@ export function track() {
   let current, waiting, requested, projection, opened = 0, closed
 
   const fadeAt = time => closed ? 1 - smootherstep(time - closed.time, 0, closing) : 1
-  const alphaAt = time => (closed?.alpha ?? smootherstep(time - opened, 0, opening)) * fadeAt(time)
 
   function sample(time) {
     const { slide, from, outgoing } = current
     const { source, texture, side, size, point } = slide
     const age = Math.max(0, time - current.start), fade = fadeAt(time)
+    const reveal = MathUtils.clamp(((closed?.time ?? time) - opened) / opening, 0, 1)
+    const retire = closed ? MathUtils.clamp((time - closed.time) / closing, 0, 1) : 0
+    const lens = smoothstep(reveal, 0, .18)
+    const alpha = (.75 * lens + .25 * smoothstep(reveal, 0, 1)) * fade
     const t = smootherstep(age, 0, reaction)
     const sameSlide = from?.source === source
     const view = sameSlide ? glide(from.view, current.view, t) : current.view
     const { mark, glow, isOld } = outline(from, point, t, sameSlide)
     const rest = 1 - (point ? .65 : 1) * smootherstep(age, 2, 3)
     return {
-      source, texture, side, size, projection, view, mark, outgoing, effect: current.effect, alpha: alphaAt(time),
-      reveal: MathUtils.clamp(((closed?.time ?? time) - opened) / opening, 0, 1),
-      retire: closed ? MathUtils.clamp((time - closed.time) / closing, 0, 1) : 0,
+      source, texture, side, size, view, mark, outgoing, effect: current.effect,
+      projection, opened, reveal, retire, alpha, lamp: lens * (1 - smoothstep(retire, .84, 1)),
       takesRoom: Boolean(waiting) || fade > visible,
       markView: isOld ? from.view : view, glow: glow * fade,
       fraction: outgoing ? smootherstep(age, 0, current.duration) : 1,
@@ -74,7 +76,7 @@ export function track() {
   }
 
   function close(time) {
-    if (current && !closed) closed = { time, alpha: alphaAt(time) }
+    if (current && !closed) closed = { time }
   }
 
   function advance(time) {
@@ -90,14 +92,24 @@ export function track() {
     advance(time)
   }
 
+  /** A superseded texture must never enter while its replacement is still loading. */
+  function loading(time) {
+    advance(time)
+    if (!waiting) return
+    waiting = undefined
+    requested = closed ? undefined : keyOf(current.slide)
+  }
+
+  const keyOf = slide => slide && JSON.stringify([slide.source, slide.side, slide.size, slide.zoom, slide.point])
+
   function set(slide, time) {
-    const key = slide && JSON.stringify([slide.source, slide.side, slide.size, slide.zoom, slide.point])
+    advance(time)
+    const key = keyOf(slide)
     if (key === requested) {
       if (waiting) waiting = slide
       return
     }
     requested = key
-    advance(time)
     waiting = undefined
     if (!slide) return close(time)
     if (current && slide.side !== current.slide.side) close(time)
@@ -112,5 +124,5 @@ export function track() {
 
   const uses = texture =>
     [current?.slide.texture, current?.outgoing?.texture, waiting?.texture].includes(texture)
-  return { set, at, uses }
+  return { set, at, uses, loading }
 }
