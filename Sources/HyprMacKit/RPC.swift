@@ -71,6 +71,14 @@ extension Command {
     let input: Object = [
       "type": "object", "properties": properties, "required": fields, "additionalProperties": false,
     ]
-    return ["name": tool, "description": description, "inputSchema": input]
+    return ["name": tool, "description": toolDescription, "inputSchema": input]
+  }
+
+  /// An agent calls other commands by the names of their tools.
+  private var toolDescription: String {
+    description.replacing(/[a-z0-9]+(\.[a-z0-9]+)+/) { match in
+      let name = String(match.output.0)
+      return Self.all.first { $0.name == name }?.tool ?? name
+    }
   }
 }

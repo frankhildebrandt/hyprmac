@@ -83,7 +83,8 @@ extension Card {
     ])
     schema["description"] =
       "A slide from text and values. Use at most one of " + contents
-      + ". A card replaces the last one, so send all of its fields again when a value changes."
+      + ". Send all fields of the card again to change it. As long as only values, dates, states, ratings, notes of steps, boxes and events "
+      + "or the caption differ, it stays and they move to the new ones, also from slide to slide of a talk. Any other change makes a new slide."
     return schema
   }
 
@@ -106,14 +107,15 @@ extension Card {
         "stacked": [
           "type": "boolean",
           "description":
-            "The parts of series add up: bars on top of each other, or areas for a line",
+            "The parts of series add up: bars on top of each other with their sum, or areas for a line",
         ],
         "solid": [
           "type": "boolean",
-          "description": "Bars come out of the display as blocks of light in 3D",
+          "description":
+            "Bars come out of the display as blocks of light in 3D, also with series or stacked. Only for bars.",
         ],
       ], ["kind", "values"],
-      "Up to \(Chart.Kind.bars.limit) bars, \(Chart.Kind.line.limit) points of a line or \(Chart.Kind.ring.limit) shares of a ring"
+      "Up to \(Chart.Kind.bars.limit) entries for bars, \(Chart.Kind.line.limit) for the points of a line or \(Chart.Kind.ring.limit) for the shares of a ring"
     )
   }
 
@@ -141,7 +143,14 @@ extension Card {
         "links": list(0...Flow.maxLinks, link, "Without links every box leads to the next one."),
       ], ["nodes"])
     return [
-      "anyOf": [fields, ["type": "string", "description": "A flowchart of Mermaid"]],
+      "anyOf": [
+        fields,
+        [
+          "type": "string",
+          "description":
+            "A flowchart of Mermaid, beginning with flowchart or graph. Its direction, groups and colours are ignored.",
+        ],
+      ],
       "description":
         "Boxes and arrows for a process, a decision, a hierarchy or an architecture. The stage arranges them. Up to 8 boxes stay large. Send the card again when a note, a rating or active changes.",
     ]
@@ -152,7 +161,9 @@ extension Card {
     let entry = object(
       [
         "text": text(Timeline.Entry.textLimit), "from": date,
-        "to": date.merging(["description": "The last day, month or year of a period"]) { $1 },
+        "to": date.merging([
+          "description": "The last day, month or year of a period, which still belongs to it"
+        ]) { $1 },
         "state": ["type": "string", "enum": Step.State.allCases.map(\.rawValue)],
         "note": text(Timeline.Entry.noteLimit, "Such as a place or a duration"),
       ], ["text", "from"])
@@ -161,7 +172,7 @@ extension Card {
         "entries": list(1...Timeline.limit, entry),
         "today": date.merging(["description": "Marks this date as today"]) { $1 },
       ], ["entries"],
-      "Events on a line, for a history or a roadmap. With to in an entry a project plan with bars, and entries without to are milestones. Dates are 2026, 2026-03 or 2026-03-14. Send the card again when a date or a state changes."
+      "Events on a line, for a history or a roadmap. With to in an entry a project plan with bars, and entries without to are milestones. The distances follow the dates. For something late, move to and say so in note. Dates are 2026, 2026-03 or 2026-03-14. Send the card again when a date or a state changes."
     )
   }
 

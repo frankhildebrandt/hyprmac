@@ -153,6 +153,7 @@ extension DeckPlan {
           "Each slide has the fields of display in avatar_display_set and optionally notes, the text "
           + "you keep in mind. When it appears, gesture and effect play once, the figure speaks say and commands direct the stage, "
           + #"such as [["avatar.light", "stage"], ["avatar.move", -1.5, 0], ["avatar.prop.call", "wheel", "spin", {}]]. "#
+          + "A command is the name of a tool with dots, followed by its arguments in their order. "
           + "Allowed are \(SlideCommands.names). "
           + "A card with shown reveals its other entries one by one. A slide without "
           + "file and card continues the previous one, for example with a detail.",

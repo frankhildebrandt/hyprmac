@@ -25,7 +25,7 @@ extension AvatarCommand {
       "Show a photo or a looping movie from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
     case .removePhoto: "Take the photo away and return to the backdrop behind it"
     case .setDisplay:
-      "Show a slide or screenshot on the glass display beside the figure, or point at a detail of it."
+      "Show a picture, a movie or a card on the glass display beside the figure, or point at a detail of it. A card is drawn from text and values: lists, charts, dashboards, tables, flowcharts, project plans, timelines, code and more."
     case .removeDisplay: "Close the display"
     case .openDeck:
       "Start a talk from slides, a PDF or a Markdown file. The reply names the slide and its notes, avatar.deck.go turns the pages. problems lists commands of slides that will not work, seconds is the length with autoplay, after which the talk ends by itself. Without autoplay, end it with avatar.deck.close."
@@ -34,7 +34,7 @@ extension AvatarCommand {
     case .closeDeck:
       "End the talk and close the display. What the slides changed on the stage is undone. Your own changes during the talk stay, so put everything that belongs to the talk into commands of its slides."
     case .exportFilm:
-      "Make an MP4 film with sound of a whole talk, in the background and faster than it plays. The reply comes at once, seconds is the length. avatar.status shows film with its state, progress and file. A slide stays as long as with autoplay."
+      "Make an MP4 film with sound of a whole talk, in the background and faster than it plays. The reply comes at once, seconds is the length. avatar.status shows film with its state, progress and file. A slide stays as long as with autoplay. A talk that has ended is no longer open, so pass its deck again."
     case .cancelFilm: "Stop making the film and remove the unfinished file"
     case .setNotice:
       "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it. \(Notice.limit) fit on the stage. A further one pushes out the oldest, errors go last."

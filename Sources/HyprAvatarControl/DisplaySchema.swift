@@ -8,12 +8,13 @@ extension DisplayPatch {
     fields["card"] = Card.schema
     fields["shown"] = [
       "type": "integer", "minimum": 0, "maximum": Card.maxEntries,
-      "description": "How many entries of the card are visible. Raise it while you talk.",
+      "description":
+        "How many entries of the card are visible: items, tiles, steps, columns, rows, nodes, events, lines of code, pictures or values of a chart, in their order. Raise it while you talk.",
     ]
     fields["focus"] = [
       "type": "integer", "minimum": 0, "maximum": Card.maxEntries,
       "description":
-        "The entry of the card that the figure points at, counted from 1. 0 ends that.",
+        "The entry of the card that the figure points at, counted from 1 like shown. 0 ends that.",
     ]
     fields["side"] = [
       "type": "string", "enum": Display.Side.allCases.map(\.rawValue),
@@ -22,7 +23,7 @@ extension DisplayPatch {
     fields["size"] = [
       "type": "string", "enum": Display.Size.allCases.map(\.rawValue),
       "description":
-        "large turns the display into a wall for a talk. In cinema it fills the picture and the figure is small.",
+        "normal beside the figure, large as a wall for a talk, cinema as the largest one. It fills the picture and the figure is small.",
     ]
     fields["transition"] = [
       "type": "string", "enum": Display.Transition.allCases.map(\.rawValue),
@@ -38,7 +39,7 @@ extension DisplayPatch {
     var schema = ScenePatch.object(fields)
     schema["description"] =
       "A new slide or another detail of the shown one. Use file for a picture or card for text and "
-      + "values that the stage draws and animates. The same card with other values moves to them. zoom enlarges the slide around the point. "
+      + "values that the stage draws and animates. zoom enlarges the slide around the point. "
       + "Omitted values stay as they are, a different slide starts complete and without a detail."
     return schema
   }
