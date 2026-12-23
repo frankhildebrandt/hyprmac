@@ -16,10 +16,8 @@ extension Card.Chart {
       throw CommandError("A \(kind.rawValue) shows only one series")
     }
     try checkTotals()
-    if kind == .ring {
-      guard values.allSatisfy({ $0.value >= 0 }) else {
-        throw CommandError("A ring shows only values from 0")
-      }
+    guard ![.ring, .funnel].contains(kind) || values.allSatisfy({ $0.value >= 0 }) else {
+      throw CommandError("A \(kind.rawValue) shows only values from 0")
     }
     guard stacked == nil || series != nil else { throw CommandError("stacked needs series") }
     guard stacked == nil || values.allSatisfy({ $0.values?.allSatisfy { $0 >= 0 } ?? true })

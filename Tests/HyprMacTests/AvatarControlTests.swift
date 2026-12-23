@@ -1,4 +1,5 @@
 import Foundation
+import HyprAvatarControl
 import HyprIPC
 import Testing
 
@@ -104,4 +105,16 @@ import Testing
     let text = try #require(command.schema["description"] as? String)
     #expect(!Command.all.contains { text.contains($0.name) }, "\(command.name)")
   }
+}
+
+@Test(arguments: Card.Chart.Kind.allCases)
+func anAgentLearnsWhichChartFitsItsQuestion(_ kind: Card.Chart.Kind) throws {
+  let command = try #require(Command.all.first { $0.name == "avatar.display.set" })
+  var schema = try #require(command.schema["inputSchema"] as? Object)
+  for name in ["display", "card", "chart", "kind"] {
+    schema = try #require((schema["properties"] as? Object)?[name] as? Object)
+  }
+  let help = try #require(schema["description"] as? String)
+  let line = try #require(help.split(separator: "\n").first { $0.hasPrefix("\(kind.rawValue): ") })
+  #expect(line.contains("up to \(kind.limit)") && line.count > 80, "\(line)")
 }

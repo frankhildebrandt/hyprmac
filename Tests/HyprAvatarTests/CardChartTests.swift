@@ -53,6 +53,16 @@ private func card(_ json: String) throws -> Card {
   #expect(try chart(-15).source == first.source)
 }
 
+@Test func aFunnelShowsHowManyGoOn() throws {
+  let chart = { (orders: Int) in
+    try card(
+      #"{"kind":"funnel","values":[{"label":"Visits","value":1000},{"label":"Orders","value":\#(orders)}]}"#
+    )
+  }
+  #expect(try chart(40).chart?.values.map(\.value) == [1000, 40])
+  #expect(try chart(40).source == chart(50).source)
+}
+
 @Test(arguments: [
   (#"{"kind":"bars","series":["a"],"values":[{"label":"x","values":[1]}]}"#, "2 to 5 names"),
   (#"{"kind":"bars","series":["a","b"],"values":[{"label":"x","values":[1]}]}"#, "x as 2 numbers"),
@@ -60,6 +70,8 @@ private func card(_ json: String) throws -> Card {
   (#"{"kind":"bars","values":[{"label":"x","value":1,"values":[1,2]}]}"#, "needs series"),
   (#"{"kind":"bars","values":[{"label":"x","values":[1,2]}]}"#, "needs series"),
   (#"{"kind":"ring","series":["a","b"],"values":[{"label":"x","values":[1,2]}]}"#, "one series"),
+  (#"{"kind":"funnel","values":[{"label":"x","value":1}]}"#, "2 to 8 entries"),
+  (#"{"kind":"funnel","values":[{"label":"x","value":1},{"label":"y","value":-1}]}"#, "from 0"),
   (#"{"kind":"line","solid":true,"values":[{"value":1},{"value":2}]}"#, "Only bars"),
   (#"{"kind":"bars","values":[{"label":"x","total":true}]}"#, "Only a waterfall"),
   (#"{"kind":"heatmap","values":[{"label":"x","value":1}]}"#, "heatmap needs series"),

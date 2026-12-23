@@ -69,7 +69,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | An introductory sentence between title and content. |
 | `items` | Numbered list with up to 8 points. `"bullets": true` shows dots instead of numbers. |
 | `number` | One large number with `value` and `unit`. |
-| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. `waterfall` shows up to 12 [steps from one amount to another](#waterfall), `heatmap` a [table of colours](#heatmap). Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. With `series` it shows [several series](#several-series), with `solid` the [bars stand in space](#bars-in-space). |
+| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. `waterfall` shows up to 12 [steps from one amount to another](#waterfall), `heatmap` a [table of colours](#heatmap), `funnel` with up to 8 steps a [funnel](#funnel). See below [which chart fits which question](#the-right-chart). Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. With `series` it shows [several series](#several-series), with `solid` the [bars stand in space](#bars-in-space). |
 | `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
 | `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
@@ -122,6 +122,19 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
   matching sign. A point made of `text` and `rating` has its own.
 - `trend` is the change and gets an arrow. `history` draws 2 to 24 earlier values as a
   small curve, the oldest first.
+
+#### The right chart
+
+| Question | `kind` | Better something else if … |
+| --- | --- | --- |
+| What is larger? | `bars` | it is a course over many days: `line` |
+| How does it develop? | `line` | there are only a few separate things: `bars` |
+| What does the whole consist of? | `ring` | the values are no parts of a whole: `bars` |
+| How does one amount become another? | `waterfall` | it is about shares: `ring` |
+| Where does something stand out? | `heatmap` | a few numbers are to be read exactly: `table` |
+| How many remain from step to step? | `funnel` | there are gains and losses: `waterfall` |
+
+Agents find the same help with the limits over MCP in the description of `kind`.
 
 #### Several series
 
@@ -188,6 +201,20 @@ Every entry is a row, `series` names 2 to 24 columns. There is room for up to 12
 a cell, the higher its value. The scale above reaches from the lowest to the highest one. With very
 many cells the numbers are left out, and only some columns have a name. `focus` and `shown` count
 the rows.
+
+#### Funnel
+
+`funnel` shows how many remain from step to step, such as from the visit to the purchase:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Vom Besuch zum Kauf",
+  "chart": { "kind": "funnel", "values": [
+    { "label": "Besuche", "value": 12400 }, { "label": "Warenkorb", "value": 3100 },
+    { "label": "Kasse", "value": 1240 }, { "label": "Kauf", "value": 868 }] } } }'
+```
+
+Every `value` is the amount at this step, not the change. Between two steps stands which share goes
+on. A funnel has 2 to 8 steps and only values from 0.
 
 #### Processes and architecture
 

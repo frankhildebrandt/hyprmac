@@ -4,6 +4,7 @@ import * as bars from './bars.mjs'
 import * as code from './code.mjs'
 import * as columns from './columns.mjs'
 import * as flow from './flow.mjs'
+import * as funnel from './funnel.mjs'
 import * as gallery from './gallery.mjs'
 import * as heatmap from './heatmap.mjs'
 import * as items from './items.mjs'
@@ -21,7 +22,7 @@ import * as timeline from './timeline.mjs'
 import * as timer from './timer.mjs'
 import * as waterfall from './waterfall.mjs'
 
-const charts = { bars, line, ring, waterfall, heatmap }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
+const charts = { bars, line, ring, waterfall, heatmap, funnel }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
 const bodyOf = card => (card.chart?.series && card.chart.kind !== 'heatmap' ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
 
 const spacing = 5
