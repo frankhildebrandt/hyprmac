@@ -77,7 +77,7 @@ package struct DisplayPatch {
     var next = display
     next.side = side ?? next.side
     next.size = size ?? next.size
-    next.projection = projection
+    if hasContent || next.side != display.side || projection != nil { next.projection = projection }
     next.transition = transition
     if let loop { next.loop = loop ? true : nil }
     next.shown = shown ?? next.shown

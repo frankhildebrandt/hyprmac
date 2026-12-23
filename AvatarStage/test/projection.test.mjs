@@ -160,3 +160,32 @@ test('a late image cancels the queued slide before the next projection begins', 
   assert.equal(screen.side, 'left')
   assert.equal(scene.getObjectByName('Glass').visible, false)
 })
+
+test('the closing deadline belongs to the new opening with and without film lead', () => {
+  for (const lead of [0, 10, 3600]) {
+    const show = track()
+    show.set(slide('unfold'), lead)
+    show.set(slide('scan', 'left'), lead + .6)
+    show.set(slide('unfold', 'left'), lead + 1.7)
+    assert.equal(show.at(lead + 2).projection, 'scan')
+  }
+})
+
+test('changing sides closes at the cue even while the next texture loads', async () => {
+  const scene = new Scene()
+  const texture = { image: { width: 160, height: 90 }, dispose() {} }
+  let finish
+  const screen = display(scene, assert.fail, source => source === 'late'
+    ? new Promise(resolve => { finish = resolve }) : texture)
+  const draw = time => screen.draw(time, new Vector3(), 1.6, 1.5)
+  screen.set(slide('unfold'), undefined, undefined, 0)
+  await screen.settled()
+  draw(0)
+  screen.set({ ...slide('scan', 'left'), source: 'late' }, undefined, undefined, 2)
+  draw(2.5)
+  finish(texture)
+  await screen.settled()
+  draw(2.6)
+  draw(3.1)
+  assert.equal(screen.side, 'left')
+})

@@ -30,7 +30,6 @@ export function display(scene, report, load, createCard) {
   function request(time) {
     const slide = content.ready(time)
     if (slide || content.isEmpty) shown.set(slide, requestedAt ?? time)
-    else shown.loading(requestedAt ?? time)
     requestedAt = undefined
   }
 
@@ -58,7 +57,7 @@ export function display(scene, report, load, createCard) {
   /** A timer names the seconds that are left. */
   function set(slide, talk, timer, time) {
     requestedAt = time
-    if (!slide && time !== undefined) shown.set(undefined, time)
+    if (time !== undefined) shown.prepare(slide, time)
     content.set(slide && timer ? { ...slide, ends: time + timer.remaining } : slide)
     deck = talk
   }

@@ -7,6 +7,8 @@ import { glide, viewOf } from './layout.mjs'
 
 const { lerp, smootherstep, smoothstep } = MathUtils
 const opening = 1.6, closing = 1.1, reaction = .9
+/** Match the cue tolerance in film.mjs and ProjectionCycle across clock offsets. */
+const tolerance = 1e-6
 const durations = { dissolve: .8, wipe: 1.02, slide: 1.08, cut: 0 }
 const middle = { x: .5, y: .5 }
 
@@ -33,7 +35,7 @@ function bodyAt(from, point, t, fade) {
 }
 
 export function track() {
-  let current, waiting, requested, projection, opened = 0, closed
+  let current, waiting, projection, opened = 0, closed
 
   const fadeAt = time => closed ? 1 - smootherstep(time - closed.time, 0, closing) : 1
 
@@ -82,7 +84,7 @@ export function track() {
   function advance(time) {
     if (!current) return
     const end = closed ? closed.time + closing : current.start + current.duration
-    if (time < end) return
+    if (time + tolerance < end) return
     if (closed) current = closed = undefined
     else current.outgoing = undefined
     if (!waiting) return
@@ -92,24 +94,22 @@ export function track() {
     advance(time)
   }
 
-  /** A superseded texture must never enter while its replacement is still loading. */
-  function loading(time) {
+  /** Begin withdrawal at the cue, even if the replacement has not loaded yet. */
+  function prepare(slide, time) {
     advance(time)
-    if (!waiting) return
-    waiting = undefined
-    requested = closed ? undefined : keyOf(current.slide)
+    if (current && slide?.side !== current.slide.side) close(time)
+    if (waiting && keyOf(waiting) !== keyOf(slide)) waiting = undefined
   }
 
   const keyOf = slide => slide && JSON.stringify([slide.source, slide.side, slide.size, slide.zoom, slide.point])
 
   function set(slide, time) {
     advance(time)
-    const key = keyOf(slide)
-    if (key === requested) {
+    const requested = waiting ?? (closed ? undefined : current?.slide)
+    if (keyOf(slide) === keyOf(requested)) {
       if (waiting) waiting = slide
       return
     }
-    requested = key
     waiting = undefined
     if (!slide) return close(time)
     if (current && slide.side !== current.slide.side) close(time)
@@ -124,5 +124,5 @@ export function track() {
 
   const uses = texture =>
     [current?.slide.texture, current?.outgoing?.texture, waiting?.texture].includes(texture)
-  return { set, at, uses, loading }
+  return { set, at, uses, prepare }
 }
