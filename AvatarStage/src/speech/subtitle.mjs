@@ -12,6 +12,11 @@ const { degToRad, smoothstep } = MathUtils
 const width = 1720, height = 420, foot = 30, size = 62
 /** The largest text in a wide window, beside the figure and in a narrow window. */
 const layouts = { wide: { width: 1560, lines: 2 }, beside: { width: 1060, lines: 2 }, narrow: { width: 940, lines: 4 } }
+/** The height of a window that a text of two lines takes at its lower edge. */
+export const footing = aspect => heightAt(aspect) * (foot + 54 + 2 * size * leading) / height + .012
+/** The height of the plate as a share of the height of the window. */
+const heightAt = aspect => Math.min(.29, (aspect < 1 ? 1.62 : .96) * aspect * height / width)
+
 /** The share of the window that the words need beside the figure. */
 const enough = .58
 
@@ -79,9 +84,7 @@ export function subtitle(scene, createCanvas = browserCanvas) {
 
   /** It keeps its size, whatever the camera shows. Units are shares of the height of the window. */
   function place(camera, { presence, seconds, index }, x) {
-    const isNarrow = camera.aspect < 1
-    const high = Math.min(.29, (isNarrow ? 1.62 : .96) * camera.aspect * height / width)
-    const arriving = index ? 1 : smoothstep(seconds, 0, .35)
+    const high = heightAt(camera.aspect), arriving = index ? 1 : smoothstep(seconds, 0, .35)
     group.position.copy(camera.position)
     group.quaternion.copy(camera.quaternion)
     group.scale.setScalar(2 * Math.tan(degToRad(camera.fov / 2)))

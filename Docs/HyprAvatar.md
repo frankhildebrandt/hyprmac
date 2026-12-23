@@ -518,7 +518,7 @@ hyprmacctl avatar effect confetti
 Hinweise schweben vor der Bühne und bleiben bei jeder Kamera gleich groß. Sie
 schwenken von der Seite herein und stapeln sich. Die Kamera macht Platz, damit sie
 nichts verdecken. Neben Anzeige und Requisiten stehen der dritte und vierte dafür auf der
-anderen Seite. Nur in einem hohen, schmalen Fenster verdecken sie dann etwas. Im Holodeck
+anderen Seite. In einem hohen, schmalen Fenster stehen alle untereinander. Im Holodeck
 läuft dabei eine Welle in ihrer Farbe durch das Raster. Die Figur wirft einen Blick auf
 jeden neuen, und ihre Miene passt für einen Moment dazu: Sie freut sich über einen
 Erfolg und ist bei einem Fehler betrübt. Ändert ein Hinweis seine Art, meldet er sich

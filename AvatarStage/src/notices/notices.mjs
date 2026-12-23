@@ -11,6 +11,8 @@ const distance = 1, ratio = width / height
 /** The first row starts here, further ones follow in this rhythm. Shares of the window and of a notice. */
 const edge = .02, rhythm = .84
 const rippling = 3
+/** The largest share of the height that the picture keeps free. */
+const most = .56
 
 /** The width of a notice as a share of the height of the window. */
 const widthAt = aspect => Math.min(.66, aspect * (aspect < 1 ? .84 : .47))
@@ -20,7 +22,7 @@ export function notices(scene, createPlate = plate) {
   group.name = 'Notices'
   scene.add(group)
   let attention, side = follow(1, .8)
-  const crowd = follow(0, .9), rows = follow(0, .9), spread = follow(0, .9)
+  const crowd = follow(0, .9), rows = follow(0, .9), stack = follow(0, .9), spread = follow(0, .9)
 
   function create(id) {
     const face = createPlate()
@@ -88,17 +90,18 @@ export function notices(scene, createPlate = plate) {
     shown.set(list, time)
     crowd.go(Math.min(1, list.length), time)
     rows.go(Math.min(2, list.length), time)
+    stack.go(list.length, time)
   }
 
   /**
    * What the picture should keep free: at the side, from 0 to 2 and positive on the right, or above, as a
-   * share of the height. In a narrow window, more than two notices may cover something.
+   * share of the height. In a narrow window all notices stand in one column. They never take much more than half of it.
    */
   function covered(time, aspect) {
-    const wide = widthAt(aspect), high = wide / ratio
+    const wide = widthAt(aspect), high = wide / ratio, visible = (aspect < 1 ? stack : rows).at(time)
     return {
       side: side.at(time) * crowd.at(time) * 2 * (wide + .03) / aspect,
-      top: rows.at(time) * high * rhythm + crowd.at(time) * (edge + high * (1 - rhythm)),
+      top: Math.min(most, visible * high * rhythm + crowd.at(time) * (edge + high * (1 - rhythm))),
     }
   }
 
