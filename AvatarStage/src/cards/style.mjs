@@ -7,6 +7,7 @@ const further = ['#ff9f55', '#9a86ff', '#4fe3aa', '#ffd267', '#ff7596', '#74b9ff
 export const colourOf = (i, first) => i % 8 ? further[i % 8 - 1] : first
 
 export const font = (size, weight = 400) => `${weight} ${Math.round(size)}px ui-sans-serif, system-ui, sans-serif`
+export const mono = size => `500 ${Math.round(size * 10) / 10}px ui-monospace, Menlo, monospace`
 
 /** Draw with changed settings and restore them afterwards. */
 export function apart(context, paint) {

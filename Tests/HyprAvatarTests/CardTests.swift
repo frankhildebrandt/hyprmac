@@ -38,7 +38,7 @@ private func display(_ changes: String..., from start: Display? = nil) throws ->
 @Test(arguments: [
   (#"{"card":{}}"#, "at least"), (#"{"card":7}"#, "object"),
   (#"{"card":{"titel":"x"}}"#, "titel"),
-  (#"{"card":{"items":["a"],"number":{"value":1}}}"#, "either"),
+  (#"{"card":{"items":["a"],"number":{"value":1}}}"#, "only one of"),
   (#"{"card":{"items":[]}}"#, "items"), (#"{"card":{"number":{"value":"1"}}}"#, "value of number"),
   (#"{"card":{"chart":{"kind":"pie","values":[]}}}"#, "bars, line, ring"),
   (#"{"card":{"chart":{"kind":"ring","values":[{"label":"a","value":-1}]}}}"#, "ring"),

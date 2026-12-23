@@ -220,13 +220,28 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `items` | Nummerierte Liste mit bis zu 6 Punkten. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
 | `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 24 oder `ring` bis 8 Werte. |
+| `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
+| `code` | Quelltext mit bis zu 20 Zeilen, farbig hervorgehoben. |
+| `timer` | Countdown über `seconds`, höchstens 24 Stunden. |
 | `accent` | Farbe, etwa `#46d6ff`. |
 
-`items`, `number` und `chart` schließen sich aus. Mit `focus` zeigt die Figur auf
-einen Punkt oder Wert, die anderen treten zurück. Mit `"shown": 1`, dann `2` und
-so weiter deckst du eine Liste beim Erzählen auf. Schickst du dieselbe Karte mit
+Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `table`, `code`
+und `timer`. Mit `focus` zeigt die Figur auf einen Punkt, einen Wert, eine Tabellen-
+oder eine Codezeile, die anderen treten zurück. Mit `"shown": 1`, dann `2` und so
+weiter deckst du sie beim Erzählen auf. Schickst du dieselbe Karte mit
 anderen Werten, gleiten Zahlen und Balken an ihre neue Stelle. So lassen sich
 laufende Messwerte zeigen.
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table": {
+  "columns": ["Team", "2025", "2026"],
+  "rows": [["Nord", "4,1", "5,6"], ["Süd", "3,0", "2,9"]] } } }'
+hyprmacctl avatar display set '{ "card": { "title": "Kaffeepause", "timer": { "seconds": 600 } } }'
+```
+
+Ein Countdown läuft weiter, während du anderes auf der Bühne änderst, auch über
+einen Neustart hinweg. Am Ende leuchtet er auf, und eine Welle läuft durch das Raster.
+In einem Vortrag mit `autoplay` wartet die Folie, bis er abgelaufen ist.
 
 ### Vorträge
 

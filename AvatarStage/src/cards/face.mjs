@@ -1,14 +1,17 @@
 /** Lay out a card and paint it at one moment. The same card and moment always give the same picture. */
 import * as bars from './bars.mjs'
+import * as code from './code.mjs'
 import * as items from './items.mjs'
 import * as line from './line.mjs'
 import * as number from './number.mjs'
 import * as ring from './ring.mjs'
 import { accent, font, height, ink, margin, soft, width } from './style.mjs'
+import * as table from './table.mjs'
 import { fit, heightOf, rise } from './text.mjs'
+import * as timer from './timer.mjs'
 
-const charts = { bars, line, ring }
-const bodyOf = card => card.items ? items : card.number ? number : charts[card.chart?.kind]
+const charts = { bars, line, ring }, contents = { items, number, table, code, timer }
+const bodyOf = card => charts[card.chart?.kind] ?? contents[Object.keys(contents).find(name => card[name])]
 const inner = width - 2 * margin
 
 /** The places of the heading, the caption and the content between them. */

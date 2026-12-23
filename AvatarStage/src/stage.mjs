@@ -50,7 +50,7 @@ export function stage(canvas, report) {
     actor.set(state.figure, time)
     scenery.set(state.place, time)
     furniture.set(state.props, time)
-    screen.set(state.display, state.deck)
+    screen.set(state.display, state.deck, state.timer, time)
     news.set(state.notices ?? [], time)
     special.set(state.effect, time)
   }
