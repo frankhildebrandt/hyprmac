@@ -87,6 +87,16 @@ func aForeignOrAmbiguousMethodRejectsTheEntireCatalog(_ names: [String]) throws 
   }
   let invalid: [Message] = [
     [:], ["type": "function"], ["type": "integer", "minimum": false],
+    ["type": "string", "enum": ["fast", "fast"]],
+    ["type": "integer", "minimum": 3, "maximum": 2],
+    ["type": "boolean", "properties": [:]],
+    ["type": "string", "minLength": 10, "maxLength": 5],
+    ["type": "string", "items": ["type": "integer"]],
+    ["type": "number", "maxItems": 5],
+    [
+      "type": "object", "properties": ["one": ["type": "string"], "two": ["type": "number"]],
+      "required": ["one", "one"],
+    ],
     ["type": "string", "enum": ["safe", "hidden\u{0}"]],
     ["type": "string", "pattern": String(repeating: "a", count: 300)],
     ["type": "object", "properties": ["file": ["$ref": "file:///private"]]],

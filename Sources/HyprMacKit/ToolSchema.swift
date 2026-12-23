@@ -28,12 +28,12 @@ enum ToolSchema {
   static func valid(_ schema: Message, depth: Int = 0) -> Bool {
     guard depth <= 12 else { return false }
     let type = schema["type"] as? String
+    let nullableObject = schema["type"] as? [String] == ["object", "null"]
     if let type {
       guard types.contains(type) || (depth > 0 && type == "array") else { return false }
     } else {
       guard depth > 0,
-        schema["type"] as? [String] == ["object", "null"]
-          || (schema["type"] == nil && schema["anyOf"] != nil)
+        nullableObject || (schema["type"] == nil && schema["anyOf"] != nil)
       else { return false }
     }
 
@@ -48,36 +48,46 @@ enum ToolSchema {
         else { return false }
       case "enum":
         guard type == "string", let values = value as? [String], (1...128).contains(values.count),
-          values.allSatisfy(ToolApp.safeText)
+          Set(values).count == values.count, values.allSatisfy(ToolApp.safeText)
         else { return false }
       case "minimum", "maximum":
         guard type == "number" || type == "integer", let number = value as? NSNumber,
           CFGetTypeID(number) != CFBooleanGetTypeID(), number.doubleValue.isFinite
         else { return false }
       case "minLength", "maxLength", "minItems", "maxItems":
-        guard let count = value as? NSNumber, CFGetTypeID(count) != CFBooleanGetTypeID(),
+        guard type == (key.hasSuffix("Length") ? "string" : "array"),
+          let count = value as? NSNumber, CFGetTypeID(count) != CFBooleanGetTypeID(),
           let n = count as? Int, (0...1_048_576).contains(n)
         else { return false }
       case "properties":
-        guard let fields = value as? [String: Message], fields.count <= 128,
+        guard type == "object" || nullableObject,
+          let fields = value as? [String: Message], fields.count <= 128,
           fields.keys.allSatisfy(ToolApp.fieldName),
           fields.values.allSatisfy({ valid($0, depth: depth + 1) })
         else { return false }
       case "required":
         guard let fields = schema["properties"] as? Message, let names = value as? [String],
-          names.count <= fields.count, Set(names).isSubset(of: fields.keys)
+          Set(names).count == names.count, Set(names).isSubset(of: fields.keys)
         else { return false }
       case "additionalProperties":
-        guard let flag = value as? NSNumber, CFGetTypeID(flag) == CFBooleanGetTypeID() else {
-          return false
-        }
+        guard type == "object" || nullableObject, let flag = value as? NSNumber,
+          CFGetTypeID(flag) == CFBooleanGetTypeID()
+        else { return false }
       case "items":
-        guard let child = value as? Message, valid(child, depth: depth + 1) else { return false }
+        guard type == "array", let child = value as? Message, valid(child, depth: depth + 1)
+        else { return false }
       case "anyOf":
         guard let choices = value as? [Message], (1...16).contains(choices.count),
           choices.allSatisfy({ valid($0, depth: depth + 1) })
         else { return false }
       default: return false
+      }
+    }
+    for (low, high) in [
+      ("minimum", "maximum"), ("minItems", "maxItems"), ("minLength", "maxLength"),
+    ] {
+      if let min = schema[low] as? Double, let max = schema[high] as? Double, min > max {
+        return false
       }
     }
     return true
