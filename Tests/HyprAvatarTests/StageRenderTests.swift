@@ -121,7 +121,7 @@ func anEffectPlaysOnceAndLeavesThePictureAsItWas() async throws {
     var state = empty
     try state.apply(["avatar.effect", effect.rawValue], lights: lights)
     #expect(try await tinted(state, at: 11.4) > 0, "\(effect)")
-    #expect(try await tinted(state, at: 19) == 0, "\(effect)")
+    #expect(try await tinted(state, at: 27) == 0, "\(effect)")
   }
 }
 

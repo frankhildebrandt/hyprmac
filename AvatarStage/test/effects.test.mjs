@@ -20,7 +20,7 @@ function show() {
 }
 
 test('an effect plays once and leaves nothing behind', () => {
-  for (const name of ['confetti', 'fireworks', 'sparkle']) {
+  for (const name of ['confetti', 'fireworks', 'sparkle', 'snow']) {
     const { set, particles } = show()
     set(undefined, 0)
     set(cue(name), 5)
