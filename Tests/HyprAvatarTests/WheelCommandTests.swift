@@ -28,29 +28,36 @@ private enum Adapter: CaseIterable, Sendable {
   {
     let session = try #require(fixture.environment.session)
     let json = try Wire.encode(values)
-    let response = try await Task.detached {
-      switch self {
-      case .cli:
-        let args = ["avatar", "prop", "call", "lunch", function, json]
-        return try Wire.encode(Client.call(args, session: session))
-      case .mcp:
-        let args: Message = [
-          "prop": "lunch", "function": function, "values": try Wire.decode(json),
-        ]
-        let params: Message = ["name": "avatar_prop_call", "arguments": args]
-        let request = try Wire.encode([
-          "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params,
-        ])
-        let reply = RPC.reply(request, mcp: true) { try Client.call($0, session: session) }
-        let body = try Wire.decode(#require(reply))
-        if let message = (body["error"] as? Message)?["message"] as? String {
-          throw CommandError(message)
-        }
-        let content = (body["result"] as? Message)?["content"] as? [Message]
-        return try #require(content?.first?["text"] as? String)
+    let response: String = try await withCheckedThrowingContinuation { continuation in
+      DispatchQueue(label: "HyprAvatarTests.socket").async {
+        continuation.resume(with: Result { try reply(function, json, session: session) })
       }
-    }.value
+    }
     return try Wire.decode(response)
+  }
+
+  /// The client blocks while the server needs the cooperative pool to send its reply.
+  private func reply(_ function: String, _ json: String, session: UUID) throws -> String {
+    switch self {
+    case .cli:
+      let args = ["avatar", "prop", "call", "lunch", function, json]
+      return try Wire.encode(Client.call(args, session: session))
+    case .mcp:
+      let args: Message = [
+        "prop": "lunch", "function": function, "values": try Wire.decode(json),
+      ]
+      let params: Message = ["name": "avatar_prop_call", "arguments": args]
+      let request = try Wire.encode([
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params,
+      ])
+      let reply = RPC.reply(request, mcp: true) { try Client.call($0, session: session) }
+      let body = try Wire.decode(#require(reply))
+      if let message = (body["error"] as? Message)?["message"] as? String {
+        throw CommandError(message)
+      }
+      let content = (body["result"] as? Message)?["content"] as? [Message]
+      return try #require(content?.first?["text"] as? String)
+    }
   }
 }
 
