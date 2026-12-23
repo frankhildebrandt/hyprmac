@@ -2,7 +2,7 @@
 import { apart, font, ink, soft } from './style.mjs'
 import { rise } from './text.mjs'
 
-const gap = 70, largest = 58, least = 26
+const gap = 70, largest = 72, least = 26
 
 /** A number with a sign before it and a short unit after it. */
 export const isNumeric = text => /^[^\p{L}\d]*\d[\d.,’' ]*(?:[^\d]{0,8})$/u.test(text)
@@ -25,7 +25,7 @@ function columnsOf(context, { columns, rows }, size) {
 
 /** The largest type at which all columns stand side by side. Spare room goes between them. */
 function layout(context, { table }, box) {
-  const lines = table.rows.length + (table.columns ? 1 : 0), height = Math.min(124, box.height / lines)
+  const lines = table.rows.length + (table.columns ? 1 : 0), height = Math.min(176, box.height / lines)
   let size = Math.min(largest, height * .5), columns = columnsOf(context, table, size)
   const total = () => columns.reduce((sum, column) => sum + column.natural, 0) + gap * (columns.length - 1)
   while (total() > box.width && size * .95 > least) columns = columnsOf(context, table, size *= .95)
