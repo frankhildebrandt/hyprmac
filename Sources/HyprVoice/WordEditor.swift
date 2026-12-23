@@ -36,6 +36,7 @@ struct WordEditor: View {
           }
         }
       }
+      Toggle(text("Favorite for Groq"), isOn: $draft.favorite).toggleStyle(.checkbox)
       WordSharing(text: text, enabled: $draft.cloud)
       if draft.original != nil {
         Text(verbatim: text("Changing this entry can restore earlier sharing rules."))

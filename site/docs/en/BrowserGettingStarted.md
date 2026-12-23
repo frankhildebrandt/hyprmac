@@ -11,7 +11,7 @@ Drag `HyprBrowser.app` from the
 The app includes LuaJIT. Find `browser.lua` and `hyprmacctl` in `Extras`.
 Use the app menu to [check for updates and enable daily checks](GettingStarted.md#updates-with-sparkle).
 You can also build HyprBrowser separately. [HyprMac](GettingStarted.md),
-[HyprTerm](HyprTerm.md) and [HyprVoice](HyprVoice.md) are optional and have their own build instructions.
+[HyprTerm](HyprTerm.md), [HyprVoice](HyprVoice.md) and [HyprAvatar](HyprAvatar.md) are optional and have their own build instructions.
 
 If `HyprBrowser.app` is already in **Applications**, open it there. If `hyprmacctl` is on your search path, you can omit
 the `./` before the command in the examples below.

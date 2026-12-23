@@ -30,7 +30,7 @@ const text = ui[lang]
     width: min(97% - 14px, 1666px);
     margin: 7px auto;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 14px;
   }
   .HyprMac {
@@ -44,6 +44,9 @@ const text = ui[lang]
   }
   .HyprTerm {
     --tint: #eba6ff;
+  }
+  .HyprAvatar {
+    --tint: #7fe0ff;
   }
   a {
     display: flex;
@@ -87,15 +90,7 @@ const text = ui[lang]
     color: var(--tint);
     font-weight: 580;
   }
-  @media (max-width: 1180px) {
-    .apps {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 780px) {
-    .apps {
-      gap: 8px;
-    }
+  @media (max-width: 1500px) {
     a {
       flex-direction: column;
       text-align: center;
@@ -109,6 +104,15 @@ const text = ui[lang]
       justify-content: center;
     }
   }
+  @media (max-width: 900px) {
+    .apps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    a:last-child:nth-child(odd) {
+      grid-column: span 2;
+    }
+  }
   @media (max-width: 640px) {
     .apps {
       grid-template-columns: 1fr;
@@ -117,6 +121,9 @@ const text = ui[lang]
       flex-direction: row;
       text-align: left;
       padding: 12px;
+    }
+    a:last-child:nth-child(odd) {
+      grid-column: auto;
     }
     .details {
       gap: 2px;

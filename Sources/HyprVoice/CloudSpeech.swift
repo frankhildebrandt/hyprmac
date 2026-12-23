@@ -6,26 +6,6 @@ extension VoiceProfile {
     return cloudWords.filter { $0.rangeOfCharacter(from: excluded) == nil }
   }
 
-  /// Count bytes including separators as a conservative upper bound on Whisper tokens.
-  fileprivate func groqPrompt(context: String?) -> String {
-    var prompt = ""
-    for word in cloudWords {
-      let next = prompt.isEmpty ? word : ", " + word
-      if prompt.utf8.count + next.utf8.count <= 224 { prompt += next }
-    }
-    guard let line = cloudContext(context) else { return prompt }
-    let separator = prompt.isEmpty ? "" : "\n"
-    var bytes = 224 - prompt.utf8.count - separator.utf8.count
-    var start = line.endIndex
-    while start > line.startIndex {
-      let previous = line.index(before: start)
-      bytes -= line[previous..<start].utf8.count
-      if bytes < 0 { break }
-      start = previous
-    }
-    let suffix = line[start...].trimmingCharacters(in: .whitespaces)
-    return suffix.isEmpty ? prompt : prompt + separator + suffix
-  }
 }
 
 extension VoiceModel {

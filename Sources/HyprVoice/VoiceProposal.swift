@@ -4,6 +4,7 @@ import HyprIPC
 
 package enum VoiceProposal: Identifiable {
   case reset
+  case resetUsage
   case context(ContextChange)
   case cancelDownload(VoiceChoice)
   case download(VoiceChoice, String)
@@ -13,6 +14,7 @@ package enum VoiceProposal: Identifiable {
   package var id: String {
     switch self {
     case .reset: "voice.reset"
+    case .resetUsage: "voice.reset_usage"
     case .context(let change): change.id.uuidString
     case .cancelDownload(let model): "voice.cancel_download " + model.rawValue
     case .download(let model, let locale):
@@ -27,7 +29,7 @@ package enum VoiceProposal: Identifiable {
       return change.effective(in: settings) != .cloud || shareContext
     }
     guard case .word(let request, let original, _) = self else { return true }
-    return request.remove ? original != nil : !request.word.cloud || shareWord
+    return request.needsExistingEntry ? original != nil : !request.needsSharingConsent || shareWord
   }
 }
 
@@ -36,6 +38,8 @@ extension VoiceSetup {
     guard proposal == nil, wordEditor == nil else { throw CommandError("Settings unavailable") }
     if args == ["voice.reset"] {
       proposal = .reset
+    } else if args == ["voice.reset_usage"] {
+      proposal = .resetUsage
     } else if args == ["voice.cancel_download"], let downloading {
       proposal = .cancelDownload(downloading)
     } else if args.count == 2, args[0] == "voice.download",
@@ -55,8 +59,10 @@ extension VoiceSetup {
       try trial.set(args[1], args[2])
       proposal = .setting(args[1], args[2])
     } else if args.first?.hasPrefix("voice.word.") == true {
-      let request = try VoiceWordCommand(args)
-      proposal = .word(request, original: dictionary.entry(for: request.word))
+      var request = try VoiceWordCommand(args)
+      let original = dictionary.entry(for: request.word)
+      request.editing(original)
+      proposal = .word(request, original: original)
     } else {
       throw CommandError("Invalid voice request")
     }
@@ -71,6 +77,7 @@ extension VoiceSetup {
     case .context(let change):
       guard saveContext(change) else { return false }
     case .reset: resetOverrides()
+    case .resetUsage: guard resetUsage() else { return false }
     case .cancelDownload(let choice): if choice == downloading { cancelDownload() }
     case .setting(let key, let value): try? overrides.set(key, value)
     case .word(let request, let original, _):

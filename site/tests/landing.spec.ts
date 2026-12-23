@@ -154,13 +154,13 @@ test('the English preview announces a copied shortcut', async ({ context, page }
   )
 })
 
-test('all four apps lead to their own build instructions on desktop and mobile', async ({
+test('all five apps lead to their own build instructions on desktop and mobile', async ({
   page,
 }) => {
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 })
     for (const root of ['./', 'en/']) {
-      for (const name of ['HyprMac', 'HyprBrowser', 'HyprTerm', 'HyprVoice']) {
+      for (const name of ['HyprMac', 'HyprBrowser', 'HyprTerm', 'HyprVoice', 'HyprAvatar']) {
         await page.goto(root)
         const link = page.locator('main nav.apps').getByRole('link', { name: new RegExp(name) })
         await expect(link).toBeInViewport()
@@ -171,6 +171,26 @@ test('all four apps lead to their own build instructions on desktop and mobile',
         await expect(page.locator('h2:target')).toBeInViewport()
         await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
       }
+    }
+  }
+})
+
+test('the command line tools lead to their guides on desktop and mobile', async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const [root, name] of [
+      ['./', 'CLI-Tools'],
+      ['en/', 'CLI tools'],
+    ]) {
+      await page.goto(root)
+      const tools = page.getByRole('navigation', { name, exact: true })
+      await expect(tools.getByRole('link')).toHaveCount(2)
+      await expect(page.locator('main > :last-child')).toHaveAccessibleName(name)
+      await tools.getByRole('link', { name: /hyprmacctl/ }).click()
+      await expect(page).toHaveURL(new RegExp('/docs/control/$'))
+      await page.goBack()
+      await tools.getByRole('link', { name: /HyprKeepr/ }).click()
+      await expect(page).toHaveURL(new RegExp('/docs/hypr-keepr/$'))
     }
   }
 })

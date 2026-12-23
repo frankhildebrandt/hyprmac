@@ -21,4 +21,6 @@ export default defineConfig({
   },
   trailingSlash: 'always',
   devToolbar: { enabled: false },
+  // The pictures lie beside the website. Vite otherwise delivers only its own folder.
+  vite: { server: { fs: { allow: ['.', '../assets'] } } },
 })
