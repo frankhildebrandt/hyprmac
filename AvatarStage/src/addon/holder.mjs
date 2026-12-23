@@ -79,11 +79,11 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
   }
 
   /** Versions of the same add-on share their calls. The shown item keeps its own until the next has loaded. */
-  function set({ addon, source, calls = {} }, time) {
+  function set({ addon, source, space, calls = {} }, time) {
     const last = wanted
     const clock = last?.addon === addon ? last.clock : callClock()
     clock.set(calls, time)
-    wanted = { addon, source, calls, clock }
+    wanted = { addon, source, space, calls, clock }
     if (shown?.source === source) shown = wanted
     if (coming && coming.choice.source === source) coming.choice = wanted
     if (last?.source !== source) return load(source)
@@ -106,5 +106,6 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
     report(shown.source, error)
   }
   return { set, advance, calls, update, fail, again, leave, remove: () => drop(item), bounds, shade,
-    get item() { return item }, get isLoading() { return isLoading }, get isLeaving() { return Boolean(coming && item) } }
+    get item() { return item }, get space() { return item && shown?.space },
+    get isLoading() { return isLoading }, get isLeaving() { return Boolean(coming && item) } }
 }

@@ -53,7 +53,7 @@ export function stage(canvas, report, measured) {
   const acting = performer(), special = effects(set.scene)
   const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
-  let photo, isAuto, home, idle, resident, roomSpace
+  let photo, isAuto, home, idle, resident
   prepareStage()
 
   function prepare(root, predecessor, source) {
@@ -75,13 +75,12 @@ export function stage(canvas, report, measured) {
   function show(state, time) {
     photo = state.photo
     isAuto = state.camera === 'auto'
-    roomSpace = state.place.space
     set.set(state.room, photo)
     home = state.avatar
     set.wall.stand(home, time)
     acting.set(state.avatar, time, state.speech)
     speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
-    frame.set(state.camera, time, roomSpace?.cameraDistance)
+    frame.set(state.camera, time, state.place.space?.cameraDistance)
     frame.ride(Boolean(state.deck), time)
     actor.set(state.figure, time)
     idle = hasTime(state) ? state : undefined
@@ -144,11 +143,11 @@ export function stage(canvas, report, measured) {
     const { pose, step, busy, words } = acting.at(time, news.feeling(time))
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
-    /** The display does not follow a figure that is still on its way back to it. */
-    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, aspect, height, roomSpace)
     if (!scenery.isLoading) set.change(time, scenery.isLeaving && !place.isLeaving ? place.body : undefined)
     scenery.advance(time)
     scenery.update(scenery.calls(time), time)
+    /** The display does not follow a figure that is still on its way back to it. */
+    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, aspect, height, scenery.space)
     furniture.draw(time)
     const boxes = furniture.boxes()
     const seen = [...boxes, ...screen.boxes()]
