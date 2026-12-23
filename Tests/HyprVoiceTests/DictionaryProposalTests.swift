@@ -63,11 +63,14 @@ import Testing
   let file = temporaryDictionary()
   defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
   let setup = VoiceSetup(dictionaryFile: file)
-  let original = try VoiceWord(bundle: "mail", spelling: "Name", variants: ["old"], cloud: true)
+  let original = try VoiceWord(
+    bundle: "mail", spelling: "Name", variants: ["old"], cloud: true, favorite: true)
   try setup.dictionary.save(original)
   try setup.offer(["voice.word.set", "mail", "NAME", #"["new"]"#, "local"])
   #expect(setup.dictionary.words == [original])
   #expect(setup.acceptChange(shareWord: true))
+  setup.dictionary.reload()
+  #expect(setup.dictionary.words.first?.favorite == true)
   let mail = setup.effective.profile(for: "mail")
   #expect(mail.format("old new") == "old NAME")
   #expect(mail.cloudWords.isEmpty)

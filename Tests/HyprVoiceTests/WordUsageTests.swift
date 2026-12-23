@@ -188,6 +188,22 @@ import Testing
     try await check("Star, First, Coffee Shop")
   }
 
+  @Test func failedResetKeepsCountsAndDoesNotConfirmSuccess() async throws {
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let owner = try prepare()
+    let voice = runtime()
+    voice.settings = owner.effective
+    voice.insert = { _, _ in true }
+    try await dictate(voice, text: "Coffee Stop")
+    try owner.offer(["voice.reset_usage"])
+    let fm = FileManager.default
+    try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+    #expect(!owner.acceptChange())
+    #expect(owner.proposal != nil)
+    try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+    try await check("Star, Coffee Shop, First")
+  }
+
   @Test func clearingUsageExcludesDictationsAlreadyInFlight() async throws {
     defer { try? FileManager.default.removeItem(at: directory) }
     let voice = runtime()
