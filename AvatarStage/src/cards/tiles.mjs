@@ -70,11 +70,11 @@ function spark(context, places, bottom, colour, progress) {
     haze.addColorStop(1, colour + '00')
     context.fillStyle = haze
     context.fill()
-    glowing(context, colour, 18, () => {
+    glowing(context, colour, 18, faint => {
       trace()
-      Object.assign(context, { strokeStyle: colour, lineWidth: 6, lineJoin: 'round', lineCap: 'round' })
+      Object.assign(context, { strokeStyle: faint(colour), lineWidth: 6, lineJoin: 'round', lineCap: 'round' })
       context.stroke()
-      context.fillStyle = ink
+      context.fillStyle = faint(ink)
       context.beginPath()
       context.arc(right, end, 8, 0, 7)
       context.fill()

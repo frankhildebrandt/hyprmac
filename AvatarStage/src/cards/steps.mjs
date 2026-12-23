@@ -32,9 +32,9 @@ function ring(context, place, radius, colour, share, breath) {
   context.arc(...place, radius * .9, 0, 7)
   context.stroke()
   if (!share) return
-  glowing(context, colour, 20 + 30 * breath, () => {
-    context.fillStyle = colour
-    context.strokeStyle = colour
+  glowing(context, colour, 20 + 30 * breath, faint => {
+    context.fillStyle = faint(colour)
+    context.strokeStyle = faint(colour)
     context.beginPath()
     context.arc(...place, radius * .9, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * share)
     context.stroke()

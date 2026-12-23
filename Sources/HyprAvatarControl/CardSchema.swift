@@ -15,7 +15,8 @@ extension Card {
         500,
         "Alone a quote, below other content a caption. Line breaks stay. A last line such as — Ada names the author of a quote."
       ),
-      "lead": text(500, "A sentence between the title and the content"),
+      "lead": text(
+        500, "A sentence between the title and one of \(contents). Use text without them."),
       "items": list(1...maxItems, text(itemLimit), "A numbered list"),
       "bullets": ["type": "boolean", "description": "Dots instead of the numbers of items"],
       "number": object(
@@ -85,7 +86,8 @@ extension Card {
       "accent": ["type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"],
     ])
     schema["description"] =
-      "A slide from text and values. Use at most one of " + contents + "."
+      "A slide from text and values. Use at most one of " + contents
+      + ". A card replaces the last one, so send all of its fields again when a value changes."
     return schema
   }
 

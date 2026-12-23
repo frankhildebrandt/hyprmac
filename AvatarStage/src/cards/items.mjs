@@ -35,8 +35,8 @@ function block(context, text, width, height) {
 }
 
 function sign(context, { accent, bullets }, i, x, y, radius, arrival) {
-  glowing(context, accent, 34, () => {
-    context.fillStyle = accent
+  glowing(context, accent, 34, faint => {
+    context.fillStyle = faint(accent)
     context.beginPath()
     context.arc(x, y, radius * (bullets ? .36 : 1) * (.6 + .4 * arrival), 0, 7)
     context.fill()

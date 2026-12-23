@@ -13,10 +13,10 @@ export function paint(context, card, box, now, locale) {
     const end = zero + (scale.level(now.value(i)) - zero) * arrival
     apart(context, () => {
       context.globalAlpha = Math.min(1, arrival * 2) * now.light(i)
-      const paintwork = context.createLinearGradient(0, end, 0, zero)
-      paintwork.addColorStop(0, card.accent)
-      paintwork.addColorStop(1, card.accent + '55')
-      glowing(context, card.accent, 26, () => {
+      glowing(context, card.accent, 26, faint => {
+        const paintwork = context.createLinearGradient(0, end, 0, zero)
+        paintwork.addColorStop(0, faint(card.accent))
+        paintwork.addColorStop(1, faint(card.accent + '55'))
         context.fillStyle = paintwork
         context.beginPath()
         const corner = end < zero ? [14, 14, 0, 0] : [0, 0, 14, 14]

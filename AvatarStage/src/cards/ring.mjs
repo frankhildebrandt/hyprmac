@@ -58,9 +58,8 @@ function centre(context, { chart: { values, unit } }, amounts, { middle: [x, y],
 /** A chosen part shines and is a little thicker. */
 function arc(context, [x, y], radius, start, sweep, colour, light) {
   const gap = Math.min(.03, sweep / 4)
-  glowing(context, colour, 28 * light, () => {
-    context.globalAlpha = light
-    context.strokeStyle = colour
+  glowing(context, colour, 28 * light, faint => {
+    context.strokeStyle = faint(colour, light)
     context.lineWidth = radius * .3
     context.beginPath()
     context.arc(x, y, radius * .84, start + gap / 2, start + sweep - gap / 2)

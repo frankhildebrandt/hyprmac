@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { Box3, PerspectiveCamera, Scene, Vector3 } from 'three'
 import { pageOf } from '../src/effects/page.mjs'
 import { durations, effects } from '../src/effects/effects.mjs'
+import { accompany } from '../src/room/accompany.mjs'
 import { spotlight } from '../src/effects/spotlight.mjs'
 
 const camera = new PerspectiveCamera(26, 1.6)
@@ -55,6 +56,14 @@ test('paper knows where the display stands in the picture', () => {
   assert.ok(left > 0 && left < right && right < 1 && Math.abs(bottom + top) < 1e-9 && top > .3)
   const [far, , near] = pageOf(new Box3(), camera)
   assert.ok(far > near)
+})
+
+test('a light on the figure walks along, one on something else stays', () => {
+  const spot = (targetX, targetZ) => ({ x: 2, y: 4, z: 3, targetX, targetY: .8, targetZ })
+  const lit = { ambient: .4, spots: [spot(0, 0), spot(3, -2)] }
+  const { spots, ambient } = accompany(lit, { x: 2.5, z: 1 })
+  assert.deepEqual(spots, [{ ...spot(2.5, 1), x: 4.5, z: 4 }, spot(3, -2)])
+  assert.equal(ambient, .4)
 })
 
 test('the pulse only has an age while it runs', () => {

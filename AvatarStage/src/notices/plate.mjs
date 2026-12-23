@@ -18,9 +18,9 @@ function glass(context, colour) {
   outline()
   context.fillStyle = depth
   context.fill()
-  glowing(context, colour, 30, () => {
+  glowing(context, colour, 30, faint => {
     outline()
-    context.strokeStyle = colour
+    context.strokeStyle = faint(colour)
     context.lineWidth = 4
     context.stroke()
   })
@@ -61,8 +61,8 @@ function badge(context, kind, colour, age, left) {
   context.fill()
   context.strokeStyle = colour + '44'
   context.stroke()
-  context.strokeStyle = colour
-  glowing(context, colour, 22, () => {
+  glowing(context, colour, 22, faint => {
+    context.strokeStyle = faint(colour)
     context.beginPath()
     context.arc(...middle, radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(left, clamp(age, .15, .8)))
     context.stroke()
@@ -76,8 +76,8 @@ function bar(context, colour, progress) {
   context.beginPath()
   context.roundRect(x, y, long, 12, 6)
   context.fill()
-  glowing(context, colour, 20, () => {
-    context.fillStyle = colour
+  glowing(context, colour, 20, faint => {
+    context.fillStyle = faint(colour)
     context.beginPath()
     context.roundRect(x, y, Math.max(12, long * progress), 12, 6)
     context.fill()

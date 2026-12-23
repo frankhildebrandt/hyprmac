@@ -27,16 +27,15 @@ export function paint(context, { timer, accent }, box, now) {
   let size = Math.min(480, box.height * .86)
   context.font = font(size, 700)
   size *= Math.min(1, box.width * .92 / context.measureText(text.replace(/\d/g, '0')).width)
-  glowing(context, colour, 40 + 90 * strength, () => {
-    context.globalAlpha = progress
-    context.fillStyle = strength ? colour : ink
+  glowing(context, colour, 40 + 90 * strength, faint => {
+    context.fillStyle = faint(strength ? colour : ink, progress)
     digits(context, text, middle, (box.y + line) / 2 - 10 + size * .36, size * (1 + .03 * strength))
   })
   const share = clamp(remaining / timer.seconds, 0, 1) * progress
   context.fillStyle = colour + '30'
   context.fillRect(box.x, line, box.width * progress, 12)
-  glowing(context, colour, 26, () => {
-    context.fillStyle = colour
+  glowing(context, colour, 26, faint => {
+    context.fillStyle = faint(colour)
     context.fillRect(box.x, line, box.width * share, 12)
   })
 }
