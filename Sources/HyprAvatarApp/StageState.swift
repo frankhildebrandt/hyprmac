@@ -93,7 +93,7 @@ package struct StageState: Codable, Equatable, Sendable {
     case .status, .say, .silence, .askForVoiceKey, .resetScene, .setPhoto, .removePhoto,
       .setDisplay,
       .removeDisplay,
-      .openDeck, .goDeck, .closeDeck, .listProps,
+      .openDeck, .goDeck, .closeDeck, .exportFilm, .cancelFilm, .listProps,
       .listAddons, .installAddon,
       .removeAddon, .picture, .activate, .reload, .quit:
       break
@@ -101,8 +101,10 @@ package struct StageState: Codable, Equatable, Sendable {
   }
 
   /// Put a slide on the display or close it. Its timer starts to run.
-  package mutating func show(_ slide: Display?, timer start: Countdown.Start = .goesOn) {
-    timer = Countdown(slide, after: timer, start: start)
+  package mutating func show(
+    _ slide: Display?, timer start: Countdown.Start = .goesOn, now: Date = .now
+  ) {
+    timer = Countdown(slide, after: timer, start: start, now: now)
     display = slide
     makeWay()
   }
@@ -230,11 +232,11 @@ package struct StageState: Codable, Equatable, Sendable {
   var photos: Set<String> { Set([photo?.source, opening?.photo?.source].compactMap(\.self)) }
 
   /// The page and a client only need the place in the talk, not all of its slides.
-  package func message() throws -> Message {
+  package func message(now: Date = .now) throws -> Message {
     var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
     message["opening"] = nil
     message["deck"] = deck?.summary
-    message["timer"] = timer?.message
+    message["timer"] = timer?.message(now)
     return message
   }
 }

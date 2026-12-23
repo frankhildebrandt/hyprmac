@@ -77,6 +77,13 @@ package struct Deck: Codable, Equatable, Sendable {
     return message
   }
 
+  /// The same talk as a film shows it: it turns its own pages once from this slide to the end.
+  package func film(from slide: Int = 1) throws -> Deck {
+    var film = Deck(slides, isPlaying: true)
+    try film.go(String(slide))
+    return film
+  }
+
   /// Nothing happens beyond the first and the last step, unless the talk is a loop. Play at the end starts over.
   /// The answer tells whether a slide begins. Revealing another entry does not count, a new round does.
   @discardableResult package mutating func go(_ target: String) throws -> Bool {

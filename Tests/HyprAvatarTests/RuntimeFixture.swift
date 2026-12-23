@@ -4,6 +4,24 @@ import HyprIPC
 
 @testable import HyprAvatarApp
 
+/// The camera of a test. It draws nothing.
+@MainActor final class Shoot {
+  let talk: FilmTalk
+  let progress: (Double) -> Void
+  private var result: Result<Void, any Error>?
+
+  init(talk: FilmTalk, progress: @escaping (Double) -> Void) {
+    (self.talk, self.progress) = (talk, progress)
+  }
+
+  func end(_ error: (any Error)?) { result = error.map(Result.failure) ?? .success(()) }
+
+  func wait() async throws {
+    while result == nil { try await Task.sleep(for: .milliseconds(5)) }
+    try result?.get()
+  }
+}
+
 /// Uses a private test session. No window opens and no global shortcut is registered.
 @MainActor final class RuntimeFixture {
   let environment: AvatarEnvironment
@@ -13,6 +31,8 @@ import HyprIPC
   var questions: [(manifests: [AddonManifest], answer: @MainActor (Bool) -> Void)] = []
   /// What the figure said aloud. A missing one stops the sound.
   var sounds: [Data?] = []
+  /// Films that are being made. Each one waits for the test to end it.
+  var shoots: [Shoot] = []
   private let google: FakeGoogle
   private let listen: VoiceDesk.Listener
   private(set) lazy var runtime = launch()
@@ -24,7 +44,13 @@ import HyprIPC
       play: { [weak self] in self?.sounds.append($0) }, register: { _ in },
       present: { [weak self] in self?.shown.append($0) },
       perform: { [weak self] in self?.actions.append($0) }, activity: { ["stage": "ready"] },
-      confirm: { [weak self] in self?.questions.append(($0, $1)) }, picture: { Data("png".utf8) })
+      confirm: { [weak self] in self?.questions.append(($0, $1)) }, picture: { Data("png".utf8) },
+      shoot: { [weak self] talk, _, file, progress in
+        try Data("film".utf8).write(to: file)
+        let shoot = Shoot(talk: talk, progress: progress)
+        self?.shoots.append(shoot)
+        try await shoot.wait()
+      })
   }
 
   /// Quit and launch a new app on the same files. The caller starts it.

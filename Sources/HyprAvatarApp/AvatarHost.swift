@@ -28,6 +28,7 @@ import HyprWindowing
   let keys = HotKeys()
   private let environment: AvatarEnvironment
   private let window: AvatarWindow
+  private let studio: FilmStudio
   private var monitor: Any?
   private var shown: AvatarSettings?
   private var listed: [AddonManifest]?
@@ -47,10 +48,11 @@ import HyprWindowing
     picture: { [weak self] in
       guard let self else { throw CommandError("HyprAvatar is stopping") }
       return try await self.window.stage.picture()
-    })
+    }, shoot: studio.shoot)
 
   init(environment: AvatarEnvironment, files: URL) {
     self.environment = environment
+    studio = FilmStudio(files: files, addons: environment.addons, pictures: environment.root)
     window = AvatarWindow(
       files: files, addons: environment.addons, pictures: environment.root,
       remembersFrame: environment.session == nil)

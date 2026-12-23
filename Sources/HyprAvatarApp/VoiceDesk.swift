@@ -71,6 +71,12 @@ package final class VoiceDesk: Sendable {
     return list.count == sentences.count ? .joined(list, pause: Speech.pause) : nil
   }
 
+  /// Whether the times of some words are still on their way.
+  func isListening(to texts: [String]) -> Bool {
+    let sentences = texts.flatMap(Speech.sentences)
+    return work.withLock { !$0.listening.isDisjoint(with: sentences) }
+  }
+
   /// Ask for all sentences that are missing, without waiting for them.
   func fetch(_ texts: [String]) {
     let sentences = texts.flatMap(Speech.sentences)

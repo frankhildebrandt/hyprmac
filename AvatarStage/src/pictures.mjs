@@ -41,9 +41,11 @@ export function pictures(report, load = loadTexture) {
     }
   }
 
+  /** Wait until everything has loaded. The answer tells whether a movie has a picture that nobody has seen yet. */
   async function settled() {
     await loading
-    await Promise.all([...textures].map(texture => texture.settled?.()))
+    const late = await Promise.all([...textures].map(texture => texture.settled?.()))
+    return late.some(Boolean)
   }
 
   return { use, release, play, get: source => source === wanted ? ready : undefined, settled }

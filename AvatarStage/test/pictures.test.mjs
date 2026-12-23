@@ -48,6 +48,16 @@ test('a missing photo is reported and does not hold up the stage', async () => {
   assert.deepEqual(problems, [['a', 'gone']])
 })
 
+test('somebody who waits hears about a movie that is late', async () => {
+  let isLate = true
+  const store = pictures(assert.fail, () => Promise.resolve({ play() {}, settled: async () => isLate }))
+  store.use('a')
+  await store.settled()
+  assert.equal(await store.settled(), true)
+  isLate = false
+  assert.equal(await store.settled(), false)
+})
+
 test('a movie keeps repeating while it makes way for the next picture', async () => {
   const played = [], store = pictures(assert.fail, source => Promise.resolve({ play: (_, loops) => played.push([source, loops]) }))
   store.use('a')

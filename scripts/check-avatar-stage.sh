@@ -1,9 +1,10 @@
 #!/bin/bash
 # Test and bundle the stage, then draw it with the example add-ons in WebKit without opening a window.
+# It also makes short films and reads them again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 stage="$PWD/.build/avatar-stage"
 npm --prefix AvatarStage ci --no-audit --no-fund
 npm --prefix AvatarStage test
 npm --prefix AvatarStage run build
-HYPRAVATAR_STAGE="$stage" swift test --filter "StageRenderTests|AddonRenderTests"
+HYPRAVATAR_STAGE="$stage" swift test --filter "StageRenderTests|AddonRenderTests|FilmRenderTests"

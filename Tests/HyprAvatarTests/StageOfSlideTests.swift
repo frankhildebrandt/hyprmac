@@ -161,9 +161,9 @@ private let third = ["day", "wide", "1.0", "happy"]
     "avatar.deck.open",
     #"{"autoplay":true,"seconds":60,"slides":[{"card":{"title":"a"}},{"card":{"title":"b"}}]}"#,
   ])
-  fixture.runtime.playOn()
+  fixture.runtime.director?.playOn()
   #expect(fixture.shown.last?.deck?.summary["slide"] as? Int == 2)
-  fixture.runtime.playOn()
+  fixture.runtime.director?.playOn()
   #expect(fixture.shown.last?.deck == nil && fixture.shown.last?.display == nil)
 }
 

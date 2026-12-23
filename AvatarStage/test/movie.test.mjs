@@ -48,6 +48,16 @@ test('every time has its own picture, forwards and backwards', async () => {
   }
 })
 
+test('a movie tells whether its picture of this time still has to be painted', async () => {
+  const { shown } = theater()
+  shown.show(1.5)
+  assert.equal(await shown.settled(), false)
+  shown.show(2.9)
+  assert.equal(await shown.settled(), true)
+  shown.show(2.9)
+  assert.equal(await shown.settled(), false)
+})
+
 test('a running movie decodes each frame once and keeps only a few of them', async () => {
   const { at, log } = theater()
   for (let time = 0; time < 2.5; time += 1 / 60) {

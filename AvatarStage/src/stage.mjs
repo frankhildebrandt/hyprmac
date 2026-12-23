@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { beam } from './addon/beam.mjs'
 import { blame } from './addon/blame.mjs'
+import { free } from './addon/free.mjs'
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
@@ -174,7 +175,14 @@ export function stage(canvas, report, measured) {
     }
   }
 
-  /** Wait until every requested add-on and picture is there or has failed. */
-  const settled = () => Promise.all([addons.settled(), set.settled(), screen.settled()])
-  return { show, draw, resize, settled }
+  /** Wait until every requested add-on and picture is there or has failed. The answer tells whether a movie needs another picture. */
+  const settled = async () => (await Promise.all([addons.settled(), set.settled(), screen.settled()])).some(Boolean)
+
+  /** Build an add-on before it is needed and tell its size. */
+  async function measure(source) {
+    const { root } = await addons.create(source), size = sizeOf(root)
+    free(root)
+    return size
+  }
+  return { show, draw, resize, settled, measure }
 }

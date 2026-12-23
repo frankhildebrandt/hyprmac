@@ -59,14 +59,18 @@ export function player({ samples }, paint, createDecoder) {
     for (const frame of due) frame.close()
   }
 
-  /** Wait until the picture of the current time has been decoded. */
+  /** Wait until the picture of the current time has been decoded. The answer tells whether it still has to be painted. */
   async function settled() {
     while (decoder && !isReady()) {
-      if (next === samples.length) return finish()
+      if (next === samples.length) {
+        await finish()
+        break
+      }
       const arrival = new Promise(resolve => { wake = resolve })
       feed()
       await Promise.race([arrival, new Promise(resolve => setTimeout(resolve, 5))])
     }
+    return last !== position
   }
 
   function dispose() {
