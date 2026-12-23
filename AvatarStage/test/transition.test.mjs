@@ -34,7 +34,7 @@ test('the same room again does not disturb a running change', () => {
   const white = room([], { duration: 0 }), dark = room([], { ambient: 0, duration: 2 })
   const light = change(white), calm = change(white)
   for (const each of [light, calm]) each.set(dark, 10)
-  light.set({ ...dark }, 11)
+  light.set(Object.fromEntries(Object.entries(dark).reverse()), 11)
   for (const time of [10.5, 11.5, 13]) assert.equal(light.at(time).ambient, calm.at(time).ambient)
 })
 
