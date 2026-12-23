@@ -49,7 +49,7 @@ extension Prop {
   package func draw(
     _ name: String, _ values: String, of addon: Addon, at now: Date,
     choosing pick: (ClosedRange<Int>) -> Int
-  ) throws -> (field: Int, text: String)? {
+  ) throws -> (command: [String], reply: Message)? {
     guard addon.manifest.isWheel && name == "draw" else { return nil }
     try requireIdle(at: now)
     guard try AddonFunction.decode(values).isEmpty else {
@@ -57,7 +57,17 @@ extension Prop {
     }
     let wheel = try Wheel(calls["fill"]?.values["entries"])
     let field = pick(1...wheel.entries.count)
-    return (field, wheel.entries[field - 1])
+    var target: Message = ["field": field]
+    if case .number(let turns) = addon.manifest.functions["spin"]?.defaults["turns"] {
+      target["turns"] = turns
+    }
+    let command = [AvatarCommand.callProp.rawValue, id, "spin", try Wire.encode(target)]
+    return (command, ["accepted": true, "field": field, "text": wheel.entries[field - 1]])
+  }
+
+  /// The same number on another list would announce a different winner.
+  package func hasSameEntries(as other: Prop) -> Bool {
+    addon == other.addon && calls["fill"]?.values == other.calls["fill"]?.values
   }
 }
 

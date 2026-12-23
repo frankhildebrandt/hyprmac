@@ -48,9 +48,13 @@ extension StageState {
       let prop = props.first(where: { $0.id == args[1] }), let addon = addons[prop.addon],
       let winner = try prop.draw(args[2], args[3], of: addon, at: now, choosing: pick)
     {
-      command = [args[0], prop.id, "spin", try Wire.encode(["field": winner.field])]
-      reply["field"] = winner.field
-      reply["text"] = winner.text
+      (command, reply) = winner
+      if let original = opening?.props.first(where: { $0.id == prop.id }),
+        !prop.hasSameEntries(as: original)
+      {
+        try apply(command, lights: lights, addons: addons, now: now)
+        return reply
+      }
     }
     try keep { try $0.apply(command, lights: lights, addons: addons, now: now) }
     return reply
