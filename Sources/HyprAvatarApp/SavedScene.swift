@@ -1,4 +1,5 @@
 import Foundation
+import HyprAvatarControl
 
 /// The scene in its file, so that it returns with the next launch.
 struct SavedScene {
