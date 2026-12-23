@@ -94,3 +94,14 @@ import Testing
   }
   #expect(instructions.utf8.count < 1000)
 }
+
+@Test func aToolNamesOtherToolsAsAnAgentCallsThem() throws {
+  let deck = try #require(Command.all.first { $0.name == "avatar.deck.open" })
+  #expect(deck.description.contains("avatar.deck.go turns"))
+  let description = try #require(deck.schema["description"] as? String)
+  #expect(description.contains("avatar_deck_go turns"))
+  for command in Command.all {
+    let text = try #require(command.schema["description"] as? String)
+    #expect(!Command.all.contains { text.contains($0.name) }, "\(command.name)")
+  }
+}
