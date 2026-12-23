@@ -63,6 +63,8 @@ package enum Wire {
           args.append(
             CFGetTypeID(value) == CFBooleanGetTypeID() ? String(value.boolValue) : value.stringValue
           )
+        } else if command.schemas[field] != nil, let value = values[field] as? Message {
+          args.append(try encode(value))
         } else {
           throw CommandError("Invalid value")
         }

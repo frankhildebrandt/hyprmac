@@ -20,6 +20,7 @@ Aktionen mit globalen Tastenkürzeln.
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#steuerung-und-schutz) | `terminal` | `terminal.copy` |
 | [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
+| [HyprAvatar](HyprAvatar.md) | `avatar` | `avatar.gesture` |
 
 CLI und MCP wählen den Server anhand der Domain. `browser.status` erreicht
 den laufenden [Browser](BrowserGettingStarted.md) auch bei beendetem HyprMac.
@@ -171,6 +172,17 @@ Spracherkennungsmodell für die gesamte App. `lua` entfernt die gespeicherte
 Regel. Wenn damit oder durch `cloud` der Versand des Ausschnitts erlaubt
 wird, musst du ihn im Dialog gesondert aktivieren. `voice.reset` lässt
 gespeicherte Regeln bestehen. Kein Befehl liefert Feldtext zurück.
+
+## HyprAvatar
+
+Die [Bühne](HyprAvatar.md) nimmt alle Befehle direkt an und braucht dafür
+HyprMac nicht. Die [Befehlsliste](HyprAvatar.md#mit-cli-und-mcp-steuern) nennt
+Werte und Grenzen.
+
+`avatar.scene.set` ist der erste Befehl mit einem strukturierten Parameter.
+Über MCP übergibst du `scene` als Objekt. `tools/list` beschreibt jedes Feld
+mit seinen Grenzwerten. CLI und Lua übergeben dasselbe Objekt als JSON-Text
+mit höchstens 16 KiB. Ein ungültiger Wert verwirft die ganze Änderung.
 
 ## HyprTerm-Sitzungen
 

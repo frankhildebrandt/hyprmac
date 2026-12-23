@@ -20,7 +20,9 @@ extension Command {
       let type =
         ["enabled", "floating"].contains(field)
         ? "boolean" : ["ratio", "x", "y", "width", "height"].contains(field) ? "number" : "string"
-      if name == "voice.word.set" && field == "sharing" {
+      if let schema = schemas[field] {
+        properties[field] = try? Wire.decode(schema)
+      } else if name == "voice.word.set" && field == "sharing" {
         properties[field] =
           ["type": "string", "enum": VoiceWordCommand.Sharing.allCases.map(\.rawValue)] as Object
       } else if name == "terminal.view.open" && field == "section" {

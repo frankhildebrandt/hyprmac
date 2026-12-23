@@ -10,7 +10,7 @@ private func agentExamples() throws -> [Object] {
   return try #require(content["examples"] as? [Object])
 }
 
-@Test(arguments: ["desktop", "browser", "voice"])
+@Test(arguments: ["desktop", "browser", "voice", "avatar"])
 func agentGuideStartsEachAppWithAReadOnlyStatus(_ domain: String) throws {
   let first = try #require(agentExamples().first { ($0["cli"] as? [String])?.first == domain })
   #expect(first["cli"] as? [String] == [domain, "status"])

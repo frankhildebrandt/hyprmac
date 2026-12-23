@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@Test(arguments: ["App", "Browser", "Voice"])
+@Test(arguments: ["App", "Avatar", "Browser", "Voice"])
 func everyLanguageShipsTheSameMessagesAndArguments(_ app: String) throws {
   try withCatalog(app) { bundle in
     func strings(_ language: String) throws -> [String: String] {

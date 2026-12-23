@@ -1,4 +1,5 @@
 import Foundation
+import HyprAvatarControl
 import HyprBrowserControl
 import HyprIPC
 
@@ -12,7 +13,7 @@ extension Command {
   static let all =
     desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
     + TerminalSessionCommand.actions + [TerminalScrollCommand.action] + VoiceCommand.actions
-    + UpdateCommand.actions("terminal")
+    + UpdateCommand.actions("terminal") + AvatarCommand.actions
   static let desktop = hostActions + UpdateCommand.actions("app")
 
   private static let hostActions = [
@@ -88,6 +89,9 @@ extension Command {
   static func parse(_ args: [String]) throws -> Command {
     if args.first?.hasPrefix("browser.") == true {
       return try BrowserCommand.validatedAction(args)
+    }
+    if args.first?.hasPrefix("avatar.") == true {
+      return try AvatarCommand.validated(args).action
     }
     guard let command = all.first(where: { $0.name == args.first }),
       args.count == command.fields.count + 1

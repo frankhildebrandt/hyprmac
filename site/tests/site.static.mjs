@@ -60,11 +60,9 @@ test('all examples keep the shared CLI and MCP payloads while translating their 
   for (const [index, example] of guide.examples.entries()) {
     assert.ok(titles[index].children[0].value)
     assert.notEqual(titles[index].children[0].value, example.title)
-    const effect = example.readOnly
-      ? 'read only'
-      : example.cli[0] === 'browser'
-        ? 'changes the browser'
-        : 'changes the desktop'
+    const targets = { browser: 'changes the browser', avatar: 'changes the stage' }
+    const change = targets[example.cli[0]] ?? 'changes the desktop'
+    const effect = example.readOnly ? 'read only' : change
     assert.equal(find(rows[index], 'span').children[0].value, effect)
   }
   const commands = (doc) => all(doc, 'pre').map(renderSync)

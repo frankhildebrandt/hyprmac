@@ -4,14 +4,15 @@ HyprMac ist ein nativer Tiling Window Manager für macOS, inspiriert von
 Hyprland. Im Mittelpunkt stehen dynamische Layouts, flüssige Animationen und
 eine vollständige Steuerung über Tastatur, CLI und MCP.
 
-Für Apple Silicon ab macOS 26 gibt es vier eigenständige Apps und ein
-Terminalprogramm. Alle fünf lassen sich per Lua konfigurieren.
+Für Apple Silicon ab macOS 26 gibt es fünf eigenständige Apps und ein
+Terminalprogramm. Alle sechs lassen sich per Lua konfigurieren.
 
 **[Gemeinsame DMG auf GitHub laden](https://github.com/frankhildebrandt/hyprmac/releases/latest)**
 
 Ziehe HyprMac, HyprBrowser, HyprTerm oder HyprVoice nach **Programme**.
 Jede App enthält LuaJIT. In `Extras` findest du `hyprmacctl` und die vier
-Lua-Vorlagen. HyprKeepr bleibt ein eigener Rust-Build. Die
+Lua-Vorlagen. HyprAvatar gibt es vorerst nur als eigenen Build,
+HyprKeepr bleibt ein eigener Rust-Build. Die
 [Anleitung zur DMG](Docs/GettingStarted.md#gemeinsame-dmg-erstellen) erklärt
 den lokalen Test, die Signatur und die Notarisierung.
 
@@ -25,6 +26,7 @@ und tägliche Prüfungen einschalten. Du entscheidest über die Installation.
 | <img src="assets/browser.png" width="44" height="44" alt=""> **HyprBrowser** | Im WebKit-Browser Profile und Tabs trennen | [HyprBrowser bauen](Docs/BrowserGettingStarted.md#installierte-app-oder-eigener-build) |
 | <img src="assets/terminal.png" width="44" height="44" alt=""> **HyprTerm** | Terminals und Werkzeuge im Hintergrund ausführen (Prototyp) | [HyprTerm bauen](Docs/HyprTerm.md#bauen-und-starten) |
 | <img src="assets/voice.png" width="44" height="44" alt=""> **HyprVoice** | Text mit Live-Vorschau und Regeln pro App diktieren | [HyprVoice bauen](Docs/HyprVoice.md#bauen-und-starten) |
+| <img src="assets/avatar.png" width="44" height="44" alt=""> **HyprAvatar** | Eine 3D-Figur auf einer Bühne mit Licht und Gesten steuern | [HyprAvatar bauen](Docs/HyprAvatar.md#bauen-und-starten) |
 | **HyprKeepr** | Liegen gebliebene Arbeit in lokalen Git-Repositories finden und fertige Worktrees entfernen (Terminalprogramm in Rust) | [HyprKeepr bauen](Docs/HyprKeepr.md#bauen-und-starten) |
 
 [Lua-Konfiguration](Docs/Lua.md)
@@ -148,6 +150,7 @@ cargo run --release --manifest-path Keepr/Cargo.toml
 | [Systemaufbau](Docs/Architecture.md) | Welche Anwendung besitzt welchen Zustand? |
 | [HyprTerm](Docs/HyprTerm.md) | Was kann der Fensterprototyp und wie sollen Sitzungen später weiterlaufen? |
 | [HyprTerm – Shader-Katalog](Docs/HyprTermShaders.md) | Wie stelle ich Animation, Farben und die Zufallsauswahl pro Projekt ein? |
+| [HyprAvatar](Docs/HyprAvatar.md) | Wie steuere ich Figur, Licht und Kamera? |
 | [HyprVoice](Docs/HyprVoice.md) | Wie lege ich Modell, Sprache und Begriffe pro App fest? |
 | [HyprKeepr](Docs/HyprKeepr.md) | Wann gilt ein Branch als gemergt und wann lässt sich ein Worktree entfernen? |
 | [HyprBrowser](Docs/HyprBrowser.md) | Wie teilen Fenster Website-Daten und behalten ihre eigenen Tabs? |

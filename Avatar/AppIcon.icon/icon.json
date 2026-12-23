@@ -1,0 +1,32 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.13300,0.21600,0.42000,1.00000",
+      "srgb:0.05500,0.08600,0.20000,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        { "glass": false, "image-name": "Face.svg", "name": "Face" }
+      ],
+      "shadow": { "kind": "none", "opacity": 0 },
+      "translucency": { "enabled": false, "value": 0.5 }
+    },
+    {
+      "layers": [
+        { "glass": true, "image-name": "Head.svg", "name": "Head" }
+      ],
+      "shadow": { "kind": "neutral", "opacity": 0.4 },
+      "translucency": { "enabled": false, "value": 0.5 }
+    },
+    {
+      "layers": [
+        { "glass": true, "image-name": "Gills.svg", "name": "Gills" }
+      ],
+      "shadow": { "kind": "neutral", "opacity": 0.3 },
+      "translucency": { "enabled": false, "value": 0.5 }
+    }
+  ],
+  "supported-platforms": { "squares": "shared" }
+}

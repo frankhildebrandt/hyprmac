@@ -21,8 +21,9 @@ package struct BrowserSettings: Equatable, Sendable {
   package private(set) var workspaces: [String] = []
   package private(set) var windows: [WindowOptions] = []
 
-  package private(set) var localBindings: [String: [String]] = [:]
-  package private(set) var globalBindings: [String: [String]] = [:]
+  private var shortcuts = AppShortcuts()
+  package var localBindings: [String: [String]] { shortcuts.local }
+  package var globalBindings: [String: [String]] { shortcuts.global }
 
   package init() {}
 
@@ -37,23 +38,12 @@ package struct BrowserSettings: Equatable, Sendable {
   package static func read(_ url: URL) throws -> Self {
     var result = Self()
     guard FileManager.default.fileExists(atPath: url.path) else { return result }
-    var shortcuts = Set<Shortcut>()
     let rows = try LuaReader.read(url, declarations: declarations)
     for fields in rows where fields.first == "option" { try result.applyOption(fields) }
     for fields in rows where fields.first != "option" {
       switch (fields.first, fields.count) {
       case ("bind", 4...):
-        let key = fields[2].lowercased()
-        guard try shortcuts.insert(Shortcut(key)).inserted else {
-          throw CommandError("Duplicate browser shortcut " + key)
-        }
-        let args = Array(fields.dropFirst(3))
-        _ = try BrowserCommand.validatedAction(args)
-        if fields[1] == "global" {
-          result.globalBindings[key] = args
-        } else {
-          result.localBindings[key] = args
-        }
+        try result.shortcuts.bind(fields) { _ = try BrowserCommand.validatedAction($0) }
       case ("workspace", 2):
         try BrowserCommand.checkName(fields[1])
         guard !result.workspaces.contains(fields[1]) else {

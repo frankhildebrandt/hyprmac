@@ -1,0 +1,81 @@
+import Foundation
+import HyprIPC
+import Testing
+
+@testable import HyprMacKit
+
+@Test func anAgentAndTheCommandLineSendTheSameScene() throws {
+  let request =
+    #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"avatar_scene_set","arguments":{"scene":{"ambient":0.5,"spots":[{"id":"key"}]}}}}"#
+  var received: [String] = []
+  let reply = RPC.reply(request, mcp: true) { args in
+    received = args
+    return [:]
+  }
+  #expect(reply?.contains("error") == false)
+  let scene = #"{"ambient":0.5,"spots":[{"id":"key"}]}"#
+  #expect(received == ["avatar.scene.set", scene])
+  #expect(try Client.request(["avatar", "scene", "set", scene]) == Client.request(received))
+}
+
+@Test func aSceneMayBeLongerThanAnOrdinaryArgument() throws {
+  let spots = ["a", "b", "c"].map {
+    ##"{"id":"\##($0)","x":1,"y":2,"z":3,"targetX":0,"targetY":1,"targetZ":0,"color":"#ffffff"}"##
+  }
+  let scene = #"{"spots":[\#(spots.joined(separator: ","))]}"#
+  #expect(scene.utf8.count > 256)
+  #expect(try Command.parse(["avatar.scene.set", scene]).name == "avatar.scene.set")
+}
+
+@Test func theSceneToolDescribesItsStructureAndLimits() throws {
+  let command = try #require(Command.all.first { $0.name == "avatar.scene.set" })
+  let input = try #require(command.schema["inputSchema"] as? Object)
+  let scene = try #require((input["properties"] as? Object)?["scene"] as? Object)
+  let fields = try #require(scene["properties"] as? Object)
+  #expect(Set(fields.keys) == ["ambient", "backdrop", "spots", "removeSpots", "duration"])
+  #expect((fields["ambient"] as? Object)?["maximum"] as? Double == 1.5)
+}
+
+@Test func ordinaryCommandsStillRejectObjects() {
+  let request =
+    #"{"jsonrpc":"2.0","id":1,"method":"desktop.enable","params":{"enabled":{"value":true}}}"#
+  let reply = RPC.reply(request, mcp: false) { _ in [:] }
+  #expect(reply?.contains("Invalid value") == true)
+}
+
+@Test func theLuaConfigurationChecksAvatarBindingsWhileLoading() throws {
+  let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: file) }
+  var settings = Settings()
+  try #"bind("ctrl+alt+a", "avatar.gesture", "wave")"#.write(
+    to: file, atomically: true, encoding: .utf8)
+  try settings.reload(file)
+  #expect(settings.bindings["ctrl+alt+a"] == ["avatar.gesture", "wave"])
+  try #"bind("ctrl+alt+a", "avatar.gesture", "fly")"#.write(
+    to: file, atomically: true, encoding: .utf8)
+  #expect(throws: CommandError.self) { try settings.reload(file) }
+}
+
+@MainActor @Test func onlyActivationStartsHyprAvatar() async throws {
+  let session = UUID()
+  let directory = Endpoint.avatar.directory(session: session)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  var server: LocalServer?
+  defer { server?.stop() }
+  var launches = 0
+  func startTestServer() async throws {
+    launches += 1
+    server = try LocalServer(directory: directory) { line in
+      Wire.reply(line, commands: Command.all) { _ in ["accepted": true] }
+    }
+  }
+  await #expect(throws: CommandError.self) {
+    try await AppBinding.send(
+      ["avatar.gesture", "wave"], session: session, launch: startTestServer)
+  }
+  #expect(launches == 0)
+  for _ in 1...2 {
+    try await AppBinding.send(["avatar.activate"], session: session, launch: startTestServer)
+  }
+  #expect(launches == 1)
+}

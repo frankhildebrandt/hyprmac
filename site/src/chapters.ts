@@ -24,6 +24,7 @@ export function chapterPaths() {
       'HyprTerm.md',
       'HyprTermShaders.md',
       'HyprVoice.md',
+      'HyprAvatar.md',
       'HyprKeepr.md',
       'Control.md',
       'Architecture.md',

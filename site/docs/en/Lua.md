@@ -436,6 +436,32 @@ Your personal file also accepts `font_family`, `font_size`, `foreground_color`,
 window and optionally save them as defaults. The `terminal.view.*`
 commands in the table are for global bindings in HyprMac.
 
+### HyprAvatar
+
+These shortcuts belong in `~/.config/hyprmac/config.lua` and work in every app.
+Only `avatar.activate` launches [HyprAvatar](HyprAvatar.md) if needed. The app
+must be running for all other commands. Define your own lights and the
+shortcuts for the stage window in its
+[own Lua file](HyprAvatar.md#lua-configuration).
+
+```lua
+bind("ctrl+alt+cmd+a", "avatar.activate")
+```
+
+| Command with sample values | Effect |
+| --- | --- |
+| `"avatar.status"` | Read the scene, figure, camera and available lights. |
+| `"avatar.activate"` | Open the stage and bring it to the front. Launches HyprAvatar if needed. |
+| `"avatar.light", "stage"` | Choose a light. Built-in ones are `"day"`, `"studio"`, `"evening"`, `"stage"` and `"night"`. |
+| `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"` and `"bow"`. |
+| `"avatar.camera", "half"` | Choose a framing. Other values are `"full"`, `"close"`, `"wide"` and `"side"`. |
+| `"avatar.move", -1.5, 0` | Walk to a mark in metres. |
+| `"avatar.turn", 30` | Turn the figure in degrees. `0` faces the audience. |
+| `"avatar.scene.set", '{"ambient":0.5}'` | Change single values of the [scene](HyprAvatar.md#change-the-scene) as JSON. |
+| `"avatar.scene.reset"` | Return to the light, camera and position used at launch. |
+| `"avatar.reload"` | Reload the HyprAvatar Lua configuration. |
+| `"avatar.quit"` | Quit HyprAvatar. |
+
 ### HyprBrowser
 
 The following binding belongs in `~/.config/hyprmac/config.lua`. For the separate

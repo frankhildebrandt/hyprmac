@@ -1,0 +1,108 @@
+import AppKit
+import HyprAvatarControl
+import HyprConfig
+import HyprIPC
+import HyprWindowing
+
+@MainActor public enum AvatarApplication {
+  public static func run() {
+    do {
+      let environment = try AvatarEnvironment(
+        sessionID: ProcessInfo.processInfo.environment["HYPRMAC_TEST_SESSION"])
+      guard let resources = Bundle.main.resourceURL else {
+        throw CommandError("Missing stage files")
+      }
+      let app = NSApplication.shared
+      app.setActivationPolicy(environment.registerGlobalShortcuts ? .regular : .accessory)
+      let host = AvatarHost(environment: environment, files: resources.appending(path: "Stage"))
+      app.delegate = host
+      withExtendedLifetime(host) { app.run() }
+    } catch {
+      NSLog("%@", error.localizedDescription)
+      exit(1)
+    }
+  }
+}
+
+@MainActor final class AvatarHost: NSObject, NSApplicationDelegate, HotKeyReceiver {
+  let keys = HotKeys()
+  private let environment: AvatarEnvironment
+  private let window: AvatarWindow
+  private var monitor: Any?
+  private var shown: AvatarSettings?
+  private var focused: FocusedKeys?
+  private lazy var menu = AvatarMenu { [weak self] in self?.performCommand($0) }
+  private lazy var tiling = WindowTiling(session: environment.session) { [weak self] in
+    self?.window.applyTiles($0)
+  }
+  private lazy var runtime = AvatarRuntime(
+    environment: environment, register: { [weak self] in try self?.keys.replace($0) },
+    present: { [weak self] in self?.present($0) }, perform: { [weak self] in self?.perform($0) },
+    activity: { [weak self] in self?.window.activity ?? [:] })
+
+  init(environment: AvatarEnvironment, files: URL) {
+    self.environment = environment
+    window = AvatarWindow(files: files, remembersFrame: environment.session == nil)
+  }
+
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    do {
+      if environment.registerGlobalShortcuts { try keys.install() }
+      try runtime.start()
+    } catch {
+      NSLog("%@", error.localizedDescription)
+      return NSApp.terminate(nil)
+    }
+    window.show()
+    tiling.start()
+    monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+      let (code, flags, repeated) = (event.keyCode, event.modifierFlags, event.isARepeat)
+      let handled = MainActor.assumeIsolated {
+        self?.press(code, flags: flags, repeated: repeated) ?? false
+      }
+      return handled ? nil : event
+    }
+  }
+
+  private func press(_ code: UInt16, flags: NSEvent.ModifierFlags, repeated: Bool) -> Bool {
+    guard window.isKey, let args = focused?.match(code, flags: flags) else { return false }
+    if !repeated { performCommand(args) }
+    return true
+  }
+
+  func performCommand(_ args: [String]) {
+    do { try runtime.execute(args) } catch { NSLog("%@", error.localizedDescription) }
+  }
+
+  private func present(_ state: StageState) {
+    if shown != runtime.settings {
+      shown = runtime.settings
+      focused = try? FocusedKeys(runtime.settings.shortcuts.local)
+      menu.update(runtime.settings)
+    }
+    window.stage.show(state)
+  }
+
+  /// Quit after the reply has reached the client that asked for it.
+  private func perform(_ command: AvatarCommand) {
+    switch command {
+    case .activate: window.activate()
+    case .quit: Task { NSApp.terminate(nil) }
+    default: break
+    }
+  }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
+  {
+    if !flag { window.activate() }
+    return false
+  }
+
+  func applicationDidBecomeActive(_ notification: Notification) { tiling.refresh() }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    tiling.stop()
+    if let monitor { NSEvent.removeMonitor(monitor) }
+    runtime.stop()
+  }
+}

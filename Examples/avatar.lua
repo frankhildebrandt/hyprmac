@@ -1,0 +1,33 @@
+-- HyprAvatar. Copy to ~/.config/hypravatar/config.lua to opt in. Reloads on save.
+-- Optional app language (de, en, fr, es, it). Omit to follow macOS.
+-- option("language", "en")
+
+-- Light and camera at launch and after avatar.scene.reset.
+option("light", "day") -- day, studio, evening, stage, night or an own light
+option("camera", "full") -- full, half, close, wide or side
+
+-- An own light has the same fields as avatar.scene.set. Positions are in metres:
+-- +x right, +y up, +z towards the audience. A room has at most three spots.
+light("showroom", {
+  ambient = 0.45,
+  backdrop = "#142f4d",
+  spots = {
+    { id = "key", x = -1.9, y = 3.6, z = 2.3, targetY = 0.9, color = "#91d7ff", intensity = 0.7 },
+    { id = "accent", x = 2.6, y = 3.2, z = 0.9, targetY = 0.6, color = "#ffc893", intensity = 0.5 },
+  },
+})
+
+-- These shortcuts apply only while the stage window is active.
+bind("cmd+1", "avatar.light", "day")
+bind("cmd+2", "avatar.light", "stage")
+bind("cmd+3", "avatar.light", "showroom")
+bind("cmd+g", "avatar.gesture", "wave")
+bind("cmd+shift+f", "avatar.camera", "full")
+bind("cmd+shift+h", "avatar.camera", "half")
+bind("cmd+0", "avatar.scene.reset")
+bind("cmd+q", "avatar.quit")
+
+-- Global while HyprAvatar is running. Without HyprMac this is the way to control the
+-- stage during a presentation. With HyprMac, bind the same commands in its config.lua.
+-- bind({ global = "ctrl+alt+cmd+a" }, "avatar.activate")
+-- bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")

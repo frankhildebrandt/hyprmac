@@ -3,6 +3,9 @@ import type { Language } from './links'
 
 const english: Record<string, string> = {
   'Diktatstatus von HyprVoice lesen': 'Read HyprVoice dictation status',
+  'Bühnenstatus von HyprAvatar lesen': 'Read HyprAvatar stage status',
+  'Axo winken lassen': 'Let Axo wave',
+  'Licht dimmen und einen warmen Scheinwerfer setzen': 'Dim the light and add a warm spotlight',
   'Desktopstatus lesen': 'Read desktop status',
   'Ereignisse seit dem Start lesen': 'Read events since startup',
   'Tiling einschalten': 'Enable tiling',
@@ -31,15 +34,26 @@ const english: Record<string, string> = {
 }
 
 const effects = {
-  de: { read: 'nur lesen', browser: 'ändert den Browser', desktop: 'ändert den Desktop' },
-  en: { read: 'read only', browser: 'changes the browser', desktop: 'changes the desktop' },
+  de: {
+    read: 'nur lesen',
+    browser: 'ändert den Browser',
+    avatar: 'ändert die Bühne',
+    desktop: 'ändert den Desktop',
+  },
+  en: {
+    read: 'read only',
+    browser: 'changes the browser',
+    avatar: 'changes the stage',
+    desktop: 'changes the desktop',
+  },
 }
 
 export function examples(lang: Language) {
   return guide.examples.map((example) => {
     const title = lang === 'de' ? example.title : english[example.title]
     if (!title) throw new Error('Missing example translation for ' + example.title)
-    const target = example.cli[0] === 'browser' ? 'browser' : 'desktop'
+    const app = example.cli[0]
+    const target = app === 'browser' || app === 'avatar' ? app : 'desktop'
     return { ...example, title, effect: effects[lang][example.readOnly ? 'read' : target] }
   })
 }
