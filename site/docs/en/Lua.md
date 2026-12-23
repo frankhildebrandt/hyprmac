@@ -455,6 +455,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.activate"` | Open the stage and bring it to the front. Launches HyprAvatar if needed. |
 | `"avatar.light", "stage"` | Choose a light. Built-in ones are `"holodeck"`, `"day"`, `"studio"`, `"evening"`, `"stage"` and `"night"`. |
 | `"avatar.effect", "confetti"` | Play an [effect](HyprAvatar.md#effects). Other values are `"fireworks"`, `"sparkle"`, `"pulse"` and `"spotlight"`. |
+| `"avatar.say", "Hallo zusammen!"` | Let the figure [speak](HyprAvatar.md#speech). |
+| `"avatar.silence"` | Stop speaking. |
 | `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"` and `"bow"`. |
 | `"avatar.camera", "half"` | Choose a framing. Other values are `"auto"`, `"full"`, `"close"`, `"wide"` and `"side"`. |
 | `"avatar.move", -1.5, 0` | Walk to a mark in metres. |
@@ -466,7 +468,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Show a slide on the [presentation display](HyprAvatar.md#presentation-display). |
 | `"avatar.display.remove"` | Close the display. |
 | `"avatar.deck.open", '{"file":"/Users/me/talk.pdf"}'` | Start a [talk](HyprAvatar.md#talks). |
-| `"avatar.deck.go", "next"` | Turn the page, also `previous`, `first`, `last` or a number. |
+| `"avatar.deck.go", "next"` | Turn the page, also `previous`, `first`, `last`, `play`, `pause` or a number. |
 | `"avatar.deck.close"` | End the talk. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Show a [notice](HyprAvatar.md#notices). |
 | `"avatar.notice.remove", "n1"` | Take a notice away. |

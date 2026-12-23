@@ -334,6 +334,7 @@ figure, which lies at negative `x`.
 | `armL`, `armR` | forward, outward, twist, elbow |
 | `handL`, `handR` | curl the fingers, spread, bend the wrist, twist |
 | `mouth` | opening from 0, width around 1, smile from -1 to 1 |
+| `visemes` | while speaking, weights from 0 to 1 for each mouth shape, otherwise empty. Names: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
 | `lids` | closed from 0 to 1, tilt in degrees |
 | `gills`, `tail` | expression of Axo: lift and flare, sway and lift |
 

@@ -45,11 +45,13 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.display.set <display>` | Eine Folie oder eine gezeichnete Karte neben der Figur zeigen oder auf ein Detail deuten. |
 | `avatar.display.remove` | Die Anzeige schließen. |
 | `avatar.deck.open <deck>` | Einen Vortrag aus einem PDF oder eigenen Folien beginnen. |
-| `avatar.deck.go <slide>` | Blättern: `next`, `previous`, `first`, `last` oder eine Zahl. |
+| `avatar.deck.go <slide>` | Blättern: `next`, `previous`, `first`, `last` oder eine Zahl. `play` und `pause` steuern den Ablauf von selbst. |
 | `avatar.deck.close` | Den Vortrag beenden und die Anzeige schließen. |
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
 | `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
+| `avatar.say <text>` | Die Figur mit [Untertiteln](#sprechen) sprechen lassen. |
+| `avatar.silence` | Das Sprechen beenden. |
 | `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
@@ -258,6 +260,9 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `slides` | Statt eines PDF bis zu 200 Folien. |
 | `notes` | Je Folie der Text, den du sagen willst. Die Bühne zeigt ihn nicht, `avatar.deck.go` gibt ihn zurück. |
 | `gesture`, `effect` | Je Folie eine Geste und ein [Effekt](#effekte), die beim Erscheinen einmal laufen. |
+| `say` | Je Folie der Text, den die Figur beim Erscheinen [spricht](#sprechen). |
+| `autoplay` | `true` blättert von selbst weiter. |
+| `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say` und lässt sich je Folie setzen. |
 | `size` | `large` oder `normal`. Ohne Angabe `large`. |
 | `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
 
@@ -266,6 +271,22 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 - Eine Folie ohne `file` und `card` setzt die vorige fort, etwa mit einem Detail.
 - Mit `avatar.display.set` schiebst du etwas ein, mit `avatar.display.remove`
   blendest du die Anzeige aus. `next` macht danach im Vortrag weiter.
+
+Mit `autoplay` läuft der Vortrag ohne dich. Eine Folie bleibt so lange stehen, wie
+die Figur spricht. Ohne `say` und `seconds` richtet sich die Dauer nach der Zahl der
+Einträge:
+
+```sh
+hyprmacctl avatar deck open '{ "autoplay": true, "seconds": 6, "slides": [
+  { "card": { "title": "Unser Jahr" }, "say": "Willkommen! Hier ist unser Jahr in einer Minute.", "gesture": "wave" },
+  { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
+  { "card": { "value": "4,8", "caption": "Sterne" }, "say": "Und so zufrieden seid ihr.", "effect": "sparkle" }] }'
+hyprmacctl avatar deck go pause
+hyprmacctl avatar deck go play
+```
+
+`playing` in der Antwort zeigt, dass der Vortrag läuft. Er hält auf der letzten Folie
+an, ebenso nach einem Neustart. Blätterst du selbst, läuft er von dort weiter.
 
 Die Antwort nennt mit `slide`, `of` und `notes` die Stelle im Vortrag, ebenso
 `scene.deck` in `avatar.status`. Der Vortrag übersteht einen Neustart. Die
@@ -278,6 +299,19 @@ bind("pagedown", "avatar.deck.go", "next")
 
 Im Bühnenfenster gehen auch Tasten ohne Zusatztaste. `pagedown` und `pageup`
 senden die meisten Presenter-Klicker.
+
+### Sprechen
+
+Die Figur spricht mit Lippenbewegung und kleinen Gesten. Der Text erscheint Satz für
+Satz als Untertitel, das aktuelle Wort leuchtet auf. Einen Ton gibt es noch nicht.
+
+```sh
+hyprmacctl avatar say 'Hallo zusammen! Heute zeige ich euch drei Dinge.'
+hyprmacctl avatar silence
+```
+
+`avatar.say` nimmt bis zu 4.000 Zeichen und nennt mit `seconds` die Dauer. Ein neuer
+Text löst den alten ab. Währenddessen kannst du Gesten, Folien und Effekte abspielen.
 
 ### Effekte
 
@@ -427,6 +461,6 @@ Beispiel-Add-ons ohne Fenster rendern. `swift test` prüft Szene, Konfiguration 
 
 ## Noch offen
 
-- Sprachausgabe über Cloudmodelle mit Lippenbewegung
+- Hörbare Stimme über Cloudmodelle
 - Export als Film
 - Updates und Aufnahme in die gemeinsame DMG

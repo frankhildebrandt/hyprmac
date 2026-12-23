@@ -5,6 +5,7 @@ import Testing
 @Test(arguments: [
   ["avatar.status"], ["avatar.scene.set", #"{"ambient":0.4}"#], ["avatar.scene.reset"],
   ["avatar.light", "stage"], ["avatar.gesture", "wave"], ["avatar.effect", "confetti"],
+  ["avatar.say", "Hello there."], ["avatar.silence"],
   ["avatar.move", "-1.5", "2"],
   ["avatar.turn", "-90"], ["avatar.camera", "half"], ["avatar.camera", "auto"], ["avatar.activate"],
   ["avatar.reload"],
@@ -27,7 +28,7 @@ func validAvatarCommandsAreAccepted(_ args: [String]) throws {
 
 @Test(arguments: [
   [], ["avatar.dance"], ["avatar.status", "now"], ["avatar.gesture", "fly"],
-  ["avatar.effect", "rain"],
+  ["avatar.effect", "rain"], ["avatar.silence", "now"],
   ["avatar.move", "6", "0"], ["avatar.move", "0"], ["avatar.move", "nan", "0"],
   ["avatar.turn", "400"], ["avatar.camera", "back"], ["avatar.light", "two words"],
   ["avatar.scene.set", "{}"], ["avatar.prop.set", "{}"], ["avatar.use", "../robot"],
