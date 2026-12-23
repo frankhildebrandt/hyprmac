@@ -54,7 +54,10 @@ struct MCPServer {
       return
     }
 
-    let commands = discovery.commands()
+    let needsCatalog =
+      valid && request?["id"] != nil
+      && (method == "initialize" || method == "tools/list" || method == "tools/call")
+    let commands = needsCatalog ? discovery.commands() : []
     let response = RPC.reply(line, mcp: true, commands: commands) { args in
       try Client.call(args, session: discovery.session, commands: commands)
     }
@@ -65,7 +68,7 @@ struct MCPServer {
       }
       try write(response)
     }
-    if nextCheck != nil { try notifyIfChanged(commands) }
+    if needsCatalog, nextCheck != nil { try notifyIfChanged(commands) }
   }
 
   private func signature(_ commands: [Command]) throws -> String {

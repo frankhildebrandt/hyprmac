@@ -4,6 +4,19 @@ import Testing
 
 @testable import HyprMacKit
 
+@Test func anMCPPingNeverNeedsAnAppConnection() throws {
+  let fixture = try ToolFixture()
+  let directory = Endpoint.avatar.directory(session: fixture.session)
+  let server = try LocalServer(directory: directory) { _ in
+    Issue.record("A ping contacted the app")
+    return nil
+  }
+  defer { server.stop() }
+  let client = try ToolConnection(fixture)
+  try client.send("ping", id: 8)
+  #expect(try client.next()?["id"] as? Int == 8)
+}
+
 @Test func changingOnlyAFieldSchemaInvalidatesTheList() throws {
   let fixture = try ToolFixture()
   let contents = try fixture.install(.avatar, catalog: sampleCatalog([sampleTool()]))
