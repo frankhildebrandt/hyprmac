@@ -2,6 +2,7 @@
 import { MathUtils } from 'three'
 import { turning } from './axis.mjs'
 import { beside, placed } from './labels.mjs'
+import { held } from './moment.mjs'
 import { scaleOf, spanOf } from './scale.mjs'
 import { apart, glowing, ink, soft } from './style.mjs'
 import { fit, heightOf, rise, widthOf } from './text.mjs'
@@ -26,12 +27,6 @@ function digitsOf(numbers) {
   const most = MathUtils.clamp(2 - Math.floor(Math.log10(spanOf(numbers) || 1)), 2, 12)
   for (let digits = 0; digits < most; digits++) if (numbers.every(number => Number(number.toFixed(digits)) === number)) return digits
   return most
-}
-
-/** Equal values have no distance. Then the other ones set the scale, so that the points glide apart and together. */
-function spanBetween(former, next, share) {
-  const [from, to] = [former, next].map(spanOf)
-  return MathUtils.lerp(from || to, to || from, share)
 }
 
 /** The scales and points for one set of numbers. value gives the k-th number of the i-th entry. A low box has less room at its edges. */
@@ -116,13 +111,19 @@ function drop(context, { x, y, radius }, colour, arrival, light) {
   })
 }
 
+/** The places of all names are found once for every set of values. */
+function once(find) {
+  const found = new Map()
+  return key => found.get(key) ?? found.set(key, find(key)).get(key)
+}
+
 export function paint(context, card, box, now, locale) {
   const { chart: { values: list, series }, accent } = card, many = series.length, goal = goalOf(card)
-  const before = (i, k) => now.former(i * many + k) ?? goal(i, k), numbers = [before, goal].map(value => [0, 1].map(k => list.map((_, i) => value(i, k))))
-  const spans = [0, 1].map(k => spanBetween(numbers[0][k], numbers[1][k], now.settled(0)))
+  /** Equal values have no distance. Then the former ones set the scale, so that the points glide apart and together. */
+  const spans = [0, 1].map(k => now.glide(all => spanOf(list.map((_, i) => all[i * many + k])), 0, held))
   const drawn = layout(card, box, (i, k) => now.value(i * many + k), spans), { points, plot, names } = drawn, texts = labels(context, card)
-  const [former, next] = [before, goal].map(value => placed(layout(card, box, value).points, texts, names))
-  const digits = numbers[1].map(digitsOf)
+  const placesOf = once(all => placed(layout(card, box, (i, k) => all[i * many + k]).points, texts, names))
+  const digits = [0, 1].map(k => digitsOf(list.map((_, i) => goal(i, k))))
   marks(context, drawn, now, locale)
   legend(context, card, drawn, now)
   points.forEach((point, i) => {
@@ -136,7 +137,7 @@ export function paint(context, card, box, now, locale) {
     if (now.arrival(i)) drop(context, points[i], accent, now.arrival(i), now.light(i))
   })
   texts.forEach((text, i) => {
-    const { side: { side, hasRoom }, opacity } = turning(former[i], next[i], now.settled(i * many + many - 1)), { left: x, top: y } = beside(points[i], text, side)
+    const { side: { side, hasRoom }, opacity } = now.glide(all => placesOf(all)[i], i * many + many - 1, turning), { left: x, top: y } = beside(points[i], text, side)
     rise(context, text, { x, y, colour: ink, progress: now.arrival(i), opacity: now.light(i) * opacity * Math.max(hasRoom, now.chosen(i)), halo })
   })
 }

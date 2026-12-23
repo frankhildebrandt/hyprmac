@@ -105,3 +105,25 @@ test('a long funnel stays readable below a long heading', () => {
   const { written } = drawn(card), names = written.filter(({ text }) => text.startsWith('Stufe'))
   assert.ok(names.length === 8 && names.every(({ size }) => size >= 20), String(names[0].size))
 })
+
+test('new values on the way continue from the visible funnel', () => {
+  const lists = [[1000, 400, 100], [20, 900, 5], [80000, 300, 0], [0, 0, 0], [50, 40, 30]]
+  for (let early = .1; early < 1.4; early += .1) {
+    const now = moment(), cards = lists.map(list => content(list))
+    const seen = (card, at) => {
+      const { context, written } = surface(), bars = []
+      context.roundRect = (x, y, width) => bars.push(width)
+      face(context, card, now.at(at), 'en')
+      return { bars, shares: written.filter(({ text, alpha }) => text.endsWith('%') && alpha > .02).map(({ text, alpha }) => [parseFloat(text.replace(/[^\d.]/g, '')), alpha]) }
+    }
+    now.set({ values: values(cards[0]), count: 3 }, -30)
+    cards.slice(1).forEach((card, k) => {
+      const before = k && seen(cards[k], k * early)
+      now.set({ values: values(card), count: 3 }, k * early)
+      const after = seen(card, k * early)
+      if (!before) return
+      after.bars.forEach((width, i) => assert.ok(Math.abs(width - before.bars[i]) < 2, `bar ${i} at ${k} times ${early}: ${before.bars[i]} ${width}`))
+      after.shares.forEach(([share, alpha], i) => assert.ok(Math.abs(share - before.shares[i][0]) < 1.1 && Math.abs(alpha - before.shares[i][1]) < .03, `share ${i} at ${k} times ${early}: ${before.shares[i]} ${share} ${alpha}`))
+    })
+  }
+})

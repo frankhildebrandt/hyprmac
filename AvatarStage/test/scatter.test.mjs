@@ -134,3 +134,26 @@ test('the chosen point tells small numbers exactly and large ones short', () => 
   assert.ok(drawn(content([['A', 1500000000, 49], ['B', 4e12, 80]]), { focus: 1 }).of('1.5B'))
   assert.ok(drawn(content([['A', 1, 49], ['B', 4, 80]]), { focus: 1 }).of('49'))
 })
+
+test('new values on the way continue from the visible plot', () => {
+  const lists = [[[10, 3, 5], [40, 5, 9], [90, 1, 1]], [[500, 2, 1], [20, 8, 4], [30, 3, 7]], [[7, 7, 7], [7, 7, 7], [7, 7, 7]], [[-5, 2, 0], [3, 90, 2], [4, 1, 6]]]
+  const cards = lists.map(list => content(list.map((entry, i) => ['ABC'[i], ...entry]), ['x', 'y', 'z']))
+  for (let early = .1; early < 1.4; early += .1) {
+    const now = moment(), set = (card, at) => now.set({ values: values(card), origins: origins(card), count: 3 }, at)
+    const seen = (card, at) => {
+      const { context, written } = surface(), circles = []
+      context.arc = (x, y, radius) => circles.push([x, y, radius])
+      face(context, card, now.at(at), 'en')
+      return { points: circles.slice(-3).sort((a, b) => a[2] - b[2]), names: written.filter(({ text }) => /^[ABC]$/.test(text)) }
+    }
+    set(cards[0], -30)
+    cards.slice(1).forEach((card, k) => {
+      const before = k && seen(cards[k], k * early)
+      set(card, k * early)
+      if (!before) return
+      const after = seen(card, k * early)
+      after.points.flat().forEach((place, i) => assert.ok(Math.abs(place - before.points.flat()[i]) < 2, `${i} at ${k} times ${early}: ${before.points.flat()[i]} ${place}`))
+      after.names.forEach(({ x, y, alpha }, i) => assert.ok(alpha < .03 || Math.hypot(x - before.names[i].x, y - before.names[i].y) < 3 && Math.abs(alpha - before.names[i].alpha) < .03, `name ${i} at ${k} times ${early}: ${before.names[i].alpha} ${alpha}`))
+    })
+  }
+})
