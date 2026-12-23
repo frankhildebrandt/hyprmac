@@ -19,6 +19,7 @@ package struct DeckPlan {
   private let transition: Display.Transition?
   private let seconds: Double?
   private let isPlaying: Bool
+  private let loop: Bool
 
   private static let seconds = 0.5...600
 
@@ -30,6 +31,7 @@ package struct DeckPlan {
     transition = try fields.choice("transition")
     seconds = try fields.optionalNumber("seconds", in: Self.seconds)
     isPlaying = try fields.flag("autoplay")
+    loop = try fields.flag("loop")
     slides = try fields.take("slides").map(Self.slides) ?? []
     try fields.finish()
     guard document == nil || slides.isEmpty else {
@@ -54,7 +56,7 @@ package struct DeckPlan {
             display: display($0, side), notes: nil, gesture: nil, effect: nil, say: nil,
             seconds: seconds, commands: nil)
         },
-        isPlaying: isPlaying)
+        isPlaying: isPlaying, loop: loop)
     }
     var previous: Display?
     return Deck(
@@ -71,7 +73,7 @@ package struct DeckPlan {
             seconds: slide.seconds ?? (slide.say == nil ? seconds : nil),
             commands: slide.commands.isEmpty ? nil : slide.commands)
         }
-      }, isPlaying: isPlaying)
+      }, isPlaying: isPlaying, loop: loop)
   }
 
   private func display(_ page: String, _ side: Display.Side) -> Display {
@@ -131,6 +133,10 @@ extension DeckPlan {
         "type": "boolean",
         "description":
           "Turn the pages by itself, after the words of say or after seconds. avatar_deck_go also takes play and pause.",
+      ],
+      "loop": [
+        "type": "boolean",
+        "description": "Begin again after the last slide, for example at a stand.",
       ],
       "seconds": [
         "type": "number", "minimum": seconds.lowerBound, "maximum": seconds.upperBound,

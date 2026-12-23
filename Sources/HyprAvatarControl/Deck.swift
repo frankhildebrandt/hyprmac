@@ -22,10 +22,13 @@ package struct Deck: Codable, Equatable, Sendable {
   private var step = 0
   /// Turns its own pages until the last slide.
   package private(set) var isPlaying: Bool
+  /// The first slide follows the last one.
+  private let loop: Bool?
 
-  package init(_ slides: [Slide], isPlaying: Bool = false) {
+  package init(_ slides: [Slide], isPlaying: Bool = false, loop: Bool = false) {
     self.slides = slides
     self.isPlaying = isPlaying
+    self.loop = loop ? true : nil
   }
 
   package mutating func pause() { isPlaying = false }
@@ -64,15 +67,18 @@ package struct Deck: Codable, Equatable, Sendable {
     return message
   }
 
-  /// Nothing happens beyond the first and the last step.
+  /// Nothing happens beyond the first and the last step, unless the talk is a loop. Play at the end starts over.
   package mutating func go(_ target: String) throws {
     let steps = steps
+    let isAtEnd = step == steps.count - 1
     switch target {
-    case "next": step = min(step + 1, steps.count - 1)
+    case "next": step = isAtEnd ? (loop == true ? 0 : step) : step + 1
     case "previous": step = max(step - 1, 0)
     case "first": step = 0
     case "pause": isPlaying = false
-    case "play": isPlaying = true
+    case "play":
+      isPlaying = true
+      if isAtEnd, loop != true { step = 0 }
     case "last": step = steps.firstIndex { $0.slide == slides.count - 1 } ?? step
     default:
       guard let index = steps.firstIndex(where: { String($0.slide + 1) == target }) else {
@@ -80,7 +86,7 @@ package struct Deck: Codable, Equatable, Sendable {
       }
       step = index
     }
-    if step == steps.count - 1 { isPlaying = false }
+    if step == steps.count - 1, loop != true { isPlaying = false }
   }
 
   static let targets = "^(next|previous|first|last|play|pause|[1-9][0-9]{0,2})$"
