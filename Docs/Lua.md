@@ -493,6 +493,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.photo.remove"` | Zum Hintergrund ohne Foto zurückkehren. |
 | `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Eine Folie auf dem [Präsentationsdisplay](HyprAvatar.md#präsentationsdisplay) zeigen. |
 | `"avatar.display.remove"` | Die Anzeige schließen. |
+| `"avatar.notice.set", '{"title":"Pause"}'` | Einen [Hinweis](HyprAvatar.md#hinweise) einblenden. |
+| `"avatar.notice.remove", "n1"` | Einen Hinweis wegnehmen. |
 | `"avatar.use", "axo"` | Installierte Figur oder Raum zeigen. Eingebaut sind `"axo"` und `"construct"`. |
 | `"avatar.prop.list"` | Requisiten mit Prompt und Funktionen lesen. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Eine [Requisite](HyprAvatar.md#add-ons) aufstellen oder verschieben. |

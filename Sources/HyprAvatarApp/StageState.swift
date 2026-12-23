@@ -22,6 +22,8 @@ package struct StageState: Codable, Equatable, Sendable {
   /// Stays when the light changes.
   package var photo: Photo?
   package var display: Display?
+  /// The newest one is last.
+  package private(set) var notices: [Notice]? = nil
   package private(set) var avatar = Presenter()
   package private(set) var figure = StageSource.axo
   package private(set) var place = StageSource.construct
@@ -68,11 +70,32 @@ package struct StageState: Codable, Equatable, Sendable {
       guard let addon = addons[props[index].addon] else { return }
       try props[index].call(args[2], args[3], of: addon)
     case .callAddon: try call(args[1], args[2], args[3], addons)
-    case .status, .resetScene, .setPhoto, .removePhoto, .setDisplay, .removeDisplay, .listProps,
+    case .removeNotice:
+      guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
+    case .status, .resetScene, .setNotice, .setPhoto, .removePhoto, .setDisplay, .removeDisplay,
+      .listProps,
       .listAddons, .installAddon,
       .removeAddon, .picture, .activate, .reload, .quit:
       break
     }
+  }
+
+  /// Show a notice and return its ID. A new one pushes out the oldest if there are too many.
+  mutating func notify(_ patch: NoticePatch) throws -> Notice {
+    var list = notices ?? []
+    let id = patch.id ?? "n\((1...).first { n in !list.contains { $0.id == "n\(n)" } } ?? 1)"
+    let index = list.firstIndex { $0.id == id }
+    let notice = try patch.applied(to: index.map { list[$0] }, id: id)
+    if let index { list[index] = notice } else { list.append(notice) }
+    notices = list.suffix(Notice.limit)
+    return notice
+  }
+
+  /// Take a notice away. The answer tells whether it was visible.
+  mutating func dismiss(_ id: String) -> Bool {
+    guard let list = notices, list.contains(where: { $0.id == id }) else { return false }
+    notices = list.count == 1 ? nil : list.filter { $0.id != id }
+    return true
   }
 
   /// A new display opens where fewer props stand.
@@ -90,6 +113,7 @@ package struct StageState: Codable, Equatable, Sendable {
 
   /// Bring a saved scene up to date with the lights and add-ons of today.
   package mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
+    notices = nil
     if let name = light, let current = try? lights.room(name) { room = current }
     refresh(addons)
   }

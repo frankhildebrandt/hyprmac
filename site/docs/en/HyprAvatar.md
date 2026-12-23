@@ -44,6 +44,8 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.photo.remove` | Return to the backdrop without a photo. |
 | `avatar.display.set <display>` | Show a slide or a drawn card beside the figure or point at a detail. |
 | `avatar.display.remove` | Close the display. |
+| `avatar.notice.set <notice>` | Show a notice or change a visible one. |
+| `avatar.notice.remove <notice>` | Take a notice away early. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
@@ -216,6 +218,31 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 one entry and the others step back. With `"shown": 1`, then `2` and so on, you
 reveal a list while you talk. If you send the same card with other values, numbers
 and bars glide to their new place. This suits live measurements.
+
+### Notices
+
+Notices float in front of the stage and keep their size with every camera. They
+swing in from the side, stack up and make way for the display. The figure glances
+at every new one.
+
+```sh
+hyprmacctl avatar notice set '{ "title": "Tee ist fertig", "kind": "reminder" }'
+hyprmacctl avatar notice set '{ "id": "upload", "title": "Upload", "text": "3 von 5 Dateien", "progress": 0.6 }'
+hyprmacctl avatar notice set '{ "id": "upload", "text": "Fertig", "progress": 1, "kind": "success" }'
+hyprmacctl avatar notice remove upload
+```
+
+| Field | Meaning |
+| --- | --- |
+| `title` | A few words. Only a new notice needs it. |
+| `text` | One or two short lines. |
+| `kind` | `info`, `success`, `warning`, `error` or `reminder`. Sets the color and the sign. |
+| `progress` | A bar from `0` to `1`. The notice stays until it is full. |
+| `seconds` | Duration, 8 seconds by default. `0` keeps it. |
+| `id` | The same ID changes a visible notice. Without one, HyprAvatar assigns an ID and returns it in `notice`. |
+
+At most four notices are visible at the same time, and another one pushes out the
+oldest. They don't return after a restart.
 
 ## Add-ons
 

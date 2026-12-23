@@ -19,6 +19,8 @@ import HyprIPC
     directory: environment.addons, confirm: confirm,
     changed: { [weak self] in self?.addonsChanged() })
   private let confirm: AddonConsent
+  /// Ends the time of each visible notice.
+  private var timers: [String: Task<Void, Never>] = [:]
   private var photos: PictureStore { PictureStore(environment.root, .photos) }
   private var slides: PictureStore { PictureStore(environment.root, .slides) }
   package private(set) var settings = AvatarSettings()
@@ -58,6 +60,7 @@ import HyprIPC
 
   package func stop() {
     watcher.stop()
+    for timer in timers.values { timer.cancel() }
     server?.stop()
     server = nil
   }
@@ -86,17 +89,34 @@ import HyprIPC
     case .removeDisplay:
       next.display = nil
       show(next)
+    case .setNotice:
+      let notice = try next.notify(NoticePatch(args[1]))
+      show(next)
+      expire(notice)
+      return ["accepted": true, "notice": notice.id]
     case .listAddons: return try desk.list(on: [next.figure.addon, next.place.addon])
     case .listProps: return try desk.props(on: next.props)
     case .installAddon: return try desk.install(args[1])
     case .removeAddon: try desk.remove(args[1])
     case .picture: throw CommandError("A picture is only available over the socket")
     case .setScene, .light, .gesture, .move, .turn, .camera, .use, .setProp, .removeProp, .callProp,
-      .callAddon:
+      .callAddon, .removeNotice:
       try next.apply(args, lights: settings.lights, addons: desk.addons)
       show(next)
     }
     return ["accepted": true]
+  }
+
+  private func expire(_ notice: Notice) {
+    timers.removeValue(forKey: notice.id)?.cancel()
+    guard notice.seconds > 0 else { return }
+    timers[notice.id] = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(notice.seconds))
+      guard !Task.isCancelled, let self, var next = self.state, next.dismiss(notice.id) else {
+        return
+      }
+      self.show(next)
+    }
   }
 
   func savePicture() async throws -> String {

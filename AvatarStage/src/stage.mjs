@@ -10,6 +10,7 @@ import { display } from './display/display.mjs'
 import { figure } from './figure/figure.mjs'
 import { attend } from './motion/attend.mjs'
 import { performer } from './motion/performer.mjs'
+import { notices } from './notices/notices.mjs'
 import { room } from './room/room.mjs'
 
 export function stage(canvas, report) {
@@ -27,6 +28,7 @@ export function stage(canvas, report) {
   const scenery = holder({ create, report, parent: set.scene })
   const furniture = props(set.scene, { create, report })
   const screen = display(set.scene, report)
+  const news = notices(set.scene)
   const acting = performer()
   const frame = framing(camera)
 
@@ -46,11 +48,15 @@ export function stage(canvas, report) {
     scenery.set(state.place, time)
     furniture.set(state.props, time)
     screen.set(state.display)
+    news.set(state.notices ?? [], time)
   }
 
-  /** What the figure attends to from its own point of view. Gestures and steps need the arms. */
+  /**
+   * What the figure attends to from its own point of view. Gestures and steps need the arms. While it
+   * points at the display, it does not look away.
+   */
   function attention(busy, { stride }) {
-    const aim = screen.attention
+    const aim = screen.attention?.strength ? screen.attention : news.attention ?? screen.attention
     if (!aim) return undefined
     mark.updateMatrixWorld()
     return { ...aim, goal: mark.worldToLocal(aim.goal.clone()), strength: aim.strength * (1 - busy) * (1 - stride) }
@@ -62,12 +68,13 @@ export function stage(canvas, report) {
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     screen.draw(time, mark.position, aspect, height)
-    actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
     scenery.update(scenery.calls(time), time)
     furniture.draw(time)
     const boxes = furniture.boxes()
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space }]
     frame.place(mark.position, time, aspect, height, seen, Boolean(photo))
+    news.draw(time, camera, screen.side === 'right' ? 'left' : 'right')
+    actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     set.draw(time, shades.filter(shade => !shade.isEmpty()))
   }

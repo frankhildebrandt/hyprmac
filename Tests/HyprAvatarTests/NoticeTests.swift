@@ -1,0 +1,78 @@
+import Foundation
+import HyprAvatarControl
+import HyprIPC
+import Testing
+
+@testable import HyprAvatarApp
+
+@MainActor private struct Desk {
+  let fixture: RuntimeFixture
+
+  init() throws {
+    fixture = try RuntimeFixture()
+    try fixture.runtime.start()
+  }
+
+  var notices: [Notice] { fixture.shown.last?.notices ?? [] }
+
+  @discardableResult func notify(_ json: String) throws -> String? {
+    try fixture.runtime.execute(["avatar.notice.set", json])["notice"] as? String
+  }
+}
+
+@MainActor @Test func aNoticeIsShownForAWhileAndThenLeaves() async throws {
+  let desk = try Desk()
+  defer { desk.fixture.close() }
+  let id = try desk.notify(#"{"title":"Tea is ready","seconds":0.05}"#)
+  #expect(desk.notices.map(\.id) == [id] && desk.notices.first?.kind == .info)
+  for _ in 0..<100 where !desk.notices.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+  #expect(desk.notices.isEmpty)
+}
+
+@MainActor @Test func anUpdateKeepsTheNoticeAndItsOtherValues() async throws {
+  let desk = try Desk()
+  defer { desk.fixture.close() }
+  try desk.notify(#"{"id":"build","title":"Build","text":"Release","seconds":0.05}"#)
+  try desk.notify(#"{"id":"build","progress":0.4}"#)
+  let running = try #require(desk.notices.first)
+  #expect(running.title == "Build" && running.text == "Release" && running.progress == 0.4)
+  #expect(running.seconds == 0)
+  try await Task.sleep(for: .milliseconds(150))
+  #expect(desk.notices == [running])
+  try desk.notify(#"{"id":"build","progress":1,"kind":"success"}"#)
+  #expect(desk.notices.first?.seconds == 8 && desk.notices.first?.kind == .success)
+}
+
+@MainActor @Test func theOldestNoticeMakesRoomAndOneCanBeRemoved() throws {
+  let desk = try Desk()
+  defer { desk.fixture.close() }
+  let ids = try (1...5).compactMap { try desk.notify(#"{"title":"\#($0)"}"#) }
+  #expect(Set(ids).count == 5 && desk.notices.map(\.title) == ["2", "3", "4", "5"])
+  try desk.fixture.runtime.execute(["avatar.notice.remove", ids[2]])
+  #expect(desk.notices.map(\.title) == ["2", "4", "5"])
+  #expect(throws: CommandError.self) {
+    try desk.fixture.runtime.execute(["avatar.notice.remove", ids[2]])
+  }
+}
+
+@MainActor @Test func aNoticeDoesNotComeBackAfterARestart() throws {
+  let desk = try Desk()
+  defer { desk.fixture.close() }
+  try desk.notify(#"{"title":"Tea","seconds":0}"#)
+  desk.fixture.restart()
+  try desk.fixture.runtime.start()
+  #expect(desk.notices.isEmpty && desk.fixture.shown.last != nil)
+}
+
+@Test(arguments: [
+  ("{}", "title"), (#"{"title":"a","kind":"loud"}"#, "reminder"),
+  (#"{"title":"a","progress":2}"#, "progress from"), (#"{"title":"a","seconds":-1}"#, "seconds"),
+  (#"{"title":""}"#, "title"), (#"{"title":"a","id":"a b"}"#, "ID"),
+  (#"{"title":"a","icon":"x"}"#, "icon"),
+])
+func aFaultyNoticeNamesItsFault(_ json: String, _ reason: String) {
+  let error = #expect(throws: CommandError.self) {
+    try AvatarCommand.validated(["avatar.notice.set", json])
+  }
+  #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
+}

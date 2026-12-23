@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { PerspectiveCamera, Scene } from 'three'
+import { board } from '../src/notices/board.mjs'
+import { notices } from '../src/notices/notices.mjs'
+
+const note = (id, more = {}) => ({ id, title: id, kind: 'info', ...more })
+
+test('a notice swings in and leaves when it is taken away', () => {
+  const show = board()
+  show.set([note('a')], 0)
+  const [entering] = show.at(.2)
+  assert.ok(entering.presence > 0 && entering.presence < 1)
+  assert.equal(show.at(3)[0].presence, 1)
+  show.set([], 4)
+  assert.ok(show.at(4.2)[0].presence < 1)
+  assert.deepEqual(show.at(6), [])
+})
+
+test('the newest notice is on top and the others make room smoothly', () => {
+  const show = board()
+  show.set([note('a')], 0)
+  show.set([note('a'), note('b')], 5)
+  const place = time => Object.fromEntries(show.at(time).map(({ id, row }) => [id, row]))
+  assert.deepEqual(place(5), { a: 0, b: 0 })
+  assert.ok(place(5.2).a > 0 && place(5.2).a < 1)
+  assert.deepEqual(place(9), { a: 1, b: 0 })
+  show.set([note('a')], 10)
+  assert.deepEqual(place(14), { a: 0 })
+})
+
+test('progress glides to its new value on the same notice', () => {
+  const show = board()
+  show.set([note('build', { progress: .2 })], 0)
+  show.set([note('build', { progress: .8, title: 'Almost' })], 5)
+  const [{ progress, notice }] = show.at(5.2)
+  assert.ok(progress > .2 && progress < .8)
+  assert.equal(notice.title, 'Almost')
+  assert.equal(show.at(9)[0].progress, .8)
+  assert.equal(show.at(9)[0].presence, 1)
+})
+
+test('a notice that comes back while it leaves turns around without a jump', () => {
+  const show = board()
+  show.set([note('a')], 0)
+  show.set([], 5)
+  const { presence } = show.at(5.2)[0]
+  show.set([note('a')], 5.2)
+  assert.ok(Math.abs(show.at(5.2)[0].presence - presence) < 1e-9)
+  assert.equal(show.at(9)[0].presence, 1)
+})
+
+test('notices keep their size on the screen and stay inside the window', () => {
+  const texture = {}, plate = () => ({ texture, draw() {}, dispose() {} })
+  for (const aspect of [.5, 1, 2]) for (const [fov, distance] of [[26, 7], [70, 2]]) {
+    const camera = new PerspectiveCamera(fov, aspect, .05, 120)
+    camera.position.set(0, 1, distance)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    const scene = new Scene(), shown = notices(scene, plate)
+    shown.set([note('a'), note('b')], 0)
+    shown.draw(5, camera, 'right')
+    scene.updateMatrixWorld(true)
+    const corners = scene.children[0].children.flatMap(({ geometry, matrixWorld }) => {
+      geometry.computeBoundingBox()
+      const { min, max } = geometry.boundingBox
+      return [min, max].map(corner => corner.clone().applyMatrix4(matrixWorld).project(camera))
+    })
+    assert.equal(corners.length, 4)
+    for (const { x, y } of corners) assert.ok(Math.abs(x) < 1 && Math.abs(y) < 1, [aspect, fov, x, y].join())
+    assert.ok(Math.max(...corners.map(({ y }) => y)) > .7)
+  }
+})
+
+test('the figure glances at a new notice for a moment', () => {
+  const camera = new PerspectiveCamera(26, 1, .05, 120)
+  const shown = notices(new Scene(), () => ({ texture: {}, draw() {}, dispose() {} }))
+  const look = time => { shown.draw(time, camera, 'right'); return shown.attention?.look ?? 0 }
+  assert.equal(look(0), 0)
+  shown.set([note('a')], 1)
+  assert.ok(look(1.8) > .8)
+  assert.equal(look(6), 0)
+  shown.set([note('a', { progress: .5 })], 7)
+  assert.equal(look(7.8), 0)
+})
+
+test('visible notices glide away when the display opens on their side', () => {
+  const camera = new PerspectiveCamera(26, 1.6, .05, 120)
+  const scene = new Scene(), shown = notices(scene, () => ({ texture: {}, draw() {}, dispose() {} }))
+  const x = (time, side) => { shown.draw(time, camera, side); return scene.children[0].children[0].position.x }
+  shown.set([note('a')], 0)
+  const right = x(5, 'right')
+  assert.ok(right > 0)
+  assert.equal(x(6, 'left'), right)
+  assert.ok(Math.abs(x(6.3, 'left')) < right)
+  assert.ok(Math.abs(x(9, 'left') + right) < 1e-9)
+})

@@ -17,6 +17,9 @@ extension AvatarCommand {
     case .setDisplay:
       "Show a slide or screenshot on the glass display beside the figure, or point at a detail of it."
     case .removeDisplay: "Close the display"
+    case .setNotice:
+      "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it."
+    case .removeNotice: "Take a notice away before its time is over"
     case .use:
       "Show an installed figure or room by its ID. axo and construct are the built-in ones."
     case .listProps:
