@@ -8,7 +8,7 @@ extension Card.Chart.Kind {
   private var entries: String {
     switch self {
     case .bars, .waterfall: "bars"
-    case .line: "points"
+    case .line, .scatter: "points"
     case .ring: "parts"
     case .heatmap: "rows"
     case .funnel: "steps"
@@ -25,6 +25,8 @@ extension Card.Chart.Kind {
     case .heatmap: "a grid such as days and hours in colours, for exact reading take a table"
     case .funnel:
       "how many remain from step to step, never negative, for gains and losses take waterfall"
+    case .scatter:
+      "whether two numbers of every entry belong together and which entry is odd, for a course take line"
     }
   }
 }

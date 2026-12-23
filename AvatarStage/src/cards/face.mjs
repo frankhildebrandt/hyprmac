@@ -12,6 +12,7 @@ import * as line from './line.mjs'
 import * as number from './number.mjs'
 import * as quote from './quote.mjs'
 import * as ring from './ring.mjs'
+import * as scatter from './scatter.mjs'
 import * as series from './series.mjs'
 import * as steps from './steps.mjs'
 import { accent, font, height, ink, margin, soft, width } from './style.mjs'
@@ -22,8 +23,10 @@ import * as timeline from './timeline.mjs'
 import * as timer from './timer.mjs'
 import * as waterfall from './waterfall.mjs'
 
-const charts = { bars, line, ring, waterfall, heatmap, funnel }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
-const bodyOf = card => (card.chart?.series && card.chart.kind !== 'heatmap' ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
+const charts = { bars, line, ring, waterfall, heatmap, funnel, scatter }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
+/** These charts use the series in their own way. */
+const special = ['heatmap', 'scatter']
+const bodyOf = card => (card.chart?.series && !special.includes(card.chart.kind) ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
 
 const spacing = 5
 
@@ -37,8 +40,10 @@ function heading(context, text, room) {
 const usual = { title: 98, words: 54, least: 38 }, crowded = { title: 64, words: 36, least: 30 }
 /** The lowest line of the content that can be read well. */
 const lowest = 80
-const linesOf = ({ items, steps, table, columns, chart }) =>
-  (items ?? steps ?? table?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
+/** A scatter needs about the height of this many lines, a funnel one line for every step. */
+const scatterLines = 5.5
+const linesOf = ({ items, steps, table, columns, chart }) => chart?.kind === 'scatter' ? scatterLines
+  : (items ?? steps ?? table?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
 
 /** The longest text that still counts as the line below the title of an opening slide. */
 const subtitle = 120

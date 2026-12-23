@@ -108,12 +108,12 @@ extension Card {
         ],
         "values": list(
           1...Chart.Kind.line.limit, entry,
-          "A waterfall begins with an amount, then every value is a change, negative for a loss. In a funnel a value is what remains at this step, and the share that goes on stands between the steps. In a heatmap every entry is a row."
+          "A waterfall begins with an amount, then every value is a change, negative for a loss. In a funnel a value is what remains at this step, and the share that goes on stands between the steps. In a heatmap every entry is a row, in a scatter a point. Crowded points lose their name. focus on a point always shows its name and both numbers."
         ),
-        "unit": text(24, "Such as % or km"),
+        "unit": text(24, "Such as % or km. A scatter has its units in series."),
         "series": list(
           2...Chart.Kind.heatmap.maxSeries, text(Chart.seriesLimit),
-          "Names of up to \(Chart.Kind.bars.maxSeries) bars or lines, such as this year and last year, or of the columns of a heatmap, such as hours. Each entry then has values."
+          "Names of up to \(Chart.Kind.bars.maxSeries) bars or lines, such as this year and last year, of the columns of a heatmap, such as hours, or of the axes of a scatter: first to the right, then upwards. A third name stands for the size of the points, never negative. Each entry then has values."
         ),
         "stacked": [
           "type": "boolean",

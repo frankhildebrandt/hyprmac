@@ -4,12 +4,13 @@ extension Card {
   /// One or several values for each label.
   package struct Chart: Codable, Equatable, Sendable {
     package enum Kind: String, CaseIterable, Codable, Sendable {
-      case bars, line, ring, waterfall, heatmap, funnel
+      case bars, line, ring, waterfall, heatmap, funnel, scatter
 
       package var limit: Int {
         switch self {
         case .bars, .waterfall, .heatmap: 12
         case .line: 31
+        case .scatter: 24
         case .ring, .funnel: 8
         }
       }
@@ -17,7 +18,7 @@ extension Card {
       /// A course and a funnel need a next entry.
       var range: ClosedRange<Int> {
         switch self {
-        case .line, .funnel: 2...limit
+        case .line, .funnel, .scatter: 2...limit
         case .bars, .ring, .waterfall, .heatmap: 1...limit
         }
       }
@@ -26,6 +27,7 @@ extension Card {
         switch self {
         case .bars, .line: 5
         case .heatmap: 24
+        case .scatter: 3
         case .ring, .waterfall, .funnel: 1
         }
       }

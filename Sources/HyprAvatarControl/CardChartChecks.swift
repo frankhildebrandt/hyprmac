@@ -9,9 +9,10 @@ extension Card.Chart {
     guard kind != .heatmap || series != nil else {
       throw CommandError("A heatmap needs series with the names of its columns")
     }
-    guard stacked == nil || kind != .heatmap else {
-      throw CommandError("A heatmap cannot be stacked")
+    guard stacked == nil || ![.heatmap, .scatter].contains(kind) else {
+      throw CommandError("A \(kind.rawValue) cannot be stacked")
     }
+    try checkPoints()
     guard series == nil || kind.maxSeries > 1 else {
       throw CommandError("A \(kind.rawValue) shows only one series")
     }
@@ -22,6 +23,19 @@ extension Card.Chart {
     guard stacked == nil || series != nil else { throw CommandError("stacked needs series") }
     guard stacked == nil || values.allSatisfy({ $0.values?.allSatisfy { $0 >= 0 } ?? true })
     else { throw CommandError("Only values from 0 can be stacked") }
+  }
+
+  private func checkPoints() throws {
+    guard kind == .scatter else { return }
+    guard series != nil else {
+      throw CommandError("A scatter needs series with the names of its axes")
+    }
+    guard unit == nil else {
+      throw CommandError("The units of a scatter belong to the names in series, such as Price in €")
+    }
+    for point in values where point.values?.dropFirst(2).contains(where: { $0 < 0 }) == true {
+      throw CommandError("The size of \(point.label) must be at least 0")
+    }
   }
 
   private func checkTotals() throws {

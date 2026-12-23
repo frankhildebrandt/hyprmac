@@ -25,7 +25,7 @@ extension AvatarCommand {
       "Show a photo or a looping movie from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
     case .removePhoto: "Take the photo away and return to the backdrop behind it"
     case .setDisplay:
-      "Show a picture, a movie or a card on the glass display beside the figure, or point at a detail of it. A card is drawn from text and values: lists, charts with bars, lines, shares, a funnel, a waterfall or a heatmap, dashboards, tables, flowcharts, project plans, timelines, code and more."
+      "Show a picture, a movie or a card on the glass display beside the figure, or point at a detail of it. A card is drawn from text and values: lists, charts with bars, lines, shares, a funnel, a waterfall, a heatmap or a scatter plot, dashboards, tables, flowcharts, project plans, timelines, code and more."
     case .removeDisplay: "Close the display"
     case .openDeck:
       "Start a talk from slides, a PDF or a Markdown file. The reply names the slide and its notes, avatar.deck.go turns the pages. problems lists commands of slides that will not work, seconds is the length with autoplay, after which the talk ends by itself. Without autoplay, end it with avatar.deck.close."
