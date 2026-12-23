@@ -101,7 +101,7 @@ function paint(context, { notice: { title, text, kind, progress }, age, progress
   glass(context, colour)
   glint(context, colour, call)
   badge(context, kind, colour, call, left)
-  const below = hasBar ? 34 : 0, { head, body, high } = words(context, title, text, 240 - below)
+  const below = hasBar ? 34 : 0, { head, body, high } = words(context, title, text, hasBar ? 206 : 216)
   const y = (height - high - below) / 2
   rise(context, head, { x: 290, y, colour: ink, progress: clamp(age, .3, .9) })
   if (body) rise(context, body, { x: 290, y: y + heightOf(head) + 8, colour: soft, progress: clamp(age, .42, 1.05) })
