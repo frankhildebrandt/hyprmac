@@ -22,6 +22,14 @@ bezier(0.25, 0.1, 0.25, 1)
 -- Replace this example UUID with a display key from hyprmacctl desktop status.
 -- workspace(7, { monitor = "6981B4D4-97A6-433A-BED6-B0D08FDDF971" })
 
+-- Optional Dwindle rows. Put rule() exceptions first and replace the sample bundle IDs.
+-- Omit weights for equal heights. Empty positions use no space.
+-- workspace(6, {
+--   monitor = "portrait",
+--   apps = {"com.example.a", "com.example.b", {"com.example.c", "com.example.d"}},
+--   weights = {37, 37, 26}
+-- })
+
 -- Only bindings in your active config.lua reserve global shortcuts.
 -- HyprVoice owns press and release. In ~/.config/hyprvoice/config.lua (voice.lua):
 -- bind("rightalt", "voice.hold")

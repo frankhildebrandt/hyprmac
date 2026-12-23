@@ -38,6 +38,12 @@ struct LuaGuideTests {
     #expect(settings.bindings["ctrl+alt+c"] == ["workspace.focus", "code"])
     #expect(settings.bindings["ctrl+alt+cmd+return"] == ["app.new_terminal"])
     #expect(settings.workspaceRules["code"]?.layout == .master)
+    let rows = try #require(settings.workspaceRules["6"]?.apps?.rows)
+    #expect(rows.map(\.weight) == [37, 37, 26])
+    #expect(
+      rows.map(\.apps) == [
+        ["com.example.a"], ["com.example.b"], ["com.example.c", "com.example.d"],
+      ])
   }
 
   @Test func theBindingReferenceCoversEveryCommandWithValidArguments() throws {
