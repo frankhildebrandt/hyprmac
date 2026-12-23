@@ -38,6 +38,13 @@ const fragmentShader = `
 export const emergence = ({ alpha, fraction, outgoing, view }) =>
   smoothstep(alpha, .8, 1) * (outgoing ? smoothstep(fraction, .7, 1) : 1) * smoothstep(view.size, .9, 1)
 
+/** Whose blocks are visible and how far. During a change those of the last slide sink first. */
+export function standing(now) {
+  const { fraction, outgoing, texture } = now
+  if (!outgoing || fraction >= .5) return { texture, emerged: emergence(now) }
+  return { texture: outgoing.texture, emerged: emergence({ ...now, ...outgoing, outgoing: undefined }) * (1 - smoothstep(fraction, 0, .3)) }
+}
+
 export function solids() {
   const geometry = new BoxGeometry().translate(0, 0, .5), tint = new InstancedBufferAttribute(new Float32Array(most * 4), 4)
   geometry.setAttribute('tint', tint)

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { Matrix4, Vector3 } from 'three'
 import { face, origins, values } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
-import { emergence, solids } from '../src/display/solid.mjs'
+import { emergence, solids, standing } from '../src/display/solid.mjs'
 import { surface } from './surface.mjs'
 
 const simple = { title: 'Umsatz', chart: { kind: 'bars', solid: true, values: [{ label: 'Q1', value: 2 }, { label: 'Q2', value: 4 }] } }
@@ -52,6 +52,17 @@ test('blocks come out of an open glass and sink back for a detail or another sli
   assert.equal(emergence({ ...still, outgoing: {}, fraction: .4 }), 0)
   const rising = emergence({ ...still, outgoing: {}, fraction: .85 })
   assert.ok(rising > 0 && rising < 1)
+})
+
+test('the blocks of the last slide sink back before those of the next one come out', () => {
+  const now = { alpha: 1, view: { size: 1 }, texture: 'next', outgoing: { texture: 'last', view: { size: 1 } } }
+  assert.deepEqual(standing({ ...now, fraction: 0 }), { texture: 'last', emerged: 1 })
+  const [sinking, rising] = [.15, .85].map(fraction => standing({ ...now, fraction }))
+  assert.ok(sinking.texture === 'last' && sinking.emerged > 0 && sinking.emerged < 1)
+  assert.ok(rising.texture === 'next' && rising.emerged > 0 && rising.emerged < 1)
+  assert.equal(standing({ ...now, fraction: .4 }).emerged, 0)
+  assert.equal(standing({ ...now, fraction: 0, outgoing: { texture: 'last', view: { size: .5 } } }).emerged, 0)
+  assert.deepEqual(standing({ ...now, fraction: 1, outgoing: undefined }), { texture: 'next', emerged: 1 })
 })
 
 test('a block covers its painted bar and stands in front of the glass', () => {
