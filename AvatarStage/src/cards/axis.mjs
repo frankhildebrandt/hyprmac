@@ -79,6 +79,10 @@ const named = (i, step, count, now) => Math.max(now.chosen(i),
 const counted = (i, count, now) => count <= crowded ? 1
   : Math.max(now.chosen(i), i === count - 1 ? 1 - Math.max(...Array.from({ length: count }, (_, k) => now.chosen(k))) : 0)
 
+/** Whether a line comes to this point only from above, so that it would cross an amount over the point. */
+const isValley = (kind, i, count, now) => kind === 'line'
+  && [i - 1, i + 1].every(k => k < 0 || k >= count || now.value(k) > now.value(i))
+
 export function texts(context, { chart }, box, now, locale, { slot, middle, level }) {
   const { values, unit } = chart, count = values.length, step = rhythm(context, chart, slot)
   const digits = decimals(values.map(entry => entry.value), unit), amounts = values.map(entry => amountOf(entry.value, digits, chart, locale))
@@ -95,7 +99,8 @@ export function texts(context, { chart }, box, now, locale, { slot, middle, leve
     }
     if (!isCounted) return
     const amount = { lines: [amountOf(value, digits, chart, locale)], size, weight: 700 }
-    const y = value < 0 ? level(value) + 12 : level(value) - size * 1.35
+    const below = level(value) + 18, hasRoom = below + size * 1.1 < box.y + box.height - 58
+    const y = value < 0 || hasRoom && isValley(chart.kind, i, count, now) ? below : level(value) - size * 1.35
     rise(context, amount, { x: inside(context, amount, middle(i), box), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted, halo: '#0a1a27' })
   })
 }
