@@ -25,5 +25,5 @@ package struct Countdown: Codable, Equatable, Sendable {
   }
 
   /// The page has its own clock and only gets the time that is left.
-  var message: Message { ["remaining": max(-60, ends.timeIntervalSinceNow)] }
+  func message(_ now: Date) -> Message { ["remaining": max(-60, ends.timeIntervalSince(now))] }
 }
