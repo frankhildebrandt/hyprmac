@@ -76,7 +76,8 @@ Fenster bleiben beim Neuladen auf ihrem bisherigen Workspace.
 - **Dwindle** ordnet die belegten Reihen von oben nach unten und die Fenster
   darin von links nach rechts an. Die Reihen teilen sich die Höhe nach Abzug
   der Abstände gemäß `weights`. Innerhalb einer Reihe sind die Spalten
-  anfangs gleich breit. Die [Mindestgrößen](#mindestgrößen) gelten weiterhin.
+  anfangs gleich breit. Ist eine feste Teilung bereits schmaler als zehn
+  Prozent, kannst du sie weiter verkleinern. Die [Mindestgrößen](#mindestgrößen) gelten weiterhin.
 - **Weitere Fenster** auf diesem Workspace teilen sich den Bereich unter
   den festen Reihen. Dieser Bereich erhält das Durchschnittsgewicht der
   belegten Reihen. Dort kannst du Kacheln wie gewohnt tauschen und teilen.

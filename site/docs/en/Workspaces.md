@@ -66,7 +66,8 @@ window rules. Reloading leaves known windows on their current workspaces.
 
 - **Dwindle** arranges occupied rows from top to bottom and windows in each row from
   left to right. Rows divide the height left after gaps according to `weights`. Columns in
-  each row start at equal widths. [Minimum sizes](#minimum-sizes) still apply.
+  each row start at equal widths. If a fixed share is already below ten percent,
+  you can shrink it further. [Minimum sizes](#minimum-sizes) still apply.
 - **Additional windows** on this workspace share the area below the fixed rows. That
   area gets the average weight of the occupied rows. You can swap and split tiles there
   as usual. When all fixed positions are empty, this area fills the workspace.

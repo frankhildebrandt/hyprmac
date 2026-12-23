@@ -5,7 +5,9 @@ struct TileResize {
   let proposed: CGRect
 
   /// Measure movement against the same usable extent as the split, excluding all row gaps.
-  func ratio(_ a: CGRect, _ b: CGRect, horizontal: Bool, trailingGaps: Int = 0) -> CGFloat? {
+  func ratio(
+    _ a: CGRect, _ b: CGRect, horizontal: Bool, trailingGaps: Int = 0, fixedRatio: Double? = nil
+  ) -> CGFloat? {
     guard !a.isEmpty, !b.isEmpty else { return nil }
     let end: KeyPath<CGRect, CGFloat> = horizontal ? \.maxX : \.maxY
     let start: KeyPath<CGRect, CGFloat> = horizontal ? \.minX : \.minY
@@ -24,7 +26,9 @@ struct TileResize {
     let available = a[keyPath: side] + b[keyPath: side]
     let remaining = available - CGFloat(trailingGaps) * gap
     let total = remaining > 0 ? remaining : available
-    return min(0.9, max(0.1, (a[keyPath: side] + delta) / total))
+    let lower = (fixedRatio ?? 0.5) < 0.1 ? min(0.1, 1 / total) : 0.1
+    let upper = (fixedRatio ?? 0.5) > 0.9 ? max(0.9, 1 - 1 / total) : 0.9
+    return min(upper, max(lower, (a[keyPath: side] + delta) / total))
   }
 }
 
@@ -39,7 +43,7 @@ extension Split {
       let ratio =
         resize.ratio(
           first.bounds, second.bounds, horizontal: horizontal,
-          trailingGaps: share?.trailingGaps ?? 0)
+          trailingGaps: share?.trailingGaps ?? 0, fixedRatio: share == nil ? nil : old)
         ?? old
       let tree = Split.branch(
         horizontal: horizontal, ratio: ratio, first.tree, second.tree, share: share)
