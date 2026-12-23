@@ -4,6 +4,7 @@ import * as bars from './bars.mjs'
 import * as code from './code.mjs'
 import * as columns from './columns.mjs'
 import * as flow from './flow.mjs'
+import * as funnel from './funnel.mjs'
 import * as gallery from './gallery.mjs'
 import * as heatmap from './heatmap.mjs'
 import * as items from './items.mjs'
@@ -21,7 +22,7 @@ import * as timeline from './timeline.mjs'
 import * as timer from './timer.mjs'
 import * as waterfall from './waterfall.mjs'
 
-const charts = { bars, line, ring, waterfall, heatmap }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
+const charts = { bars, line, ring, waterfall, heatmap, funnel }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
 const bodyOf = card => (card.chart?.series && card.chart.kind !== 'heatmap' ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
 
 const spacing = 5
@@ -36,8 +37,8 @@ function heading(context, text, room) {
 const usual = { title: 98, words: 54, least: 38 }, crowded = { title: 64, words: 36, least: 30 }
 /** The lowest line of the content that can be read well. */
 const lowest = 80
-const linesOf = ({ items, steps, table, columns }) =>
-  (items ?? steps ?? table?.rows)?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
+const linesOf = ({ items, steps, table, columns, chart }) =>
+  (items ?? steps ?? table?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
 
 /** The longest text that still counts as the line below the title of an opening slide. */
 const subtitle = 120

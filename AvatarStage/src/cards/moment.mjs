@@ -15,6 +15,9 @@ const longest = 6
 /** WebKit paints a gradient white if it is almost transparent. The first moment of an entrance is therefore still empty. */
 const visible = share => share < .001 ? 0 : share
 
+/** On the way to nothing or away from it, a scale keeps its other value. */
+export const held = (from, to, share) => lerp(from || to, to || from || 0, share)
+
 export function moment() {
   let values = [], count = 0, focus = 0, arrivals = [], changed = 0, born, last = 0
   let caption, renewed

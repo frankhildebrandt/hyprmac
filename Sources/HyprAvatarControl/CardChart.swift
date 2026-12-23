@@ -4,13 +4,21 @@ extension Card {
   /// One or several values for each label.
   package struct Chart: Codable, Equatable, Sendable {
     package enum Kind: String, CaseIterable, Codable, Sendable {
-      case bars, line, ring, waterfall, heatmap
+      case bars, line, ring, waterfall, heatmap, funnel
 
-      var limit: Int {
+      package var limit: Int {
         switch self {
         case .bars, .waterfall, .heatmap: 12
         case .line: 31
-        case .ring: 8
+        case .ring, .funnel: 8
+        }
+      }
+
+      /// A course and a funnel need a next entry.
+      var range: ClosedRange<Int> {
+        switch self {
+        case .line, .funnel: 2...limit
+        case .bars, .ring, .waterfall, .heatmap: 1...limit
         }
       }
 
@@ -18,7 +26,7 @@ extension Card {
         switch self {
         case .bars, .line: 5
         case .heatmap: 24
-        case .ring, .waterfall: 1
+        case .ring, .waterfall, .funnel: 1
         }
       }
     }
@@ -86,9 +94,10 @@ extension Card {
       }
       let series = try fields.take("series").map { try Self.names($0, for: kind) }
       let stacked = try fields.flag("stacked")
-      guard let list = fields.take("values") as? [Any],
-        (kind == .line ? 2 : 1)...kind.limit ~= list.count
-      else { throw CommandError("Expected values as a list of up to \(kind.limit) entries") }
+      guard let list = fields.take("values") as? [Any], kind.range ~= list.count else {
+        throw CommandError(
+          "Expected values as a list of \(kind.range.lowerBound) to \(kind.limit) entries")
+      }
       self.kind = kind
       values = try list.map { try Entry($0, series: series?.count) }
       unit = try fields.text("unit", limit: 24)

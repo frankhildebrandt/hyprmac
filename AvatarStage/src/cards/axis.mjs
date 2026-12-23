@@ -15,7 +15,7 @@ const thinned = 36, single = 50
 const roomy = 8
 
 /** A short unit such as % or km stands beside the amounts, unless many of them stand side by side. */
-const isBeside = ({ unit, values: { length } }) => Boolean(unit) && unit.length <= 3 && (length <= roomy || length > crowded)
+export const isBeside = ({ unit, values: { length } }) => Boolean(unit) && unit.length <= 3 && (length <= roomy || length > crowded)
 export const amountOf = (value, digits, chart, locale) => format(value, digits, locale) + (isBeside(chart) ? ' ' + chart.unit : '')
 
 /** The middle of every column, and the vertical place of a value between the texts. A low box has less room for them. */
