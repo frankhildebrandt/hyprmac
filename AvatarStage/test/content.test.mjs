@@ -309,3 +309,14 @@ test('the values of all tiles stand on one line and have one size, unless a sing
   assert.ok(uneven[0].size > 1.2 * uneven[1].size, JSON.stringify(uneven))
   for (const row of [even, uneven]) assert.ok(row.every(({ y }) => Math.abs(y - row[0].y) < 1e-6), JSON.stringify(row))
 })
+
+test('an amount stands below its point where the line comes from above, if there is room', () => {
+  const chart = { kind: 'line', values: [8, 5, 9, 6].map((value, i) => ({ label: 'q' + i, value })) }
+  const shown = amounts => written({ chart }, { value: i => amounts[i] }).filter(({ text }) => /^\d$/.test(text)).map(({ y }) => y)
+  const [first, valley, peak, last] = shown([8, 5, 9, 6])
+  assert.ok(peak < first && last > first && valley > last, [first, valley, peak, last].join())
+  const above = written({ chart: { ...chart, kind: 'bars' } }, { value: i => [8, 5, 9, 6][i] }).filter(({ text }) => /^\d$/.test(text)).map(({ y }) => y)
+  assert.ok(valley > above[1] + 40 && last > above[3] + 40 && Math.abs(peak - above[2]) < 1)
+  const names = written({ chart }, { value: i => [8, 0, 9, 6][i] })
+  assert.ok(names.find(({ text }) => text === '0').y < names.find(({ text }) => text === 'q1').y - 40)
+})
