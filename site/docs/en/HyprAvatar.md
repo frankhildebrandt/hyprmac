@@ -151,7 +151,8 @@ rear wall, without any projection. Now and then a light runs through the lines.
 
 The holodeck always stands. Colors, photos and rooms are projections in front of it. When
 one ends, it breaks into tiles and falls, and the holodeck appears behind it. If a new one
-follows, it then builds up from the floor.
+follows, it then builds up from the floor. The rear wall stands 2.5 metres behind the middle
+and only moves further away if the place of the figure is too far back.
 
 The light `holodeck` brings you back at any time and takes a photo away. For your own
 light, use the grid as the backdrop:

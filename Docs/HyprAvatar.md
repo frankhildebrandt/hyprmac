@@ -154,7 +154,8 @@ Rückwand, ohne jede Projektion. Ab und zu läuft ein Licht durch die Linien.
 
 Das Holodeck steht immer. Farben, Fotos und Räume sind Projektionen davor. Endet eine,
 zerbricht sie in Kacheln und stürzt ab, dahinter kommt das Holodeck zum Vorschein. Folgt
-eine neue, baut sie sich danach vom Boden her auf.
+eine neue, baut sie sich danach vom Boden her auf. Die Rückwand steht 2,5 Meter hinter der
+Mitte und rückt nur weiter weg, wenn die Figur ihren Platz zu weit hinten hat.
 
 Mit der Lichtstimmung `holodeck` kehrst du jederzeit dorthin zurück, ein Foto
 verschwindet dabei. Für eigenes Licht nimm das Raster als Hintergrund:

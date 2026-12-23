@@ -75,6 +75,7 @@ export function stage(canvas, report, measured) {
     isAuto = state.camera === 'auto'
     set.set(state.room, photo)
     home = state.avatar
+    set.wall.stand(home, time)
     acting.set(state.avatar, time, state.speech, hasWork(state) ? undefined : ground(state))
     speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
     frame.set(state.camera, time, state.place.space?.cameraDistance)
