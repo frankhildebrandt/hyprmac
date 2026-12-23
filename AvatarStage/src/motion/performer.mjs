@@ -36,11 +36,12 @@ export function performer() {
     }
   }
 
-  function at(time) {
+  /** A feeling is an offset that passes, for example the answer to a notice. */
+  function at(time, feeling = {}) {
     const step = route.at(time - departed)
     const busy = effort(gesture?.name, time - started), words = speech.at(time)
     const calm = (1 - busy) * (1 - step.stride) * (1 - (words?.strength ?? 0))
-    const quiet = [idle(time, calm), mood.at(time), gait(step)].reduce(add, blended(time))
+    const quiet = [idle(time, calm), mood.at(time), feeling, gait(step)].reduce(add, blended(time))
     const pose = words ? add(quiet, talk(words, busy)) : quiet
     return { pose: { ...bounded(pose), visemes: words?.visemes ?? {} }, step, busy, words }
   }
