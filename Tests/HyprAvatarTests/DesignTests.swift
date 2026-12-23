@@ -212,3 +212,17 @@ func aFaultyDesignNamesTheField(_ design: String, _ field: String) {
   let pages = company.fixture.shoots[0].talk.pages
   #expect(pages.map(\.design?.colors) == [["#e30613"], nil])
 }
+
+/// A reader sees the same card twice, because it looks different.
+@MainActor @Test func theSameCardInAnotherDesignIsAPageOfItsOwn() throws {
+  let company = try Company()
+  defer { company.fixture.close() }
+  try company.install()
+  let card = #""card":{"title":"a","items":["1"]}"#
+  let slides =
+    #"{\#(card)},{\#(card),"commands":[["avatar.use","acme"]]},{"focus":1},{\#(card)}"#
+  let reply = try company.run(
+    "avatar.film.export",
+    #"{"file":"\#(company.fixture.environment.root.path)/a.pdf","deck":{"slides":[\#(slides)]}}"#)
+  #expect(reply["pages"] as? Int == 2)
+}

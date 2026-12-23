@@ -238,7 +238,7 @@ import HyprIPC
     let script = talk.script()
     reply["problems"] = script.problems.isEmpty ? nil : script.problems
     if plan.format == nil {
-      reply["pages"] = talk.deck.pages.count
+      reply["pages"] = talk.pages.count
     } else {
       reply["seconds"] = script.seconds.rounded()
     }

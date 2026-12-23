@@ -31,21 +31,3 @@ extension Wire {
     try decode(String(decoding: JSONEncoder().encode(value), as: UTF8.self))
   }
 }
-
-extension FilmTalk {
-  /// A slide for a document, in the design that the stage has at that time.
-  struct Page {
-    let slide: Display
-    let design: Design?
-  }
-
-  /// The commands of the slides may change the design on the way.
-  var pages: [Page] {
-    var stage = stage
-    let designs = deck.slides.map { slide in
-      _ = stage.direct(slide.commands ?? [], lights: lights, addons: addons)
-      return stage.design?.look
-    }
-    return deck.pages.map { Page(slide: $0.display, design: designs[$0.index]) }
-  }
-}

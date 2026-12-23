@@ -547,7 +547,7 @@ Antwort mit `pages` die Zahl der Seiten. Auch `avatar.status`, der Hinweis am En
 - Eine Karte zeigt alle ihre Einträge auf einmal und in voller Helligkeit, auch wenn der
   Vortrag sie mit `shown` nacheinander aufdeckt oder mit `focus` einen hervorhebt.
 - Folien, die nur ein weiteres Detail derselben Folie zeigen, teilen sich eine Seite. Ändern
-  sich die Werte einer Karte, bekommt der neue Stand seine eigene.
+  sich die Werte einer Karte oder das Design, bekommt der neue Stand seine eigene.
 - Ein Bild erscheint ganz, auch wenn der Vortrag hineinzoomt. Von einem Video bleibt das erste
   Bild, ein Timer zeigt seine volle Zeit.
 - Der Text der Karten lässt sich im PDF suchen und kopieren.

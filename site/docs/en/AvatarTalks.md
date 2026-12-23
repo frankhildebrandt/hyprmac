@@ -541,7 +541,7 @@ also work as for a film.
 - A card shows all its entries at once and in full brightness, even if the talk reveals them
   one by one with `shown` or highlights one with `focus`.
 - Slides that only show another detail of the same slide share a page. If the values of a card
-  change, the new state gets a page of its own.
+  or the design change, the new state gets a page of its own.
 - A picture appears as a whole, even if the talk zooms in. A movie leaves its first picture, and
   a timer shows its full time.
 - The text of the cards can be searched and copied in the PDF.
