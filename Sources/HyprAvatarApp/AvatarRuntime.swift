@@ -22,6 +22,7 @@ import HyprIPC
   /// They end notices and speeches and turn the pages of a deck that plays by itself.
   private let timers = Timers()
   private let files: FileDesk
+  private var scene: SavedScene { SavedScene(url: environment.scene) }
   package private(set) var settings = AvatarSettings()
 
   package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
@@ -54,7 +55,8 @@ import HyprIPC
     }
     try desk.load()
     do { try load() } catch { configError = error.localizedDescription }
-    try show(saved() ?? settings.start(desk.addons))
+    try show(
+      scene.load(settings.lights, desk.addons, files) ?? settings.start(desk.addons))
     desk.ask()
     try watcher.start(environment.config) { [weak self] in
       _ = try? self?.execute([AvatarCommand.reload.rawValue])
@@ -231,32 +233,9 @@ import HyprIPC
     if next.timer != state?.timer { watch(next.timer) }
     state = next
     present(next)
-    save(next)
+    scene.save(next)
     files.photos.keep(only: Set([next.photo?.source].compactMap(\.self)))
     files.slides.keep(only: next.slides)
-  }
-
-  /// The scene from the last run. A damaged or outdated file is ignored.
-  private func saved() -> StageState? {
-    guard let data = try? Data(contentsOf: environment.scene),
-      var state = try? JSONDecoder().decode(StageState.self, from: data)
-    else { return nil }
-    state.restore(settings.lights, desk.addons)
-    if let photo = state.photo, !files.photos.store.contains(photo.source) { state.photo = nil }
-    if let picture = state.display?.picture, !files.slides.store.contains(picture) {
-      state.show(nil)
-    }
-    state.deck?.pause()
-    if let deck = state.deck, !deck.pictures.allSatisfy(files.slides.store.contains) {
-      state.deck = nil
-    }
-    return state
-  }
-
-  private func save(_ state: StageState) {
-    do { try JSONEncoder().encode(state).write(to: environment.scene, options: .atomic) } catch {
-      NSLog("%@", error.localizedDescription)
-    }
   }
 
   /// Keep the previous configuration unless every declaration and shortcut works.
