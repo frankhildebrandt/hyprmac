@@ -94,3 +94,10 @@ test('a mood and a gesture together stay within the documented ranges', () => {
     assert.ok(open >= 0 && Math.abs(smile) <= 1 && closed >= 0 && closed <= 1, smile + ' ' + closed)
   }
 })
+
+test('a passing feeling lies on top of the mood', () => {
+  const actor = performer()
+  actor.set(mark, 0)
+  const smile = feeling => actor.at(5, feeling).pose.mouth[2]
+  assert.ok(Math.abs(smile({ mouth: [0, 0, -.5] }) - (smile() - .5)) < 1e-9)
+})

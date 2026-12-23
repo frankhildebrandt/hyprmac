@@ -148,10 +148,13 @@ in place.
 
 | Field | Meaning |
 | --- | --- |
-| `file` | Absolute path of a picture, such as JPEG, PNG or HEIC. |
+| `file` | Absolute path of a picture, such as JPEG, PNG or HEIC, or of a movie, such as MP4 or MOV. |
 | `x`, `y` | Most important point of the photo from the top left, `0` to `1`. It stays in view when the window cuts something off. |
 | `zoom` | Magnification from `1` to `4`. |
 | `duration` | Length of the transition from `0` to `5` seconds, 2.4 by default. |
+
+A movie runs in a loop and without sound. One whose end leads back to its start looks
+best.
 
 Another crop of the same photo glides into place without a grid. A new light
 keeps the photo and makes it brighter or darker. HyprAvatar stores a copy,
@@ -419,8 +422,9 @@ hyprmacctl avatar effect confetti
 Notices float in front of the stage and keep their size with every camera. They
 swing in from the side, stack up and make way for the display. The camera makes room
 for the two newest, so that they cover nothing. In the holodeck, a wave of their
-color runs through the grid, and the figure glances at every new one. A notice that
-changes its kind calls in the same way.
+color runs through the grid. The figure glances at every new one, and for a moment its
+face matches: it is happy about a success and sad about an error. A notice that changes
+its kind calls in the same way.
 
 ```sh
 hyprmacctl avatar notice set '{ "title": "Tee ist fertig", "kind": "reminder" }'

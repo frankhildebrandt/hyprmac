@@ -241,3 +241,24 @@ func aCardDrawsItsValuesAndMovesToNewOnes() async throws {
   }
   #expect(green[0] > 100 && green[1] > green[0] * 5 / 4, "\(green)")
 }
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aMovieBehindTheSceneStartsAgainAtItsEnd() async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: "movie-" + UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: folder) }
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  let movie = folder.appending(path: "clip.mp4")
+  try redThenBlue.write(to: movie)
+  let stage = StageView(files: URL(filePath: try #require(files)), pictures: folder)
+  var state = try StageState(light: "day", camera: .full, lights: LightTable())
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  state.photo = try PhotoPatch(#"{"duration":0}"#).applied(
+    to: nil, source: PictureStore(folder, .photos).take(movie.path))
+  for (seconds, isRed) in [(0.5, true), (1.5, false), (2.5, true)] {
+    let data = try await stage.still(
+      [(state, seconds: 10)], at: 10 + seconds, width: 320, height: 240)
+    let color = try #require(NSBitmapImageRep(data: data)?.colorAt(x: 20, y: 20))
+    #expect((color.redComponent > color.blueComponent) == isRed, "after \(seconds) s")
+  }
+}

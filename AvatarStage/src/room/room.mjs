@@ -39,11 +39,12 @@ export function room(renderer, camera, root, report) {
     photos.use(photo?.source)
   }
 
-  /** The previous look stays until the requested photo has loaded. */
+  /** The previous look stays until the requested photo has loaded. A movie runs in a loop. */
   function dress(time, { pulse, ripple }) {
     const texture = photos.get(photo?.source)
     if (!photo) wall.set(look, time)
     else if (texture) wall.set(look, time, { ...photo, texture })
+    photos.play(time, true)
     wall.tick(time, lit.ambient, pulse, shown.ambient ? lit.ambient / shown.ambient : 1, ripple)
     photos.release(wall.uses)
   }

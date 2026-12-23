@@ -136,3 +136,14 @@ test('every call sends a ripple in the colour of its kind through the grid', () 
   assert.equal(shown.ripple(5.5).colour, '#4fe3aa')
   assert.equal(shown.ripple(9), undefined)
 })
+
+test('the figure feels with the newest notice and calms down again', () => {
+  const shown = notices(new Scene(), () => ({ texture: {}, draw() {}, dispose() {} }))
+  const smile = time => shown.feeling(time)?.mouth?.[2] ?? 0
+  assert.equal(shown.feeling(0), undefined)
+  shown.set([note('a', { kind: 'success' })], 1)
+  assert.ok(smile(1.1) < .05 && smile(2.5) > .2)
+  assert.equal(shown.feeling(9), undefined)
+  shown.set([note('a', { kind: 'error' })], 10)
+  assert.ok(smile(11.5) < -.4)
+})

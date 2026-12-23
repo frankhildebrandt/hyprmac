@@ -51,11 +51,19 @@ import Testing
   }
 }
 
-@MainActor @Test func aMovieBelongsOnTheDisplayAndMustBeReadable() throws {
+@MainActor @Test func aMovieAlsoFillsTheBackdropAndReturnsAfterARestart() throws {
   try stage { fixture, movie in
-    #expect(throws: CommandError.self) {
-      try fixture.runtime.execute(["avatar.photo.set", #"{"file":"\#(movie)"}"#])
-    }
+    try fixture.runtime.execute(["avatar.photo.set", #"{"file":"\#(movie)","zoom":1.2}"#])
+    let photo = try #require(fixture.shown.last?.photo)
+    #expect(photo.source.hasPrefix("/photos/") && photo.source.hasSuffix(".clip"))
+    fixture.restart()
+    try fixture.runtime.start()
+    #expect(fixture.shown.last?.photo == photo)
+  }
+}
+
+@MainActor @Test func aCardShowsNoMovieAndAMovieMustBeReadable() throws {
+  try stage { fixture, movie in
     #expect(throws: CommandError.self) {
       try fixture.runtime.execute([
         "avatar.display.set", #"{"card":{"title":"a","picture":"\#(movie)"}}"#,
@@ -72,6 +80,7 @@ import Testing
   #expect(AvatarCommand.files(["avatar.display.set", #"{"file":"/a.mov"}"#]) == ["/a.mov"])
   let deck = #"{"slides":[{"file":"/a.mp4"},{"card":{"title":"a","picture":"/b.png"}},{"zoom":2}]}"#
   #expect(AvatarCommand.files(["avatar.deck.open", deck]) == ["/a.mp4", "/b.png"])
+  #expect(AvatarCommand.files(["avatar.photo.set", #"{"file":"/a.mov"}"#]) == ["/a.mov"])
   #expect(AvatarCommand.files(["avatar.gesture", "wave"]).isEmpty)
 }
 

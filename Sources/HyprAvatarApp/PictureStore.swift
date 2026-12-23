@@ -25,7 +25,7 @@ struct PictureStore: Sendable {
   }
 
   /// Copy a picture upright and at most in 4K. Screenshots stay free of losses. The same picture always gets the same source.
-  func takePicture(_ path: String) throws -> String {
+  private func takePicture(_ path: String) throws -> String {
     guard let data = Self.read(path), let (image, isLossless) = Self.decode(data) else {
       throw CommandError("Cannot read a picture in " + path)
     }

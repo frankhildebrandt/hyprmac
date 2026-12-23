@@ -494,7 +494,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.turn", 30` | Die Figur in Grad drehen. `0` blickt ins Publikum. |
 | `"avatar.scene.set", '{"ambient":0.5}'` | Einzelne Werte der [Szene](HyprAvatar.md#szene-ändern) als JSON ändern. |
 | `"avatar.scene.reset"` | Zur Szene aus der Lua-Datei von HyprAvatar zurückkehren. |
-| `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Ein [Foto](HyprAvatar.md#foto-als-hintergrund) hinter die Szene legen. |
+| `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Ein [Foto oder Video](HyprAvatar.md#foto-als-hintergrund) hinter die Szene legen. |
 | `"avatar.photo.remove"` | Zum Hintergrund ohne Foto zurückkehren. |
 | `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Eine Folie auf dem [Präsentationsdisplay](HyprAvatar.md#präsentationsdisplay) zeigen. |
 | `"avatar.display.remove"` | Die Anzeige schließen. |

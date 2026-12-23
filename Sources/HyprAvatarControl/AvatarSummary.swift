@@ -19,7 +19,7 @@ extension AvatarCommand {
     case .camera:
       "Choose a framing. auto holds the figure and all props, the others only the figure."
     case .setPhoto:
-      "Show a photo from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
+      "Show a photo or a looping movie from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
     case .removePhoto: "Take the photo away and return to the backdrop behind it"
     case .setDisplay:
       "Show a slide or screenshot on the glass display beside the figure, or point at a detail of it."

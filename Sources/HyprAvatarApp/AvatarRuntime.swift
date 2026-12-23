@@ -44,13 +44,14 @@ import HyprIPC
   }
 
   package func start() throws {
-    let (slides, movies) = (slides, movies)
+    let (photos, slides, movies) = (photos, slides, movies)
     server = try LocalServer(directory: environment.root) { [weak self] line in
       Wire.reply(line, commands: AvatarCommand.actions) { args in
         guard let self else { throw CommandError("HyprAvatar is stopping") }
         if args == [AvatarCommand.picture.rawValue] { return try self.savedPicture() }
+        let store = args.first == AvatarCommand.setPhoto.rawValue ? photos : slides
         try movies.prepare(AvatarCommand.files(args).filter(MovieClip.isMovie)) {
-          _ = try? slides.take($0)
+          _ = try? store.take($0)
         }
         return try Wire.decode(DispatchQueue.main.sync { try Wire.encode(self.execute(args)) })
       }
@@ -82,7 +83,7 @@ import HyprIPC
     case .resetScene: try show(settings.start(desk.addons))
     case .setPhoto:
       let patch = try PhotoPatch(args[1])
-      next.photo = try patch.applied(to: next.photo, source: patch.file.map(photos.takePicture))
+      next.photo = try patch.applied(to: next.photo, source: patch.file.map(photos.take))
       show(next)
     case .removePhoto:
       next.photo = nil

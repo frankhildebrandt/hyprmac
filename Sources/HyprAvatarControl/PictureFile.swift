@@ -12,6 +12,6 @@ enum PictureFile {
 
   static let schema: [String: String] = [
     "type": "string", "pattern": "^/",
-    "description": "Absolute path of a picture on this Mac, such as JPEG, PNG or HEIC.",
+    "description": "Absolute path of a picture or movie on this Mac. A movie plays without sound.",
   ]
 }

@@ -464,7 +464,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.turn", 30` | Turn the figure in degrees. `0` faces the audience. |
 | `"avatar.scene.set", '{"ambient":0.5}'` | Change single values of the [scene](HyprAvatar.md#change-the-scene) as JSON. |
 | `"avatar.scene.reset"` | Return to the scene from HyprAvatar’s Lua file. |
-| `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Put a [photo](HyprAvatar.md#photo-as-backdrop) behind the scene. |
+| `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Put a [photo or movie](HyprAvatar.md#photo-as-backdrop) behind the scene. |
 | `"avatar.photo.remove"` | Return to the backdrop without a photo. |
 | `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Show a slide on the [presentation display](HyprAvatar.md#presentation-display). |
 | `"avatar.display.remove"` | Close the display. |

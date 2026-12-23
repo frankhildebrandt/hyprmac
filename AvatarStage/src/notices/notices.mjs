@@ -1,6 +1,7 @@
 /** Notices float in front of everything and keep their size, whatever the camera shows. */
 import { Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three'
 import { follow } from '../follow.mjs'
+import { feeling } from '../motion/feeling.mjs'
 import { board } from './board.mjs'
 import { height, plate, width } from './plate.mjs'
 import { colours } from './sign.mjs'
@@ -62,6 +63,12 @@ export function notices(scene, createPlate = plate) {
     return { age: calling.call, colour: colours[kind], side: side.at(time), strength: ['warning', 'error'].includes(kind) ? 1.4 : .9 }
   }
 
+  /** The answer of the figure's face to the newest notice. */
+  function answer(time) {
+    const calling = latest(shown.at(time))
+    return calling && feeling(calling.notice.kind, calling.call)
+  }
+
   /** The figure looks at the newest notice, from its own side of the picture. */
   function glance(visible, camera) {
     const newest = latest(visible)
@@ -110,5 +117,5 @@ export function notices(scene, createPlate = plate) {
     group.updateMatrixWorld(true)
     attention = glance(visible, camera)
   }
-  return { set, draw, covered, ripple, get attention() { return attention } }
+  return { set, draw, covered, ripple, feeling: answer, get attention() { return attention } }
 }

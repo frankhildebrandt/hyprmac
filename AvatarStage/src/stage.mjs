@@ -68,7 +68,7 @@ export function stage(canvas, report) {
 
   function draw(time) {
     const { height = usualHeight } = actor.item, aspect = canvas.width / canvas.height
-    const { pose, step, busy, words } = acting.at(time)
+    const { pose, step, busy, words } = acting.at(time, news.feeling(time))
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     screen.draw(time, mark.position, aspect, height)
