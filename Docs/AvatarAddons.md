@@ -44,19 +44,72 @@ dem Modul nur gültige Werte.
 hyprmacctl avatar addon install "$PWD/lucky-wheel"
 hyprmacctl avatar prop list
 hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2, "z": -0.3, "yaw": -14 }'
-hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+hyprmacctl avatar prop call lucky-wheel fill '{"entries":"Pizza\nSushi\nBurger\nSalat\nPasta"}'
+hyprmacctl avatar prop call lucky-wheel draw '{}'
+sleep 4
 hyprmacctl avatar status
 hyprmacctl avatar picture
 ```
 
-Über MCP sind `prop` in `avatar_prop_set` und `values` echte JSON-Objekte:
+## Glücksrad befüllen und ziehen
+
+Jede Instanz von `lucky-wheel` startet mit den Feldern 1 bis 8, oben beginnend im
+Uhrzeigersinn. `avatar_prop_list` beschreibt die Funktionen. Über MCP sind `prop`
+in `avatar_prop_set` und `values` in `avatar_prop_call` JSON-Objekte. Sende die
+beiden Aufrufe nacheinander.
 
 ```json
 {
   "name": "avatar_prop_call",
-  "arguments": { "prop": "lucky-wheel", "function": "spin", "values": { "field": 3 } }
+  "arguments": {
+    "prop": "lucky-wheel", "function": "fill",
+    "values": { "entries": "Pizza\nSushi\nBurger\nSalat\nPasta" }
+  }
 }
 ```
+
+```json
+{
+  "name": "avatar_prop_call",
+  "arguments": { "prop": "lucky-wheel", "function": "draw", "values": {} }
+}
+```
+
+- `fill` ersetzt alle Felder dieses Rads und stellt Feld 1 ohne Drehung nach oben.
+  Sende `entries` jedes Mal als **einen Text mit 2 bis 12 Zeilen**. In jede Zeile
+  gehört ein Kurztext oder Emoji. Schreibe Zeilenumbrüche in JSON als `\n`.
+  Der Text darf mit Leerzeichen und Zeilenumbrüchen höchstens 500 UTF-8-Byte
+  umfassen. HyprAvatar entfernt Leerzeichen am Zeilenanfang und -ende und erlaubt
+  dann bis zu 12 Zeichen pro Eintrag. Ein zusammengesetztes Emoji zählt als ein
+  Zeichen. Leere Zeilen, auch am Ende, sind ungültig.
+- `draw` mit `{}` lässt HyprAvatar genau einmal ziehen. Jedes Feld ist gleich
+  wahrscheinlich, auch wenn Texte mehrfach vorkommen. CLI und MCP liefern das
+  Ergebnis sofort, zum Beispiel `{"accepted":true,"field":3,"text":"Burger"}`.
+  Das erste Feld hat die Nummer 1. Das Modul erhält den fertigen `spin`.
+  Ein Standbild, ein Film oder das Wiederherstellen der Szene zieht kein neues Los.
+- Mit `spin` und `{"field":3,"turns":2}` wählst du selbst Feld 3 und zwei volle
+  Umdrehungen. `turns` erlaubt 0 bis 10, `draw` verwendet immer den Standard 5.
+  Die Drehung dauert auch bei `turns: 0` **vier Sekunden**. Erst danach sind
+  `fill`, `spin` und `draw` wieder möglich. `light` mit `{"on":true}` funktioniert
+  jederzeit. Bei `busy`, ungültigem Text oder einem Ziel außerhalb der aktuellen
+  Feldzahl bleibt das Rad unverändert.
+
+### Auf Folien und im Film
+
+Stelle das Rad vor dem Vortrag oder auf einer früheren Folie auf. Beim ersten
+Erscheinen zeigt die Bühne schon die Endstellung. Verwende in `commands` nur
+feste Ziele mit `spin`. `draw` ist ein Live-Aufruf. Bei gleicher Belegung bleibt
+eine Live-Auswahl nach dem Vortrag erhalten. Mit einer anderen Folienbelegung
+kehrt das ursprüngliche Rad mit seinem bisherigen Ziel zurück.
+
+`fill` und danach `spin` dürfen auf derselben Folie stehen. Alle Befehle einer
+Folie beginnen gleichzeitig. Plane nach `spin` mindestens vier Sekunden bis zur
+nächsten Änderung ein. Probe, übersprungene Folien und Film berücksichtigen die
+Schritte und die Sprechdauer. Beim manuellen Blättern zählt die verstrichene
+Zeit. Eine übersprungene Drehung erscheint auf der Zielfolie in ihrer Endstellung.
+Konflikte stehen mit Foliennummer und Grund in `problems`. Während des Vortrags
+nennt `avatar_status` die letzten zehn unterschiedlichen Probleme des automatischen
+Blätterns. Ein neuer Vortrag oder das Schließen löscht diese Liste.
 
 ## Eine Requisite mit Funktionen
 
@@ -105,6 +158,7 @@ hyprmacctl avatar picture
 | `id` | Kleinbuchstaben, Ziffern und `-`, bis 48 Zeichen. Bleibt bei neuen Versionen gleich. |
 | `name` | Name für Menschen, bis 60 Zeichen. |
 | `kind` | `prop`, `avatar` oder `room`. |
+| `behavior` | Optional. `wheel` aktiviert die Regeln des Glücksrads für eine Requisite. |
 | `main` | Pfad des Moduls im Ordner, `.js` oder `.mjs`. |
 | `prompt` | Kurzer Prompt bis 400 Zeichen: Was ist es, was kann es und wann passt es? |
 | `functions` | Bis zu 32 Funktionen, bei jeder Art erlaubt. |
@@ -128,6 +182,14 @@ Teil von JSON Schema:
 Aussehen beim Aufstellen. Eine `description` je Parameter ist möglich. Lässt ein
 Aufruf einen Wert weg, bleibt der zuletzt gesetzte erhalten. Namen beginnen mit
 einem Kleinbuchstaben und enthalten Buchstaben, Ziffern oder `_`.
+
+Nur mit `"behavior": "wheel"` übernimmt HyprAvatar die Feldprüfung und Ziehung.
+Dafür braucht das Add-on `kind: "prop"`, `draw` ohne Parameter, `fill` mit genau
+einem freien String `entries` und `spin` mit `field` als `integer` von 1 bis 12
+und Standardwert 1. Der Standard für `entries` muss bereits gültig sein, ohne
+Randabstände und mit `\n` als Trenner. `fill` benötigt bei jedem Aufruf die
+vollständige Liste. Ohne `behavior` behalten gleichnamige Funktionen ihre
+bisherige Bedeutung.
 
 `main.js` baut die Requisite einmal auf und zeichnet danach nur noch:
 
@@ -255,8 +317,8 @@ bei derselben Zeit wieder entstehen, denn Filme werden Bild für Bild gerendert.
 Deshalb gilt:
 
 - Verwende weder `Math.random()` noch `Date`, `setTimeout` oder
-  `requestAnimationFrame`. Braucht ein Ergebnis Zufall, ist es ein Parameter,
-  den der Aufrufer wählt. Das Glücksrad erhält so sein Feld.
+  `requestAnimationFrame`. Das Modul zeichnet das gewählte Ziel. Beim Glücksrad
+  legt es der Aufrufer mit `spin` oder HyprAvatar mit `draw` fest.
 - Zähle nichts von Bild zu Bild hoch. Berechne die Stellung aus `since`.
 - Behandle `since === Infinity` als fertige Bewegung. `ease` und
   `Math.min(since / 4, 1)` tun das von selbst.

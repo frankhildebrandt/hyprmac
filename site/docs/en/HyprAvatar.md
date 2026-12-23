@@ -315,9 +315,18 @@ path of the folder:
 
 ```sh
 hyprmacctl avatar addon install "$PWD/Examples/avatar-addons/lucky-wheel"
+hyprmacctl avatar prop list
 hyprmacctl avatar prop set '{ "id": "lucky-wheel" }'
-hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+hyprmacctl avatar prop call lucky-wheel fill '{"entries":"Pizza\nSushi\nBurger\nSalat\nPasta"}'
+hyprmacctl avatar prop call lucky-wheel draw '{}'
 ```
+
+The [lucky wheel](AvatarAddons.md#fill-the-lucky-wheel-and-draw-a-winner) starts
+with numbers 1 to 8. `fill` replaces them with 2 to 12 short texts or emoji, one
+per line. `draw` picks a random field and immediately returns its number, starting
+at 1, and its text. Use `spin '{"field":3}'` to choose the third field yourself,
+Burger in this example. Wait four seconds after a spin before filling or spinning
+the wheel again. Each wheel has its own entries.
 
 You confirm a new add-on once on the Mac. If more arrive in the meantime, HyprAvatar
 then asks for all of them together. Later versions of the same ID then

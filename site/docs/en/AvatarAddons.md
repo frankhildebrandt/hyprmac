@@ -44,19 +44,69 @@ the module.
 hyprmacctl avatar addon install "$PWD/lucky-wheel"
 hyprmacctl avatar prop list
 hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2, "z": -0.3, "yaw": -14 }'
-hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+hyprmacctl avatar prop call lucky-wheel fill '{"entries":"Pizza\nSushi\nBurger\nSalat\nPasta"}'
+hyprmacctl avatar prop call lucky-wheel draw '{}'
+sleep 4
 hyprmacctl avatar status
 hyprmacctl avatar picture
 ```
 
-Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
+## Fill the lucky wheel and draw a winner
+
+Each instance of `lucky-wheel` starts with fields 1 to 8, clockwise from the top.
+`avatar_prop_list` describes its functions. Over MCP, `prop` in `avatar_prop_set`
+and `values` in `avatar_prop_call` are JSON objects. Send these calls in order.
 
 ```json
 {
   "name": "avatar_prop_call",
-  "arguments": { "prop": "lucky-wheel", "function": "spin", "values": { "field": 3 } }
+  "arguments": {
+    "prop": "lucky-wheel", "function": "fill",
+    "values": { "entries": "Pizza\nSushi\nBurger\nSalat\nPasta" }
+  }
 }
 ```
+
+```json
+{
+  "name": "avatar_prop_call",
+  "arguments": { "prop": "lucky-wheel", "function": "draw", "values": {} }
+}
+```
+
+- `fill` replaces all fields on this wheel and puts field 1 at the top without
+  spinning. Always send `entries` as **one string with 2 to 12 lines**, one short
+  text or emoji per line. Write line breaks as `\n` in JSON. The entire string
+  may contain up to 500 UTF-8 bytes before trimming. Each entry can have up to
+  12 characters after trimming leading and trailing spaces. A combined emoji
+  counts as one character. Blank lines, including a final empty line, are invalid.
+- `draw` with `{}` asks HyprAvatar to draw once. Each field has the same chance
+  of winning, even if some entries have the same text. CLI and MCP return the
+  result immediately, for example `{"accepted":true,"field":3,"text":"Burger"}`.
+  Fields start at 1. The module receives the resolved `spin`. Taking a still,
+  making a film or restoring the scene never draws another winner.
+- Use `spin` with `{"field":3,"turns":2}` to choose field 3 and two full turns.
+  `turns` accepts 0 to 10. `draw` always uses the default of 5. A spin takes
+  **four seconds**, even with `turns: 0`. Wait until it ends before calling
+  `fill`, `spin` or `draw` again. `light` with `{"on":true}` works at any time.
+  A busy wheel, invalid entries or a target outside the current field count
+  produce an error and leave the wheel unchanged.
+
+### On slides and in films
+
+Place the wheel before the talk or on an earlier slide. The stage shows the
+final position when the wheel first appears. Use `spin` with a fixed target in
+`commands`. `draw` is a live call. A live choice persists after the talk if the
+entries match. If a slide uses different entries, the original wheel returns
+with its previous target.
+
+A slide may call `fill` followed by `spin`. All commands on one slide start at
+the same time. Allow at least four seconds after a spin before the next change.
+Rehearsal, skipped slides and films account for each step and the duration of
+speech. Manual page turns use actual elapsed time. The destination slide shows
+the final position of any skipped spin. `problems` gives the slide number and
+reason for each conflict. During a talk, `avatar_status` lists up to ten recent
+distinct autoplay problems. Closing the talk or starting a new one clears them.
 
 ## A prop with functions
 
@@ -105,6 +155,7 @@ Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
 | `id` | Lowercase letters, digits and `-`, up to 48 characters. Stays the same in new versions. |
 | `name` | A name for people, up to 60 characters. |
 | `kind` | `prop`, `avatar` or `room`. |
+| `behavior` | Optional. `wheel` enables the rules of the lucky wheel for a prop. |
 | `main` | Path of the module in the folder, `.js` or `.mjs`. |
 | `prompt` | A short prompt of up to 400 characters: what is it, what can it do and when does it fit? |
 | `functions` | Up to 32 functions, allowed for every kind. |
@@ -128,6 +179,13 @@ Schema:
 look of the prop when it is placed. A `description` per parameter is optional.
 If a call omits a value, the last one stays. Names start with a lowercase letter
 and contain letters, digits or `_`.
+
+With `"behavior": "wheel"` HyprAvatar validates the fields and draws the winner.
+This requires `kind: "prop"`, `draw` with no parameters, `fill` with a single
+free-form string `entries` and `spin` with an `integer` parameter `field` from
+1 to 12, default 1. The default entries must already be valid and trimmed, with
+`\n` as the separator. Every `fill` call needs the full list. Without `behavior`,
+functions with the same names keep their original meaning.
 
 `main.js` builds the prop once and only draws after that:
 
@@ -255,8 +313,8 @@ always give the same picture, because films are rendered frame by frame.
 Therefore:
 
 - Do not use `Math.random()`, `Date`, `setTimeout` or `requestAnimationFrame`.
-  If a result needs chance, it is a parameter that the caller chooses. This is
-  how the lucky wheel receives its field.
+  The module draws the chosen target. For the lucky wheel the caller chooses it
+  with `spin` or HyprAvatar picks it with `draw`.
 - Do not count from frame to frame. Calculate the position from `since`.
 - Treat `since === Infinity` as a finished movement. `ease` and
   `Math.min(since / 4, 1)` do so by themselves.
