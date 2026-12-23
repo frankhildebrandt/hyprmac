@@ -60,7 +60,7 @@ import HyprIPC
   package func start() throws {
     let (files, voice) = (files, voice)
     server = try LocalServer(directory: environment.root) { [weak self] line in
-      Wire.reply(line, commands: AvatarCommand.actions) { args in
+      Wire.reply(line, commands: AvatarCommand.actions, app: .avatar) { args in
         guard let self else { throw CommandError("HyprAvatar is stopping") }
         if args == [AvatarCommand.picture.rawValue] { return try self.savedPicture() }
         let start = ContinuousClock.now

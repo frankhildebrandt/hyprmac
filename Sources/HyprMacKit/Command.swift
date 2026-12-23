@@ -7,13 +7,14 @@ typealias Command = HyprIPC.Action
 
 extension Command {
   var modes: [String] {
-    name == "voice.context" ? ["off", "local", "cloud", "lua"] : ["on", "off", "toggle"]
+    name == "voice.context" ? VoiceCommand.contextModes : Self.switchModes
   }
 
-  static let all =
-    desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
-    + TerminalSessionCommand.actions + [TerminalScrollCommand.action] + VoiceCommand.actions
-    + UpdateCommand.actions("terminal") + AvatarCommand.actions
+  private static let switchModes = ["on", "off", "toggle"]
+  private static let layouts = ["layout": Layout.allCases.map(\.rawValue)]
+  private static let directions = ["direction": Direction.allCases.map(\.rawValue)]
+
+  static let all = ToolApp.allCases.flatMap(\.actions)
   static let desktop = hostActions + UpdateCommand.actions("app")
 
   private static let hostActions = [
@@ -23,12 +24,14 @@ extension Command {
     Command("desktop.enable", ["enabled"], "Enable or pause automatic tiling"),
     Command(
       "desktop.reveal", ["mode"],
-      "Expose the primary desktop icons along the right edge (on, off, toggle)"),
+      "Expose the primary desktop icons along the right edge (on, off, toggle)",
+      choices: ["mode": switchModes]),
     Command("desktop.refresh", [], "Rescan application windows and apply layouts"),
     Command("workspace.focus", ["workspace"], "Show a workspace, creating it if needed"),
     Command(
       "workspace.set_rule", ["workspace", "monitor", "layout"],
-      "Set main, portrait or a display UUID and the initial layout until the next config reload"),
+      "Set main, portrait or a display UUID and the initial layout until the next config reload",
+      choices: layouts),
     Command(
       "workspace.clear_rule", ["workspace"],
       "Remove a rule until the next config reload, keeping the workspace in place"),
@@ -49,19 +52,21 @@ extension Command {
       "window.resize", ["window", "x", "y", "width", "height"],
       "Resize a tile or floating window using a global target frame"),
     Command(
-      "window.swap", ["window", "direction"], "Swap a tile with a neighbor on the same workspace"),
+      "window.swap", ["window", "direction"], "Swap a tile with a neighbor on the same workspace",
+      choices: directions),
     Command(
       "window.move_monitor", ["window", "direction"],
-      "Send a visible window to the adjacent display and follow it"),
+      "Send a visible window to the adjacent display and follow it", choices: directions),
     Command(
       "window.resize_step", ["window", "direction", "points"],
-      "Resize in whole points (at least 2). Right/down grow, left/up shrink."),
+      "Resize in whole points (at least 2). Right/down grow, left/up shrink.", choices: directions),
     Command(
       "window.maximize", ["window", "mode"],
-      "Temporarily maximize a visible window by ID or focused (on, off, toggle)"),
+      "Temporarily maximize a visible window by ID or focused (on, off, toggle)",
+      choices: ["mode": switchModes]),
     Command("window.move", ["window", "workspace"], "Send a window to another workspace"),
     Command("window.set_floating", ["window", "floating"], "Set floating by ID or focused"),
-    Command("layout.set", ["layout"], "Choose master or dwindle"),
+    Command("layout.set", ["layout"], "Choose master or dwindle", choices: layouts),
     Command("layout.ratio", ["ratio"], "Set the root or master share from 0.1 to 0.9"),
     Command(
       "animation.live_resize", ["bundle", "enabled"],

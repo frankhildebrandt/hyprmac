@@ -21,7 +21,8 @@ package enum Wire {
   }
 
   package static func reply(
-    _ text: String, commands: [Action], validate: ([String]) throws -> Void = { _ in },
+    _ text: String, commands: [Action], app: ToolApp? = nil,
+    validate: ([String]) throws -> Void = { _ in },
     mcp: Bool = false, discovery: (String, Message) -> Message? = { _, _ in nil },
     execute: ([String]) throws -> Message
   ) -> String? {
@@ -40,6 +41,11 @@ package enum Wire {
         throw CommandError("Expected named parameters")
       }
       let params = request["params"] as? Message ?? [:]
+      if let app, method == "tools/catalog" {
+        guard params.isEmpty else { throw CommandError("Expected no parameters") }
+        response["result"] = app.catalog(commands)
+        return try encode(response)
+      }
       if mcp, let result = discovery(method, params) {
         response["result"] = result
         return try encode(response)

@@ -64,8 +64,17 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   case quit = "browser.quit"
   case activate = "browser.window.activate"
 
+  private static let choices = [
+    "decision": closeDecisions, "placement": placements, "page": pages,
+    "scope": PinScope.allCases.map(\.rawValue),
+    "destination": LocationTarget.allCases.map(\.rawValue),
+    "operation": editing, "view": BrowserMode.allCases.map(\.rawValue) + ["configured"],
+  ]
+
   private func spec(_ fields: [String], _ description: String) -> Action {
-    Action(rawValue, fields, description, stringFields: Set(fields).subtracting(["offset"]))
+    Action(
+      rawValue, fields, description, stringFields: Set(fields).subtracting(["offset"]),
+      choices: Self.choices)
   }
 
   package var action: Action {
@@ -186,7 +195,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     _ text: String, execute: ([String]) throws -> Message
   ) -> String? {
     Wire.reply(
-      text, commands: actions, validate: { _ = try validatedAction($0) }, execute: execute)
+      text, commands: actions, app: .browser, validate: { _ = try validatedAction($0) },
+      execute: execute)
   }
 
   package static func validatedAction(_ args: [String]) throws -> Action {
