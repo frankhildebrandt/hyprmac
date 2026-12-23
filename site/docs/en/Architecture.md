@@ -29,7 +29,10 @@ stored personal entries and Lua rules in the target app’s profile when
 dictation starts. Local replacements follow optional text correction.
 Before sending hints to a cloud speech provider, HyprVoice narrows the
 original set of approved spellings to those still allowed. Invalid files
-suspend hints. The main actor checks the target again before insertion.
+suspend hints. For Groq, HyprVoice ranks remaining spellings by matches in
+approved field text, app, favorites and local usage. The main actor checks
+the target again before insertion. HyprVoice updates counts only after
+confirmed insertion and another check of the rules.
 The dedicated IPC server accepts no audio or keys and never
 returns transcripts or dictionary entries. Dictionary changes require
 local confirmation. For optional shared Accessibility access, both apps check
@@ -62,8 +65,11 @@ Changing the font preserves the PTY and terminal state.
 [HyprAvatar](HyprAvatar.md) separates state and drawing. Swift checks every
 command and owns the complete scene. The Three.js stage runs in WebKit,
 receives the whole state after each change and can therefore be reloaded at any
-time. It has no access to the network or to files. [Add-ons](AvatarAddons.md)
-provide figures, rooms and props as modules for this page. The last call of each
+time. It has no access to the network or to files. Swift prepares copies of slides
+and photos. It also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud and
+keeps the key in the keychain. Every picture follows from state and time alone, so
+a second stage without a window can draw the same talk picture by picture for a
+[film](AvatarTalks.md#film). [Add-ons](AvatarAddons.md) provide figures, rooms and props as modules for this page. The last call of each
 prop is part of the state in Swift as well.
 
 ## Responsibilities
@@ -73,7 +79,7 @@ prop is part of the state in Swift as well.
 | HyprMac | Workspaces, window assignments, layouts, intended focus | AppKit, Accessibility, display and input events |
 | [HyprVoice](HyprVoice.md) | Dictation, app rules and delivery to the active text field | AppKit, SwiftUI, Speech, AVFoundation and Accessibility |
 | [HyprBrowser](HyprBrowser.md) | Profiles, named windows, tabs, pins, and navigation | AppKit, SwiftUI, and WebKit |
-| [HyprAvatar](HyprAvatar.md) | Scene, figure, camera and your own lights | AppKit and WebKit with WebGL |
+| [HyprAvatar](HyprAvatar.md) | Scene, figure, camera, talk, notices, speech and your own lights | AppKit, WebKit with WebGL, AVFoundation and Speech |
 | [HyprTerm](HyprTerm.md#the-first-native-window) | One temporary session per window. Tabs and splits are planned. | AppKit, SwiftUI and Ghostty with Metal |
 | [HyprTerm session service](HyprTerm.md#detaching-and-reattaching) (preferred approach) | Processes, terminal state, input and output | Pseudoterminals (PTYs) |
 

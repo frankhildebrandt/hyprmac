@@ -32,7 +32,10 @@ im Profil der Ziel-App zusammen. Lokale Ersetzungen folgen der optionalen
 Textkorrektur. Vor dem Versand an einen Cloud-Sprachanbieter beschränkt
 HyprVoice die anfangs freigegebenen Schreibweisen auf die weiterhin
 erlaubten. Bei ungültigen Dateien entfallen die Hinweise.
-Der MainActor prüft das Ziel vor dem Einfügen erneut.
+Für Groq sortiert HyprVoice die verbleibenden Schreibweisen nach Treffern
+im freigegebenen Feldtext, App, Favoriten und lokaler Nutzung.
+Der MainActor prüft das Ziel vor dem Einfügen erneut. Erst nach bestätigter
+Einfügung und erneuter Regelprüfung aktualisiert HyprVoice die Wortzähler.
 Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
 keine Transkripte oder Wörterbucheinträge aus. Änderungen am Wörterbuch
 erfordern eine lokale Bestätigung. Für die optional gemeinsam genutzten Bedienungshilfen
@@ -68,6 +71,10 @@ Bei einem Schriftwechsel bleiben PTY und Terminalzustand erhalten.
 Befehl und besitzt die vollständige Szene. Die Bühne mit Three.js läuft in
 WebKit, erhält nach jeder Änderung den ganzen Zustand und kann deshalb
 jederzeit neu geladen werden. Sie hat keinen Zugriff auf Netz oder Dateien.
+Folien und Fotos bereitet Swift als Kopien auf. Swift holt auch die optionale
+[Stimme](AvatarTalks.md#stimme) bei Google Cloud, der Schlüssel liegt im Schlüsselbund.
+Jedes Bild folgt allein aus Zustand und Uhrzeit. Für einen [Film](AvatarTalks.md#film)
+zeichnet deshalb eine zweite Bühne ohne Fenster denselben Vortrag Bild für Bild.
 [Add-ons](AvatarAddons.md) liefern Figuren, Räume und Requisiten als Module für
 diese Seite. Auch der letzte Aufruf jeder Requisite gehört zum Zustand in Swift.
 
@@ -78,7 +85,7 @@ diese Seite. Auch der letzte Aufruf jeder Requisite gehört zum Zustand in Swift
 | HyprMac | Workspaces, Fensterzuordnungen, Layouts, gewünschter Fokus | AppKit, Accessibility, Monitor- und Eingabeereignisse |
 | [HyprVoice](HyprVoice.md) | Diktat, App-Regeln und Übergabe an das aktive Textfeld | AppKit, SwiftUI, Speech, AVFoundation und Accessibility |
 | [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs, Pins und Navigation | AppKit, SwiftUI und WebKit |
-| [HyprAvatar](HyprAvatar.md) | Szene, Figur, Kamera und eigene Lichtstimmungen | AppKit und WebKit mit WebGL |
+| [HyprAvatar](HyprAvatar.md) | Szene, Figur, Kamera, Vortrag, Hinweise, Sprache und eigene Lichtstimmungen | AppKit, WebKit mit WebGL, AVFoundation und Speech |
 | [HyprTerm](HyprTerm.md#das-erste-native-fenster) | Eine temporäre Sitzung pro Fenster. Tabs und Splits sind geplant. | AppKit, SwiftUI und Ghostty mit Metal |
 | [HyprTerm-Sitzungsdienst](HyprTerm.md#trennen-und-wiederverbinden) (bevorzugte Variante) | Prozesse, Terminalzustand, Ein- und Ausgabe | Pseudoterminals (PTYs) |
 

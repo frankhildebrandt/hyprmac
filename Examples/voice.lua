@@ -40,7 +40,8 @@ word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})
 -- word("com.example.editor", "GitHub")
 -- Only cloud=true shares this spelling with the selected cloud speech provider,
 -- even when you do not say it. Variants stay local.
--- word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true})
+-- favorite=true prioritizes approved Groq hints without granting sharing permission.
+-- word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true, favorite=true})
 
 -- Existing one-to-one replacements always stay local.
 replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")

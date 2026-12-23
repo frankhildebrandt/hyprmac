@@ -1,0 +1,95 @@
+---
+import type { MarkdownHeading } from 'astro'
+import { ui } from '../ui'
+import type { Language } from '../links'
+import Contents from './Contents.astro'
+interface Props {
+  lang: Language
+  headings: MarkdownHeading[]
+}
+const { lang, headings } = Astro.props
+const sections = headings.filter(({ depth }) => depth === 2 || depth === 3)
+const chapters = sections.flatMap((section, index) => {
+  if (section.depth === 3) return []
+  const rest = sections.slice(index + 1)
+  const end = rest.findIndex(({ depth }) => depth === 2)
+  return [{ ...section, parts: end < 0 ? rest : rest.slice(0, end) }]
+})
+---
+
+<Contents name={ui[lang].sections} secondary>
+  <ul class="sections">
+    {chapters.map(({ slug, text, parts }) => (
+      <li>
+        <a href={'#' + slug}>{text}</a>
+        {parts.length > 0 && (
+          <ul>
+            {parts.map(({ slug, text }) => (
+              <li>
+                <a href={'#' + slug}>{text}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
+    ))}
+  </ul>
+</Contents>
+<script>
+  const list = document.querySelector<HTMLElement>('.sections')!
+  const nav = list.closest('nav')!
+  const links = [...list.querySelectorAll('a')]
+  const headings = links.map((link) => document.getElementById(decodeURI(link.hash.slice(1)))!)
+  let current: HTMLAnchorElement | undefined
+
+  /** Mark the last heading that has reached the upper part of the window. */
+  function follow() {
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2
+    const next = atEnd
+      ? links.at(-1)
+      : links[headings.findLastIndex((heading) => heading.getBoundingClientRect().top < 120)]
+    if (next === current) return
+    current?.removeAttribute('aria-current')
+    next?.setAttribute('aria-current', 'location')
+    current = next
+    if (next) nav.scrollTop = next.offsetTop - nav.clientHeight / 2
+  }
+
+  addEventListener('scroll', follow, { passive: true })
+  addEventListener('resize', follow)
+  follow()
+</script>
+<style>
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sections {
+    margin-inline: 18px 10px;
+    border-left: 1px solid #ffffff1c;
+    color: #c9c6d6;
+  }
+  a {
+    display: block;
+    margin-left: -1px;
+    padding: 5px 8px 5px 14px;
+    border-left: 2px solid transparent;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  li li a {
+    padding-block: 3.5px;
+    padding-left: 28px;
+  }
+  ul ul {
+    color: var(--muted);
+  }
+  a:hover {
+    color: white;
+  }
+  a[aria-current] {
+    border-color: var(--accent);
+    color: #ffacc2;
+  }
+</style>

@@ -4,6 +4,8 @@ import SwiftUI
 
 struct DictionaryPreferences: View {
   let setup: VoiceSetup
+  @State private var resetting = false
+  @State private var resetFailed = false
   @State private var query = ""
   private var text: AppText { setup.text }
 
@@ -21,6 +23,27 @@ struct DictionaryPreferences: View {
         }
         .buttonStyle(.borderedProminent).disabled(setup.dictionary.invalid)
       }
+      HStack {
+        Text(
+          verbatim: text(
+            "To rank Groq hints, HyprVoice counts shared words locally per app after insertion with any model."
+          )
+        )
+        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Spacer()
+        Button(text("Reset word counts")) { resetting = true }
+          .alert(text("Reset word counts"), isPresented: $resetting) {
+            Button(text("Cancel"), role: .cancel) {}
+            Button(text("Reset word counts"), role: .destructive) {
+              resetFailed = !setup.resetUsage()
+            }
+          } message: {
+            Text(
+              verbatim: text(
+                "Clear Groq word counts for all apps? Favorites and sharing stay unchanged."))
+          }
+      }
+      if resetFailed { warning("Couldn’t reset word counts.") }
       if setup.dictionary.invalid {
         warning("Check ~/.hyprvoice/dictionary.json. Editing and cloud hints are paused.")
       } else if setup.invalid {

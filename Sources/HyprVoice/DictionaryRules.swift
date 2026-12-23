@@ -29,9 +29,9 @@ extension VoiceWord {
       end
       assert(count == #variants)
       for key, value in pairs(options) do
-        assert(key == "cloud" and type(value) == "boolean")
+        assert((key == "cloud" or key == "favorite") and type(value) == "boolean")
       end
-      record("word")(bundle, spelling, options.cloud == true, unpack(variants))
+      record("word")(bundle, spelling, options.cloud == true, options.favorite == true, unpack(variants))
     end
     """#
 }
@@ -43,7 +43,7 @@ extension VoiceProfile {
     dictionaryWords.append(word.spelling)
     let phrases = word.phrases
     if word.cloud && phrases.allSatisfy({ vocabulary[$0] == nil }) {
-      cloudWords.append(word.spelling)
+      cloudEntries.append(word)
     }
     for phrase in phrases where vocabulary[phrase] == nil { vocabulary[phrase] = word.spelling }
   }

@@ -74,6 +74,7 @@ import HyprIPC
 
   func begin(_ app: Target) throws {
     let profile = settings.profile(for: app.bundle)
+    let versions = profile.cloudEntries.isEmpty ? nil : settings.usageVersions
     state.target = app
     state.profile = profile
     var credential: String?
@@ -168,7 +169,7 @@ import HyprIPC
           }
           return try await models.transcribe(wave, for: profile)
         }
-        await self?.complete(text, for: app, id: id)
+        await self?.complete(text, for: app, id: id, versions: versions)
       } catch {
         guard self?.state.dictation.id == id else { return }
         self?.clear()
@@ -194,7 +195,9 @@ import HyprIPC
     return original.focus.matches(now.focus)
   }
 
-  private func complete(_ text: String, for app: Target, id: UUID) async {
+  private func complete(_ text: String, for app: Target, id: UUID, versions: [VoiceRuleVersion]?)
+    async
+  {
     guard state.dictation.id == id else { return }
     var finished = state.dictation
     if let words = finished.complete(text, for: id) {
@@ -205,7 +208,13 @@ import HyprIPC
         delivered = await stillFocused(app) ? await insert(app, words) : false
       }
       guard state.dictation.id == id else { return }
-      if !delivered { state.pending = words }
+      if delivered {
+        deadline?.cancel()
+        await recordUsage(words, for: app, versions: versions)
+        guard state.dictation.id == id else { return }
+      } else {
+        state.pending = words
+      }
     }
     clear()
     changed()

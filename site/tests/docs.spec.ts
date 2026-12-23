@@ -26,12 +26,79 @@ test('Markdown links take readers to the right section or source file', async ({
 test('reading a chapter provides both chapter and section navigation', async ({ page }) => {
   await page.goto('docs/')
   const chapters = page.getByRole('navigation', { name: 'Dokumentation' })
-  await expect(chapters.getByRole('link')).toHaveCount(globSync('../Docs/*.md').length)
+  await expect(chapters.locator('a')).toHaveCount(globSync('../Docs/*.md').length)
   await chapters.getByRole('link', { name: 'Workspaces und Layouts' }).click()
   await expect(page).toHaveURL(/\/docs\/workspaces\/$/)
   const sections = page.getByRole('navigation', { name: 'Auf dieser Seite' })
   await sections.getByRole('link', { name: 'Direkte Manipulation' }).click()
   await expect(page.locator(':target')).toHaveText('Direkte Manipulation')
+})
+
+test('chapters are grouped by app and only the group of the open chapter is unfolded', async ({
+  page,
+}) => {
+  await page.goto('docs/')
+  const chapters = page.getByRole('navigation', { name: 'Dokumentation' })
+  const visible = chapters.locator('.group a:visible')
+  await expect(visible).toHaveText([
+    'Erste Schritte',
+    'Lua-Konfiguration',
+    'Workspaces und Layouts',
+    'HyprVoice',
+  ])
+  await chapters.getByText('HyprBrowser', { exact: true }).click()
+  await chapters.getByRole('link', { name: 'Bedienung' }).click()
+  await expect(page).toHaveURL(/\/docs\/browser-interaction\/$/)
+  await expect(chapters.getByRole('link', { name: 'Bedienung' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(visible).toHaveText([
+    'Erste Schritte',
+    'Bedienung',
+    'T3 Code',
+    'Aufbau',
+    'HyprVoice',
+  ])
+})
+
+test('the command line tools share one group', async ({ page }) => {
+  await page.goto('docs/hypr-keepr/')
+  const group = page.locator('.group', { hasText: 'CLI-Tools' })
+  await expect(group.locator('a:visible')).toHaveText(['hyprmacctl und MCP', 'HyprKeepr'])
+  await expect(group.getByRole('link', { name: 'HyprKeepr' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+})
+
+test('tests and releases have their own chapter apart from first steps', async ({ page }) => {
+  await page.goto('docs/')
+  await expect(page.getByRole('heading', { name: 'Prüfen' })).toHaveCount(0)
+  await page.locator('.prose').getByRole('link', { name: 'Entwicklung' }).click()
+  await expect(page).toHaveURL(/\/docs\/development\/$/)
+  for (const name of ['Prüfen', 'Gemeinsame DMG erstellen']) {
+    await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
+  }
+  const group = page.locator('.group', { hasText: 'Technik' })
+  await expect(group.locator('a[aria-current="page"]')).toHaveText('Entwicklung')
+})
+
+test('the outline nests subsections and follows the reader', async ({ page }) => {
+  await page.goto('docs/hypr-avatar/')
+  const sections = page.getByRole('navigation', { name: 'Auf dieser Seite' })
+  await expect(sections.locator('li li').getByRole('link', { name: 'Holodeck' })).toBeVisible()
+  const current = sections.locator('[aria-current]')
+  await expect(current).toHaveCount(0)
+  for (const name of ['Holodeck', 'Effekte', 'Bauen und starten']) {
+    await page
+      .getByRole('article')
+      .getByRole('heading', { name, exact: true })
+      .evaluate((heading) => heading.scrollIntoView())
+    await expect(current).toHaveText(name)
+  }
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await expect(current).toHaveText('Noch offen')
 })
 
 test('the Lua guide follows setup and offers a direct route to troubleshooting', async ({
