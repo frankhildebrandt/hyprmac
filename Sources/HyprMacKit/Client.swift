@@ -13,39 +13,26 @@ enum Paths {
 }
 
 public enum Client {
-  private static func normalized(_ arguments: [String]) -> [String] {
-    var args = arguments
-    if args.count >= 2, !args[0].contains(".") {
-      let count = Command.all.contains { $0.name == args.prefix(2).joined(separator: ".") } ? 2 : 3
-      args = [args.prefix(count).joined(separator: ".")] + args.dropFirst(count)
-    }
-    return args
-  }
-
   static func request(_ arguments: [String]) throws -> String {
-    let args = normalized(arguments)
-    let command = try Command.parse(args)
-    let params = Dictionary(uniqueKeysWithValues: zip(command.fields, args.dropFirst()))
-    return try RPC.encode(["jsonrpc": "2.0", "id": 1, "method": command.name, "params": params])
+    try ClientRequest(arguments, commands: Command.all).line
   }
 
   static func call(_ args: [String]) throws -> Object {
     try call(args, session: Paths.test)
   }
 
-  static func call(_ args: [String], session: UUID?) throws -> Object {
-    let line = try request(args)
-    let endpoint: Endpoint
-    switch args.first?.split(separator: ".").first {
-    case "browser": endpoint = .browser
-    case "voice": endpoint = .voice
-    case "avatar": endpoint = .avatar
-    case "terminal":
-      let pid = try session == nil ? TerminalLaunch.targetPID(for: normalized(args)[0]) : getpid()
-      endpoint = .terminal(pid)
-    default: endpoint = .desktop
+  static func call(_ args: [String], session: UUID?, commands: [Command] = Command.all) throws
+    -> Object
+  {
+    let request = try ClientRequest(args, commands: commands)
+    let method = request.command.name
+    guard let app = ToolApp(method: method) else { throw CommandError("Unknown application") }
+    var pid: pid_t?
+    if app == .terminal {
+      pid = try session == nil ? TerminalLaunch.targetPID(for: method) : getpid()
     }
-    let response = try endpoint.call(line, session: session)
+    guard let endpoint = app.endpoint(terminalPID: pid) else { throw CommandError("No endpoint") }
+    let response = try endpoint.call(request.line, session: session)
     let message = try RPC.decode(response)
     if let result = message["result"] as? Object { return result }
     let error = message["error"] as? Object
@@ -53,21 +40,27 @@ public enum Client {
   }
 
   public static func run(_ args: [String]) throws {
+    let discovery = try ToolDiscovery(environment: ProcessInfo.processInfo.environment)
     if args == ["mcp"] {
       while let line = readLine() {
-        if let result = RPC.reply(line, mcp: true, execute: call) {
+        let commands = discovery.commands()
+        let response = RPC.reply(line, mcp: true, commands: commands) { args in
+          try call(args, session: discovery.session, commands: commands)
+        }
+        if let result = response {
           try FileHandle.standardOutput.write(contentsOf: Data((result + "\n").utf8))
         }
       }
     } else if args.isEmpty || args == ["--help"] {
       print("hyprmacctl mcp   (MCP over stdio)")
-      for command in Command.all {
+      for command in discovery.commands() {
         print(
           "hyprmacctl", command.name.replacingOccurrences(of: ".", with: " "),
           command.fields.map { "<\($0)>" }.joined(separator: " "), "-", command.description)
       }
     } else {
-      print(try RPC.encode(call(args)))
+      let commands = discovery.commands()
+      print(try RPC.encode(call(args, session: discovery.session, commands: commands)))
     }
   }
 }

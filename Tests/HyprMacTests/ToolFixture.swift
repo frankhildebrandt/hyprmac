@@ -16,6 +16,39 @@ final class ToolFixture {
     try FileManager.default.createDirectory(at: applications, withIntermediateDirectories: false)
   }
 
+  func client(_ arguments: [String]) -> Process {
+    let task = Process()
+    let products = Bundle(for: ToolFixture.self).bundleURL.deletingLastPathComponent()
+    task.executableURL = products.appending(path: "hyprmacctl")
+    task.arguments = arguments
+    task.environment = ["HYPRMAC_TEST_SESSION": session.uuidString]
+    return task
+  }
+
+  func run(_ arguments: [String], input: String = "") throws -> (status: Int32, output: String) {
+    let task = client(arguments)
+    let pipe = Pipe()
+    let output = Pipe()
+    task.standardInput = pipe
+    task.standardOutput = output
+    task.standardError = output
+    try task.run()
+    try pipe.fileHandleForWriting.write(contentsOf: Data(input.utf8))
+    try pipe.fileHandleForWriting.close()
+    let data = try output.fileHandleForReading.readToEnd() ?? Data()
+    task.waitUntilExit()
+    return (task.terminationStatus, String(decoding: data, as: UTF8.self))
+  }
+
+  func call(_ name: String, arguments: Message) throws -> Message {
+    let request = try Wire.encode([
+      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+      "params": ["name": name, "arguments": arguments] as Message,
+    ])
+    let response = try run(["mcp"], input: request + "\n")
+    return try Wire.decode(response.output)
+  }
+
   @discardableResult
   func install(_ app: ToolApp, catalog: Data? = nil, identifier: String? = nil) throws -> URL {
     let manager = FileManager.default

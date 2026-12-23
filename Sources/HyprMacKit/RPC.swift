@@ -5,11 +5,20 @@ typealias Object = Message
 typealias RPC = Wire
 
 extension RPC {
-  static func reply(_ text: String, mcp: Bool, execute: ([String]) throws -> Object) -> String? {
+  static func reply(
+    _ text: String, mcp: Bool, commands: [Command] = Command.all,
+    execute: ([String]) throws -> Object
+  ) -> String? {
     Wire.reply(
-      text, commands: mcp ? Command.all : Command.desktop, app: mcp ? nil : .desktop,
-      validate: { _ = try Command.parse($0) },
-      mcp: mcp, discovery: { discovery($0, params: $1) }, execute: execute)
+      text, commands: mcp ? commands : Command.desktop, app: mcp ? nil : .desktop,
+      validate: { command, args in
+        if mcp {
+          try command.validateInput(args)
+        } else {
+          _ = try Command.parse(args)
+        }
+      },
+      mcp: mcp, discovery: { discovery($0, params: $1, commands: commands) }, execute: execute)
   }
 }
 

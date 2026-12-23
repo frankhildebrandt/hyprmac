@@ -195,7 +195,8 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
     _ text: String, execute: ([String]) throws -> Message
   ) -> String? {
     Wire.reply(
-      text, commands: actions, app: .browser, validate: { _ = try validatedAction($0) },
+      text, commands: actions, app: .browser,
+      validate: { _, args in _ = try validatedAction(args) },
       execute: execute)
   }
 

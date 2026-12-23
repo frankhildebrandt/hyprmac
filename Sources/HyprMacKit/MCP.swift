@@ -13,7 +13,7 @@ extension RPC {
     shows a message or progress. avatar_effect marks a highlight.
     """
 
-  static func discovery(_ method: String, params: Object) -> Object? {
+  static func discovery(_ method: String, params: Object, commands: [Command]) -> Object? {
     switch method {
     case "initialize":
       let versions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
@@ -24,7 +24,7 @@ extension RPC {
         "instructions": instructions,
       ]
     case "ping": return [:]
-    case "tools/list": return ["tools": Command.all.map(\.schema)]
+    case "tools/list": return ["tools": commands.map(\.schema)]
     default: return nil
     }
   }

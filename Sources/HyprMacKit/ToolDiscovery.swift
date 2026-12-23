@@ -6,6 +6,13 @@ struct ToolDiscovery {
   let session: UUID?
   private let processes: @Sendable (ToolApp) -> [pid_t]
 
+  init(environment: [String: String]) throws {
+    let token = environment["HYPRMAC_TEST_SESSION"]
+    let session = token.flatMap(UUID.init(uuidString:))
+    guard token == nil || session != nil else { throw CommandError("Invalid test session") }
+    self.init(session: session)
+  }
+
   init(session: UUID?, processes: (@Sendable (ToolApp) -> [pid_t])? = nil) {
     self.session = session
     self.processes =

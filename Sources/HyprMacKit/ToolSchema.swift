@@ -5,6 +5,26 @@ import HyprIPC
 enum ToolSchema {
   private static let types: Set<String> = ["string", "boolean", "integer", "number", "object"]
 
+  /// Check CLI values without running patterns from a catalog. The app validates the payload.
+  static func accepts(_ value: String, as schema: Message) -> Bool {
+    switch schema["type"] as? String {
+    case "string":
+      if let choices = schema["enum"] as? [String], !choices.contains(value) { return false }
+      if let min = schema["minLength"] as? Int, value.count < min { return false }
+      if let max = schema["maxLength"] as? Int, value.count > max { return false }
+      return true
+    case "boolean": return Bool(value) != nil
+    case "integer", "number":
+      if schema["type"] as? String == "integer", Int(value) == nil { return false }
+      guard let number = Double(value), number.isFinite else { return false }
+      if let min = schema["minimum"] as? Double, number < min { return false }
+      if let max = schema["maximum"] as? Double, number > max { return false }
+      return true
+    case "object": return (try? Wire.decode(value)) != nil
+    default: return false
+    }
+  }
+
   static func valid(_ schema: Message, depth: Int = 0) -> Bool {
     guard depth <= 12 else { return false }
     let type = schema["type"] as? String
