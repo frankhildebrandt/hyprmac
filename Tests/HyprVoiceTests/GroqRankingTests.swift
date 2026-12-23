@@ -34,6 +34,21 @@ func groqPrioritizesOnlyWholePhrasesInApprovedContext(_ model: VoiceModel) async
 }
 
 @Test(arguments: [VoiceModel.groqWhisper, .groqTurbo])
+func groqMatchesTheLongestPhraseBeforeCheckingCloudPermission(_ model: VoiceModel) async throws {
+  let profile = try config(
+    """
+    app("editor", {model="\(model.rawValue)", context="cloud"})
+    word("editor", "First", {}, {cloud=true})
+    word("*", "HyprVoice", {"Voice"}, {cloud=true})
+    word("*", "Voice Memos")
+    """
+  ).profile(for: "editor")
+  try await expectPrompt(profile, context: "Voice Memos", expected: "First, HyprVoice\nVoice Memos")
+  try await expectPrompt(
+    profile, context: "Voice Memos, Voice", expected: "HyprVoice, First\nVoice Memos, Voice")
+}
+
+@Test(arguments: [VoiceModel.groqWhisper, .groqTurbo])
 func groqReserves96BytesAndReturnsUnusedSpace(_ model: VoiceModel) async throws {
   let large = String(repeating: "ä", count: 60)
   let extra = String(repeating: "x", count: 99)

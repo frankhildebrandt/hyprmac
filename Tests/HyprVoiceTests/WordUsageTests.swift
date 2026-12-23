@@ -79,6 +79,20 @@ import Testing
     try await check("Star, First, Coffee Shop")
   }
 
+  @Test func aLongerLocalPhraseDoesNotCountAnOverlappingCloudVariant() async throws {
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let owner = try prepare()
+    try owner.dictionary.save(VoiceWord(bundle: "*", spelling: "Coffee Stop Central"))
+    let voice = runtime()
+    voice.settings = owner.effective
+    voice.insert = { _, text in
+      #expect(text == "Coffee Stop Central")
+      return true
+    }
+    try await dictate(voice, text: "Coffee Stop Central")
+    try await check("Star, First, Coffee Shop")
+  }
+
   @Test func revokedWordCannotBeCountedDuringDelivery() async throws {
     defer { try? FileManager.default.removeItem(at: directory) }
     let voice = runtime()

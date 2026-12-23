@@ -17,12 +17,15 @@ extension VoiceProfile {
     return try? NSRegularExpression(pattern: pattern, options: .caseInsensitive)
   }
 
+  /// Resolve the longest phrase across all rules before checking its cloud permission.
   func matchedSpellings(in text: String, clipped: Bool = false) -> Set<String> {
+    guard !cloudEntries.isEmpty, let words = Self.expression(for: vocabulary.keys) else {
+      return []
+    }
     var approved: [String: String] = [:]
     for entry in cloudEntries {
       for phrase in entry.phrases { approved[phrase] = entry.spelling }
     }
-    guard let words = Self.expression(for: approved.keys) else { return [] }
     let text = text.precomposedStringWithCanonicalMapping
     let source = text as NSString
     var found = Set<String>()
