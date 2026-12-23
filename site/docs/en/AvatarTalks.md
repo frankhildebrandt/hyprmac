@@ -69,7 +69,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | An introductory sentence between title and content. |
 | `items` | Numbered list with up to 8 points. `"bullets": true` shows dots instead of numbers. |
 | `number` | One large number with `value` and `unit`. |
-| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. |
+| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. With `series` it shows [several series](#several-series). |
 | `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
 | `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
@@ -121,6 +121,23 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
   matching sign. A point made of `text` and `rating` has its own.
 - `trend` is the change and gets an arrow. `history` draws 2 to 24 earlier values as a
   small curve, the oldest first.
+
+#### Several series
+
+Bars and lines compare up to 5 series, such as two years or several regions. `series` holds
+their names, and instead of `value`, every entry has one number for each series in `values`:
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "Umsatz je Region", "chart": {
+  "kind": "bars", "unit": "Mio. €", "series": ["Nord", "Süd"], "stacked": true, "values": [
+    { "label": "Q1", "values": [2.1, 1.4] }, { "label": "Q2", "values": [2.6, 1.2] },
+    { "label": "Q3", "values": [2.4, 1.9] }, { "label": "Q4", "values": [4.3, 2.2] }] } } }'
+```
+
+Without `stacked`, the bars stand side by side, with `"stacked": true` on top of each other
+together with their sum. Lines then become stacked areas. The names stand above the chart in
+their colors. If you choose an entry with `focus`, every name also tells its amount. Stacked
+values begin at 0, and a ring has only one series.
 
 #### Processes and architecture
 

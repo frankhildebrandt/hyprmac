@@ -71,7 +71,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | Ein einleitender Satz zwischen Titel und Inhalt. |
 | `items` | Nummerierte Liste mit bis zu 8 Punkten. Mit `"bullets": true` stehen Punkte statt Zahlen davor. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
-| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. |
+| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen). |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
@@ -124,6 +124,23 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
   passende Zeichen. Ein Punkt aus `text` und `rating` hat seine eigene Bewertung.
 - `trend` ist die Veränderung und bekommt einen Pfeil. `history` zeichnet 2 bis 24
   frühere Werte als kleine Kurve, der älteste zuerst.
+
+#### Mehrere Datenreihen
+
+Balken und Linien vergleichen bis zu 5 Reihen, etwa zwei Jahre oder mehrere Regionen.
+`series` nennt ihre Namen, und jeder Eintrag hat statt `value` in `values` eine Zahl je Reihe:
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "Umsatz je Region", "chart": {
+  "kind": "bars", "unit": "Mio. €", "series": ["Nord", "Süd"], "stacked": true, "values": [
+    { "label": "Q1", "values": [2.1, 1.4] }, { "label": "Q2", "values": [2.6, 1.2] },
+    { "label": "Q3", "values": [2.4, 1.9] }, { "label": "Q4", "values": [4.3, 2.2] }] } } }'
+```
+
+Ohne `stacked` stehen die Balken nebeneinander, mit `"stacked": true` übereinander und mit
+ihrer Summe. Linien werden damit zu gestapelten Flächen. Über dem Diagramm stehen die Namen
+in ihren Farben. Mit `focus` wählst du einen Eintrag, dann nennt jeder Name auch seinen
+Betrag. Gestapelte Werte beginnen bei 0, und ein Ring hat nur eine Reihe.
 
 #### Abläufe und Architektur
 

@@ -3,7 +3,6 @@ import HyprIPC
 extension Card {
   static var schema: Message {
     let unit = text(24, "Such as % or km")
-    let entry = object(["label": text(40), "value": ["type": "number"]], ["label", "value"])
     let row = list(1...Table.maxColumns, ["type": "string", "maxLength": Table.cellLimit])
     let point = object(
       ["text": text(Column.Point.limit), "rating": rating], ["text"],
@@ -21,12 +20,7 @@ extension Card {
       "bullets": ["type": "boolean", "description": "Dots instead of the numbers of items"],
       "number": object(
         ["value": ["type": "number"], "unit": unit], ["value"], "One large number that counts up"),
-      "chart": object(
-        [
-          "kind": ["type": "string", "enum": Chart.Kind.allCases.map(\.rawValue)],
-          "values": list(1...maxValues, entry),
-          "unit": unit,
-        ], ["kind", "values"], "Up to 12 bars, \(maxValues) points of a line or 8 shares of a ring"),
+      "chart": chart,
       "tiles": list(
         1...Tile.limit,
         object(
@@ -90,6 +84,32 @@ extension Card {
       "A slide from text and values. Use at most one of " + contents
       + ". A card replaces the last one, so send all of its fields again when a value changes."
     return schema
+  }
+
+  private static var chart: Message {
+    let entry = object(
+      [
+        "label": text(Chart.Entry.labelLimit), "value": ["type": "number"],
+        "values": list(
+          1...Chart.maxSeries, ["type": "number"], "Instead of value, one number for each series"),
+      ], ["label"])
+    return object(
+      [
+        "kind": ["type": "string", "enum": Chart.Kind.allCases.map(\.rawValue)],
+        "values": list(1...Chart.Kind.line.limit, entry),
+        "unit": text(24, "Such as % or km"),
+        "series": list(
+          2...Chart.maxSeries, text(Chart.seriesLimit),
+          "Names of several bars or lines, such as this year and last year. Each entry then has values."
+        ),
+        "stacked": [
+          "type": "boolean",
+          "description":
+            "The parts of series add up: bars on top of each other, or areas for a line",
+        ],
+      ], ["kind", "values"],
+      "Up to \(Chart.Kind.bars.limit) bars, \(Chart.Kind.line.limit) points of a line or \(Chart.Kind.ring.limit) shares of a ring"
+    )
   }
 
   private static var flow: Message {

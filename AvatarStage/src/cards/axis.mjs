@@ -83,20 +83,27 @@ const counted = (i, count, now) => count <= crowded ? 1
 const isValley = (kind, i, count, now) => kind === 'line'
   && [i - 1, i + 1].every(k => k < 0 || k >= count || now.value(k) > now.value(i))
 
-export function texts(context, { chart }, box, now, locale, { slot, middle, level }) {
-  const { values, unit } = chart, count = values.length, step = rhythm(context, chart, slot)
+/** The name of every column below the chart. */
+export function names(context, { chart }, box, now, { slot, middle }) {
+  const { values } = chart, count = values.length, step = rhythm(context, chart, slot)
+  const limits = { width: slot * step * .94, least: 24, weight: 500 }
+  limits.size = step > 1 ? thinned : common(context, values.map(({ label }) => label), { ...limits, size: 44 })
+  values.forEach(({ label }, i) => {
+    const isNamed = named(i, step, count, now)
+    if (!isNamed) return
+    const name = fit(context, label, limits)
+    rise(context, name, { x: inside(context, name, middle(i), box), y: box.y + box.height - 58, colour: soft, progress: now.arrival(i), align: 'center', opacity: now.light(i) * isNamed })
+  })
+}
+
+export function texts(context, card, box, now, locale, scale) {
+  const { chart } = card, { values, unit } = chart, count = values.length, { slot, middle, level } = scale
   const digits = decimals(values.map(entry => entry.value), unit), amounts = values.map(entry => amountOf(entry.value, digits, chart, locale))
   const size = count > crowded ? single
     : common(context, amounts, { width: slot * .94, size: Math.min(56, slot * .3), least: 16, weight: 700 })
-  const names = { width: slot * step * .94, least: 24, weight: 500 }
-  names.size = step > 1 ? thinned : common(context, values.map(({ label }) => label), { ...names, size: 44 })
-  values.forEach(({ label }, i) => {
-    const progress = now.arrival(i), opacity = now.light(i), value = now.value(i)
-    const isNamed = named(i, step, count, now), isCounted = counted(i, count, now)
-    if (isNamed) {
-      const name = fit(context, label, names)
-      rise(context, name, { x: inside(context, name, middle(i), box), y: box.y + box.height - 58, colour: soft, progress, align: 'center', opacity: opacity * isNamed })
-    }
+  names(context, card, box, now, scale)
+  values.forEach((_, i) => {
+    const progress = now.arrival(i), opacity = now.light(i), value = now.value(i), isCounted = counted(i, count, now)
     if (!isCounted) return
     const amount = { lines: [amountOf(value, digits, chart, locale)], size, weight: 700 }
     const below = level(value) + 18, hasRoom = below + size * 1.1 < box.y + box.height - 58

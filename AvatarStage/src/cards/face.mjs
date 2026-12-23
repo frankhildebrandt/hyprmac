@@ -10,6 +10,7 @@ import * as line from './line.mjs'
 import * as number from './number.mjs'
 import * as quote from './quote.mjs'
 import * as ring from './ring.mjs'
+import * as series from './series.mjs'
 import * as steps from './steps.mjs'
 import { accent, font, height, ink, margin, soft, width } from './style.mjs'
 import * as table from './table.mjs'
@@ -18,7 +19,7 @@ import * as tiles from './tiles.mjs'
 import * as timer from './timer.mjs'
 
 const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, flow, code, timer, pictures: gallery }
-const bodyOf = card => charts[card.chart?.kind] ?? contents[Object.keys(contents).find(name => card[name])]
+const bodyOf = card => (card.chart?.series ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
 
 const spacing = 5
 
