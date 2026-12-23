@@ -33,7 +33,9 @@ Homebrew-Paket `luajit` unter `/opt/homebrew/opt/luajit`. Die gemeinsame CLI
 kannst du bei Bedarf im Projektstamm mit
 `swift build -c release --product hyprmacctl` bauen.
 
-## Das erste native Fenster
+## Fenster und Sitzungen
+
+### Das erste native Fenster
 
 Der [Fensterprototyp](../Experiments/HyprTerm/NativeWindow/README.md)
 verbindet ein AppKit-Fenster mit einer Shell über ein Pseudoterminal (PTY).
@@ -64,7 +66,7 @@ bei zsh etwa `~/.zprofile` und `~/.zshrc`. Die lokalen Kürzel stammen aus der
 [HyprTerm-Vorlage](../Examples/terminal.lua) für `~/.config/hyprterm/config.lua`.
 Jedes neue Fenster liest die Datei erneut.
 
-## Sitzungen im Hintergrund
+### Sitzungen im Hintergrund
 
 Mit **⌘W** oder dem roten Schließen-Knopf schließt eine freie Shell sofort.
 Auch eine angefangene Zeile am Prompt geht dabei verloren. Bei laufenden
@@ -101,7 +103,7 @@ Die Sprachoption und die lokalen Kürzel können zusammen in der Datei stehen.
 Fenster zu öffnen oder das aktive HyprTerm-Fenster zu schließen. Die erweiterte SessionView
 und ein dauerhafter Sitzungsdienst sind geplant.
 
-## Werkzeuge starten
+### Werkzeuge starten
 
 Trage die Programme, die du direkt öffnen möchtest, in
 `~/.config/hyprterm/config.lua` ein. Mit diesen Beispielen erscheint beim
@@ -153,7 +155,9 @@ auch Werkzeuge ohne Kürzel aufrufbar. Aktiviere nur Einträge, die so
 gestartet werden dürfen. Projektdateien wie `.hyprterm.lua` haben darauf
 keinen Einfluss.
 
-## Tastenkürzel im Terminal
+## Tastatur, Maus und Zwischenablage
+
+### Tastenkürzel im Terminal
 
 HyprTerm übergibt **Ctrl**-Kombinationen und Sondertasten an das Programm
 im Vordergrund. **⇧Tab** unterscheidet sich von **Tab** und **Ctrl+Y**.
@@ -170,7 +174,7 @@ HyprTerm die Wahltaste als Zusatztaste weiter.
 Die in Lua belegten **⌘**-Kürzel gehören zur Menüleiste von HyprTerm.
 **⌘C** kopiert eine Markierung. **Ctrl+C** geht an das laufende Programm.
 
-## Scrollen
+### Scrollen
 
 Mit dem Mausrad oder zwei Fingern auf dem Trackpad kannst du ältere Ausgaben
 lesen. Neue Zeilen verschieben den gelesenen Abschnitt erst, wenn er aus dem
@@ -184,7 +188,7 @@ Pfeiltastenmodus für das Mausrad aktivieren. Mit **Umschalt** scrollst du
 ausschließlich im Verlauf des aktuellen Bildschirms. Das Programm erhält dabei
 keine Eingabe.
 
-## Mausklicks
+### Mausklicks
 
 Wenn ein Programm die Maussteuerung einschaltet, erhält es Klicks mit der
 linken, mittleren und rechten Maustaste. Je nach angefordertem Modus erhält
@@ -195,7 +199,7 @@ Für die Textauswahl hältst du **⇧** schon beim Drücken der linken Maustaste
 gedrückt. Ohne Maussteuerung und beim Lesen älterer Ausgaben markierst du
 Text wie gewohnt ohne **⇧**. **⌘-Klick** bleibt für Weblinks frei.
 
-## Weblinks öffnen
+### Weblinks öffnen
 
 Halte **⌘** gedrückt und klicke auf eine HTTP- oder HTTPS-Adresse. HyprTerm
 erkennt auch automatisch umgebrochene Links und Links im Verlauf. Bei
@@ -222,7 +226,7 @@ Fenster gilt die Einstellung `restore` von HyprBrowser. Bei T3-Threadlinks
 greift die [lokale Suche](Control.md#browserbefehle). Ohne passende lokale
 Instanz öffnet HyprBrowser keinen Cloud-Thread.
 
-## Kopieren und Einfügen
+### Kopieren und Einfügen
 
 Mit der [lokalen Vorlage](Lua.md#hyprterm) gelten die Kürzel ab dem nächsten
 Fenster. Ziehe mit der Maus über den gewünschten Text, bei aktiver
@@ -242,7 +246,9 @@ abschließendem Umbruch. Passt der Text einschließlich Steuersequenzen
 nicht in den 1-MiB-Schreibpuffer, verwirft HyprTerm den Einfügevorgang
 vollständig. Du kannst einen kürzeren Abschnitt wählen oder kurz warten.
 
-## Darstellung pro Fenster
+## Aussehen
+
+### Darstellung pro Fenster
 
 Aktiviere HyprTerm und wähle in der macOS-Menüleiste **Darstellung**.
 **HyprTerm → Einstellungen…** öffnet den zuletzt verwendeten Bereich.
@@ -285,7 +291,7 @@ option("cursor_color", "auto")
 Farben verwenden `#RRGGBB` in Display P3. Für `cursor_color` ist auch
 `"auto"` möglich. Diese Optionen sind der persönlichen Datei vorbehalten.
 
-## Hintergrund und Deckkraft
+### Hintergrund und Deckkraft
 
 Für 80 % Deckkraft und 60 % Wolkenanteil ergänze in
 `~/.config/hyprterm/config.lua` die folgenden Zeilen. Öffne anschließend
@@ -338,7 +344,35 @@ Verwende absolute Pfade oder `~/`. Die genauere Regel ergänzt die äußere.
 Eine Projektdatei überschreibt nur die Werte, die sie selbst setzt. Nach dem
 Verlassen des Ordners gelten wieder die Einstellungen für das neue Ziel.
 
-## Was die Versuche zeigen
+## Steuerung und Schutz
+
+Alle Fenster teilen den IPC-Server der App. Über die
+[gemeinsame Command API](Control.md#unabhängige-ipc-server) können CLI und
+MCP um Kopieren oder Einfügen bitten. Du bestätigst jeden externen
+Zwischenablageauftrag im aktiven Fenster. Die Antwort enthält keinen
+Terminal- oder Zwischenablagetext. Die [Darstellungsbefehle](Control.md#hyprterm-darstellung)
+wirken direkt. Erst `terminal.view.save` speichert den Standard.
+Für den geplanten Sitzungsdienst bleiben Protokoll, Zuständigkeit und
+die bei geschlossener Oberfläche verfügbaren Befehle offen.
+
+Terminaleingaben können Befehle ausführen. Vorschauen und Ausgaben können
+Geheimnisse enthalten. Für Eingaben und das Lesen von Inhalten braucht ein
+Client getrennte, serverseitig geprüfte Freigaben. Die Benutzer-ID allein
+[unterscheidet keine Programme](Control.md#transport-und-ergebnisse).
+Status, Suche und Protokolle enthalten weder Terminalinhalte noch Werte von
+Umgebungsvariablen. HyprTerm speichert keine Vorschauen. Auch über CLI und
+MCP gelten dieselben Rückfragen bei drohendem Datenverlust.
+
+Die eigene Lua-Datei unterstützt im Zielbild Live Reload. Globale Kürzel
+entstehen ausschließlich durch explizites `bind(...)`. Ohne Bindings bleiben
+alle Tasten frei. Das erste Fenster unterstützt Deutsch, Englisch, Französisch,
+Spanisch und Italienisch. Es gilt die macOS-Sprache der App mit
+englischem Rückfall, optional überschrieben durch Lua. Maschinenformate
+bleiben sprachunabhängig.
+
+## Versuche
+
+### Was die Versuche zeigen
 
 Die drei Vorversuche liefen ohne Fenster und nutzten synthetische Ausgabe.
 In den ersten beiden Versuchen lief der Kindprozess nach dem
@@ -384,7 +418,7 @@ pixelgenau mit der Referenz überein. Die neue VT-Ansicht lief im selben
 Prozess. Das synthetische PTY-Kind behielt seine Prozess-ID. Die Zeit vom
 echten Tastendruck bis zur sichtbaren Reaktion auf dem Display bleibt offen.
 
-## Voraussetzungen für die Übernahme mit Metal
+### Voraussetzungen für die Übernahme mit Metal
 
 Der Client benötigt einen lokalen Patch für Ghosttys
 [internen Renderer](Animations.md#grenzen-und-alternativen). Er ist an die
@@ -394,7 +428,9 @@ müssen wir die Übergabe erneut prüfen.
 Vorrang hat weiterhin ein eigener Sitzungsdienst mit Pseudoterminal (PTY)
 und libghostty-vt. tmux bleibt eine Alternative.
 
-## Trennen und wiederverbinden
+## Geplant
+
+### Trennen und wiederverbinden
 
 Im Zielbild hat jede **Sitzung** eine stabile ID. Der Dienst hält die
 Shell samt laufenden Programmen, die PTY, den normalen und den alternativen
@@ -436,7 +472,7 @@ Clients. Zu klären bleibt, wie der Dienst startet und nach der letzten
 Sitzung endet. Auch die Übergabe zwischen unterschiedlichen Snapshot-Versionen
 ist offen, etwa wenn nach einem App-Update ein älterer Dienst weiterläuft.
 
-## Fenster und SessionView
+### Fenster und SessionView
 
 In der geplanten Oberfläche zeigt ein **Pane** eine Sitzung. Ein Tab ordnet seine
 Panes in Splits an, ein Fenster enthält Tabs. Eine Sitzung lässt sich aus
@@ -453,7 +489,7 @@ und beenden. Die Suche nutzt Metadaten wie Name, Projekt, Arbeitsverzeichnis
 und Worktree. Die Vorschau zeigt die aktuelle Ausgabe. Aktivität und
 ungelesene Ausgabe bleiben auch bei ausgeblendeter Vorschau erkennbar.
 
-## Lua-Environments und Worktrees
+### Lua-Environments und Worktrees
 
 Geplant sind wiederverwendbare Lua-Vorlagen für benannte Sitzungen,
 Arbeitsverzeichnisse, Startbefehle, Umgebungsvariablen, Fenster, Tabs und
@@ -478,7 +514,7 @@ die App ab. Droht Datenverlust, fragt sie nach Bestätigung. Für eine
 automatische Bereinigung kommen nur Worktrees infrage, die HyprTerm
 nachweislich selbst angelegt hat. Wann sie stattfinden darf, bleibt offen.
 
-## Coding-Agents
+### Coding-Agents
 
 Geplant sind getrennte Adapter, etwa für Codex und Claude Code. Über Hooks
 und Ereignisse ordnet HyprTerm den Status eines erkannten Agents der Sitzung,
@@ -488,29 +524,3 @@ Terminal. Bei Abschluss einer Aufgabe kann HyprTerm dich benachrichtigen.
 
 T3 Code bleibt unverändert. Eine eigene Aufgabenverwaltung und die gemeinsame
 Projektsteuerung über mehrere Apps sind spätere Optionen.
-
-## Steuerung und Schutz
-
-Alle Fenster teilen den IPC-Server der App. Über die
-[gemeinsame Command API](Control.md#unabhängige-ipc-server) können CLI und
-MCP um Kopieren oder Einfügen bitten. Du bestätigst jeden externen
-Zwischenablageauftrag im aktiven Fenster. Die Antwort enthält keinen
-Terminal- oder Zwischenablagetext. Die [Darstellungsbefehle](Control.md#hyprterm-darstellung)
-wirken direkt. Erst `terminal.view.save` speichert den Standard.
-Für den geplanten Sitzungsdienst bleiben Protokoll, Zuständigkeit und
-die bei geschlossener Oberfläche verfügbaren Befehle offen.
-
-Terminaleingaben können Befehle ausführen. Vorschauen und Ausgaben können
-Geheimnisse enthalten. Für Eingaben und das Lesen von Inhalten braucht ein
-Client getrennte, serverseitig geprüfte Freigaben. Die Benutzer-ID allein
-[unterscheidet keine Programme](Control.md#transport-und-ergebnisse).
-Status, Suche und Protokolle enthalten weder Terminalinhalte noch Werte von
-Umgebungsvariablen. HyprTerm speichert keine Vorschauen. Auch über CLI und
-MCP gelten dieselben Rückfragen bei drohendem Datenverlust.
-
-Die eigene Lua-Datei unterstützt im Zielbild Live Reload. Globale Kürzel
-entstehen ausschließlich durch explizites `bind(...)`. Ohne Bindings bleiben
-alle Tasten frei. Das erste Fenster unterstützt Deutsch, Englisch, Französisch,
-Spanisch und Italienisch. Es gilt die macOS-Sprache der App mit
-englischem Rückfall, optional überschrieben durch Lua. Maschinenformate
-bleiben sprachunabhängig.

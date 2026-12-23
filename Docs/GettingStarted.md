@@ -32,6 +32,16 @@ selben Ordner und `shasum -a 256 -c HyprMac-0.2.0-arm64.dmg.sha256`.
 Ohne Konfigurationsdatei startet HyprMac ohne globale Tastenkürzel.
 Menü, CLI und MCP bleiben verfügbar. Beim ersten Start ist das Tiling pausiert.
 
+### Erster Start
+
+Das Pausensymbol in der Menüleiste öffnet das Menü. Bei fehlender Freigabe
+über **Bedienungshilfen öffnen …** HyprMac hinzufügen und zulassen. macOS
+kann nach einem neuen lokalen Build erneut eine Freigabe verlangen. Erst
+**Tiling starten** ordnet die erkannten Fenster aller Monitore an.
+Vorhandene Größen und Positionen können sich dabei ändern. Beim Pausieren
+oder regulären Beenden holt HyprMac selbst minimierte Fenster zurück. Die
+zuletzt gesetzten Fenstergrößen und Positionen bleiben bestehen.
+
 ### Updates mit Sparkle
 
 Jede App aus der offiziellen DMG fragt beim Start ihren eigenen Update-Feed
@@ -84,16 +94,46 @@ Das App-Symbol wird aus den Vektorebenen in `App/AppIcon.icon` mit
 gebaut. Der Build prüft den Asset-Katalog und die ICNS-Datei im Bundle.
 Das Menüleistensymbol zeigt weiterhin den aktuellen Tiling-Zustand an.
 
-### Erster Start
+### Stabile lokale Signatur
 
-Das Pausensymbol in der Menüleiste öffnet
-das Menü. Bei fehlender Freigabe über **Bedienungshilfen öffnen …** die
-gebaute App hinzufügen und zulassen. macOS kann nach einem neuen lokalen
-Build erneut eine Freigabe verlangen. Erst **Tiling starten** ordnet die
-erkannten Fenster aller Monitore an. Vorhandene Größen und Positionen
-können sich dabei ändern. Beim Pausieren oder regulären Beenden holt
-HyprMac selbst minimierte Fenster zurück. Die zuletzt gesetzten
-Fenstergrößen und Positionen bleiben bestehen.
+`bash scripts/build.sh` signiert App und CLI standardmäßig ad hoc.
+Für eine wiedererkennbare Signatur wählst du eine eigene Developer ID.
+
+```sh
+security find-identity -v -p codesigning
+mkdir -p ~/.config/hyprmac
+printf '%s\n' 'Developer ID Application: NAME (TEAM)' > ~/.config/hyprmac/signing-identity
+bash scripts/build.sh
+bash scripts/check-signing.sh /Applications/HyprMac.app
+```
+
+Die Datei enthält nur den Zertifikatsnamen. Der Schlüssel bleibt im Schlüsselbund.
+`HYPRMAC_SIGN_IDENTITY` überschreibt die Wahl für einen einzelnen Build.
+Mit `HYPRMAC_SIGN_IDENTITY=- bash scripts/build.sh` erstellst du einen
+ad hoc signierten Test-Build. Eine ungültige Auswahl bricht den Build ab.
+Das Skript signiert für lokale Nutzung ohne Zeitstempel und ohne Notarisierung.
+
+Der optionale Pfad beim Prüfen bezeichnet eine bereits mit Developer ID
+signierte Version. HyprMac prüft dann zusätzlich, ob die neue App die
+[Signaturanforderung der bisherigen App](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)
+erfüllt. Beim erstmaligen Wechsel von ad hoc zu Developer ID lässt du den
+Pfad weg. macOS kann dabei die Freigabe einmalig neu anfordern.
+
+### Bedienungshilfen nach einem lokalen Update
+
+Zeigt `hyprmacctl desktop status` trotz eingeschaltetem Zugriff weiterhin
+`"trusted": false`, kann macOS noch die alte lokale Signatur erwarten.
+Entferne den bisherigen Eintrag in **Datenschutz & Sicherheit → Bedienungshilfen**
+und füge die tatsächlich gestartete App erneut hinzu. Bleibt der alte
+Eintrag bestehen, lässt sich die [Entscheidung für HyprMac zurücksetzen](https://developer.apple.com/documentation/xcode/resetting-access-to-protected-resources-in-macos).
+
+```sh
+tccutil reset Accessibility de.frankhildebrandt.HyprMac
+```
+
+Danach braucht HyprMac eine neue Freigabe. Füge die installierte App in
+den Bedienungshilfen hinzu, schalte sie ein und prüfe `trusted` erneut.
+Mit `hyprmacctl desktop enable true` aktivierst du das Tiling.
 
 ## Tastatursteuerung
 
@@ -147,6 +187,64 @@ Die ersten automatischen Workspaces werden von links nach rechts nummeriert.
 In Lua reservierte Nummern bleiben dabei frei. Ohne Monitorregel öffnet ein
 neuer Name einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten
 vier Nummern und die vorhandenen Workspaces der aktiven Schreibtische erreichbar.
+
+## Fenster anordnen
+
+### Layouts
+
+Dwindle und Master passen die Aufteilung an bestätigte Mindestgrößen der
+Fenster an. Passen die Master-Spalten selbst dann nicht nebeneinander, steht
+das Hauptfenster über dem Stapel, bis wieder genug Platz ist. Mit
+`hyprmacctl desktop refresh` lässt sich die Messung neu starten. Abweichungen
+zeigt `hyprmacctl desktop status` pro Fenster unter `atTarget` an.
+
+### Fenstergröße ändern
+
+Ziehe einen Fensterrand oder eine Ecke. HyprMac passt die angrenzenden
+Kacheln an und lässt die äußeren Ränder am Monitor stehen. Dwindle
+verschiebt die gemeinsamen Trennlinien im Baum. Master ändert je nach
+verfügbarem Platz die Breite oder Höhe des Hauptfensters. Im Stapel
+lassen sich zwei benachbarte Zeilen in der Höhe anpassen. Eine Ecke kann
+zwei Trennlinien gleichzeitig ändern.
+
+Solange du ziehst, verändert HyprMac nur die Nachbarn auf der
+[Allowlist](#direktes-resize-ohne-bildschirmaufnahme) direkt über AX.
+Das gezogene Fenster bleibt unter deiner Kontrolle. Beim Loslassen
+berechnet HyprMac das endgültige Layout mit den bekannten Mindestgrößen.
+Frei platzierte Fenster erhalten nur ihre neue Geometrie.
+
+`hyprmacctl window resize focused 8 38 900 700` verwendet die neue globale
+Position und Größe in Punkten. Für eine bestimmte Kachel ersetzt du
+`focused` durch ihre ID. Beim Ziehen der linken oder oberen Kante müssen
+sich auch `x` beziehungsweise `y` ändern. Das MCP-Werkzeug `window_resize`
+erwartet `window`, `x`, `y`, `width` und `height`. Die CLI meldet
+`window.resize` im Ereignisverlauf.
+
+### Fenster mit der Maus verschieben
+
+Ziehe ein Fenster an der Titelleiste. Beim Loslassen in der Mitte einer
+anderen Kachel tauschen beide die Plätze. Am Rand wird das Fenster
+[eingefügt](Workspaces.md#direkte-manipulation). Auf einem anderen Monitor
+erweitert es den dort sichtbaren Workspace. Ein frei platziertes Fenster
+bleibt frei.
+
+### Tiling-Vorschau
+
+Beim Verschieben oder Vergrößern hebt HyprMac die künftige Kachel in
+der macOS-Akzentfarbe hervor. Helle Umrisse zeigen die neuen Positionen
+der betroffenen Nachbarn. Beim Wechsel des Monitors siehst du auch,
+wie sich die Lücke auf dem bisherigen Monitor schließt. Die Vorschau
+verschwindet beim Loslassen und benötigt keine Bildschirmaufnahme.
+Das Ergebnis kann abweichen, wenn die App eine Größe erstmals ablehnt.
+
+Die Vorschau ist standardmäßig aktiv. `option("drag_preview", false)`
+schaltet sie in Lua aus. Bis zum nächsten Reload steuerst du sie mit
+`hyprmacctl desktop preview true` oder `false`. Über MCP heißt das Werkzeug
+`desktop_preview` und das Argument `enabled`. Die Einstellung betrifft
+nur die Darstellung. Die [Allowlist](#direktes-resize-ohne-bildschirmaufnahme)
+für direkte Größenänderungen gilt unabhängig davon.
+
+## Workspaces und Schreibtische
 
 ### Zwischen Workspaces wechseln
 
@@ -213,76 +311,7 @@ hyprmacctl workspace clear_rule chat
 
 Entfernst du die Regel, bleiben Workspace und Fenster an ihrem letzten Ort.
 
-### Stabile lokale Signatur
-
-`bash scripts/build.sh` signiert App und CLI standardmäßig ad hoc.
-Für eine wiedererkennbare Signatur wählst du eine eigene Developer ID.
-
-```sh
-security find-identity -v -p codesigning
-mkdir -p ~/.config/hyprmac
-printf '%s\n' 'Developer ID Application: NAME (TEAM)' > ~/.config/hyprmac/signing-identity
-bash scripts/build.sh
-bash scripts/check-signing.sh /Applications/HyprMac.app
-```
-
-Die Datei enthält nur den Zertifikatsnamen. Der Schlüssel bleibt im Schlüsselbund.
-`HYPRMAC_SIGN_IDENTITY` überschreibt die Wahl für einen einzelnen Build.
-Mit `HYPRMAC_SIGN_IDENTITY=- bash scripts/build.sh` erstellst du einen
-ad hoc signierten Test-Build. Eine ungültige Auswahl bricht den Build ab.
-Das Skript signiert für lokale Nutzung ohne Zeitstempel und ohne Notarisierung.
-
-Der optionale Pfad beim Prüfen bezeichnet eine bereits mit Developer ID
-signierte Version. HyprMac prüft dann zusätzlich, ob die neue App die
-[Signaturanforderung der bisherigen App](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)
-erfüllt. Beim erstmaligen Wechsel von ad hoc zu Developer ID lässt du den
-Pfad weg. macOS kann dabei die Freigabe einmalig neu anfordern.
-
-### Bedienungshilfen nach einem lokalen Update
-
-Zeigt `hyprmacctl desktop status` trotz eingeschaltetem Zugriff weiterhin
-`"trusted": false`, kann macOS noch die alte lokale Signatur erwarten.
-Entferne den bisherigen Eintrag in **Datenschutz & Sicherheit → Bedienungshilfen**
-und füge die tatsächlich gestartete App erneut hinzu. Bleibt der alte
-Eintrag bestehen, lässt sich die [Entscheidung für HyprMac zurücksetzen](https://developer.apple.com/documentation/xcode/resetting-access-to-protected-resources-in-macos).
-
-```sh
-tccutil reset Accessibility de.frankhildebrandt.HyprMac
-```
-
-Danach braucht HyprMac eine neue Freigabe. Füge die installierte App in
-den Bedienungshilfen hinzu, schalte sie ein und prüfe `trusted` erneut.
-Mit `hyprmacctl desktop enable true` aktivierst du das Tiling.
-
-## Anmeldung und Tiling
-
-Über **Bei Anmeldung öffnen** oder `hyprmacctl app login true` trägt die
-installierte App sich über [SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice)
-als Anmeldeobjekt ein. `hyprmacctl app login false` entfernt den Eintrag.
-Das MCP-Werkzeug heißt `app_login` und erwartet `enabled` als booleschen Wert.
-Prüfe `login` mit `hyprmacctl desktop status`. Bei `requiresApproval` muss
-HyprMac unter **Allgemein → Anmeldeobjekte & Erweiterungen** erlaubt werden.
-
-Beim nächsten Start gilt die letzte ausdrücklich gewählte Einstellung für
-das Tiling (`resumeTiling`). Beenden bewahrt diese Wahl. Pausieren vor dem
-Beenden lässt die App auch beim nächsten Start pausiert. Ohne Freigabe für
-Bedienungshilfen bleibt das Tiling bis zur erneuten Aktivierung aus.
-
-## Automatische Wiederherstellung
-
-Bei aktivem Tiling wartet ein zweiter HyprMac-Prozess auf das Ende des
-Hauptprozesses. Er hat keine Fenster und liest keine Bildschirminhalte.
-Nach einem Absturz durch ein Fehlersignal übernimmt er den letzten
-gespeicherten Zustand und aktiviert das Tiling erneut. Eine Pause, normales
-Beenden und „Sofort beenden“ lösen keinen Neustart aus.
-
-`hyprmacctl desktop status` meldet unter `recovery` die Werte `armed`
-(bereit), `cooldown` (eine Minute Schutz vor Neustartschleifen) oder
-`off` (aus). Bei einem erneuten Absturz innerhalb dieser Minute bleibt die
-App aus. Starte sie in diesem Fall von Hand. Die letzte, noch nicht
-gespeicherte Änderung kann verloren gehen.
-
-## Mission Control
+### Mission Control
 
 Wechsle die macOS-Schreibtische wie gewohnt mit Mission Control. HyprMac
 behält auf jedem Monitor für jeden Schreibtisch einen eigenen Layoutzustand.
@@ -295,7 +324,7 @@ ob es einem der aktiven Schreibtische zugeordnet ist. Eine mit ⌘H oder
 Ihre Fenster behalten die Reihenfolge im Layout und geben ihre Fläche bis
 zum erneuten Einblenden frei. Die Fokusnavigation überspringt sie.
 
-## Schreibtischsymbole freilegen
+### Schreibtischsymbole freilegen
 
 In der Lua-Vorlage schaltet **⌘⌃⌥→** einen freien Streifen rechts auf dem Hauptmonitor ein und
 wieder aus. Normale maximierte, gekachelte und frei platzierte verwaltete
@@ -319,61 +348,118 @@ Statt `alt` geht auch `option`. Die Pfeiltasten heißen `left`, `right`,
 schließt die Ansicht, `toggle` schaltet um. MCP verwendet `desktop_reveal`
 mit `mode`. In `desktop status` steht die aktuelle Breite als `desktopEdge`.
 
-## Layouts
+## Animation pro App
 
-Dwindle und Master passen die Aufteilung an bestätigte Mindestgrößen der
-Fenster an. Passen die Master-Spalten selbst dann nicht nebeneinander, steht
-das Hauptfenster über dem Stapel, bis wieder genug Platz ist. Mit
-`hyprmacctl desktop refresh` lässt sich die Messung neu starten. Abweichungen
-zeigt `hyprmacctl desktop status` pro Fenster unter `atTarget` an.
+### Direktes Resize ohne Bildschirmaufnahme
 
-## Fenstergröße ändern
+Die Allowlist für direkte Größenänderungen ist anfangs leer. Sie enthält
+exakte Bundle-IDs aus `desktop status`. Trage nur Apps ein, die beim
+interaktiven Verändern der Nachbarfenster schnell genug reagieren.
 
-Ziehe einen Fensterrand oder eine Ecke. HyprMac passt die angrenzenden
-Kacheln an und lässt die äußeren Ränder am Monitor stehen. Dwindle
-verschiebt die gemeinsamen Trennlinien im Baum. Master ändert je nach
-verfügbarem Platz die Breite oder Höhe des Hauptfensters. Im Stapel
-lassen sich zwei benachbarte Zeilen in der Höhe anpassen. Eine Ecke kann
-zwei Trennlinien gleichzeitig ändern.
+```lua
+live_resize("com.example.editor")
+```
 
-Solange du ziehst, verändert HyprMac nur die Nachbarn auf der
-[Allowlist](#direktes-resize-ohne-bildschirmaufnahme) direkt über AX.
-Das gezogene Fenster bleibt unter deiner Kontrolle. Beim Loslassen
-berechnet HyprMac das endgültige Layout mit den bekannten Mindestgrößen.
-Frei platzierte Fenster erhalten nur ihre neue Geometrie.
+Die Einstellung hat Vorrang vor `stream()` für dieselbe App und braucht
+keine Bildschirmaufnahme. `hyprmacctl animation live_resize com.example.editor true`
+und das MCP-Werkzeug `animation_live_resize` mit `bundle` und `enabled`
+ändern die Auswahl bis zum nächsten erfolgreichen Reload oder Neustart.
+Mit `false` entfernst du den Eintrag wieder. Dann gilt eine zuvor konfigurierte
+Stream-Regel erneut. `desktop status` zeigt die Allowlist unter `liveResizeApps`
+und die verbleibende Stream-Auswahl unter `stream.apps`.
 
-`hyprmacctl window resize focused 8 38 900 700` verwendet die neue globale
-Position und Größe in Punkten. Für eine bestimmte Kachel ersetzt du
-`focused` durch ihre ID. Beim Ziehen der linken oder oberen Kante müssen
-sich auch `x` beziehungsweise `y` ändern. Das MCP-Werkzeug `window_resize`
-erwartet `window`, `x`, `y`, `width` und `height`. Die CLI meldet
-`window.resize` im Ereignisverlauf.
+### SCStream pro App
 
-## Fenster mit der Maus verschieben
+Standardmäßig bewegt HyprMac alle Fenster direkt über Accessibility (AX).
+Wenn eine App bei Größenänderungen stockt, kannst du für ihre gekachelten
+Fenster eine animierte Vorschau einschalten. Verwende die genaue Bundle-ID
+aus `windows[].app` in `desktop status`. Platzhalter sind ausgeschlossen.
 
-Ziehe ein Fenster an der Titelleiste. Beim Loslassen in der Mitte einer
-anderen Kachel tauschen beide die Plätze. Am Rand wird das Fenster
-[eingefügt](Workspaces.md#direkte-manipulation). Auf einem anderen Monitor
-erweitert es den dort sichtbaren Workspace. Ein frei platziertes Fenster
-bleibt frei.
+```sh
+ctl=.build/release/hyprmacctl
+"$ctl" animation stream com.example.chat true
+"$ctl" desktop status
+"$ctl" animation stream com.example.chat false
+```
 
-## Tiling-Vorschau
+In MCP heißt der Befehl `animation_stream` und erwartet beispielsweise
+`{"bundle":"com.example.chat","enabled":true}`. Die Auswahl über CLI und MCP
+gilt bis zum nächsten erfolgreichen Laden der Konfiguration oder Neustart.
+Für eine dauerhafte Auswahl ergänze in `~/.config/hyprmac/config.lua`
+pro App eine Zeile wie `stream("com.example.chat")`. Entferne die Zeile,
+um die Auswahl beim nächsten Laden wieder aufzuheben.
 
-Beim Verschieben oder Vergrößern hebt HyprMac die künftige Kachel in
-der macOS-Akzentfarbe hervor. Helle Umrisse zeigen die neuen Positionen
-der betroffenen Nachbarn. Beim Wechsel des Monitors siehst du auch,
-wie sich die Lücke auf dem bisherigen Monitor schließt. Die Vorschau
-verschwindet beim Loslassen und benötigt keine Bildschirmaufnahme.
-Das Ergebnis kann abweichen, wenn die App eine Größe erstmals ablehnt.
+Bei `stream.permission = "denied"` läuft das Tiling direkt über AX weiter.
+Über **Bildschirmaufnahme öffnen …** im Menü oder `hyprmacctl app screen_permissions`
+öffnest du die Systemeinstellungen. Unter **Datenschutz & Sicherheit → Aufnahme
+von Bildschirm & Systemaudio** kannst du HyprMac
+[hinzufügen und freigeben](https://support.apple.com/de-de/guide/mac-help/mchld6aa7d23/mac).
+Starte die App neu, falls macOS dazu auffordert. Mit **Fenster neu erfassen**
+oder `hyprmacctl desktop refresh` kannst du die Streams neu aufbauen.
 
-Die Vorschau ist standardmäßig aktiv. `option("drag_preview", false)`
-schaltet sie in Lua aus. Bis zum nächsten Reload steuerst du sie mit
-`hyprmacctl desktop preview true` oder `false`. Über MCP heißt das Werkzeug
-`desktop_preview` und das Argument `enabled`. Die Einstellung betrifft
-nur die Darstellung. Die [Allowlist](#direktes-resize-ohne-bildschirmaufnahme)
-für direkte Größenänderungen gilt unabhängig davon.
+Solange Tiling aktiv ist, hält HyprMac für passende Fenster auf sichtbaren
+Workspaces jeweils das letzte verfügbare Bild im Arbeitsspeicher. Die App
+erfasst weder Ton noch Mauszeiger. Sie speichert keine Bilder auf der
+Festplatte und gibt keine Bilddaten über CLI oder MCP aus. Bei einer Bewegung
+skaliert Core Animation ein Standbild. Videos und Texte darin können bis zur
+Übergabe kurz stillstehen oder verzerrt wirken. Freie Flächen zwischen Bild
+und echtem Fenster können kurz schwarz erscheinen.
 
-## CLI und MCP
+`desktop status` zeigt unter `stream` die ausgewählten Apps (`apps`) und die
+letzte Freigabeprüfung (`idle`, `granted`, `denied`). `active` zählt laufende
+und startende Quellen, `ready` die mit Bild und `failed` die fehlgeschlagenen.
+`panels` zählt vorbereitete Anzeigeflächen, `presenting` die aktuell gezeigten
+Vorschauen. `revealed` und `timeouts` zählen bestätigte Übergaben und
+Zeitüberschreitungen seit dem App-Start. Während des Übergangs beschreibt
+`windows[].previewFrame` die sichtbare Vorschau und `windows[].frame` den
+zuletzt beobachteten Rahmen des echten Fensters.
+
+## Start und Wiederherstellung
+
+### Anmeldung und Tiling
+
+Über **Bei Anmeldung öffnen** oder `hyprmacctl app login true` trägt die
+installierte App sich über [SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice)
+als Anmeldeobjekt ein. `hyprmacctl app login false` entfernt den Eintrag.
+Das MCP-Werkzeug heißt `app_login` und erwartet `enabled` als booleschen Wert.
+Prüfe `login` mit `hyprmacctl desktop status`. Bei `requiresApproval` muss
+HyprMac unter **Allgemein → Anmeldeobjekte & Erweiterungen** erlaubt werden.
+
+Beim nächsten Start gilt die letzte ausdrücklich gewählte Einstellung für
+das Tiling (`resumeTiling`). Beenden bewahrt diese Wahl. Pausieren vor dem
+Beenden lässt die App auch beim nächsten Start pausiert. Ohne Freigabe für
+Bedienungshilfen bleibt das Tiling bis zur erneuten Aktivierung aus.
+
+### Automatische Wiederherstellung
+
+Bei aktivem Tiling wartet ein zweiter HyprMac-Prozess auf das Ende des
+Hauptprozesses. Er hat keine Fenster und liest keine Bildschirminhalte.
+Nach einem Absturz durch ein Fehlersignal übernimmt er den letzten
+gespeicherten Zustand und aktiviert das Tiling erneut. Eine Pause, normales
+Beenden und „Sofort beenden“ lösen keinen Neustart aus.
+
+`hyprmacctl desktop status` meldet unter `recovery` die Werte `armed`
+(bereit), `cooldown` (eine Minute Schutz vor Neustartschleifen) oder
+`off` (aus). Bei einem erneuten Absturz innerhalb dieser Minute bleibt die
+App aus. Starte sie in diesem Fall von Hand. Die letzte, noch nicht
+gespeicherte Änderung kann verloren gehen.
+
+## Konfiguration und Steuerung
+
+### Lua
+
+Das [Lua-Handbuch](Lua.md) führt dich von der ersten `config.lua` zu
+[eigenen Tastenkürzeln](Lua.md#tastenkürzel-mit-bind),
+[Optionen und Animationen](Lua.md#optionen-und-animationen) und
+[Regeln für neue Fenster](Lua.md#fensterregeln).
+
+Nur `bind(...)` in `~/.config/hyprmac/config.lua` belegt globale Tastenkürzel.
+Beim Speichern liest HyprMac die Datei neu ein. Ist eine Änderung ungültig,
+bleibt die bisherige Konfiguration aktiv. Hinweise zur
+[Fehlersuche](Lua.md#fehler-finden) findest du im Menü und in
+`hyprmacctl desktop status` unter `configError`.
+
+### CLI und MCP
 
 Alle Menüaktionen, die Tastenbelegungen und beide externen Zugänge
 verwenden dieselben [Befehle](../Sources/HyprMacKit/Command.swift).
@@ -429,83 +515,6 @@ enthält angenommene Aktionen, Konfigurationswechsel und hinzugekommene
 oder entfernte Fenster. Nach einem Neustart wieder mit 0 beginnen.
 Dauerhafte Abonnements sind noch offen.
 
-## Lua
-
-Das [Lua-Handbuch](Lua.md) führt dich von der ersten `config.lua` zu
-[eigenen Tastenkürzeln](Lua.md#tastenkürzel-mit-bind),
-[Optionen und Animationen](Lua.md#optionen-und-animationen) und
-[Regeln für neue Fenster](Lua.md#fensterregeln).
-
-Nur `bind(...)` in `~/.config/hyprmac/config.lua` belegt globale Tastenkürzel.
-Beim Speichern liest HyprMac die Datei neu ein. Ist eine Änderung ungültig,
-bleibt die bisherige Konfiguration aktiv. Hinweise zur
-[Fehlersuche](Lua.md#fehler-finden) findest du im Menü und in
-`hyprmacctl desktop status` unter `configError`.
-
-## Direktes Resize ohne Bildschirmaufnahme
-
-Die Allowlist für direkte Größenänderungen ist anfangs leer. Sie enthält
-exakte Bundle-IDs aus `desktop status`. Trage nur Apps ein, die beim
-interaktiven Verändern der Nachbarfenster schnell genug reagieren.
-
-```lua
-live_resize("com.example.editor")
-```
-
-Die Einstellung hat Vorrang vor `stream()` für dieselbe App und braucht
-keine Bildschirmaufnahme. `hyprmacctl animation live_resize com.example.editor true`
-und das MCP-Werkzeug `animation_live_resize` mit `bundle` und `enabled`
-ändern die Auswahl bis zum nächsten erfolgreichen Reload oder Neustart.
-Mit `false` entfernst du den Eintrag wieder. Dann gilt eine zuvor konfigurierte
-Stream-Regel erneut. `desktop status` zeigt die Allowlist unter `liveResizeApps`
-und die verbleibende Stream-Auswahl unter `stream.apps`.
-
-## SCStream pro App
-
-Standardmäßig bewegt HyprMac alle Fenster direkt über Accessibility (AX).
-Wenn eine App bei Größenänderungen stockt, kannst du für ihre gekachelten
-Fenster eine animierte Vorschau einschalten. Verwende die genaue Bundle-ID
-aus `windows[].app` in `desktop status`. Platzhalter sind ausgeschlossen.
-
-```sh
-ctl=.build/release/hyprmacctl
-"$ctl" animation stream com.example.chat true
-"$ctl" desktop status
-"$ctl" animation stream com.example.chat false
-```
-
-In MCP heißt der Befehl `animation_stream` und erwartet beispielsweise
-`{"bundle":"com.example.chat","enabled":true}`. Die Auswahl über CLI und MCP
-gilt bis zum nächsten erfolgreichen Laden der Konfiguration oder Neustart.
-Für eine dauerhafte Auswahl ergänze in `~/.config/hyprmac/config.lua`
-pro App eine Zeile wie `stream("com.example.chat")`. Entferne die Zeile,
-um die Auswahl beim nächsten Laden wieder aufzuheben.
-
-Bei `stream.permission = "denied"` läuft das Tiling direkt über AX weiter.
-Über **Bildschirmaufnahme öffnen …** im Menü oder `hyprmacctl app screen_permissions`
-öffnest du die Systemeinstellungen. Unter **Datenschutz & Sicherheit → Aufnahme
-von Bildschirm & Systemaudio** kannst du HyprMac
-[hinzufügen und freigeben](https://support.apple.com/de-de/guide/mac-help/mchld6aa7d23/mac).
-Starte die App neu, falls macOS dazu auffordert. Mit **Fenster neu erfassen**
-oder `hyprmacctl desktop refresh` kannst du die Streams neu aufbauen.
-
-Solange Tiling aktiv ist, hält HyprMac für passende Fenster auf sichtbaren
-Workspaces jeweils das letzte verfügbare Bild im Arbeitsspeicher. Die App
-erfasst weder Ton noch Mauszeiger. Sie speichert keine Bilder auf der
-Festplatte und gibt keine Bilddaten über CLI oder MCP aus. Bei einer Bewegung
-skaliert Core Animation ein Standbild. Videos und Texte darin können bis zur
-Übergabe kurz stillstehen oder verzerrt wirken. Freie Flächen zwischen Bild
-und echtem Fenster können kurz schwarz erscheinen.
-
-`desktop status` zeigt unter `stream` die ausgewählten Apps (`apps`) und die
-letzte Freigabeprüfung (`idle`, `granted`, `denied`). `active` zählt laufende
-und startende Quellen, `ready` die mit Bild und `failed` die fehlgeschlagenen.
-`panels` zählt vorbereitete Anzeigeflächen, `presenting` die aktuell gezeigten
-Vorschauen. `revealed` und `timeouts` zählen bestätigte Übergaben und
-Zeitüberschreitungen seit dem App-Start. Während des Übergangs beschreibt
-`windows[].previewFrame` die sichtbare Vorschau und `windows[].frame` den
-zuletzt beobachteten Rahmen des echten Fensters.
-
 ## Grenzen dieser Version
 
 - Die virtuellen Workspaces verwenden die macOS-Minimierung. Dock-Animationen
@@ -531,9 +540,11 @@ zuletzt beobachteten Rahmen des echten Fensters.
   für geparkte Fenster bleibt ein Experiment. Spezial-Workspaces,
   eigene Lua-Plugins und programmierbare Event-Handler sind spätere Ausbaustufen.
 
-## Prüfen
+## Entwicklung
 
-### Ohne Fenster
+### Prüfen
+
+#### Ohne Fenster
 
 Build, Swift-Tests und Formatprüfung lassen den Schreibtisch unverändert.
 
@@ -544,7 +555,7 @@ xcrun swift-format lint --strict --recursive Sources Tests App Package.swift
 bash scripts/build.sh
 ```
 
-### Mit sichtbaren Testfenstern
+#### Mit sichtbaren Testfenstern
 
 **Vor jedem Lauf auf einem gemeinsam genutzten Mac die Zustimmung der
 Person am Rechner einholen.** Auch die isolierten Hilfsfenster können
@@ -600,7 +611,7 @@ die Richtungsumkehr und das Abschalten. Fehlt die Freigabe, prüft er die
 direkte AX-Platzierung. `python3 scripts/test-app.py --stream-displays`
 setzt die Freigabe voraus und öffnet zwei Testfenster pro Monitor.
 
-## Gemeinsame DMG erstellen
+### Gemeinsame DMG erstellen
 
 Baue im Projektstamm auf Apple Silicon ab macOS 26. Du brauchst Xcode,
 XcodeGen, Python 3.9 oder neuer und das Homebrew-Paket `luajit`. Beim ersten
