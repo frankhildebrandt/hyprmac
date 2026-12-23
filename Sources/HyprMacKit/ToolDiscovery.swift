@@ -6,6 +6,7 @@ struct ToolDiscovery: Sendable {
   let session: UUID?
   let catalogs = ToolCatalogCache()
   private let processes: @Sendable (ToolApp) -> [pid_t]
+  private let installedTerminal: @Sendable () throws -> pid_t?
 
   init(environment: [String: String]) throws {
     let token = environment["HYPRMAC_TEST_SESSION"]
@@ -14,8 +15,15 @@ struct ToolDiscovery: Sendable {
     self.init(session: session)
   }
 
-  init(session: UUID?, processes: (@Sendable (ToolApp) -> [pid_t])? = nil) {
+  init(
+    session: UUID?, processes: (@Sendable (ToolApp) -> [pid_t])? = nil,
+    installedTerminal: (@Sendable () throws -> pid_t?)? = nil
+  ) {
     self.session = session
+    self.installedTerminal =
+      installedTerminal ?? {
+        try session == nil ? TerminalLaunch.runningPID() : nil
+      }
     self.processes =
       processes ?? { app in
         guard session == nil else { return [] }
@@ -51,8 +59,15 @@ struct ToolDiscovery: Sendable {
   private func commands(_ app: ToolApp, until deadline: ContinuousClock.Instant) throws -> [Command]
   {
     let terminals = app == .terminal ? processes(app) : []
-    guard terminals.count <= 1 else { return [] }
-    let pid = terminals.first ?? (session == nil ? nil : getpid())
+    let pid: pid_t?
+    if terminals.count > 1 {
+      guard let installed = try? installedTerminal(), terminals.contains(installed) else {
+        return []
+      }
+      pid = installed
+    } else {
+      pid = terminals.first ?? (session == nil ? nil : getpid())
+    }
     guard let endpoint = app.endpoint(terminalPID: pid) else { return installed(app) }
     let request = #"{"jsonrpc":"2.0","id":1,"method":"tools/catalog","params":{}}"#
     let line: String
