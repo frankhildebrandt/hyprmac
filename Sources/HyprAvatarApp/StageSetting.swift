@@ -58,6 +58,14 @@ extension StageState {
     show(nil)
   }
 
+  /// The empty stage on which the talk of a film begins, without anything that an open talk has done.
+  func beforeTalk(_ lights: LightTable, _ addons: [String: Addon]) -> StageState {
+    var stage = self
+    stage.close(addons)
+    stage.restore(lights, addons)
+    return stage
+  }
+
   /// Undo what the slides did on the stage. Everything else stays.
   private mutating func tidy(_ addons: [String: Addon]) {
     guard let opening else { return }
