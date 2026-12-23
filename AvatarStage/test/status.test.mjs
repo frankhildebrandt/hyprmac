@@ -90,3 +90,17 @@ test('every point of a comparison shows its own rating', () => {
   face(context, { columns: [{ items: [{ text: 'schnell', rating: 'good' }] }, { items: [{ text: 'teuer', rating: 'bad' }] }] }, now.at(30), 'de')
   assert.ok(colours.includes(ratings.good) && colours.includes(ratings.bad))
 })
+
+test('a step leaves its old state with the sign and colour of that state', () => {
+  const seals = (from, to, time) => {
+    const now = moment(), { context, colours } = surface()
+    const steps = state => [{ text: 'a', state }]
+    now.set({ values: values({ steps: steps(from) }), count: 1 }, 0)
+    now.set({ values: values({ steps: steps(to) }), count: 1 }, 10)
+    face(context, { steps: steps(to) }, now.at(time), 'de')
+    return Object.keys(ratings).filter(name => colours.includes(ratings[name]))
+  }
+  assert.deepEqual(seals('failed', 'active', 10.3), ['bad'])
+  assert.deepEqual(seals('done', 'open', 10.3), ['good'])
+  assert.deepEqual([seals('failed', 'active', 20), seals('done', 'open', 20)], [[], []])
+})

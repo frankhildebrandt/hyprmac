@@ -113,3 +113,19 @@ test('a card is painted only while something moves', () => {
   shown.draw(30.2)
   assert.equal(painted, 5)
 })
+
+test('the scale of a chart grows together with its highest value', () => {
+  const now = moment(), start = [40, ...Array(9).fill(20)]
+  now.set({ values: start, count: 10 }, 0)
+  now.set({ values: [...start.slice(0, 9), 90], count: 10 }, 20)
+  for (let time = 20; time < 23; time += .1) {
+    const { range, value } = now.at(time)
+    assert.ok(Math.abs((range.high - 40) / 50 - (value(9) - 20) / 70) < 1e-6, `${range.high} at ${time}`)
+  }
+})
+
+test('a chart with many points is complete soon', () => {
+  const now = moment()
+  now.set({ values: Array(31).fill(1), count: 31 }, 0)
+  assert.equal(now.at(3).arrival(30), 1)
+})

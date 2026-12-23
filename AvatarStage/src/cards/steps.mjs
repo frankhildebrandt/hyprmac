@@ -5,7 +5,8 @@ import { fit, heightOf, rise } from './text.mjs'
 
 const progressOf = { open: 0, active: .5, done: 1, failed: 1 }
 
-export const values = ({ steps }) => steps.map(step => progressOf[step.state])
+/** The progress of every step, followed by whether it has failed. */
+export const values = ({ steps }) => [...steps.map(step => progressOf[step.state]), ...steps.map(step => Number(step.state === 'failed'))]
 
 /** A step in progress breathes, so its card is never finished. */
 export const isAlive = ({ steps }) => steps.some(step => step.state === 'active')
@@ -47,15 +48,17 @@ export function paint(context, card, box, now) {
   const list = rows(card, box), breath = .5 - .5 * Math.cos(now.seconds * 2.6)
   list.forEach(({ text, note, state, x, y, width, height }, i) => {
     const arrival = now.arrival(i), done = now.value(i), hasFailed = state === 'failed'
+    /** A step that is tried again leaves with the sign of its failure. */
+    const isBad = hasFailed || state !== 'done' && now.value(list.length + i) > 0
     if (!arrival) return
     const radius = Math.min(46, height * .25), indent = radius * 3.4, place = [x + radius, y + height / 2], next = list[i + 1]
     apart(context, () => {
       context.globalAlpha = arrival
-      if (next) rail(context, place[0], place[1] + radius * 1.25, next.y + height / 2 - radius * 1.25, Math.max(0, done * 2 - 1), hasFailed ? ratings.bad : ratings.good)
+      if (next) rail(context, place[0], place[1] + radius * 1.25, next.y + height / 2 - radius * 1.25, Math.max(0, done * 2 - 1), isBad ? ratings.bad : ratings.good)
       context.globalAlpha = arrival * now.light(i)
       const ended = Math.max(0, done * 2 - 1)
       if (ended < 1) ring(context, place, radius, card.accent, Math.min(1, done * 2), breath)
-      seal(context, hasFailed ? 'bad' : 'good', place, radius, state === 'open' ? 0 : ended)
+      seal(context, isBad ? 'bad' : 'good', place, radius, ended)
       const size = Math.min(76, height * .46), end = x + width
       const remark = note && fit(context, note, { width: width * .28, size: size * .8, weight: 500 })
       const room = width - indent - (remark ? context.measureText(remark.lines[0]).width + 50 : 0)

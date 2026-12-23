@@ -24,7 +24,7 @@ package struct Card: Codable, Equatable, Sendable {
   static let contents = "items, number, chart, tiles, steps, columns, table, code and timer"
   static let maxItems = 6
   static let maxLink = 500
-  static let maxValues = 24
+  static let maxValues = 31
 
   /// A short line above the title.
   package private(set) var label: String?
@@ -112,7 +112,7 @@ package struct Card: Codable, Equatable, Sendable {
       card.steps?[index].state = .open
       card.steps?[index].note = nil
     }
-    if entries > 0 || number != nil { card.text = text.map { _ in "" } }
+    if entries > 0 || number != nil || timer != nil { card.text = text.map { _ in "" } }
     return card
   }
 

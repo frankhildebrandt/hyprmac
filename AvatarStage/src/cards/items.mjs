@@ -9,15 +9,16 @@ function rows({ items }, box) {
   return items.map((text, i) => ({ text, x: box.x, y: box.y + i * height, width: box.width, height }))
 }
 export const areas = (context, card, box) => rows(card, box).map(({ x, y, width, height, text }) => {
-  const { lines } = fit(context, text, limits(width, height))
+  const { lines } = block(context, text, width, height)
   const longest = Math.max(...lines.map(line => context.measureText(line).width))
   return { x: x - 20, y: y + height * .04, width: Math.min(width + 20, height + longest + 50), height: height * .92 }
 })
 
-/** A low row has room for one line, which may be larger in return. */
-const limits = (width, height) => {
-  const isHigh = height > 130
-  return { width: width - height, lines: isHigh ? 2 : 1, size: Math.min(84, height * (isHigh ? .4 : .47)), least: height * .27, weight: 500 }
+/** A low row has room for one line, which may be larger in return. A long text takes one line more. */
+function block(context, text, width, height) {
+  const isHigh = height > 130, room = { width: width - height, weight: 500 }
+  const usual = fit(context, text, { ...room, lines: isHigh ? 2 : 1, size: Math.min(84, height * (isHigh ? .4 : .47)), least: height * .27 })
+  return usual.isCut ? fit(context, text, { ...room, lines: isHigh ? 3 : 2, size: height * (isHigh ? .27 : .36), least: height * .17 }) : usual
 }
 
 export function paint(context, card, box, now) {
@@ -39,8 +40,8 @@ export function paint(context, card, box, now) {
       context.textAlign = 'center'
       context.textBaseline = 'middle'
       context.fillText(String(i + 1), x + radius, middle + radius * .05)
-      const block = fit(context, text, limits(width, height))
-      rise(context, block, { x: x + height * .8, y: middle - heightOf(block) / 2, colour: ink, progress: 1 })
+      const words = block(context, text, width, height)
+      rise(context, words, { x: x + height * .8, y: middle - heightOf(words) / 2, colour: ink, progress: 1 })
     })
   })
 }

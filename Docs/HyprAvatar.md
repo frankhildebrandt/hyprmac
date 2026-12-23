@@ -257,7 +257,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `text` | Allein ein Zitat, mit Titel ein Absatz, unter anderem Inhalt eine Bildunterschrift. |
 | `items` | Nummerierte Liste mit bis zu 6 Punkten. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
-| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 24 oder `ring` bis 8 Werte. |
+| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. In der Mitte eines Rings steht die Summe, mit `focus` der Anteil. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |

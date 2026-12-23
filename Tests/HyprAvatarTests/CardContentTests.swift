@@ -99,3 +99,15 @@ func faultyCardContentNamesItsFault(_ json: String, _ reason: String) {
 @Test func aQRCodeMayStandAlone() throws {
   #expect(try card(#"{"qr":"https://example.com"}"#).qr == "https://example.com")
 }
+
+@Test func aTimerKeepsRunningWhenOnlyItsCaptionChanges() throws {
+  let first = try card(#"{"text":"Kaffee","timer":{"seconds":60}}"#)
+  let second = try card(#"{"text":"Gleich geht es weiter","timer":{"seconds":60}}"#)
+  let longer = try card(#"{"text":"Kaffee","timer":{"seconds":90}}"#)
+  #expect(first.source == second.source && first.source != longer.source)
+}
+
+@Test func aLineHoldsEveryDayOfAMonth() throws {
+  let days = (1...31).map { #"{"label":"\#($0)","value":\#($0)}"# }.joined(separator: ",")
+  #expect(try card(#"{"chart":{"kind":"line","values":[\#(days)]}}"#).entries == 31)
+}
