@@ -288,3 +288,13 @@ test('the title of an opening slide stands out from its short line below', () =>
   const longest = written({ label: 'x', title: 'Ein Titel mit sehr vielen Worten '.repeat(4), text: 'Wort '.repeat(24) })
   assert.ok(longest.every(({ y, size }) => y - size > 40 && y < 1040), JSON.stringify(longest))
 })
+
+test('the points of all columns have one size, unless a single one is very long', () => {
+  const sizes = (...items) => {
+    const columns = items.map(texts => ({ title: 'Spalte', items: texts.map(text => ({ text })) }))
+    return written({ title: 'Angebote', columns }).filter(({ text }) => !['Angebote', 'Spalte'].includes(text)).map(({ size }) => size)
+  }
+  assert.equal(new Set(sizes(['1 Nutzer', 'Telefonhilfe'], ['Zehn Nutzer'], ['Beliebig viele'])).size, 1)
+  const [short, ...long] = sizes(['kurz'], ['Donaudampfschifffahrtsgesellschaftskapitän'])
+  assert.ok(short > 1.2 * long[0], `${short} ${long}`)
+})

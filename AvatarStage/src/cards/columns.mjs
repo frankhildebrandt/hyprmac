@@ -1,7 +1,7 @@
 /** Two or three sides of a comparison next to each other. */
 import { ratings, seal } from './rating.mjs'
 import { apart, densest, ink } from './style.mjs'
-import { fit, heightOf, rise } from './text.mjs'
+import { alike, fit, heightOf, rise } from './text.mjs'
 
 const gap = 44, padding = 46, head = 104
 
@@ -25,15 +25,29 @@ function bullet(context, rating, colour, place, radius, progress) {
 }
 
 /** A long point takes two lines before it becomes too small in one. */
-function wording(context, text, width, height) {
+function limitsOf(context, text, width, height) {
   const size = Math.min(70, height * (height > 120 ? .38 : height > densest ? .42 : .5)), one = { width, size, least: size * .55, weight: 500 }
-  if (height > 84) return fit(context, text, { ...one, lines: 2 })
-  const block = fit(context, text, one), smaller = height * .36
-  return block.size < smaller ? fit(context, text, { ...one, lines: 2, size: smaller }) : block
+  if (height > 84) return { ...one, lines: 2 }
+  const smaller = height * .36
+  return fit(context, text, one).size < smaller ? { ...one, lines: 2, size: smaller } : one
+}
+
+/** The place of a point: the radius of its sign and the distance of its words from the edge. */
+function indent(height) {
+  const radius = Math.min(34, height * .22)
+  return { radius, left: padding + radius * 2 + 28 }
+}
+
+/** The words of all points of all columns. */
+function wording(context, columns, width, height) {
+  const room = width - padding - indent(height).left, words = alike(context, columns.flatMap(({ items }) =>
+    items.map(({ text }) => ({ text, limits: limitsOf(context, text, room, height) }))))
+  return columns.map(({ items }) => words.splice(0, items.length))
 }
 
 export function paint(context, card, box, now) {
   const { top, height } = lineHeight(card, box), places = areas(context, card, box)
+  const words = wording(context, card.columns, places[0].width, height), { radius, left } = indent(height)
   card.columns.forEach(({ title, items, rating }, i) => {
     const arrival = now.arrival(i), { x, y, width, height: high } = places[i], colour = ratings[rating] ?? card.accent
     if (!arrival) return
@@ -53,13 +67,11 @@ export function paint(context, card, box, now) {
         const name = fit(context, title, { width: width - 2 * padding, size: 54, least: 30, weight: 700 })
         rise(context, name, { x: x + padding, y: y + 62 - heightOf(name) / 2, colour, progress: arrival })
       }
-      items.forEach(({ text, rating: own }, k) => {
-        const middle = y + top + (k + .5) * height, radius = Math.min(34, height * .22)
-        const left = x + padding + radius * 2 + 28
-        const words = wording(context, text, x + width - padding - left, height)
+      items.forEach(({ rating: own }, k) => {
+        const middle = y + top + (k + .5) * height
         const progress = Math.min(1, Math.max(0, now.enter(3 + i + k)))
         bullet(context, own, colour, [x + padding + radius, middle], radius, progress)
-        rise(context, words, { x: left, y: middle - heightOf(words) / 2, colour: ink, progress })
+        rise(context, words[i][k], { x: x + left, y: middle - heightOf(words[i][k]) / 2, colour: ink, progress })
       })
     })
   })
