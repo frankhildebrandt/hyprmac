@@ -1,6 +1,6 @@
-/** A drawing surface that only records text. Every letter is half as wide as the font is high. */
+/** A drawing surface that only records text and colours. Every letter is half as wide as the font is high. */
 export function surface() {
-  const written = []
+  const written = [], colours = []
   const context = new Proxy({ font: '', canvas: { width: 1920, height: 1080 } }, {
     get(target, name) {
       if (name === 'measureText') return text => ({ width: text.length * parseFloat(target.font.match(/(\d+)px/)[1]) / 2 })
@@ -8,7 +8,11 @@ export function surface() {
       if (/^create.*Gradient$/.test(name)) return () => ({ addColorStop() {} })
       return name in target ? target[name] : () => {}
     },
-    set(target, name, value) { target[name] = value; return true },
+    set(target, name, value) {
+      if (name === 'fillStyle') colours.push(value)
+      target[name] = value
+      return true
+    },
   })
-  return { context, written }
+  return { context, written, colours }
 }

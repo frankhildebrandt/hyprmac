@@ -65,21 +65,34 @@ extension Card {
     static let range = 2...3
     static let maxItems = 6
 
+    package struct Point: Codable, Equatable, Sendable {
+      static let limit = 100
+
+      package let text: String
+      package let rating: Rating?
+
+      /// Text alone takes the rating of its column.
+      init(_ value: Any, of column: Rating?) throws {
+        var fields = try ObjectFields(value is String ? ["text": value] : value, in: "items")
+        text = try fields.required("text", limit: Self.limit)
+        rating = try fields.choice("rating") ?? column
+        try fields.finish()
+      }
+    }
+
     package let title: String?
-    package let items: [String]
+    package let items: [Point]
     package let rating: Rating?
 
     init(_ value: Any) throws {
       var fields = try ObjectFields(value, in: "columns")
       title = try fields.text("title", limit: 60)
-      rating = try fields.choice("rating")
-      guard let items = fields.take("items") as? [String], 1...Self.maxItems ~= items.count,
-        items.allSatisfy({ 1...100 ~= $0.count })
-      else {
-        throw CommandError(
-          "Expected items of columns as 1 to \(Self.maxItems) texts of up to 100 characters")
+      let rating: Rating? = try fields.choice("rating")
+      guard let items = fields.take("items") else {
+        throw CommandError("Expected items of columns")
       }
-      self.items = items
+      self.rating = rating
+      self.items = try Card.list("items", 1...Self.maxItems, items) { try Point($0, of: rating) }
       try fields.finish()
     }
   }

@@ -18,6 +18,15 @@ private func card(_ json: String) throws -> Card {
   #expect(columns.entries == 2)
 }
 
+@Test func aPointCanHaveItsOwnRating() throws {
+  let columns = try card(
+    #"{"columns":[{"rating":"good","items":["Fast",{"text":"Costly","rating":"warning"}]},{"items":[{"text":"Slow"}]}]}"#
+  ).columns
+  #expect(columns?.first?.items.map(\.text) == ["Fast", "Costly"])
+  #expect(columns?.first?.items.map(\.rating) == [.good, .warning])
+  #expect(columns?.last?.items.map(\.rating) == [nil])
+}
+
 /// A status board changes all the time. Its card must stay, so that the changes glide.
 @Test(arguments: [
   (
@@ -49,6 +58,10 @@ func aStatusCardStaysTheSameWhileItsValuesChange(_ before: String, _ after: Stri
   (#"{"steps":[{"text":"a","state":"half"}]}"#, "open, active, done, failed"),
   (#"{"columns":[{"items":["a"]}]}"#, "columns"),
   (#"{"columns":[{"items":["a"]},{"title":"b","items":[]}]}"#, "items"),
+  (#"{"columns":[{"items":["a"]},{"items":[7]}]}"#, "items"),
+  (
+    #"{"columns":[{"items":["a"]},{"items":[{"text":"b","rating":"fine"}]}]}"#, "good, warning, bad"
+  ),
   (#"{"tiles":[{"label":"a","value":1}],"steps":[{"text":"a"}]}"#, "only one of"),
 ])
 func faultyStatusCardsNameTheirFault(_ json: String, _ reason: String) {

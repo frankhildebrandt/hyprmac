@@ -45,12 +45,12 @@ export function paint(context, card, box, now) {
         const name = fit(context, title, { width: width - 2 * padding, size: 54, least: 30, weight: 700 })
         rise(context, name, { x: x + padding, y: y + 62 - heightOf(name) / 2, colour, progress: arrival })
       }
-      items.forEach((text, k) => {
+      items.forEach(({ text, rating: own }, k) => {
         const middle = y + top + (k + .5) * height, radius = Math.min(34, height * .22)
         const size = Math.min(70, height * (height > 120 ? .38 : .42)), left = x + padding + radius * 2 + 28
         const words = fit(context, text, { width: x + width - padding - left, lines: height > 84 ? 2 : 1, size, least: size * .55, weight: 500 })
         const progress = Math.min(1, Math.max(0, now.enter(3 + i + k)))
-        bullet(context, rating, colour, [x + padding + radius, middle], radius, progress)
+        bullet(context, own, colour, [x + padding + radius, middle], radius, progress)
         rise(context, words, { x: left, y: middle - heightOf(words) / 2, colour: ink, progress })
       })
     })
