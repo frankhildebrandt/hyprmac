@@ -75,13 +75,13 @@ export function stage(canvas, report, measured) {
   function show(state, time) {
     photo = state.photo
     isAuto = state.camera === 'auto'
-    roomSpace = isAuto ? state.place.space : undefined
+    roomSpace = state.place.space
     set.set(state.room, photo)
     home = state.avatar
     set.wall.stand(home, time)
     acting.set(state.avatar, time, state.speech)
     speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
-    frame.set(state.camera, time, state.place.space?.cameraDistance)
+    frame.set(state.camera, time, roomSpace?.cameraDistance)
     frame.ride(Boolean(state.deck), time)
     actor.set(state.figure, time)
     idle = hasTime(state) ? state : undefined

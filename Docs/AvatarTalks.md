@@ -22,8 +22,12 @@ hyprmacctl avatar display remove
 Ein flacher Projektor steht mittig unter der Glasplatte. Aus seiner cyanfarbenen
 Linse fällt ein Lichtfächer auf die Unterkante. Im Hochformat schwebt der
 Projektor knapp unter der Platte, damit der Lichtfächer über der Figur bleibt.
-Die Kamera `auto` zeigt den Projektor mit an. Reicht der nutzbare Boden eines
-Raums nicht bis unter die Platte, schwebt er auch dort direkt unter dem Glas.
+Die Kamera `auto` hält ihn im Bild. Ein Kamerawechsel ändert seine Position nicht.
+
+In engen Räumen nimmt die Bühne den [Bewegungsbereich der Figur](AvatarAddons.md#enge-räume)
+als Anhaltspunkt für Hindernisse. Liegt die Mitte der Platte außerhalb dieses
+Bereichs, schwebt der Projektor auch dort unter dem Glas. Bei einem Raumwechsel
+hebt er sanft ab oder setzt wieder auf.
 
 Die Figur wendet sich mit dem ganzen Körper der Anzeige zu, ihr Gesicht bleibt beim
 Publikum. Sie schaut kurz zu jeder neuen Folie und weist mit dem Arm darauf, wenn sie nicht gerade eine Geste spielt. Mit `point` zeigt sie auf das Detail,

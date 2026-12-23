@@ -9,11 +9,11 @@ import { track } from './track.mjs'
 
 const { clamp } = MathUtils
 
-/** Float the emitter under the glass if the room offers no floor at its centre. */
+/** Use the figure's walking limits as a hint that scenery may obstruct the projector. */
 function beyond(frame, mark, room) {
   if (!room) return 0
   const x = frame.center.x + mark.x, z = frame.center.z + mark.z
-  return MathUtils.smoothstep(Math.max(room.minX - x, x - room.maxX, room.minZ - z), 0, .2)
+  return Number(x < room.minX || x > room.maxX || z < room.minZ || z > room.maxZ)
 }
 
 export function display(scene, report, load, createCard) {
@@ -22,7 +22,7 @@ export function display(scene, report, load, createCard) {
   plate.panel.visible = false
   plate.panel.add(blocks.mesh)
   scene.add(plate.panel)
-  let frame, attention, grown, deck, side, foreground
+  let frame, attention, grown, suspension, deck, side, foreground
   const progress = follow(0, .9), talking = follow(0, .9)
   const space = new Box3(), base = new Box3()
 
@@ -68,7 +68,7 @@ export function display(scene, report, load, createCard) {
     side = now?.side
     space.makeEmpty()
     if (!now) {
-      grown = undefined
+      grown = suspension = undefined
       return
     }
     const step = grow(now.size, time)
@@ -77,7 +77,9 @@ export function display(scene, report, load, createCard) {
     frame = now.outgoing ? between(standing(now.outgoing.texture), target, now.fraction) : target
     const outside = beyond(frame, mark, room)
     if (outside) foreground = plate.panel
-    plate.place(frame, mark, outside)
+    suspension ??= follow(outside, .9)
+    suspension.go(outside, time)
+    plate.place(frame, mark, suspension.at(time))
     plate.show({ ...now, ...advance(time) }, time)
     const { texture, emerged } = blocksAt(now)
     blocks.show(content.blocks(texture), emerged, frame)

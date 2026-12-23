@@ -52,13 +52,14 @@ export function projector(panel, fan, layer) {
   const device = new Mesh(casing(), material)
   device.name = 'Projector'
   device.renderOrder = 1
-  const shadow = layer(shade, { depthWrite: false })
+  const shadow = layer(shade, { depthWrite: false, uniforms: { alpha: { value: 0 } } })
   shadow.name = 'Contact shadow'
   shadow.rotation.x = -Math.PI / 2
   const glow = layer(glint, { depthWrite: false, blending: AdditiveBlending })
   glow.name = 'Lens glow'
   glow.renderOrder = 3
   panel.add(device, shadow, glow)
+  let contact = 1
 
   /** The cone meets the luminous line around the lower edge of the slide. */
   function place({ center, width, height: tall, lift }, outside) {
@@ -70,8 +71,9 @@ export function projector(panel, fan, layer) {
     device.scale.set(scale, scale, .72 * scale)
     fan.position.set(0, (source + rim) / 2, 0)
     fan.scale.set(width, rim - source, 1)
-    shadow.visible = hanging === 0
-    shadow.position.set(0, y + .003, 0)
+    contact = 1 - hanging
+    shadow.visible = contact > 0
+    shadow.position.set(0, .003 - center.y, 0)
     shadow.scale.set(.64 * scale, .48 * scale, 1)
     glow.position.set(0, source, .048 * scale)
     glow.scale.set(.69 * scale, .26 * scale, 1)
@@ -80,6 +82,7 @@ export function projector(panel, fan, layer) {
   function show(alpha) {
     device.visible = alpha >= .001
     material.opacity = alpha
+    shadow.material.uniforms.alpha.value = alpha * contact
   }
   return { device, place, show }
 }

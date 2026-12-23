@@ -95,7 +95,7 @@ test('when a growing slide moves above the figure the projector clears the head 
   }
 })
 
-test('when the floor ends before the projection, the source travels with the glass', async () => {
+test('outside the walking area the source travels with the glass', async () => {
   const edge = { minX: -1.04, maxX: 1.04, minZ: -.02 }
   const { screen, panel } = await show('normal', 'left', 1.7, new Vector3(), edge)
   assert.ok(screen.foreground === panel, 'keep the display clear of the cabin')
@@ -118,4 +118,46 @@ test('the floor shadow stays on the ground and the lens glow follows the power o
   close(shadow.material.uniforms.alpha.value, .5)
   const high = await show('normal', 'left', .68)
   assert.equal(high.panel.getObjectByName('Contact shadow').visible, false)
+})
+
+const gallery = { minX: -5, maxX: 5, minZ: -1 }
+
+test('a large display ten centimetres past the gallery limit opens fully suspended', async () => {
+  const scene = new Scene(), screen = display(scene, assert.fail, load)
+  screen.set({ source: 'slide', size: 'large', side: 'right', zoom: 1 })
+  await screen.settled()
+  for (const time of [0, 2]) {
+    screen.draw(time, subject, 1.7, 1.5, gallery)
+    const projector = scene.getObjectByName('Projector')
+    close(projector.getWorldPosition(new Vector3()).y, .42 - .23)
+  }
+})
+
+test('the projector lifts and lands smoothly as the room changes around an open slide', async () => {
+  const { screen, panel } = await show('normal')
+  const device = panel.getObjectByName('Projector')
+  const cabin = { minX: -1, maxX: 1, minZ: -.25 }
+  let previous = 0
+  for (const [start, room] of [[3, cabin], [5, gallery]]) {
+    for (let frame = 0; frame <= 90; frame++) {
+      screen.draw(start + frame / 60, subject, 1.7, 1.5, room)
+      const height = device.getWorldPosition(new Vector3()).y
+      assert.ok(Math.abs(height - previous) < .025, 'jump at ' + (start + frame / 60))
+      previous = height
+    }
+    if (room === cabin) assert.ok(previous > .45)
+    else close(previous, 0)
+  }
+})
+
+test('the contact shadow fades on the floor while the projector rises', async () => {
+  const { screen, panel } = await show('large')
+  const shadow = panel.getObjectByName('Contact shadow')
+  for (const time of [3, 3.45]) screen.draw(time, subject, 1.7, 1.5, gallery)
+  assert.ok(shadow.visible)
+  close(shadow.getWorldPosition(new Vector3()).y, .003)
+  close(shadow.material.uniforms.alpha.value, .5)
+  close(panel.getObjectByName('Glass').material.uniforms.alpha.value, 1)
+  screen.draw(5, subject, 1.7, 1.5, gallery)
+  assert.ok(!shadow.visible)
 })
