@@ -13,7 +13,11 @@ package enum ToolApp: String, CaseIterable, Sendable {
   /// Terminal window requests also travel on the terminal socket, but belong to HyprMac.
   package init?(method: String) {
     guard method != "voice.hold", let separator = method.firstIndex(of: ".") else { return nil }
-    switch method[..<separator] {
+    self.init(domain: method[..<separator])
+  }
+
+  package init?(domain: Substring) {
+    switch domain {
     case "app", "config", "desktop", "events", "window", "workspace", "layout", "animation":
       self = .desktop
     case "browser": self = .browser

@@ -54,10 +54,23 @@ struct MCPServer {
       return
     }
 
-    let needsCatalog =
-      valid && request?["id"] != nil
-      && (method == "initialize" || method == "tools/list" || method == "tools/call")
-    let commands = needsCatalog ? discovery.commands() : []
+    let hasID = valid && request?["id"] != nil
+    let fullCatalog = hasID && (method == "initialize" || method == "tools/list")
+    let commands: [Command]
+    if valid, let id = request?["id"], method == "tools/call",
+      let params = request?["params"] as? Message,
+      let name = params["name"] as? String
+    {
+      do {
+        commands = try discovery.commands(for: name.prefix { $0 != "_" })
+      } catch {
+        let failure: Message = ["code": -32000, "message": error.localizedDescription]
+        try write(Wire.encode(["jsonrpc": "2.0", "id": id, "error": failure]))
+        return
+      }
+    } else {
+      commands = fullCatalog ? discovery.commands() : []
+    }
     let response = RPC.reply(line, mcp: true, commands: commands) { args in
       try Client.call(args, session: discovery.session, commands: commands)
     }
@@ -68,7 +81,7 @@ struct MCPServer {
       }
       try write(response)
     }
-    if needsCatalog, nextCheck != nil { try notifyIfChanged(commands) }
+    if fullCatalog, nextCheck != nil { try notifyIfChanged(commands) }
   }
 
   private func signature(_ commands: [Command]) throws -> String {

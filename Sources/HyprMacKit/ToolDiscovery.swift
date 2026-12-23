@@ -34,7 +34,7 @@ struct ToolDiscovery: Sendable {
     let deadline = ContinuousClock.now + .milliseconds(250)
     for app in apps {
       DispatchQueue(label: "HyprMac.discovery." + app.rawValue).async(group: group) {
-        let actions = running(app, until: deadline) ?? installed(app)
+        let actions = (try? commands(app, until: deadline)) ?? []
         results.withLock { $0[app] = actions }
       }
     }
@@ -42,20 +42,25 @@ struct ToolDiscovery: Sendable {
     return results.withLock { entries in apps.flatMap { entries[$0] ?? [] } }
   }
 
-  private func running(_ app: ToolApp, until deadline: ContinuousClock.Instant) -> [Command]? {
+  func commands(for domain: Substring) throws -> [Command] {
+    guard let app = ToolApp(domain: domain) else { return [] }
+    if staticTestSession { return app.actions }
+    return try commands(app, until: .now + .seconds(5))
+  }
+
+  private func commands(_ app: ToolApp, until deadline: ContinuousClock.Instant) throws -> [Command]
+  {
     let terminals = app == .terminal ? processes(app) : []
     guard terminals.count <= 1 else { return [] }
     let pid = terminals.first ?? (session == nil ? nil : getpid())
-    guard let endpoint = app.endpoint(terminalPID: pid) else { return nil }
+    guard let endpoint = app.endpoint(terminalPID: pid) else { return installed(app) }
     let request = #"{"jsonrpc":"2.0","id":1,"method":"tools/catalog","params":{}}"#
     let line: String
     do {
       line = try endpoint.call(request, session: session, deadline: deadline)
     } catch let error as CommandError where error.unavailable {
       let running = app == .terminal ? !terminals.isEmpty : !processes(app).isEmpty
-      return running ? app.actions : nil
-    } catch {
-      return []
+      return running ? app.actions : installed(app)
     }
     guard line.utf8.count <= ToolApp.catalogLimit else { return [] }
     return (try? catalogs.read(app, .reply(Data(line.utf8))) { try app.readReply(line) }) ?? []
