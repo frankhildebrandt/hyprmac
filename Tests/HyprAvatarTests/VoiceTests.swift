@@ -1,0 +1,184 @@
+import Foundation
+import HyprAvatarControl
+import HyprIPC
+import Testing
+
+@testable import HyprAvatarApp
+
+@Test func aRecordingSurvivesItsFileAndNeighboursArePaused() throws {
+  let short = Recording.silence(0.5)
+  let long = Recording.silence(1.5)
+  let read = try Recording(wav: short.wav)
+  #expect(read == short && read.seconds == 0.5)
+  #expect(Recording.joined([short, long], pause: 0.45)?.seconds == 2.45)
+  #expect(Recording.joined([], pause: 1) == nil)
+}
+
+@Test func unknownPartsOfAFileAreSkippedAndDamagedOnesRejected() throws {
+  let wav = Recording.silence(0.2).wav
+  let list = Data("LIST".utf8) + Data([3, 0, 0, 0]) + Data("abc".utf8) + Data([0])
+  #expect(try Recording(wav: wav.prefix(12) + list + wav.dropFirst(12)).seconds == 0.2)
+  for broken in [Data(), Data("RIFF".utf8), wav.prefix(20), Data(repeating: 7, count: 80)] {
+    #expect(throws: CommandError.self) { try Recording(wav: broken) }
+  }
+}
+
+@Test func aSentenceIsSentToGoogleWithoutTheKeyInItsAddress() throws {
+  let request = try GoogleVoice("de-DE-Chirp3-HD-Kore").request(for: "Guten Tag.", key: "secret")
+  #expect(request.url?.absoluteString == "https://texttospeech.googleapis.com/v1/text:synthesize")
+  #expect(request.value(forHTTPHeaderField: "X-Goog-Api-Key") == "secret")
+  let content = try #require(request.httpBody)
+  let body = try JSONSerialization.jsonObject(with: content) as? NSDictionary
+  #expect(
+    body == [
+      "input": ["text": "Guten Tag."],
+      "voice": ["languageCode": "de-DE", "name": "de-DE-Chirp3-HD-Kore"],
+      "audioConfig": ["audioEncoding": "LINEAR16"],
+    ])
+}
+
+@Test(arguments: ["Kore", "", "de-DE-", "de-DE-Kore?x", "de-DE-Chirp3 HD"])
+func aVoiceNeedsItsFullName(_ name: String) {
+  #expect(throws: CommandError.self) { try GoogleVoice(name) }
+}
+
+@Test func realLengthsReplaceTheUsualPace() {
+  let long =
+    "Heute zeige ich euch, was die neue Bühne alles kann, und warum es beim Erklären so viel Spaß macht, wenn die Bilder mitlaufen."
+  let speech = Speech("Hallo! \(long)", after: nil, lengths: ["Hallo!": 1, long: 10])
+  #expect(speech.phrases.count == 3)
+  #expect(speech.phrases[0].start == 0 && speech.phrases[0].end == 1)
+  #expect(abs(speech.phrases[1].start - 1.45) < 1e-9 && abs(speech.seconds - 11.45) < 1e-9)
+}
+
+private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
+  let desk = VoiceDesk { try google.send($0) }
+  desk.use(try GoogleVoice("de-DE-Chirp3-HD-Kore"))
+  desk.unlock("secret")
+  return desk
+}
+
+@Test func everySentenceIsSpokenOnceAndThenKept() throws {
+  let google = FakeGoogle()
+  let desk = try desk(google)
+  try desk.prepare(["Eins. Zwei. Eins."], patience: .seconds(10))
+  try desk.prepare(["Zwei."], patience: .seconds(10))
+  #expect(google.texts == ["Eins.", "Zwei."])
+  let sound = try #require(desk.sound(of: "Eins. Zwei. Eins."))
+  #expect(abs(sound.seconds - 2.4) < 1e-6 && desk.lengths == ["Eins.": 0.5, "Zwei.": 0.5])
+  #expect(desk.sound(of: "Drei.") == nil)
+  desk.use(try GoogleVoice("de-DE-Chirp3-HD-Puck"))
+  #expect(desk.lengths.isEmpty)
+}
+
+@Test func withoutAKeyOrAVoiceNothingIsSent() throws {
+  let google = FakeGoogle()
+  let desk = try desk(google)
+  desk.unlock(nil)
+  try desk.prepare(["Eins."], patience: .zero)
+  desk.unlock("secret")
+  desk.use(nil)
+  try desk.prepare(["Eins."], patience: .zero)
+  #expect(google.requests.isEmpty)
+}
+
+@Test func aFailureStopsTheRestAndTheNextTryStartsAgain() throws {
+  let google = FakeGoogle()
+  let desk = try desk(google)
+  google.answer(403, after: 0.05)
+  let text = (1...60).map { "Satz \($0)." }.joined(separator: " ")
+  try desk.prepare([text], patience: .seconds(10))
+  #expect(desk.failure == "Google: API key not valid." && google.requests.count < 30)
+  google.answer(200)
+  try desk.prepare(["Satz 1."], patience: .seconds(10))
+  #expect(desk.failure == nil && desk.sound(of: "Satz 1.") != nil)
+}
+
+@Test func aSlowVoiceAsksForAnotherTryAndGoesOnMeanwhile() throws {
+  let google = FakeGoogle()
+  let desk = try desk(google)
+  google.answer(200, after: 0.3)
+  #expect(throws: CommandError.self) { try desk.prepare(["Eins."], patience: .zero) }
+  try desk.prepare(["Eins."], patience: .seconds(10))
+  #expect(google.requests.count == 1)
+}
+
+/// A running app with a voice.
+@MainActor private func speaking(_ google: FakeGoogle, config: String? = nil) throws
+  -> RuntimeFixture
+{
+  let fixture = try RuntimeFixture(
+    config: config ?? #"option("voice", "de-DE-Chirp3-HD-Kore")"#, google: google)
+  try fixture.runtime.start()
+  fixture.runtime.useVoiceKey("secret")
+  return fixture
+}
+
+@MainActor @Test func theFigureSpeaksAloudAndTheWordsFollowTheSound() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  let result = try await fixture.call("avatar.say", ["text": "Guten Tag. Bis bald."])
+  let reply = try #require(result["result"] as? Message)
+  #expect(reply["seconds"] as? Double == 2.35)
+  #expect(fixture.shown.last?.speech?.phrases.map(\.end) == [1, 2.35])
+  let sound = try #require(fixture.sounds.last ?? nil)
+  #expect(try Recording(wav: sound).seconds == 2.35)
+  try fixture.runtime.execute(["avatar.silence"])
+  #expect(fixture.sounds.count == 2 && fixture.sounds[1] == nil)
+}
+
+@MainActor @Test func aTalkHasItsWholeVoiceBeforeItBegins() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  let deck: Message = [
+    "autoplay": true,
+    "slides": [
+      ["card": ["title": "a"], "say": "Guten Tag."],
+      ["card": ["title": "b"], "say": "Und jetzt Schluss."],
+    ],
+  ]
+  let reply = try await fixture.call("avatar.deck.open", ["deck": deck])["result"] as? Message
+  #expect(google.texts == ["Guten Tag.", "Und jetzt Schluss."])
+  #expect(reply?["seconds"] as? Double == (1 + 1.2 + 1.8 + 1.2).rounded())
+  try fixture.runtime.execute(["avatar.deck.go", "next"])
+  #expect(fixture.shown.last?.speech?.seconds == 1.8 && fixture.sounds.count == 2)
+}
+
+@MainActor @Test func withoutSoundTheFigureStillSpeaksWithSubtitles() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  google.answer(403)
+  _ = try await fixture.call("avatar.say", ["text": "Guten Tag."])
+  #expect(fixture.shown.last?.speech != nil && fixture.sounds == [nil])
+  let voice = try fixture.runtime.execute(["avatar.status"])["voice"] as? Message
+  #expect(voice?["error"] as? String == "Google: API key not valid.")
+  #expect(voice?["name"] as? String == "de-DE-Chirp3-HD-Kore" && voice?["hasKey"] as? Bool == true)
+}
+
+@MainActor @Test func theVoiceFollowsTheConfiguration() throws {
+  let off = try AvatarSettings.read(from: #"option("voice", "off")"#)
+  #expect(off.voice == nil)
+  #expect(
+    try AvatarSettings.read(from: #"option("language", "it")"#).voice?.name
+      == "it-IT-Chirp3-HD-Kore")
+  #expect(throws: CommandError.self) { try AvatarSettings.read(from: #"option("voice", "Kore")"#) }
+}
+
+@MainActor @Test func theKeyIsEnteredOnTheMacAndNeverInACommand() throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  try fixture.runtime.execute(["avatar.voice.key"])
+  #expect(fixture.actions == [.askForVoiceKey])
+  #expect(throws: CommandError.self) {
+    try fixture.runtime.execute(["avatar.voice.key", "secret"])
+  }
+}
+
+@Test(arguments: ["", "two words", "schlüssel", String(repeating: "a", count: 513)])
+func aKeyIsOnePrintableWord(_ key: String) {
+  #expect(throws: CommandError.self) { try VoiceKeychain.validated(key) }
+}

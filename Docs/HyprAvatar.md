@@ -77,6 +77,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.mood <mood>` | Der Figur eine bleibende [Stimmung](#stimmung) geben. |
 | `avatar.say <text>` | Die Figur mit [Untertiteln](#sprechen) sprechen lassen. |
 | `avatar.silence` | Das Sprechen beenden. |
+| `avatar.voice.key` | Am Mac nach dem Schlüssel für die [Stimme](#stimme) fragen. |
 | `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
@@ -492,7 +493,8 @@ senden die meisten Presenter-Klicker.
 ### Sprechen
 
 Die Figur spricht mit Lippenbewegung und kleinen Gesten. Der Text erscheint Satz für
-Satz als Untertitel, das aktuelle Wort leuchtet auf. Einen Ton gibt es noch nicht.
+Satz als Untertitel, das aktuelle Wort leuchtet auf. Mit einer [Stimme](#stimme) spricht
+sie laut, Lippen und Untertitel folgen dann dem Ton.
 
 ```sh
 hyprmacctl avatar say 'Hallo zusammen! Heute zeige ich euch drei Dinge.'
@@ -501,6 +503,32 @@ hyprmacctl avatar silence
 
 `avatar.say` nimmt bis zu 4.000 Zeichen und nennt mit `seconds` die Dauer. Ein neuer
 Text löst den alten ab. Währenddessen kannst du Gesten, Folien und Effekte abspielen.
+
+### Stimme
+
+Die Figur spricht mit Google Cloud Text-to-Speech. Du brauchst dafür ein eigenes
+Google-Cloud-Projekt, in dem die Text-to-Speech API aktiv ist, und einen API-Schlüssel.
+Beschränke ihn in der Google-Konsole auf diese eine API.
+
+1. Wähle im Menü **HyprAvatar → Schlüssel für die Stimme …** oder rufe
+   `hyprmacctl avatar voice key` auf.
+2. Füge den Schlüssel ein. Er bleibt im Schlüsselbund dieses Macs. Einen Befehl, der ihn
+   entgegennimmt, gibt es absichtlich nicht.
+3. Die Figur stellt sich mit ihrer Stimme vor. Klappt das nicht, nennt ein Hinweis den Grund.
+
+Ohne Angabe spricht Chirp 3 HD „Kore“ in der Sprache der App. Eine andere
+[Stimme](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd) wählst du in der
+[Konfiguration](#lua-konfiguration), `off` schaltet den Ton aus:
+
+```lua
+option("voice", "de-DE-Chirp3-HD-Puck")
+```
+
+**Alles, was die Figur sagt, geht an Google und kann Geld kosten.** Jeder Satz wird nur
+einmal geholt, solange HyprAvatar läuft. Ein Vortrag holt beim Öffnen die Sätze aller
+Folien, damit später nichts stockt. Dauert das länger als vier Sekunden, bittet die Antwort
+darum, denselben Befehl gleich noch einmal zu senden. Fällt die Stimme aus, spricht die
+Figur stumm mit Untertiteln weiter, und `avatar.status` nennt unter `voice` den Fehler.
 
 ### Stimmung
 

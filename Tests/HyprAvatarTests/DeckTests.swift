@@ -303,10 +303,10 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
     #"{"seconds":6,"slides":[{"card":{"timer":{"seconds":60}}},{"card":{"title":"b"}},{"card":{"timer":{"seconds":60}},"seconds":2}]}"#
   )
   var deck = try plan.deck(pages: [], side: .right) { $0 }
-  var durations = [deck.duration]
+  var durations = [deck.duration()]
   for _ in 1...2 {
     try deck.go("next")
-    durations.append(deck.duration)
+    durations.append(deck.duration())
   }
   #expect(durations == [64, 6, 2])
 }

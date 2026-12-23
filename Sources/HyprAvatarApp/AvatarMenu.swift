@@ -17,6 +17,7 @@ import UniformTypeIdentifiers
     let app = section("HyprAvatar")
     add(app, text("Show Stage"), .activate)
     add(app, text("Reload Configuration"), .reload)
+    add(app, text("Key for the Voice…"), .askForVoiceKey)
     app.addItem(.separator())
     add(app, text("Quit HyprAvatar"), .quit)
 

@@ -12,6 +12,10 @@ package struct Speech: Codable, Equatable, Sendable {
   private static let phraseLimit = 88
   /// The usual pace of a presenter, in seconds per character.
   private static let pace = 0.066
+  /// The seconds between two sentences.
+  package static let pause = 0.45
+  /// The seconds between two parts of a long sentence.
+  private static let breath = 0.12
 
   /// A new number starts another speech.
   package let serial: Int
@@ -19,21 +23,34 @@ package struct Speech: Codable, Equatable, Sendable {
 
   package var seconds: Double { phrases.last?.end ?? 0 }
 
-  package init(_ text: String, after last: Speech?) {
+  /// A recorded sentence takes its real length, the others the usual pace.
+  package init(_ text: String, after last: Speech?, lengths: [String: Double] = [:]) {
     serial = (last?.serial ?? 0) + 1
     var time = 0.0
     phrases = Self.sentences(text).flatMap { sentence in
-      let parts = Self.parts(sentence)
-      return parts.enumerated().map { index, part in
-        let phrase = Phrase(
-          text: part, start: time, end: time + max(0.7, Double(part.count) * Self.pace))
-        time = phrase.end + (index == parts.count - 1 ? 0.45 : 0.12)
-        return phrase
-      }
+      let phrases = Self.phrases(of: sentence, from: time, lasting: lengths[sentence])
+      time = (phrases.last?.end ?? time) + Self.pause
+      return phrases
     }
   }
 
-  private static func sentences(_ text: String) -> [String] {
+  private static func phrases(of sentence: String, from start: Double, lasting length: Double?)
+    -> [Phrase]
+  {
+    let parts = parts(sentence)
+    let usual = parts.map { max(0.7, Double($0.count) * pace) }
+    let total = usual.reduce(0, +) + Double(parts.count - 1) * breath
+    let stretch = length.map { $0 / total } ?? 1
+    var time = start
+    return zip(parts, usual).map { part, seconds in
+      let phrase = Phrase(text: part, start: time, end: time + seconds * stretch)
+      time = phrase.end + breath * stretch
+      return phrase
+    }
+  }
+
+  /// The sentences with single spaces between their words.
+  package static func sentences(_ text: String) -> [String] {
     var list: [String] = []
     text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { sentence, _, _, _ in
       let words = sentence?.split(whereSeparator: \.isWhitespace).joined(separator: " ") ?? ""

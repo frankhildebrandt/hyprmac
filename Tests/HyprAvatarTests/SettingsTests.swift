@@ -5,12 +5,16 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private func load(_ source: String) throws -> AvatarSettings {
-  let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: file) }
-  try source.write(to: file, atomically: true, encoding: .utf8)
-  return try AvatarSettings.read(file)
+extension AvatarSettings {
+  static func read(from source: String) throws -> Self {
+    let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: file) }
+    try source.write(to: file, atomically: true, encoding: .utf8)
+    return try read(file)
+  }
 }
+
+private func load(_ source: String) throws -> AvatarSettings { try .read(from: source) }
 
 @Test func withoutAConfigurationNoShortcutIsTaken() throws {
   let settings = try AvatarSettings.read(URL(filePath: "/missing/config.lua"))

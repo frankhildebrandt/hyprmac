@@ -11,11 +11,16 @@ import HyprIPC
   var actions: [AvatarCommand] = []
   /// Questions about new add-ons that nobody has answered yet.
   var questions: [(manifests: [AddonManifest], answer: @MainActor (Bool) -> Void)] = []
+  /// What the figure said aloud. A missing one stops the sound.
+  var sounds: [Data?] = []
+  private let google: FakeGoogle
   private(set) lazy var runtime = launch()
 
   private func launch() -> AvatarRuntime {
-    AvatarRuntime(
-      environment: environment, register: { _ in },
+    let google = google
+    return AvatarRuntime(
+      environment: environment, voice: VoiceDesk { try google.send($0) },
+      play: { [weak self] in self?.sounds.append($0) }, register: { _ in },
       present: { [weak self] in self?.shown.append($0) },
       perform: { [weak self] in self?.actions.append($0) }, activity: { ["stage": "ready"] },
       confirm: { [weak self] in self?.questions.append(($0, $1)) }, picture: { Data("png".utf8) })
@@ -27,7 +32,8 @@ import HyprIPC
     runtime = launch()
   }
 
-  init(config: String? = nil) throws {
+  init(config: String? = nil, google: FakeGoogle = FakeGoogle()) throws {
+    self.google = google
     environment = try AvatarEnvironment(sessionID: UUID().uuidString)
     if let config { try write(config) }
   }

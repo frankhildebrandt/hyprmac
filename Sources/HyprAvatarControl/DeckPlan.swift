@@ -44,6 +44,9 @@ package struct DeckPlan {
     _ = try deck(pages: [""], side: .right) { $0 }
   }
 
+  /// Everything the figure says.
+  var words: [String] { slides.compactMap(\.say) }
+
   /// The pictures and movies of all slides.
   var files: [String] { slides.flatMap(\.patch.files) }
 

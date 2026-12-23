@@ -32,12 +32,15 @@ import HyprWindowing
   private var shown: AvatarSettings?
   private var listed: [AddonManifest]?
   private var focused: FocusedKeys?
+  private let loudspeaker = Loudspeaker()
   private lazy var menu = AvatarMenu { [weak self] in self?.runtime.run($0) }
   private lazy var tiling = WindowTiling(session: environment.session) { [weak self] in
     self?.window.applyTiles($0)
   }
   private lazy var runtime = AvatarRuntime(
-    environment: environment, register: { [weak self] in try self?.keys.replace($0) },
+    environment: environment, voice: VoiceDesk(send: Connection.send),
+    play: { [weak self] in self?.loudspeaker.play($0) },
+    register: { [weak self] in try self?.keys.replace($0) },
     present: { [weak self] in self?.present($0) }, perform: { [weak self] in self?.perform($0) },
     activity: { [weak self] in self?.window.activity ?? [:] },
     confirm: { [weak self] in self?.ask(about: $0, answer: $1) },
@@ -64,6 +67,7 @@ import HyprWindowing
     window.stage.measured = { [weak self] in self?.runtime.measured($0, $1) }
     window.show()
     tiling.start()
+    unlockVoice()
     monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
       let (code, flags, repeated) = (event.keyCode, event.modifierFlags, event.isARepeat)
       let handled = MainActor.assumeIsolated {
@@ -71,6 +75,27 @@ import HyprWindowing
       }
       return handled ? nil : event
     }
+  }
+
+  /// Test sessions have no key and stay silent.
+  private func unlockVoice() {
+    guard environment.session == nil else { return }
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      let key = VoiceKeychain.load()
+      DispatchQueue.main.async { self?.runtime.useVoiceKey(key) }
+    }
+  }
+
+  /// Keep the key and let the figure try its voice. No key removes the last one.
+  private func changeVoiceKey(_ key: String?) {
+    let text = AppText(runtime.settings.language)
+    do {
+      if let key { try VoiceKeychain.save(key) } else { try VoiceKeychain.remove() }
+      runtime.useVoiceKey(key)
+      if key != nil {
+        runtime.tryVoice(text("Hello! This is my voice."), problem: text("The voice does not work"))
+      }
+    } catch { NSAlert(error: error).runModal() }
   }
 
   private func press(_ code: UInt16, flags: NSEvent.ModifierFlags, repeated: Bool) -> Bool {
@@ -100,6 +125,10 @@ import HyprWindowing
   private func perform(_ command: AvatarCommand) {
     switch command {
     case .activate: window.activate()
+    case .askForVoiceKey:
+      window.askForVoiceKey(AppText(runtime.settings.language)) { [weak self] in
+        self?.changeVoiceKey($0)
+      }
     case .quit:
       Task {
         window.withdrawQuestion()
