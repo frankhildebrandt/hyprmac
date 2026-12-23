@@ -35,7 +35,7 @@ export function stage(canvas, report) {
   const mark = new Group()
   mark.name = 'Presenter'
   const set = room(renderer, camera, mark, report)
-  const warm = warmer(renderer, set.scene, camera, set.rehearsals)
+  const warm = warmer(renderer, set.scene, camera)
   const addons = loader(undefined, warm), { create } = addons
   const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const place = venue(set.scene, set.wall)
@@ -50,7 +50,7 @@ export function stage(canvas, report) {
   let photo, isAuto
   prepareStage()
 
-  /** The figure and everything that belongs to the stage is ready for any number of lamps. */
+  /** The figure and everything that belongs to the stage. */
   function prepareStage() {
     return warm(new Group())
   }

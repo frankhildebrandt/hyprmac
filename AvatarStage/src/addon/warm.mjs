@@ -1,44 +1,54 @@
 /**
- * Bring an item to the graphics card before anybody sees it: its textures one by one, so that the stage keeps
- * moving, then all shaders by drawing it once for every light. Without it the first picture of a large room takes a second.
+ * Bring an item to the graphics card before anybody sees it, in portions that leave the stage enough time for
+ * its pictures: the textures one by one, then the shaders, which WebKit builds in the background, and at last
+ * every part once. Without it the first picture of a large room takes seconds.
  */
-import { Group, Vector4 } from 'three'
+import { Object3D, Vector4, WebGLRenderTarget } from 'three'
+import { breath } from './breath.mjs'
 import { texturesOf } from './free.mjs'
+import { visitor } from './visit.mjs'
 
-/** WebKit may otherwise drop a channel before its message arrives. */
-const channels = new Set()
+/** The time of a picture that a portion may take, in milliseconds. */
+const portion = 5
 
-/** Let the stage draw. A covered window gets a timer only once a second, but messages at once. */
-function pause() {
-  const channel = new MessageChannel(), { port1, port2 } = channel
-  channels.add(channel)
-  return new Promise(resolve => {
-    port1.onmessage = () => {
-      port1.close()
-      channels.delete(channel)
-      resolve()
-    }
-    port2.postMessage(null)
-  })
+const isDrawable = part => part.isMesh || part.isPoints || part.isLine || part.isSprite
+
+/** A mirror and thick glass draw the stage into a picture of their own, which needs other shaders than the screen. */
+const isMirror = part => part.onBeforeRender !== Object3D.prototype.onBeforeRender || part.material?.transmission > 0
+
+function drawablesOf(root) {
+  const parts = []
+  root.traverse(part => { if (isDrawable(part)) parts.push(part) })
+  return parts
 }
 
-/** Show all parts, also those that are hidden or outside of the picture. Hidden lights stay off, because their number changes the shaders. */
-function reveal(scene) {
-  const last = []
-  scene.traverse(part => {
-    if (part.isLight) return
-    last.push([part, part.visible, part.frustumCulled])
-    part.visible = true
-    part.frustumCulled = false
-  })
-  return () => { for (const [part, visible, frustumCulled] of last) Object.assign(part, { visible, frustumCulled }) }
+/** Take as many parts off the list as fit into the portion. */
+function take(parts, work) {
+  const end = performance.now() + portion
+  do work(parts.pop())
+  while (parts.length && performance.now() < end)
 }
 
-/** Each rehearsal calls a function with another number of lamps, because each one needs other shaders. */
-export function warmer(renderer, scene, camera, rehearsals = [draw => draw()]) {
-  const area = new Vector4()
+/** Leave only the mirrors in the picture and what show adds to them. */
+function alone(parts, work) {
+  const others = parts.filter(part => !isMirror(part)), masks = others.map(part => part.layers.mask)
+  const hide = part => { if (!isMirror(part)) part.layers.mask = 0 }
+  others.forEach(hide)
+  try {
+    work((part, draw) => {
+      part.layers.enable(0)
+      draw()
+      hide(part)
+    })
+  } finally {
+    others.forEach((part, i) => { part.layers.mask = masks[i] })
+  }
+}
 
-  /** One point of the picture is enough. The next picture of the stage replaces it. */
+export function warmer(renderer, scene, camera) {
+  const area = new Vector4(), mirrored = new WebGLRenderTarget(1, 1)
+
+  /** One point of the picture is enough. The next picture of the stage replaces it. The question for errors waits until it is there. */
   function drawPoint() {
     const isCut = renderer.getScissorTest()
     renderer.getScissor(area)
@@ -46,33 +56,42 @@ export function warmer(renderer, scene, camera, rehearsals = [draw => draw()]) {
     renderer.setScissorTest(true)
     try {
       renderer.render(scene, camera)
+      renderer.getContext().getError()
     } finally {
       renderer.setScissor(area)
       renderer.setScissorTest(isCut)
     }
   }
 
-  /** The whole stage takes part, because the lights of the item change its shaders too. Whatever leaves for the item stays away. */
-  function visit(root, predecessor, rehearse) {
-    scene.add(root)
-    const conceal = reveal(scene)
-    predecessor.visible = false
+  function compile(parts, target) {
+    renderer.setRenderTarget(target)
     try {
-      rehearse(drawPoint)
+      renderer.compile({ traverseVisible() {}, traverse: visit => take(parts, visit) }, camera, scene)
     } finally {
-      conceal()
-      root.removeFromParent()
+      renderer.setRenderTarget(null)
     }
   }
 
-  return async (root, predecessor = new Group()) => {
+  const draw = (parts, all) => alone(all, show => take(parts, part => show(part, drawPoint)))
+  const isBuilt = () => renderer.info.programs.every(program => program.isReady())
+
+  /** The whole stage takes part, because the lights and the fog of an item change all shaders. */
+  return async (root, predecessor) => {
+    const visit = visitor(scene, root, predecessor), all = visit(() => drawablesOf(scene))
+    async function inPortions(work) {
+      const parts = [...all]
+      while (parts.length) {
+        visit(() => work(parts, all))
+        await breath()
+      }
+    }
     for (const texture of texturesOf(root)) {
       renderer.initTexture(texture)
-      await pause()
+      await breath()
     }
-    for (const rehearse of rehearsals) {
-      visit(root, predecessor, rehearse)
-      await pause()
-    }
+    await inPortions(parts => compile(parts, null))
+    if (drawablesOf(root).some(isMirror)) await inPortions(parts => compile(parts, mirrored))
+    while (!isBuilt()) await breath()
+    await inPortions(draw)
   }
 }

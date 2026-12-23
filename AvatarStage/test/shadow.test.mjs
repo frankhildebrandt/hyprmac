@@ -32,11 +32,17 @@ test('only parts that cast a shadow need room for one', () => {
   assert.deepEqual([shade.min.toArray(), shade.max.toArray()], [[2.5, 0, -.5], [3.5, 2, .5]])
 })
 
-test('rehearsals draw with every number of lamps and leave them as they were', () => {
-  const scene = new Scene(), lamps = spots(scene, new Color()), counts = []
-  const cue = { id: 'a', x: 0, y: 3, z: 0, targetX: 0, targetY: 0, targetZ: 0, angle: 40, intensity: 1, color: '#ffffff', beam: 0 }
-  const lit = () => { let count = 0; scene.traverseVisible(part => { count += Number(Boolean(part.isSpotLight)) }); return count }
+test('every lamp is always part of the shaders, but one without a cue is dark and draws no shadow', () => {
+  const scene = new Scene(), lamps = spots(scene, new Color())
+  const cue = { id: 'a', x: 0, y: 3, z: 0, targetX: 0, targetY: 0, targetZ: 0, angle: 40, intensity: 1, color: '#ffffff', beam: .5 }
+  const seen = () => {
+    const list = []
+    scene.traverseVisible(part => { if (part.isSpotLight) list.push([part.intensity > 0, part.shadow.autoUpdate]) })
+    return list
+  }
+  const floor = scene.getObjectByName('SpotFloor')
   lamps.light([cue], 0)
-  for (const rehearse of lamps.rehearsals) rehearse(() => counts.push(lit()))
-  assert.deepEqual([counts, lit()], [[0, 1, 2, 3], 1])
+  assert.deepEqual([seen(), floor.visible], [[[true, true], [false, false], [false, false]], true])
+  lamps.light([], 1)
+  assert.deepEqual([seen(), floor.visible], [[[false, false], [false, false], [false, false]], false])
 })

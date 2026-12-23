@@ -7,3 +7,64 @@ canvas {
   margin: 0;
   overflow: hidden;
 }
+
+/* Tiles of the holodeck. Only opacity and transform move, so WebKit goes on while the page is busy. */
+#loading {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, 8px);
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+#loading.shown {
+  opacity: 1;
+  transition-delay: 0.3s;
+}
+
+#loading i {
+  height: 8px;
+  border-radius: 1.5px;
+  background: #46d6ff;
+  box-shadow: 0 0 7px rgb(70 214 255 / 55%);
+  animation: tile 1.5s ease-in-out infinite;
+}
+
+#loading i:nth-child(7) {
+  animation-delay: -1.5s;
+}
+
+#loading i:nth-child(4),
+#loading i:nth-child(8) {
+  animation-delay: -1.38s;
+}
+
+#loading i:nth-child(1),
+#loading i:nth-child(5),
+#loading i:nth-child(9) {
+  animation-delay: -1.26s;
+}
+
+#loading i:nth-child(2),
+#loading i:nth-child(6) {
+  animation-delay: -1.14s;
+}
+
+#loading i:nth-child(3) {
+  animation-delay: -1.02s;
+}
+
+@keyframes tile {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: none;
+  }
+  50% {
+    opacity: 0.12;
+    transform: scale(0.45);
+  }
+}

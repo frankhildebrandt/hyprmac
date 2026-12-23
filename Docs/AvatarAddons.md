@@ -195,6 +195,7 @@ Deshalb gilt:
 | `load.model(file)` | GLB laden. Liefert `scene` und `animations`. |
 | `load.texture(file)` | PNG, JPEG oder WebP als Farbtextur laden. |
 | `load.json(file)` | Daten aus dem eigenen Ordner lesen. |
+| `pause()` | Mit `await` die Bühne ein Bild zeichnen lassen, bevor lange Arbeit weitergeht. |
 | `shape.part(parent, name, geometry, material, [x, y, z])` | Körper mit Schatten anfügen. |
 | `shape.joint(parent, name, [x, y, z])` | Leeres Gelenk zum Drehen anfügen. |
 | `shape.oval(parent, name, material, center, size)` | Ellipsoid mit drei Halbachsen anfügen. |
@@ -444,11 +445,26 @@ während dieser Zeit hinter ihr.
 
 ## Vor dem ersten Bild
 
-Die Bühne lädt alle Texturen und Shader deines Add-ons auf die Grafikkarte, bevor es
-jemand sieht. So stockt keine Animation. Dafür muss alles in `root` stecken, wenn deine
-Funktion fertig ist. Unsichtbare Teile zählen mit. Was du erst in `update` erzeugst, kann
-beim ersten Bild ruckeln. Ändere dort auch nicht `visible` von Lichtern, sondern ihre
-`intensity`: Mit der Anzahl der Lichter entstehen alle Shader neu.
+Die Bühne lädt alle Texturen und Shader deines Add-ons im Hintergrund auf die
+Grafikkarte, bevor es jemand sieht. Das Bild läuft dabei weiter. Dafür muss alles in
+`root` stecken, wenn deine Funktion fertig ist. Unsichtbare Teile zählen mit. Was du
+erst in `update` erzeugst, kann beim ersten Bild ruckeln. Ändere dort auch nicht
+`visible` von Lichtern, sondern ihre `intensity`: Mit der Anzahl der Lichter entstehen
+alle Shader neu.
+
+Nur deine eigene Funktion hält die Bühne an, solange sie rechnet. Braucht sie länger als
+ein paar hundertstel Sekunden, teile die Arbeit mit `await pause()`:
+
+```js
+export default async function city({ THREE, pause }) {
+  const root = new THREE.Group()
+  for (const street of streets) {
+    root.add(build(street))
+    await pause()
+  }
+  return { root }
+}
+```
 
 ## Grenzen und Fehler
 

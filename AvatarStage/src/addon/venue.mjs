@@ -22,8 +22,10 @@ export function venue(parent, wall) {
 
   const isClosed = time => isLeaving && time >= wall.clearAt()
 
+  /** An add-on may give a fog to its parent. It covers everything on the stage as long as the room stands there. */
   function draw(time) {
     body.visible = !isLeaving && !wall.isRaising(time)
+    parent.fog = body.visible && body.fog || null
   }
   return { body, leave, arrive, isClosed, draw, get isLeaving() { return isLeaving } }
 }

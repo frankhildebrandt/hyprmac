@@ -67,8 +67,9 @@ export function shaft(parent) {
   parent.add(cone)
   const direction = new Vector3()
 
-  function set(spot, cue, seconds) {
-    cone.visible = spot.visible && cue.beam > 0
+  /** Without a cue there is no haze. */
+  return (spot, cue, seconds) => {
+    cone.visible = Boolean(cue)
     if (!cone.visible) return
     cone.name = spot.name + '_Haze'
     direction.subVectors(spot.target.position, spot.position)
@@ -85,5 +86,4 @@ export function shaft(parent) {
     uniforms.time.value = seconds
     uniforms.tint.value.copy(spot.color)
   }
-  return set
 }

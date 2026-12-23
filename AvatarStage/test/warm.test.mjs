@@ -1,17 +1,30 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Group, Mesh, MeshBasicMaterial, PointLight, Scene, Texture } from 'three'
+import { Fog, Group, Mesh, MeshBasicMaterial, PointLight, Scene, Texture } from 'three'
 import { loader } from '../src/addon/loader.mjs'
 import { warmer } from '../src/addon/warm.mjs'
 import { uploading } from '../src/texture.mjs'
 
-/** A renderer that notes what it receives, and what is visible in a picture. */
+/** A renderer that notes what it receives. Its shaders need a moment. */
 function studio() {
   const scene = new Scene(), log = [], own = []
+  let target = null, questions = 0
+  const names = () => {
+    const list = []
+    scene.traverseVisible(part => { if (part.isMesh && part.layers.mask) list.push(part.name) })
+    return list
+  }
   const renderer = {
-    initTexture: texture => log.push(texture.name),
-    getScissor: target => target, getScissorTest: () => false, setScissor() {}, setScissorTest: isOn => own.push(isOn),
-    render: () => scene.traverse(part => { if (part.name) log.push([part.name, part.visible, part.frustumCulled]) }),
+    info: { programs: [{ isReady: () => ++questions > 2 }] },
+    initTexture: texture => log.push(`texture ${texture.name}`),
+    setRenderTarget: next => { target = next },
+    compile: (parts, camera, stage) => {
+      parts.traverseVisible(assert.fail)
+      parts.traverse(({ name }) => log.push(`${target ? 'mirrored' : 'shader'} ${name}${stage.fog ? ' in fog' : ''}`))
+    },
+    getScissor: area => area, getScissorTest: () => false, setScissor() {}, setScissorTest: isOn => own.push(isOn),
+    getContext: () => ({ getError() {} }),
+    render: () => log.push(`draw ${names()}${questions > 2 ? '' : ' too early'}`),
   }
   return { scene, log, own, warm: warmer(renderer, scene) }
 }
@@ -22,26 +35,45 @@ function chair() {
   const leg = new Mesh(undefined, new MeshBasicMaterial({ map })), arm = new Mesh(undefined, new MeshBasicMaterial({ map }))
   Object.assign(leg, { name: 'leg' })
   Object.assign(arm, { name: 'arm' })
-  Object.assign(lamp, { name: 'lamp', visible: false })
-  hidden.visible = false
+  lamp.visible = hidden.visible = false
   root.add(leg, hidden.add(arm), lamp)
   return { root, hidden, leg, lamp }
 }
 
-test('textures and shaders of an item are on the graphics card before anybody sees it', async () => {
+test('textures, shaders and every part of an item are on the graphics card before anybody sees it', async () => {
   const { scene, log, own, warm } = studio(), { root, hidden, leg, lamp } = chair()
   await warm(root)
-  assert.deepEqual(log, ['wood', ['leg', true, false], ['arm', true, false], ['lamp', false, true]])
-  assert.deepEqual(own, [true, false])
-  assert.ok(!root.parent && !scene.children.length && !hidden.visible && leg.frustumCulled && !lamp.visible)
+  assert.deepEqual(log, ['texture wood', 'shader arm', 'shader leg', 'draw arm', 'draw leg'])
+  assert.equal(own.at(-1), false)
+  assert.ok(!root.parent && !scene.children.length && !hidden.visible && leg.frustumCulled && !lamp.visible && leg.layers.mask === 1)
 })
 
-test('the lights of the last room are off while the next one is prepared', async () => {
-  const { scene, log, warm } = studio(), last = new Group()
-  scene.add(Object.assign(last, { name: 'last' }))
-  await warm(new Group(), last)
-  assert.ok(log.length === 1 && !log[0][1])
-  assert.equal(last.visible, true)
+test('a mirror needs the shaders of everything it shows and stays in every picture', async () => {
+  const { log, warm } = studio(), { root } = chair()
+  root.add(Object.assign(new Mesh(), { name: 'mirror', onBeforeRender() {} }))
+  await warm(root)
+  const count = kind => log.filter(entry => entry.startsWith(kind)).length
+  assert.deepEqual([count('shader'), count('mirrored')], [3, 3])
+  assert.deepEqual(log.filter(entry => entry.startsWith('draw')), ['draw mirror', 'draw arm,mirror', 'draw leg,mirror'])
+})
+
+test('the lights and the fog of the last room are off while the next one is prepared', async () => {
+  const { scene, log, warm } = studio(), last = Object.assign(new Group(), { name: 'last' }), fog = new Fog(0x223344)
+  const next = new Group().add(Object.assign(new Mesh(), { name: 'floor' }))
+  let isLit
+  next.addEventListener('added', () => { isLit = scene.fog !== null })
+  scene.add(last)
+  scene.fog = fog
+  await warm(next, last)
+  assert.deepEqual([log, isLit], [['shader floor', 'draw floor'], false])
+  assert.deepEqual([last.visible, scene.fog], [true, fog])
+})
+
+test('a prop is prepared in the fog of the room', async () => {
+  const { scene, log, warm } = studio()
+  scene.fog = new Fog(0x223344)
+  await warm(chair().root)
+  assert.equal(log[1], 'shader arm in fog')
 })
 
 test('an item that cannot be drawn leaves no trace', async () => {
