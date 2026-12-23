@@ -106,7 +106,10 @@ extension Card {
           "type": "string", "enum": Chart.Kind.allCases.map(\.rawValue),
           "description": Chart.Kind.help,
         ],
-        "values": list(1...Chart.Kind.line.limit, entry),
+        "values": list(
+          1...Chart.Kind.line.limit, entry,
+          "A waterfall begins with an amount, then every value is a change, negative for a loss. In a funnel a value is what remains at this step, and the share that goes on stands between the steps. In a heatmap every entry is a row."
+        ),
         "unit": text(24, "Such as % or km"),
         "series": list(
           2...Chart.Kind.heatmap.maxSeries, text(Chart.seriesLimit),
@@ -115,7 +118,7 @@ extension Card {
         "stacked": [
           "type": "boolean",
           "description":
-            "The parts of series add up: bars on top of each other with their sum, or areas for a line",
+            "The parts of series add up: bars on top of each other with their sum, or areas for a line. Only for bars and line.",
         ],
         "solid": [
           "type": "boolean",
