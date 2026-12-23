@@ -12,13 +12,19 @@ extension View {
 
 public struct PickerLabel: View {
   private let icon: String
+  private let image: NSImage?
   private let title: String
   private let subtitle: String
   private let action: String?
   private let selected: Bool
 
-  public init(icon: String, title: String, subtitle: String, action: String?, selected: Bool) {
+  /// An app image replaces the symbol.
+  public init(
+    icon: String, image: NSImage? = nil, title: String, subtitle: String, action: String?,
+    selected: Bool
+  ) {
     self.icon = icon
+    self.image = image
     self.title = title
     self.subtitle = subtitle
     self.action = action
@@ -27,7 +33,11 @@ public struct PickerLabel: View {
 
   public var body: some View {
     HStack(spacing: 12) {
-      Image(systemName: icon).foregroundStyle(Color.accentColor).frame(width: 20)
+      if let image {
+        Image(nsImage: image).resizable().frame(width: 20, height: 20)
+      } else {
+        Image(systemName: icon).foregroundStyle(Color.accentColor).frame(width: 20)
+      }
       VStack(alignment: .leading, spacing: 2) {
         Text(title).fontWeight(.medium)
         Text(subtitle).font(.caption).foregroundStyle(.secondary)

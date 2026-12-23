@@ -45,6 +45,7 @@ und [festen Monitorregeln](Docs/GettingStarted.md#workspaces-monitoren-zuordnen)
 [Anordnen und Größenänderungen mit Vorschau](Docs/GettingStarted.md#tiling-vorschau),
 einen [Kurzbefehl für Schreibtischsymbole](Docs/GettingStarted.md#schreibtischsymbole-freilegen),
 [Tastatursteuerung und temporäres Maximieren](Docs/GettingStarted.md#tastatursteuerung),
+eine [globale Suche](Docs/GettingStarted.md#globale-suche) für Fenster, Lua-Aktionen, Browser-Tabs und Apps,
 Floating, Regeln, Mausfokus und Animationen. CLI und MCP steuern
 dieselben Aktionen. Die App benötigt Zugriff auf Bedienungshilfen.
 Für einzelne Apps lassen sich [SCStream-Vorschauen](Docs/GettingStarted.md#scstream-pro-app)

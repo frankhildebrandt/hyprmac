@@ -388,7 +388,7 @@ light("showroom", {
 })
 
 bind("cmd+g", "avatar.gesture", "wave")
-bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
+bind({ global = "ctrl+alt+cmd+g" }, "avatar.gesture", "present")
 ```
 
 `light` legt eine eigene Lichtstimmung mit denselben Feldern wie
