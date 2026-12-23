@@ -460,6 +460,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.say", "Hallo zusammen!"` | Let the figure [speak](AvatarTalks.md#speech). |
 | `"avatar.silence"` | Stop speaking. |
 | `"avatar.microphone", "toggle"` | Let the lips follow [the voice in the microphone](AvatarTalks.md#speak-through-the-figure) or stop that. Other values are `"on"` and `"off"`. |
+| `"avatar.voice.list"` | Read the models, voices and languages. |
+| `"avatar.voice.set", '{"voice":"Puck"}'` | Choose the [voice](AvatarTalks.md#voice), model, language or manner of speaking. |
 | `"avatar.voice.key"` | Ask for the key of the [voice](AvatarTalks.md#voice). |
 | `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` and `"surprise"`. |
 | `"avatar.mood", "happy"` | Choose a lasting [mood](HyprAvatar.md#mood). Other values are `"curious"`, `"serious"`, `"sad"`, `"sleepy"` and `"neutral"`. |

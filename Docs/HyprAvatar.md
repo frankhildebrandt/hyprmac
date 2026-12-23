@@ -82,7 +82,9 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.say <text>` | Die Figur mit [Untertiteln](AvatarTalks.md#sprechen) sprechen lassen. |
 | `avatar.silence` | Das Sprechen beenden. |
 | `avatar.microphone <mode>` | Die Lippen mit `on` deiner [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen, mit `off` damit aufhören. `toggle` wechselt. |
-| `avatar.voice.key` | Am Mac nach dem Schlüssel für die [Stimme](AvatarTalks.md#stimme) fragen. |
+| `avatar.voice.list` | Modelle, Stimmen und Sprachen lesen, dazu die [Regieanweisungen](AvatarTalks.md#regieanweisungen). |
+| `avatar.voice.set <voice>` | Modell, [Stimme](AvatarTalks.md#stimme), Sprache und gewohnte Sprechweise wählen. |
+| `avatar.voice.key` | Am Mac nach dem [Schlüssel](AvatarTalks.md#schlüssel) für das gewählte Modell fragen. |
 | `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
@@ -401,6 +403,8 @@ Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
 `option("room", "gallery")`, `option("design", "nordlicht")` und
 `prop("lucky-wheel", { x = 1.2 })` schon in der
 ersten Szene bereit. Sie gilt beim ersten Start und nach `avatar.scene.reset`.
+
+`voice({ … })` wählt [Modell, Stimme, Sprache und Sprechweise](AvatarTalks.md#stimme).
 
 Ein einfaches `bind` gilt nur im aktiven Bühnenfenster. Mit `{ global = … }`
 gilt das Kürzel in jeder App, solange HyprAvatar läuft. Ohne `bind` bleiben
