@@ -2,8 +2,18 @@ import Foundation
 import HyprAvatarControl
 import Testing
 
+@testable import HyprAvatarApp
+
 private let root = URL(filePath: #filePath).deletingLastPathComponent()
   .appending(path: "../..").standardized
+
+/// What the shell makes of the two forms that the manual uses.
+private func expanded(_ word: String) throws -> String {
+  guard let file = word.wholeMatch(of: /\$\(cat (.+)\)/)?.1 else {
+    return word.replacing("$PWD", with: "/tmp")
+  }
+  return try String(contentsOf: root.appending(path: String(file)), encoding: .utf8)
+}
 
 /// The shell examples of the manual name fields and values that exist.
 @Test(arguments: ["Docs", "site/docs/en"])
@@ -13,8 +23,8 @@ func everyExampleOfTheManualIsAValidCommand(_ docs: String) throws {
   let examples = manual.matches(of: /(?m)^hyprmacctl avatar ((?:'[^']*'|"[^"\n]*"|[^'"\n])+)$/)
   #expect(examples.count > 30)
   for example in examples {
-    let words = example.1.matches(of: /'([^']*)'|"([^"]*)"|(\S+)/).map {
-      String($0.1 ?? $0.2 ?? $0.3 ?? "").replacing("$PWD", with: "/tmp")
+    let words = try example.1.matches(of: /'([^']*)'|"([^"]*)"|(\S+)/).map {
+      try expanded(String($0.1 ?? $0.2 ?? $0.3 ?? ""))
     }
     let parts =
       AvatarCommand(rawValue: "avatar." + words.prefix(2).joined(separator: ".")) == nil ? 1 : 2
@@ -23,4 +33,19 @@ func everyExampleOfTheManualIsAValidCommand(_ docs: String) throws {
       try AvatarCommand.validated([command] + words.dropFirst(parts))
     }
   }
+}
+
+/// The show plays from the first to the last slide without help.
+@MainActor @Test func theExampleShowRunsToItsEnd() throws {
+  let show = try String(
+    contentsOf: root.appending(path: "Examples/avatar-show.json"), encoding: .utf8)
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  var reply = try fixture.runtime.execute(["avatar.deck.open", show])
+  while reply["playing"] != nil {
+    #expect(reply["problems"] == nil)
+    reply = try fixture.runtime.execute(["avatar.deck.go", "next"])
+  }
+  #expect(reply["slide"] as? Int == reply["of"] as? Int && reply["problems"] == nil)
 }

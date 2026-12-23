@@ -10,6 +10,7 @@ package struct DeckPlan {
     let effect: Effect?
     let say: String?
     let seconds: Double?
+    let commands: [[String]]
   }
 
   private let slides: [Entry]
@@ -48,7 +49,7 @@ package struct DeckPlan {
         pages.map {
           Deck.Slide(
             display: display($0, side), notes: nil, gesture: nil, effect: nil, say: nil,
-            seconds: seconds)
+            seconds: seconds, commands: nil)
         },
         isPlaying: isPlaying)
     }
@@ -64,7 +65,8 @@ package struct DeckPlan {
           return Deck.Slide(
             display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
             say: slide.say,
-            seconds: slide.seconds ?? (slide.say == nil ? seconds : nil))
+            seconds: slide.seconds ?? (slide.say == nil ? seconds : nil),
+            commands: slide.commands.isEmpty ? nil : slide.commands)
         }
       }, isPlaying: isPlaying)
   }
@@ -85,11 +87,12 @@ package struct DeckPlan {
         let notes = try fields.text("notes", limit: 4000)
         let say = try fields.text("say", limit: Speech.limit)
         let seconds = try fields.optionalNumber("seconds", in: seconds)
+        let commands = try fields.take("commands").map(SlideCommands.read) ?? []
         let (gesture, effect): (Gesture?, Effect?) =
           (try fields.choice("gesture"), try fields.choice("effect"))
         return Entry(
           patch: try DisplayPatch(fields.rest), notes: notes, gesture: gesture, effect: effect,
-          say: say, seconds: seconds)
+          say: say, seconds: seconds, commands: commands)
       }
     }
   }
@@ -113,7 +116,9 @@ extension DeckPlan {
         "type": "array", "items": ["type": "object"], "minItems": 1, "maxItems": Deck.limit,
         "description":
           "Each slide has the fields of display in avatar_display_set and optionally notes, the text "
-          + "you keep in mind. When it appears, gesture and effect play once and the figure speaks say. A card with shown reveals its other entries one by one. A slide without "
+          + "you keep in mind. When it appears, gesture and effect play once, the figure speaks say and commands direct the stage, "
+          + #"such as [["avatar.light", "stage"], ["avatar.move", -1.5, 0], ["avatar.prop.call", "wheel", "spin", {}]]. "#
+          + "A card with shown reveals its other entries one by one. A slide without "
           + "file and card continues the previous one, for example with a detail.",
       ],
       "autoplay": [

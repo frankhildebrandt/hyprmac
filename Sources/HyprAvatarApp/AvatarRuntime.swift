@@ -135,7 +135,9 @@ import HyprIPC
   /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
   private func turn(_ next: inout StageState, to deck: Deck) -> Message {
     let isNew = deck.opensSlide(after: next.deck)
+    var problems: [String] = []
     if isNew {
+      problems = direct(&next, deck.slide.commands ?? [])
       if next.deck?.slide.say != nil { next.speech = nil }
       deck.slide.gesture.map { next.play($0) }
       deck.slide.effect.map { next.play($0) }
@@ -150,7 +152,19 @@ import HyprIPC
     } else {
       timers.cancel("deck")
     }
-    return deck.summary.merging(["accepted": true]) { $1 }
+    var reply = deck.summary.merging(["accepted": true]) { $1 }
+    reply["problems"] = problems.isEmpty ? nil : problems
+    return reply
+  }
+
+  /// Run the commands of a slide. A failing one does not hold up the talk.
+  private func direct(_ next: inout StageState, _ commands: [[String]]) -> [String] {
+    commands.compactMap { command in
+      do { try next.apply(command, lights: settings.lights, addons: desk.addons) } catch {
+        return "\(command[0]): \((error as? CommandError)?.message ?? error.localizedDescription)"
+      }
+      return nil
+    }
   }
 
   /// The speech leaves the state when it is over. Returns its length in seconds.

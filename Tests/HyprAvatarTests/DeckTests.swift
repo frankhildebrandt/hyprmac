@@ -169,6 +169,35 @@ private let agenda =
   #expect(await eventually { place?["slide"] as? Int == 2 && place?["playing"] == nil })
 }
 
+@MainActor @Test func aSlideDirectsTheWholeStage() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.fixture.install("lamp")
+  try talk.open(
+    #"{"slides":[{"card":{"title":"a"}},{"card":{"title":"b"},"commands":[["avatar_light","stage"],["avatar.move",-1.5,0],["avatar.camera","half"],["avatar.prop.set",{"id":"lamp","x":1}]]},{"card":{"title":"c"},"commands":[["avatar.prop.remove","chair"],["avatar.light","day"]]}]}"#
+  )
+  var state: StageState? { talk.fixture.shown.last }
+  #expect(state?.light == "holodeck")
+  try talk.go("next")
+  #expect(state?.light == "stage" && state?.avatar.x == -1.5 && state?.camera == .half)
+  #expect(state?.props.map(\.id) == ["lamp"])
+  let reply = try talk.go("next")
+  #expect(state?.light == "day" && reply["slide"] as? Int == 3)
+  #expect((reply["problems"] as? [String])?.first?.contains("chair") == true)
+}
+
+@Test(arguments: [
+  #"["avatar.light"]"#, #"["avatar.quit"]"#, #"["avatar.deck.go","next"]"#, #"["avatar.dance"]"#,
+  #"["avatar.gesture","fly"]"#, #""avatar.light""#, #"["avatar.light",null]"#,
+])
+func aSlideOnlyTakesCommandsForTheStage(_ command: String) {
+  let error = #expect(throws: CommandError.self) {
+    try DeckPlan(
+      #"{"slides":[{"card":{"title":"a"}},{"card":{"title":"b"},"commands":[\#(command)]}]}"#)
+  }
+  #expect(error?.message.hasPrefix("In slide 2") == true, "\(error?.message ?? "")")
+}
+
 @MainActor @Test func closingTheDeckTakesTheDisplayAway() throws {
   let talk = try Talk()
   defer { talk.fixture.close() }
