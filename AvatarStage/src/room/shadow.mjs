@@ -64,19 +64,13 @@ function receiver(mask) {
 
 export const castsOnFloor = mesh => mesh.layers.isEnabled(soft)
 
-/** Switch the soft shadow of one mesh. */
-export function touchFloor(mesh, isOn) {
-  if (isOn) mesh.layers.enable(soft)
-  else mesh.layers.disable(soft)
-}
-
 /** Opaque parts that cast shadows also touch the floor softly. Returns the space they take up. */
 export function castOnFloor(root) {
   const shade = new Box3()
   root.updateWorldMatrix(true, true)
   root.traverse(o => {
     if (!o.isMesh || !o.castShadow) return
-    touchFloor(o, true)
+    o.layers.enable(soft)
     shade.expandByObject(o)
   })
   return shade
@@ -143,5 +137,5 @@ export function floorShadow(scene, renderer, key) {
       renderer.setClearColor(clear, alpha)
     }
   }
-  return { cast, backdrop: floor.material.uniforms.backdrop.value }
+  return { floor, cast, backdrop: floor.material.uniforms.backdrop.value }
 }

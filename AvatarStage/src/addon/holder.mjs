@@ -1,6 +1,6 @@
 /**
  * One place for an exchangeable item and the calls of its functions. A failing add-on is reported
- * and never stops the stage. With a light, a beam or a curtain, the items change in it, but only
+ * and never stops the stage. With a light, such as a beam or the wall behind a room, the items change in it, but only
  * once isDrawn tells that somebody sees them.
  */
 import { Box3 } from 'three'
@@ -9,7 +9,7 @@ import { callClock } from './calls.mjs'
 import { free } from './free.mjs'
 
 export function holder({ create, parent, report, initial, light, isDrawn = false }) {
-  let wanted, shown, item = initial, failed = false, coming
+  let wanted, shown, item = initial, failed = false, coming, isLoading = false
   const bounds = new Box3(), shade = new Box3()
   show(initial)
 
@@ -64,14 +64,18 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
     light.leave(time)
   }
 
+  /** What was shown before stays until the next item has loaded or failed. */
   async function load(source) {
+    const isWanted = () => source === wanted.source
+    isLoading = Boolean(source)
     try {
       const next = source ? await create(source) : initial
-      if (source === wanted.source) change(next)
+      if (isWanted()) change(next)
       else drop(next)
     } catch (error) {
       report(source, error)
     }
+    if (isWanted()) isLoading = false
   }
 
   /** Versions of the same add-on share their calls. The shown item keeps its own until the next has loaded. */
@@ -101,5 +105,6 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
     failed = true
     report(shown.source, error)
   }
-  return { set, advance, calls, update, fail, again, leave, remove: () => drop(item), bounds, shade, get item() { return item } }
+  return { set, advance, calls, update, fail, again, leave, remove: () => drop(item), bounds, shade,
+    get item() { return item }, get isLoading() { return isLoading }, get isLeaving() { return Boolean(coming && item) } }
 }

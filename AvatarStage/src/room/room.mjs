@@ -3,12 +3,14 @@ import { Color, DirectionalLight, Scene } from 'three'
 import { backdrop, holodeck, panel } from './backdrop.mjs'
 import { pictures } from '../pictures.mjs'
 import { floorShadow } from './shadow.mjs'
+import { photographer } from './shot.mjs'
 import { softboxes } from './softbox.mjs'
 import { spots } from './spots.mjs'
-import { change } from './transition.mjs'
+import { change as blend } from './transition.mjs'
 
 /** The stage wakes up in the empty holodeck. */
 const blank = { ambient: 1, backdrop: panel, spots: [], duration: 0 }
+const sun = .45
 const paintable = room => room.backdrop === holodeck ? { ...room, backdrop: panel } : room
 
 export function room(renderer, camera, root, report) {
@@ -25,24 +27,33 @@ export function room(renderer, camera, root, report) {
   const exposure = scene.environmentIntensity
   const shadow = floorShadow(scene, renderer, front)
   const light = spots(scene, tint)
-  const wall = backdrop(scene, root.position)
+  const photograph = photographer(renderer, scene, camera)
+  /** The picture also holds the soft shadows of the room. */
+  const wall = backdrop(scene, root.position, room =>
+    photograph([wall.mesh, shadow.floor, room], wall.uniforms, () => shadow.cast(sun, shades)))
   const photos = pictures(report)
-  const lamps = change(blank)
-  let shown = blank, lit = blank, photo
-  let look = { ...blank, backdrop: holodeck }
+  const lamps = blend(blank)
+  let shown = blank, lit = blank, shades = [], photo
+  let wanted = { ...blank, backdrop: holodeck }
 
-  function set(next, picture, time) {
-    lamps.set(paintable(next), time)
-    look = next
+  function set(next, picture) {
+    wanted = next
     photo = picture
     photos.use(photo?.source)
   }
 
-  /** The previous look stays until the requested photo has loaded. A movie runs in a loop. */
-  function dress(time, { pulse, ripple }) {
+  /**
+   * Begin what was requested. The last look stays until the photo has loaded, a movie runs in a loop. A room
+   * that leaves falls together with the wall. Comes before the room changes.
+   */
+  function change(time, leaving) {
+    lamps.set(paintable(wanted), time)
     const texture = photos.get(photo?.source)
-    if (!photo) wall.set(look, time)
-    else if (texture) wall.set(look, time, { ...photo, texture })
+    if (!photo || texture) wall.set(wanted, time, photo && { ...photo, texture }, leaving)
+    else if (leaving) wall.set({ ...wanted, backdrop: holodeck }, time, undefined, leaving)
+  }
+
+  function dress(time, { pulse, ripple }) {
     photos.play(time, true)
     wall.tick(time, lit.ambient, pulse, shown.ambient ? lit.ambient / shown.ambient : 1, ripple)
     photos.release(wall.uses)
@@ -58,9 +69,11 @@ export function room(renderer, camera, root, report) {
     for (const [lamp, intensity] of house) lamp.intensity = intensity * lit.ambient
     shadow.backdrop.copy(tint)
     light(lit.spots, time)
-    shadow.cast(.45, boxes)
+    shades = boxes
+    wall.portray()
+    shadow.cast(sun, shades)
     renderer.render(scene, camera)
   }
 
-  return { scene, set, draw, settled: photos.settled }
+  return { scene, wall, set, change, draw, settled: photos.settled }
 }

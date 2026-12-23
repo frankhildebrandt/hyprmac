@@ -1,8 +1,6 @@
-/** Draw colour, photo and the temporary grid in metres. Behind the front only the new look remains. */
-import { dissolve } from './dissolve.mjs'
+/** Draw the holodeck in metres and the projection in front of it, while it builds up and while it falls. */
+import { collapse } from './collapse.mjs'
 
-/** Share of the change in which the old look dissolves. */
-export const gone = .4
 export const vertexShader = `
   varying vec2 screen;
   varying vec3 ray;
@@ -25,17 +23,29 @@ const projection = `
   uniform vec3 anchor;
   uniform float progress;`
 
-/** A complete grid separates the old scene from the incoming sweep. It can also stay as the backdrop. */
+/** The grid stands behind everything. */
 const lattice = `
-  uniform float grid, priorGrid, pulse, house, seconds;
+  uniform float grid, pulse, house, seconds;
   /** Side of the upper corner from -1 to 1, age and strength. */
   uniform vec3 ripple, rippleTint;
   const vec3 cyan = vec3(.11,.79,1.);
 
+  float hash(vec2 p) {
+    vec3 n = fract(p.xyx * vec3(.1031, .1030, .0973));
+    n += dot(n, n.yzx + 33.33);
+    return fract((n.x + n.y) * n.z);
+  }
+
+  /** The wall stands across the direction of the camera. */
+  void axes(out vec2 facing, out vec2 side) {
+    facing = length(forward) < .001 ? vec2(0., -1.) : normalize(forward);
+    side = vec2(-facing.y, facing.x);
+  }
+
   /** The place on the floor or on the far wall in metres, for the lines and for distances. */
   vec2 surface(out vec3 point) {
-    vec2 facing = length(forward) < .001 ? vec2(0., -1.) : normalize(forward);
-    vec2 side = vec2(-facing.y, facing.x);
+    vec2 facing, side;
+    axes(facing, side);
     float rear = dot(anchor.xz - cameraPosition.xz, facing) + 2.5;
     float wall = max(.01, rear) / max(.001, dot(ray.xz, facing));
     float ground = max(.0, cameraPosition.y) / max(.0001, -ray.y);
@@ -115,65 +125,58 @@ const lattice = `
     return mix(colour, lines, min(.94, wake * 1.15)) + cyan * crest * .7;
   }
 
+  /** The new look appears tile by tile from the floor upwards, behind a bright line. */
   vec4 build() {
     vec2 p = surface() * 2.;
     float cell = hash(floor(p));
     float x = 2. * screen.x - 1.;
     float level = screen.y * .76 + .13 * x*x + .018 * sin(7. * x + 3. * screen.y);
-    float distance = (progress - .576) * 2.71 - .052 - level;
+    float distance = (progress - .1) * 1.28 - .052 - level;
     float offset = distance + (cell - .5) * .063;
-    float lift = clamp(screen.y*.74 + .26*abs(x),0.,1.);
-    float wash = max(priorGrid, smoothstep(.404,.51,progress - .038*lift));
     float lit = smoothstep(-.41, -.18, distance) * (1. - smoothstep(.025, .24, distance));
     float skyline = exp(-abs(distance) * 200.) + .15 * exp(-abs(distance) * 39.);
     float tile = smoothstep(-.024, .077, offset);
     float fade = 1. - smoothstep(.10,.25,distance);
-    vec3 col = lattice(p, cell, lit, fade);
-    if (priorGrid > .5) col = mix(holodeck(1.), col, smoothstep(.4, .52, progress));
+    vec3 col = mix(holodeck(1.), lattice(p, cell, lit, fade), smoothstep(0., .2, progress));
     float soft = (.067 + .15 * cell) * exp(-abs(offset) * 35.);
     col += cyan * (soft + skyline * .91) * fade;
     col += vec3(.56, .64, .75) * smoothstep(.55, 1., skyline) * fade;
     float film = max(1. - tile, smoothstep(.0, .6, skyline) * fade);
-    return vec4(mix(darkStage(), col, wash), film);
-  }`
-
-const passage = `
-  ${projection}
-  ${dissolve}
-  ${lattice}
-  vec4 transition(out float blur) {
-    blur = 0.;
-    if (progress < ${gone}) return dissolveOut(progress / ${gone}, blur);
-    return build();
+    return vec4(col, film);
   }`
 
 /** Fill the picture without distortion. The crop keeps the focus as close to the middle as it can. */
 const wall = `
-  uniform vec3 base, priorBase;
-  uniform vec4 crop, priorCrop;
-  uniform sampler2D photo, priorPhoto;
-  uniform float level, reveal;
+  uniform vec3 base;
+  uniform vec4 crop;
+  uniform sampler2D photo;
+  uniform float level, live;
 
-  vec3 wall(sampler2D source, vec4 crop, vec3 ground, float blur) {
-    if (crop.w == 0.) return ground;
+  /** While a room builds up, its picture takes the place of the wall. */
+  vec3 wall() {
+    if (live > .5) return sRGBTransferEOTF(textureLod(picture, screen, 0.)).rgb;
+    if (crop.w == 0.) return base;
     float ratio = aspect / crop.w;
     vec2 size = min(vec2(ratio, 1. / ratio), vec2(1.)) / crop.z;
     vec2 start = clamp(crop.xy - size * .5, vec2(0.), 1. - size);
-    vec2 uv = .5 + (screen - .5) * (1. - .018 * blur);
-    vec4 colour = texture2D(source, start + size * uv, 4.65 * blur);
-    return mix(ground, colour.rgb * level, colour.a);
+    vec4 colour = texture2D(photo, start + size * screen);
+    return mix(base, colour.rgb * level, colour.a);
   }`
 
 export const fragmentShader = `
-  ${passage}
+  ${projection}
+  ${lattice}
+  ${collapse}
   ${wall}
   void main() {
-    vec3 colour = grid > .5 ? holodeck(1.) : wall(photo, crop, base, 0.);
-    if (progress < 1. && reveal > .5) {
-      float blur;
-      vec4 mask = transition(blur);
-      if (progress < ${gone}) colour = wall(priorPhoto, priorCrop, priorBase, blur);
-      colour = mix(colour, mask.rgb, mask.a);
+    vec3 colour = fall >= 0. || grid > .5 && live < .5 ? holodeck(1.) : wall();
+    if (fall < 0. && progress < 1.) {
+      vec4 film = build();
+      colour = mix(colour, film.rgb, film.a);
+    }
+    if (fall >= 0.) {
+      vec4 left = ruins();
+      colour = mix(colour, left.rgb, left.a);
     }
     if (pulse >= 0.) colour = rings(colour);
     gl_FragColor = vec4(colour, 1.);

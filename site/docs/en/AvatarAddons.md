@@ -435,10 +435,10 @@ If the camera would stand behind a wall, it stays within the allowed distance an
 uses a wider angle. This still looks natural from about two to three metres.
 Props may stand anywhere.
 
-When rooms change, a curtain of light sweeps from left to right and builds up the new
-one. For this the stage sets `clippingPlanes` on its materials. A `ShaderMaterial` of
-your own needs `clipping: true` and the clipping chunks of Three.js, or it is visible at
-once.
+When the room comes or goes, the stage shows its picture on the holo wall for one and a
+half seconds, where it builds up or falls apart. This works with every material, also with
+a `ShaderMaterial` of your own. Parts that are closer to the camera than the figure lie
+behind it during that time.
 
 ## Limits and errors
 

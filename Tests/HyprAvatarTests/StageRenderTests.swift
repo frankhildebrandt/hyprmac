@@ -99,6 +99,33 @@ func theEmptyHolodeckKeepsItsGrid() async throws {
   #expect(try #require(row.max()) - (try #require(row.min())) > 0.1)
 }
 
+/// The holodeck is never built up. It stands behind the tiles into which the last colour breaks.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theHolodeckStandsBehindWhatFalls() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  let lights = LightTable()
+  var day = try StageState(light: "day", camera: .full, lights: lights)
+  stage.show(day)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let white = day
+  try day.apply(["avatar.light", "holodeck"], lights: lights)
+  /// The share of light points in a part of the wall beside the figure.
+  func bright(at seconds: Double) async throws -> Double {
+    let data = try await stage.still(
+      [(white, seconds: 0), (day, seconds: 10)], at: seconds, width: 480, height: 320)
+    let picture = try #require(NSBitmapImageRep(data: data))
+    let points = stride(from: 0, to: 140, by: 4).flatMap { x in
+      stride(from: 0, to: 160, by: 4).map { (x, $0) }
+    }
+    let light = try points.count { try #require(picture.colorAt(x: $0, y: $1)).redComponent > 0.8 }
+    return Double(light) / Double(points.count)
+  }
+  #expect(try await bright(at: 10.02) > 0.95)
+  let half = try await bright(at: 10.55)
+  #expect(half > 0.2 && half < 0.9)
+  #expect(try await bright(at: 11.6) < 0.05)
+}
+
 /// Every effect changes the picture and is gone afterwards. The beam touches only the figure itself.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func anEffectPlaysOnceAndLeavesThePictureAsItWas() async throws {
