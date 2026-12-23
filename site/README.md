@@ -16,9 +16,15 @@ vergleiche die SHA-256-Prüfsumme mit der veröffentlichten Datei `.sha256`.
 Die Übersicht verlinkt für jede App die eigene Bauanleitung. [apps.ts](src/apps.ts)
 enthält beide Sprachfassungen der Kurztexte und die Anker für die Builds.
 [assets](../assets) enthält die Original-Icons von HyprMac, HyprBrowser,
-HyprTerm und HyprVoice als `icon.png`, `browser.png`, `terminal.png` und
-`voice.png`. Verwende nach einer Icon-Änderung jeweils `icon_128x128@2x.png`
+HyprTerm, HyprVoice und HyprAvatar als `icon.png`, `browser.png`, `terminal.png`,
+`voice.png` und `avatar.png`. Verwende nach einer Icon-Änderung jeweils `icon_128x128@2x.png`
 aus dem mit `iconutil -c iconset` entpackten ICNS des zugehörigen Release-Builds.
+
+Der Abschnitt zu HyprAvatar steht in [show.ts](src/show.ts). Er zeigt
+`avatar-stage.jpg` auf Deutsch und `avatar-stage-en.jpg` auf Englisch, dieselben Bilder wie das
+Kapitel [HyprAvatar](../Docs/HyprAvatar.md). Tausche nach sichtbaren Änderungen an der Bühne beide aus.
+Zur gemeinsamen DMG gehört HyprAvatar noch nicht. Passe `note`, den Titel des Download-Buttons
+und die Texte in [ui.ts](src/ui.ts) an, sobald sich das ändert.
 
 ## Kapitel pflegen
 

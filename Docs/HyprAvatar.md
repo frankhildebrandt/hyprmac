@@ -15,7 +15,8 @@ CLI, Lua oder das App-Menü.
 - [Benachrichtigen](#hinweise): Hinweise mit Fortschritt, auch aus Skripten und Claude Code
 - [Ausstatten](#add-ons): weitere Figuren, Räume und Requisiten mit eigenen Funktionen
 
-Die App läuft auf Apple Silicon ab macOS 26 und braucht keine andere App.
+Die App läuft auf Apple Silicon ab macOS 26, unabhängig von [HyprBrowser](BrowserGettingStarted.md),
+[HyprTerm](HyprTerm.md) und [HyprVoice](HyprVoice.md). Auch HyprMac ist nicht nötig.
 Ist [HyprMac](GettingStarted.md) aktiv und kachelt das Fenster, verschwindet
 die Titelzeile und die Bühne füllt die ganze Kachel.
 

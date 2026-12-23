@@ -1,6 +1,7 @@
 ---
 import Page from '../../layouts/Page.astro'
 import Applications from '../../components/Applications.astro'
+import Show from '../../components/Show.astro'
 import Tiling from '../../components/Tiling.astro'
 import { languagePaths, type Language } from '../../links'
 import { ui } from '../../ui'
@@ -18,4 +19,5 @@ const text = ui[lang]
 <Page lang={lang} title={text.title} description={text.description}>
   <Applications lang={lang} />
   <Tiling lang={lang} />
+  <Show lang={lang} />
 </Page>
