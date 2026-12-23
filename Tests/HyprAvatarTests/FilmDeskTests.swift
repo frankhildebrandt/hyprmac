@@ -56,6 +56,26 @@ import Testing
   #expect(studio.fixture.shown.last?.notices?.first?.kind == .success)
 }
 
+@MainActor @Test func slidesAreMadeLikeAFilmButWithoutTheVoice() async throws {
+  let google = FakeGoogle()
+  let studio = try Studio(google: google, config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#)
+  defer { studio.fixture.close() }
+  studio.fixture.runtime.useVoiceKey("secret")
+  google.answer(403)
+  let deck: Message = [
+    "slides": [["card": ["title": "a"], "say": "Hallo."], ["card": ["title": "b"]]]
+  ]
+  let file = studio.file.replacingOccurrences(of: ".mp4", with: ".pdf")
+  let reply = try studio.export(["file": file, "deck": deck])
+  #expect(reply["pages"] as? Int == 2 && reply["seconds"] == nil)
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  #expect(try studio.files == [".talk.pdf.partial.pdf"])
+  studio.fixture.shoots[0].end(nil)
+  #expect(await eventually { studio.has("done") })
+  #expect(try studio.files == ["talk.pdf"])
+  #expect(studio.fixture.shown.last?.notices?.first?.title == "The slides are ready")
+}
+
 @MainActor @Test func theLiveStageDoesNotNoticeTheFilm() async throws {
   let studio = try Studio()
   defer { studio.fixture.close() }

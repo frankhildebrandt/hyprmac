@@ -1,6 +1,7 @@
 /** Page entry. HyprAvatar calls show with every new state and still for a single picture. */
 import { encoderOf } from './film/encoder.mjs'
 import { film } from './film/film.mjs'
+import { pages } from './film/page.mjs'
 import { loadingSign } from './loading.mjs'
 import { stage } from './stage.mjs'
 
@@ -57,7 +58,7 @@ function catchUp(time) {
   for (let missed = Math.max(drawn, time - 6) + .3; missed < time; missed += .3) live.draw(missed)
 }
 
-const camera = film(live, encoderOf(canvas))
+const camera = film(live, encoderOf(canvas)), page = pages()
 
 globalThis.avatar = {
   running: false,
@@ -69,6 +70,11 @@ globalThis.avatar = {
     },
     shoot: camera.shoot,
     finish: camera.finish,
+    /** One slide as a picture with its words. The stage itself does not appear and can rest. */
+    page(display) {
+      globalThis.avatar.running = false
+      return page(display)
+    },
   },
   show(state) { show(state) },
   start() {

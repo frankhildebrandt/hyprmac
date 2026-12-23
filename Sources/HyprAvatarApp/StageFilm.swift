@@ -72,7 +72,7 @@ extension StageView {
   }
 
   /// Run a script of the film. Whoever cancels gets an answer at once, and loading the page anew ends the script.
-  private func film(_ script: String, _ values: Message = [:]) async throws -> Any? {
+  func film(_ script: String, _ values: Message = [:]) async throws -> Any? {
     try Task.checkCancellation()
     let answer = PageAnswer()
     await withTaskCancellationHandler {

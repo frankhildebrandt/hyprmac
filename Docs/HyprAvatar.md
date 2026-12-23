@@ -12,6 +12,7 @@ CLI, Lua oder das App-Menü.
 - [Vortragen](AvatarTalks.md#vorträge): PDF, Markdown oder eigene Folien, auch von selbst mit
   [Sprache](AvatarTalks.md#sprechen) und Regie
 - [Filmen](AvatarTalks.md#film): einen Vortrag als MP4 mit Ton speichern
+- [Folien weitergeben](AvatarTalks.md#folien-als-pdf): die Folien eines Vortrags als PDF speichern
 - [Benachrichtigen](#hinweise): Hinweise mit Fortschritt, auch aus Skripten und Claude Code
 - [Ausstatten](#add-ons): weitere Figuren, Räume und Requisiten mit eigenen Funktionen
 
@@ -71,8 +72,8 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.deck.open <deck>` | Einen Vortrag aus einem PDF, einer Markdown-Datei oder eigenen Folien beginnen. |
 | `avatar.deck.go <slide>` | Blättern: `next`, `previous`, `first`, `last` oder eine Zahl. `play` und `pause` steuern den Ablauf von selbst. |
 | `avatar.deck.close` | Den Vortrag beenden und die Bühne aufräumen. |
-| `avatar.film.export <film>` | Den offenen oder einen angegebenen Vortrag als [Film](AvatarTalks.md#film) speichern. |
-| `avatar.film.cancel` | Den laufenden Film abbrechen und seine halbe Datei löschen. |
+| `avatar.film.export <film>` | Den offenen oder einen angegebenen Vortrag als [Film](AvatarTalks.md#film) oder seine Folien als [PDF](AvatarTalks.md#folien-als-pdf) speichern. |
+| `avatar.film.cancel` | Den laufenden Export abbrechen und seine halbe Datei löschen. |
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
 | `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` oder `surprise`. |
@@ -421,14 +422,15 @@ denselben Regeln. `AddonDesk` prüft und kopiert sie, die Bühne lädt nur ihre
 Module. Jedes Bild folgt allein aus Zustand und
 Uhrzeit. Deshalb erzeugt derselbe Code auch einen Film Bild für Bild: `Director` spielt den
 Vortrag mit einer Filmuhr vorab durch, eine zweite Bühne ohne Fenster zeichnet und
-komprimiert die Bilder, `FilmFile` legt sie mit dem Ton in das MP4.
+komprimiert die Bilder, `FilmFile` legt sie mit dem Ton in das MP4. Für ein PDF malt dieselbe Bühne nur die Karten,
+und `SlideDocument` legt ihre Wörter unsichtbar über jede Seite.
 
 ```sh
 bash scripts/check-avatar-stage.sh
 ```
 
 Der Befehl testet die Bühne, bündelt sie und lässt WebKit sie mit den
-Beispiel-Add-ons ohne Fenster rendern. Er filmt auch kurze Vorträge und liest die Dateien wieder ein. `swift test` prüft Szene, Konfiguration und Socket. Beide
+Beispiel-Add-ons ohne Fenster rendern. Er macht auch kurze Filme und ein PDF und liest die Dateien wieder ein. `swift test` prüft Szene, Konfiguration und Socket. Beide
 öffnen kein Fenster.
 
 ## Noch offen
