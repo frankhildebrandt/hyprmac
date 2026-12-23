@@ -9,6 +9,10 @@ const crowded = 12
 /** The size of the names if some are missing, and of an amount that stands alone. */
 const thinned = 36, single = 50
 
+/** A unit such as % or km has room beside every amount. */
+const isShort = unit => Boolean(unit) && unit.length <= 3
+const amountOf = (value, digits, unit, locale) => format(value, digits, locale) + (isShort(unit) ? ' ' + unit : '')
+
 /** The middle of every column, and the vertical place of a value between the texts. A low box has less room for them. */
 export function axis({ chart: { values } }, box, range) {
   const slot = box.width / values.length
@@ -32,8 +36,8 @@ function inside(context, { lines, size, weight }, x, box) {
 }
 
 /** The left and right end of a point with its name and its amount, which are wider than its column. */
-function reach(context, { label, value }, middle, digits, box) {
-  const ends = [{ lines: [label], size: thinned, weight: 500 }, { lines: [format(value, digits)], size: single, weight: 700 }].map(text => {
+function reach(context, { label, value }, middle, digits, unit, box) {
+  const ends = [{ lines: [label], size: thinned, weight: 500 }, { lines: [amountOf(value, digits, unit)], size: single, weight: 700 }].map(text => {
     const x = inside(context, text, middle, box), half = context.measureText(text.lines[0]).width / 2
     return [x - half, x + half]
   })
@@ -46,7 +50,7 @@ export function areas(context, card, box) {
   const { slot, level, middle } = axis(card, box, { low: Math.min(0, ...amounts), high: Math.max(0, ...amounts) })
   return values.map((entry, i) => {
     const top = Math.min(level(entry.value), level(0)) - head
-    const [from, to] = values.length > crowded ? reach(context, entry, middle(i), digits, box) : [-.44, .44].map(share => middle(i) + share * slot)
+    const [from, to] = values.length > crowded ? reach(context, entry, middle(i), digits, unit, box) : [-.44, .44].map(share => middle(i) + share * slot)
     return { x: from, y: top, width: to - from, height: box.y + box.height - top }
   })
 }
@@ -77,7 +81,7 @@ const counted = (i, count, now) => count <= crowded ? 1
 
 export function texts(context, { chart }, box, now, locale, { slot, middle, level }) {
   const { values, unit } = chart, count = values.length, step = rhythm(context, chart, slot)
-  const digits = decimals(values.map(entry => entry.value), unit), amounts = values.map(entry => format(entry.value, digits, locale))
+  const digits = decimals(values.map(entry => entry.value), unit), amounts = values.map(entry => amountOf(entry.value, digits, unit, locale))
   const size = count > crowded ? single : amountSize(context, amounts, slot)
   values.forEach(({ label }, i) => {
     const progress = now.arrival(i), opacity = now.light(i), value = now.value(i)
@@ -87,7 +91,7 @@ export function texts(context, { chart }, box, now, locale, { slot, middle, leve
       rise(context, name, { x: inside(context, name, middle(i), box), y: box.y + box.height - 58, colour: soft, progress, align: 'center', opacity: opacity * isNamed })
     }
     if (!isCounted) return
-    const amount = { lines: [format(value, digits, locale)], size, weight: 700 }
+    const amount = { lines: [amountOf(value, digits, unit, locale)], size, weight: 700 }
     const y = value < 0 ? level(value) + 12 : level(value) - size * 1.35
     rise(context, amount, { x: inside(context, amount, middle(i), box), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted, halo: '#0a1a27' })
   })
@@ -98,9 +102,9 @@ export function baseline(context, box, y, progress) {
   context.fillRect(box.x, y - 1.5, box.width * progress, 3)
 }
 
-/** The unit stands once above the chart, on the side of the heading. */
+/** A longer unit stands once above the chart, on the side of the heading. */
 export function unitText(context, { chart: { unit } }, box, now) {
-  if (!unit) return
+  if (!unit || isShort(unit)) return
   context.font = font(38, 500)
   rise(context, { lines: [unit], size: 38, weight: 500 },
     { x: box.x, y: box.y - 58, colour: soft, progress: now.enter(2) })

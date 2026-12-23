@@ -143,7 +143,8 @@ Ein Scheinwerfer hat eine Position `x`, `y`, `z`, ein Ziel `targetX`,
 `targetY`, `targetZ`, eine Farbe `color`, die Helligkeit `intensity`
 (`0` bis `1`), den Öffnungswinkel `angle` (`12` bis `80` Grad) und den
 sichtbaren Lichtkegel `beam` (`0` bis `1`). Positionen gelten in Metern vom
-Bühnenmittelpunkt: `x` nach rechts, `y` nach oben, `z` zum Publikum.
+Bühnenmittelpunkt: `x` nach rechts, `y` nach oben, `z` zum Publikum. Zielt ein
+Scheinwerfer auf die Mitte, geht er mit der Figur mit.
 
 ### Holodeck
 
@@ -258,7 +259,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | Ein einleitender Satz zwischen Titel und Inhalt. |
 | `items` | Nummerierte Liste mit bis zu 8 Punkten. Mit `"bullets": true` stehen Punkte statt Zahlen davor. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
-| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. |
+| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
