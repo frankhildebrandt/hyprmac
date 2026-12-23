@@ -50,7 +50,7 @@ export function stage(canvas, report, measured) {
   const screen = display(set.presentation, report, uploading(renderer))
   const news = notices(set.presentation)
   const captions = subtitle(set.presentation), cube = seat(set.actors)
-  const acting = performer(), special = effects(set.scene)
+  const acting = performer(), special = effects(set.particles)
   const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
   let photo, isAuto, home, idle, resident
@@ -162,7 +162,7 @@ export function stage(canvas, report, measured) {
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
     set.draw(time, shades.filter(shade => !shade.isEmpty()), {
-      behindDisplay: screen.foreground && place.body,
+      display: screen.foreground, venue: place.body,
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(accompany(room, mark.position), time, subject),
     })
   }

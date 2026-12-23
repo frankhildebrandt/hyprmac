@@ -23,7 +23,8 @@ export function room(renderer, camera, root, report) {
   front.intensity = 2.3
   const fill = new DirectionalLight(0xffffff, .28)
   fill.position.set(-1.6, 6, 2.8)
-  const actors = new Group().add(root), presentation = new Group()
+  const actors = new Group().add(root), presentation = new Group(), particles = new Group()
+  presentation.add(particles)
   scene.add(actors, presentation, fill)
   const house = scene.children.filter(light => light.isLight).map(light => [light, light.intensity])
   const exposure = scene.environmentIntensity
@@ -74,8 +75,11 @@ export function room(renderer, camera, root, report) {
     shades = boxes
     wall.portray()
     shadow.cast(sun, shades)
-    present(renderer, scene, camera, actors, show.behindDisplay?.visible && presentation)
+    const { display, venue } = show
+    const separate = display && venue?.visible
+    const particleDepth = separate && particles.children.length && { room: venue, display }
+    present(renderer, scene, camera, actors, separate && presentation, particleDepth)
   }
 
-  return { scene, actors, presentation, wall, set, change, draw, settled: photos.settled }
+  return { scene, actors, presentation, particles, wall, set, change, draw, settled: photos.settled }
 }

@@ -60,17 +60,17 @@ function needsOutline(material) {
 }
 
 /**
- * Rebuild just the depth of the presenters and props. Cut out the faint parts of translucent surfaces
- * and skip the extra views that mirrors and transmissive materials take of the complete scene.
+ * Draw only depth, skipping the extra views that mirrors and transmissive materials take.
+ * For the actors, also protect the outlines of translucent surfaces in front of the glass.
  */
-function depthOnly(actors) {
+function depthOnly(root, protectOutlines) {
   const materials = new Set(), outlines = new Map(), mirrors = new Map(), glass = new Map()
-  actors.traverseVisible(part => {
+  root.traverseVisible(part => {
     if (!isDrawable(part)) return
     if (part.onBeforeRender !== Object3D.prototype.onBeforeRender) mirrors.set(part, part.onBeforeRender)
     for (const material of Array.isArray(part.material) ? part.material : [part.material]) {
       if (material.colorWrite) materials.add(material)
-      if (part.isMesh && needsOutline(material)) outlines.set(material, material.alphaTest)
+      if (protectOutlines && part.isMesh && needsOutline(material)) outlines.set(material, material.alphaTest)
       if (material.transmission > 0) glass.set(material, material.transmission)
     }
   })
@@ -92,13 +92,16 @@ function depthOnly(actors) {
   }
 }
 
-/** Finish the depth buffer before drawing even the opaque chart bars, regardless of material order. */
-function occlude(renderer, scene, camera, actors) {
+/**
+ * Start with the depth of the actors for the display. For particles, add the room's depth back
+ * beside the glass without clearing the depth of the glass itself.
+ */
+function occlude(renderer, scene, camera, root, overlays) {
   const { background } = scene
-  const restore = depthOnly(actors), show = hideOthers(scene, [actors])
+  const restore = depthOnly(root, !overlays), show = hideOthers(scene, [root, overlays])
   try {
     scene.background = null
-    renderer.clearDepth()
+    if (!overlays) renderer.clearDepth()
     renderer.render(scene, camera)
   } finally {
     scene.background = background
@@ -107,8 +110,8 @@ function occlude(renderer, scene, camera, actors) {
   }
 }
 
-/** Only the display and overlays may paint over the room. Keep all other depth relations in the first picture. */
-export function present(renderer, scene, camera, actors, presentation) {
+/** Draw the glass before particles, with the room still obscuring any particles behind its walls. */
+export function present(renderer, scene, camera, actors, presentation, particleDepth) {
   if (!presentation) return renderer.render(scene, camera)
   const { autoClear, shadowMap } = renderer, { autoUpdate } = shadowMap
   try {
@@ -117,8 +120,12 @@ export function present(renderer, scene, camera, actors, presentation) {
     renderer.autoClear = shadowMap.autoUpdate = false
     occlude(renderer, scene, camera, actors)
     presentation.visible = true
-    renderer.render(presentation, camera)
+    if (!particleDepth) return renderer.render(presentation, camera)
+    renderer.render(particleDepth.display, camera)
+    particleDepth.display.visible = false
+    occlude(renderer, scene, camera, particleDepth.room, presentation)
   } finally {
+    if (particleDepth) particleDepth.display.visible = true
     presentation.visible = true
     renderer.autoClear = autoClear
     shadowMap.autoUpdate = autoUpdate
