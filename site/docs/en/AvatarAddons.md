@@ -194,6 +194,7 @@ Therefore:
 | `load.model(file)` | Load a GLB file. Returns `scene` and `animations`. |
 | `load.texture(file)` | Load PNG, JPEG or WebP as a colour texture. |
 | `load.json(file)` | Read data from the folder of the add-on. |
+| `pause()` | With `await`, let the stage draw a picture before long work goes on. |
 | `shape.part(parent, name, geometry, material, [x, y, z])` | Add a body with shadows. |
 | `shape.joint(parent, name, [x, y, z])` | Add an empty joint to rotate. |
 | `shape.oval(parent, name, material, center, size)` | Add an ellipsoid with three half axes. |
@@ -442,11 +443,25 @@ behind it during that time.
 
 ## Before the first picture
 
-The stage loads all textures and shaders of your add-on onto the graphics card before
-anybody sees it. That way no animation stalls. For this, everything has to be in `root`
-when your function is done. Hidden parts count too. Whatever you create later in `update`
-can stall its first picture. Do not change `visible` of lights there either, but their
-`intensity`: with the number of lights, all shaders are built anew.
+The stage loads all textures and shaders of your add-on onto the graphics card in the
+background, before anybody sees it. The picture goes on meanwhile. For this, everything
+has to be in `root` when your function is done. Hidden parts count too. Whatever you create
+later in `update` can stall its first picture. Do not change `visible` of lights there
+either, but their `intensity`: with the number of lights, all shaders are built anew.
+
+Only your own function holds up the stage while it computes. If it takes longer than a few
+hundredths of a second, divide the work with `await pause()`:
+
+```js
+export default async function city({ THREE, pause }) {
+  const root = new THREE.Group()
+  for (const street of streets) {
+    root.add(build(street))
+    await pause()
+  }
+  return { root }
+}
+```
 
 ## Limits and errors
 

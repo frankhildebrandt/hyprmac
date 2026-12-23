@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Group, Mesh, PointLight, Scene } from 'three'
-import { hideOthers } from '../src/room/shot.mjs'
+import { Fog, Group, Matrix4, Mesh, PerspectiveCamera, PointLight, Scene } from 'three'
+import { hideOthers, photographer } from '../src/room/shot.mjs'
 
 test('only the kept parts are photographed, under all lights', () => {
   const scene = new Scene(), wall = new Mesh(), room = new Group(), figure = new Group()
@@ -14,4 +14,17 @@ test('only the kept parts are photographed, under all lights', () => {
   assert.deepEqual([wall, chair, head, lamp].map(part => part.visible), [true, true, false, true])
   show()
   assert.deepEqual([head, hidden].map(part => part.visible), [true, false])
+})
+
+test('a room is photographed in its own fog', () => {
+  const scene = new Scene(), room = Object.assign(new Group(), { fog: new Fog(0x223344) }), seen = []
+  const renderer = {
+    getDrawingBufferSize: size => size.set(8, 6), copyFramebufferToTexture() {},
+    render: () => seen.push(scene.fog),
+  }
+  const photograph = photographer(renderer, scene, new PerspectiveCamera())
+  const uniforms = { picture: {}, view: { value: new Matrix4() } }
+  photograph([], uniforms, () => {}, room)
+  photograph([], uniforms, () => {})
+  assert.deepEqual([...seen, scene.fog], [room.fog, null, null])
 })

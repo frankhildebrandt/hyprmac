@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as shape from '../shape.mjs'
 import { loadTexture } from '../texture.mjs'
+import { breath } from './breath.mjs'
 import { ease } from './ease.mjs'
 
 /** Opaque parts of a loaded model take part in light and shadow like built-in ones. */
@@ -16,7 +17,7 @@ function shaded(gltf) {
 export function kit(source) {
   const url = file => new URL(file, new URL(source, globalThis.location?.href ?? 'avatar://stage/')).href
   return {
-    THREE, shape, ease,
+    THREE, shape, ease, pause: breath,
     load: {
       model: file => new GLTFLoader().loadAsync(url(file)).then(shaded),
       texture: file => loadTexture(url(file)),

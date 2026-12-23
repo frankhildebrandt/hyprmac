@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene } from 'three'
+import { BoxGeometry, Fog, Group, Mesh, MeshBasicMaterial, Scene } from 'three'
 import { holder } from '../src/addon/holder.mjs'
 import { loader } from '../src/addon/loader.mjs'
 import { venue } from '../src/addon/venue.mjs'
@@ -25,7 +25,7 @@ function staged() {
     const { fall, progress } = wall.uniforms
     return { item: items.item, stands: place.body.visible, falls: fall.value >= 0, rises: fall.value < 0 && progress.value < 1 }
   }
-  return { use, at }
+  return { scene, use, at }
 }
 
 test('the first room is there at once', async () => {
@@ -72,4 +72,20 @@ test('a room that is still building up falls as well', async () => {
   await use(undefined)
   assert.deepEqual(at(10.6), { item: rooms.hall, stands: false, falls: true, rises: false })
   assert.equal(at(13).item, undefined)
+})
+
+test('the fog that a room gives to its parent covers the stage only while the room stands there', async () => {
+  const { scene, use, at } = staged(), fog = new Fog(0x223344, 1, 9)
+  const { root } = rooms.gallery, enter = () => { root.parent.fog = fog }
+  root.addEventListener('added', enter)
+  at(9)
+  await use('gallery')
+  at(10)
+  assert.equal(scene.fog, null)
+  at(10 + rising)
+  assert.equal(scene.fog, fog)
+  await use('hall')
+  at(20)
+  assert.equal(scene.fog, null)
+  root.removeEventListener('added', enter)
 })

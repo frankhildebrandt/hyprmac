@@ -16,7 +16,10 @@ export function hideOthers(scene, kept) {
   return () => { for (const part of hidden) part.visible = true }
 }
 
-/** The uniforms of the wall receive the picture and the camera that took it. prepare runs while the others are hidden. */
+/**
+ * The uniforms of the wall receive the picture and the camera that took it. prepare runs while the others are
+ * hidden. A room appears with its fog.
+ */
 export function photographer(renderer, scene, camera) {
   const size = new Vector2()
   let picture
@@ -30,13 +33,15 @@ export function photographer(renderer, scene, camera) {
     return picture
   }
 
-  return (kept, { picture: shown, view }, prepare) => {
-    const show = hideOthers(scene, kept)
+  return (kept, { picture: shown, view }, prepare, room) => {
+    const { fog } = scene, show = hideOthers(scene, room ? [...kept, room] : kept)
+    scene.fog = room?.fog ?? null
     try {
       prepare()
       renderer.render(scene, camera)
       renderer.copyFramebufferToTexture(sized())
     } finally {
+      scene.fog = fog
       show()
     }
     shown.value = picture

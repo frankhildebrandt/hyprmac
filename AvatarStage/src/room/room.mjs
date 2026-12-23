@@ -31,7 +31,7 @@ export function room(renderer, camera, root, report) {
   const photograph = photographer(renderer, scene, camera)
   /** The picture also holds the soft shadows of the room. */
   const wall = backdrop(scene, root.position, room =>
-    photograph([wall.mesh, shadow.floor, room], wall.uniforms, () => shadow.cast(sun, shades)))
+    photograph([wall.mesh, shadow.floor], wall.uniforms, () => shadow.cast(sun, shades), room))
   const photos = pictures(report, uploading(renderer))
   const mood = blend(blank)
   let shown = blank, lit = blank, shades = [], photo
@@ -76,5 +76,5 @@ export function room(renderer, camera, root, report) {
     renderer.render(scene, camera)
   }
 
-  return { scene, wall, set, change, draw, rehearsals: lamps.rehearsals, settled: photos.settled }
+  return { scene, wall, set, change, draw, settled: photos.settled }
 }

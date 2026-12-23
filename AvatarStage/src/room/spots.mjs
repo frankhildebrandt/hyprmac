@@ -1,4 +1,7 @@
-/** Three reusable spotlights. The state decides which of them are lit. */
+/**
+ * Three reusable spotlights. The state decides which of them are lit. The others stay dark, because every
+ * other number of lights would need new shaders for everything on the stage.
+ */
 import { Group, MathUtils, SpotLight } from 'three'
 import { pools } from './pools.mjs'
 import { shaft } from './shaft.mjs'
@@ -8,8 +11,8 @@ export const maxSpots = 3
 
 function lamp(parent) {
   const spot = new SpotLight(0xffffff, 0)
-  spot.visible = false
   spot.castShadow = true
+  spot.shadow.needsUpdate = true
   spot.penumbra = .54
   spot.shadow.mapSize.set(1024, 1024)
   spot.shadow.camera.near = .08
@@ -21,10 +24,12 @@ function lamp(parent) {
   const haze = shaft(parent)
 
   return (cue, seconds) => {
-    spot.visible = Boolean(cue) && cue.intensity > 0
-    if (spot.visible) aim(spot, cue)
-    haze(spot, cue, seconds)
-    return spot.visible
+    const isLit = Boolean(cue) && cue.intensity > 0
+    spot.shadow.autoUpdate = isLit
+    if (isLit) aim(spot, cue)
+    else spot.intensity = 0
+    haze(spot, isLit && cue.beam > 0 ? cue : undefined, seconds)
+    return isLit
   }
 }
 
@@ -41,25 +46,12 @@ function aim(spot, { id, x, y, z, targetX, targetY, targetZ, angle, intensity, c
 export function spots(scene, tint) {
   const bank = new Group()
   bank.name = 'Spots'
-  pools(bank, tint)
+  const floor = pools(bank, tint)
   const lamps = Array.from({ length: maxSpots }, () => lamp(bank))
   scene.add(bank)
 
   function light(cues, seconds) {
-    const lit = lamps.map((set, i) => set(cues[i], seconds))
-    bank.visible = lit.includes(true)
+    floor.visible = lamps.map((set, i) => set(cues[i], seconds)).includes(true)
   }
-
-  /** Draw with this many lamps, then return to the lamps of before. */
-  const rehearsal = lit => draw => {
-    const beams = bank.children.filter(part => part.isLight), last = [bank, ...beams].map(part => part.visible)
-    bank.visible = lit > 0
-    beams.forEach((beam, i) => { beam.visible = i < lit })
-    try {
-      draw()
-    } finally {
-      ;[bank, ...beams].forEach((part, i) => { part.visible = last[i] })
-    }
-  }
-  return { light, rehearsals: Array.from({ length: maxSpots + 1 }, (_, lit) => rehearsal(lit)) }
+  return { light }
 }

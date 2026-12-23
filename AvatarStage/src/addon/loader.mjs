@@ -1,4 +1,5 @@
 /** Turn an add-on module into an item for the stage. The source is its URL. */
+import { breath, rest } from './breath.mjs'
 import { kit } from './kit.mjs'
 
 const importModule = source => import(source)
@@ -7,10 +8,21 @@ const importModule = source => import(source)
 export function loader(open = importModule, prepare = () => {}) {
   const pending = new Set()
 
+  /**
+   * The sign for loading appears before a large item holds up the page. WebKit then still paints its canvases,
+   * for about as long as it took to describe them. Whoever asks for them earlier holds up the stage.
+   */
+  async function make(create, source) {
+    await breath()
+    const start = performance.now(), item = await create(kit(source))
+    await rest(performance.now() - start)
+    return item
+  }
+
   async function build(source, predecessor) {
     const { default: create } = await open(source)
     if (typeof create !== 'function') throw new Error('Expected a function as the default export')
-    const item = await create(kit(source))
+    const item = await make(create, source)
     if (!item?.root?.isObject3D) throw new Error('Expected { root } with a Three.js object')
     await prepare(item.root, predecessor)
     return item

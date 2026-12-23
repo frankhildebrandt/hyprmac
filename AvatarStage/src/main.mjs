@@ -1,7 +1,8 @@
 /** Page entry. HyprAvatar calls show with every new state and still for a single picture. */
+import { loadingSign } from './loading.mjs'
 import { stage } from './stage.mjs'
 
-const canvas = document.querySelector('canvas')
+const canvas = document.querySelector('canvas'), waitFor = loadingSign(document.querySelector('#loading'))
 
 /** Tell HyprAvatar which add-on failed and why. */
 const report = (source, error) =>
@@ -42,7 +43,7 @@ async function show(state) {
   } finally {
     live.show(state, time)
   }
-  await live.settled()
+  await waitFor(live.settled())
   draw(now())
 }
 
