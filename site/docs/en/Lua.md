@@ -452,7 +452,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | --- | --- |
 | `"avatar.status"` | Read the scene, figure, camera and available lights. |
 | `"avatar.activate"` | Open the stage and bring it to the front. Launches HyprAvatar if needed. |
-| `"avatar.light", "stage"` | Choose a light. Built-in ones are `"day"`, `"studio"`, `"evening"`, `"stage"` and `"night"`. |
+| `"avatar.light", "stage"` | Choose a light. Built-in ones are `"holodeck"`, `"day"`, `"studio"`, `"evening"`, `"stage"` and `"night"`. |
 | `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"` and `"bow"`. |
 | `"avatar.camera", "half"` | Choose a framing. Other values are `"auto"`, `"full"`, `"close"`, `"wide"` and `"side"`. |
 | `"avatar.move", -1.5, 0` | Walk to a mark in metres. |
@@ -460,7 +460,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.scene.set", '{"ambient":0.5}'` | Change single values of the [scene](HyprAvatar.md#change-the-scene) as JSON. |
 | `"avatar.scene.reset"` | Return to the scene from HyprAvatar’s Lua file. |
 | `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Put a [photo](HyprAvatar.md#photo-as-backdrop) behind the scene. |
-| `"avatar.photo.remove"` | Return to the backdrop color. |
+| `"avatar.photo.remove"` | Return to the backdrop without a photo. |
 | `"avatar.use", "axo"` | Show an installed figure or room. `"axo"` and `"construct"` are built in. |
 | `"avatar.prop.list"` | Read the props with their prompts and functions. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Place or move a [prop](HyprAvatar.md#add-ons). |

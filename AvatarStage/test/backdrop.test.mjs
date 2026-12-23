@@ -3,7 +3,19 @@ import { test } from 'node:test'
 import { Scene, Texture } from 'three'
 import { backdrop } from '../src/room/backdrop.mjs'
 
-const wall = () => backdrop(new Scene())
+/** A wall that already shows plain white. */
+function wall() {
+  const sheet = backdrop(new Scene())
+  sheet.set({ backdrop: '#ffffff', duration: 0 }, -9)
+  sheet.tick(-9, 1)
+  return sheet
+}
+
+test('the wall starts as an empty holodeck', () => {
+  const sheet = backdrop(new Scene())
+  sheet.tick(0, 1)
+  assert.ok(sheet.visible && !sheet.sweeping && sheet.uniforms.grid.value === 1)
+})
 
 test('a new colour sweeps for the requested time', () => {
   const sheet = wall()
@@ -103,4 +115,29 @@ test('of several quick photos the last one stays', () => {
   assert.equal(sheet.uniforms.progress.value, .5)
   sheet.tick(4, 1)
   assert.ok(!sheet.uses(a.texture) && sheet.uniforms.photo.value === c.texture)
+})
+
+test('the empty holodeck stays after the change', () => {
+  const sheet = wall()
+  sheet.set({ backdrop: 'holodeck', duration: 2 }, 0)
+  sheet.tick(1, 1)
+  assert.equal(sheet.sweeping, true)
+  sheet.tick(3, 1)
+  assert.ok(!sheet.sweeping && sheet.visible)
+  assert.equal(sheet.uniforms.grid.value, 1)
+})
+
+test('a photo builds up directly from the standing grid', () => {
+  const sheet = wall()
+  sheet.set({ backdrop: 'holodeck', duration: 0 }, 0)
+  sheet.tick(0, 1)
+  sheet.set({ backdrop: 'holodeck', duration: 0 }, 5, picture('bay'))
+  sheet.tick(5, 1)
+  assert.ok(sheet.sweeping && sheet.uniforms.progress.value >= .4)
+  assert.deepEqual([sheet.uniforms.priorGrid.value, sheet.uniforms.grid.value], [1, 0])
+  sheet.tick(7, 1)
+  assert.equal(sheet.sweeping, false)
+  sheet.set({ backdrop: 'holodeck', duration: 0 }, 8)
+  sheet.tick(20, 1)
+  assert.ok(sheet.uniforms.grid.value === 1 && !sheet.uniforms.photo.value)
 })

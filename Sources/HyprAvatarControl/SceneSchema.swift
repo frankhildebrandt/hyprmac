@@ -9,7 +9,10 @@ extension ScenePatch {
     spot["id"] = id
     spot["color"] = color
     var room = properties(Room.numbers)
-    room["backdrop"] = color
+    room["backdrop"] = [
+      "anyOf": [color, ["type": "string", "enum": [Room.holodeck]]],
+      "description": "A colour, or holodeck for the empty grid without a photo.",
+    ]
     room["spots"] = [
       "type": "array", "maxItems": Room.maxSpots,
       "description": "Merged by ID. Omitted values stay as they are, new spots use defaults.",

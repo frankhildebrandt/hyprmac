@@ -84,3 +84,17 @@ func aPhotoAppearsBehindTheGridAndDimsWithTheLight() async throws {
   let night = try await corners(bay, at: 20)
   #expect(night[0].redComponent < 0.7 && night[0].redComponent > night[0].blueComponent)
 }
+
+/// The grid keeps standing after the change. Its panels are dark blue and its lines are bright.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theEmptyHolodeckKeepsItsGrid() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  let state = try StageState(light: "holodeck", camera: .full, lights: LightTable())
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let data = try await stage.still([(state, seconds: 0)], at: 30, width: 480, height: 320)
+  let picture = try #require(NSBitmapImageRep(data: data))
+  let row = try (0..<100).map { try #require(picture.colorAt(x: $0, y: 40)).blueComponent }
+  #expect(try #require(row.min()) < 0.35)
+  #expect(try #require(row.max()) - (try #require(row.min())) > 0.1)
+}

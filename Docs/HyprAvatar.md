@@ -41,7 +41,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.scene.reset` | Zur Szene aus der Lua-Datei zurückkehren. |
 | `avatar.light <light>` | Eine benannte Lichtstimmung wählen. Sie ersetzt das bisherige Licht vollständig. |
 | `avatar.photo.set <photo>` | Ein Foto hinter die Szene legen oder seinen Ausschnitt ändern. |
-| `avatar.photo.remove` | Zur Hintergrundfarbe zurückkehren. |
+| `avatar.photo.remove` | Zum Hintergrund ohne Foto zurückkehren. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
@@ -95,7 +95,7 @@ hyprmacctl avatar scene set '{
 | Feld | Bedeutung |
 | --- | --- |
 | `ambient` | Grundlicht von `0` bis `1.5`. |
-| `backdrop` | Farbe von Wand und Boden, etwa `#142f4d`. Ein Foto verdeckt sie. Beim Wechsel baut die Holowand kurz ein Raster auf. |
+| `backdrop` | Farbe von Wand und Boden, etwa `#142f4d`, oder `holodeck` für das leere Raster. Ein Foto verdeckt sie. Beim Wechsel baut die Holowand kurz ein Raster auf. |
 | `spots` | Bis zu drei Scheinwerfer. Eine bekannte `id` ändert den vorhandenen, eine neue fügt einen hinzu. |
 | `removeSpots` | IDs der Scheinwerfer, die ausgehen sollen. |
 | `duration` | Dauer des Übergangs von `0` bis `5` Sekunden. Ohne Angabe 1, bei neuer Farbe 2,4 Sekunden. |
@@ -105,6 +105,18 @@ Ein Scheinwerfer hat eine Position `x`, `y`, `z`, ein Ziel `targetX`,
 (`0` bis `1`), den Öffnungswinkel `angle` (`12` bis `80` Grad) und den
 sichtbaren Lichtkegel `beam` (`0` bis `1`). Positionen gelten in Metern vom
 Bühnenmittelpunkt: `x` nach rechts, `y` nach oben, `z` zum Publikum.
+
+### Holodeck
+
+HyprAvatar startet im leeren Holodeck: ein leuchtendes Raster auf Boden und
+Rückwand, ohne jede Projektion. Farben und Fotos bauen sich daraus auf. Mit der
+Lichtstimmung `holodeck` kehrst du jederzeit dorthin zurück, ein Foto
+verschwindet dabei. Für eigenes Licht nimm das Raster als Hintergrund:
+
+```sh
+hyprmacctl avatar light holodeck
+hyprmacctl avatar scene set '{ "backdrop": "holodeck", "ambient": 0.3 }'
+```
 
 ### Foto als Hintergrund
 
@@ -194,7 +206,7 @@ bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
 ```
 
 `light` legt eine eigene Lichtstimmung mit denselben Feldern wie
-`avatar.scene.set` an oder ersetzt eine der eingebauten: `day`, `studio`,
+`avatar.scene.set` an oder ersetzt eine der eingebauten: `holodeck`, `day`, `studio`,
 `evening`, `stage` und `night`. Sie erscheint im Menü, im Status und ist über
 `avatar.light` wählbar. Ist sie gerade zu sehen, zeigt die Bühne jede
 gespeicherte Änderung sofort.

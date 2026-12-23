@@ -41,7 +41,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.scene.reset` | Return to the scene from the Lua file. |
 | `avatar.light <light>` | Choose a named light. It replaces the previous light completely. |
 | `avatar.photo.set <photo>` | Put a photo behind the scene or change its crop. |
-| `avatar.photo.remove` | Return to the backdrop color. |
+| `avatar.photo.remove` | Return to the backdrop without a photo. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
 | `avatar.move <x> <z>` | Walk to a mark. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
@@ -95,7 +95,7 @@ hyprmacctl avatar scene set '{
 | Field | Meaning |
 | --- | --- |
 | `ambient` | Ambient light from `0` to `1.5`. |
-| `backdrop` | Color of the wall and floor, such as `#142f4d`. A photo covers it. The holo wall briefly builds a grid when it changes. |
+| `backdrop` | Color of the wall and floor, such as `#142f4d`, or `holodeck` for the empty grid. A photo covers it. The holo wall briefly builds a grid when it changes. |
 | `spots` | Up to three spotlights. A known `id` changes the existing one, a new `id` adds one. |
 | `removeSpots` | IDs of spotlights to switch off. |
 | `duration` | Length of the transition from `0` to `5` seconds. The default is 1, or 2.4 seconds for a new color. |
@@ -105,6 +105,18 @@ A spotlight has a position `x`, `y`, `z`, a target `targetX`, `targetY`,
 (`12` to `80` degrees) and a visible `beam` (`0` to `1`). Positions are in
 metres from the centre of the stage: `x` to the right, `y` up and `z` towards
 the audience.
+
+### Holodeck
+
+HyprAvatar starts in the empty holodeck: a glowing grid on the floor and the
+rear wall, without any projection. Colors and photos build up from it. The light
+`holodeck` brings you back at any time and takes a photo away. For your own
+light, use the grid as the backdrop:
+
+```sh
+hyprmacctl avatar light holodeck
+hyprmacctl avatar scene set '{ "backdrop": "holodeck", "ambient": 0.3 }'
+```
 
 ### Photo as backdrop
 
@@ -193,7 +205,7 @@ bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
 ```
 
 `light` defines your own light with the same fields as `avatar.scene.set`, or
-replaces a built-in one: `day`, `studio`, `evening`, `stage` and `night`. It
+replaces a built-in one: `holodeck`, `day`, `studio`, `evening`, `stage` and `night`. It
 appears in the menu and the status, and `avatar.light` can select it. While it
 is on stage, every saved change shows immediately.
 

@@ -62,11 +62,14 @@ package struct StageState: Codable, Equatable, Sendable {
     let command = try AvatarCommand.validated(args)
     switch command {
     case .setScene:
-      room = try ScenePatch(args[1]).applied(to: room)
+      let patch = try ScenePatch(args[1])
+      room = try patch.applied(to: room)
       light = nil
+      if patch.clearsPhoto { photo = nil }
     case .light:
       room = try lights.room(args[1])
       light = args[1]
+      if room.backdrop == Room.holodeck { photo = nil }
     case .gesture:
       guard let name = Gesture(rawValue: args[1]) else { return }
       avatar.gesture = Cue(name: name, serial: (avatar.gesture?.serial ?? 0) + 1)

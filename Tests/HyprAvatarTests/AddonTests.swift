@@ -219,5 +219,5 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   try fixture.runtime.execute(["avatar.scene.reset"])
   fixture.restart()
   try fixture.runtime.start()
-  #expect(fixture.shown.last?.light == "day")
+  #expect(fixture.shown.last?.light == "holodeck")
 }

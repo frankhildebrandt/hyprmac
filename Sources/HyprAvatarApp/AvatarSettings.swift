@@ -5,7 +5,7 @@ import HyprIPC
 
 package struct AvatarSettings: Equatable, Sendable {
   package private(set) var language: AppLanguage?
-  package private(set) var light = "day"
+  package private(set) var light = "holodeck"
   /// An own choice wins over the light that a room brings along.
   private var chosenLight = false
   package private(set) var camera = CameraShot.auto

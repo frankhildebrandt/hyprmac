@@ -18,6 +18,9 @@ package struct ScenePatch {
     }
   }
 
+  /// The empty holodeck shows no photo either.
+  package var clearsPhoto: Bool { fields["backdrop"] as? String == Room.holodeck }
+
   package func applied(to room: Room) throws -> Room {
     var next = room
     next.duration = 1
@@ -26,7 +29,7 @@ package struct ScenePatch {
       if let field = Room.numbers.first(where: { $0.name == name }) {
         try field.write(value, to: &next)
       } else if name == "backdrop" {
-        next.backdrop = try Self.color(value)
+        next.backdrop = value as? String == Room.holodeck ? Room.holodeck : try Self.color(value)
       } else if name == "spots" {
         try merge(value, into: &next)
       } else {

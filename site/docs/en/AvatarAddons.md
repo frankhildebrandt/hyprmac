@@ -364,7 +364,7 @@ export default function gallery({ THREE, shape }) {
   there, about seven metres from the figure for `wide` and further away in narrow
   windows.
 - `update({}, time)` is optional, for example for water or clouds.
-- `avatar_use` with `construct` returns to the white room, `axo` to the built-in
+- `avatar_use` with `construct` returns to the empty stage, `axo` to the built-in
   figure.
 
 ## Limits and errors

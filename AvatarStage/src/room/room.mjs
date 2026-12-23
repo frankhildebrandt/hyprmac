@@ -1,13 +1,15 @@
 /** Seamless white stage. State changes run on the clock that the caller passes in. */
 import { Color, DirectionalLight, MathUtils, Scene } from 'three'
-import { backdrop } from './backdrop.mjs'
+import { backdrop, holodeck, panel } from './backdrop.mjs'
 import { photos } from './photos.mjs'
 import { floorShadow } from './shadow.mjs'
 import { softboxes } from './softbox.mjs'
 import { spots } from './spots.mjs'
 import { blendRoom } from './transition.mjs'
 
-export const blank = { ambient: 1, backdrop: '#ffffff', spots: [], duration: 0 }
+/** The stage wakes up in the empty holodeck. */
+const blank = { ambient: 1, backdrop: panel, spots: [], duration: 0 }
+const paintable = room => room.backdrop === holodeck ? { ...room, backdrop: panel } : room
 
 export function room(renderer, camera, root, report) {
   const scene = new Scene()
@@ -26,10 +28,12 @@ export function room(renderer, camera, root, report) {
   const wall = backdrop(scene, root.position)
   const pictures = photos(report)
   let from = blank, target = blank, shown = blank, start = 0, photo
+  let look = { ...blank, backdrop: holodeck }
 
   function set(next, picture, time) {
     from = shown
-    target = next
+    target = paintable(next)
+    look = next
     start = time
     photo = picture
     pictures.use(photo?.source)
@@ -38,8 +42,8 @@ export function room(renderer, camera, root, report) {
   /** The previous look stays until the requested photo has loaded. */
   function dress(time) {
     const texture = pictures.get(photo?.source)
-    if (!photo) wall.set(target, time)
-    else if (texture) wall.set(target, time, { ...photo, texture })
+    if (!photo) wall.set(look, time)
+    else if (texture) wall.set(look, time, { ...photo, texture })
     wall.tick(time, shown.ambient)
     pictures.release(wall.uses)
   }

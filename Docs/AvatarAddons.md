@@ -366,7 +366,7 @@ export default function gallery({ THREE, shape }) {
 - Halte die Mitte und die Seite zum Publikum frei. Dort steht die Kamera, bei
   `wide` rund sieben Meter vor der Figur, in schmalen Fenstern weiter weg.
 - `update({}, time)` ist optional, etwa für Wasser oder Wolken.
-- `avatar_use` mit `construct` kehrt zum weißen Raum zurück, `axo` zur
+- `avatar_use` mit `construct` kehrt zur leeren Bühne zurück, `axo` zur
   eingebauten Figur.
 
 ## Grenzen und Fehler

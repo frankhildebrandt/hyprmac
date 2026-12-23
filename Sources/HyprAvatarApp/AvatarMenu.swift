@@ -47,7 +47,7 @@ import HyprIPC
     choose(section, text("Install Add-on…"), #selector(chooseAddon))
     section.addItem(.separator())
     add(section, "Axo", .use, "axo")
-    add(section, text("White Room"), .use, "construct")
+    add(section, text("Empty Stage"), .use, "construct")
     for addon in addons {
       if addon.kind == .prop {
         add(section, addon.name, .setProp, #"{"id":"\#(addon.id)"}"#)

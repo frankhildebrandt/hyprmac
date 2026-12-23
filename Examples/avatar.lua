@@ -4,7 +4,7 @@
 
 -- Light and camera at the first launch and after avatar.scene.reset. Later launches
 -- continue with the last scene.
-option("light", "day") -- day, studio, evening, stage, night or an own light
+option("light", "holodeck") -- holodeck, day, studio, evening, stage, night or an own light
 option("camera", "auto") -- auto (figure and props), full, half, close, wide or side
 
 -- Installed add-ons that belong to this first scene.

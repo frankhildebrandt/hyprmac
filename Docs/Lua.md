@@ -482,7 +482,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | --- | --- |
 | `"avatar.status"` | Szene, Figur, Kamera und verfügbare Lichtstimmungen abfragen. |
 | `"avatar.activate"` | Die Bühne öffnen und nach vorn holen. Startet HyprAvatar bei Bedarf. |
-| `"avatar.light", "stage"` | Lichtstimmung wählen. Eingebaut sind `"day"`, `"studio"`, `"evening"`, `"stage"` und `"night"`. |
+| `"avatar.light", "stage"` | Lichtstimmung wählen. Eingebaut sind `"holodeck"`, `"day"`, `"studio"`, `"evening"`, `"stage"` und `"night"`. |
 | `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"` und `"bow"`. |
 | `"avatar.camera", "half"` | Bildausschnitt wählen. Weitere Werte sind `"auto"`, `"full"`, `"close"`, `"wide"` und `"side"`. |
 | `"avatar.move", -1.5, 0` | Zu einer Stelle in Metern gehen. |
@@ -490,7 +490,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.scene.set", '{"ambient":0.5}'` | Einzelne Werte der [Szene](HyprAvatar.md#szene-ändern) als JSON ändern. |
 | `"avatar.scene.reset"` | Zur Szene aus der Lua-Datei von HyprAvatar zurückkehren. |
 | `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Ein [Foto](HyprAvatar.md#foto-als-hintergrund) hinter die Szene legen. |
-| `"avatar.photo.remove"` | Zur Hintergrundfarbe zurückkehren. |
+| `"avatar.photo.remove"` | Zum Hintergrund ohne Foto zurückkehren. |
 | `"avatar.use", "axo"` | Installierte Figur oder Raum zeigen. Eingebaut sind `"axo"` und `"construct"`. |
 | `"avatar.prop.list"` | Requisiten mit Prompt und Funktionen lesen. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Eine [Requisite](HyprAvatar.md#add-ons) aufstellen oder verschieben. |

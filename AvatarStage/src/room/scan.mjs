@@ -1,7 +1,8 @@
 /** Draw colour, photo and the temporary grid in metres. Behind the front only the new look remains. */
 import { dissolve } from './dissolve.mjs'
 
-const gone = .4
+/** Share of the change in which the old look dissolves. */
+export const gone = .4
 export const vertexShader = `
   varying vec2 screen;
   varying vec3 ray;
@@ -24,8 +25,11 @@ const projection = `
   uniform vec3 anchor;
   uniform float progress;`
 
-/** A complete grid separates the old scene from the incoming sweep, even over plain white. */
-const grid = `
+/** A complete grid separates the old scene from the incoming sweep. It can also stay as the backdrop. */
+const lattice = `
+  uniform float grid, priorGrid;
+  const vec3 cyan = vec3(.11,.79,1.);
+
   vec2 surface() {
     vec2 facing = length(forward) < .001 ? vec2(0., -1.) : normalize(forward);
     vec2 side = vec2(-facing.y, facing.x);
@@ -38,30 +42,40 @@ const grid = `
     return vec2(dot(point.xz, side), height);
   }
 
-  vec4 build() {
-    vec2 p = surface() * 2.;
+  vec3 lattice(vec2 p, float cell, float lit, float fade) {
     vec2 linewidth = max(fwidth(p), vec2(.0001));
     vec2 edge = abs(fract(p - .5) - .5) / linewidth;
     float line = 1. - smoothstep(.1, 1.35, min(edge.x, edge.y));
     float pin = 1. - smoothstep(.35, 3.1, length(edge));
+    float wire = (.115 + .54 * lit) * line + pin * (.37 + .61 * lit);
+    vec3 panel = mix(vec3(.002,.012,.034), vec3(.007,.044,.090), .16 + .31*cell + .5*lit);
+    return panel + cyan * wire * fade;
+  }
+
+  /** The empty holodeck. Its lines are brightest where the figure stands. */
+  vec3 holodeck(float strength) {
+    vec2 p = surface() * 2.;
+    vec2 middle = (screen - vec2(.5, .34)) * vec2(aspect, 1.);
+    return lattice(p, hash(floor(p)), strength * (.2 + .5 * exp(-dot(middle, middle) * 3.)), 1.);
+  }
+
+  vec4 build() {
+    vec2 p = surface() * 2.;
     float cell = hash(floor(p));
     float x = 2. * screen.x - 1.;
     float level = screen.y * .76 + .13 * x*x + .018 * sin(7. * x + 3. * screen.y);
     float distance = (progress - .576) * 2.71 - .052 - level;
     float offset = distance + (cell - .5) * .063;
     float lift = clamp(screen.y*.74 + .26*abs(x),0.,1.);
-    float wash = smoothstep(.404,.51,progress - .038*lift);
+    float wash = max(priorGrid, smoothstep(.404,.51,progress - .038*lift));
     float lit = smoothstep(-.41, -.18, distance) * (1. - smoothstep(.025, .24, distance));
     float skyline = exp(-abs(distance) * 200.) + .15 * exp(-abs(distance) * 39.);
     float tile = smoothstep(-.024, .077, offset);
-    vec3 grid = mix(vec3(.002,.012,.034), vec3(.007,.044,.090), .16 + .31*cell + .5*lit);
-    vec3 light = vec3(.11,.79,1.);
-    vec3 col = grid;
-
     float fade = 1. - smoothstep(.10,.25,distance);
-    float wire = (.115 + .54 * lit) * line + pin * (.37 + .61 * lit);
+    vec3 col = lattice(p, cell, lit, fade);
+    if (priorGrid > .5) col = mix(holodeck(1.), col, smoothstep(.4, .52, progress));
     float soft = (.067 + .15 * cell) * exp(-abs(offset) * 35.);
-    col += light * (wire + soft + skyline * .91) * fade;
+    col += cyan * (soft + skyline * .91) * fade;
     col += vec3(.56, .64, .75) * smoothstep(.55, 1., skyline) * fade;
     float film = max(1. - tile, smoothstep(.0, .6, skyline) * fade);
     return vec4(mix(darkStage(), col, wash), film);
@@ -70,7 +84,7 @@ const grid = `
 const passage = `
   ${projection}
   ${dissolve}
-  ${grid}
+  ${lattice}
   vec4 transition(out float blur) {
     blur = 0.;
     if (progress < ${gone}) return dissolveOut(progress / ${gone}, blur);
@@ -98,7 +112,7 @@ export const fragmentShader = `
   ${passage}
   ${wall}
   void main() {
-    vec3 colour = wall(photo, crop, base, 0.);
+    vec3 colour = grid > .5 ? holodeck(1.) : wall(photo, crop, base, 0.);
     if (progress < 1. && reveal > .5) {
       float blur;
       vec4 mask = transition(blur);

@@ -1,11 +1,14 @@
 /**
- * The holo wall shows a colour or a photo. A new one builds up behind a temporary grid, another
- * crop of the same photo glides. Requests during a change wait for its end.
+ * The holo wall shows a colour, a photo or the empty holodeck. A new look builds up behind a grid,
+ * another crop of the same photo glides. Requests during a change wait for its end.
  */
 import { Color, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, Vector3, Vector4 } from 'three'
-import { fragmentShader, vertexShader } from './scan.mjs'
+import { fragmentShader, gone, vertexShader } from './scan.mjs'
 
-const { clamp, smootherstep } = MathUtils
+const { clamp, lerp, smootherstep } = MathUtils
+/** The backdrop that is the grid itself, and the colour that lamps and shadows find there. */
+export const holodeck = 'holodeck'
+export const panel = '#06243a'
 /** A departing photo leaves in this time. */
 const farewell = 2.4
 
@@ -21,7 +24,8 @@ function look({ backdrop, duration }, photo) {
   const crop = cropOf(photo)
   const surface = photo?.source ?? backdrop
   return {
-    surface, key: [surface, ...crop.toArray()].join(), color: backdrop, crop,
+    surface, key: [surface, ...crop.toArray()].join(), crop,
+    color: backdrop === holodeck ? panel : backdrop, grid: Number(surface === holodeck),
     texture: photo?.texture ?? null, duration: photo?.duration ?? duration,
   }
 }
@@ -30,10 +34,11 @@ export function backdrop(scene, anchor) {
   const uniforms = {
     priorBase: { value: new Color() }, base: { value: new Color() }, level: { value: 1 },
     priorPhoto: { value: null }, photo: { value: null },
+    priorGrid: { value: 0 }, grid: { value: 0 },
     priorCrop: { value: cropOf() }, crop: { value: cropOf() },
     anchor: { value: anchor ?? new Vector3() }, progress: { value: 1 }, reveal: { value: 0 },
   }
-  const { priorBase, base, level, priorPhoto, photo, priorCrop, crop, progress, reveal } = uniforms
+  const { priorBase, base, level, priorPhoto, photo, priorCrop, crop, priorGrid, grid, progress, reveal } = uniforms
   const sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
     vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false,
   }))
@@ -42,7 +47,8 @@ export function backdrop(scene, anchor) {
   sheet.frustumCulled = false
   sheet.visible = false
   scene.add(sheet)
-  let current = look({ backdrop: '#ffffff', duration: 0 }), waiting, start = 0
+  let current = look({ backdrop: holodeck, duration: 0 }), waiting, start = 0
+  grid.value = 1
 
   function begin(next, time) {
     start = time
@@ -50,15 +56,18 @@ export function backdrop(scene, anchor) {
     priorPhoto.value = photo.value
     priorCrop.value.copy(crop.value)
     photo.value = next.texture
+    priorGrid.value = grid.value
+    grid.value = next.grid
     progress.value = 0
     reveal.value = Number(next.surface !== current.surface)
     current = next
   }
 
+  /** A standing grid needs no dissolve, so the next look builds up at once. */
   function advance(time) {
     const { duration } = current
     const t = duration ? clamp((time - start) / duration, 0, 1) : 1
-    progress.value = t
+    progress.value = priorGrid.value && reveal.value ? lerp(gone, 1, t) : t
     if (reveal.value) crop.value.copy(current.crop)
     else crop.value.lerpVectors(priorCrop.value, current.crop, smootherstep(t, 0, 1))
     if (t < 1) return
@@ -89,9 +98,10 @@ export function backdrop(scene, anchor) {
     advance(time)
     base.value.set(current.color).multiplyScalar(ambient)
     level.value = ambient
-    sheet.visible = Boolean(photo.value) || progress.value < 1
+    sheet.visible = Boolean(photo.value || grid.value) || progress.value < 1
   }
 
   const uses = texture => [photo.value, priorPhoto.value, waiting?.texture].includes(texture)
-  return { set, tick, uses, uniforms, get sweeping() { return progress.value < 1 && reveal.value > 0 } }
+  return { set, tick, uses, uniforms, get visible() { return sheet.visible },
+    get sweeping() { return progress.value < 1 && reveal.value > 0 } }
 }

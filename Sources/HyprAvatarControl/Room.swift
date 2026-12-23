@@ -18,6 +18,8 @@ package struct Spot: Codable, Equatable, Sendable {
 /// The complete light and backdrop. The duration belongs to the change that led to this room.
 package struct Room: Codable, Equatable, Sendable {
   package static let maxSpots = 3
+  /// The backdrop that is the empty grid instead of a colour.
+  package static let holodeck = "holodeck"
 
   package var ambient = 1.0
   package var backdrop = "#ffffff"
