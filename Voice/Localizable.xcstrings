@@ -1,6 +1,146 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Reset word counts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset word counts"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wortzähler zurücksetzen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser les compteurs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer contadores"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azzera conteggi"
+          }
+        }
+      }
+    },
+    "Clear Groq word counts for all apps? Favorites and sharing stay unchanged." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Groq word counts for all apps? Favorites and sharing stay unchanged."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wortzähler für Groq in allen Apps löschen? Favoriten und Freigaben bleiben erhalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les compteurs de mots pour Groq dans toutes les apps ? Les favoris et le partage restent inchangés."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Borrar los contadores de palabras de Groq en todas las apps? Se conservan los favoritos y los permisos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azzerare i conteggi delle parole per Groq in tutte le app? Preferiti e autorizzazioni restano invariati."
+          }
+        }
+      }
+    },
+    "Couldn’t reset word counts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t reset word counts."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wortzähler konnten nicht zurückgesetzt werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de réinitialiser les compteurs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron restablecer los contadores."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile azzerare i conteggi."
+          }
+        }
+      }
+    },
+    "To rank Groq hints, HyprVoice counts shared words locally per app after insertion with any model." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To rank Groq hints, HyprVoice counts shared words locally per app after insertion with any model."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die Reihenfolge der Groq-Hinweise zählt HyprVoice freigegebene Wörter nach dem Einfügen lokal pro App, bei jedem Modell."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour classer les indices de Groq, HyprVoice compte les mots partagés sur ce Mac par app après insertion, quel que soit le modèle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ordenar las sugerencias de Groq, HyprVoice cuenta localmente las palabras compartidas por app tras insertarlas con cualquier modelo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ordinare i suggerimenti per Groq, HyprVoice conta in locale le parole condivise per app dopo l’inserimento con qualsiasi modello."
+          }
+        }
+      }
+    },
     "Favorite for Groq" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -74,7 +74,7 @@ import HyprIPC
 
   func begin(_ app: Target) throws {
     let profile = settings.profile(for: app.bundle)
-    let versions = settings.ruleVersions
+    let versions = profile.cloudEntries.isEmpty ? nil : settings.usageVersions
     state.target = app
     state.profile = profile
     var credential: String?

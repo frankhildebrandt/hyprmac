@@ -22,6 +22,10 @@ import Testing
     for language in [AppLanguage.de, .fr, .es, .it] {
       let text = AppText(language, bundle: bundle)
       for key in [
+        "Reset word counts",
+        "Clear Groq word counts for all apps? Favorites and sharing stay unchanged.",
+        "Couldn’t reset word counts.",
+        "To rank Groq hints, HyprVoice counts shared words locally per app after insertion with any model.",
         "Favorite for Groq", "Add word", "Edit word", "Remove word", "Local only", "Cloud sharing",
         "No matching personal entry.", "Couldn’t save. Check the file and conflicting entries.",
         "Changing this entry can restore earlier sharing rules.",

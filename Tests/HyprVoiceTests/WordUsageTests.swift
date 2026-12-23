@@ -132,4 +132,33 @@ import Testing
     try owner.dictionary.remove(local)
     try await check("Star, First, Coffee Shop")
   }
+
+  @Test func clearingUsageNeedsConfirmationAndPreservesSharingAndFavorites() async throws {
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let voice = runtime()
+    let owner = try prepare()
+    voice.settings = owner.effective
+    voice.insert = { _, _ in true }
+    try await dictate(voice, text: "Coffee Stop")
+    try owner.offer(["voice.reset_usage"])
+    owner.proposal = nil
+    try await check("Star, Coffee Shop, First")
+    try owner.offer(["voice.reset_usage"])
+    #expect(owner.acceptChange())
+    try await check("Star, First, Coffee Shop")
+  }
+
+  @Test func clearingUsageExcludesDictationsAlreadyInFlight() async throws {
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let voice = runtime()
+    let owner = try prepare()
+    voice.settings = owner.effective
+    voice.insert = { _, _ in
+      do { try owner.offer(["voice.reset_usage"]) } catch { Issue.record(error) }
+      #expect(owner.acceptChange())
+      return true
+    }
+    try await dictate(voice, text: "Coffee Stop")
+    try await check("Star, First, Coffee Shop")
+  }
 }

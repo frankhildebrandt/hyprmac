@@ -38,6 +38,10 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
         "Request apple, apple-dictation, whisper-tiny, whisper-base, whisper-small or parakeet. Requires local confirmation.",
         stringFields: ["model"]),
       Action(
+        "voice.reset_usage", [],
+        "Request clearing local Groq word counts for all apps. Requires local confirmation. Returns no usage data."
+      ),
+      Action(
         "voice.reset", [],
         "Request a return to the current Lua settings. Requires local confirmation."),
       Action(

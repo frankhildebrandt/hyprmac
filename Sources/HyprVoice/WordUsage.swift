@@ -13,6 +13,8 @@ struct WordUsage {
       file: dictionary.deletingLastPathComponent().appending(path: "word-usage.json"))
   }
 
+  var version: VoiceRuleVersion? { VoiceRuleVersion(storage.file) }
+
   private func digest(_ value: String) -> String {
     Data(SHA256.hash(data: Data(value.utf8))).base64EncodedString()
   }
@@ -27,6 +29,11 @@ struct WordUsage {
     guard lstat(storage.file.deletingLastPathComponent().path, &info) == 0,
       info.st_uid == getuid(), info.st_mode & S_IFMT == S_IFDIR, info.st_mode & 0o777 == 0o700
     else { throw CocoaError(.fileReadNoPermission) }
+  }
+
+  func reset() throws {
+    try checkDirectory()
+    try storage.write(Counts())
   }
 
   private func read() throws -> Counts {
@@ -84,7 +91,22 @@ struct WordUsage {
   }
 }
 
+extension VoiceSetup {
+  func resetUsage() -> Bool {
+    do {
+      try WordUsage(dictionary: dictionary.file).reset()
+      return true
+    } catch { return false }
+  }
+}
+
 extension VoiceSettings {
+  /// Reset replaces the usage file atomically, invalidating in-flight increments.
+  var usageVersions: [VoiceRuleVersion]? {
+    guard let usage, let version = usage.version, let rules = ruleVersions else { return nil }
+    return rules + [version]
+  }
+
   func pruneUsage() {
     if !sharingPaused { try? usage?.prune(using: self) }
   }
@@ -96,13 +118,13 @@ extension VoiceRuntime {
   /// Only completed deliveries with unchanged grants can contribute to future Groq hints.
   func recordUsage(_ text: String, for app: Target, versions: [VoiceRuleVersion]?) async {
     guard app.identified, ContextRules.valid(app.bundle), let usage = settings.usage,
-      let versions, versions == settings.ruleVersions, var profile = state.profile,
+      let versions, versions == settings.usageVersions, var profile = state.profile,
       !profile.cloudEntries.isEmpty
     else { return }
     let found = profile.matchedSpellings(in: text)
     guard !found.isEmpty else { return }
     profile.restrictHints(to: await settings.currentRules(for: app.bundle))
-    guard !Task.isCancelled, versions == settings.ruleVersions else { return }
+    guard !Task.isCancelled, versions == settings.usageVersions else { return }
     profile.restrictHints(to: settings.profile(for: app.bundle))
     try? usage.record(found, in: app.bundle, profile: profile)
   }

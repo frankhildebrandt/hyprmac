@@ -57,7 +57,7 @@ import Testing
   for (args, fields) in [
     (["preference", "model", "whisper-base"], ["setting": "model", "value": "whisper-base"]),
     (["download", "parakeet"], ["model": "parakeet"]),
-    (["reset"], [:]), (["cancel_download"], [:]),
+    (["reset"], [:]), (["reset_usage"], [:]), (["cancel_download"], [:]),
   ] {
     let name = "voice." + args[0]
     let line = try Client.request(["voice"] + args)

@@ -11,6 +11,7 @@ struct PreferenceConfirmation: View {
   private var description: String {
     switch request {
     case .reset: text("Back to Lua")
+    case .resetUsage: text("Reset word counts")
     case .context(let change):
       text("Field context") + " · " + change.bundle + " · " + (change.mode?.title(text) ?? "Lua")
     case .cancelDownload(let model): text("Cancel") + " · " + model.title
@@ -31,6 +32,12 @@ struct PreferenceConfirmation: View {
       Text(verbatim: text("Confirmation required")).font(.title2.bold())
       Text(verbatim: text("A client requested this change in HyprVoice."))
       Text(verbatim: description).fontWeight(.medium)
+      if case .resetUsage = request {
+        Text(
+          verbatim: text(
+            "Clear Groq word counts for all apps? Favorites and sharing stay unchanged."))
+        if failed { Text(verbatim: text("Couldn’t reset word counts.")).foregroundStyle(.red) }
+      }
       if case .word(let change, let original, _) = request {
         ScrollView {
           VStack(alignment: .leading, spacing: 8) {

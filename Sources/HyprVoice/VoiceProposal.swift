@@ -4,6 +4,7 @@ import HyprIPC
 
 package enum VoiceProposal: Identifiable {
   case reset
+  case resetUsage
   case context(ContextChange)
   case cancelDownload(VoiceChoice)
   case download(VoiceChoice, String)
@@ -13,6 +14,7 @@ package enum VoiceProposal: Identifiable {
   package var id: String {
     switch self {
     case .reset: "voice.reset"
+    case .resetUsage: "voice.reset_usage"
     case .context(let change): change.id.uuidString
     case .cancelDownload(let model): "voice.cancel_download " + model.rawValue
     case .download(let model, let locale):
@@ -36,6 +38,8 @@ extension VoiceSetup {
     guard proposal == nil, wordEditor == nil else { throw CommandError("Settings unavailable") }
     if args == ["voice.reset"] {
       proposal = .reset
+    } else if args == ["voice.reset_usage"] {
+      proposal = .resetUsage
     } else if args == ["voice.cancel_download"], let downloading {
       proposal = .cancelDownload(downloading)
     } else if args.count == 2, args[0] == "voice.download",
@@ -73,6 +77,7 @@ extension VoiceSetup {
     case .context(let change):
       guard saveContext(change) else { return false }
     case .reset: resetOverrides()
+    case .resetUsage: guard resetUsage() else { return false }
     case .cancelDownload(let choice): if choice == downloading { cancelDownload() }
     case .setting(let key, let value): try? overrides.set(key, value)
     case .word(let request, let original, _):
