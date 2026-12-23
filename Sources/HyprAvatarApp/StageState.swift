@@ -56,6 +56,7 @@ package struct StageState: Codable, Equatable, Sendable {
       avatar.gesture = Cue(name: name, serial: (avatar.gesture?.serial ?? 0) + 1)
     case .move:
       guard let x = Double(args[1]), let z = Double(args[2]) else { return }
+      try place.space?.check(x: x, z: z)
       (avatar.x, avatar.z) = (x, z)
     case .turn: avatar.yaw = Double(args[1]) ?? avatar.yaw
     case .camera: camera = CameraShot(rawValue: args[1]) ?? camera
@@ -84,6 +85,7 @@ package struct StageState: Codable, Equatable, Sendable {
     figure = figure.updated(addons) ?? .axo
     place = place.updated(addons) ?? .construct
     props = props.compactMap { prop in addons[prop.addon].map(prop.updated) }
+    enter()
   }
 
   /// Bring a saved scene up to date with the lights and add-ons of today.
@@ -107,9 +109,16 @@ package struct StageState: Codable, Equatable, Sendable {
     case .avatar: figure = StageSource(addon)
     case .room:
       if place.addon != id { place = StageSource(addon) }
+      enter()
       if let own = try addon.manifest.light() { (room, light) = (own, nil) }
     case .prop: throw CommandError("\(id) is a prop. Place it with avatar.prop.set.")
     }
+  }
+
+  /// Bring the figure to the nearest free spot of a small room.
+  private mutating func enter() {
+    guard let space = place.space else { return }
+    (avatar.x, avatar.z) = space.nearest(x: avatar.x, z: avatar.z)
   }
 
   /// The ID names the figure or the room, whichever is on the stage.

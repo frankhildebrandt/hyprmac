@@ -107,3 +107,17 @@ func aCallOutsideTheDeclarationIsRefused(_ values: String) throws {
   let spin = try #require(try AddonManifest(wheel).functions["spin"])
   #expect(throws: CommandError.self) { try spin.values(values, keeping: spin.defaults) }
 }
+
+@Test(arguments: [
+  ("prop", "{}", "space"), ("room", #"{"minX":1,"maxX":1}"#, "minX"),
+  ("room", #"{"width":3}"#, "width"), ("room", #"{"cameraDistance":0}"#, "cameraDistance"),
+  ("room", "3", "space"),
+])
+func aFaultySpaceNamesItsFault(_ kind: String, _ space: String, _ reason: String) {
+  let error = #expect(throws: CommandError.self) {
+    try AddonManifest(
+      #"{"format":1,"id":"a","name":"a","kind":"\#(kind)","main":"a.js","prompt":"a","space":\#(space)}"#
+    )
+  }
+  #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
+}

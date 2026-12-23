@@ -45,7 +45,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.display.set <display>` | Eine Folie neben der Figur zeigen oder auf ein Detail deuten. |
 | `avatar.display.remove` | Die Anzeige schließen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
-| `avatar.move <x> <z>` | Zu einer Stelle gehen. |
+| `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
 | `avatar.camera <shot>` | Bildausschnitt wählen: `auto`, `full`, `half`, `close`, `wide` oder `side`. |
 | `avatar.use <addon>` | Eine installierte Figur oder einen Raum zeigen. Eingebaut sind `axo` und `construct`. |

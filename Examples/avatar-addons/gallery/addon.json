@@ -13,6 +13,7 @@
       }
     }
   },
+  "space": { "minX": -5, "maxX": 5, "minZ": -1 },
   "scene": {
     "ambient": 0.72,
     "backdrop": "#e8e2d8",

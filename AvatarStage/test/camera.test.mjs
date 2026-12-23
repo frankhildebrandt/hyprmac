@@ -88,3 +88,25 @@ test('in front of a photo everyone stands near the lower edge in any window', ()
     assert.ok(min.y < -.7, [aspect, props.length, min.y].join(' '))
   }
 })
+
+test('in a small room the camera stays inside and still shows everyone', () => {
+  const figure = box(-.42, 0, -.25, .42, 1.5, .25)
+  for (const aspect of [.6, 1, 1.8]) for (const [shot, props] of [['auto', [wheel]], ['wide', []], ['full', []]]) {
+    const camera = new PerspectiveCamera(), view = framing(camera), label = shot + aspect
+    view.set(shot, 0, 2.8)
+    view.place(middle, 0, aspect, 1.5, props)
+    assert.ok(camera.position.distanceTo(new Vector3(0, .8, 0)) < 3.2, label)
+    for (const { box } of [{ box: figure }, ...props]) assertVisible(camera, box, label)
+  }
+})
+
+test('entering a small room moves the camera closer without a jump', () => {
+  const camera = new PerspectiveCamera(), view = framing(camera)
+  const at = time => { view.place(middle, time, 1); return [camera.position.z, camera.fov] }
+  view.set('wide', 0)
+  const far = at(5)
+  view.set('wide', 6, 3)
+  assert.deepEqual(at(6), far)
+  const [halfway] = at(6.5), [near, angle] = at(9)
+  assert.ok(halfway < far[0] && halfway > near && angle > far[1])
+})

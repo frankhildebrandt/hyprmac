@@ -17,6 +17,8 @@ private func catalog() throws -> [String: Addon] {
     "lamp": try addon("lamp", "prop", on), "robot": try addon("robot", "avatar", on),
     "loft": try addon("loft", "room", #","scene":{"ambient":0.4}"#),
     "shed": try addon("shed", "room", on),
+    "cabin": try addon(
+      "cabin", "room", #","space":{"minX":-1,"maxX":2,"maxZ":0.5,"cameraDistance":3}"#),
   ]
 }
 
@@ -150,4 +152,22 @@ func aCallToTheWrongPlaceNamesTheRightCommand(_ addon: String, _ hint: String) t
       ["avatar.addon.call", addon, "switch", "{}"], lights: LightTable(), addons: catalog())
   }
   #expect(error?.message.contains(hint) == true, "\(error?.message ?? "")")
+}
+
+@Test func aSmallRoomKeepsTheFigureBetweenItsWalls() throws {
+  var stage = try state(after: [["avatar.move", "-3", "2"], ["avatar.use", "cabin"]])
+  #expect(stage.avatar.x == -1 && stage.avatar.z == 0.5)
+  #expect(stage.place.space?.cameraDistance == 3)
+  let before = stage
+  let error = #expect(throws: CommandError.self) {
+    try stage.apply(["avatar.move", "2.5", "0"], lights: LightTable(), addons: catalog())
+  }
+  #expect(error?.message.contains("x from -1.0 to 2.0") == true, "\(error?.message ?? "")")
+  #expect(stage == before)
+  for args in [
+    ["avatar.move", "2", "-4"], ["avatar.use", "construct"], ["avatar.move", "4", "2"],
+  ] {
+    try stage.apply(args, lights: LightTable(), addons: catalog())
+  }
+  #expect(stage.avatar.x == 4)
 }

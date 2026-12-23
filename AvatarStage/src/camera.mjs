@@ -1,8 +1,7 @@
 /** Named framings. Wide windows keep the height, narrow ones step back. */
 import { Box3, MathUtils, Vector3 } from 'three'
 
-const { degToRad, lerp, smootherstep } = MathUtils
-const fov = 26
+const { degToRad, lerp, radToDeg, smootherstep } = MathUtils
 const change = 1.1
 /** The framings below fit a figure of this height. Others scale them. */
 export const usualHeight = 1.5
@@ -19,7 +18,8 @@ export const shots = {
   side: { center: .8, height: 1.9, width: 1.25, side: 38, above: 6 },
 }
 
-const slope = Math.tan(degToRad(fov / 2))
+/** Half the visible height at a distance of one metre, for the usual lens and the widest one. */
+const slope = Math.tan(degToRad(13)), widest = Math.tan(degToRad(40))
 
 /** The unit vector from the subject to the camera. */
 function direction({ side, above }) {
@@ -27,11 +27,14 @@ function direction({ side, above }) {
   return new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
 }
 
+/** Free space around everyone in the picture. */
+const margin = 1.14
+
 /** A framing around the figure alone. */
 function portrait({ center, height, width, side, above }, { subject, aspect, figureHeight }) {
   const size = figureHeight / usualHeight
   const distance = .5 * size * Math.max(height, width / aspect) / slope
-  return { focus: new Vector3(subject.x, center * size, subject.z), distance, side, above }
+  return { focus: new Vector3(subject.x, center * size, subject.z), distance, side, above, slope }
 }
 
 /** Room for the figure with slightly raised arms. */
@@ -55,7 +58,6 @@ function fit(points, axis, toCamera, tangent) {
  * photo they stand at the lower edge, where its ground usually is.
  */
 function group(shot, { subject, aspect, figureHeight, props, hasPhoto }) {
-  const margin = 1.14
   const toCamera = direction(shot)
   const right = new Vector3(0, 1, 0).cross(toCamera).normalize(), up = toCamera.clone().cross(right)
   const points = [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners)
@@ -64,17 +66,28 @@ function group(shot, { subject, aspect, figureHeight, props, hasPhoto }) {
   const distance = Math.max(across.distance, along.distance)
   const height = hasPhoto ? along.center + slope / margin * (distance - along.distance) : along.center
   const focus = right.multiplyScalar(across.center).addScaledVector(up, height)
-  return { ...shot, focus, distance }
+  return { ...shot, focus, distance, slope }
+}
+
+/** In a small room the camera stays within the limit and uses a wider lens, so that everyone remains visible. */
+function inside(view, limit, { subject, aspect, figureHeight, props }) {
+  if (view.distance <= limit) return view
+  const toCamera = direction(view)
+  const right = new Vector3(0, 1, 0).cross(toCamera).normalize(), up = toCamera.clone().cross(right)
+  const needed = [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners).map(corner => {
+    const p = corner.sub(view.focus)
+    return margin * Math.max(Math.abs(p.dot(right)) / aspect, Math.abs(p.dot(up))) / Math.max(.1, limit - p.dot(toCamera))
+  })
+  return { ...view, distance: limit, slope: Math.min(widest, Math.max(slope * view.distance / limit, ...needed)) }
 }
 
 const blend = (a, b, t) => ({
   focus: a.focus.clone().lerp(b.focus, t),
-  ...Object.fromEntries(['distance', 'side', 'above'].map(key => [key, lerp(a[key], b[key], t)])),
+  ...Object.fromEntries(['distance', 'side', 'above', 'slope'].map(key => [key, lerp(a[key], b[key], t)])),
 })
 
 export function framing(camera) {
-  camera.fov = fov
-  let name = 'full', members = 'false', start = -change, from, shown
+  let name = 'full', members = 'false', limit = Infinity, start = -change, from, shown
 
   /** Continue from the last picture when the framing, the props or the photo change. */
   function depart(time) {
@@ -82,9 +95,11 @@ export function framing(camera) {
     start = time
   }
 
-  function set(next, time) {
-    if (next === name) return
+  /** The limit is the greatest distance that the room allows. */
+  function set(next, time, nextLimit = Infinity) {
+    if (next === name && nextLimit === limit) return
     name = next
+    limit = nextLimit
     depart(time)
   }
 
@@ -93,9 +108,12 @@ export function framing(camera) {
     if (name === 'auto' && present !== members) depart(time)
     members = present
     const scene = { subject, aspect, figureHeight, props, hasPhoto }
-    const target = name === 'auto' && (hasPhoto || props.length) ? group(shots.auto, scene) : portrait(shots[name], scene)
+    const isGroup = name === 'auto' && (hasPhoto || props.length)
+    const target = isGroup ? inside(group(shots.auto, scene), limit, scene)
+      : inside(portrait(shots[name], scene), limit, { ...scene, props: [] })
     shown = from ? blend(from, target, smootherstep(time - start, 0, change)) : target
     camera.position.copy(direction(shown)).multiplyScalar(shown.distance).add(shown.focus)
+    camera.fov = 2 * radToDeg(Math.atan(shown.slope))
     camera.aspect = aspect
     camera.near = .05
     camera.far = 120
