@@ -5,8 +5,7 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private let folder = URL(filePath: #filePath).deletingLastPathComponent()
-  .appending(path: "../../Examples/avatar-addons/lucky-wheel").standardized
+private let folder = WheelShow.folder
 
 private func wheel() throws -> Addon {
   let json = try String(contentsOf: folder.appending(path: "addon.json"), encoding: .utf8)

@@ -10,8 +10,7 @@ private let meals = ["Pizza", "Sushi", "Burger", "Salat", "Pasta"]
 
 @MainActor private func placedWheel() throws -> RuntimeFixture {
   let fixture = try RuntimeFixture()
-  let folder = URL(filePath: #filePath).deletingLastPathComponent()
-    .appending(path: "../../Examples/avatar-addons/lucky-wheel").standardized
+  let folder = WheelShow.folder
   try fixture.runtime.start()
   try fixture.runtime.execute(["avatar.addon.install", folder.path])
   try #require(fixture.questions.first).answer(true)
