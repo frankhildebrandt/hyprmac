@@ -1,8 +1,9 @@
 /** Several series in one chart: bars side by side or on top of each other, lines, or areas on top of each other. */
 import { axis, baseline, names } from './axis.mjs'
+import { bar } from './bar.mjs'
 import { legend } from './legend.mjs'
 import { decimals, format } from './number.mjs'
-import { apart, colourOf, glowing, ink } from './style.mjs'
+import { apart, colourOf, ink } from './style.mjs'
 import { fit, rise } from './text.mjs'
 import { band, dot, progressOf, stroke, trail } from './trace.mjs'
 
@@ -29,18 +30,6 @@ function parts(chart, now, i) {
   return amounts.map(amount => chart.stacked ? [end, end += amount] : [0, amount])
 }
 
-function bar(context, { x, width, top, bottom, colour, corners }) {
-  glowing(context, colour, 18, faint => {
-    const paintwork = context.createLinearGradient(0, top, 0, bottom)
-    paintwork.addColorStop(0, faint(colour))
-    paintwork.addColorStop(1, faint(colour + '88'))
-    context.fillStyle = paintwork
-    context.beginPath()
-    context.roundRect(x, top, width, bottom - top, corners)
-    context.fill()
-  })
-}
-
 /** The answer are the places of all bars. */
 function bars(context, { chart, accent }, scale, now, { digits, locale }) {
   const blocks = []
@@ -59,10 +48,10 @@ function bars(context, { chart, accent }, scale, now, { digits, locale }) {
       list.forEach(([from, to], s) => {
         const [zero, end] = [from, to].map(value => scale.level(0) + (scale.level(value) - scale.level(0)) * arrival)
         const x = left + (stacked ? 0 : s * width + 3), gap = stacked && s ? 3 : 0, corners = to < from ? round.below : stacked && s < list.length - 1 ? round.none : round.above
-        const shape = { x, width: width - (stacked ? 0 : 6), top: Math.min(zero, end), bottom: Math.max(zero, end) - gap, colour: colourOf(s, accent), corners }
-        if (shape.bottom > shape.top) {
+        const shape = { x, y: Math.min(zero, end), width: width - (stacked ? 0 : 6), height: Math.abs(zero - end) - gap, colour: colourOf(s, accent), corners }
+        if (shape.height > 0) {
           bar(context, shape)
-          blocks.push({ ...shape, y: shape.top, height: shape.bottom - shape.top, light })
+          blocks.push({ ...shape, light })
         }
         if (!stacked && size >= 18) write(to, x + width / 2 - 3, to < 0 ? end + 8 : end - size * 1.3, { progress: arrival })
       })

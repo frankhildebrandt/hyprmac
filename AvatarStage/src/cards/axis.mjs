@@ -16,14 +16,14 @@ const roomy = 8
 
 /** A short unit such as % or km stands beside the amounts, unless many of them stand side by side. */
 const isBeside = ({ unit, values: { length } }) => Boolean(unit) && unit.length <= 3 && (length <= roomy || length > crowded)
-const amountOf = (value, digits, chart, locale) => format(value, digits, locale) + (isBeside(chart) ? ' ' + chart.unit : '')
+export const amountOf = (value, digits, chart, locale) => format(value, digits, locale) + (isBeside(chart) ? ' ' + chart.unit : '')
 
-/** The middle of every column, and the vertical place of a value between the texts. A low box has less room for them. */
-export function axis({ chart: { values, solid } }, box, range) {
+/** The middle of every column, and the vertical place of a value between the texts. A low box has less room for them. The amounts of a waterfall never stand below. */
+export function axis({ chart: { kind, values, solid } }, box, range) {
   const slot = box.width / values.length
   const most = box.height / 4, over = Math.min(head, most)
   const top = box.y + over, bottom = box.y + box.height - Math.min(foot + (solid ? depth : 0), most)
-  const least = range.low < 0 ? bottom - over : bottom
+  const least = range.low < 0 && kind !== 'waterfall' ? bottom - over : bottom
   const span = range.high - range.low || 1
   return {
     slot, top, bottom, middle: i => box.x + (i + .5) * slot,

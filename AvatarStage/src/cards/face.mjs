@@ -18,8 +18,9 @@ import { fit, heightOf, rise } from './text.mjs'
 import * as tiles from './tiles.mjs'
 import * as timeline from './timeline.mjs'
 import * as timer from './timer.mjs'
+import * as waterfall from './waterfall.mjs'
 
-const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
+const charts = { bars, line, ring, waterfall }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
 const bodyOf = card => (card.chart?.series ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
 
 const spacing = 5

@@ -4,11 +4,11 @@ extension Card {
   /// One or several values for each label.
   package struct Chart: Codable, Equatable, Sendable {
     package enum Kind: String, CaseIterable, Codable, Sendable {
-      case bars, line, ring
+      case bars, line, ring, waterfall
 
       var limit: Int {
         switch self {
-        case .bars: 12
+        case .bars, .waterfall: 12
         case .line: 31
         case .ring: 8
         }
@@ -22,12 +22,20 @@ extension Card {
       /// With several series the sum of their values.
       package fileprivate(set) var value: Double
       package fileprivate(set) var values: [Double]?
+      /// The sum of all changes before this entry of a waterfall.
+      package let total: Bool?
 
       fileprivate init(_ value: Any, series: Int?) throws {
         var fields = try ObjectFields(value, in: "values")
         label = try fields.text("label", limit: Self.labelLimit) ?? ""
         let list = fields.take("values")
-        if let series {
+        total = try fields.flag("total") ? true : nil
+        if total != nil {
+          guard fields.take("value") == nil, list == nil else {
+            throw CommandError("total adds up the entries before it, so \(label) takes no value")
+          }
+          self.value = 0
+        } else if let series {
           values = try Self.numbers(list, count: series, of: label)
           self.value = values?.reduce(0, +) ?? 0
         } else {
@@ -82,6 +90,18 @@ extension Card {
       solid = try fields.flag("solid") ? true : nil
       try fields.finish()
       try check()
+      addUpTotals()
+    }
+
+    private mutating func addUpTotals() {
+      var sum = 0.0
+      for index in values.indices {
+        if values[index].total == true {
+          values[index].value = sum
+        } else {
+          sum += values[index].value
+        }
+      }
     }
 
     private static func names(_ value: Any) throws -> [String] {
@@ -95,9 +115,14 @@ extension Card {
     }
 
     private func check() throws {
-      guard solid == nil || kind == .bars else { throw CommandError("Only bars can be solid") }
+      guard solid == nil || [.bars, .waterfall].contains(kind) else {
+        throw CommandError("Only bars and a waterfall can be solid")
+      }
+      guard series == nil || [.bars, .line].contains(kind) else {
+        throw CommandError("A \(kind.rawValue) shows only one series")
+      }
+      try checkTotals()
       if kind == .ring {
-        guard series == nil else { throw CommandError("A ring shows only one series") }
         guard values.allSatisfy({ $0.value >= 0 }) else {
           throw CommandError("A ring shows only values from 0")
         }
@@ -105,6 +130,18 @@ extension Card {
       guard stacked == nil || series != nil else { throw CommandError("stacked needs series") }
       guard stacked == nil || values.allSatisfy({ $0.values?.allSatisfy { $0 >= 0 } ?? true })
       else { throw CommandError("Only values from 0 can be stacked") }
+    }
+
+    private func checkTotals() throws {
+      guard kind == .waterfall else {
+        guard values.allSatisfy({ $0.total == nil }) else {
+          throw CommandError("Only a waterfall has a total")
+        }
+        return
+      }
+      guard values.first?.total == nil else {
+        throw CommandError("A waterfall begins with a value, not with a total")
+      }
     }
 
     /// All numbers change while the chart is visible.

@@ -71,7 +71,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | Ein einleitender Satz zwischen Titel und Inhalt. |
 | `items` | Nummerierte Liste mit bis zu 8 Punkten. Mit `"bullets": true` stehen Punkte statt Zahlen davor. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
-| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
+| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. `waterfall` zeigt bis zu 12 [Schritte von einem Betrag zum anderen](#wasserfall). In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
@@ -158,6 +158,22 @@ hyprmacctl avatar display set '{ "size": "cinema", "card": { "title": "Umsatz je
 
 Beim Vergrößern mit `zoom` und beim Wechsel der Folie sinken die Quader ins Glas zurück und
 kommen danach wieder hervor. Linien und Ringe bleiben flach.
+
+#### Wasserfall
+
+`waterfall` zeigt, wie aus einem Betrag ein anderer wird, etwa aus dem Umsatz der Gewinn:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Vom Umsatz zum Gewinn",
+  "chart": { "kind": "waterfall", "solid": true, "unit": "Mio. €", "values": [
+    { "label": "Umsatz", "value": 120 }, { "label": "Material", "value": -48 },
+    { "label": "Personal", "value": -31 }, { "label": "Förderung", "value": 9 },
+    { "label": "Gewinn", "total": true }] } } }'
+```
+
+Jeder `value` ist eine Veränderung. Sein Balken beginnt dort, wo der vorige aufhört: grün nach
+oben, rot nach unten. Ein Eintrag mit `"total": true` hat keinen `value`. Er zeigt die Summe bis
+dahin und steht wieder auf der Grundlinie. Ändert sich ein Betrag, wandern alle folgenden mit.
 
 #### Abläufe und Architektur
 

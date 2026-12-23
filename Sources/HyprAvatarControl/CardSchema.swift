@@ -94,6 +94,10 @@ extension Card {
         "label": text(Chart.Entry.labelLimit), "value": ["type": "number"],
         "values": list(
           1...Chart.maxSeries, ["type": "number"], "Instead of value, one number for each series"),
+        "total": [
+          "type": "boolean",
+          "description": "Instead of value, the sum of a waterfall up to here",
+        ],
       ], ["label"])
     return object(
       [
@@ -112,10 +116,10 @@ extension Card {
         "solid": [
           "type": "boolean",
           "description":
-            "Bars come out of the display as blocks of light in 3D, also with series or stacked. Only for bars.",
+            "Bars come out of the display as blocks of light in 3D, also with series or stacked. Only for bars and waterfall.",
         ],
       ], ["kind", "values"],
-      "Up to \(Chart.Kind.bars.limit) entries for bars, \(Chart.Kind.line.limit) for the points of a line or \(Chart.Kind.ring.limit) for the shares of a ring"
+      "Up to \(Chart.Kind.bars.limit) entries for bars, \(Chart.Kind.line.limit) for the points of a line or \(Chart.Kind.ring.limit) for the shares of a ring. A waterfall leads from one amount to another, such as from sales to profit: every value is a change, negative for a loss, total shows a sum."
     )
   }
 
