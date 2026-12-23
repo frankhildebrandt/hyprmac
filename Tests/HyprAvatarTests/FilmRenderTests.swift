@@ -137,12 +137,18 @@ func everyAddonIsThereInTheFirstPicture() async throws {
   #expect(magenta > 300)
 }
 
-/// An add-on that never finishes must not hold up whoever cancels.
+/// An add-on that never finishes must not hold up whoever cancels. WebKit ends its call only when it cleans up the
+/// page, and for a page with that many objects this takes minutes.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aCancelledFilmEndsAtOnceAndLeavesNoFile() async throws {
   let set = try Location()
   defer { set.close() }
-  try set.install("sloth", module: "export default () => new Promise(() => {})")
+  try set.install(
+    "sloth",
+    module: """
+      const hoard = Array.from({ length: 2e6 }, () => ({}))
+      export default () => new Promise(() => hoard)
+      """)
   let format = FilmFormat(width: 480, height: 320, fps: 12)
   let deck = #"{"slides":[{"card":{"title":"a"},"seconds":60}]}"#
   let stuck = Task {
@@ -150,7 +156,9 @@ func aCancelledFilmEndsAtOnceAndLeavesNoFile() async throws {
   }
   try await Task.sleep(for: .seconds(2))
   stuck.cancel()
+  let start = ContinuousClock.now
   await #expect(throws: CancellationError.self) { try await stuck.value }
+  #expect(ContinuousClock.now - start < .seconds(5))
   let running = Task { try await set.shoot(deck, format) }
   #expect(await eventually { !set.progress.isEmpty })
   #expect(FileManager.default.fileExists(atPath: set.file.path))
