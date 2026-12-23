@@ -3,6 +3,7 @@ import { detours } from './detour.mjs'
 import { arrange } from './graph.mjs'
 import { route } from './route.mjs'
 import { shares, widthOf } from './shares.mjs'
+import { signposts } from './signpost.mjs'
 import { fit, leading } from './text.mjs'
 
 const words = { size: 52, least: 17, weight: 600 }, signs = { size: 32, least: 20, weight: 500 }
@@ -35,6 +36,9 @@ function judge(context, nodes, areas) {
   return Math.min(...fitted.map(text => text.size)) * (fitted.some(text => text.isCut) ? .3 : 1)
 }
 
+/** The link that leads back beside this one. */
+const wayBack = (link, links) => links.find(other => other.from === link.to && other.to === link.from)
+
 /** The room between two ranks. A link to the right needs its text to fit in there. */
 function gapOf(context, links, along) {
   const widest = Math.max(0, ...links.filter(link => link.text).map(link => {
@@ -42,7 +46,7 @@ function gapOf(context, links, along) {
     return context.measureText(link.text).width
   }))
   if (along) return widest ? 88 : 66
-  return Math.min(Math.max(90, widest && widest + 56), 300)
+  return Math.min(Math.max(links.some(link => link.text && wayBack(link, links)) ? 200 : 90, widest && widest + 56), 300)
 }
 
 /** The largest boxes for a number of them behind each other, and as many boxes side by side as breadth says. Many boxes stand closer together. */
@@ -79,7 +83,9 @@ function right(context, { nodes, links }, graph, box, lines) {
 function folded(context, { links }, graph, box, across) {
   const down = Math.ceil(graph.ranks / across), leaving = links.filter((_, i) => graph.ways[i].length > 2)
   const gap = gapOf(context, links.filter(link => !leaving.includes(link)), 0)
-  const beside = 34 + (leaving.length ? 26 + leaving.reduce((sum, { text }) => sum + (text ? 44 : 22), 0) : 0)
+  /** Links that lead down to the next line. Their words need a gap in which they fit. */
+  const turning = links.filter((_, i) => graph.ways[i].length === 2 && new Set(graph.ways[i].map(({ rank }) => Math.floor(rank / across))).size > 1)
+  const beside = 34 + (leaving.length ? 26 + leaving.reduce((sum, { text }) => sum + (text ? 44 : 22), 0) : 0) + (turning.some(({ text }) => text) ? 40 : 0)
   const drawn = measure(box, 0, { ranks: across, breadth: down, gap, beside }), { size, step, pitch, first, edge, gap: distance } = drawn
   const cell = rank => {
     const line = Math.floor(rank / across), along = rank % across
@@ -132,26 +138,29 @@ function routes(links, graph, drawn) {
   })
 }
 
-/** Which side of its line the words of a link take, if a link leads back beside it. */
-function sideOf(link, links) {
-  const back = link.text && links.find(other => other.text && other.from === link.to && other.to === link.from)
-  if (!back) return undefined
-  const { point: [x, y], angle } = link.way.at(link.way.length / 2), [otherX, otherY] = back.way.at(back.way.length / 2).point
-  return Math.sign(Math.abs(Math.sin(angle)) < .7 ? y - otherY : x - otherX) || (link.from < link.to ? -1 : 1)
-}
+/** The words of a link may reach that far into the margin of the card. */
+const beyond = 60
+/** Words beside a link may break into lines of this width, or get smaller, if they have more room then. */
+const narrower = [{ width: 200 }, { width: 120 }, { width: 80 }, { width: 200, size: 22 }, { width: 120, size: 18 }]
 
 export function plan(context, flow, box) {
   const { nodes, links } = flow, index = new Map(nodes.map((node, i) => [node.id, i]))
   const ends = links.map(({ from, to }) => ({ from: index.get(from), to: index.get(to) })), graph = arrange(nodes.length, ends)
   const drawn = drafts(context, flow, graph, box).reduce((best, next) => next.score > best.score * 1.05 ? next : best)
   const { along, gap } = drawn, sizes = graph.places.map(drawn.sizeOf), { texts, notes } = wording(context, nodes, sizes)
-  const sign = (text, isDetour) => text && fit(context, text, { ...signs, size: along ? Math.min(signs.size, gap * .8) : signs.size, least: 16, width: along || isDetour ? 300 : Math.max(40, gap - 30) })
-  const found = routes(ends, graph, drawn).map((way, i) => ({ ...ends[i], way, isBeside: !along, text: sign(links[i].text, graph.ways[i].length > 2) }))
-  return {
-    boxes: graph.places.map((cell, i) => {
-      const [x, y] = drawn.place(cell), { width, height } = sizes[i]
-      return { x: x - width / 2, y: y - height / 2, width, height, text: texts[i], note: notes[i] }
-    }),
-    links: found.map(link => ({ ...link, side: sideOf(link, found) })),
-  }
+  const usual = { ...signs, size: along ? Math.min(signs.size, gap * .8) : signs.size, least: 16 }
+  const widest = i => along || graph.ways[i].length > 2 ? 300 : Math.max(40, gap - 30)
+  const ways = routes(ends, graph, drawn), found = ways.map((way, i) => ({ ...ends[i], way, isBeside: !along, text: links[i].text, back: ways[ends.indexOf(wayBack(ends[i], ends))] }))
+  const boxes = graph.places.map((cell, i) => {
+    const [x, y] = drawn.place(cell), { width, height } = sizes[i]
+    return { x: x - width / 2, y: y - height / 2, width, height, text: texts[i], note: notes[i] }
+  })
+  const worded = found.map((link, i) => ({
+    ...link, variants: link.text && [
+      fit(context, link.text, { ...usual, width: widest(i) }),
+      ...link.back ? narrower.map(({ width, size = usual.size }) => fit(context, link.text, { ...usual, lines: 3, size: Math.min(size, usual.size), width: Math.min(width, widest(i)) })) : [],
+    ],
+  }))
+  const places = signposts(context, worded, boxes, { x: box.x - beyond, width: box.width + 2 * beyond })
+  return { boxes, links: worded.map((link, i) => ({ ...link, ...places[i] })) }
 }

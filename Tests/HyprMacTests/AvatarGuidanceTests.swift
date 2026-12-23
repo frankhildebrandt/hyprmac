@@ -29,7 +29,7 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
     "pictures for comparing", "flow for processes", "timeline for dated events",
     "chart for data", "picture for an illustration", "qr for a link",
     "bars for comparisons", "line for trends", "ring for shares", "waterfall for gains and losses",
-    "heatmap for a grid",
+    "heatmap for a grid", "funnel for retention by stage", "scatter for paired values",
   ]
   let formats = Set(fields.keys).subtracting(["accent", "bullets", "label", "lead"])
   #expect(Set(choices.map { String($0.prefix { $0 != " " }) }) == formats.union(charts))

@@ -71,7 +71,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | Ein einleitender Satz zwischen Titel und Inhalt. |
 | `items` | Nummerierte Liste mit bis zu 8 Punkten. Mit `"bullets": true` stehen Punkte statt Zahlen davor. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
-| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. `waterfall` zeigt bis zu 12 [Schritte von einem Betrag zum anderen](#wasserfall), `heatmap` eine [Tabelle aus Farben](#heatmap). In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
+| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. `waterfall` zeigt bis zu 12 [Schritte von einem Betrag zum anderen](#wasserfall), `heatmap` eine [Tabelle aus Farben](#heatmap), `funnel` mit bis zu 8 Stufen einen [Trichter](#trichter) und `scatter` bis zu 24 [Punkte zwischen zwei Achsen](#streudiagramm). [Welches Diagramm wofür passt](#das-passende-diagramm), steht weiter unten. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
@@ -126,6 +126,20 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
   passende Zeichen. Ein Punkt aus `text` und `rating` hat seine eigene Bewertung.
 - `trend` ist die Veränderung und bekommt einen Pfeil. `history` zeichnet 2 bis 24
   frühere Werte als kleine Kurve, der älteste zuerst.
+
+#### Das passende Diagramm
+
+| Frage | `kind` | Besser etwas anderes, wenn … |
+| --- | --- | --- |
+| Was ist größer? | `bars` | es ein Verlauf über viele Tage ist: `line` |
+| Wie entwickelt es sich? | `line` | es nur wenige einzelne Dinge sind: `bars` |
+| Woraus besteht das Ganze? | `ring` | die Werte keine Teile eines Ganzen sind: `bars` |
+| Wie wird aus einem Betrag ein anderer? | `waterfall` | es um Anteile geht: `ring` |
+| Wo fällt etwas auf? | `heatmap` | wenige Zahlen genau gelesen werden sollen: `table` |
+| Wie viele bleiben von Stufe zu Stufe? | `funnel` | es Zu- und Abgänge gibt: `waterfall` |
+| Hängen zwei Größen zusammen? | `scatter` | eine davon die Zeit ist: `line` |
+
+Agenten finden dieselbe Hilfe samt den Grenzen über MCP in der Beschreibung von `kind`.
 
 #### Mehrere Datenreihen
 
@@ -192,6 +206,36 @@ Jeder Eintrag ist eine Zeile, `series` nennt 2 bis 24 Spalten. Bis zu 12 Zeilen 
 heller eine Zelle, desto höher ihr Wert. Die Skala darüber reicht vom kleinsten bis zum größten.
 Bei sehr vielen Zellen entfallen die Zahlen, und nur manche Spalten tragen einen Namen. `focus` und
 `shown` zählen die Zeilen.
+
+#### Trichter
+
+`funnel` zeigt, wie viele von Stufe zu Stufe übrig bleiben, etwa vom Besuch bis zum Kauf:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Vom Besuch zum Kauf",
+  "chart": { "kind": "funnel", "values": [
+    { "label": "Besuche", "value": 12400 }, { "label": "Warenkorb", "value": 3100 },
+    { "label": "Kasse", "value": 1240 }, { "label": "Kauf", "value": 868 }] } } }'
+```
+
+Jeder `value` ist die Menge auf dieser Stufe, nicht die Veränderung. Zwischen zwei Stufen steht,
+welcher Anteil weitergeht. Ein Trichter hat 2 bis 8 Stufen und nur Werte ab 0.
+
+#### Streudiagramm
+
+`scatter` zeigt, ob zwei Größen zusammenhängen und wer aus der Reihe fällt, etwa Preis und Bewertung:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Teuer heißt nicht besser",
+  "chart": { "kind": "scatter", "series": ["Preis in €", "Bewertung", "Verkäufe"], "values": [
+    { "label": "Alpha", "values": [199, 3.1, 420] }, { "label": "Beta", "values": [349, 3.9, 310] },
+    { "label": "Gamma", "values": [499, 4.4, 280] }, { "label": "Delta", "values": [1199, 3.2, 60] }] } } }'
+```
+
+Jeder Eintrag ist ein Punkt, 2 bis 24 haben Platz. `series` nennt erst die Achse nach rechts, dann die
+nach oben. Ein dritter Name ist freiwillig: Seine Zahl ab 0 bestimmt die Fläche des Punkts. Einheiten
+gehören in die Namen, `unit` gibt es hier nicht. Wird es eng, fehlen einzelne Beschriftungen. Mit
+`focus` erscheint der Name des gewählten Punkts immer, dazu stehen seine Werte an beiden Achsen.
 
 #### Abläufe und Architektur
 

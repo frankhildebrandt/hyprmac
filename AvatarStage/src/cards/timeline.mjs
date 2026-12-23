@@ -16,29 +16,29 @@ function spanOf(days) {
 
 const middayOf = date => dayOf(date) + .5
 
-/** The scale as it is when nothing moves. */
-const goalOf = ({ entries, today }) =>
-  spanOf([...entries.flatMap(({ from, to }) => [dayOf(from), dayOf(to ?? from, Boolean(to))]), ...today ? [middayOf(today)] : []])
-
-/** Both ends and the state of every entry, and today. */
+/** Both ends and the state of every entry, and today. A single date ends with its day, month or year. */
 export const values = ({ timeline: { entries, today } }) => [
-  ...entries.flatMap(({ from, to, state }) => [dayOf(from), dayOf(to ?? from, Boolean(to)), ...states.map(name => Number(name === state))]),
+  ...entries.flatMap(({ from, to, state }) => [dayOf(from), dayOf(to ?? from, true), ...states.map(name => Number(name === state))]),
   ...today ? [middayOf(today)] : [],
 ]
 /** Everything appears at its place. Only later changes glide. */
 export const origins = values
 
-export const areas = (context, card, box) => lookOf(card).areas(context, card, box, goalOf(card.timeline))
+/** The days in a list of values: the ends of all entries, today and the scale. The scale follows the others, so that nothing leaves it on its way to another date. */
+function daysOf(list, { timeline: { entries, today } }) {
+  const [from, to] = [0, 1].map(k => entries.map((_, i) => list[i * fields + k])), midday = today && list[entries.length * fields]
+  return { from, to, today: midday, span: spanOf([...from, ...to.filter((_, i) => entries[i].to), ...today ? [midday] : []]) }
+}
 
-/** The scale follows the days that are visible, so that nothing leaves it on its way to another date. */
+export const areas = (context, card, box) => lookOf(card).areas(context, card, box, daysOf(values(card), card))
+
+/** All days move at one pace. What follows from them glides from its visible state to the next one, too. */
 export function paint(context, card, box, now, locale) {
-  const { entries } = card.timeline, colours = [soft, card.accent, ratings.good, ratings.bad]
-  const today = card.timeline.today && now.value(entries.length * fields)
-  const periods = entries.map((_, i) => {
-    const [from, to, ...shares] = Array.from({ length: fields }, (_, k) => now.value(i * fields + k))
-    const rest = Math.max(0, 1 - shares.reduce((sum, share) => sum + share, 0))
-    return { former: now.former(i * fields), goal: dayOf(entries[i].from), from, to, colour: blend([[card.accent, rest], ...colours.map((colour, k) => [colour, shares[k]])]), openness: shares[0] }
+  const colours = [soft, card.accent, ratings.good, ratings.bad]
+  const looks = card.timeline.entries.map((_, i) => {
+    const shares = states.map((_, k) => now.value(i * fields + 2 + k)), rest = Math.max(0, 1 - shares.reduce((sum, share) => sum + share, 0))
+    return { colour: blend([[card.accent, rest], ...colours.map((colour, k) => [colour, shares[k]])]), openness: shares[0] }
   })
-  const span = spanOf([...periods.flatMap(({ from, to }) => [from, to]), ...today ? [today] : []])
-  lookOf(card).paint(context, card, box, now, { locale, goal: goalOf(card.timeline), span, today, periods })
+  const days = daysOf(values(card).map((_, k) => now.glide(list => list[k])), card), glide = (measure, mix) => now.glide(list => measure(daysOf(list, card)), 0, mix)
+  lookOf(card).paint(context, card, box, now, { locale, days, glide, looks })
 }

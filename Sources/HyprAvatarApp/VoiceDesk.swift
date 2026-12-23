@@ -77,6 +77,14 @@ package final class VoiceDesk: Sendable {
     return work.withLock { !$0.listening.isDisjoint(with: sentences) }
   }
 
+  /// Whether some sentences are not spoken yet, no matter why. Without a key or a voice nobody waits for them.
+  func lacks(_ texts: [String]) -> Bool {
+    let sentences = texts.flatMap(Speech.sentences)
+    return work.withLock { work in
+      work.voice != nil && work.key != nil && sentences.contains { work.ready[$0] == nil }
+    }
+  }
+
   /// Ask for all sentences that are missing, without waiting for them.
   func fetch(_ texts: [String]) {
     let sentences = texts.flatMap(Speech.sentences)

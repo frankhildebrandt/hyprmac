@@ -49,7 +49,8 @@ extension AvatarCommand {
       to 4 images. Use flow for processes or architecture (nodes and links or a Mermaid \
       flowchart), timeline for dated events (from) or a project plan (from and to), chart for \
       data patterns. Set chart.kind to bars for comparisons, line for trends, ring for \
-      shares, waterfall for gains and losses or heatmap for a grid of intensities. Add \
+      shares, waterfall for gains and losses, heatmap for a grid of intensities, \
+      funnel for retention by stage or scatter for paired values. Add \
       picture for an illustration or qr for a link. Omit both with pictures. Use point for \
       details, focus to point at entries and shown to reveal more. For background progress \
       use avatar.notice.set.
