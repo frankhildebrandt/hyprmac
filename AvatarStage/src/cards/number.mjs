@@ -29,8 +29,8 @@ export function paint(context, { number, accent }, box, now, locale) {
   const limits = { width: box.width - unitWidth, size: Math.min(400, box.height * .82), weight: 700, least: 90 }
   const final = counting(context, format(now.value(0), digits, locale), format(number.value, digits, locale), limits)
   const y = box.y + (box.height - final.size * 1.1) / 2, progress = now.enter(1)
-  glowing(context, accent, 60 * progress, () =>
-    rise(context, final, { x: box.x, y, colour: ink, progress }))
+  glowing(context, accent, 60 * progress, faint =>
+    rise(context, final, { x: box.x, y, colour: faint(ink, progress), progress }))
   if (number.unit) {
     const unit = fit(context, number.unit, { width: box.width - final.width - 50, size: final.size * .3, weight: 500, least: 40 })
     rise(context, unit, { x: box.x + final.width + 45, y: y + final.size * .92 - unit.size * .92, colour: soft, progress: now.enter(3) })

@@ -9,8 +9,8 @@ const signs = { good: 'success', warning: 'warning', bad: 'error' }
 export function seal(context, rating, place, radius, progress) {
   if (!progress) return
   const colour = ratings[rating]
-  glowing(context, colour, 24, () => {
-    context.fillStyle = colour
+  glowing(context, colour, 24, faint => {
+    context.fillStyle = faint(colour)
     context.beginPath()
     context.arc(...place, radius * Math.min(1, progress * 1.6), 0, 7)
     context.fill()

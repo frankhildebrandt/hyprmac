@@ -4,6 +4,7 @@ import { card } from '../src/cards/card.mjs'
 import { entries, face } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
 import { decimals, format } from '../src/cards/number.mjs'
+import { glowing } from '../src/cards/style.mjs'
 import { fit, wrap } from '../src/cards/text.mjs'
 import { surface } from './surface.mjs'
 
@@ -156,13 +157,14 @@ test('a line break in the text stays where there is room for it', () => {
   assert.deepEqual(fit(surface().context, 'one two\nthree', limits).lines, ['one two three'])
 })
 
-/** What stands on the finished card. */
-function painted(content) {
-  const { context, written } = surface(), now = moment()
+function painting(content, time) {
+  const drawing = surface(), now = moment()
   now.set({ values: [], count: content.items?.length ?? 0 }, 0)
-  face(context, content, now.at(60), 'en')
-  return written
+  face(drawing.context, content, now.at(time), 'en')
+  return drawing
 }
+/** What stands on the finished card. */
+const painted = content => painting(content, 60).written
 
 test('points of equal rank have no numbers, one size and the introduction above them', () => {
   const words = painted({ ...list, items: ['Short', 'A point with so many words that it only fits into its line when it is smaller than the others', 'Last'], bullets: true, lead: 'We begin' })
@@ -209,4 +211,18 @@ test('a crowded card takes room from its headings before its points become too s
   now.set({ values: [], count: 3 }, 0)
   face(context, { ...rest, columns }, now.at(60), 'en')
   assert.ok(written.filter(({ text }) => point(text)).every(({ size }) => size >= 21), JSON.stringify(written.at(-1)))
+})
+
+test('a shining part takes its opacity from its colour, because WebKit forgets the other one', () => {
+  const { context, colours } = surface(), shares = []
+  context.globalAlpha = .5
+  glowing(context, '#46d6ff', 20, faint => {
+    shares.push(context.globalAlpha)
+    context.fillStyle = faint('#ffffff')
+    context.fillStyle = faint('#ffffff', .5)
+  })
+  assert.deepEqual([shares, context.globalAlpha], [[1], .5])
+  assert.deepEqual(colours, [50, 25].map(share => `color-mix(in srgb, #ffffff ${share}%, transparent)`))
+  const items = painting(list, .55).colours
+  assert.ok(items.some(colour => /^color-mix\(in srgb, #46d6ff \d/.test(colour)), items.join())
 })

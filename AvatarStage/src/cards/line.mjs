@@ -33,9 +33,9 @@ export function paint(context, card, box, now, locale) {
     context.fillStyle = haze
     context.fill()
   })
-  glowing(context, card.accent, 30, () => {
+  glowing(context, card.accent, 30, faint => {
     trace(context, shown)
-    Object.assign(context, { strokeStyle: card.accent, lineWidth: 11, lineJoin: 'round', lineCap: 'round' })
+    Object.assign(context, { strokeStyle: faint(card.accent), lineWidth: 11, lineJoin: 'round', lineCap: 'round' })
     context.stroke()
   })
   points.forEach((point, i) => dot(context, point, 13 * now.arrival(i), now.light(i), card.accent))
@@ -46,9 +46,8 @@ export function paint(context, card, box, now, locale) {
 
 function dot(context, [x, y], radius, light, colour) {
   if (!radius) return
-  glowing(context, colour, 30, () => {
-    context.globalAlpha = light
-    context.fillStyle = ink
+  glowing(context, colour, 30, faint => {
+    context.fillStyle = faint(ink, light)
     context.beginPath()
     context.arc(x, y, radius, 0, 7)
     context.fill()

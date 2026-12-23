@@ -47,8 +47,8 @@ export function paint(context, card, now) {
       context.beginPath()
       context.roundRect(x - inset, y - inset, width + 2 * inset, height + 2 * inset, radius)
     }
-    if (card.qr) glowing(context, card.accent, 50, () => {
-      context.fillStyle = '#ffffff'
+    if (card.qr) glowing(context, card.accent, 50, faint => {
+      context.fillStyle = faint('#ffffff')
       outline()
       context.fill()
     })
