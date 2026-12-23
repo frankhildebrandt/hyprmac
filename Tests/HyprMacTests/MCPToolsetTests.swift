@@ -52,7 +52,8 @@ func eachToolsetIncludesItsWholeLegacyApp(_ toolset: String, _ app: ToolApp) thr
   for candidate in ToolApp.allCases { try fixture.install(candidate) }
   let client = try ToolConnection(fixture, toolsets: toolset)
   let tools = try client.list()
-  #expect(tools.compactMap { $0["name"] as? String } == app.actions.map(\.tool))
+  let discovery = ToolDiscovery(session: fixture.session)
+  #expect(tools.compactMap { $0["name"] as? String } == discovery.legacyCommands(app).map(\.tool))
 }
 
 @Test func discoveryChecksProcessesOncePerSelectedAppWithoutASocket() throws {
@@ -64,5 +65,5 @@ func eachToolsetIncludesItsWholeLegacyApp(_ toolset: String, _ app: ToolApp) thr
   }
   let tools = discovery.commands()
   try #require(probes.withLock { $0 } == [.avatar])
-  #expect(tools.map(\.tool) == ToolApp.avatar.actions.map(\.tool))
+  #expect(tools.map(\.tool) == discovery.legacyCommands(.avatar).map(\.tool))
 }
