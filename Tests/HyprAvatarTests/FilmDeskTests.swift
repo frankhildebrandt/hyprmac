@@ -173,6 +173,17 @@ import Testing
   #expect(try studio.status?["error"] as? String == "Google: API key not valid.")
 }
 
+/// Without a network an answer can come before the film looks for it the first time.
+@MainActor @Test func aVoiceThatFailsAtOnceNeverLeadsToASilentFilm() async throws {
+  let google = FakeGoogle()
+  google.answer(403)
+  let talks = try (0..<300).map { _ in
+    try talk(#"{"slides":[{"card":{"title":"a"},"say":"Hallo."}]}"#, google)
+  }
+  let waits = talks.map { talk in Task { try await talk.waitForVoice() } }
+  for wait in waits { await #expect(throws: CommandError.self) { try await wait.value } }
+}
+
 extension Studio {
   fileprivate func source() async -> String? {
     _ = await eventually { !self.fixture.shoots.isEmpty }

@@ -71,6 +71,19 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   #expect(desk.lengths.isEmpty)
 }
 
+@Test func aSentenceThatFailedIsStillMissing() throws {
+  let google = FakeGoogle()
+  let desk = try desk(google)
+  google.answer(403)
+  try desk.prepare(["Eins."], patience: .seconds(10))
+  #expect(desk.lacks(["Eins."]) && desk.failure != nil)
+  google.answer(200)
+  try desk.prepare(["Eins."], patience: .seconds(10))
+  #expect(!desk.lacks(["Eins."]) && desk.lacks(["Eins. Zwei."]))
+  desk.unlock(nil)
+  #expect(!desk.lacks(["Zwei."]))
+}
+
 @Test func withoutAKeyOrAVoiceNothingIsSent() throws {
   let google = FakeGoogle()
   let desk = try desk(google)

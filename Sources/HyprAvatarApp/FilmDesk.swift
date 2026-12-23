@@ -118,12 +118,11 @@ extension FilmTalk {
   /// Wait for every sentence and the times of its words, however long that takes. If the voice fails, half of the
   /// film would be silent.
   func waitForVoice() async throws {
-    while !isSpoken {
+    while voice.lacks(deck.words) {
+      voice.fetch(deck.words)
       try await Task.sleep(for: .milliseconds(200))
       if let failure = voice.failure { throw CommandError(failure) }
     }
     while voice.isListening(to: deck.words) { try await Task.sleep(for: .milliseconds(200)) }
   }
-
-  private var isSpoken: Bool { (try? voice.prepare(deck.words, patience: .zero)) != nil }
 }

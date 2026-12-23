@@ -19,6 +19,15 @@ import HyprIPC
     .script(sizes)
 }
 
+/// A talk whose voice is still missing.
+@MainActor func talk(_ deck: String, _ google: FakeGoogle) throws -> FilmTalk {
+  let lights = LightTable()
+  return FilmTalk(
+    deck: try DeckPlan(deck).deck(pages: [], side: .right) { $0 }.film(),
+    stage: try StageState(light: "day", camera: .auto, lights: lights),
+    voice: try spokenVoice(google), lights: lights, addons: [:])
+}
+
 func spokenVoice(isSilent: Bool = false, _ google: FakeGoogle = FakeGoogle()) throws -> VoiceDesk {
   let voice = VoiceDesk(send: { try google.send($0) }, listen: { _, _ in [] })
   voice.use(try GoogleVoice("de-DE-Chirp3-HD-Kore"))
