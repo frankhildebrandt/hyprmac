@@ -47,6 +47,13 @@ export function body({ x, z }, height) {
 const corners = ({ min, max }) => [min.x, max.x].flatMap(x =>
   [min.y, max.y].flatMap(y => [min.z, max.z].map(z => new Vector3(x, y, z))))
 
+/** The left and right end of a box in the picture, from -1 to 1. */
+export function across(box, camera) {
+  camera.updateMatrixWorld()
+  const places = corners(box).map(corner => corner.project(camera).x)
+  return [Math.min(...places), Math.max(...places)]
+}
+
 /** Centre and distance along one picture axis so that both outermost points just fit. */
 function fit(points, axis, toCamera, tangent) {
   const reach = sign => Math.max(...points.map(p => sign * p.dot(axis) / tangent + p.dot(toCamera)))
