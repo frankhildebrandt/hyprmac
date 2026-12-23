@@ -73,3 +73,35 @@ func revisitingASlidePlaysItsSpinAgain(_ direction: String) throws {
     try stage.keep(draw, lights: show.lights, addons: show.addons, now: clock.now)
   }
 }
+
+@MainActor @Test(arguments: [1.0, 5.5])
+func aSkippedSpinShowsItsResultAndLeavesTheWheelIdle(_ seconds: Double) throws {
+  let clock = FilmClock()
+  let show = try WheelShow()
+  let director = try show.director(clock)
+  let skipped = turning.replacingOccurrences(of: #""card""#, with: #""seconds":\#(seconds),"card""#)
+  _ = try director.begin(talk(still, skipped, still))
+  #expect(try director.go("3")["problems"] == nil)
+  var stage = director.state
+  let spin = try #require(stage.props.first?.calls["spin"])
+  #expect(spin.serial == 0 && spin.previous == spin.values)
+  #expect(spin.values["field"] == .number(3))
+  let fill = ["avatar.prop.call", "lunch", "fill", #"{"entries":"A\nB"}"#]
+  _ = try stage.keep(fill, lights: show.lights, addons: show.addons, now: clock.now)
+  #expect(stage.props.first?.calls["spin"]?.values["field"] == .number(1))
+}
+
+@MainActor @Test func rehearsalAlsoSettlesAPastSpinAfterTheFirstVisibleSlide() throws {
+  let deck = try talk(
+    #"{"card":{"title":"First"},"seconds":1,"commands":[["avatar.prop.call","lunch","spin",{"field":3}]]}"#,
+    #"{"card":{"title":"Still"},"seconds":1}"#,
+    #"{"card":{"title":"Next"},"commands":[["avatar.prop.call","lunch","spin",{"field":4}]]}"#
+  ).film(from: 2)
+  let clock = FilmClock()
+  let director = try WheelShow().director(clock)
+  #expect(director.begin(deck)["problems"] == nil)
+  #expect(director.state.props.first?.calls["spin"]?.serial == 0)
+  try #require(clock.step())
+  let spin = try #require(director.state.props.first?.calls["spin"])
+  #expect(spin.serial > 0 && spin.values["field"] == .number(4))
+}

@@ -11,6 +11,7 @@ extension StageState {
   ) -> [String] {
     var problems: [String] = []
     let index = deck.index
+    let visible = props
     if last < 0 || index != last + 1 {
       let starts = deck.starts(at: now, lengths: lengths)
       if last < 0 { problems = rehearse(deck, starts: starts, lights: lights, addons: addons) }
@@ -18,6 +19,7 @@ extension StageState {
     }
     problems += direct(
       deck.slides[index].commands ?? [], on: index, lights: lights, addons: addons, now: now)
+    if index != last + 1 { settleProps(after: visible, addons: addons, exceptAt: now) }
     var seen = Set<String>()
     return problems.filter { seen.insert($0).inserted }
   }
@@ -41,10 +43,16 @@ extension StageState {
     _ deck: Deck, starts: [Date], lights: LightTable, addons: [String: Addon]
   ) -> [String] {
     var stage = self
-    stage.replayProps(from: starts[0], until: starts[deck.index])
+    let first = deck.index
+    stage.replayProps(from: starts[0], until: starts[first])
     return deck.slides.enumerated().flatMap { index, slide in
       let commands = (slide.commands ?? []).filter { $0[0] != AvatarCommand.removeNotice.rawValue }
-      return stage.direct(commands, on: index, lights: lights, addons: addons, now: starts[index])
+      let issues = stage.direct(
+        commands, on: index, lights: lights, addons: addons, now: starts[index])
+      if index == first && first > 0 {
+        stage.settleProps(after: props, addons: addons, exceptAt: starts[first])
+      }
+      return issues
     }
   }
 

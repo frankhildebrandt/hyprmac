@@ -102,10 +102,17 @@ extension StageState {
     let visible = props
     setting = opening
     refresh(addons)
+    settleProps(after: visible, addons: addons)
+  }
+
+  /// Skipped spins determine the next field, but only a new spin on the visible slide plays.
+  mutating func settleProps(
+    after visible: [Prop], addons: [String: Addon], exceptAt now: Date? = nil
+  ) {
     for index in props.indices {
       let prop = props[index]
       guard let addon = addons[prop.addon] else { continue }
-      props[index].settle(after: visible.first { $0.id == prop.id }, of: addon)
+      props[index].settle(after: visible.first { $0.id == prop.id }, of: addon, exceptAt: now)
     }
   }
 

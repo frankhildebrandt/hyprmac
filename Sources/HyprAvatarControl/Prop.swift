@@ -60,9 +60,10 @@ package struct Prop: Codable, Equatable, Sendable {
   }
 
   /// Restoring an old target must not play it again or interrupt an unchanged live spin.
-  package mutating func settle(after visible: Prop?, of addon: Addon) {
+  package mutating func settle(after visible: Prop?, of addon: Addon, exceptAt now: Date?) {
     guard addon.manifest.isWheel, let call = calls["spin"], call != visible?.calls["spin"]
     else { return }
+    if let now, spin?.lowerBound == now { return }
     calls["spin"]?.reset(call.values, after: visible?.calls["spin"])
     spin = nil
   }
