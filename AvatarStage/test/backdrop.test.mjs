@@ -32,6 +32,21 @@ test('the wall starts as an empty holodeck', () => {
   assert.ok(sheet.visible && !sheet.isChanging && sheet.uniforms.grid.value === 1)
 })
 
+test('the wall of the holodeck stands still and only makes room for a mark far behind', () => {
+  const sheet = backdrop(new Scene())
+  const at = time => { sheet.tick(time, 1); return sheet.uniforms.wallZ.value }
+  sheet.stand({ x: 0, z: 0 }, 0)
+  const usual = at(0)
+  for (const z of [2, .5, -.8]) {
+    sheet.stand({ x: 1, z }, 10)
+    assert.ok(at(10) === usual && at(20) === usual, 'mark at ' + z)
+  }
+  sheet.stand({ x: 0, z: -4 }, 30)
+  assert.ok(at(30) === usual && at(40) <= -5.5, 'glides behind the mark')
+  sheet.stand({ x: 0, z: 0 }, 50)
+  assert.equal(at(60), usual)
+})
+
 test('the empty holodeck is there at once, only the last look falls apart in front of it', () => {
   for (const [look, photo] of [[white], [white, picture('bay', { duration: 0 })]]) {
     const { sheet, set, shots, at } = wall()

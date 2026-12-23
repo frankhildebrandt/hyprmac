@@ -8,6 +8,7 @@ import { head } from './head.mjs'
 import { hipHeight, legs, sink } from './legs.mjs'
 import { mouth } from './mouth.mjs'
 import { palette } from './palette.mjs'
+import { pastime } from './pastime.mjs'
 import { tail } from './tail.mjs'
 import { torso } from './torso.mjs'
 
@@ -43,5 +44,5 @@ export function figure() {
     wag(pose.tail)
     walk(step, pose.hips)
   }
-  return { root, update }
+  return { root, update, pastime }
 }

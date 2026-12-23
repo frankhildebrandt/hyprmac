@@ -20,7 +20,9 @@ const projection = `
   varying vec3 ray;
   varying vec2 forward;
   varying float aspect;
+  /** The figure, and the place of the wall. */
   uniform vec3 anchor;
+  uniform float wallZ;
   uniform float progress;`
 
 /** The grid stands behind everything. */
@@ -46,7 +48,7 @@ const lattice = `
   vec2 surface(out vec3 point) {
     vec2 facing, side;
     axes(facing, side);
-    float rear = dot(anchor.xz - cameraPosition.xz, facing) + 2.5;
+    float rear = dot(vec2(anchor.x, wallZ) - cameraPosition.xz, facing);
     float wall = max(.01, rear) / max(.001, dot(ray.xz, facing));
     float ground = max(.0, cameraPosition.y) / max(.0001, -ray.y);
     float depth = ray.y < -.0001 ? min(ground, wall) : wall;

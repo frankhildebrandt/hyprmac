@@ -151,7 +151,8 @@ rear wall, without any projection. Now and then a light runs through the lines.
 
 The holodeck always stands. Colors, photos and rooms are projections in front of it. When
 one ends, it breaks into tiles and falls, and the holodeck appears behind it. If a new one
-follows, it then builds up from the floor.
+follows, it then builds up from the floor. The rear wall stands 2.5 metres behind the middle
+and only moves further away if the place of the figure is too far back.
 
 The light `holodeck` brings you back at any time and takes a photo away. For your own
 light, use the grid as the backdrop:
@@ -546,6 +547,14 @@ the mood belongs in `commands`, for example `["avatar.mood", "serious"]`.
 
 While the figure waits, it shifts its weight now and then, looks around or tilts
 its head. It stops that while it speaks, walks or gestures.
+
+After several minutes without work Axo sets off: It strolls across the stage, thinks and
+sits down on a cube of light for a while. Then it returns to its place and greets you with a
+smile. It walks around props, and in a room it stays within its limits. Every change of the
+scene calls it back. While it speaks, or while a display or a notice is visible, it stays
+there, and so it does with every framing other than `auto`.
+
+Other figures bring their own [pastime](AvatarAddons.md#pastime) or stay at their place.
 
 ### Effects
 

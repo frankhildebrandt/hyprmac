@@ -41,17 +41,33 @@ export default function tinRobot({ THREE, shape, ease }) {
   }
   const [right, left] = [arm(-1), arm(1)], legs = [leg(-1), leg(1)]
 
+  /** What the robot does while nobody needs it. It draws both acts itself. */
+  const pastime = {
+    wait: [150, 300],
+    ways: [
+      [{ act: 'scan', seconds: [8, 14] }, { at: [0, 0], act: 'recharge', seconds: [40, 70] }],
+      [{ act: 'scan', seconds: [8, 14] }, { act: 'scan', seconds: [8, 14] }],
+    ],
+    greetings: ['nod'],
+  }
+  const idle = { time: 0, amount: 0 }
+  const during = (act, name) => act?.name === name ? act : idle
+
   function update({ pose, step, calls }) {
     const [x, y, z] = pose.hips, [open, width] = pose.mouth, [closed] = pose.lids
-    glow.emissiveIntensity = 3.4 * ease(calls.glow, 'level', .6)
+    const scan = during(step.act, 'scan'), recharge = during(step.act, 'recharge')
+    const level = ease(calls.glow, 'level', .6), pulse = .12 + .1 * Math.sin(2 * recharge.time)
+    glow.emissiveIntensity = 3.4 * THREE.MathUtils.lerp(level, pulse, recharge.amount)
     hips.position.set(x, .5 + y, z)
     spine.rotation.set(...pose.spine.map(rad))
     head.rotation.set(...pose.head.map(rad))
+    head.rotation.x += rad(24) * recharge.amount
+    head.rotation.y += rad(60) * scan.amount * Math.sin(1.1 * scan.time)
     right(pose.armR)
     left(pose.armL)
     for (const move of legs) move(step)
     for (const eye of eyes) eye.scale.y = .034 * Math.max(.1, 1 - closed)
     mouth.scale.set(.05 * width, .006 + .03 * open, .008)
   }
-  return { root, update, height: 1.32 }
+  return { root, update, pastime, height: 1.32 }
 }

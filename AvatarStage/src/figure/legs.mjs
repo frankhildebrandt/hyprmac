@@ -2,9 +2,11 @@
 import { CapsuleGeometry, MathUtils } from 'three'
 import { joint, oval, part } from '../shape.mjs'
 
-const { degToRad } = MathUtils
+const { degToRad, lerp } = MathUtils
 const thigh = .15, shin = .145
 const widest = 27
+/** Thighs forward and shins down, with feet that dangle one after the other. */
+const seated = { hip: -86, knee: 80, ankle: 8, spread: 5, dangle: 13 }
 export const hipHeight = .388
 
 /** How far the hips sink so that the stretched standing leg keeps touching the floor. */
@@ -27,7 +29,7 @@ function leg(hips, side, material) {
   part(knee, 'Shin', new CapsuleGeometry(.0645, shin - .045, 10, 28).translate(0, -(shin - .045) / 2, 0), material.trousers)
   const ankle = joint(knee, 'Ankle', [0, -shin, 0])
   shoe(ankle, side, material)
-  return { hip, knee, ankle, offset: side < 0 ? Math.PI : 0 }
+  return { hip, knee, ankle, side, offset: side < 0 ? Math.PI : 0 }
 }
 
 /** Bend a standing leg so that its ankle stays in place although the hips have moved. A jump stretches it. */
@@ -42,14 +44,20 @@ function planted([x, y, z]) {
 /** Lift the swinging foot by bending the knee and keep the sole parallel to the floor. */
 export function legs(hips, material) {
   const pair = [-1, 1].map(side => leg(hips, side, material))
-  return ({ phase, stride }, shift) => {
+  return ({ phase, stride, sit = 0 }, shift) => {
     const stand = planted(shift.map(value => value * (1 - stride)))
-    for (const { hip, knee, ankle, offset } of pair) {
+    for (const { hip, knee, ankle, side, offset } of pair) {
       const swing = widest * stride * Math.sin(phase + offset)
       const lift = 50 * stride * Math.max(0, Math.cos(phase + offset))
       hip.rotation.set(-degToRad(swing + lift * .35) - stand.forward, 0, stand.sideways)
       knee.rotation.x = degToRad(lift) + stand.bend
       ankle.rotation.set(degToRad(swing - lift * .65) + stand.forward - stand.bend, 0, -stand.sideways)
+      if (!sit) continue
+      const dangle = seated.dangle * Math.sin(phase + offset)
+      hip.rotation.x = lerp(hip.rotation.x, degToRad(seated.hip), sit)
+      hip.rotation.z = lerp(hip.rotation.z, degToRad(side * seated.spread), sit)
+      knee.rotation.x = lerp(knee.rotation.x, degToRad(seated.knee + dangle), sit)
+      ankle.rotation.x = lerp(ankle.rotation.x, degToRad(seated.ankle), sit)
     }
   }
 }

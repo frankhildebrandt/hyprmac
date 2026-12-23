@@ -3,6 +3,7 @@
  * falls apart, then the next one builds up. Rooms take part as pictures. Another crop of the same photo glides.
  */
 import { Color, MathUtils, Matrix4, Mesh, PlaneGeometry, ShaderMaterial, Vector3, Vector4 } from 'three'
+import { follow } from '../follow.mjs'
 import { fragmentShader, vertexShader } from './scan.mjs'
 
 const { clamp, smootherstep } = MathUtils
@@ -12,6 +13,8 @@ export const panel = '#06243a'
 /** The seconds in which everything falls. If something follows in a short change, it falls in this share of the time. */
 export const falling = 1.5
 const share = .55
+/** Where the wall of the holodeck stands, and the least space it leaves behind a mark. */
+const usualZ = -2.5, space = 1.6
 /** The seconds in which a room builds up. */
 export const rising = 1.5
 /** After a room has fallen, the wall takes at least this time to build up. */
@@ -46,7 +49,7 @@ const quiet = { side: 0, age: -1, strength: 0, colour: '#000000' }
 export function backdrop(scene, anchor, capture = () => {}) {
   const uniforms = {
     base: { value: new Color() }, level: { value: 1 }, photo: { value: null }, grid: { value: 1 }, crop: { value: cropOf() },
-    anchor: { value: anchor ?? new Vector3() }, progress: { value: 1 },
+    anchor: { value: anchor ?? new Vector3() }, wallZ: { value: usualZ }, progress: { value: 1 },
     fall: { value: -1 }, picture: { value: null }, live: { value: 0 }, view: { value: new Matrix4() },
     pulse: { value: -1 }, house: { value: 1 }, seconds: { value: 0 },
     ripple: { value: new Vector3(0, -1, 0) }, rippleTint: { value: new Color() },
@@ -60,7 +63,13 @@ export function backdrop(scene, anchor, capture = () => {}) {
   sheet.visible = false
   scene.add(sheet)
   let current = look({ backdrop: holodeck, duration: 0 }), last = current.crop
+  const rear = follow(usualZ, 1.2)
   let ruin = over, building = over, glide = over, guest
+
+  /** The wall does not follow the figure. It only moves if the mark of the figure is too far behind. */
+  function stand(mark, time) {
+    rear.go(Math.min(usualZ, mark.z - space), time)
+  }
 
   function collapse(time, length, room) {
     capture(room)
@@ -125,6 +134,7 @@ export function backdrop(scene, anchor, capture = () => {}) {
     uniforms.ripple.value.set(ripple.side, ripple.age, ripple.strength)
     uniforms.rippleTint.value.set(ripple.colour)
     uniforms.seconds.value = time
+    uniforms.wallZ.value = rear.at(time)
     sheet.visible = Boolean(photo.value || grid.value) || isChanging() || pulse >= 0
   }
 
@@ -144,6 +154,6 @@ export function backdrop(scene, anchor, capture = () => {}) {
 
   const isChanging = () => uniforms.progress.value < 1 || uniforms.fall.value >= 0
 
-  return { set, raise, isRaising, tick, portray, uniforms, uses: texture => texture === current.texture, clearAt: () => ruin.end, mesh: sheet,
+  return { set, stand, raise, isRaising, tick, portray, uniforms, uses: texture => texture === current.texture, clearAt: () => ruin.end, mesh: sheet,
     get visible() { return sheet.visible }, get isChanging() { return isChanging() } }
 }
