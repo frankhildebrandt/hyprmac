@@ -42,6 +42,7 @@ bind("pageup", "avatar.deck.go", "previous")
 -- bind("cmd+r", "avatar.prop.call", "lucky-wheel", "spin", '{"field":3}')
 -- bind("cmd+shift+e", "avatar.film.export", '{"file":"/Users/me/Movies/talk.mp4"}') -- the open talk
 -- bind("cmd+shift+p", "avatar.film.export", '{"file":"/Users/me/Documents/talk.pdf"}') -- its slides
+-- bind("cmd+shift+m", "avatar.microphone", "toggle") -- lips follow your voice
 bind("cmd+0", "avatar.scene.reset")
 bind("cmd+q", "avatar.quit")
 

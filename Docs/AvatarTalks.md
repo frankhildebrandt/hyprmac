@@ -570,6 +570,33 @@ hyprmacctl avatar silence
 `avatar.say` nimmt bis zu 4.000 Zeichen und nennt mit `seconds` die Dauer. Ein neuer
 Text löst den alten ab. Währenddessen kannst du Gesten, Folien und Effekte abspielen.
 
+### Selbst durch die Figur sprechen
+
+Die Figur kann die Lippen auch zu deiner eigenen Stimme bewegen, etwa in einer
+Videokonferenz oder Aufnahme. Wähle im Menü **HyprAvatar → Lippen folgen dem Mikrofon**
+oder rufe den Befehl auf:
+
+```sh
+hyprmacctl avatar microphone on
+hyprmacctl avatar microphone off
+```
+
+`toggle` wechselt zwischen beidem und passt gut zu einem [Tastenkürzel](Lua.md#hypravatar).
+Beim ersten Mal fragt macOS, ob HyprAvatar das Mikrofon benutzen darf. HyprAvatar nimmt das
+Mikrofon, das in den Systemeinstellungen als Eingabe gewählt ist. Wechselst du es, schalte
+den Modus einmal aus und wieder an.
+
+Die Mundformen entstehen auf deinem Mac allein aus Klang und Lautstärke, unabhängig von der
+Sprache. **Der Ton wird weder aufgezeichnet noch verschickt**, und Untertitel erscheinen
+nicht. Laute wie A, E, I, O, U und S sehen verschieden aus. Ein M oder N erkennt die Figur nur
+daran, dass es leiser ist. An gleichmäßiges Rauschen gewöhnt sie sich, bei Musik oder anderen
+Stimmen im Raum bewegt sie die Lippen mit.
+
+Spricht die Figur selbst mit `avatar.say`, hört sie solange nicht zu, damit sie sich nicht
+über den Lautsprecher nachspricht. Der Modus endet mit `avatar.scene.reset` und beim Beenden
+der App. Fehlt das Mikrofon oder die Erlaubnis, endet er ebenfalls, und ein Hinweis nennt den
+Grund. Ein [Film](#film) bewegt die Lippen nur zu den Worten seiner Folien.
+
 ## Stimme
 
 Die Figur spricht mit Google Cloud Text-to-Speech. Du brauchst dafür ein eigenes

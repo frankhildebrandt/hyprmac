@@ -81,6 +81,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.mood <mood>` | Give the figure a lasting [mood](#mood). |
 | `avatar.say <text>` | Let the figure speak with [subtitles](AvatarTalks.md#speech). |
 | `avatar.silence` | Stop speaking. |
+| `avatar.microphone <mode>` | `on` lets the lips follow [your voice in the microphone](AvatarTalks.md#speak-through-the-figure), `off` ends that. `toggle` switches. |
 | `avatar.voice.key` | Ask on the Mac for the key of the [voice](AvatarTalks.md#voice). |
 | `avatar.effect <effect>` | Play an [effect](#effects) once. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
@@ -222,7 +223,7 @@ its head. It stops that while it speaks, walks or gestures.
 After several minutes without work Axo sets off: It strolls across the stage, thinks and
 sits down on a cube of light for a while. Then it returns to its place and greets you with a
 smile. It walks around props, and in a room it stays within its limits. Every change of the
-scene calls it back. While it speaks, or while a display or a notice is visible, it stays
+scene calls it back. While it speaks or follows the microphone, or while a display or a notice is visible, it stays
 there, and so it does with every framing other than `auto`.
 
 Other figures bring their own [pastime](AvatarAddons.md#pastime) or stay at their place.
