@@ -15,6 +15,8 @@ package struct Notice: Codable, Equatable, Sendable {
   package let progress: Double?
   /// How long the notice stays. 0 keeps it until it is removed.
   package let seconds: Double
+  /// A new number begins the time again, even if everything else stays.
+  package let serial: Int
 
   fileprivate var isRunning: Bool { Self.isRunning(progress) }
   fileprivate static func isRunning(_ progress: Double?) -> Bool {
@@ -59,7 +61,7 @@ package struct NoticePatch {
     let usual = isRunning ? 0 : lasting ?? 8
     return Notice(
       id: id, title: title, text: text ?? notice?.text, kind: kind ?? notice?.kind ?? .info,
-      progress: progress, seconds: seconds ?? usual)
+      progress: progress, seconds: seconds ?? usual, serial: (notice?.serial ?? 0) + 1)
   }
 }
 
