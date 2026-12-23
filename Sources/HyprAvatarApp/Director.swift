@@ -47,13 +47,9 @@ import HyprIPC
 
   /// A talk that plays by itself also tells its length, because nobody has to turn its pages.
   func begin(_ deck: Deck) -> Message {
-    let (lights, addons) = equipment()
     var next = state
-    let problems = next.rehearse(deck, lights: lights, addons: addons)
-    next.open(addons)
-    next.prepare(deck, after: -1, lights: lights, addons: addons)
-    var reply = turn(&next, to: deck, isNew: true)
-    reply["problems"] = problems.isEmpty ? nil : problems
+    next.open(equipment().addons)
+    var reply = turn(&next, to: deck, after: -1, isNew: true)
     reply["seconds"] = deck.isPlaying ? (deck.length(voice.lengths) + Deck.farewell).rounded() : nil
     return reply
   }
@@ -65,9 +61,7 @@ import HyprIPC
     }
     let last = deck.index
     let isNew = try deck.go(target)
-    let (lights, addons) = equipment()
-    if isNew { next.prepare(deck, after: last, lights: lights, addons: addons) }
-    return turn(&next, to: deck, isNew: isNew)
+    return turn(&next, to: deck, after: last, isNew: isNew)
   }
 
   func close() {
@@ -83,12 +77,14 @@ import HyprIPC
   }
 
   /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
-  private func turn(_ next: inout StageState, to deck: Deck, isNew: Bool) -> Message {
+  private func turn(_ next: inout StageState, to deck: Deck, after last: Int, isNew: Bool)
+    -> Message
+  {
     var problems: [String] = []
     if isNew {
       let (lights, addons) = equipment()
       problems = next.direct(
-        deck.slide.commands ?? [], lights: lights, addons: addons, now: clock.now)
+        deck, after: last, lights: lights, addons: addons, now: clock.now, lengths: voice.lengths)
       let visible = state.notices ?? []
       next.notices?.filter { !visible.contains($0) }.forEach(expire)
       if deck.slide.say == nil, next.deck?.slide.say != nil { next.speech = nil }

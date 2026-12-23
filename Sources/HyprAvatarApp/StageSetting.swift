@@ -105,18 +105,19 @@ extension StageState {
   /// Bring the stage to where the slides before this one leave it, unless it follows the current one. A way
   /// back begins with the stage of the opening.
   mutating func prepare(
-    _ deck: Deck, after last: Int, lights: LightTable, addons: [String: Addon]
-  ) {
+    _ deck: Deck, after last: Int, starts: [Date], lights: LightTable, addons: [String: Addon]
+  ) -> [String] {
     let next = deck.index
     guard next != last + 1, let opening, deck.slides.contains(where: { $0.commands != nil })
-    else { return }
+    else { return [] }
     let isBack = next <= last
     if isBack {
       setting = opening
       refresh(addons)
     }
-    for slide in deck.slides[(isBack ? 0 : last + 1)..<next] {
-      _ = direct((slide.commands ?? []).filter(Self.lasts), lights: lights, addons: addons)
+    return ((isBack ? 0 : last + 1)..<next).flatMap { index in
+      let commands = (deck.slides[index].commands ?? []).filter(Self.lasts)
+      return direct(commands, on: index, lights: lights, addons: addons, now: starts[index])
     }
   }
 
