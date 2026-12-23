@@ -11,10 +11,9 @@ interface Props {
 }
 const { lang, file } = Astro.props
 const current = (chapter: string) => (chapter === file ? 'page' : undefined)
-const groups = outline.map(({ name, app, chapters }) => ({
+const groups = outline.map(({ name, icon, chapters }) => ({
   name: typeof name === 'string' ? name : name[lang],
-  app,
-  symbol: Object.keys(chapters).length > 1 ? ('book' as const) : ('terminal' as const),
+  icon,
   chapters: Object.entries(chapters).map(([file, label]) => ({
     file,
     href: projectLink(file, lang),
@@ -24,15 +23,15 @@ const groups = outline.map(({ name, app, chapters }) => ({
 ---
 
 <Contents name={ui[lang].docs}>
-  {groups.map(({ name, app, symbol, chapters }) => {
+  {groups.map(({ name, icon, chapters }) => {
     const title = (
       <>
-        {app ? (
-          <img src={app.src} width="28" height="28" alt="" />
-        ) : (
+        {typeof icon === 'string' ? (
           <span class="symbol">
-            <Icon name={symbol} size={15} />
+            <Icon name={icon} size={15} />
           </span>
+        ) : (
+          <img src={icon.src} width="28" height="28" alt="" />
         )}
         <span>{name}</span>
       </>

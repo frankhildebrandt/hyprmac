@@ -8,8 +8,8 @@ import voice from '../../assets/voice.png'
 type Label = { de: string; en: string }
 interface Group {
   name: string | Label
-  /** The picture of the app. Groups without one get a drawn icon. */
-  app?: ImageMetadata
+  /** The picture of the app or the name of a drawn icon. */
+  icon: ImageMetadata | 'terminal' | 'book'
   /** Every chapter with its short name inside the group. A single chapter needs none. */
   chapters: Record<string, Label | undefined>
 }
@@ -20,7 +20,7 @@ const start = { de: 'Erste Schritte', en: 'Get started' }
 export const outline: Group[] = [
   {
     name: 'HyprMac',
-    app: mac,
+    icon: mac,
     chapters: {
       'GettingStarted.md': start,
       'Lua.md': { de: 'Lua-Konfiguration', en: 'Lua configuration' },
@@ -29,7 +29,7 @@ export const outline: Group[] = [
   },
   {
     name: 'HyprBrowser',
-    app: browser,
+    icon: browser,
     chapters: {
       'BrowserGettingStarted.md': start,
       'BrowserInteraction.md': { de: 'Bedienung', en: 'Usage' },
@@ -39,27 +39,34 @@ export const outline: Group[] = [
   },
   {
     name: 'HyprTerm',
-    app: terminal,
+    icon: terminal,
     chapters: {
       'HyprTerm.md': { de: 'Terminal', en: 'Terminal' },
       'HyprTermShaders.md': { de: 'Shader-Katalog', en: 'Shader reference' },
     },
   },
-  { name: 'HyprVoice', app: voice, chapters: { 'HyprVoice.md': undefined } },
+  { name: 'HyprVoice', icon: voice, chapters: { 'HyprVoice.md': undefined } },
   {
     name: 'HyprAvatar',
-    app: avatar,
+    icon: avatar,
     chapters: {
       'HyprAvatar.md': { de: 'Bühne', en: 'Stage' },
       'AvatarTalks.md': { de: 'Vorträge', en: 'Talks' },
       'AvatarAddons.md': { de: 'Add-ons bauen', en: 'Build add-ons' },
     },
   },
-  { name: 'HyprKeepr', chapters: { 'HyprKeepr.md': undefined } },
   {
-    name: { de: 'Steuerung und Technik', en: 'Control and internals' },
+    name: { de: 'CLI-Tools', en: 'CLI tools' },
+    icon: 'terminal',
     chapters: {
-      'Control.md': { de: 'Command API', en: 'Command API' },
+      'Control.md': { de: 'hyprmacctl und MCP', en: 'hyprmacctl and MCP' },
+      'HyprKeepr.md': { de: 'HyprKeepr', en: 'HyprKeepr' },
+    },
+  },
+  {
+    name: { de: 'Technik', en: 'Internals' },
+    icon: 'book',
+    chapters: {
       'Architecture.md': { de: 'Systemaufbau', en: 'System architecture' },
       'Synchronization.md': { de: 'Fenstersynchronisation', en: 'Window synchronization' },
       'Persistence.md': { de: 'Persistenz', en: 'Persistence' },

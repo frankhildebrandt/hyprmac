@@ -45,7 +45,6 @@ test('chapters are grouped by app and only the group of the open chapter is unfo
     'Lua-Konfiguration',
     'Workspaces und Layouts',
     'HyprVoice',
-    'HyprKeepr',
   ])
   await chapters.getByText('HyprBrowser', { exact: true }).click()
   await chapters.getByRole('link', { name: 'Bedienung' }).click()
@@ -60,8 +59,17 @@ test('chapters are grouped by app and only the group of the open chapter is unfo
     'T3 Code',
     'Aufbau',
     'HyprVoice',
-    'HyprKeepr',
   ])
+})
+
+test('the command line tools share one group', async ({ page }) => {
+  await page.goto('docs/hypr-keepr/')
+  const group = page.locator('.group', { hasText: 'CLI-Tools' })
+  await expect(group.locator('a:visible')).toHaveText(['hyprmacctl und MCP', 'HyprKeepr'])
+  await expect(group.getByRole('link', { name: 'HyprKeepr' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
 })
 
 test('the outline nests subsections and follows the reader', async ({ page }) => {
