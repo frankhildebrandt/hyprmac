@@ -508,6 +508,35 @@ hyprmacctl avatar notice remove upload
 At most four notices are visible at the same time, and another one pushes out the
 oldest. They don't return after a restart.
 
+#### Notices from programs
+
+Two scripts in [Examples](../../../Examples) call on the stage. Both need `hyprmacctl` in the
+search path. While HyprAvatar is not running, there is just no notice.
+
+[avatar-run.sh](../../../Examples/avatar-run.sh) runs a command and then shows whether it
+worked and how long it took:
+
+```sh
+Examples/avatar-run.sh swift build
+```
+
+[avatar-claude-hook.sh](../../../Examples/avatar-claude-hook.sh) shows when Claude Code waits
+for you or has finished. Every session has its own notice with the name of its folder. Enter
+the script with its whole path in `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "Notification": [
+      { "hooks": [{ "type": "command", "command": "/path/to/avatar-claude-hook.sh" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "/path/to/avatar-claude-hook.sh" }] }
+    ]
+  }
+}
+```
+
 ## Add-ons
 
 An add-on is a figure, a room or a prop. The repository contains three

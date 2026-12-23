@@ -513,6 +513,35 @@ hyprmacctl avatar notice remove upload
 Es sind höchstens vier Hinweise gleichzeitig zu sehen, ein weiterer verdrängt den
 ältesten. Nach einem Neustart kommen sie nicht wieder.
 
+#### Hinweise von Programmen
+
+Zwei Skripte in [Examples](../Examples) melden sich auf der Bühne. Beide brauchen
+`hyprmacctl` im Suchpfad. Läuft HyprAvatar nicht, bleibt der Hinweis einfach aus.
+
+[avatar-run.sh](../Examples/avatar-run.sh) führt einen Befehl aus und zeigt danach, ob er
+geklappt hat und wie lange er gedauert hat:
+
+```sh
+Examples/avatar-run.sh swift build
+```
+
+[avatar-claude-hook.sh](../Examples/avatar-claude-hook.sh) zeigt, wenn Claude Code auf dich
+wartet oder fertig ist. Jede Sitzung hat einen eigenen Hinweis mit dem Namen ihres Ordners.
+Trage das Skript mit seinem ganzen Pfad in `~/.claude/settings.json` ein:
+
+```json
+{
+  "hooks": {
+    "Notification": [
+      { "hooks": [{ "type": "command", "command": "/path/to/avatar-claude-hook.sh" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "/path/to/avatar-claude-hook.sh" }] }
+    ]
+  }
+}
+```
+
 ## Add-ons
 
 Ein Add-on ist eine Figur, ein Raum oder eine Requisite. Im Repository liegen
