@@ -25,7 +25,7 @@ function words(flow, box) {
       return Math.hypot(Math.max(area.left - px, 0, px - area.left - area.width), Math.max(area.top - py, 0, py - area.top - area.height))
     }))
     const inside = drawn.boxes.some(({ x, y, width, height }) => area.left < x + width && area.left + area.width > x && area.top < y + height && area.top + area.height > y)
-    return [{ text: link.text, own: distance(drawn.links[i]), other: distance(drawn.links[back]), inside, beyond: Math.max(box.x - area.left, area.left + width - box.x - box.width) }]
+    return [{ text: link.text, own: distance(drawn.links[i]), other: distance(drawn.links[back]), nearest: Math.min(...drawn.links.map(distance)), inside, beyond: Math.max(box.x - area.left, area.left + width - box.x - box.width) }]
   })
 }
 
@@ -49,5 +49,13 @@ test('the words of a steep link stay between its boxes', () => {
   for (const text of ['nein', 'nein, es fehlt etwas']) {
     const found = words(flowOf(names, [['Prüfen', 'Bauen', text], ['Bauen', 'Liefern'], ['Prüfen', 'Melden'], ['Bauen', 'Prüfen']]), wide)
     for (const { own, other, inside } of found) assert.ok(!inside && other > own, `${text}: ${own} ${other} ${inside}`)
+  }
+})
+
+test('no line runs through the words of a slanting link and its way back', () => {
+  const others = ['Bauen', 'Liefern', 'Melden', 'Lernen']
+  for (let count = 2; count <= others.length; count++) for (let at = 0; at < count; at++) for (const [there, back] of [['geht los', 'fehlt etwas'], ['ja', 'nein'], ['nein, es fehlt etwas', 'alles in Ordnung']]) for (const box of [wide, ...count < 3 ? [{ ...wide, height: 460 }] : []]) {
+    const names = others.slice(0, count), links = names.map((name, i) => ['Prüfen', name, i === at ? there : undefined])
+    for (const { text, nearest, inside } of words(flowOf(['Prüfen', ...names], [...links, [names[at], 'Prüfen', back]]), box)) assert.ok(nearest > 3 && !inside, `${text}, ${at + 1} of ${count}, ${box.height}: ${nearest} ${inside}`)
   }
 })
