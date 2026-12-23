@@ -55,7 +55,7 @@ extension ToolApp {
     let strings = properties.filter { $0.value["type"] as? String == "string" }.keys
     let command = Command(
       name, fields, description, stringFields: Set(strings),
-      schemas: try properties.mapValues(Wire.encode))
+      schemas: try properties.mapValues(Wire.encode), fromCatalog: true)
     guard Self.methods[command.tool]?.contains(where: { $0.name != name }) != true else {
       throw CommandError("Conflicting tool name")
     }

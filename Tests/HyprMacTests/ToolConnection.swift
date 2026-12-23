@@ -9,6 +9,8 @@ final class ToolConnection {
   private let output = Pipe()
   private var received = Data()
 
+  var processIdentifier: pid_t { process.processIdentifier }
+
   init(_ fixture: ToolFixture) throws {
     process = fixture.client(["mcp"])
     process.standardInput = input

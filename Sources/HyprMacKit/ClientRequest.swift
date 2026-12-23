@@ -25,15 +25,13 @@ struct ClientRequest {
 }
 
 extension Command {
-  /// Keep domain checks for unchanged contracts. Only the serving app knows new semantics.
+  /// Identical field schemas can still have different rules in the serving app.
   func validateInput(_ args: [String]) throws {
-    let properties = self.properties
-    if let builtIn = Self.all.first(where: { $0.name == name }),
-      builtIn.fields == fields, try Wire.encode(builtIn.properties) == Wire.encode(properties)
-    {
+    if !fromCatalog {
       _ = try Self.parse(args)
       return
     }
+    let properties = self.properties
     for (field, value) in zip(fields, args.dropFirst()) {
       guard let schema = properties[field] as? Message, ToolSchema.accepts(value, as: schema) else {
         throw CommandError("Invalid value for " + field)

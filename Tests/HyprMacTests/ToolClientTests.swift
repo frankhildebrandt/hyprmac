@@ -167,3 +167,31 @@ import Testing
   #expect(rows.count == 2)
   #expect(rows.last == "hyprmacctl avatar light fade <seconds> <animate> - Fade the stage light")
 }
+
+@Test func aLiveTerminalOwnsTheFontRangeEvenWhenTheFieldSchemasMatch() throws {
+  let fixture = try ToolFixture()
+  let client = try ToolConnection(fixture)
+  let directory = Endpoint.terminal(client.processIdentifier).directory(session: fixture.session)
+  let command = Action(
+    "terminal.view.set", ["key", "value"], "Set the font size from 8 to 72.",
+    stringFields: ["key", "value"],
+    choices: ["key": TerminalViewCommand.Key.allCases.map(\.rawValue)])
+  let original = try #require(ToolApp.terminal.actions.first { $0.name == command.name })
+  #expect(try Wire.encode(original.properties) == Wire.encode(command.properties))
+  let server = try LocalServer(directory: directory, temporary: true) { line in
+    Wire.reply(line, commands: [command], app: .terminal) { args in
+      #expect(args == ["terminal.view.set", "font_size", "60"])
+      return ["accepted": true]
+    }
+  }
+  defer { server.stop() }
+  let result = try client.call("terminal_view_set", ["key": "font_size", "value": "60"])
+  #expect(result["result"] != nil)
+  for invalid: Message in [["key": "font_size", "value": 60], ["key": "font_size"]] {
+    let reply = try client.call("terminal_view_set", invalid)
+    #expect((reply["error"] as? Message)?["code"] as? Int == -32602)
+  }
+  #expect(throws: CommandError.self) {
+    try Client.request(["terminal.view.set", "font_size", "60"])
+  }
+}
