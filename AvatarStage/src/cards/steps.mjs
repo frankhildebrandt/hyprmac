@@ -11,7 +11,7 @@ export const values = ({ steps }) => steps.map(step => progressOf[step.state])
 export const isAlive = ({ steps }) => steps.some(step => step.state === 'active')
 
 function rows({ steps }, box) {
-  const height = Math.min(150, box.height / steps.length)
+  const height = Math.min(220, box.height / steps.length)
   return steps.map((step, i) => ({ ...step, x: box.x, y: box.y + i * height, width: box.width, height }))
 }
 export const areas = (context, card, box) =>
@@ -48,7 +48,7 @@ export function paint(context, card, box, now) {
   list.forEach(({ text, note, state, x, y, width, height }, i) => {
     const arrival = now.arrival(i), done = now.value(i), hasFailed = state === 'failed'
     if (!arrival) return
-    const radius = height * .25, place = [x + radius, y + height / 2], next = list[i + 1]
+    const radius = Math.min(46, height * .25), indent = radius * 3.4, place = [x + radius, y + height / 2], next = list[i + 1]
     apart(context, () => {
       context.globalAlpha = arrival
       if (next) rail(context, place[0], place[1] + radius * 1.25, next.y + height / 2 - radius * 1.25, Math.max(0, done * 2 - 1), hasFailed ? ratings.bad : ratings.good)
@@ -56,11 +56,11 @@ export function paint(context, card, box, now) {
       const ended = Math.max(0, done * 2 - 1)
       if (ended < 1) ring(context, place, radius, card.accent, Math.min(1, done * 2), breath)
       seal(context, hasFailed ? 'bad' : 'good', place, radius, state === 'open' ? 0 : ended)
-      const size = Math.min(58, height * .42), end = x + width
+      const size = Math.min(76, height * .46), end = x + width
       const remark = note && fit(context, note, { width: width * .28, size: size * .8, weight: 500 })
-      const room = width - height * .85 - (remark ? context.measureText(remark.lines[0]).width + 50 : 0)
+      const room = width - indent - (remark ? context.measureText(remark.lines[0]).width + 50 : 0)
       const words = fit(context, text, { width: room, lines: height > 110 ? 2 : 1, size, least: size * .55, weight: state === 'active' ? 700 : 500 })
-      rise(context, words, { x: x + height * .85, y: place[1] - heightOf(words) / 2, colour: state === 'open' ? soft : ink, progress: arrival })
+      rise(context, words, { x: x + indent, y: place[1] - heightOf(words) / 2, colour: state === 'open' ? soft : ink, progress: arrival })
       if (remark) rise(context, remark, { x: end, y: place[1] - heightOf(remark) / 2, colour: hasFailed ? ratings.bad : soft, progress: arrival, align: 'right' })
     })
   })

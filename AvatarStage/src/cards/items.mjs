@@ -5,7 +5,7 @@ import { fit, heightOf, rise } from './text.mjs'
 const chip = .3
 
 function rows({ items }, box) {
-  const height = Math.min(200, box.height / items.length)
+  const height = Math.min(230, box.height / items.length)
   return items.map((text, i) => ({ text, x: box.x, y: box.y + i * height, width: box.width, height }))
 }
 export const areas = (context, card, box) => rows(card, box).map(({ x, y, width, height, text }) => {
@@ -14,8 +14,11 @@ export const areas = (context, card, box) => rows(card, box).map(({ x, y, width,
   return { x: x - 20, y: y + height * .04, width: Math.min(width + 20, height + longest + 50), height: height * .92 }
 })
 
-const limits = (width, height) =>
-  ({ width: width - height, lines: height > 130 ? 2 : 1, size: height * .4, least: height * .27, weight: 500 })
+/** A low row has room for one line, which may be larger in return. */
+const limits = (width, height) => {
+  const isHigh = height > 130
+  return { width: width - height, lines: isHigh ? 2 : 1, size: Math.min(84, height * (isHigh ? .4 : .47)), least: height * .27, weight: 500 }
+}
 
 export function paint(context, card, box, now) {
   rows(card, box).forEach(({ text, x, y, width, height }, i) => {

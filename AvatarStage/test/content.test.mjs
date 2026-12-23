@@ -96,3 +96,11 @@ test('the card with a picture waits until the picture is there', async () => {
   await shown.settled()
   assert.ok(shown.ready(3).texture)
 })
+
+test('a few entries grow until they fill most of the card', () => {
+  const steps = ['a', 'b', 'c'].map(text => ({ text, state: 'open' })), rows = [['a', '1'], ['b', '2'], ['c', '3']]
+  for (const content of [{ items: ['a', 'b', 'c'] }, { steps }, { table: { columns: ['x', 'y'], rows } }]) {
+    const { y, height } = entries(surface().context, { title: 'Kurz', ...content }).at(-1)
+    assert.ok(y + height / 2 > .78, `${Object.keys(content)} end at ${y + height / 2}`)
+  }
+})

@@ -8,7 +8,7 @@ const gutter = 3.2, leading = 1.5, letter = .62
 /** Type is as large as the longest line and the number of lines allow. */
 function layout({ code }, box) {
   const lines = code.split('\n'), longest = Math.max(24, ...lines.map(line => line.length))
-  const size = Math.min(54, box.height / lines.length / leading, box.width / (longest + gutter) / letter)
+  const size = Math.min(60, box.height / lines.length / leading, box.width / (longest + gutter) / letter)
   const height = size * leading
   return { lines, size, height, top: box.y + Math.max(0, box.height - height * lines.length) * .3 }
 }
