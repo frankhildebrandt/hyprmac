@@ -98,3 +98,54 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
     #expect(prop == before)
   }
 }
+
+@Test func aSpinChecksTheCurrentFieldCountOfItsOwnWheel() throws {
+  let addon = try wheel()
+  var first = Prop(id: "lunch", addon: addon)
+  var second = Prop(id: "numbers", addon: addon)
+  try first.call("fill", Wire.encode(["entries": lunch]), of: addon)
+  for (prop, field, limit) in [(first, 6, 5), (first, 13, 5), (second, 9, 8)] {
+    var changed = prop
+    let error = #expect(throws: CommandError.self) {
+      try changed.call("spin", Wire.encode(["field": field]), of: addon)
+    }
+    #expect(error?.message.contains("field as an integer from 1 to \(limit)") == true)
+    #expect(changed == prop)
+  }
+  try first.call("spin", #"{"field":5,"turns":0}"#, of: addon)
+  try second.call("spin", #"{"field":8}"#, of: addon)
+  #expect(first.calls["spin"]?.values == ["field": .number(5), "turns": .number(0)])
+  #expect(second.calls["spin"]?.values == ["field": .number(8), "turns": .number(5)])
+}
+
+@Test func refillingStartsAtOneWithoutPlayingAnotherSpinOrLosingTheSettings() throws {
+  let addon = try wheel()
+  var prop = Prop(id: "lunch", addon: addon)
+  let rows = (1...12).map(String.init).joined(separator: "\n")
+  try prop.call("fill", Wire.encode(["entries": rows]), of: addon)
+  try prop.call("light", #"{"on":true}"#, of: addon)
+  try prop.call("spin", #"{"field":12,"turns":2}"#, of: addon)
+  try prop.call("fill", Wire.encode(["entries": lunch]), of: addon)
+  let reset = try #require(prop.calls["spin"])
+  #expect(reset.serial == 0 && reset.values["field"] == .number(1))
+  #expect(reset.previous == reset.values)
+  try prop.call("spin", #"{"field":3}"#, of: addon)
+  #expect(prop.calls["spin"]?.previous["field"] == .number(1))
+  #expect(prop.calls["spin"]?.values["turns"] == .number(2))
+  #expect(prop.calls["light"]?.values["on"] == .bool(true))
+}
+
+@Test func anUnmarkedPropOwnsItsFunctionsEvenUnderTheOldWheelID() throws {
+  let json = try String(contentsOf: folder.appending(path: "addon.json"), encoding: .utf8)
+  var plain = try Wire.decode(json)
+  plain["behavior"] = nil
+  let old = Addon(manifest: try AddonManifest(Wire.encode(plain)), revision: 0)
+  var prop = Prop(id: "lunch", addon: old)
+  try prop.call("fill", #"{"entries":"only one"}"#, of: old)
+  try prop.call("spin", #"{"field":12}"#, of: old)
+  try prop.call("draw", "{}", of: old)
+  #expect(prop.calls["draw"]?.serial == 1 && prop.calls["spin"]?.values["field"] == .number(12))
+  let updated = prop.updated(to: try wheel())
+  #expect(updated.calls["fill"]?.values["entries"] == .text("1\n2\n3\n4\n5\n6\n7\n8"))
+  #expect(updated.calls["spin"]?.values["field"] == .number(1))
+}

@@ -43,3 +43,18 @@ struct Wheel {
     }
   }
 }
+
+extension AddonCalls {
+  /// Values from an older add-on can fit each parameter but disagree about the field count.
+  mutating func checkWheel(of addon: Addon) {
+    let entries = self["fill"]?.values["entries"]
+    guard let wheel = try? Wheel(entries), wheel.text == entries,
+      case .number(let field) = self["spin"]?.values["field"], field <= Double(wheel.entries.count)
+    else {
+      let defaults = AddonCalls(of: addon)
+      self["fill"] = defaults["fill"]
+      self["spin"] = defaults["spin"]
+      return
+    }
+  }
+}

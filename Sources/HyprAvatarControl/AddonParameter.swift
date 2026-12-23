@@ -56,7 +56,7 @@ struct AddonParameter: Equatable, Sendable {
 
   let kind: Kind
   let minimum: Double
-  let maximum: Double
+  var maximum: Double
   let choices: [String]?
   let standard: AddonValue
 

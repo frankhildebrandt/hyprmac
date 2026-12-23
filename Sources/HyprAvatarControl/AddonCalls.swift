@@ -23,13 +23,21 @@ extension AddonCalls {
   }
 
   package mutating func play(_ name: String, _ values: String, of addon: Addon) throws {
-    guard let function = addon.manifest.functions[name], var call = self[name] else {
+    guard var function = addon.manifest.functions[name], var call = self[name] else {
       throw CommandError("\(addon.manifest.id) has no function \(name)")
+    }
+    if addon.manifest.isWheel && name == "spin" {
+      let wheel = try Wheel(self["fill"]?.values["entries"])
+      function.parameters["field"]?.maximum = Double(wheel.entries.count)
     }
     let refilling = addon.manifest.isWheel && name == "fill"
     var next = try function.values(values, keeping: refilling ? [:] : call.values)
     if refilling {
       next["entries"] = try Wheel(next["entries"]).text
+      if var spin = self["spin"]?.values {
+        spin["field"] = .number(1)
+        self["spin"] = AddonCall(spin)
+      }
     }
     call.play(next)
     self[name] = call
@@ -43,6 +51,7 @@ extension AddonCalls {
         next[name] = call
       }
     }
+    if addon.manifest.isWheel { next.checkWheel(of: addon) }
     return next
   }
 }
