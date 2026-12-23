@@ -84,17 +84,25 @@ function bar(context, colour, progress) {
   })
 }
 
+/** Both texts in the largest size at which everything has room. Only the very longest ones lose their end. */
+function words(context, title, text, room) {
+  const least = .56, block = (content, size, weight, lines) => fit(context, content, { width: width - 290 - 90, size, least: size, weight, lines })
+  for (let scale = 1; ; scale *= .96) {
+    const isLast = scale * .96 < least
+    const head = block(title, 62 * scale, 700, 2), body = text && block(text, 44 * scale, 400, isLast ? 4 : 9)
+    const high = heightOf(head) + (body ? 8 + heightOf(body) : 0)
+    if (isLast || high <= room && !head.isCut) return { head, body, high }
+  }
+}
+
 function paint(context, { notice: { title, text, kind, progress }, age, progress: shownProgress, call, left }) {
   const colour = colours[kind], hasBar = progress !== undefined
   context.clearRect(0, 0, width, height)
   glass(context, colour)
   glint(context, colour, call)
   badge(context, kind, colour, call, left)
-  const place = { width: width - 290 - 90 }
-  const head = fit(context, title, { ...place, size: 62, least: 42, weight: 700, lines: text || hasBar ? 1 : 2 })
-  const body = text && fit(context, text, { ...place, size: 44, least: 34, weight: 400, lines: hasBar ? 1 : 2 })
-  const block = heightOf(head) + (body ? 8 + heightOf(body) : 0) + (hasBar ? 34 : 0)
-  const y = (height - block) / 2
+  const below = hasBar ? 34 : 0, { head, body, high } = words(context, title, text, 240 - below)
+  const y = (height - high - below) / 2
   rise(context, head, { x: 290, y, colour: ink, progress: clamp(age, .3, .9) })
   if (body) rise(context, body, { x: 290, y: y + heightOf(head) + 8, colour: soft, progress: clamp(age, .42, 1.05) })
   if (hasBar) bar(context, colour, shownProgress)

@@ -107,14 +107,17 @@ package struct StageState: Codable, Equatable, Sendable {
 
   mutating func play(_ effect: Effect) { self.effect = Cue(effect, after: self.effect) }
 
-  /// Show a notice and return its ID. A new one pushes out the oldest if there are too many.
+  /// Show a notice and return its ID. A new one pushes out the oldest if there are too many, errors go last.
   mutating func notify(_ patch: NoticePatch) throws -> Notice {
     var list = notices ?? []
     let id = patch.id ?? "n\((1...).first { n in !list.contains { $0.id == "n\(n)" } } ?? 1)"
     let index = list.firstIndex { $0.id == id }
     let notice = try patch.applied(to: index.map { list[$0] }, id: id)
     if let index { list[index] = notice } else { list.append(notice) }
-    notices = list.suffix(Notice.limit)
+    if list.count > Notice.limit {
+      list.remove(at: list.dropLast().firstIndex { $0.kind != .error } ?? 0)
+    }
+    notices = list
     return notice
   }
 

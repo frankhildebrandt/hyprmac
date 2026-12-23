@@ -42,6 +42,31 @@ import Testing
   #expect(desk.notices.first?.seconds == 8 && desk.notices.first?.kind == .success)
 }
 
+/// The stage draws how much time is left. It has to notice that the time begins again.
+@MainActor @Test func theSameNoticeAgainBeginsItsTimeAgain() async throws {
+  let desk = try Desk()
+  defer { desk.fixture.close() }
+  let tea = #"{"id":"tea","title":"Tea","seconds":0.6}"#
+  try desk.notify(tea)
+  let first = desk.notices
+  try await Task.sleep(for: .milliseconds(400))
+  try desk.notify(tea)
+  #expect(desk.notices != first && desk.notices.count == 1)
+  try await Task.sleep(for: .milliseconds(400))
+  #expect(desk.notices.count == 1)
+  #expect(await eventually { desk.notices.isEmpty })
+}
+
+@MainActor @Test func anErrorStaysWhileOthersCanMakeRoom() throws {
+  let desk = try Desk()
+  defer { desk.fixture.close() }
+  try desk.notify(#"{"title":"e1","kind":"error"}"#)
+  for title in 1...4 { try desk.notify(#"{"title":"\#(title)"}"#) }
+  #expect(desk.notices.map(\.title) == ["e1", "2", "3", "4"])
+  for title in 2...5 { try desk.notify(#"{"title":"e\#(title)","kind":"error"}"#) }
+  #expect(desk.notices.map(\.title) == ["e2", "e3", "e4", "e5"])
+}
+
 @MainActor @Test func theOldestNoticeMakesRoomAndOneCanBeRemoved() throws {
   let desk = try Desk()
   defer { desk.fixture.close() }

@@ -31,7 +31,7 @@ extension AvatarCommand {
     case .closeDeck:
       "End the talk and close the display. Light, camera and props stay as the slides left them, avatar.scene.reset returns to the usual ones."
     case .setNotice:
-      "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it."
+      "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it. \(Notice.limit) fit on the stage. A further one pushes out the oldest, errors go last."
     case .removeNotice: "Take a notice away before its time is over"
     case .use:
       "Show an installed figure or room by its ID. axo and construct are the built-in ones."

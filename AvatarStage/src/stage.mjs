@@ -86,7 +86,7 @@ export function stage(canvas, report) {
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space, margin: screen.margin }]
     tall.go(height, time)
     frame.place(mark.position, time, aspect, tall.at(time), seen, Boolean(photo), news.covered(time, aspect))
-    news.draw(time, camera, screen.side === 'right' ? 'left' : 'right')
+    news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', seen.length > 0)
     captions.draw(words, camera, across(body(mark.position, height), camera), time)
     actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]

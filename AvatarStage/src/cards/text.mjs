@@ -29,7 +29,7 @@ export function fit(context, text, { width, lines: most = 1, size, least = size 
     const lines = wrap(context, text, width)
     const fits = lines.length <= most && lines.every(line => context.measureText(line).width <= width)
     if (fits) return { lines: balanced(context, text, lines, width), size: now, weight }
-    if (now * .94 < least) return { lines: cut(context, lines, most, width), size: now, weight }
+    if (now * .94 < least) return { lines: cut(context, lines, most, width), size: now, weight, isCut: true }
   }
 }
 

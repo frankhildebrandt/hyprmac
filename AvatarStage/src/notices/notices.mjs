@@ -13,14 +13,14 @@ const edge = .02, rhythm = .84
 const rippling = 3
 
 /** The width of a notice as a share of the height of the window. */
-const widthAt = aspect => Math.min(.66, aspect * (aspect < 1 ? .84 : .5))
+const widthAt = aspect => Math.min(.66, aspect * (aspect < 1 ? .84 : .47))
 
 export function notices(scene, createPlate = plate) {
   const group = new Group(), shown = board(), plates = new Map()
   group.name = 'Notices'
   scene.add(group)
   let attention, side = follow(1, .8)
-  const crowd = follow(0, .9), rows = follow(0, .9)
+  const crowd = follow(0, .9), rows = follow(0, .9), spread = follow(0, .9)
 
   function create(id) {
     const face = createPlate()
@@ -41,9 +41,13 @@ export function notices(scene, createPlate = plate) {
     plates.delete(id)
   }
 
-  /** Units are shares of the height of the window. */
-  function place(mesh, { presence, row }, aspect, sign) {
-    const isNarrow = aspect < 1
+  /**
+   * Units are shares of the height of the window. Spread out, the third and the fourth notice stand on
+   * the other side, so that nothing hangs down in front of the display.
+   */
+  function place(mesh, { presence, row: order }, aspect, own, spread) {
+    const isNarrow = aspect < 1, over = isNarrow ? 0 : spread * smoothstep(order, 1, 2)
+    const sign = lerp(own, -own, over), row = order - 2 * over
     const wide = widthAt(aspect), high = wide / ratio
     const away = 1 - presence
     const x = isNarrow ? 0 : sign * (aspect / 2 - wide / 2 - .022 + away * .22)
@@ -88,7 +92,7 @@ export function notices(scene, createPlate = plate) {
 
   /**
    * What the picture should keep free: at the side, from 0 to 2 and positive on the right, or above, as a
-   * share of the height. More than two notices may cover something.
+   * share of the height. In a narrow window, more than two notices may cover something.
    */
   function covered(time, aspect) {
     const wide = widthAt(aspect), high = wide / ratio
@@ -98,11 +102,12 @@ export function notices(scene, createPlate = plate) {
     }
   }
 
-  /** Notices take the side that the display leaves free, the first one at once. */
-  function draw(time, camera, free) {
+  /** Notices take the side that the display leaves free, the first one at once. They spread out above a group. */
+  function draw(time, camera, free, isGroup = false) {
     const visible = shown.at(time)
     if (!plates.size) side = follow(free === 'left' ? -1 : 1, .8)
     side.go(free === 'left' ? -1 : 1, time)
+    spread.go(isGroup ? 1 : 0, time)
     for (const id of plates.keys()) if (!visible.some(item => item.id === id)) remove(id)
     group.position.copy(camera.position)
     group.quaternion.copy(camera.quaternion)
@@ -112,7 +117,7 @@ export function notices(scene, createPlate = plate) {
       if (!plates.has(item.id)) create(item.id)
       const { face, mesh } = plates.get(item.id)
       face.draw(item)
-      place(mesh, item, camera.aspect, side.at(time))
+      place(mesh, item, camera.aspect, side.at(time), spread.at(time))
     }
     group.updateMatrixWorld(true)
     attention = glance(visible, camera)

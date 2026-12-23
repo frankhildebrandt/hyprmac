@@ -516,8 +516,9 @@ hyprmacctl avatar effect confetti
 ### Hinweise
 
 Hinweise schweben vor der Bühne und bleiben bei jeder Kamera gleich groß. Sie
-schwenken von der Seite herein, stapeln sich und weichen der Anzeige aus. Die
-Kamera macht für die beiden neuesten Platz, damit sie nichts verdecken. Im Holodeck
+schwenken von der Seite herein und stapeln sich. Die Kamera macht Platz, damit sie
+nichts verdecken. Neben Anzeige und Requisiten stehen der dritte und vierte dafür auf der
+anderen Seite. Nur in einem hohen, schmalen Fenster verdecken sie dann etwas. Im Holodeck
 läuft dabei eine Welle in ihrer Farbe durch das Raster. Die Figur wirft einen Blick auf
 jeden neuen, und ihre Miene passt für einen Moment dazu: Sie freut sich über einen
 Erfolg und ist bei einem Fehler betrübt. Ändert ein Hinweis seine Art, meldet er sich
@@ -533,14 +534,14 @@ hyprmacctl avatar notice remove upload
 | Feld | Bedeutung |
 | --- | --- |
 | `title` | Wenige Worte. Nur bei einem neuen Hinweis nötig. |
-| `text` | Eine oder zwei kurze Zeilen. |
+| `text` | Eine oder zwei kurze Zeilen. Längere Texte werden kleiner. |
 | `kind` | `info`, `success`, `warning`, `error`, `reminder` oder `message`. Bestimmt Farbe und Zeichen. |
 | `progress` | Balken von `0` bis `1`. Der Hinweis bleibt, bis er voll ist. |
 | `seconds` | Dauer, ohne Angabe 8 Sekunden. `0` lässt ihn stehen. Der Ring um das Zeichen zeigt, wie viel davon noch bleibt. |
 | `id` | Dieselbe ID ändert einen sichtbaren Hinweis. Ohne Angabe vergibt HyprAvatar eine und nennt sie in `notice`. |
 
 Es sind höchstens vier Hinweise gleichzeitig zu sehen, ein weiterer verdrängt den
-ältesten. Nach einem Neustart kommen sie nicht wieder.
+ältesten. Fehler bleiben dabei am längsten. Nach einem Neustart kommen sie nicht wieder.
 
 #### Hinweise von Programmen
 
