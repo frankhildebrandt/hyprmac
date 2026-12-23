@@ -20,6 +20,8 @@ package struct StageState: Codable, Equatable, Sendable {
     package var z = 0.0
     package var yaw = 0.0
     package var gesture: Cue<Gesture>?
+    /// Missing in the usual mood.
+    package var mood: Mood?
     package init() {}
   }
 
@@ -64,6 +66,7 @@ package struct StageState: Codable, Equatable, Sendable {
       if room.backdrop == Room.holodeck { photo = nil }
     case .gesture:
       if let gesture = Gesture(rawValue: args[1]) { play(gesture) }
+    case .mood: avatar.mood = Mood(rawValue: args[1]).flatMap { $0 == .neutral ? nil : $0 }
     case .effect:
       if let effect = Effect(rawValue: args[1]) { play(effect) }
     case .move:

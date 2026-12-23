@@ -6,7 +6,7 @@
  */
 import { MathUtils } from 'three'
 
-const { lerp, smoothstep } = MathUtils
+const { clamp, lerp, smoothstep } = MathUtils
 
 export const rest = {
   hips: [0, 0, 0], spine: [0, 0, 0], head: [0, 0, 0],
@@ -22,6 +22,15 @@ const combine = (a, b, mix) =>
 
 export const blend = (a, b, t) => combine(a, b, (v, w) => lerp(v, w, t))
 export const add = (a, offset) => combine(a, offset, (v, w) => v + w)
+/** Keep the face within its ranges after several offsets have been added. */
+export const bounded = pose => ({
+  ...pose,
+  mouth: [Math.max(0, pose.mouth[0]), pose.mouth[1], clamp(pose.mouth[2], -1, 1)],
+  lids: [clamp(pose.lids[0], 0, 1), pose.lids[1]],
+})
+/** Weaken an offset that may name only some channels. */
+export const scaled = (offset, factor) =>
+  Object.fromEntries(Object.entries(offset).map(([name, values]) => [name, values.map(value => value * factor)]))
 
 /** Ease from one authored beat to the next. */
 export function sample(beats, t) {

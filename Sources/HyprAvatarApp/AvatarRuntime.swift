@@ -122,7 +122,8 @@ import HyprIPC
     case .installAddon: return try desk.install(args[1])
     case .removeAddon: try desk.remove(args[1])
     case .picture: throw CommandError("A picture is only available over the socket")
-    case .setScene, .light, .gesture, .effect, .move, .turn, .camera, .use, .setProp, .removeProp,
+    case .setScene, .light, .gesture, .mood, .effect, .move, .turn, .camera, .use, .setProp,
+      .removeProp,
       .callProp,
       .callAddon, .removeNotice:
       try next.apply(args, lights: settings.lights, addons: desk.addons)

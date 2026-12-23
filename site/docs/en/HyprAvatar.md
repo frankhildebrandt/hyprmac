@@ -49,7 +49,8 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.deck.close` | End the talk and close the display. |
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
 | `avatar.notice.remove <notice>` | Take a notice away early. |
-| `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
+| `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` or `surprise`. |
+| `avatar.mood <mood>` | Give the figure a lasting [mood](#mood). |
 | `avatar.say <text>` | Let the figure speak with [subtitles](#speech). |
 | `avatar.silence` | Stop speaking. |
 | `avatar.effect <effect>` | Play an [effect](#effects) once. |
@@ -297,7 +298,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 - `avatar.display.set` shows something in between, `avatar.display.remove` hides the
   display. `next` then continues the talk.
 
-With `commands`, a slide directs the stage: light, scene, camera, walks, gestures,
+With `commands`, a slide directs the stage: light, scene, camera, walks, gestures, mood,
 effects, figures, rooms and props. Each command is a list of its name and values:
 
 ```sh
@@ -356,6 +357,21 @@ hyprmacctl avatar silence
 
 `avatar.say` takes up to 4,000 characters and returns the duration as `seconds`. A new
 text replaces the old one. Gestures, slides and effects can play at the same time.
+
+### Mood
+
+A mood changes the face and the posture until another one follows. Gestures and
+speech keep running on top of it. `neutral` ends it.
+
+```sh
+hyprmacctl avatar mood happy
+```
+
+Choose from `neutral`, `happy`, `curious`, `serious`, `sad` and `sleepy`. In a talk,
+the mood belongs in `commands`, for example `["avatar.mood", "serious"]`.
+
+While the figure waits, it shifts its weight now and then, looks around or tilts
+its head. It stops that while it speaks, walks or gestures.
 
 ### Effects
 

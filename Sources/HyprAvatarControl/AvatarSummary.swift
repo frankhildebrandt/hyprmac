@@ -7,6 +7,8 @@ extension AvatarCommand {
     case .resetScene: "Return to the configured light, position and camera"
     case .light: "Replace the light by a named mood. avatar.status lists the available names."
     case .gesture: "Play a gesture once"
+    case .mood:
+      "Give the figure a lasting mood that its face and posture show, also while it speaks. neutral ends it."
     case .say:
       "Let the figure say something. It moves its mouth and hands and the words appear as subtitles, without sound. The reply tells how many seconds it takes. A new text replaces the last one."
     case .silence: "Stop the figure in the middle of its speech"

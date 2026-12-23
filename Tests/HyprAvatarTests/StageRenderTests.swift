@@ -17,17 +17,17 @@ func theBundledStageDrawsTheFigureInFrontOfTheBackdrop() async throws {
   while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
   #expect(stage.phase == .ready)
 
-  func colors(_ state: StageState) async throws -> (corner: NSColor, center: NSColor) {
+  func colors(_ state: StageState) async throws -> (corner: NSColor, jacket: NSColor) {
     let data = try await stage.still([(state, seconds: 0)], at: 9, width: 320, height: 400)
     let picture = try #require(NSBitmapImageRep(data: data))
     #expect(picture.pixelsWide == 320 && picture.pixelsHigh == 400)
     return (
-      try #require(picture.colorAt(x: 4, y: 4)), try #require(picture.colorAt(x: 160, y: 200))
+      try #require(picture.colorAt(x: 4, y: 4)), try #require(picture.colorAt(x: 178, y: 200))
     )
   }
   let bright = try await colors(day)
   #expect(bright.corner.brightnessComponent > 0.98)
-  #expect(bright.center.brightnessComponent < 0.8)
+  #expect(bright.jacket.brightnessComponent < 0.8)
 
   var night = day
   try night.apply(["avatar.light", "night"], lights: lights)

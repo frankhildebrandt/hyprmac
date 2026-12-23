@@ -331,7 +331,7 @@ Figur, sie liegt bei negativem `x`.
 
 | Kanal | Werte |
 | --- | --- |
-| `hips` | Verschiebung `x`, `y`, `z` |
+| `hips` | Verschiebung `x`, `y`, `z`. Bei negativem `y` und kleinem `x` stehen die Füße weiter am Boden, die Beine geben nach. |
 | `spine`, `head` | Drehung um `x`, `y`, `z` |
 | `armL`, `armR` | nach vorn, nach außen, Drehung, Ellbogen |
 | `handL`, `handR` | Finger krümmen, spreizen, Handgelenk beugen, drehen |

@@ -2,7 +2,12 @@ import Foundation
 import HyprIPC
 
 package enum Gesture: String, CaseIterable, Codable, Sendable {
-  case wave, nod, shake, present, think, cheer, bow
+  case wave, nod, shake, present, think, cheer, bow, welcome, clap, shrug, surprise
+}
+
+/// Stays until another one follows. neutral is the usual face.
+package enum Mood: String, CaseIterable, Codable, Sendable {
+  case neutral, happy, curious, serious, sad, sleepy
 }
 
 /// Plays once on the whole stage.
@@ -22,6 +27,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case resetScene = "avatar.scene.reset"
   case light = "avatar.light"
   case gesture = "avatar.gesture"
+  case mood = "avatar.mood"
   case say = "avatar.say"
   case silence = "avatar.silence"
   case effect = "avatar.effect"
@@ -68,6 +74,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .removeNotice: [("notice", Self.name(ScenePatch.idPattern))]
     case .light: [("light", Self.name(ScenePatch.idPattern))]
     case .gesture: [("gesture", Self.choice(Gesture.allCases.map(\.rawValue)))]
+    case .mood: [("mood", Self.choice(Mood.allCases.map(\.rawValue)))]
     case .say:
       [("text", Self.json(["type": "string", "minLength": 1, "maxLength": Speech.limit]))]
     case .effect: [("effect", Self.choice(Effect.allCases.map(\.rawValue)))]
@@ -139,6 +146,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       }
     case .gesture:
       guard Gesture(rawValue: values[0]) != nil else { throw CommandError("Unknown gesture") }
+    case .mood:
+      guard Mood(rawValue: values[0]) != nil else { throw CommandError("Unknown mood") }
     case .say:
       guard values[0].count <= Speech.limit, values[0].contains(where: { !$0.isWhitespace }) else {
         throw CommandError("Expected a text of up to \(Speech.limit) characters")

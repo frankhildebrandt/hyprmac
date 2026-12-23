@@ -487,7 +487,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.effect", "confetti"` | [Effekt](HyprAvatar.md#effekte) abspielen. Weitere Werte sind `"fireworks"`, `"sparkle"`, `"pulse"` und `"spotlight"`. |
 | `"avatar.say", "Hallo zusammen!"` | Die Figur [sprechen](HyprAvatar.md#sprechen) lassen. |
 | `"avatar.silence"` | Das Sprechen beenden. |
-| `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"` und `"bow"`. |
+| `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` und `"surprise"`. |
+| `"avatar.mood", "happy"` | Bleibende [Stimmung](HyprAvatar.md#stimmung) wählen. Weitere Werte sind `"curious"`, `"serious"`, `"sad"`, `"sleepy"` und `"neutral"`. |
 | `"avatar.camera", "half"` | Bildausschnitt wählen. Weitere Werte sind `"auto"`, `"full"`, `"close"`, `"wide"` und `"side"`. |
 | `"avatar.move", -1.5, 0` | Zu einer Stelle in Metern gehen. |
 | `"avatar.turn", 30` | Die Figur in Grad drehen. `0` blickt ins Publikum. |

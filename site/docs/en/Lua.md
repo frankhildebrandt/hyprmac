@@ -457,7 +457,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.effect", "confetti"` | Play an [effect](HyprAvatar.md#effects). Other values are `"fireworks"`, `"sparkle"`, `"pulse"` and `"spotlight"`. |
 | `"avatar.say", "Hallo zusammen!"` | Let the figure [speak](HyprAvatar.md#speech). |
 | `"avatar.silence"` | Stop speaking. |
-| `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"` and `"bow"`. |
+| `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` and `"surprise"`. |
+| `"avatar.mood", "happy"` | Choose a lasting [mood](HyprAvatar.md#mood). Other values are `"curious"`, `"serious"`, `"sad"`, `"sleepy"` and `"neutral"`. |
 | `"avatar.camera", "half"` | Choose a framing. Other values are `"auto"`, `"full"`, `"close"`, `"wide"` and `"side"`. |
 | `"avatar.move", -1.5, 0` | Walk to a mark in metres. |
 | `"avatar.turn", 30` | Turn the figure in degrees. `0` faces the audience. |

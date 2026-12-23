@@ -41,7 +41,7 @@ export function figure() {
     speak(pose.mouth)
     fan(pose.gills, seconds)
     wag(pose.tail)
-    walk(step)
+    walk(step, pose.hips)
   }
   return { root, update }
 }
