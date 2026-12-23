@@ -85,8 +85,8 @@ function lights(context, way, seconds, share, colour) {
   }
 }
 
-/** The words of a level link between two boxes side by side stand above it, the others on it. */
-function paintLink(context, { way, isBeside, text }, { progress, active, colour, seconds }) {
+/** The words of a level link between two boxes side by side stand above it, those of a link and its way back on both sides, the others on it. */
+function paintLink(context, { way, isBeside, side, text }, { progress, active, colour, seconds }) {
   const line = active > .5 ? colour : soft
   Object.assign(context, { strokeStyle: line + '99', fillStyle: line, lineWidth: 4, lineJoin: 'round', lineCap: 'round' })
   context.beginPath()
@@ -95,8 +95,10 @@ function paintLink(context, { way, isBeside, text }, { progress, active, colour,
   arrow(context, way.at(way.length * progress), 20 * Math.min(1, progress * 3))
   if (active && progress === 1) lights(context, way, seconds, active, colour)
   if (!text) return
-  const { point: [x, y], angle } = way.at(way.length / 2), isLevel = isBeside && Math.abs(Math.sin(angle)) < .2
-  rise(context, text, { x, y: y - heightOf(text) * (isLevel ? 1.1 : .5), colour: ink, progress: clamp(progress * 2 - 1, 0, 1), align: 'center', halo: '#0a1a27' })
+  const { point: [x, y], angle } = way.at(way.length / 2), slope = Math.abs(Math.sin(angle)), high = heightOf(text)
+  const place = side && slope > .7 ? { x: x + side * 14, y: y - high / 2, align: side < 0 ? 'right' : 'left' }
+    : { x, y: side > 0 ? y + high * .15 : y - high * (side || isBeside && slope < .2 ? 1.1 : .5), align: 'center' }
+  rise(context, text, { ...place, colour: ink, progress: clamp(progress * 2 - 1, 0, 1), halo: '#0a1a27' })
 }
 
 export function paint(context, { flow, accent }, box, now) {
