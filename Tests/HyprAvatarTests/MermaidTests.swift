@@ -29,6 +29,7 @@ private func links(_ flow: Card.Flow) -> [String] {
   ("a-->b;b-->c", ["a>b", "b>c"]), ("a ---- b", ["a>b"]), ("a <--> b", ["a>b"]),
   ("a == hot way ==> b", ["a>b:hot way"]), ("a -. maybe .-> b", ["a>b:maybe"]),
   ("a --x b\nb --o c", ["a>b", "b>c"]), ("a---|text|b", ["a>b:text"]),
+  ("a:::hot-->b", ["a>b"]), ("a:::very-hot --> b", ["a>b"]),
   ("my-node --> other_1", ["my-node>other_1"]), ("a -->|\"x --> y\"| b", ["a>b:x --> y"]),
 ])
 func everyKindOfMermaidLinkIsRead(_ line: String, _ expected: [String]) throws {
@@ -39,6 +40,25 @@ func everyKindOfMermaidLinkIsRead(_ line: String, _ expected: [String]) throws {
   let flow = try flow("graph TD;", "a --> b", "b(Later<br/>named)", "a[First] --> c((Round))")
   #expect(flow.nodes.map(\.text) == ["First", "Later named", "Round"])
   #expect(flow.nodes.map(\.shape) == [nil, nil, .round])
+}
+
+@Test func aFrameWithSlantedSidesKeepsItsWholeText() throws {
+  let flow = try flow("graph TD", "a[/Input/] --> b[\\Output\\]", "b --> c[/api/users]")
+  #expect(flow.nodes.map(\.text) == ["Input", "Output", "/api/users"])
+}
+
+@Test func aLinkToAGroupShowsTheNameOfTheGroup() throws {
+  let flow = try flow(
+    "flowchart LR", "subgraph be[Back end]", "api --> db", "end", "subgraph fe", "web", "end",
+    "web --> be")
+  #expect(flow.nodes.map(\.text) == ["api", "db", "web", "Back end"])
+}
+
+/// Commands are read on the main thread, so no text may take long.
+@Test(.timeLimit(.minutes(1))) func manyBlanksAreReadAtOnce() throws {
+  let start = ContinuousClock.now
+  _ = try? flow("graph TD", "a --" + String(repeating: " ", count: 4000) + "x")
+  #expect(ContinuousClock.now - start < .seconds(1))
 }
 
 @Test func theLookOfAMermaidFlowchartDoesNotMatter() throws {
