@@ -84,11 +84,12 @@ import HyprIPC
       show(next)
     case .setDisplay:
       let patch = try DisplayPatch(args[1])
-      next.display = try patch.applied(
-        to: next.display, source: patch.file.map(slides.take), side: next.freeSide)
+      next.show(
+        try patch.applied(
+          to: next.display, source: patch.file.map(slides.take), side: next.freeSide))
       show(next)
     case .removeDisplay:
-      next.display = nil
+      next.show(nil)
       show(next)
     case .openDeck: return try turn(&next, to: open(args[1], side: next.freeSide))
     case .goDeck:
@@ -99,7 +100,8 @@ import HyprIPC
       return turn(&next, to: deck)
     case .closeDeck:
       timers.cancel("deck")
-      (next.deck, next.display, next.speech) = (nil, nil, nil)
+      (next.deck, next.speech) = (nil, nil)
+      next.show(nil)
       show(next)
     case .setNotice:
       let notice = try next.notify(NoticePatch(args[1]))
@@ -138,7 +140,8 @@ import HyprIPC
       deck.slide.gesture.map { next.play($0) }
       deck.slide.effect.map { next.play($0) }
     }
-    (next.deck, next.display) = (deck, deck.display)
+    next.deck = deck
+    next.show(deck.display)
     if isNew, let text = deck.slide.say { say(text, on: &next) } else { show(next) }
     if deck.isPlaying {
       timers.set("deck", after: deck.duration) { [weak self] in
@@ -166,6 +169,14 @@ import HyprIPC
     change(name, after: notice.seconds) { _ = $0.dismiss(notice.id) }
   }
 
+  /// A pulse runs through the room at the end of a countdown that is still going on.
+  private func watch(_ timer: Countdown?) {
+    guard let seconds = timer?.ends.timeIntervalSinceNow, seconds > 0 else {
+      return timers.cancel("timer")
+    }
+    change("timer", after: seconds) { $0.play(.pulse) }
+  }
+
   /// Change the state that the stage has at that time.
   private func change(
     _ name: String, after seconds: Double, _ edit: @escaping (inout StageState) -> Void
@@ -183,6 +194,7 @@ import HyprIPC
   }
 
   private func show(_ next: StageState) {
+    if next.timer != state?.timer { watch(next.timer) }
     state = next
     present(next)
     save(next)
@@ -197,15 +209,11 @@ import HyprIPC
     else { return nil }
     state.restore(settings.lights, desk.addons)
     if let photo = state.photo, !photos.contains(photo.source) { state.photo = nil }
-    if let slide = state.display, slide.card == nil, !slides.contains(slide.source) {
-      state.display = nil
+    if let picture = state.display?.picture, !slides.contains(picture) {
+      state.show(nil)
     }
     state.deck?.pause()
-    if let deck = state.deck,
-      !deck.slides.allSatisfy({ $0.display.card != nil || slides.contains($0.display.source) })
-    {
-      state.deck = nil
-    }
+    if let deck = state.deck, !deck.pictures.allSatisfy(slides.contains) { state.deck = nil }
     return state
   }
 

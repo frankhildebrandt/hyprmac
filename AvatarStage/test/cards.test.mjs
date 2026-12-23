@@ -5,21 +5,8 @@ import { entries, face } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
 import { decimals, format } from '../src/cards/number.mjs'
 import { fit, wrap } from '../src/cards/text.mjs'
+import { surface } from './surface.mjs'
 
-/** A drawing surface that only records text. Every letter is half as wide as the font is high. */
-function surface() {
-  const written = []
-  const context = new Proxy({ font: '', canvas: { width: 1920, height: 1080 } }, {
-    get(target, name) {
-      if (name === 'measureText') return text => ({ width: text.length * parseFloat(target.font.match(/(\d+)px/)[1]) / 2 })
-      if (name === 'fillText') return (text, x, y) => written.push({ text, x, y, alpha: target.globalAlpha })
-      if (/^create.*Gradient$/.test(name)) return () => ({ addColorStop() {} })
-      return name in target ? target[name] : () => {}
-    },
-    set(target, name, value) { target[name] = value; return true },
-  })
-  return { context, written }
-}
 const chart = (kind, ...values) => ({
   title: 'Umsatz', chart: { kind, unit: 'Mio.', values: values.map((value, i) => ({ label: 'Q' + (i + 1), value })) },
 })

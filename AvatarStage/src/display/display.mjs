@@ -45,8 +45,9 @@ export function display(scene, report, load, createCard) {
     return { progress: progress.at(time), talking: talking.at(time) }
   }
 
-  function set(slide, talk) {
-    content.set(slide)
+  /** A timer names the seconds that are left. */
+  function set(slide, talk, timer, time) {
+    content.set(slide && timer ? { ...slide, ends: time + timer.remaining } : slide)
     deck = talk
   }
 

@@ -28,11 +28,12 @@ package struct Deck: Codable, Equatable, Sendable {
 
   package mutating func pause() { isPlaying = false }
 
-  /// The time of the current step. A slide without its own time waits for the words or for a quick reader.
+  /// The time of the current step. A slide without its own time waits for its timer, for the words or for a quick reader.
   package var duration: Double {
     let count = Double(steps.count { $0.slide == steps[step].slide })
     let words = slide.say.map { Speech($0, after: nil).seconds + 1.2 }
-    return max(0.5, (slide.seconds ?? words ?? 3 + 2.5 * count) / count)
+    let timer = display.card?.timer.map { $0.seconds + 4 }
+    return max(0.5, (slide.seconds ?? timer ?? words ?? 3 + 2.5 * count) / count)
   }
 
   /// Everything the display shows during the talk, one after the other.
@@ -49,7 +50,7 @@ package struct Deck: Codable, Equatable, Sendable {
     return last.steps[last.step].slide != steps[step].slide
   }
 
-  package var sources: [String] { slides.map(\.display.source) }
+  package var pictures: [String] { slides.compactMap(\.display.picture) }
 
   /// The place in the talk and the notes for it.
   package var summary: Message {

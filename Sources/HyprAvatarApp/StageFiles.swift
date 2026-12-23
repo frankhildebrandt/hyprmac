@@ -20,8 +20,7 @@ import WebKit
   }
 
   func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
-    guard let url = task.request.url, let (file, type) = resolve(url.path),
-      let data = try? Data(contentsOf: file),
+    guard let url = task.request.url, let (data, type) = content(of: url),
       let response = HTTPURLResponse(
         url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": type])
     else { return task.didFailWithError(URLError(.fileDoesNotExist)) }
@@ -31,6 +30,16 @@ import WebKit
   }
 
   func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+
+  /// A QR code is drawn on demand, everything else is a file.
+  func content(of url: URL) -> (data: Data, type: String)? {
+    if url.path == "/qr" {
+      let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+      return query?.first?.value.flatMap(QRCode.png).map { ($0, "image/png") }
+    }
+    guard let (file, type) = resolve(url.path) else { return nil }
+    return (try? Data(contentsOf: file)).map { ($0, type) }
+  }
 
   /// An add-on file has the path /addons/ID/revision/file. The revision only defeats caches.
   func resolve(_ path: String) -> (file: URL, type: String)? {

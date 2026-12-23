@@ -4,6 +4,7 @@ import { entries, face } from './face.mjs'
 import { moment } from './moment.mjs'
 import { height, width } from './style.mjs'
 
+const afterglow = 5
 const browserCanvas = () => Object.assign(document.createElement('canvas'), { width, height })
 
 export function card(createCanvas = browserCanvas, paint = face) {
@@ -12,11 +13,13 @@ export function card(createCanvas = browserCanvas, paint = face) {
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 8
   const now = moment()
-  let content, areas = [], isFinished = false, wanted
+  let content, areas = [], isFinished = false, wanted, timer, tick
 
-  /** shown is the number of visible entries, focus the entry that stands out. */
-  function set({ card: next, shown, focus }, time) {
-    const key = JSON.stringify([next, shown, focus])
+  /** shown is the number of visible entries, focus the entry that stands out. ends is the time at which a timer is over, image the loaded picture of the card. */
+  function set({ card: plain, image, shown, focus, ends }, time) {
+    const next = { ...plain, image }
+    timer = ends
+    const key = JSON.stringify([plain, shown, focus])
     if (key === wanted) return
     wanted = key
     content = next
@@ -26,10 +29,18 @@ export function card(createCanvas = browserCanvas, paint = face) {
     isFinished = false
   }
 
+  /** The timer moves in small steps until it has finished to glow. */
+  function ticks(time) {
+    const step = timer === undefined ? undefined : Math.floor(Math.min(time, timer + afterglow) * 30)
+    if (step === tick) return false
+    tick = step
+    return true
+  }
+
   function draw(time) {
-    if (isFinished) return
+    if (!ticks(time) && isFinished) return
     isFinished = !now.moves(time)
-    paint(context, content, now.at(time))
+    paint(context, content, { ...now.at(time), remaining: timer === undefined ? undefined : timer - time })
     texture.needsUpdate = true
   }
   return { texture, set, draw, area: entry => areas[entry - 1], dispose: () => texture.dispose() }

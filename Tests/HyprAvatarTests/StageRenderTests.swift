@@ -136,7 +136,7 @@ func theDisplayShowsTheSlideInItsOwnColours() async throws {
   var state = try StageState(light: "day", camera: .auto, lights: LightTable())
   stage.show(state)
   while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
-  state.display = Display(source: "/slides/a.png", side: .right)
+  state.show(Display(source: "/slides/a.png", side: .right))
   let data = try await stage.still([(state, seconds: 0)], at: 12, width: 960, height: 540)
   let picture = try #require(NSBitmapImageRep(data: data))
   let row = try (0..<960).map { try #require(picture.colorAt(x: $0, y: 230)) }
@@ -161,7 +161,7 @@ func aPictureOfACoveredStageShowsTheCurrentSlide() async throws {
   while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
   try await stage.view.callAsyncJavaScript(
     "globalThis.requestAnimationFrame = () => 0", contentWorld: .page)
-  state.display = Display(source: "/slides/a.png", side: .right)
+  state.show(Display(source: "/slides/a.png", side: .right))
   stage.show(state)
   try await Task.sleep(for: .seconds(3))
   let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
@@ -182,9 +182,10 @@ func aCardDrawsItsValuesAndMovesToNewOnes() async throws {
   while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
   func state(_ value: Int) throws -> StageState {
     var state = start
-    state.display = try DisplayPatch(
-      ##"{"card":{"accent":"#00ff00","chart":{"kind":"bars","values":[{"label":"a","value":\##(value)},{"label":"b","value":10}]}}}"##
-    ).applied(to: nil, source: nil, side: .right)
+    state.show(
+      try DisplayPatch(
+        ##"{"card":{"accent":"#00ff00","chart":{"kind":"bars","values":[{"label":"a","value":\##(value)},{"label":"b","value":10}]}}}"##
+      ).applied(to: nil, source: nil, side: .right))
     return state
   }
   var green: [Int] = []

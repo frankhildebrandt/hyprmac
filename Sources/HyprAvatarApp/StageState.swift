@@ -26,7 +26,8 @@ package struct StageState: Codable, Equatable, Sendable {
   package private(set) var room: Room
   /// Stays when the light changes.
   package var photo: Photo?
-  package var display: Display?
+  package private(set) var display: Display?
+  package private(set) var timer: Countdown?
   package var deck: Deck?
   /// The newest one is last.
   package private(set) var notices: [Notice]? = nil
@@ -88,6 +89,12 @@ package struct StageState: Codable, Equatable, Sendable {
       .removeAddon, .picture, .activate, .reload, .quit:
       break
     }
+  }
+
+  /// Put a slide on the display or close it. Its timer starts to run.
+  package mutating func show(_ slide: Display?) {
+    timer = Countdown(slide, after: timer)
+    display = slide
   }
 
   mutating func play(_ gesture: Gesture) {
@@ -206,12 +213,13 @@ package struct StageState: Codable, Equatable, Sendable {
   }
 
   /// The pictures of the display and of the whole talk.
-  var slides: Set<String> { Set((deck?.sources ?? []) + [display?.source].compactMap(\.self)) }
+  var slides: Set<String> { Set((deck?.pictures ?? []) + [display?.picture].compactMap(\.self)) }
 
   /// The page and a client only need the place in the talk, not all of its slides.
   package func message() throws -> Message {
     var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
     message["deck"] = deck?.summary
+    message["timer"] = timer?.message
     return message
   }
 }
