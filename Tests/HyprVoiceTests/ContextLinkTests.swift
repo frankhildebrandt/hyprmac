@@ -51,15 +51,42 @@ import Testing
     try await run()
     #expect(field.queries == [NSRange(location: 0, length: 5)])
   }
-  @Test(arguments: [false, true])
-  func desktopExcerptsRespectRevocationDuringTheRead(revoke: Bool) async throws {
+
+  @Test func insertionThroughHyprMacUpdatesTheNextGroqPromptForThatApp() async throws {
+    let dictionary = temporaryDictionary()
+    let directory = dictionary.deletingLastPathComponent()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let setup = VoiceSetup(dictionaryFile: dictionary)
+    try setup.dictionary.save(VoiceWord(bundle: "*", spelling: "First", cloud: true))
+    try setup.dictionary.save(VoiceWord(bundle: "*", spelling: "Done", cloud: true))
+    try setup.loadConfiguration(directory.appending(path: "config.lua"))
+    setup.overrides.model = .groqTurbo
+    voice.settings = setup.effective
+    voice.cloudKey = { _ in "example" }
+    for expected in ["First, Done", "Done, First"] {
+      voice.cloudSend = { request in
+        let body = String(decoding: try #require(request.httpBody), as: UTF8.self)
+        #expect(body.contains("name=\"prompt\"\r\n\r\n\(expected)\r\n--"))
+        return (Data(#"{"text":"Done"}"#.utf8), 200)
+      }
+      try await run()
+    }
+    #expect(field.queries.isEmpty)
+  }
+
+  @Test(arguments: [false, true], [VoiceModel.openai, .groqWhisper, .groqTurbo])
+  func desktopExcerptsRespectRevocationDuringTheRead(revoke: Bool, model: VoiceModel) async throws {
     let dictionary = temporaryDictionary()
     let directory = dictionary.deletingLastPathComponent()
     defer { try? FileManager.default.removeItem(at: directory) }
     let setup = VoiceSetup(dictionaryFile: dictionary)
     try setup.contexts.set(.cloud, for: field.bundle)
     let lua = directory.appending(path: "config.lua")
-    try "option('model', 'openai')".write(to: lua, atomically: true, encoding: .utf8)
+    try """
+    option('model', '\(model.rawValue)')
+    word('*', 'First', {}, {cloud=true})
+    word('*', 'Second', {'Elena'}, {cloud=true})
+    """.write(to: lua, atomically: true, encoding: .utf8)
     try setup.loadConfiguration(lua)
     voice.settings = setup.effective
     voice.cloudKey = { _ in "example" }
@@ -71,6 +98,9 @@ import Testing
     voice.cloudSend = { request in
       let body = String(decoding: try #require(request.httpBody), as: UTF8.self)
       #expect(body.contains("Elena") == !revoke)
+      if model != .openai {
+        #expect(body.contains("Second, First\nElena") == !revoke)
+      }
       return (Data(#"{"text":"Done"}"#.utf8), 200)
     }
     try await run { #expect(field.queries.isEmpty) }

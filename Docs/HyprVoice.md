@@ -233,7 +233,7 @@ Du kannst dieselben Regeln in `~/.config/hyprvoice/config.lua` pflegen.
 ```lua
 word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})
 word("com.apple.mail", "GitHub")
-word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true})
+word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true, favorite=true})
 ```
 
 Bei jedem Modell korrigiert HyprVoice den fertigen Text auf dem Mac, nach
@@ -276,11 +276,52 @@ Hinweise weiter. ChatGPT erhält keine Wörterbuchliste. Wörter, die bereits
 im Transkript stehen, können bei aktivierter Textkorrektur darin vorkommen.
 
 Beide Dateien werden automatisch neu geladen. Ein laufendes Diktat behält
-seine lokalen Regeln. Neue Freigaben gelten erst beim nächsten Diktat.
+seine lokalen Regeln und Favoriten. Neue Freigaben gelten erst beim nächsten Diktat.
 Vor dem Versand prüft HyprVoice bestehende Freigaben erneut. Bereits
 übermittelte Hinweise lassen sich nicht zurückholen. Bei einer fehlerhaften
 Datei bleiben die letzten gültigen lokalen Regeln aktiv und Cloud-Hinweise
 pausieren. Eine fehlerhafte Wörterbuchdatei wird nicht überschrieben.
+
+### Welche Wörter Groq zuerst erhält
+
+**Favorit für Groq** im Wörterbuch und `favorite=true` in Lua erhöhen die
+Priorität einer Schreibweise. Die Cloud-Freigabe bleibt davon unabhängig.
+HyprVoice sortiert nur die weiterhin freigegebenen Einträge auf dem Mac.
+Bei Gleichstand entscheidet jeweils das nächste Kriterium.
+
+1. Schreibweise oder Variante kommt als ganzes Wort oder als Wortfolge im
+   für die Cloud freigegebenen Text vor dem Cursor vor. Ein möglicherweise
+   angeschnittener Treffer am Anfang des Ausschnitts zählt nicht.
+2. Eintrag für die Ziel-App vor einem Eintrag für alle Apps.
+3. Favoriten vor anderen Einträgen.
+4. Häufigere Verwendung in dieser App, dann die bisherige Reihenfolge.
+
+Für Feldtreffer und Wortzähler gewinnt an jeder Stelle die längste passende
+Wortfolge. Ist etwa „Voice“ als Variante von „HyprVoice“ freigegeben und
+„Voice Memos“ ein lokaler Eintrag, erhöht „Voice Memos“ weder den Rang
+noch den Zähler von „HyprVoice“.
+
+Bis zu 96 der 224 UTF-8-Bytes bleiben für das jüngste Satzende frei.
+Ungenutzten Platz können die Wörter oder der Textausschnitt übernehmen.
+Zu lange Einträge werden übersprungen. Nur Groq nutzt diese Reihenfolge.
+
+Nach erfolgreichem Einfügen zählt HyprVoice jede freigegebene Schreibweise
+im eingefügten Text höchstens einmal pro Diktat und App, unabhängig vom
+Erkennungsmodell. Feldtext, Vorschau, Abbruch, Zeitüberschreitung und
+manuelles Kopieren zählen nicht. `~/.hyprvoice/word-usage.json` enthält
+höchstens 4096 Zähler mit SHA-256-Prüfsummen für App und Wörterbuchregel
+(`0600` im Verzeichnis `0700`). Die Prüfsummen sind keine Verschlüsselung.
+Die Datei enthält keine Diktate, Ausschnitte oder Zeitstempel. Bei 4096
+Zählern steigen bestehende Zähler weiter. Neue kommen erst hinzu, wenn
+wieder Platz frei ist.
+
+Beim Laden gültiger Regeln entfernt HyprVoice nicht mehr freigegebene
+Einträge aus der Statistik. Änderst du die Varianten eines Eintrags, beginnt
+seine Zählung von vorn. Ein Wechsel des Favoritenstatus behält die Zähler
+bei. Fehlerhafte Zählerdateien werden ignoriert.
+Unter **Einstellungen → Wörterbuch → Wortzähler zurücksetzen** kannst du
+alle Zähler löschen. Bestätige das Löschen am Mac. Favoriten und Freigaben
+bleiben erhalten. Schon laufende Diktate zählen nach dem Löschen nicht mit.
 
 ## Text vor dem Cursor
 

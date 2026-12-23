@@ -49,7 +49,9 @@ package struct VoiceProfile: Equatable, Sendable {
   var newline: String?
   var vocabulary: [String: String] = [:]
   package internal(set) var dictionaryWords: [String] = []
-  package internal(set) var cloudWords: [String] = []
+  var frequencies: [String: UInt32] = [:]
+  var cloudEntries: [VoiceWord] = []
+  package var cloudWords: [String] { cloudEntries.map(\.spelling) }
   package var locale = Locale.current.identifier(.bcp47)
 }
 
@@ -71,6 +73,10 @@ package struct VoiceSettings: Sendable {
   var contextPaused = false
   var ruleFiles: (lua: URL, dictionary: URL, context: URL)?
 
+  var vocabularyScopes: Set<String> {
+    Set(words.map(\.bundle)).union(names.keys).subtracting(["*"])
+  }
+
   func context(for bundle: String) -> FieldContext {
     if contextPaused { return .off }
     return personalContexts[bundle] ?? apps[bundle]?.context ?? defaults.context
@@ -84,7 +90,7 @@ package struct VoiceSettings: Sendable {
       for word in words where word.bundle == scope { profile.add(word) }
       profile.vocabulary.merge(names[scope, default: [:]]) { first, _ in first }
     }
-    if sharingPaused { profile.cloudWords = [] }
+    if sharingPaused { profile.cloudEntries = [] }
     return profile
   }
 
@@ -148,11 +154,11 @@ package struct VoiceSettings: Sendable {
       settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]
     }
     for row in records where row.first == "word" {
-      guard row.count >= 4 else { throw CommandError("Invalid dictionary entry") }
+      guard row.count >= 5 else { throw CommandError("Invalid dictionary entry") }
       settings.words.append(
         try VoiceWord(
-          bundle: row[1], spelling: row[2], variants: Array(row.dropFirst(4)),
-          cloud: row[3] == "true"))
+          bundle: row[1], spelling: row[2], variants: Array(row.dropFirst(5)),
+          cloud: row[3] == "true", favorite: row[4] == "true" ? true : nil))
     }
     try VoiceWord.validate(settings.words)
     return settings

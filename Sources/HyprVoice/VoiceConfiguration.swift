@@ -42,6 +42,7 @@ extension VoiceSetup {
       try register(next.carbon)
       invalid = false
       settings = next
+      effective.pruneUsage()
     } catch {
       invalid = true
       settingsChanged(effective)

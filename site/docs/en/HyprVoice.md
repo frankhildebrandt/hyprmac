@@ -222,7 +222,7 @@ You can also define words in `~/.config/hyprvoice/config.lua`.
 ```lua
 word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})
 word("com.apple.mail", "GitHub")
-word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true})
+word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true, favorite=true})
 ```
 
 With every speech model, HyprVoice applies the dictionary on your Mac to
@@ -265,12 +265,53 @@ HyprVoice never sends variants, `replace` rules or app IDs as hints. ChatGPT
 receives no dictionary list. When correction is on, the transcript itself
 can contain words you dictated.
 
-Both files reload automatically. A running dictation keeps its local rules.
+Both files reload automatically. A running dictation keeps its local rules
+and favorites.
 New sharing permissions take effect with the next dictation. HyprVoice
 rechecks existing permissions before sending. Hints already sent cannot be
 recalled. If either file is invalid, the last working local rules remain in
 effect and cloud hints pause. HyprVoice never overwrites a broken dictionary
 file.
+
+### How Groq hints are selected
+
+Choose **Favorite for Groq** in the dictionary or use `favorite=true` in
+Lua to raise a spelling’s priority. Sharing still requires separate consent.
+HyprVoice ranks eligible spellings locally, using each criterion to break
+ties in the previous one.
+
+1. A spelling or variant matches a whole word or phrase in the text before
+   the cursor approved for cloud use. A potentially clipped match at the
+   start of the excerpt does not count.
+2. App-specific entries come before global entries.
+3. Favorites come before other entries.
+4. More frequent use in this app comes first, then the original order.
+
+For field matches and word counts, the longest matching phrase at each
+position wins. For example, if “Voice” is a variant of the shared spelling
+“HyprVoice” and “Voice Memos” is a local entry, “Voice Memos” raises neither
+the rank nor the count of “HyprVoice”.
+
+HyprVoice reserves up to 96 of the 224 UTF-8 bytes for the end of the
+sentence. Either part can use the space the other leaves free. Oversized
+entries are skipped. Only Groq uses this order.
+
+After successful insertion, HyprVoice counts each shared spelling in the
+inserted text once per dictation and app, regardless of the recognition
+model. Field text, previews, cancellations, timeouts and manual copies
+never count. `~/.hyprvoice/word-usage.json` stores up to 4,096 counts with
+SHA-256 hashes of the app and dictionary rule (file mode `0600`, directory
+mode `0700`). Hashes do not encrypt the data. The file contains no
+dictations, excerpts or timestamps. At the limit of 4,096, existing counts
+continue to increase. New counts start only when space becomes available.
+
+When loading valid rules, HyprVoice removes counts for entries no longer
+approved. Editing an entry’s variants resets its counts. Changing its
+favorite status preserves them. HyprVoice ignores damaged count files.
+To clear all counts, choose
+**Settings → Dictionary → Reset word counts** and confirm on your Mac.
+Favorites and permissions stay unchanged. Dictations already in progress
+will not contribute to the new counts.
 
 ## Text before the cursor
 

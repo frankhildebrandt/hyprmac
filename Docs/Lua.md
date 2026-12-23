@@ -372,6 +372,8 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"voice.dictionary"` | Wörterbuch lokal öffnen. |
 | `"voice.context", "com.example.editor", "local"` | Feldkontext für eine App zur lokalen Bestätigung vorschlagen. Weitere Werte sind `"off"`, `"cloud"` und `"lua"`. |
 | `"voice.word.set", "*", "HyprVoice", '["Hyper Voice"]', "local"` | Persönlichen Eintrag zur lokalen Bestätigung vorschlagen. |
+| `"voice.word.favorite", "*", "HyprVoice", "on"` | Favoritenstatus anfragen. Mit `"off"` wieder entfernen. |
+| `"voice.reset_usage"` | Zurücksetzen aller Wortzähler zur lokalen Bestätigung vorschlagen. |
 | `"voice.word.remove", "*", "HyprVoice"` | Entfernen des persönlichen Eintrags anfragen. |
 | `"voice.chatgpt"` | ChatGPT-Einstellungen öffnen. Die Anmeldung startest du dort selbst. |
 | `"voice.preference", "model", "whisper-base"` | Whisper Base bis zum Beenden oder bis zur Rückkehr zu Lua anfragen. |
