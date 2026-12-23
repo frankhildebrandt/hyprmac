@@ -582,6 +582,10 @@ gewichtet die Reihe, Standard ist `1`. Für das [Lua-Beispiel](Lua.md#feste-app-
 lautet der Wert `37:com.example.a,37:com.example.b,26:com.example.c+com.example.d`.
 Bei einer ungültigen oder doppelt vergebenen Kennung bleibt die Regel erhalten.
 
+Für den Vorrang gegenüber Fensterregeln zählt die Position von `workspace`
+in Lua, auch wenn du die App-Liste erst später setzt, löschst oder ersetzt.
+Eine mit `workspace.set_rule` neu angelegte Regel folgt allen Lua-Fensterregeln.
+
 Beide Löschbefehle erwarten nur `workspace`. `workspace.clear_apps` entfernt
 die App-Plätze und behält die Monitorbindung. `workspace.clear_rule` entfernt
 die ganze Regel. Der Workspace bleibt am aktuellen Ort.

@@ -32,7 +32,9 @@ struct WorkspaceApps: Codable, Equatable {
 struct WorkspaceRule: Codable, Equatable {
   let monitor: String
   let layout: Layout
-  var apps: WorkspaceApps?
+  var ruleIndex = 0
+  var rows: [AppRow]?
+  var apps: WorkspaceApps? { rows.map { WorkspaceApps(rows: $0, ruleIndex: ruleIndex) } }
 
   static func validateName(_ name: String) throws {
     guard name.utf8.count <= 256, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,

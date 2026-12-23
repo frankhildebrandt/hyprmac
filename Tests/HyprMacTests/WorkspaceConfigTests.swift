@@ -52,6 +52,41 @@ struct WorkspaceConfigTests {
     #expect(status["6"]?["weights"] as? [Double] == [37, 37, 26])
   }
 
+  @Test(arguments: ["", ", apps = {'a'}"])
+  func temporaryAppRowsKeepTheLuaWorkspacePriority(_ initial: String) throws {
+    var settings = Settings()
+    try reload(
+      """
+      workspace(6, {monitor = "main"\(initial)})
+      rule("a", "extra", false)
+      """, into: &settings)
+    if !initial.isEmpty { try settings.apply(["workspace.clear_apps", "6"]) }
+    try settings.apply(["workspace.set_rule", "6", "main", "dwindle"])
+    try settings.apply(["workspace.set_apps", "6", "a,b"])
+    var desktop = Desktop()
+    let area = CGRect(x: 0, y: 0, width: 900, height: 900)
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    for id in ["first", "second"] {
+      desktop.discover(id, on: "d", bundle: "a", title: "", frame: area, rules: settings.rules)
+    }
+    #expect(desktop.owner(of: "first") == "6")
+    #expect(desktop.owner(of: "second") == "extra")
+  }
+
+  @Test func aNewRuntimeWorkspaceRuleFollowsTheLuaWindowRules() throws {
+    var settings = Settings()
+    try reload(#"rule("a", "extra", false)"#, into: &settings)
+    try settings.apply(["workspace.set_rule", "6", "main", "dwindle"])
+    try settings.apply(["workspace.set_apps", "6", "a,b"])
+    var desktop = Desktop()
+    let area = CGRect(x: 0, y: 0, width: 900, height: 900)
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    desktop.discover("first", on: "d", bundle: "a", title: "", frame: area, rules: settings.rules)
+    #expect(desktop.owner(of: "first") == "extra")
+  }
+
   @Test func appRowsFollowTheSameFirstMatchOrderAsTitleAndFloatingRules() throws {
     var settings = Settings()
     try reload(

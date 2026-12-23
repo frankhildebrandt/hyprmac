@@ -536,6 +536,10 @@ followed by a colon sets the row's weight, which defaults to `1`. The value for 
 `37:com.example.a,37:com.example.b,26:com.example.c+com.example.d`. An invalid or duplicate
 identifier leaves the rule unchanged.
 
+The position of `workspace` in Lua determines its priority relative to window rules,
+even if you add, clear or replace the app list later. A new rule created with
+`workspace.set_rule` comes after all Lua window rules.
+
 Both clear commands expect only `workspace`. `workspace.clear_apps` removes the app positions
 and keeps the display binding. `workspace.clear_rule` removes the entire rule. The workspace
 stays in its current location.
