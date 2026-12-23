@@ -49,7 +49,11 @@ export function curtain(parent) {
   const body = new Group(), sheet = sheetOf(), size = new Vector3(), middle = new Vector3()
   const cut = new Plane(new Vector3(-1, 0, 0), nowhere)
   parent.add(body, sheet)
-  let start = -Infinity, isLeaving = false, casters = []
+  let start = -Infinity, isLeaving = false, casters = [], path = { from: -1, to: 1, side: -1, length: opening }
+
+  const progressAt = time => clamp((time - start) / path.length, 0, 1)
+  /** Where the sheet is between the left and the right end, from -1 to 1. */
+  const placeAt = time => lerp(path.from, path.to, smoothstep(progressAt(time), 0, 1))
 
   /** Every material of the room ends at the sheet. */
   function hang() {
@@ -61,8 +65,12 @@ export function curtain(parent) {
     })
   }
 
+  /** A room that is still building up goes back the way it came. */
   function leave(time) {
     if (isLeaving) return
+    const from = placeAt(time)
+    path = from < 1 ? { from, to: -1, side: -1, length: Math.max(.01, closing * (from + 1) / 2) }
+      : { from: -1, to: 1, side: 1, length: closing }
     isLeaving = true
     start = time
     hang()
@@ -70,21 +78,22 @@ export function curtain(parent) {
 
   /** The next room follows as soon as the last one has gone, even if nobody has drawn that moment. */
   function arrive(time) {
-    start = isLeaving ? start + closing : time
+    start = isLeaving ? start + path.length : time
+    path = { from: -1, to: 1, side: -1, length: opening }
     isLeaving = false
     hang()
   }
 
-  const isClosed = time => isLeaving && time >= start + closing
+  const isClosed = time => isLeaving && time >= start + path.length
 
   /** Draw the moment in a room with these bounds. */
   function draw(time, bounds) {
-    const progress = clamp((time - start) / (isLeaving ? closing : opening), 0, 1)
+    const progress = progressAt(time)
     sheet.visible = progress > 0 && progress < 1 && !bounds.isEmpty()
     bounds.getSize(size)
     bounds.getCenter(middle)
-    const wide = Math.min(reach, size.x / 2), edge = lerp(-wide, wide, smoothstep(progress, 0, 1))
-    cut.normal.x = isLeaving ? 1 : -1
+    const edge = Math.min(reach, size.x / 2) * placeAt(time)
+    cut.normal.x = path.side
     cut.constant = progress === 1 && !isLeaving ? nowhere : -cut.normal.x * (middle.x + edge)
     for (const { part, middle } of casters) touchFloor(part, cut.distanceToPoint(middle) >= 0)
     if (!sheet.visible) return

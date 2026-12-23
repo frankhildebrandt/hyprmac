@@ -147,3 +147,14 @@ test('the figure feels with the newest notice and calms down again', () => {
   shown.set([note('a', { kind: 'error' })], 10)
   assert.ok(smile(11.5) < -.4)
 })
+
+test('a new notice with a used name calls for attention again', () => {
+  for (const [removed, next] of [[8, 50], [8, 8.2]]) {
+    const show = board()
+    show.set([note('a', { progress: 1 })], 0)
+    show.set([], removed)
+    show.set([note('a', { progress: .1 })], next)
+    const [{ call, progress }] = show.at(next + .1)
+    assert.ok(call < .2 && progress <= .1)
+  }
+})

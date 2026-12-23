@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BoxGeometry, Group, Mesh } from 'three'
+import { Box3, BoxGeometry, Group, Mesh, Texture, Vector3 } from 'three'
 import { beam } from '../src/addon/beam.mjs'
 import { holder } from '../src/addon/holder.mjs'
 import { loader } from '../src/addon/loader.mjs'
@@ -84,4 +84,44 @@ test('an item can go and come back as it was', async () => {
   at(10)
   assert.ok(at(10.2).width < .9)
   assert.deepEqual(at(12), { item: items.a, width: 1, glow: false })
+})
+
+test('an item that leaves while it arrives closes from where it is', () => {
+  const light = beam(new Group(), .4), bounds = new Box3(new Vector3(-1, 0, -1), new Vector3(1, 2, 1))
+  const at = time => {
+    light.draw(time, bounds)
+    return { width: light.body.scale.x, seen: light.body.visible }
+  }
+  light.arrive(1)
+  assert.equal(at(1.2).seen, false)
+  light.leave(1.21)
+  assert.equal(at(1.21).seen, false)
+  light.arrive(2)
+  const { width } = at(2.7)
+  light.leave(2.7)
+  assert.ok(Math.abs(at(2.7).width - width) < 1e-9 && at(2.8).width < width)
+})
+
+test('an item frees the memory of the graphics card when it is gone', async () => {
+  const freed = []
+  const made = source => {
+    const item = box(), { geometry, material } = item.children[0]
+    material.map = new Texture()
+    for (const part of [geometry, material, material.map]) part.addEventListener('dispose', () => freed.push(source))
+    return { root: item }
+  }
+  const adding = loader(source => Promise.resolve({ default: () => made(source) }))
+  const scene = new Group(), set = props(scene, { create: adding.create, report: assert.fail })
+  const lamp = source => ({ id: 'lamp', addon: 'lamp', source, x: 0, y: 0, z: 0, yaw: 0, scale: 1, calls: {} })
+  const use = async (list, time) => {
+    set.set(list, time)
+    await adding.settled()
+    for (const later of [0, .5, 1, 2]) set.draw(time + later)
+  }
+  await use([lamp('one')], 0)
+  assert.deepEqual(freed, [])
+  await use([lamp('two')], 10)
+  assert.deepEqual(freed, ['one', 'one', 'one'])
+  await use([], 20)
+  assert.deepEqual(freed.slice(3), ['two', 'two', 'two'])
 })

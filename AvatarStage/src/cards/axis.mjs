@@ -5,11 +5,12 @@ import { fit, rise } from './text.mjs'
 
 const head = 78, foot = 74
 
-/** Columns with their left edge, and the vertical place of a value between the texts. */
+/** Columns with their left edge, and the vertical place of a value between the texts. A low box has less room for them. */
 export function axis({ chart: { values } }, box, range) {
   const slot = box.width / values.length
-  const top = box.y + head, bottom = box.y + box.height - foot
-  const least = range.low < 0 ? bottom - head : bottom
+  const most = box.height / 4, over = Math.min(head, most)
+  const top = box.y + over, bottom = box.y + box.height - Math.min(foot, most)
+  const least = range.low < 0 ? bottom - over : bottom
   const span = range.high - range.low || 1
   return {
     slot, top, bottom, left: i => box.x + i * slot, middle: i => box.x + (i + .5) * slot,

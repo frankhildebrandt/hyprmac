@@ -29,15 +29,26 @@ export function fit(context, text, { width, lines: most = 1, size, least = size 
     const lines = wrap(context, text, width)
     const fits = lines.length <= most && lines.every(line => context.measureText(line).width <= width)
     if (fits) return { lines: balanced(context, text, lines, width), size: now, weight }
-    if (now * .94 < least) return { lines: lines.slice(0, most).map(line => shorten(context, line, width)), size: now, weight }
+    if (now * .94 < least) return { lines: cut(context, lines, most, width), size: now, weight }
   }
 }
 
+/** Dots show where words are missing, in a wide line as well as after the last one. */
+function cut(context, lines, most, width) {
+  return lines.slice(0, most).map((line, i) => {
+    const isLast = i === most - 1 && lines.length > most
+    return isLast || context.measureText(line).width > width ? shorten(context, line, width) : line
+  })
+}
+
+const letters = new Intl.Segmenter()
+
+/** An emoji is one letter here, even if it consists of several characters. */
 function shorten(context, line, width) {
-  if (context.measureText(line).width <= width) return line
-  let end = line.length
-  while (end > 1 && context.measureText(line.slice(0, end) + '…').width > width) end--
-  return line.slice(0, end) + '…'
+  const kept = [...letters.segment(line)].map(({ segment }) => segment)
+  const text = () => kept.join('').trimEnd() + '…'
+  while (kept.length > 1 && context.measureText(text()).width > width) kept.pop()
+  return text()
 }
 
 export const leading = 1.18

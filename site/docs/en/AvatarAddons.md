@@ -448,8 +448,9 @@ are blocked. Put everything you need into the folder.
 - Up to 256 files and 64 MiB. Allowed types are `js`, `mjs`, `json`, `glb`,
   `png`, `jpg`, `jpeg`, `webp`, `md` and `txt`. Links are refused.
 - Up to 24 props can stand on the stage at the same time.
-- An error in `update` stops only this add-on and appears in `addonErrors`. An
-  endless loop stops the whole stage. Remove the add-on with
+- An error in `update` stops only this add-on and appears in `addonErrors`. If it
+  cannot be drawn afterwards, for example without a material, the stage hides it and
+  reports it as well. An endless loop stops the whole stage. Remove the add-on with
   `avatar_addon_remove` and restart HyprAvatar.
 - Use only models and pictures that the user is allowed to use.
 

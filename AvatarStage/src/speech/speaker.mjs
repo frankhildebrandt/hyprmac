@@ -20,8 +20,8 @@ export function speaker() {
 
   /** The phrase stays visible until the next one starts. The strength tells how much the figure is talking. */
   function at(time) {
-    const age = time - start, end = Math.min(stopped - start, phrases?.at(-1).end ?? 0) + fading
-    if (!phrases || age >= end) return undefined
+    const age = time - start, end = Math.min(stopped - start, phrases?.at(-1)?.end ?? 0) + fading
+    if (!phrases?.length || age >= end) return undefined
     const index = Math.max(0, phrases.findLastIndex(phrase => phrase.start <= age))
     const { text, start: from, end: to, readout } = phrases[index]
     const presence = 1 - smoothstep(age, end - fading, end)

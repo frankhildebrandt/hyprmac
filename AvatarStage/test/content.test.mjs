@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { axis } from '../src/cards/axis.mjs'
 import { card } from '../src/cards/card.mjs'
 import { aside } from '../src/cards/aside.mjs'
 import { entries, face } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
 import { tokens } from '../src/cards/syntax.mjs'
 import { isNumeric } from '../src/cards/table.mjs'
+import { fit } from '../src/cards/text.mjs'
 import { clock } from '../src/cards/timer.mjs'
 import { contents } from '../src/display/content.mjs'
 import { surface } from './surface.mjs'
@@ -124,4 +126,23 @@ test('long amounts and labels stay apart', () => {
 
   const [heading] = written({ label: 'w'.repeat(20) + ' ' + 'w'.repeat(39), title: 'a', qr: 'x', image: { width: 9, height: 9 } }).map(reach)
   assert.ok(heading[1] < 1240, String(heading))
+})
+
+test('a text that loses lines says so and never breaks an emoji', () => {
+  const { context } = surface(), limits = { width: 200, lines: 2, size: 20, weight: 500 }
+  const { lines } = fit(context, 'eins zwei drei vier fünf sechs sieben acht neun zehn '.repeat(6), limits)
+  assert.equal(lines.length, 2)
+  assert.ok(lines[1].endsWith('…') && context.measureText(lines[1]).width <= 200)
+  for (const width of [200, 210, 220]) {
+    assert.ok(fit(context, '😀'.repeat(60), { ...limits, width }).lines[0].isWellFormed())
+  }
+})
+
+test('bars keep their direction in a low card', () => {
+  const chart = { values: [{ value: 8 }, { value: -5 }] }
+  for (const height of [90, 200, 700]) {
+    const { level, top, bottom } = axis({ chart }, { x: 0, y: 100, width: 800, height }, { low: -5, high: 8 })
+    assert.ok(level(8) < level(0) && level(0) < level(-5))
+    assert.ok(level(8) >= top && level(-5) <= bottom)
+  }
 })

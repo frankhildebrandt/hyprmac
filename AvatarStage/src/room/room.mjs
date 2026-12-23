@@ -1,11 +1,11 @@
 /** Seamless white stage. State changes run on the clock that the caller passes in. */
-import { Color, DirectionalLight, MathUtils, Scene } from 'three'
+import { Color, DirectionalLight, Scene } from 'three'
 import { backdrop, holodeck, panel } from './backdrop.mjs'
 import { pictures } from '../pictures.mjs'
 import { floorShadow } from './shadow.mjs'
 import { softboxes } from './softbox.mjs'
 import { spots } from './spots.mjs'
-import { blendRoom } from './transition.mjs'
+import { change } from './transition.mjs'
 
 /** The stage wakes up in the empty holodeck. */
 const blank = { ambient: 1, backdrop: panel, spots: [], duration: 0 }
@@ -27,14 +27,13 @@ export function room(renderer, camera, root, report) {
   const light = spots(scene, tint)
   const wall = backdrop(scene, root.position)
   const photos = pictures(report)
-  let from = blank, target = blank, shown = blank, lit = blank, start = 0, photo
+  const lamps = change(blank)
+  let shown = blank, lit = blank, photo
   let look = { ...blank, backdrop: holodeck }
 
   function set(next, picture, time) {
-    from = shown
-    target = paintable(next)
+    lamps.set(paintable(next), time)
     look = next
-    start = time
     photo = picture
     photos.use(photo?.source)
   }
@@ -51,8 +50,7 @@ export function room(renderer, camera, root, report) {
 
   /** The boxes hold everything that casts a soft shadow on the floor. A show may change the light and send waves. */
   function draw(time, boxes, show = {}) {
-    const progress = target.duration ? MathUtils.clamp((time - start) / target.duration, 0, 1) : 1
-    shown = blendRoom(from, target, progress)
+    shown = lamps.at(time)
     lit = show.light ? show.light(shown) : shown
     dress(time, show)
     tint.set(lit.backdrop).multiplyScalar(lit.ambient)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BoxGeometry, Group, Mesh } from 'three'
+import { blame } from '../src/addon/blame.mjs'
 import { loader } from '../src/addon/loader.mjs'
 import { holder } from '../src/addon/holder.mjs'
 import { ease } from '../src/addon/ease.mjs'
@@ -207,4 +208,16 @@ test('after a reset the default look returns without a movement', async () => {
   set.set([lamp({ calls: call(0, false, false) })], 2)
   set.draw(2)
   assert.equal(seen.at(-1)[0].since, Infinity)
+})
+
+test('an add-on that breaks the drawing is hidden and named', () => {
+  const place = () => ({ item: { root: new Group() }, fail(error) { this.error = error.message } })
+  const [good, bad, empty] = [place(), place(), {}]
+  const draw = () => { if (bad.item.root.visible) throw new Error('no material') }
+  assert.throws(draw)
+  blame([empty, good, bad], draw, new Error('no material'))
+  assert.equal(bad.error, 'no material')
+  assert.deepEqual([good, bad].map(({ item }) => item.root.visible), [true, false])
+  assert.equal(good.error, undefined)
+  assert.throws(() => blame([good], () => { throw new Error('other') }, new Error('other')), /other/)
 })

@@ -72,3 +72,9 @@ test('the figure moves its mouth, its head and one hand while it talks', () => {
   assert.ok(Math.abs(loud.pose.armR[3] - quiet.pose.armR[3]) > 8)
   assert.equal(actor.at(9).pose.mouth[0], 0)
 })
+
+test('a speech without words says nothing', () => {
+  const talk = speaker()
+  talk.set({ serial: 1, phrases: [] }, 0)
+  assert.equal(talk.at(.1), undefined)
+})
