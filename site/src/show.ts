@@ -1,7 +1,7 @@
 import german from '../../assets/avatar-stage.jpg'
 import english from '../../assets/avatar-stage-en.jpg'
 
-/** What the homepages tell about the stage of HyprAvatar. Every point leads to its part of the guide. */
+/** What the homepages tell about the stage of HyprAvatar. Every point leads to its part of the guides. */
 const de = {
   picture: german,
   alt: 'Axo, ein Axolotl im Hoodie, zeigt im Holodeck auf ein Liniendiagramm',
@@ -12,14 +12,18 @@ const de = {
     {
       name: 'Vorträge',
       text: 'aus PDF oder Markdown, auf Wunsch mit Stimme über Google Cloud',
-      anchor: 'vorträge',
+      guide: 'AvatarTalks.md#vorträge',
     },
-    { name: 'Hinweise', text: 'aus Skripten und Claude Code', anchor: 'hinweise' },
-    { name: 'Filme', text: 'speichern einen Vortrag als MP4', anchor: 'film' },
-    { name: 'Add-ons', text: 'mit eigenen Figuren, Räumen und Requisiten', anchor: 'add-ons' },
+    { name: 'Hinweise', text: 'aus Skripten und Claude Code', guide: 'HyprAvatar.md#hinweise' },
+    { name: 'Filme', text: 'speichern einen Vortrag als MP4', guide: 'AvatarTalks.md#film' },
+    {
+      name: 'Add-ons',
+      text: 'mit eigenen Figuren, Räumen und Requisiten',
+      guide: 'HyprAvatar.md#add-ons',
+    },
   ],
   build: 'HyprAvatar bauen',
-  buildAnchor: 'bauen-und-starten',
+  buildGuide: 'HyprAvatar.md#bauen-und-starten',
   note: 'HyprAvatar ist noch nicht in der DMG.',
 }
 
@@ -33,14 +37,18 @@ const en: typeof de = {
     {
       name: 'Talks',
       text: 'from a PDF or Markdown, with an optional Google Cloud voice',
-      anchor: 'talks',
+      guide: 'AvatarTalks.md#talks',
     },
-    { name: 'Notices', text: 'from scripts and Claude Code', anchor: 'notices' },
-    { name: 'Films', text: 'that save a talk as an MP4', anchor: 'film' },
-    { name: 'Add-ons', text: 'with your own figures, rooms and props', anchor: 'add-ons' },
+    { name: 'Notices', text: 'from scripts and Claude Code', guide: 'HyprAvatar.md#notices' },
+    { name: 'Films', text: 'that save a talk as an MP4', guide: 'AvatarTalks.md#film' },
+    {
+      name: 'Add-ons',
+      text: 'with your own figures, rooms and props',
+      guide: 'HyprAvatar.md#add-ons',
+    },
   ],
   build: 'Build HyprAvatar',
-  buildAnchor: 'build-and-launch',
+  buildGuide: 'HyprAvatar.md#build-and-launch',
   note: 'HyprAvatar is not in the DMG yet.',
 }
 

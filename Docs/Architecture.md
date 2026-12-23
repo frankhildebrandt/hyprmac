@@ -69,8 +69,8 @@ Befehl und besitzt die vollständige Szene. Die Bühne mit Three.js läuft in
 WebKit, erhält nach jeder Änderung den ganzen Zustand und kann deshalb
 jederzeit neu geladen werden. Sie hat keinen Zugriff auf Netz oder Dateien.
 Folien und Fotos bereitet Swift als Kopien auf. Swift holt auch die optionale
-[Stimme](HyprAvatar.md#stimme) bei Google Cloud, der Schlüssel liegt im Schlüsselbund.
-Jedes Bild folgt allein aus Zustand und Uhrzeit. Für einen [Film](HyprAvatar.md#film)
+[Stimme](AvatarTalks.md#stimme) bei Google Cloud, der Schlüssel liegt im Schlüsselbund.
+Jedes Bild folgt allein aus Zustand und Uhrzeit. Für einen [Film](AvatarTalks.md#film)
 zeichnet deshalb eine zweite Bühne ohne Fenster denselben Vortrag Bild für Bild.
 [Add-ons](AvatarAddons.md) liefern Figuren, Räume und Requisiten als Module für
 diese Seite. Auch der letzte Aufruf jeder Requisite gehört zum Zustand in Swift.

@@ -8,7 +8,6 @@ interface Props {
 }
 const { lang } = Astro.props
 const text = show[lang]
-const guide = (anchor: string) => projectLink('HyprAvatar.md#' + anchor, lang)
 ---
 
 <section class="show" aria-labelledby="show">
@@ -22,13 +21,13 @@ const guide = (anchor: string) => projectLink('HyprAvatar.md#' + anchor, lang)
     <h2 id="show">{text.title}</h2>
     <p>{text.intro}</p>
     <ul>
-      {text.points.map(({ name, text, anchor }) => (
+      {text.points.map(({ name, text, guide }) => (
         <li>
-          <a href={guide(anchor)}>{name}</a> {text}
+          <a href={projectLink(guide, lang)}>{name}</a> {text}
         </li>
       ))}
     </ul>
-    <a class="own-build" href={guide(text.buildAnchor)}>
+    <a class="own-build" href={projectLink(text.buildGuide, lang)}>
       {text.build} <Icon name="arrow" size={16} />
     </a>
     <p class="note">{text.note}</p>

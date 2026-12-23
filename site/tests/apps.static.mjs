@@ -112,20 +112,45 @@ test('all four setup guides link to the latest shared disk image release in both
 
 test('both homepages show what HyprAvatar does and that it needs its own build', () => {
   for (const [root, anchors, build] of [
-    ['', ['vorträge', 'hinweise', 'film', 'add-ons'], 'bauen-und-starten'],
-    ['en/', ['talks', 'notices', 'film', 'add-ons'], 'build-and-launch'],
+    [
+      '',
+      [
+        'avatar-talks/#vorträge',
+        'hypr-avatar/#hinweise',
+        'avatar-talks/#film',
+        'hypr-avatar/#add-ons',
+      ],
+      'bauen-und-starten',
+    ],
+    [
+      'en/',
+      ['avatar-talks/#talks', 'hypr-avatar/#notices', 'avatar-talks/#film', 'hypr-avatar/#add-ons'],
+      'build-and-launch',
+    ],
   ]) {
     const show = find(page(root), 'main section.show')
     assert.ok(show, root || 'de')
     assert.match(find(show, 'img').attributes.alt, /Axo/)
-    const guide = '/hyprmac/' + root + 'docs/hypr-avatar/#'
+    const docs = '/hyprmac/' + root + 'docs/'
     assert.deepEqual(
       all(show, 'li a').map((link) => decodeURI(link.attributes.href)),
-      anchors.map((anchor) => guide + anchor),
+      anchors.map((anchor) => docs + anchor),
     )
-    assert.equal(find(show, 'a.own-build').attributes.href, guide + build)
+    assert.equal(find(show, 'a.own-build').attributes.href, docs + 'hypr-avatar/#' + build)
     assert.match(renderSync(show), root ? /not in the DMG yet/ : /noch nicht in der DMG/)
   }
+})
+
+test('every chapter about HyprAvatar carries its icon', () => {
+  for (const root of ['', 'en/'])
+    for (const chapter of ['hypr-avatar', 'avatar-talks', 'avatar-addons']) {
+      const icon = find(page(root + 'docs/' + chapter + '/'), 'link[rel="icon"]').attributes.href
+      assert.deepEqual(
+        readFileSync(icon.replace('/hyprmac/', 'dist/')),
+        readFileSync('../assets/avatar.png'),
+        root + chapter,
+      )
+    }
 })
 
 test('the DMG and its checksum link both target the advertised version on each homepage', () => {

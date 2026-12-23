@@ -38,7 +38,7 @@ const de = {
   stage: 'Vortragen und benachrichtigen',
   talk: 'HyprAvatar zeigt eine Figur auf einer Bühne. `avatar_deck_open` öffnet einen Vortrag aus einem PDF, einer Markdown-Datei oder eigenen Folien. `avatar_display_set` zeigt ein Bild oder eine Karte mit Text, Zahlen und Diagrammen. `avatar_notice_set` blendet einen Hinweis ein, `avatar_film_export` speichert den Vortrag als MP4.',
   talkGuide: 'Vorträge mit HyprAvatar',
-  talks: 'HyprAvatar.md#vorträge',
+  talks: 'AvatarTalks.md#vorträge',
   props:
     'Requisiten haben eigene Funktionen. Die Liste nennt zu jeder einen kurzen Prompt, ihre Funktionen und deren Werte. Stelle sie mit `avatar_prop_set` auf und benutze sie mit `avatar_prop_call`.',
   addons:
@@ -85,7 +85,7 @@ const en: typeof de = {
   stage: 'Give talks and show notices',
   talk: 'HyprAvatar shows a figure on a stage. `avatar_deck_open` opens a talk from a PDF, a Markdown file or your own slides. `avatar_display_set` shows a picture or a card with text, numbers and charts. `avatar_notice_set` shows a notice and `avatar_film_export` saves the talk as an MP4.',
   talkGuide: 'Talks with HyprAvatar',
-  talks: 'HyprAvatar.md#talks',
+  talks: 'AvatarTalks.md#talks',
   props:
     'Props have functions of their own. The list gives a short prompt for each one, its functions and their values. Place a prop with `avatar_prop_set` and use it with `avatar_prop_call`.',
   addons:

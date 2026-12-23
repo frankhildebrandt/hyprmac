@@ -485,9 +485,9 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.activate"` | Die Bühne öffnen und nach vorn holen. Startet HyprAvatar bei Bedarf. |
 | `"avatar.light", "stage"` | Lichtstimmung wählen. Eingebaut sind `"holodeck"`, `"day"`, `"studio"`, `"evening"`, `"stage"` und `"night"`. |
 | `"avatar.effect", "confetti"` | [Effekt](HyprAvatar.md#effekte) abspielen. Weitere Werte sind `"fireworks"`, `"sparkle"`, `"pulse"`, `"spotlight"`, `"beam"` und `"snow"`. |
-| `"avatar.say", "Hallo zusammen!"` | Die Figur [sprechen](HyprAvatar.md#sprechen) lassen. |
+| `"avatar.say", "Hallo zusammen!"` | Die Figur [sprechen](AvatarTalks.md#sprechen) lassen. |
 | `"avatar.silence"` | Das Sprechen beenden. |
-| `"avatar.voice.key"` | Nach dem Schlüssel für die [Stimme](HyprAvatar.md#stimme) fragen. |
+| `"avatar.voice.key"` | Nach dem Schlüssel für die [Stimme](AvatarTalks.md#stimme) fragen. |
 | `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` und `"surprise"`. |
 | `"avatar.mood", "happy"` | Bleibende [Stimmung](HyprAvatar.md#stimmung) wählen. Weitere Werte sind `"curious"`, `"serious"`, `"sad"`, `"sleepy"` und `"neutral"`. |
 | `"avatar.camera", "half"` | Bildausschnitt wählen. Weitere Werte sind `"auto"`, `"full"`, `"close"`, `"wide"` und `"side"`. |
@@ -497,12 +497,12 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.scene.reset"` | Zur Szene aus der Lua-Datei von HyprAvatar zurückkehren. |
 | `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Ein [Foto oder Video](HyprAvatar.md#foto-als-hintergrund) hinter die Szene legen. |
 | `"avatar.photo.remove"` | Zum Hintergrund ohne Foto zurückkehren. |
-| `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Eine Folie auf dem [Präsentationsdisplay](HyprAvatar.md#präsentationsdisplay) zeigen. |
+| `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Eine Folie auf dem [Präsentationsdisplay](AvatarTalks.md#präsentationsdisplay) zeigen. |
 | `"avatar.display.remove"` | Die Anzeige schließen. |
-| `"avatar.deck.open", '{"file":"/Users/me/talk.pdf"}'` | Einen [Vortrag](HyprAvatar.md#vorträge) beginnen. |
+| `"avatar.deck.open", '{"file":"/Users/me/talk.pdf"}'` | Einen [Vortrag](AvatarTalks.md#vorträge) beginnen. |
 | `"avatar.deck.go", "next"` | Weiterblättern, auch `previous`, `first`, `last`, `play`, `pause` oder eine Zahl. |
 | `"avatar.deck.close"` | Den Vortrag beenden. |
-| `"avatar.film.export", '{"file":"/Users/me/talk.mp4"}'` | Den offenen Vortrag als [Film](HyprAvatar.md#film) speichern. |
+| `"avatar.film.export", '{"file":"/Users/me/talk.mp4"}'` | Den offenen Vortrag als [Film](AvatarTalks.md#film) speichern. |
 | `"avatar.film.cancel"` | Den laufenden Film abbrechen. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Einen [Hinweis](HyprAvatar.md#hinweise) einblenden. |
 | `"avatar.notice.remove", "n1"` | Einen Hinweis wegnehmen. |

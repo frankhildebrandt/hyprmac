@@ -6,7 +6,7 @@ case "$target" in
   HyprMac) files=(Examples/config.lua Docs/GettingStarted.md Docs/Lua.md) ;;
   HyprBrowser) files=(Examples/browser.lua Docs/BrowserGettingStarted.md) ;;
   HyprVoice) files=(Examples/voice.lua Docs/HyprVoice.md) ;;
-  HyprAvatar) files=(Examples/avatar.lua Docs/HyprAvatar.md) ;;
+  HyprAvatar) files=(Examples/avatar.lua Docs/HyprAvatar.md Docs/AvatarTalks.md) ;;
   *) echo "Expected HyprMac, HyprBrowser, HyprVoice or HyprAvatar" >&2; exit 2 ;;
 esac
 swift build -c release --product hyprmacctl

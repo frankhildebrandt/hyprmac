@@ -455,9 +455,9 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.activate"` | Open the stage and bring it to the front. Launches HyprAvatar if needed. |
 | `"avatar.light", "stage"` | Choose a light. Built-in ones are `"holodeck"`, `"day"`, `"studio"`, `"evening"`, `"stage"` and `"night"`. |
 | `"avatar.effect", "confetti"` | Play an [effect](HyprAvatar.md#effects). Other values are `"fireworks"`, `"sparkle"`, `"pulse"`, `"spotlight"`, `"beam"` and `"snow"`. |
-| `"avatar.say", "Hallo zusammen!"` | Let the figure [speak](HyprAvatar.md#speech). |
+| `"avatar.say", "Hallo zusammen!"` | Let the figure [speak](AvatarTalks.md#speech). |
 | `"avatar.silence"` | Stop speaking. |
-| `"avatar.voice.key"` | Ask for the key of the [voice](HyprAvatar.md#voice). |
+| `"avatar.voice.key"` | Ask for the key of the [voice](AvatarTalks.md#voice). |
 | `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` and `"surprise"`. |
 | `"avatar.mood", "happy"` | Choose a lasting [mood](HyprAvatar.md#mood). Other values are `"curious"`, `"serious"`, `"sad"`, `"sleepy"` and `"neutral"`. |
 | `"avatar.camera", "half"` | Choose a framing. Other values are `"auto"`, `"full"`, `"close"`, `"wide"` and `"side"`. |
@@ -467,12 +467,12 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.scene.reset"` | Return to the scene from HyprAvatar’s Lua file. |
 | `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Put a [photo or movie](HyprAvatar.md#photo-as-backdrop) behind the scene. |
 | `"avatar.photo.remove"` | Return to the backdrop without a photo. |
-| `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Show a slide on the [presentation display](HyprAvatar.md#presentation-display). |
+| `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Show a slide on the [presentation display](AvatarTalks.md#presentation-display). |
 | `"avatar.display.remove"` | Close the display. |
-| `"avatar.deck.open", '{"file":"/Users/me/talk.pdf"}'` | Start a [talk](HyprAvatar.md#talks). |
+| `"avatar.deck.open", '{"file":"/Users/me/talk.pdf"}'` | Start a [talk](AvatarTalks.md#talks). |
 | `"avatar.deck.go", "next"` | Turn the page, also `previous`, `first`, `last`, `play`, `pause` or a number. |
 | `"avatar.deck.close"` | End the talk. |
-| `"avatar.film.export", '{"file":"/Users/me/talk.mp4"}'` | Save the open talk as a [film](HyprAvatar.md#film). |
+| `"avatar.film.export", '{"file":"/Users/me/talk.mp4"}'` | Save the open talk as a [film](AvatarTalks.md#film). |
 | `"avatar.film.cancel"` | Cancel the running film. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Show a [notice](HyprAvatar.md#notices). |
 | `"avatar.notice.remove", "n1"` | Take a notice away. |
