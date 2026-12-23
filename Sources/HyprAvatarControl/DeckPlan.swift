@@ -44,7 +44,8 @@ package struct DeckPlan {
   /// The pictures and movies of all slides.
   var files: [String] { slides.compactMap(\.patch.file) }
 
-  /// A slide without a file or card continues the previous one, for example with a detail.
+  /// A slide without a file or card continues the previous one, for example with a detail. Others start
+  /// with the size and the side of the talk.
   package func deck(
     pages: [String], side usual: Display.Side, picture: (String) throws -> String
   ) throws -> Deck {
@@ -64,7 +65,7 @@ package struct DeckPlan {
         try Self.named(index) {
           let source = try slide.patch.file.map(picture)
           var display = try slide.patch.applied(
-            to: previous, source: source, side: side, size: size)
+            to: slide.patch.hasContent ? nil : previous, source: source, side: side, size: size)
           display.transition = display.transition ?? transition
           previous = display
           previous?.shown = nil
@@ -99,6 +100,7 @@ package struct DeckPlan {
         let commands = try fields.take("commands").map(SlideCommands.read) ?? []
         let (gesture, effect): (Gesture?, Effect?) =
           (try fields.choice("gesture"), try fields.choice("effect"))
+        try fields.finish(others: DisplayPatch.names)
         return Entry(
           patch: try DisplayPatch(fields.rest), notes: notes, gesture: gesture, effect: effect,
           say: say, seconds: seconds, commands: commands)
@@ -135,6 +137,7 @@ extension DeckPlan {
           "Each slide has the fields of display in avatar_display_set and optionally notes, the text "
           + "you keep in mind. When it appears, gesture and effect play once, the figure speaks say and commands direct the stage, "
           + #"such as [["avatar.light", "stage"], ["avatar.move", -1.5, 0], ["avatar.prop.call", "wheel", "spin", {}]]. "#
+          + "Allowed are \(SlideCommands.names). "
           + "A card with shown reveals its other entries one by one. A slide without "
           + "file and card continues the previous one, for example with a detail.",
       ],
@@ -154,7 +157,7 @@ extension DeckPlan {
       ],
       "size": [
         "type": "string", "enum": Display.Size.allCases.map(\.rawValue),
-        "description": "large by default",
+        "description": "large by default. A slide can have its own size and side.",
       ],
       "side": ["type": "string", "enum": Display.Side.allCases.map(\.rawValue)],
       "transition": [

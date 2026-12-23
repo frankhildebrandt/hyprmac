@@ -5,9 +5,7 @@ enum Manifest {
   static let namePattern = "^[a-z][A-Za-z0-9_]{0,47}$"
 
   static func expect(_ fields: Message, only known: Set<String>, in owner: String) throws {
-    if let unknown = fields.keys.sorted().first(where: { !known.contains($0) }) {
-      throw CommandError("Unknown field \(unknown) in \(owner)")
-    }
+    try ObjectFields.expect(fields, only: Array(known), in: owner)
   }
 
   /// Named objects. The names become JavaScript identifiers.

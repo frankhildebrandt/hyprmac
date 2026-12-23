@@ -17,7 +17,7 @@ extension AvatarCommand {
     case .move: "Walk to a mark in metres, +x right and +z towards the audience"
     case .turn: "Turn the figure in degrees. 0 faces the audience, 90 faces right."
     case .camera:
-      "Choose a framing. auto holds the figure and all props, the others only the figure."
+      "Choose a framing. auto holds the figure, the display and all props. The others follow only the figure and may cut off the display."
     case .setPhoto:
       "Show a photo or a looping movie from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
     case .removePhoto: "Take the photo away and return to the backdrop behind it"
@@ -25,10 +25,11 @@ extension AvatarCommand {
       "Show a slide or screenshot on the glass display beside the figure, or point at a detail of it."
     case .removeDisplay: "Close the display"
     case .openDeck:
-      "Start a talk from slides, a PDF or a Markdown file. The reply names the slide and its notes, avatar.deck.go turns the pages."
+      "Start a talk from slides, a PDF or a Markdown file. The reply names the slide and its notes, avatar.deck.go turns the pages. problems lists commands of slides that will not work, seconds is the length with autoplay."
     case .goDeck:
       "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card, play and pause control autoplay. The reply holds the notes to speak."
-    case .closeDeck: "End the talk and close the display"
+    case .closeDeck:
+      "End the talk and close the display. Light, camera and props stay as the slides left them, avatar.scene.reset returns to the usual ones."
     case .setNotice:
       "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it."
     case .removeNotice: "Take a notice away before its time is over"
@@ -48,7 +49,8 @@ extension AvatarCommand {
       "Install or update an add-on from a local folder. The user confirms a new one on the Mac. "
         + "Guide: https://frankhildebrandt.github.io/hyprmac/en/agents/avatar-addons.md"
     case .removeAddon: "Uninstall an add-on and take it off the stage"
-    case .picture: "Save the current picture of the stage as PNG and return its path"
+    case .picture:
+      "Save the current picture of the stage as PNG and return its path. It replaces the last one. Wait two seconds after a change, because everything arrives with an animation."
     case .activate: "Show the stage window and bring HyprAvatar to the front"
     case .reload: "Reload the personal HyprAvatar Lua configuration"
     case .quit: "Quit HyprAvatar"

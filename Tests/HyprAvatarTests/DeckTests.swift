@@ -317,3 +317,53 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
   }
   #expect(error?.message == "In slide 1: Expected words in say")
 }
+
+@MainActor @Test func aSlideKeepsItsOwnSizeAndSideToItself() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(
+    #"{"side":"right","slides":[{"card":{"title":"a"},"size":"cinema","side":"left"},{"zoom":2},{"card":{"title":"b"}}]}"#
+  )
+  try talk.go("next")
+  #expect(talk.display?.size == .cinema && talk.display?.side == .left)
+  try talk.go("next")
+  #expect(talk.display?.size == .large && talk.display?.side == .right)
+}
+
+@MainActor @Test func aTalkNamesWhatWillNotWorkBeforeItBegins() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.fixture.install("lamp")
+  let problems =
+    try talk.open(
+      #"{"slides":[{"card":{"title":"a"},"commands":[["avatar.prop.set",{"id":"lamp"}],["avatar.light","moon"]]},{"card":{"title":"b"},"commands":[["avatar.prop.set",{"id":"lamp","x":2}],["avatar.prop.remove","chair"]]}]}"#
+    )["problems"] as? [String]
+  #expect(problems?.count == 2)
+  #expect(problems?.first?.hasPrefix("In slide 1: avatar.light: ") == true)
+  #expect(problems?.last?.hasPrefix("In slide 2: avatar.prop.remove: ") == true)
+  #expect(talk.fixture.shown.last?.props.first?.x == 1)
+}
+
+@MainActor @Test func aSlideCanShowAndRemoveNotices() async throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  var notices: [String] { talk.fixture.shown.last?.notices?.map(\.id) ?? [] }
+  try talk.open(
+    #"{"slides":[{"card":{"title":"a"}},{"card":{"title":"b"},"commands":[["avatar.notice.set",{"id":"tea","title":"Tea","seconds":0}],["avatar.notice.set",{"id":"cake","title":"Cake","seconds":0.3}]]},{"card":{"title":"c"},"commands":[["avatar.notice.remove","tea"]]}]}"#
+  )
+  #expect(notices.isEmpty)
+  try talk.go("next")
+  #expect(notices == ["tea", "cake"])
+  #expect(await eventually { notices == ["tea"] })
+  try talk.go("next")
+  #expect(notices.isEmpty)
+}
+
+@MainActor @Test func aTalkThatPlaysByItselfTellsItsLength() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  let slides =
+    #""seconds":4,"slides":[{"card":{"items":["a","b"]},"shown":1},{"card":{"timer":{"seconds":60}}}]"#
+  #expect(try talk.open(#"{"autoplay":true,\#(slides)}"#)["seconds"] as? Double == 68)
+  #expect(try talk.open("{\(slides)}")["seconds"] == nil)
+}

@@ -104,7 +104,7 @@ and `stageError` gives the reason.
 `auto` is the default. The framing follows the size of the figure, the display, all props and
 the shape of the window. When something is added, grows or moves, the camera
 follows smoothly. The scenery of rooms does not count. All other framings stay
-on the figure. During a [talk](#talks), the camera glides slowly a little to both
+on the figure and may cut off the display. During a [talk](#talks), the camera glides slowly a little to both
 sides. In front of a photo or movie it stands still.
 
 Drag anywhere on the stage to move the window. This also works when it is tiled
@@ -398,7 +398,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `autoplay` | `true` turns the pages by itself. |
 | `loop` | `true` begins again after the last slide, for example at a stand. |
 | `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. |
-| `size` | `normal`, `large` or `cinema`. The default is `large`. |
+| `size` | `normal`, `large` or `cinema`. The default is `large`. A slide can have its own size. |
 | `side`, `transition` | As for the presentation display, for all slides without their own value. |
 
 - If a card starts with `"shown": 1`, `next` first reveals its other entries. The
@@ -409,7 +409,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
   display. `next` then continues the talk.
 
 With `commands`, a slide directs the stage: light, scene, camera, walks, gestures, mood,
-effects, figures, rooms and props. Each command is a list of its name and values:
+effects, figures, rooms, props and [notices](#notices). Each command is a list of its name and values:
 
 ```sh
 hyprmacctl avatar deck open '{ "slides": [
@@ -419,7 +419,9 @@ hyprmacctl avatar deck open '{ "slides": [
 ```
 
 If a command fails, for example because a prop is missing, the talk goes on anyway.
-The reply names the reason in `problems`.
+When a talk opens, HyprAvatar tries all commands on a copy of the scene and names in
+`problems` what will not work. After the end, light, camera and props stay as the slides
+left them.
 
 With `autoplay`, the talk runs without you. A slide stays for as long as the figure
 speaks. Without `say` and `seconds`, the number of entries decides:
@@ -441,7 +443,8 @@ the menu, with `file` or like this:
 hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
-`playing` in the reply shows that the talk is running. It stops on the last slide and
+`playing` in the reply shows that the talk is running, and `seconds` tells its length when
+it opens. It stops on the last slide and
 after a restart. With `"loop": true` it begins again instead and runs until you stop it.
 If you turn a page yourself, it continues from there. `play` on the last slide starts
 the talk over.

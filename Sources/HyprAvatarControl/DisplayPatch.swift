@@ -17,10 +17,13 @@ package struct DisplayPatch {
   private let changesPoint: Bool
   private let numbers: Message
 
+  static let names = ScenePatch.names(in: schema)
+
   package init(_ json: String) throws { try self.init(AddonFunction.decode(json)) }
 
   init(_ values: Message) throws {
     var fields = values
+    try ObjectFields.expect(values, only: Self.names, in: "display")
     guard !fields.isEmpty else { throw CommandError("Expected a file or a change to the display") }
     let picture = try PictureFile.take(from: &fields)
     card = try fields.removeValue(forKey: "card").map(Card.init)
@@ -37,6 +40,9 @@ package struct DisplayPatch {
     numbers = fields
     _ = try changed(Display(source: "", side: .right))
   }
+
+  /// Without them the patch only changes what is already visible.
+  var hasContent: Bool { file != nil || hasCard }
 
   /// A different slide starts complete and without a detail. Side and size stay until they are named again.
   package func applied(

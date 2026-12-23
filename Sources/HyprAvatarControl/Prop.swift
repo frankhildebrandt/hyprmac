@@ -47,6 +47,7 @@ package struct PropPatch {
       ScenePatch.matches(id, ScenePatch.idPattern)
     else { throw CommandError("Every prop needs an ID of letters, digits, _ or -") }
     self.id = id
+    try ObjectFields.expect(fields, only: ScenePatch.names(in: Self.schema), in: "prop")
     addon = fields.removeValue(forKey: "addon") as? String
     numbers = fields
   }

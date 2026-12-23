@@ -13,6 +13,7 @@ package struct ScenePatch {
       throw CommandError("Expected the scene as a JSON object of up to 16 KiB")
     }
     self.fields = fields
+    try ObjectFields.expect(fields, only: Self.names(in: Self.schema), in: "scene")
     guard fields.keys.contains(where: { $0 != "duration" }) else {
       throw CommandError("Expected a change to the scene")
     }
@@ -32,8 +33,6 @@ package struct ScenePatch {
         next.backdrop = value as? String == Room.holodeck ? Room.holodeck : try Self.color(value)
       } else if name == "spots" {
         try merge(value, into: &next)
-      } else {
-        throw CommandError("Unknown scene field " + name)
       }
     }
     if fields["duration"] == nil && next.backdrop != room.backdrop { next.duration = 2.4 }
@@ -68,13 +67,13 @@ package struct ScenePatch {
 
   private static func edit(_ spot: Spot, with entry: Message) throws -> Spot {
     var spot = spot
+    let known = Spot.numbers.map(\.name) + ["id", "color"]
+    try ObjectFields.expect(entry, only: known, in: "spots")
     for (name, value) in entry where name != "id" {
       if name == "color" {
         spot.color = try color(value)
       } else if let field = Spot.numbers.first(where: { $0.name == name }) {
         try field.write(value, to: &spot)
-      } else {
-        throw CommandError("Unknown spot field " + name)
       }
     }
     guard [spot.x, spot.y, spot.z] != [spot.targetX, spot.targetY, spot.targetZ] else {

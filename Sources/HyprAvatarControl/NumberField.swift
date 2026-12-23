@@ -29,11 +29,9 @@ extension Array {
   /// Write named numbers. A name outside the table is an error.
   func write<Root>(_ values: Message, to root: inout Root, owner: String) throws
   where Element == NumberField<Root> {
-    for (name, value) in values {
-      guard let field = first(where: { $0.name == name }) else {
-        throw CommandError("Unknown \(owner) field \(name)")
-      }
-      try field.write(value, to: &root)
+    try ObjectFields.expect(values, only: map(\.name), in: owner)
+    for field in self {
+      if let value = values[field.name] { try field.write(value, to: &root) }
     }
   }
 }

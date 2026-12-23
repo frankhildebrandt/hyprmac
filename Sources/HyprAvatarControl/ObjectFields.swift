@@ -2,18 +2,24 @@ import HyprIPC
 
 /// Reads the fields of one JSON object and names the first fault.
 struct ObjectFields {
-  private var fields: Message
+  /// The fields that nobody has read yet.
+  private(set) var rest: Message
+  /// Everything that somebody has asked for, so that a wrong name can be answered with the right ones.
+  private var known: [String] = []
   private let owner: String
 
   init(_ value: Any, in owner: String) throws {
     guard let fields = value as? Message else {
       throw CommandError("Expected \(owner) as an object")
     }
-    self.fields = fields
+    rest = fields
     self.owner = owner
   }
 
-  mutating func take(_ name: String) -> Any? { fields.removeValue(forKey: name) }
+  mutating func take(_ name: String) -> Any? {
+    known.append(name)
+    return rest.removeValue(forKey: name)
+  }
 
   mutating func text(_ name: String, limit: Int) throws -> String? {
     guard let value = take(name) else { return nil }
@@ -56,7 +62,8 @@ struct ObjectFields {
 
   /// Without a value it is false.
   mutating func flag(_ name: String) throws -> Bool {
-    try Self.flag(name, from: &fields) ?? false
+    known.append(name)
+    return try Self.flag(name, from: &rest) ?? false
   }
 
   static func flag(_ name: String, from fields: inout Message) throws -> Bool? {
@@ -69,7 +76,8 @@ struct ObjectFields {
 
   mutating func choice<Value: RawRepresentable & CaseIterable>(_ name: String) throws -> Value?
   where Value.RawValue == String {
-    try Self.choice(name, from: &fields)
+    known.append(name)
+    return try Self.choice(name, from: &rest)
   }
 
   static func choice<Value: RawRepresentable & CaseIterable>(
@@ -83,10 +91,14 @@ struct ObjectFields {
     return choice
   }
 
-  /// The fields that nobody has read yet.
-  var rest: Message { fields }
+  /// Somebody else reads the fields in others.
+  func finish(others: [String] = []) throws {
+    try Self.expect(rest, only: known + others, in: owner)
+  }
 
-  func finish() throws {
-    if let name = fields.keys.min() { throw CommandError("Unknown field \(name) in \(owner)") }
+  static func expect(_ fields: Message, only known: [String], in owner: String) throws {
+    guard let name = Set(fields.keys).subtracting(known).min() else { return }
+    let names = Set(known).sorted().joined(separator: ", ")
+    throw CommandError("Unknown field \(name) in \(owner). Expected one of \(names)")
   }
 }

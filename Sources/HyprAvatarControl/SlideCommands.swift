@@ -3,9 +3,11 @@ import HyprIPC
 /// Commands that a slide runs when it appears, for example another light or a walk.
 enum SlideCommands {
   static let limit = 12
+  /// Named in the schema of a talk.
+  static let names = usable.map(\.rawValue).sorted().joined(separator: ", ")
   private static let usable: Set<AvatarCommand> = [
     .setScene, .light, .gesture, .mood, .effect, .move, .turn, .camera, .use, .setProp,
-    .removeProp, .callProp, .callAddon,
+    .removeProp, .callProp, .callAddon, .setNotice, .removeNotice,
   ]
 
   /// Each command is a list of its name and its values, as a client would send them.
@@ -27,8 +29,7 @@ enum SlideCommands {
     }
     let args = [name.replacing("_", with: ".")] + values
     guard let command = AvatarCommand(rawValue: args[0]), usable.contains(command) else {
-      let known = usable.map(\.rawValue).sorted().joined(separator: ", ")
-      throw CommandError("A slide cannot run \(name). Expected one of \(known)")
+      throw CommandError("A slide cannot run \(name). Expected one of \(names)")
     }
     try AvatarCommand.validated(args)
     return args

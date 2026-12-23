@@ -30,6 +30,11 @@ extension ScenePatch {
     Dictionary(uniqueKeysWithValues: fields.map { ($0.name, $0.schema) })
   }
 
+  /// The fields that a schema describes.
+  static func names(in schema: Message) -> [String] {
+    Array((schema["properties"] as? Message ?? [:]).keys)
+  }
+
   static func object(_ properties: Message, required: [String] = []) -> Message {
     [
       "type": "object", "properties": properties, "required": required,
