@@ -61,20 +61,23 @@ package struct DeckPlan {
     }
     var previous: Display?
     return Deck(
-      try slides.enumerated().map { index, slide in
-        try Self.named(index) {
-          let source = try slide.patch.file.map(picture)
-          var display = try slide.patch.applied(
-            to: slide.patch.hasContent ? nil : previous, source: source, side: side, size: size)
-          display.transition = display.transition ?? transition
-          previous = display
-          previous?.shown = nil
-          return Deck.Slide(
-            display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
-            say: slide.say,
-            seconds: slide.seconds ?? (slide.say == nil && !display.takesItsTime ? seconds : nil),
-            commands: slide.commands.isEmpty ? nil : slide.commands)
+      try SlideFaults.map(slides, title: \.patch.title) { slide in
+        guard previous != nil || slide.patch.hasContent else {
+          throw CommandError(
+            "The first slide needs a file or a card. In Markdown, begin with a heading, a text or a picture."
+          )
         }
+        let source = try slide.patch.file.map(picture)
+        var display = try slide.patch.applied(
+          to: slide.patch.hasContent ? nil : previous, source: source, side: side, size: size)
+        display.transition = display.transition ?? transition
+        previous = display
+        previous?.shown = nil
+        return Deck.Slide(
+          display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
+          say: slide.say,
+          seconds: slide.seconds ?? (slide.say == nil && !display.takesItsTime ? seconds : nil),
+          commands: slide.commands.isEmpty ? nil : slide.commands)
       }, isPlaying: isPlaying, loop: loop)
   }
 
@@ -88,30 +91,26 @@ package struct DeckPlan {
     guard let list = value as? [Any], 1...Deck.limit ~= list.count else {
       throw CommandError("Expected slides as a list of 1 to \(Deck.limit) slides")
     }
-    return try list.enumerated().map { index, value in
-      try named(index) {
-        var fields = try ObjectFields(value, in: "slides")
-        let notes = try fields.text("notes", limit: 4000)
-        let say = try fields.text("say", limit: Speech.limit)
-        if let say, Speech(say, after: nil).phrases.isEmpty {
-          throw CommandError("Expected words in say")
-        }
-        let seconds = try fields.optionalNumber("seconds", in: seconds)
-        let commands = try fields.take("commands").map(SlideCommands.read) ?? []
-        let (gesture, effect): (Gesture?, Effect?) =
-          (try fields.choice("gesture"), try fields.choice("effect"))
-        try fields.finish(others: DisplayPatch.names)
-        return Entry(
-          patch: try DisplayPatch(fields.rest), notes: notes, gesture: gesture, effect: effect,
-          say: say, seconds: seconds, commands: commands)
+    return try SlideFaults.map(list, title: title) { value in
+      var fields = try ObjectFields(value, in: "slides")
+      let notes = try fields.text("notes", limit: 4000)
+      let say = try fields.text("say", limit: Speech.limit)
+      if let say, Speech(say, after: nil).phrases.isEmpty {
+        throw CommandError("Expected words in say")
       }
+      let seconds = try fields.optionalNumber("seconds", in: seconds)
+      let commands = try fields.take("commands").map(SlideCommands.read) ?? []
+      let (gesture, effect): (Gesture?, Effect?) =
+        (try fields.choice("gesture"), try fields.choice("effect"))
+      try fields.finish(others: DisplayPatch.names)
+      return Entry(
+        patch: try DisplayPatch(fields.rest), notes: notes, gesture: gesture, effect: effect,
+        say: say, seconds: seconds, commands: commands)
     }
   }
 
-  private static func named<Value>(_ index: Int, _ work: () throws -> Value) throws -> Value {
-    do { return try work() } catch let error as CommandError {
-      throw CommandError("In slide \(index + 1): " + error.message)
-    }
+  private static func title(_ slide: Any) -> String? {
+    ((slide as? Message)?["card"] as? Message)?["title"] as? String
   }
 }
 

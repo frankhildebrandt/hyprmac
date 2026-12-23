@@ -31,6 +31,7 @@ private func slides(_ markdown: String) throws -> [Deck.Slide] {
   #expect(deck.map(\.display.card?.title) == ["Our year", "Three goals", nil])
   #expect(deck[0].display.card?.text == "Welcome to a short look back at 2026.")
   #expect(deck[1].display.card?.items == ["Measure", "Understand", "Act"])
+  #expect(deck[1].display.card?.bullets == true)
   #expect(deck[1].display.shown == nil)
   #expect(deck[2].display.card?.text == "The best talk is the one you do not notice.")
 }
@@ -40,6 +41,7 @@ private func slides(_ markdown: String) throws -> [Deck.Slide] {
   #expect(deck[0].display.shown == 1 && deck[0].display.card?.items == ["one", "two"])
   #expect(deck[1].display.card?.steps?.map(\.state) == [.done, .open])
   #expect(deck[2].display.card?.items == ["first", "second"] && deck[2].display.shown == nil)
+  #expect(deck[2].display.card?.bullets == nil)
 }
 
 @Test func tablesAndSourceCodeKeepTheirShape() throws {

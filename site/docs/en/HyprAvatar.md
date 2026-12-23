@@ -250,8 +250,9 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | --- | --- |
 | `label` | Short line above the title. |
 | `title` | Title. Alone it makes a title slide. |
-| `text` | Alone a quote, with a title a paragraph, below other content a caption. |
-| `items` | Numbered list with up to 6 points. |
+| `text` | Alone a quote, with a title a paragraph, below other content a caption. Line breaks stay if there is room. |
+| `lead` | An introductory sentence between title and content. |
+| `items` | Numbered list with up to 8 points. `"bullets": true` shows dots instead of numbers. |
 | `number` | One large number with `value` and `unit`. |
 | `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. Except for percentages, the middle of a ring shows the sum, with `focus` the share. A long line names the amount of its last or chosen point. |
 | `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
@@ -359,9 +360,11 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Markdown | On the stage |
 | --- | --- |
 | Heading or `---` | Begins a slide. The heading is its title. |
-| Paragraph or quotation | Text of the card. |
-| List with `-` or numbers | All points at once. |
+| Paragraph or quotation | Text of the card. Before a list, a table or source code it stands above, after them below. |
+| New paragraph, `<br>`, two spaces at the end of a line | New line. |
+| List with `-` or numbers | All points at once, with numbers only for a numbered list. |
 | List with `*` | The points appear one by one with `next`. |
+| Indented points | If 2 or 3 points with `-` or `*` all have points of their own, they stand side by side as columns. Otherwise the inner points follow in the same line. |
 | `- [x]` and `- [ ]` | Finished and open steps. |
 | Table, code block | Table and source code on the card. |
 | `![](picture.png)` | Alone, the picture or movie fills the display. Otherwise the picture stands on the card beside the text. The path starts at the folder of the file. |
@@ -370,8 +373,12 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
 
 Between two `---` at the beginning of the file you set values for the whole talk, one
-per line: `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. A card shows
-only one kind of content, for example a list or a table. An example to adapt is
+per line: `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. `title`,
+`author` and `date` may stand there too and have no effect. A card shows only one kind
+of content, for example a list or a table. A slide holds up to 8 points of 160
+characters each, 8 steps of 100 characters each, 8 table rows with 6 columns, 20 lines
+of source code or 500 characters of text. Pictures have to be on this Mac. If something
+does not fit, the reply names all affected slides at once. An example to adapt is
 [`Examples/avatar-talk.md`](../../../Examples/avatar-talk.md).
 
 #### Your own slides

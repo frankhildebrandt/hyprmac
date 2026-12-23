@@ -315,7 +315,7 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
   let error = #expect(throws: CommandError.self) {
     try DeckPlan(#"{"slides":[{"card":{"title":"a"},"say":" \n"}]}"#)
   }
-  #expect(error?.message == "In slide 1: Expected words in say")
+  #expect(error?.message == "In slide 1 (a): Expected words in say")
 }
 
 @MainActor @Test func aSlideKeepsItsOwnSizeAndSideToItself() throws {

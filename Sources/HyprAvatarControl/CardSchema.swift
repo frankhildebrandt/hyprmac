@@ -9,9 +9,11 @@ extension Card {
       ["text": text(Column.Point.limit), "rating": rating], ["text"],
       "A point with its own rating. Text alone takes the one of the column.")
     var schema = object([
-      "label": text(60, "Short line above the title"), "title": text(120),
-      "text": text(500, "Alone a quote, below other content a caption"),
+      "label": text(60, "Short line above the title"), "title": text(maxTitle),
+      "text": text(500, "Alone a quote, below other content a caption. Line breaks stay."),
+      "lead": text(300, "A sentence between the title and the content"),
       "items": list(1...maxItems, text(160), "A numbered list"),
+      "bullets": ["type": "boolean", "description": "Dots instead of the numbers of items"],
       "number": object(
         ["value": ["type": "number"], "unit": unit], ["value"], "One large number that counts up"),
       "chart": object(
@@ -40,7 +42,7 @@ extension Card {
         Column.range,
         object(
           [
-            "title": text(60), "rating": rating,
+            "title": text(Column.titleLimit), "rating": rating,
             "items": list(1...Column.maxItems, ["anyOf": [text(Column.Point.limit), point]]),
           ], ["items"]), "A comparison side by side, such as before and after"),
       "table": object(

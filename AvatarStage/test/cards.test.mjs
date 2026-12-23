@@ -149,3 +149,35 @@ test('new values do not interrupt the way to a chosen entry', () => {
   assert.deepEqual([now.at(10.2).chosen(0), now.at(10.2).light(1)], before)
   assert.deepEqual([now.at(15).chosen(0), now.at(15).light(1)], [1, .5])
 })
+
+test('a line break in the text stays where there is room for it', () => {
+  const limits = { width: 2000, size: 100, weight: 600 }
+  assert.deepEqual(fit(surface().context, 'one two\nthree', { ...limits, lines: 3 }).lines, ['one two', 'three'])
+  assert.deepEqual(fit(surface().context, 'one two\nthree', limits).lines, ['one two three'])
+})
+
+/** What stands on the finished card. */
+function painted(content) {
+  const { context, written } = surface(), now = moment()
+  now.set({ values: [], count: content.items?.length ?? 0 }, 0)
+  face(context, content, now.at(60), 'en')
+  return written
+}
+
+test('points of equal rank have no numbers, one size and the introduction above them', () => {
+  const words = painted({ ...list, items: ['Short', 'A point with so many words that it only fits into its line when it is smaller than the others', 'Last'], bullets: true, lead: 'We begin' })
+  assert.ok(!words.some(({ text }) => /^[1-3]$/.test(text)))
+  const place = text => words.find(line => line.text === text)
+  assert.ok(place('Drei Schritte').y < place('We begin').y && place('We begin').y < place('Short').y)
+  assert.equal(place('Short').size, place('Last').size)
+  const long = words.find(({ text }) => text.startsWith('A point'))
+  assert.ok(place('Short').size < 84 && place('Short').size <= long.size * 1.5)
+  assert.ok(painted(list).some(({ text }) => text === '3'))
+})
+
+test('eight points and a very long title stay complete', () => {
+  const title = 'What we learned in nine months about working together, patience, breaks and very different experience'
+  const words = painted({ title, items: Array.from({ length: 8 }, (_, i) => 'Point ' + i) })
+  assert.ok(!words.some(({ text }) => text.includes('…')), JSON.stringify(words))
+  assert.ok(words.every(({ y }) => y < 1080))
+})

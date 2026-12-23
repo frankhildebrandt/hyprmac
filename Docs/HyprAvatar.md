@@ -254,8 +254,9 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | --- | --- |
 | `label` | Kurze Zeile über dem Titel. |
 | `title` | Titel. Allein ergibt er eine Titelfolie. |
-| `text` | Allein ein Zitat, mit Titel ein Absatz, unter anderem Inhalt eine Bildunterschrift. |
-| `items` | Nummerierte Liste mit bis zu 6 Punkten. |
+| `text` | Allein ein Zitat, mit Titel ein Absatz, unter anderem Inhalt eine Bildunterschrift. Zeilenumbrüche bleiben erhalten, wenn Platz ist. |
+| `lead` | Ein einleitender Satz zwischen Titel und Inhalt. |
+| `items` | Nummerierte Liste mit bis zu 8 Punkten. Mit `"bullets": true` stehen Punkte statt Zahlen davor. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
 | `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
@@ -364,9 +365,11 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Markdown | Auf der Bühne |
 | --- | --- |
 | Überschrift oder `---` | Beginnt eine Folie. Die Überschrift ist ihr Titel. |
-| Absatz oder Zitat | Text der Karte. |
-| Liste mit `-` oder Zahlen | Alle Punkte auf einmal. |
+| Absatz oder Zitat | Text der Karte. Vor einer Liste, einer Tabelle oder Quelltext steht er darüber, danach darunter. |
+| Neuer Absatz, `<br>`, zwei Leerzeichen am Zeilenende | Neue Zeile. |
+| Liste mit `-` oder Zahlen | Alle Punkte auf einmal, mit Zahlen nur bei einer nummerierten Liste. |
 | Liste mit `*` | Die Punkte erscheinen mit `next` nacheinander. |
+| Eingerückte Punkte | Haben 2 oder 3 Punkte mit `-` oder `*` alle eigene Unterpunkte, stehen sie als Spalten nebeneinander. Sonst folgen die Unterpunkte in derselben Zeile. |
 | `- [x]` und `- [ ]` | Erledigte und offene Schritte. |
 | Tabelle, Codeblock | Tabelle und Quelltext auf der Karte. |
 | `![](bild.png)` | Allein füllt das Bild oder Video die Anzeige, sonst steht das Bild auf der Karte neben dem Text. Der Pfad gilt ab dem Ordner der Datei. |
@@ -375,9 +378,13 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |
 
 Zwischen zwei `---` am Anfang der Datei stehen Angaben für den ganzen Vortrag, je
-Zeile eine: `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. Eine Karte
-zeigt nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Ein Beispiel zum Abwandeln
-ist [`Examples/avatar-talk.md`](../Examples/avatar-talk.md).
+Zeile eine: `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. `title`,
+`author` und `date` dürfen dort auch stehen und haben keine Wirkung. Eine Karte zeigt
+nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Auf eine Folie passen bis zu
+8 Punkte mit je 160 Zeichen, 8 Schritte mit je 100 Zeichen, 8 Tabellenzeilen mit
+6 Spalten, 20 Zeilen Quelltext oder 500 Zeichen Text. Bilder müssen auf diesem Mac
+liegen. Passt etwas nicht, nennt die Antwort alle betroffenen Folien auf einmal. Ein
+Beispiel zum Abwandeln ist [`Examples/avatar-talk.md`](../Examples/avatar-talk.md).
 
 #### Eigene Folien
 

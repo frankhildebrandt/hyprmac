@@ -4,9 +4,12 @@ import Foundation
 enum MarkdownBlock: Equatable {
   case rule
   case heading(String)
-  /// One line of a paragraph or a quotation.
+  /// One line of a paragraph or a quotation. It ends with a line break if the next one has to begin a new line.
   case text(String)
-  case item(String, marker: Character, isDone: Bool?)
+  /// Empty lines, also in a quotation.
+  case blank
+  /// A detail is indented and belongs to the item above it.
+  case item(String, marker: Character, isDone: Bool?, isDetail: Bool)
   /// The text continues the previous list item.
   case continuation(String)
   case row([String])
@@ -15,26 +18,45 @@ enum MarkdownBlock: Equatable {
   case comment(String)
 }
 
-/// Reads a document line by line without the empty ones. Only source code and comments span several lines.
+/// Reads a document line by line. Only empty lines, source code and comments are taken together.
 struct MarkdownReader: Sequence, IteratorProtocol {
   private var lines: ArraySlice<Substring>
-  private var isInList = false
+  /// The indentation of the current list.
+  private var list: Int?
 
   init(_ lines: ArraySlice<Substring>) { self.lines = lines }
 
   mutating func next() -> MarkdownBlock? {
-    lines = lines.drop { $0.allSatisfy(\.isWhitespace) }
     guard let line = lines.popFirst() else { return nil }
     let text = line.trimmingCharacters(in: .whitespaces)
-    if isInList, line.first?.isWhitespace == true, Self.item(text) == nil {
-      return .continuation(text)
+    if text.isEmpty {
+      lines = lines.drop { $0.allSatisfy(\.isWhitespace) }
+      return .blank
     }
-    let block = fence(text) ?? comment(text) ?? Self.block(text)
-    if case .item = block { isInList = true } else { isInList = false }
-    return block
+    let indentation = line.prefix(while: \.isWhitespace).reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+    if list != nil, indentation > 0, Self.item(text) == nil { return .continuation(text) }
+    switch fence(text) ?? comment(text) ?? Self.block(text) {
+    case .item(let text, let marker, let isDone, _):
+      let isDetail = list.map { indentation >= $0 + 2 } ?? false
+      if !isDetail { list = indentation }
+      return .item(text, marker: marker, isDone: isDone, isDetail: isDetail)
+    case .text(let text):
+      list = nil
+      return .text(Self.broken(text, isHard: line.hasSuffix("  ")))
+    case let block:
+      list = nil
+      return block
+    }
+  }
+
+  /// Two blanks or a backslash at the end of a line are a hard break.
+  private static func broken(_ text: String, isHard: Bool) -> String {
+    if text.hasSuffix("\\") { return text.dropLast() + "\n" }
+    return isHard ? text + "\n" : text
   }
 
   private static func block(_ text: String) -> MarkdownBlock {
+    if text.isEmpty { return .blank }
     if text.wholeMatch(of: /-{3,}|\*{3,}|_{3,}/) != nil { return .rule }
     if let match = text.wholeMatch(of: /#{1,6}\s+(.+?)(\s+#+)?/) {
       return .heading(String(match.1))
@@ -51,7 +73,8 @@ struct MarkdownReader: Sequence, IteratorProtocol {
     guard let match = text.wholeMatch(of: /([-*+]|[0-9]+[.)])\s+(?:\[([ xX])\]\s+)?(.+)/),
       let marker = match.1.last
     else { return nil }
-    return .item(String(match.3), marker: marker, isDone: match.2.map { $0 != " " })
+    return .item(
+      String(match.3), marker: marker, isDone: match.2.map { $0 != " " }, isDetail: false)
   }
 
   /// A cell can hold an escaped bar.

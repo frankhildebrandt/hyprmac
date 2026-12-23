@@ -22,7 +22,8 @@ package struct Card: Codable, Equatable, Sendable {
   }
 
   static let contents = "items, number, chart, tiles, steps, columns, table, code and timer"
-  static let maxItems = 6
+  static let maxItems = 8
+  static let maxTitle = 160
   static let maxLink = 500
   static let maxValues = 31
 
@@ -30,7 +31,11 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var label: String?
   package private(set) var title: String?
   package private(set) var text: String?
+  /// A sentence between the title and the content.
+  package private(set) var lead: String?
   package private(set) var items: [String]?
+  /// The items have equal rank and therefore no numbers.
+  package private(set) var bullets: Bool?
   package private(set) var number: Amount?
   package private(set) var chart: Chart?
   package private(set) var tiles: [Tile]?
@@ -57,10 +62,12 @@ package struct Card: Codable, Equatable, Sendable {
   init(_ value: Any) throws {
     var fields = try ObjectFields(value, in: "card")
     label = try fields.text("label", limit: 60)
-    title = try fields.text("title", limit: 120)
+    title = try fields.text("title", limit: Self.maxTitle)
     text = try fields.text("text", limit: 500)
     accent = try fields.text("accent", limit: 7)
+    lead = try fields.text("lead", limit: 300)
     items = try fields.take("items").map(Self.items)
+    bullets = try fields.flag("bullets") ? true : nil
     number = try fields.take("number").map(Self.amount)
     chart = try fields.take("chart").map(Self.chart)
     tiles = try fields.take("tiles").map { try Self.list("tiles", 1...Tile.limit, $0, Tile.init) }
@@ -81,6 +88,10 @@ package struct Card: Codable, Equatable, Sendable {
       $0 != nil
     }
     guard contents < 2 else { throw CommandError("A card holds only one of " + Self.contents) }
+    guard bullets == nil || items != nil else { throw CommandError("bullets needs items") }
+    guard lead == nil || contents == 1 else {
+      throw CommandError("lead introduces one of " + Self.contents + ". Use text without them.")
+    }
     guard contents == 1 || title != nil || text != nil || qr != nil else {
       throw CommandError("A card needs at least a title, a text or one of " + Self.contents)
     }
@@ -117,9 +128,10 @@ package struct Card: Codable, Equatable, Sendable {
   }
 
   private static func items(_ value: Any) throws -> [String] {
-    guard let items = value as? [String], 1...maxItems ~= items.count,
-      items.allSatisfy({ 1...160 ~= $0.count })
-    else { throw CommandError("Expected items as 1 to \(maxItems) texts of up to 160 characters") }
+    let expected = "Expected items as 1 to \(maxItems) texts of up to 160 characters"
+    guard let items = value as? [String] else { throw CommandError(expected) }
+    guard 1...maxItems ~= items.count else { throw CommandError(expected + ", not \(items.count)") }
+    guard items.allSatisfy({ 1...160 ~= $0.count }) else { throw CommandError(expected) }
     return items
   }
 
