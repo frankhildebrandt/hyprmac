@@ -19,6 +19,12 @@ hyprmacctl avatar display set '{ "zoom": 1, "point": null }'
 hyprmacctl avatar display remove
 ```
 
+Ein flacher Projektor steht mittig unter der Glasplatte. Aus seiner cyanfarbenen
+Linse fällt ein Lichtfächer auf die Unterkante. Im Hochformat schwebt der
+Projektor knapp unter der Platte, damit der Lichtfächer über der Figur bleibt.
+Die Kamera `auto` zeigt den Projektor mit an. Reicht der nutzbare Boden eines
+Raums nicht bis unter die Platte, schwebt er auch dort direkt unter dem Glas.
+
 Die Figur wendet sich mit dem ganzen Körper der Anzeige zu, ihr Gesicht bleibt beim
 Publikum. Sie schaut kurz zu jeder neuen Folie und weist mit dem Arm darauf, wenn sie nicht gerade eine Geste spielt. Mit `point` zeigt sie auf das Detail,
 und eine Umrandung hebt es hervor. Das können auch Figuren aus Add-ons. Bei einer
