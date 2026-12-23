@@ -63,6 +63,12 @@
   background: #b192ff14;
   border-radius: 0.28em;
 }
+.prose p img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
 .prose pre {
   white-space: pre-wrap;
   padding: 18px;
