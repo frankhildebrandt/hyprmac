@@ -22,6 +22,23 @@ import Testing
   }
 }
 
+@Test func aDetailSlideKeepsTheProjectionWaitingForTheOtherSide() throws {
+  let plan = try DeckPlan(
+    #"""
+    {"projection":"tiles","slides":[
+      {"card":{"title":"First"},"side":"right"},
+      {"card":{"title":"Second"},"side":"left","projection":"line","seconds":0.5},
+      {"point":{"x":0.2,"y":0.3},"zoom":2}
+    ]}
+    """#)
+  let deck = try plan.deck(pages: [], side: .right) { $0 }
+  var state = try StageState(light: "day", camera: .auto, lights: LightTable())
+  for (slide, time) in zip(deck.slides, [0.0, 5, 5.5]) {
+    state.show(slide.display, now: Date(timeIntervalSinceReferenceDate: time))
+  }
+  #expect(state.display?.projection == .line)
+}
+
 @Test func onlyTheLastPendingProjectionCountsAfterRemoval() throws {
   var state = try StageState(light: "day", camera: .auto, lights: LightTable())
   let start = Date(timeIntervalSinceReferenceDate: 700)

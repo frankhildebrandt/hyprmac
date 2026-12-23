@@ -85,7 +85,6 @@ package struct DeckPlan {
         display.transition = display.transition ?? transition
         previous = display
         previous?.shown = nil
-        previous?.projection = nil
         isUnclear = false
         return Deck.Slide(
           display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
