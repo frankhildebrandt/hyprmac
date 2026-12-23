@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { axis } from '../src/cards/axis.mjs'
 import { card } from '../src/cards/card.mjs'
 import { aside } from '../src/cards/aside.mjs'
-import { entries, face } from '../src/cards/face.mjs'
+import { entries, face, values } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
 import { tokens } from '../src/cards/syntax.mjs'
 import { isNumeric } from '../src/cards/table.mjs'
@@ -145,4 +145,51 @@ test('bars keep their direction in a low card', () => {
     assert.ok(level(8) < level(0) && level(0) < level(-5))
     assert.ok(level(8) >= top && level(-5) <= bottom)
   }
+})
+
+/** A line over many days with long names. */
+const month = { chart: { kind: 'line', unit: 'Stück', values: Array.from({ length: 30 }, (_, i) => ({ label: `${i + 1}. Nov.`, value: 100 + i })) } }
+const settled = (content, focus) => {
+  const { context, written } = surface(), now = moment()
+  now.set({ values: values(content), count: 30, focus }, 0)
+  face(context, content, now.at(30), 'de')
+  return written.filter(({ alpha }) => alpha > .05).map(({ text }) => text)
+}
+
+test('a long line names only as many points as are readable', () => {
+  const labels = settled(month).filter(text => text.includes('.'))
+  assert.ok(labels.length >= 4 && labels.length < 30 && labels.every(text => /^\d+\. Nov\.$/.test(text)), labels.join('|'))
+  assert.ok(settled(month, 14).includes('14. Nov.'))
+})
+
+test('the frame around a chosen point holds its amount and its name', () => {
+  const [first, ...others] = entries(surface().context, month)
+  for (const { width } of [first, ...others]) assert.ok(width * 1920 >= 150)
+  assert.ok(first.x - first.width / 2 >= 0 && others.at(-1).x + first.width / 2 <= 1)
+})
+
+test('a long line shows the amount of its last or its chosen point', () => {
+  const amounts = focus => settled(month, focus).filter(text => /^1\d\d$/.test(text))
+  assert.deepEqual([amounts(), amounts(14)], [['129'], ['113']])
+})
+
+test('a ring shows its sum and the share of a chosen part', () => {
+  const ring = unit => ({ chart: { kind: 'ring', unit, values: [30, 50, 20, 100].map(value => ({ label: 'x', value })) } })
+  assert.ok(settled(ring('h')).includes('200 h'))
+  const chosen = settled(ring('h'), 2)
+  assert.ok(chosen.includes('25 %') && !chosen.includes('200 h'))
+  assert.ok(!settled(ring('%')).includes('200 %'))
+})
+
+test('money shows cents or none, and the unit follows the visible number', () => {
+  const shown = value => settled({ number: { value, unit: '€' } })
+  assert.deepEqual([shown(48250.5), shown(120)], [['48.250,50', '€'], ['120', '€']])
+  const unit = value => written({ number: { value: 12000, unit: 'Anfragen' } }, { value: () => value }).find(({ text }) => text === 'Anfragen').x
+  assert.ok(unit(988) < unit(12000))
+})
+
+test('a long point beside a QR code keeps its end', () => {
+  const items = ['Code mit der Kamera scannen', 'Fehler gleich hier melden, damit wir sie noch vor dem Wochenende beheben können.']
+  const texts = written({ title: 'Neue Suche', items: [...items, items[1]], qr: 'x', image: { width: 9, height: 9 } }).map(({ text }) => text)
+  assert.ok(texts.every(text => !text.includes('…')), texts.join('|'))
 })

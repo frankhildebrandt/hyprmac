@@ -17,8 +17,9 @@ export const areas = (context, card, box) =>
 
 export function paint(context, card, box, now, locale) {
   const { values, unit } = card.chart, { radius, middle, rows } = layout(card, box)
-  const amounts = values.map((_, i) => Math.max(0, now.value(i))), digits = decimals(values.map(entry => entry.value))
+  const amounts = values.map((_, i) => Math.max(0, now.value(i))), digits = decimals(values.map(entry => entry.value), unit)
   const whole = Math.max(1e-9, values.reduce((sum, entry) => sum + entry.value, 0), amounts.reduce((a, b) => a + b, 0))
+  if (unit !== '%') centre(context, card, amounts, { middle, radius, digits, locale }, now)
   let angle = -Math.PI / 2
   rows.forEach(({ x, y, width, height }, i) => {
     const colour = colourOf(i, card.accent), sweep = amounts[i] / whole * 2 * Math.PI * now.arrival(i), light = now.light(i)
@@ -38,6 +39,19 @@ export function paint(context, card, box, now, locale) {
     const name = fit(context, values[i].label, { width: width * .52 - 60, size: size * .9, weight: 500 })
     rise(context, name, { x: x + 70, y: line - name.size * .6, colour: soft, progress, opacity: light })
     rise(context, value, { x: x + width, y: line - value.size * .6, colour: ink, progress, align: 'right', opacity: light })
+  })
+}
+
+/** The sum stands in the middle, or the share of the chosen part. */
+function centre(context, { chart: { values, unit } }, amounts, { middle: [x, y], radius, digits, locale }, now) {
+  const sum = amounts.reduce((a, b) => a + b, 0), progress = now.enter(3)
+  const write = (text, opacity) => {
+    const words = fit(context, text, { width: radius * 1.15, size: radius * .36, least: radius * .12, weight: 700 })
+    rise(context, words, { x, y: y - words.size * .6, colour: ink, progress, align: 'center', opacity })
+  }
+  write(format(sum, digits, locale) + (unit ? ' ' + unit : ''), 1 - values.reduce((all, _, i) => all + now.chosen(i), 0))
+  amounts.forEach((amount, i) => {
+    if (now.chosen(i)) write(format(100 * amount / Math.max(1e-9, sum), 0, locale) + ' %', now.chosen(i))
   })
 }
 

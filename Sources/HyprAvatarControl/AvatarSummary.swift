@@ -4,7 +4,8 @@ extension AvatarCommand {
     switch self {
     case .status: "Read the scene, the figure, the camera, available lights and errors"
     case .setScene: "Change ambient light, backdrop and spotlights in one step"
-    case .resetScene: "Return to the configured light, position and camera"
+    case .resetScene:
+      "Clear the stage and return to the configured scene, light and camera. The display, a talk and notices close too."
     case .light: "Replace the light by a named mood. avatar.status lists the available names."
     case .gesture: "Play a gesture once"
     case .mood:

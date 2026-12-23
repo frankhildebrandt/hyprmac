@@ -19,7 +19,7 @@ extension Card {
           "kind": ["type": "string", "enum": Chart.Kind.allCases.map(\.rawValue)],
           "values": list(1...maxValues, entry),
           "unit": unit,
-        ], ["kind", "values"], "Up to 12 bars, 24 points of a line or 8 shares of a ring"),
+        ], ["kind", "values"], "Up to 12 bars, \(maxValues) points of a line or 8 shares of a ring"),
       "tiles": list(
         1...Tile.limit,
         object(

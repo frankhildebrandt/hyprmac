@@ -6,7 +6,7 @@ import { MathUtils } from 'three'
 
 const { lerp, smootherstep, smoothstep } = MathUtils
 /** The glass opens first, then the content follows. */
-const opening = .45, stagger = .11, counting = 1.2, latest = 8
+const opening = .45, stagger = .11, slowest = 1.6, counting = 1.2, latest = 8
 const dimmed = .5
 
 const extremes = values => ({ low: Math.min(0, ...values), high: Math.max(0, ...values) })
@@ -16,23 +16,28 @@ export function moment() {
   let caption, renewed
   let before = { values: [], range: extremes([]), focus: 0 }
 
+  /** The time between two entries. Many of them hurry, so that the last one does not come too late. */
+  const rhythm = many => Math.min(stagger, slowest / Math.max(1, many))
+
   const settling = (time, i) => smootherstep(time - changed - Math.min(i, latest) * .06, 0, counting)
   const valueAt = (time, i) => lerp(before.values[i] ?? 0, values[i] ?? 0, settling(time, i))
   const arrivalAt = (time, { start, from, to }) => lerp(from, to, smootherstep(time - start, 0, .7))
+  /** Each end of the scale moves together with the value that defines it. */
   const rangeAt = time => {
-    const now = extremes(values), t = settling(time, 0)
-    return { low: lerp(before.range.low, now.low, t), high: lerp(before.range.high, now.high, t) }
+    const { low, high } = extremes(values), at = edge => settling(time, Math.max(0, values.indexOf(edge)))
+    return { low: lerp(before.range.low, low, at(low)), high: lerp(before.range.high, high, at(high)) }
   }
   const lit = (chosen, i) => !chosen || chosen === i + 1 ? 1 : dimmed
 
   /** Entries that are already visible stay, further ones follow one after the other. */
   function reveal(shown, time) {
     const next = Array.from({ length: count }, (_, i) => arrivals[i] ?? { start: 0, from: 0, to: 0 })
+    const step = rhythm(next.filter((entry, i) => i < shown && !entry.to).length)
     let order = 0
     arrivals = next.map((entry, i) => {
       const to = i < shown ? 1 : 0
       if (to === entry.to) return entry
-      return { from: arrivalAt(time, entry), to, start: time + (to ? order++ * stagger : 0) }
+      return { from: arrivalAt(time, entry), to, start: time + (to ? order++ * step : 0) }
     })
   }
 
@@ -50,7 +55,7 @@ export function moment() {
     focus = next.focus ?? 0
     changed = start
     reveal(next.shown ?? count, start)
-    last = start + 2 + count * stagger
+    last = start + 2 + count * rhythm(count)
   }
 
   const enterAt = (time, order) => smootherstep(time - born - order * .13, 0, .8)
@@ -64,6 +69,8 @@ export function moment() {
     arrival: i => arrivals[i] ? arrivalAt(time, arrivals[i]) : 0,
     value: i => valueAt(time, i),
     light: i => lerp(lit(before.focus, i), lit(focus, i), smoothstep(time - changed, 0, .45)),
+    /** How much an entry is the chosen one. */
+    chosen: i => lerp(Number(before.focus === i + 1), Number(focus === i + 1), smoothstep(time - changed, 0, .45)),
     range: rangeAt(time),
   })
   return { set, at, moves: time => time < last }
