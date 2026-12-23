@@ -511,8 +511,9 @@ hyprmacctl avatar effect confetti
 ### Notices
 
 Notices float in front of the stage and keep their size with every camera. They
-swing in from the side, stack up and make way for the display. The camera makes room
-for the two newest, so that they cover nothing. In the holodeck, a wave of their
+swing in from the side and stack up. The camera makes room, so that they cover nothing.
+Beside a display or props, the third and fourth stand on the other side for that. Only in
+a tall, narrow window they then cover something. In the holodeck, a wave of their
 color runs through the grid. The figure glances at every new one, and for a moment its
 face matches: it is happy about a success and sad about an error. A notice that changes
 its kind calls in the same way.
@@ -527,14 +528,14 @@ hyprmacctl avatar notice remove upload
 | Field | Meaning |
 | --- | --- |
 | `title` | A few words. Only a new notice needs it. |
-| `text` | One or two short lines. |
+| `text` | One or two short lines. Longer texts become smaller. |
 | `kind` | `info`, `success`, `warning`, `error`, `reminder` or `message`. Sets the color and the sign. |
 | `progress` | A bar from `0` to `1`. The notice stays until it is full. |
 | `seconds` | Duration, 8 seconds by default. `0` keeps it. The ring around the sign shows how much of it is left. |
 | `id` | The same ID changes a visible notice. Without one, HyprAvatar assigns an ID and returns it in `notice`. |
 
 At most four notices are visible at the same time, and another one pushes out the
-oldest. They don't return after a restart.
+oldest. Errors stay the longest. They don't return after a restart.
 
 #### Notices from programs
 

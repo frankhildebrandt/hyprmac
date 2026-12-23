@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import { PerspectiveCamera, Scene } from 'three'
 import { board } from '../src/notices/board.mjs'
 import { notices } from '../src/notices/notices.mjs'
+import { height, plate } from '../src/notices/plate.mjs'
+import { surface } from './surface.mjs'
 
 const note = (id, more = {}) => ({ id, title: id, kind: 'info', ...more })
 
@@ -168,4 +170,39 @@ test('a notice shows how much of its time is left', () => {
   assert.equal(show.at(99)[1].left, 1)
   show.set([note('a', { seconds: 10, text: 'more' })], 8)
   assert.equal(left(8), 1)
+})
+
+test('beside a display four notices share the upper edge, next to the figure alone they stay on its free side', () => {
+  const camera = new PerspectiveCamera(26, 1.32, .05, 120)
+  const scene = new Scene(), shown = notices(scene, () => ({ texture: {}, draw() {}, dispose() {} }))
+  const places = (time, isShared) => {
+    shown.draw(time, camera, 'left', isShared)
+    return scene.children[0].children.map(({ position, scale }) => ({ x: position.x, y: position.y, half: scale.x * 1280 / 340 / 2 }))
+  }
+  shown.set([note('a'), note('b'), note('c'), note('d')], 0)
+  const alone = places(5, false)
+  assert.ok(alone.every(({ x }) => x < 0) && new Set(alone.map(({ y }) => y)).size === 4)
+  places(6, true)
+  const shared = places(9, true), lowest = .5 - shown.covered(9, 1.32).top
+  assert.equal(shared.filter(({ x }) => x < 0).length, 2)
+  for (const { x, y, half } of shared) {
+    assert.ok(y > lowest && Math.abs(x) + half < .66)
+    assert.ok(Math.abs(x) > half)
+  }
+})
+
+test('a long notice becomes smaller instead of losing its end', () => {
+  const lines = notice => {
+    const { context, written } = surface()
+    plate(() => ({ getContext: () => context })).draw({ notice, age: 9, call: 9, left: 1, progress: notice.progress })
+    return written
+  }
+  const words = 'Die Sicherung der Kundendatenbank ist fehlgeschlagen.', more = Array(4).fill(words).join(' ')
+  for (const extra of [{}, { progress: .4 }]) {
+    const long = lines({ title: words, text: more, kind: 'error', ...extra })
+    assert.ok(long.length > 3 && long.every(({ text }) => !text.includes('…')), long.map(({ text }) => text).join('|'))
+    assert.ok(long.every(({ y, size }) => y - size > 34 && y < height - (extra.progress ? 82 : 34)))
+  }
+  const [title, text] = lines({ title: 'Tee ist fertig', text: 'In der Küche', kind: 'info' })
+  assert.deepEqual([title.size, text.size], [62, 44])
 })

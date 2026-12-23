@@ -57,6 +57,16 @@ import Testing
   #expect(await eventually { desk.notices.isEmpty })
 }
 
+@MainActor @Test func anErrorStaysWhileOthersCanMakeRoom() throws {
+  let desk = try Desk()
+  defer { desk.fixture.close() }
+  try desk.notify(#"{"title":"e1","kind":"error"}"#)
+  for title in 1...4 { try desk.notify(#"{"title":"\#(title)"}"#) }
+  #expect(desk.notices.map(\.title) == ["e1", "2", "3", "4"])
+  for title in 2...5 { try desk.notify(#"{"title":"e\#(title)","kind":"error"}"#) }
+  #expect(desk.notices.map(\.title) == ["e2", "e3", "e4", "e5"])
+}
+
 @MainActor @Test func theOldestNoticeMakesRoomAndOneCanBeRemoved() throws {
   let desk = try Desk()
   defer { desk.fixture.close() }
