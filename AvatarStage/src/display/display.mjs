@@ -13,7 +13,7 @@ export function display(scene, report, load, createCard) {
   const plate = glassPlate(), shown = track()
   plate.panel.visible = false
   scene.add(plate.panel)
-  let frame, attention, grown, deck
+  let frame, attention, grown, deck, side
   const progress = follow(0, .9), talking = follow(0, .9)
   const space = new Box3()
 
@@ -56,6 +56,7 @@ export function display(scene, report, load, createCard) {
     content.draw(time, shown.uses)
     plate.panel.visible = Boolean(now)
     attention = undefined
+    side = now?.side
     space.makeEmpty()
     if (!now) {
       grown = undefined
@@ -70,14 +71,17 @@ export function display(scene, report, load, createCard) {
     plate.panel.updateMatrixWorld()
     const { sign, above } = frame
     attention = { goal: locate(now.goal, now.view), sign, above, strength: now.strength, look: now.look }
-    if (shown.side) reserve(frame, mark)
+    if (now.takesRoom) reserve(frame, mark)
   }
 
-  /** The camera makes room before the glass has unfolded and follows when it changes its shape. */
+  /**
+   * The camera makes room before the glass has unfolded, follows when it changes its shape and stays
+   * until most of it has dissolved.
+   */
   function reserve({ center, width, height }, { x, z }) {
     const size = new Vector3(width + 2 * border, height + 2 * border, .2)
     space.setFromCenterAndSize(center.clone().add(new Vector3(x, 0, z)), size)
   }
 
-  return { set, draw, space, settled: content.settled, get attention() { return attention }, get side() { return shown.side }, get margin() { return frame?.margin } }
+  return { set, draw, space, settled: content.settled, get attention() { return attention }, get side() { return side }, get margin() { return frame?.margin } }
 }
