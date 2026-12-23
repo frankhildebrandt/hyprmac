@@ -13,7 +13,7 @@ function studio(files = {}) {
     if (!files[source]) throw new Error('Cannot load ' + source)
     return { image: files[source], dispose: () => freed.push(source) }
   }
-  return { page: pages(load, () => context.canvas), pictures, loaded, freed }
+  return { page: pages(() => {}, load, () => context.canvas), pictures, loaded, freed }
 }
 
 test('a page shows the whole card with every entry and tells where its words are', async () => {

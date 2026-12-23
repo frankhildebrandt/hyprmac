@@ -14,7 +14,7 @@ import HyprAvatarControl
   func make(
     _ talk: FilmTalk, _ format: FilmFormat?, _ file: URL, _ progress: (Double) -> Void
   ) async throws {
-    guard let format else { return try await print(talk.deck, file, progress) }
+    guard let format else { return try await print(talk, file, progress) }
     try await shoot(talk, format, file, progress)
   }
 

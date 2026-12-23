@@ -22,6 +22,8 @@ package struct DeckPlan {
   private let seconds: Double?
   private let isPlaying: Bool
   private let loop: Bool
+  /// The ID of a design for the whole talk.
+  private let design: String?
 
   private static let seconds = 0.5...600
 
@@ -34,9 +36,13 @@ package struct DeckPlan {
     seconds = try fields.optionalNumber("seconds", in: Self.seconds)
     isPlaying = try fields.flag("autoplay")
     loop = try fields.flag("loop")
+    design = try fields.text("design", limit: 48)
     start = try fields.take("slide").map(Self.start) ?? 1
     slides = try fields.take("slides").map(Self.slides) ?? []
     try fields.finish()
+    if let design, !ScenePatch.matches(design, AddonManifest.idPattern) {
+      throw CommandError("Expected design as the ID of an installed design")
+    }
     guard document == nil || slides.isEmpty else {
       throw CommandError("Expected either file or slides")
     }
@@ -58,37 +64,46 @@ package struct DeckPlan {
     let side = side ?? usual
     if document != nil {
       return Deck(
-        pages.map {
-          Deck.Slide(
-            display: display($0, side), notes: nil, gesture: nil, effect: nil, say: nil,
-            seconds: seconds, commands: nil)
-        },
+        dressed(
+          pages.map {
+            Deck.Slide(
+              display: display($0, side), notes: nil, gesture: nil, effect: nil, say: nil,
+              seconds: seconds, commands: nil)
+          }),
         isPlaying: isPlaying, loop: loop)
     }
     var previous: Display?
     /// Slides that continue a faulty one cannot be judged.
     var isUnclear = false
     return Deck(
-      try SlideFaults.map(slides, title: \.patch.title) { slide -> Deck.Slide? in
-        if slide.patch.hasContent { isUnclear = true } else if isUnclear { return nil }
-        guard previous != nil || slide.patch.hasContent else {
-          throw CommandError(
-            "The first slide needs a file or a card. In Markdown, begin with a heading, a text or a picture."
-          )
-        }
-        let sources = try slide.patch.files.map(picture)
-        var display = try slide.patch.applied(
-          to: slide.patch.hasContent ? nil : previous, sources: sources, side: side, size: size)
-        display.transition = display.transition ?? transition
-        previous = display
-        previous?.shown = nil
-        isUnclear = false
-        return Deck.Slide(
-          display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
-          say: slide.say,
-          seconds: slide.seconds ?? (slide.say == nil && !display.takesItsTime ? seconds : nil),
-          commands: slide.commands.isEmpty ? nil : slide.commands)
-      }.compactMap(\.self), isPlaying: isPlaying, loop: loop)
+      dressed(
+        try SlideFaults.map(slides, title: \.patch.title) { slide -> Deck.Slide? in
+          if slide.patch.hasContent { isUnclear = true } else if isUnclear { return nil }
+          guard previous != nil || slide.patch.hasContent else {
+            throw CommandError(
+              "The first slide needs a file or a card. In Markdown, begin with a heading, a text or a picture."
+            )
+          }
+          let sources = try slide.patch.files.map(picture)
+          var display = try slide.patch.applied(
+            to: slide.patch.hasContent ? nil : previous, sources: sources, side: side, size: size)
+          display.transition = display.transition ?? transition
+          previous = display
+          previous?.shown = nil
+          isUnclear = false
+          return Deck.Slide(
+            display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
+            say: slide.say,
+            seconds: slide.seconds ?? (slide.say == nil && !display.takesItsTime ? seconds : nil),
+            commands: slide.commands.isEmpty ? nil : slide.commands)
+        }.compactMap(\.self)), isPlaying: isPlaying, loop: loop)
+  }
+
+  /// The first slide also puts on the design, so that it belongs to the talk like all other commands.
+  private func dressed(_ slides: [Deck.Slide]) -> [Deck.Slide] {
+    guard let design, var first = slides.first else { return slides }
+    first.commands = [[AvatarCommand.use.rawValue, design]] + (first.commands ?? [])
+    return [first] + slides.dropFirst()
   }
 
   private func display(_ page: String, _ side: Display.Side) -> Display {
@@ -182,12 +197,18 @@ extension DeckPlan {
         "description": "large by default. A slide can have its own size and side.",
       ],
       "side": ["type": "string", "enum": Display.Side.allCases.map(\.rawValue)],
+      "design": [
+        "type": "string", "pattern": AddonManifest.idPattern,
+        "description":
+          "The company design that all cards of the talk wear, as the ID of an add-on of the kind design: colours, logo and fonts, "
+          + "also in films and PDFs. avatar_addon_list names them, hologram is the usual look. Leave out accent in the cards.",
+      ],
       "transition": [
         "type": "string", "enum": Display.Transition.allCases.map(\.rawValue),
         "description": "For every slide without its own",
       ],
     ])
-    fields["description"] = "Use either file or slides."
+    fields["description"] = "Use either file or slides. The other fields go with both."
     return fields
   }
 }

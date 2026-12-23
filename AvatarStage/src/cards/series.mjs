@@ -3,7 +3,7 @@ import { axis, baseline, beside, names, turning } from './axis.mjs'
 import { bar } from './bar.mjs'
 import { legend } from './legend.mjs'
 import { decimals, format } from './number.mjs'
-import { apart, colourOf, ink } from './style.mjs'
+import { apart, colourOf, faded, ink, soft } from './style.mjs'
 import { fit, rise } from './text.mjs'
 import { band, dot, progressOf, stroke, trail } from './trace.mjs'
 
@@ -67,7 +67,7 @@ function lines(context, { chart, accent }, scale, now) {
   const { values, series, stacked } = chart, share = progressOf(values.length, now), entries = values.map((_, i) => parts(chart, now, i))
   const edge = (s, end) => trail(entries.map((entry, i) => [scale.middle(i), scale.level(entry[s][end])]), share)
   values.forEach((_, i) => {
-    context.fillStyle = `rgba(157,180,198,${.4 * now.chosen(i)})`
+    context.fillStyle = faded(soft, .4 * now.chosen(i))
     if (now.chosen(i)) context.fillRect(scale.middle(i) - 1.5, scale.top, 3, scale.level(0) - scale.top)
   })
   series.forEach((_, s) => {

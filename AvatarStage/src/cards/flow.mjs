@@ -1,8 +1,7 @@
 /** Boxes with links between them, for a process or an architecture. Light runs along active links. */
 import { MathUtils } from 'three'
 import { plan } from './plan.mjs'
-import { ratings } from './rating.mjs'
-import { apart, blend, glowing, ink, soft } from './style.mjs'
+import { apart, blend, glowing, ground, ink, ratings, soft } from './style.mjs'
 import { heightOf, rise } from './text.mjs'
 
 const { clamp } = MathUtils
@@ -98,7 +97,7 @@ function paintLink(context, { way, isBeside, place, text }, { progress, active, 
   const { point: [x, y], angle } = way.at(way.length / 2), slope = Math.abs(Math.sin(angle)), high = heightOf(text)
   const spot = place ? { ...place, x: place.x + place.width * { left: 0, center: .5, right: 1 }[place.align] }
     : { x, y: y - high * (isBeside && slope < .2 ? 1.1 : .5), align: 'center' }
-  rise(context, text, { ...spot, colour: ink, progress: clamp(progress * 2 - 1, 0, 1), halo: '#0a1a27' })
+  rise(context, text, { ...spot, colour: ink, progress: clamp(progress * 2 - 1, 0, 1), halo: ground })
 }
 
 export function paint(context, { flow, accent }, box, now) {

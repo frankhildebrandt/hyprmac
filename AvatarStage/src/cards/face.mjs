@@ -15,7 +15,8 @@ import * as ring from './ring.mjs'
 import * as scatter from './scatter.mjs'
 import * as series from './series.mjs'
 import * as steps from './steps.mjs'
-import { accent, font, height, ink, margin, soft, width } from './style.mjs'
+import { signature } from './signature.mjs'
+import { accent, background as grounds, blend, font, ground, height, ink, legible, margin, soft, width } from './style.mjs'
 import * as table from './table.mjs'
 import { fit, heightOf, rise } from './text.mjs'
 import * as tiles from './tiles.mjs'
@@ -97,13 +98,15 @@ export function entries(context, card) {
   }))
 }
 
-/** What lies behind everything. */
+const night = ['#0d2436', '#060f18']
+
+/** What lies behind everything. Only the usual night has a shine. */
 export function background(context, colour = accent) {
-  const depth = context.createLinearGradient(0, 0, width * .4, height)
-  depth.addColorStop(0, '#0d2436')
-  depth.addColorStop(1, '#060f18')
+  const depth = context.createLinearGradient(0, 0, width * .4, height), colours = grounds ?? night
+  colours.forEach((colour, i) => depth.addColorStop(i / Math.max(1, colours.length - 1), colour))
   context.fillStyle = depth
   context.fillRect(0, 0, width, height)
+  if (grounds) return
   const shine = context.createRadialGradient(width * .92, 0, 0, width * .92, 0, width * .62)
   shine.addColorStop(0, colour + '3d')
   shine.addColorStop(1, colour + '00')
@@ -111,16 +114,20 @@ export function background(context, colour = accent) {
   context.fillRect(0, 0, width, height)
 }
 
+/** The glass dims a block like a night. In a design it fades into the background instead. */
+const settled = ({ colour, light, ...block }) => ({ ...block, colour: blend([[colour, light], [ground, 1 - light]]), light: 1 })
+
 /** The answer are the parts that stand out of the display as blocks. */
 export function face(context, plain, now, locale) {
-  const card = { accent, ...plain }
+  const card = grounds ? { ...plain, accent } : { accent, ...plain }
   const { body, label, title, lead, text, author, mark, top, box, leadTop, captionTop, authorTop } = layout(context, card)
   context.globalAlpha = 1
   background(context, card.accent)
   side.paint(context, card, now)
+  signature(context, { isOpening: isOpening(card), top, isFull: side.aside(card)?.isFull })
   if (label) {
     context.letterSpacing = spacing + 'px'
-    rise(context, label, { x: margin, y: top, colour: card.accent, progress: now.enter(0) })
+    rise(context, label, { x: margin, y: top, colour: legible(card.accent), progress: now.enter(0) })
     context.letterSpacing = '0px'
   }
   if (title) rise(context, title, { x: margin, y: top + (label ? 78 : 0), colour: ink, progress: now.enter(1) })
@@ -130,5 +137,5 @@ export function face(context, plain, now, locale) {
   if (author) rise(context, author, { x: margin, y: authorTop, colour: soft, progress: now.enter(5) })
   if (text) rise(context, text, { x: margin, y: captionTop, colour: title || body ? soft : ink, progress: body ? now.caption : now.enter(2) })
   context.font = font(40)
-  return blocks
+  return grounds ? blocks.map(settled) : blocks
 }

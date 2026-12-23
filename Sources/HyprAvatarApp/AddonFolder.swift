@@ -8,7 +8,8 @@ struct AddonFolder {
   static let served = [
     "js": "text/javascript", "mjs": "text/javascript", "json": "application/json",
     "glb": "model/gltf-binary", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
-    "webp": "image/webp",
+    "webp": "image/webp", "svg": "image/svg+xml", "woff2": "font/woff2", "woff": "font/woff",
+    "ttf": "font/ttf", "otf": "font/otf",
   ]
   private static let documents: Set = ["md", "txt"]
   private static let maxFiles = 256
@@ -26,7 +27,9 @@ struct AddonFolder {
       let json = try? String(contentsOf: root.appending(path: "addon.json"), encoding: .utf8)
     else { throw CommandError("Expected a readable addon.json in " + root.path) }
     manifest = try AddonManifest(json)
-    guard files.contains(manifest.main) else { throw CommandError("Missing " + manifest.main) }
+    if let missing = manifest.files.first(where: { !files.contains($0) }) {
+      throw CommandError("Missing " + missing)
+    }
   }
 
   func copy(to target: URL) throws {

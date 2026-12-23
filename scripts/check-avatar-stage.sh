@@ -7,4 +7,4 @@ stage="$PWD/.build/avatar-stage"
 npm --prefix AvatarStage ci --no-audit --no-fund
 npm --prefix AvatarStage test
 npm --prefix AvatarStage run build
-HYPRAVATAR_STAGE="$stage" swift test --filter "StageRenderTests|AddonRenderTests|FilmRenderTests|SlidesRenderTests"
+HYPRAVATAR_STAGE="$stage" swift test --filter "StageRenderTests|AddonRenderTests|FilmRenderTests|SlidesRenderTests|DesignRenderTests"

@@ -58,7 +58,7 @@ function catchUp(time) {
   for (let missed = Math.max(drawn, time - 6) + .3; missed < time; missed += .3) live.draw(missed)
 }
 
-const camera = film(live, encoderOf(canvas)), page = pages()
+const camera = film(live, encoderOf(canvas)), page = pages(report)
 
 globalThis.avatar = {
   running: false,

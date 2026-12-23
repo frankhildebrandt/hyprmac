@@ -69,6 +69,7 @@ import UniformTypeIdentifiers
     section.addItem(.separator())
     add(section, "Axo", .use, "axo")
     add(section, text("Empty Stage"), .use, "construct")
+    add(section, text("Hologram"), .use, StageDesign.usual)
     for addon in addons {
       if addon.kind == .prop {
         add(section, addon.name, .setProp, #"{"id":"\#(addon.id)"}"#)

@@ -1,5 +1,5 @@
 /** What bars and lines share: a column for each value, its scale and its texts. */
-import { font, ink, soft } from './style.mjs'
+import { font, ground, ink, soft } from './style.mjs'
 import { decimals, extremes, format } from './number.mjs'
 import { fit, rise } from './text.mjs'
 
@@ -123,12 +123,12 @@ export function texts(context, card, box, now, locale, scale) {
     const amount = { lines: [amountOf(value, digits, chart, locale)], size, weight: 700 }
     const { side, opacity: shown } = now.glide(list => isBelow(card, box, list, i, size), i, turning), below = beside(level(value), size, side)
     const y = value < 0 ? below : Math.min(below, lowest - size * 1.1)
-    rise(context, amount, { x: inside(context, amount, middle(i), box), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted * shown, halo: '#0a1a27' })
+    rise(context, amount, { x: inside(context, amount, middle(i), box), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted * shown, halo: ground })
   })
 }
 
 export function baseline(context, box, y, progress) {
-  context.fillStyle = 'rgba(157,180,198,.4)'
+  context.fillStyle = soft + '66'
   context.fillRect(box.x, y - 1.5, box.width * progress, 3)
 }
 

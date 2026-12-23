@@ -83,7 +83,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `pictures` | 2 bis 4 Bilder nebeneinander, etwa Vorher und Nachher. Jedes ist ein absoluter Pfad oder ein Objekt aus `file` und `label`. |
 | `picture` | Absoluter Pfad eines Bildes, das rechts neben den übrigen Teilen steht. |
 | `qr` | Link oder Text bis 500 Zeichen als QR-Code, neben den übrigen Teilen oder allein. |
-| `accent` | Farbe, etwa `#46d6ff`. |
+| `accent` | Farbe, etwa `#46d6ff`. Mit einem [Firmendesign](AvatarAddons.md#ein-firmendesign) gelten dessen Farben. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
 `columns`, `table`, `flow`, `timeline`, `code`, `timer` und `pictures`, dazu entweder
@@ -391,7 +391,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |
 
 Zwischen zwei `---` am Anfang der Datei stehen Angaben für den ganzen Vortrag, je
-Zeile eine: `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. `title`,
+Zeile eine: `design`, `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. `title`,
 `author` und `date` dürfen dort auch stehen und haben keine Wirkung. Eine Karte zeigt
 nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Auf eine Folie passen bis zu
 8 Punkte mit je 160 Zeichen, 8 Schritte mit je 100 Zeichen, 8 Tabellenzeilen mit
@@ -426,6 +426,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say`, Countdown und Video und lässt sich je Folie setzen. Punkte, die nacheinander erscheinen, teilen sich die Zeit. |
 | `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. Eine Folie kann für sich eine andere Größe haben. |
 | `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
+| `design` | ID eines installierten [Firmendesigns](AvatarAddons.md#ein-firmendesign) mit Farben, Logo und Schrift für alle Karten des Vortrags. `hologram` ist das gewohnte Aussehen. |
 
 - Beginnt eine Karte mit `"shown": 1`, deckt `next` erst ihre übrigen Einträge auf.
   Die Figur zeigt dabei auf den neuen Eintrag.

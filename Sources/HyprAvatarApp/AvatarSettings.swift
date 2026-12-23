@@ -72,7 +72,7 @@ package struct AvatarSettings: Equatable, Sendable {
     switch name {
     case "language": language = try AppLanguage(value)
     case "light": (light, chosenLight) = (value, true)
-    case "avatar", "room": cast.append(value)
+    case "avatar", "room", "design": cast.append(value)
     case "camera":
       guard let shot = CameraShot(rawValue: value) else {
         throw CommandError("Unknown camera " + value)

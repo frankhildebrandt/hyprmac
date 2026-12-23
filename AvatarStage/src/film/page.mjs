@@ -1,7 +1,8 @@
 /** Slides as pages of a document. Everything on a page has arrived and nothing moves. */
 import { card } from '../cards/card.mjs'
 import { background } from '../cards/face.mjs'
-import { height, width } from '../cards/style.mjs'
+import { outfits } from '../cards/outfit.mjs'
+import { dressed, height, width } from '../cards/style.mjs'
 import { album } from '../display/album.mjs'
 import { neededBy } from '../display/content.mjs'
 import { loadTexture } from '../texture.mjs'
@@ -20,17 +21,19 @@ function fitted(context, image) {
   context.drawImage(image, (width - wide) / 2, (height - high) / 2, wide, high)
 }
 
-export const pages = (load = album(loadTexture), createCanvas = sheet) => async ({ source, card: content }) => {
+/** report hears about a logo or a font that is missing. */
+export const pages = (report, load = album(loadTexture), createCanvas = sheet) => async ({ source, card: content, design }) => {
   const canvas = createCanvas(), context = canvas.getContext('2d')
   const needed = content ? neededBy(content) : source, loaded = needed && await load(needed, () => {})
-  const words = listen({ context, width: canvas.width, height: canvas.height })
+  const outfit = design && await outfits(report, load)(JSON.stringify(design)), words = listen({ context, width: canvas.width, height: canvas.height })
   context.scale(density, density)
   if (content) {
     const painted = card(() => canvas)
-    painted.set({ card: content, image: loaded?.image, images: loaded?.images }, 0)
+    painted.set({ card: content, outfit, image: loaded?.image, images: loaded?.images }, 0)
     painted.draw(atRest)
-  } else fitted(context, loaded.image)
+  } else dressed(outfit, () => fitted(context, loaded.image))
   const picture = canvas.toDataURL('image/jpeg', quality)
   loaded?.dispose()
+  outfit?.dispose()
   return { picture, words }
 }

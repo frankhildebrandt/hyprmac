@@ -6,7 +6,7 @@ import Testing
 
 private func pages(_ slides: String, from start: Int = 1) throws -> [Display] {
   try DeckPlan(#"{"slides":[\#(slides)]}"#).deck(pages: [], side: .right) { $0 }.film(from: start)
-    .pages
+    .pages.map(\.display)
 }
 
 @Test func everySlideIsOnePageWithAllItsEntries() throws {

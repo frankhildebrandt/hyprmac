@@ -193,7 +193,9 @@ import HyprIPC
     case .silence:
       next.speech = nil
       show(next)
-    case .listAddons: return try desk.list(on: [next.figure.addon, next.place.addon])
+    case .listAddons:
+      return try desk.list(
+        on: [next.figure.addon, next.place.addon, next.design?.addon].compactMap(\.self))
     case .listProps: return try desk.props(on: next.props)
     case .installAddon: return try desk.install(args[1])
     case .removeAddon: try desk.remove(args[1])
