@@ -3,8 +3,9 @@
 HyprAvatar ist eine Bühne für eine sprechfähige 3D-Figur. **Axo**, ein
 Axolotl im Hoodie, steht in einem nahtlosen Raum. Licht, Scheinwerfer,
 Hintergrund, Gesten, Position und Kamera steuerst du über MCP, CLI, Lua oder
-das App-Menü. Die Stimme, Add-ons, Präsentationen und Filme folgen in
-[eigenen Schritten](#noch-offen).
+das App-Menü. Weitere Figuren, Räume und Requisiten mit eigenen Funktionen
+spielst du als [Add-on](#add-ons) ein. Die Stimme, Präsentationen und Filme
+folgen in [eigenen Schritten](#noch-offen).
 
 Die App läuft auf Apple Silicon ab macOS 26 und braucht keine andere App.
 Ist [HyprMac](GettingStarted.md) aktiv und kachelt das Fenster, verschwindet
@@ -43,6 +44,15 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
 | `avatar.camera <shot>` | Bildausschnitt wählen: `full`, `half`, `close`, `wide` oder `side`. |
+| `avatar.use <addon>` | Eine installierte Figur oder einen Raum zeigen. Eingebaut sind `axo` und `construct`. |
+| `avatar.prop.list` | Alle Requisiten mit kurzem Prompt, Funktionen, Werten und aufgestellten IDs lesen. |
+| `avatar.prop.set <prop>` | Eine Requisite aufstellen oder verschieben. |
+| `avatar.prop.call <prop> <function> <values>` | Eine Funktion einer Requisite aufrufen. |
+| `avatar.prop.remove <prop>` | Eine Requisite von der Bühne nehmen. |
+| `avatar.addon.list` | Installierte Figuren, Räume und Requisiten lesen. |
+| `avatar.addon.install <folder>` | Ein Add-on aus einem Ordner einspielen oder erneuern. |
+| `avatar.addon.remove <addon>` | Ein Add-on von Bühne und Mac entfernen. |
+| `avatar.picture` | Das aktuelle Bild als PNG speichern und den Pfad nennen. |
 | `avatar.activate` | Das Bühnenfenster öffnen und nach vorn holen. |
 | `avatar.reload` | Die Lua-Datei neu laden. |
 | `avatar.quit` | HyprAvatar beenden. |
@@ -77,6 +87,38 @@ Ein Scheinwerfer hat eine Position `x`, `y`, `z`, ein Ziel `targetX`,
 sichtbaren Lichtkegel `beam` (`0` bis `1`). Positionen gelten in Metern vom
 Bühnenmittelpunkt: `x` nach rechts, `y` nach oben, `z` zum Publikum.
 
+## Add-ons
+
+Ein Add-on ist eine Figur, ein Raum oder eine Requisite. Im Repository liegen
+drei [Beispiele](../Examples/avatar-addons): ein Glücksrad, ein Blechroboter und
+eine Galerie. Wähle im Menü **Add-ons** den Eintrag **Add-on installieren …**
+oder nenne den absoluten Pfad des Ordners:
+
+```sh
+hyprmacctl avatar addon install "$PWD/Examples/avatar-addons/lucky-wheel"
+hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2 }'
+hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+```
+
+Ein neues Add-on bestätigst du einmal am Mac. Spätere Versionen derselben ID
+gelten danach ohne Rückfrage. Add-ons führen eigenen Code aus, erreichen aber
+weder das Netz noch deine Dateien. Sie liegen in `~/.hypravatar/addons`.
+
+`avatar.prop.set` nimmt ein JSON-Objekt mit `id`, `addon`, `x`, `y`, `z`, `yaw`
+und `scale` an. Ohne `addon` gilt die `id` als Name des Add-ons. Dieselbe
+Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen.
+
+### Requisiten für Agents
+
+Der MCP-Server sagt dem Modell beim Verbinden, dass es Requisiten gibt.
+`avatar_prop_list` stellt dann jede mit einem kurzen Prompt vor und beschreibt
+ihre Funktionen mit allen Werten und Grenzen. So bleiben es immer dieselben
+wenigen Werkzeuge, auch bei vielen Requisiten.
+
+Wie ein Agent eigene Add-ons baut, steht in der
+[Anleitung für Add-ons](AvatarAddons.md). Er findet sie auch über die
+Agents-Seite, `agents.json` und `llms.txt`.
+
 ## Lua-Konfiguration
 
 Die eigene Datei ist `~/.config/hypravatar/config.lua`. Kopiere die
@@ -104,6 +146,10 @@ bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
 `avatar.light` wählbar. Ist sie gerade zu sehen, zeigt die Bühne jede
 gespeicherte Änderung sofort.
 
+Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
+`option("room", "gallery")` und `prop("lucky-wheel", { x = 1.2 })` schon beim
+Start bereit.
+
 Ein einfaches `bind` gilt nur im aktiven Bühnenfenster. Mit `{ global = … }`
 gilt das Kürzel in jeder App, solange HyprAvatar läuft. Ohne `bind` bleiben
 alle Tasten frei.
@@ -122,20 +168,21 @@ Befehle, die Szene mit ihren Grenzwerten und das daraus erzeugte MCP-Schema.
 
 Die Bühne in `AvatarStage/` nutzt [Three.js](https://threejs.org) in WebKit.
 Sie wird aus dem App-Bundle über ein eigenes URL-Schema geladen und hat
-keinen Zugriff auf Netz oder Dateien. Jedes Bild folgt allein aus Zustand und
+keinen Zugriff auf Netz oder Dateien. Add-ons laufen in derselben Seite unter
+denselben Regeln. `AddonDesk` prüft und kopiert sie, die Bühne lädt nur ihre
+Module. Jedes Bild folgt allein aus Zustand und
 Uhrzeit. Deshalb kann später derselbe Code einen Film Bild für Bild erzeugen.
 
 ```sh
 bash scripts/check-avatar-stage.sh
 ```
 
-Der Befehl testet die Bühne, bündelt sie und lässt WebKit ein Bild ohne
-Fenster rendern. `swift test` prüft Szene, Konfiguration und Socket. Beide
+Der Befehl testet die Bühne, bündelt sie und lässt WebKit sie mit den
+Beispiel-Add-ons ohne Fenster rendern. `swift test` prüft Szene, Konfiguration und Socket. Beide
 öffnen kein Fenster.
 
 ## Noch offen
 
-- Räume, Figuren, Requisiten und Funktionen als Add-ons
 - Fotos auf der Holowand und das Präsentationsdisplay
 - Sprachausgabe über Cloudmodelle mit Lippenbewegung
 - Export als Film

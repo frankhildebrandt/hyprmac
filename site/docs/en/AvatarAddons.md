@@ -1,0 +1,391 @@
+# Build add-ons for HyprAvatar
+
+This guide is written for **AI agents**. It explains how to create and install a
+prop with functions of its own, a figure or a room for the
+[HyprAvatar](HyprAvatar.md) stage. The code on this page is identical to the
+[examples in the repository](../../../Examples/avatar-addons) and runs in the
+real loader whenever the stage is tested.
+
+## At a glance
+
+An add-on is a folder with `addon.json` and a JavaScript module. It is exactly
+one of three things:
+
+| `kind` | Result | Use |
+| --- | --- | --- |
+| `prop` | A prop with its own functions, also several times on the stage | `avatar_prop_set`, `avatar_prop_call` |
+| `avatar` | A figure that takes over all gestures and walks | `avatar_use` |
+| `room` | Scenery with its own light | `avatar_use` |
+
+The module exports a function and returns `{ root, update }`. `root` is a
+Three.js object, `update` draws the state at a given time. The app owns the
+state. It checks every call against `addon.json` and passes only valid values to
+the module.
+
+## Workflow
+
+1. Read `avatar_status`. HyprAvatar must be running and `stage` must be `ready`.
+2. Create a folder with `addon.json` and `main.js`.
+3. Install it with `avatar_addon_install` and its absolute path. The user
+   confirms a new add-on on the Mac. Ask them to do so and wait as long as
+   `avatar_status` names the ID in `pendingAddon`. A new version of an installed
+   ID applies at once.
+4. Check with `avatar_prop_list` how the prop is introduced to another model.
+5. Place it with `avatar_prop_set` and call its functions.
+6. Read `addonErrors` in `avatar_status`. It gives the reason if the module does
+   not load or fails while drawing.
+7. Look at the result with `avatar_picture`. It saves a PNG and returns the path
+   in `file`. Improve the folder and install it again.
+
+```sh
+hyprmacctl avatar addon install "$PWD/lucky-wheel"
+hyprmacctl avatar prop list
+hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2, "z": -0.3, "yaw": -14 }'
+hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+hyprmacctl avatar status
+hyprmacctl avatar picture
+```
+
+Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
+
+```json
+{
+  "name": "avatar_prop_call",
+  "arguments": { "prop": "lucky-wheel", "function": "spin", "values": { "field": 3 } }
+}
+```
+
+## A prop with functions
+
+`addon.json` describes the prop for the app and for other models:
+
+```json
+{
+  "format": 1,
+  "id": "lucky-wheel",
+  "name": "Lucky wheel",
+  "kind": "prop",
+  "main": "main.js",
+  "prompt": "A wheel of fortune with eight coloured fields, numbered clockwise from the top. Use it for draws, quizzes or a dramatic decision. You choose the field where it stops, so pick at random yourself for a fair draw.",
+  "functions": {
+    "spin": {
+      "description": "Spin the wheel until the field is at the top",
+      "parameters": {
+        "field": { "type": "integer", "minimum": 1, "maximum": 8, "default": 1 },
+        "turns": { "type": "integer", "minimum": 0, "maximum": 10, "default": 5 }
+      }
+    },
+    "light": {
+      "description": "Switch the lamps on the rim on or off",
+      "parameters": { "on": { "type": "boolean", "default": false } }
+    }
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `format` | Always `1`. |
+| `id` | Lowercase letters, digits and `-`, up to 48 characters. Stays the same in new versions. |
+| `name` | A name for people, up to 60 characters. |
+| `kind` | `prop`, `avatar` or `room`. |
+| `main` | Path of the module in the folder, `.js` or `.mjs`. |
+| `prompt` | A short prompt of up to 400 characters: what is it, what can it do and when does it fit? |
+| `functions` | Only for `prop`: up to 32 functions. |
+| `scene` | Only for `room`: the light in which the room appears. |
+
+Write `prompt` for a model that has never seen the prop. From this text, the
+functions and their values alone, it decides whether and how to use the prop.
+Also mention what the model has to decide itself.
+
+Every function needs a `description`. Its `parameters` use a small part of JSON
+Schema:
+
+| `type` | Further fields |
+| --- | --- |
+| `number`, `integer` | `minimum`, `maximum` |
+| `boolean` | none |
+| `string` | `enum`, otherwise text of up to 500 bytes |
+
+`default` is required. It is the value before the first call and therefore the
+look of the prop when it is placed. A `description` per parameter is optional.
+If a call omits a value, the last one stays. Names start with a lowercase letter
+and contain letters, digits or `_`.
+
+`main.js` builds the prop once and only draws after that:
+
+```js
+const fields = 8, radius = .55, height = .95
+const colors = ['#ff6f61', '#f6d365', '#62c5c6', '#26375f']
+
+export default function luckyWheel({ THREE, shape, ease }) {
+  const root = new THREE.Group()
+  const wood = new THREE.MeshStandardMaterial({ color: '#8a5a3c', roughness: .7 })
+  const metal = new THREE.MeshStandardMaterial({ color: '#d9dee6', roughness: .3, metalness: .8 })
+  const glass = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffb347' })
+
+  shape.part(root, 'Post', new THREE.CylinderGeometry(.035, .05, height, 24), wood, [0, height / 2, -.08])
+  shape.part(root, 'Foot', new THREE.CylinderGeometry(.24, .27, .05, 48), wood, [0, .025, -.08])
+  shape.part(root, 'Pointer', new THREE.ConeGeometry(.04, .11, 24).rotateX(Math.PI), metal,
+    [0, height + radius + .05, .04])
+
+  // The wheel turns around z. Its front faces the audience.
+  const wheel = shape.joint(root, 'Wheel', [0, height, 0])
+  const step = 2 * Math.PI / fields
+  for (let i = 0; i < fields; i++) {
+    const face = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: .5 })
+    const wedge = new THREE.CylinderGeometry(radius, radius, .05, 12, 1, false, -step / 2, step)
+    const field = shape.joint(wheel, 'Field ' + (i + 1))
+    field.rotation.z = -i * step
+    shape.part(field, 'Wedge', wedge.rotateX(Math.PI / 2).rotateZ(Math.PI), face)
+    shape.oval(field, 'Lamp', glass, [0, radius - .045, .03], [.018, .018, .014], 16)
+  }
+  shape.part(wheel, 'Rim', new THREE.TorusGeometry(radius, .022, 16, 96), metal)
+  shape.oval(wheel, 'Hub', metal, [0, 0, .03], [.06, .06, .035])
+
+  function update({ spin, light }) {
+    const { values, previous, since } = spin
+    const eased = 1 - (1 - Math.min(since / 4, 1)) ** 3
+    const travel = values.field - previous.field + values.turns * fields
+    wheel.rotation.z = (previous.field - 1 + travel * eased) * step
+    glass.emissiveIntensity = 3 * ease(light, 'on', .4)
+  }
+  return { root, update }
+}
+```
+
+### Draw calls
+
+`update` receives the last call of every function and the time of the stage in
+seconds:
+
+```js
+function update({ light }, time) {
+  light.values.on      // the value of the last call, or the default before the first one
+  light.previous.on    // the value before that call
+  light.since          // seconds since the call, Infinity before the first one
+  ease(light, 'on', .4) // from previous to values within 0.4 seconds
+}
+```
+
+Derive every movement from these values and `time` alone. The same time must
+always give the same picture, because films are rendered frame by frame.
+Therefore:
+
+- Do not use `Math.random()`, `Date`, `setTimeout` or `requestAnimationFrame`.
+  If a result needs chance, it is a parameter that the caller chooses. This is
+  how the lucky wheel receives its field.
+- Do not count from frame to frame. Calculate the position from `since`.
+- Treat `since === Infinity` as a finished movement. `ease` and
+  `Math.min(since / 4, 1)` do so by themselves.
+- A call with the same values plays the movement again.
+
+## What the module receives
+
+| Name | Content |
+| --- | --- |
+| `THREE` | Three.js 0.183. Do not import it yourself. |
+| `ease(call, name, seconds)` | A smooth change from `previous` to `values`, also for `boolean`. |
+| `load.model(file)` | Load a GLB file. Returns `scene` and `animations`. |
+| `load.texture(file)` | Load PNG, JPEG or WebP as a colour texture. |
+| `load.json(file)` | Read data from the folder of the add-on. |
+| `shape.part(parent, name, geometry, material, [x, y, z])` | Add a body with shadows. |
+| `shape.joint(parent, name, [x, y, z])` | Add an empty joint to rotate. |
+| `shape.oval(parent, name, material, center, size)` | Add an ellipsoid with three half axes. |
+| `shape.turned(profile, depth)` | A turned body from `[height, radius]`, top to bottom. |
+| `shape.taper(points, radius)` | A tube along points, `radius(t)` for `t` from 0 to 1. |
+
+File paths are relative to the module. Load your own modules with
+`import … from './part.js'`. The function may be `async`:
+
+```js
+export default async function statue({ load }) {
+  const { scene, animations } = await load.model('statue.glb')
+  return { root: scene }
+}
+```
+
+Play animations from a GLB file with a `THREE.AnimationMixer` and
+`mixer.setTime(time)`. Compressed meshes (Draco, Meshopt) and KTX2 textures are
+not supported.
+
+## Dimensions and shadows
+
+- Units are metres. `x` points right, `y` up and `z` towards the audience.
+- The origin of `root` is on the floor and its front faces `+z`. The stage sets
+  position, rotation and size on a group around `root`.
+- Axo is 1.5 metres tall and starts in the middle. Without a position, a prop
+  appears at `x = 1`.
+- `castShadow = true` gives soft floor shadows up to about two metres around the
+  figure. `shape.part`, `shape.oval` and `load.model` set it for opaque bodies.
+- Use `MeshStandardMaterial` or `MeshPhysicalMaterial`. Lights and cameras do
+  not belong in an add-on. Use `avatar_scene_set` for light.
+
+## A figure
+
+A figure receives `pose` and `step` for every frame. All gestures, looks and
+walks arrive fully blended. You transfer them to your joints or bones.
+
+```js
+export default function tinRobot({ THREE, shape }) {
+  const { joint, oval, part } = shape
+  const rad = THREE.MathUtils.degToRad
+  const tin = new THREE.MeshStandardMaterial({ color: '#b9c6cf', roughness: .34, metalness: .7 })
+  const dark = new THREE.MeshStandardMaterial({ color: '#2b3440', roughness: .5, metalness: .4 })
+  const glow = new THREE.MeshStandardMaterial({ color: '#0a2a30', emissive: '#5df2ff', emissiveIntensity: 2 })
+  const rod = (length, radius) => new THREE.CapsuleGeometry(radius, length, 8, 24).translate(0, -length / 2, 0)
+
+  const root = new THREE.Group()
+  const hips = joint(root, 'Hips', [0, .5, 0])
+  oval(hips, 'Pelvis', dark, [0, 0, 0], [.15, .07, .11])
+  const spine = joint(hips, 'Spine', [0, .05, 0])
+  part(spine, 'Body', shape.turned([[.42, .06], [.4, .17], [.3, .2], [.1, .17], [0, .1]], .8), tin)
+  oval(spine, 'Lamp', glow, [0, .27, .158], [.035, .035, .012])
+  const head = joint(spine, 'Head', [0, .44, 0])
+  part(head, 'Neck', rod(.05, .05), dark, [0, .04, 0])
+  part(head, 'Skull', new THREE.CapsuleGeometry(.13, .16, 12, 40).rotateZ(Math.PI / 2), tin, [0, .16, 0])
+  part(head, 'Visor', new THREE.CapsuleGeometry(.085, .15, 12, 40).rotateZ(Math.PI / 2), dark, [0, .16, .058])
+  const eyes = [-1, 1].map(side => oval(head, 'Eye', glow, [side * .075, .175, .14], [.026, .034, .012]))
+  const mouth = oval(head, 'Mouth', glow, [0, .115, .14], [.05, .006, .008])
+
+  /** side is -1 for the right and 1 for the left half of the figure. */
+  function arm(side) {
+    const shoulder = joint(spine, 'Shoulder', [side * .215, .33, 0])
+    shoulder.rotation.order = 'XZY'
+    part(shoulder, 'Upper arm', rod(.19, .04), tin)
+    const elbow = joint(shoulder, 'Elbow', [0, -.2, 0])
+    part(elbow, 'Forearm', rod(.15, .045), tin)
+    oval(elbow, 'Hand', dark, [0, -.22, 0], [.045, .055, .035])
+    return ([forward, outward, twist, bend]) => {
+      shoulder.rotation.set(-rad(forward), side * rad(twist), side * rad(outward))
+      elbow.rotation.x = -rad(bend)
+    }
+  }
+
+  function leg(side) {
+    const hip = joint(hips, 'Hip', [side * .085, 0, 0])
+    part(hip, 'Leg', rod(.38, .05), tin)
+    oval(hip, 'Shoe', dark, [0, -.45, .03], [.07, .05, .11])
+    return ({ phase, stride }) => { hip.rotation.x = side * rad(22) * stride * Math.sin(phase) }
+  }
+  const [right, left] = [arm(-1), arm(1)], legs = [leg(-1), leg(1)]
+
+  function update({ pose, step }) {
+    const [x, y, z] = pose.hips, [open, width] = pose.mouth, [closed] = pose.lids
+    hips.position.set(x, .5 + y, z)
+    spine.rotation.set(...pose.spine.map(rad))
+    head.rotation.set(...pose.head.map(rad))
+    right(pose.armR)
+    left(pose.armL)
+    for (const move of legs) move(step)
+    for (const eye of eyes) eye.scale.y = .034 * Math.max(.1, 1 - closed)
+    mouth.scale.set(.05 * width, .006 + .03 * open, .008)
+  }
+  return { root, update, height: 1.32 }
+}
+```
+
+Angles are in degrees and offsets in metres. `R` is the right hand of the
+figure, which lies at negative `x`.
+
+| Channel | Values |
+| --- | --- |
+| `hips` | Offset `x`, `y`, `z` |
+| `spine`, `head` | Rotation around `x`, `y`, `z` |
+| `armL`, `armR` | forward, outward, twist, elbow |
+| `handL`, `handR` | curl the fingers, spread, bend the wrist, twist |
+| `mouth` | opening from 0, width around 1, smile from -1 to 1 |
+| `lids` | closed from 0 to 1, tilt in degrees |
+| `gills`, `tail` | expression of Axo: lift and flare, sway and lift |
+
+`step` contains `phase` (angle of the step in radians) and `stride` (0 when
+standing, 1 when walking). The stage moves the figure itself, so do not move
+`root`. `height` is the size in metres. The camera framings follow it. The
+default is 1.5.
+
+## A room
+
+A room stands around the figure. `scene` has the same fields as
+[`avatar.scene.set`](HyprAvatar.md#change-the-scene) and applies as soon as the
+room is chosen.
+
+```json
+{
+  "format": 1,
+  "id": "gallery",
+  "name": "Gallery",
+  "kind": "room",
+  "main": "main.js",
+  "prompt": "A bright gallery with a wooden floor, a plastered wall and two plinths. Suits presentations and talks.",
+  "scene": {
+    "ambient": 0.72,
+    "backdrop": "#e8e2d8",
+    "spots": [
+      { "id": "key", "x": -2.2, "y": 3.8, "z": 2.6, "targetY": 0.9, "color": "#ffe6c4", "angle": 40, "intensity": 0.5, "beam": 0 }
+    ]
+  }
+}
+```
+
+```js
+export default function gallery({ THREE, shape }) {
+  const { part } = shape
+  const root = new THREE.Group()
+  const plaster = new THREE.MeshStandardMaterial({ color: '#d8d0c3', roughness: .95 })
+  const stone = new THREE.MeshStandardMaterial({ color: '#f1ede6', roughness: .8 })
+  const oak = ['#a97c50', '#b5875a', '#9d7148'].map(color => new THREE.MeshStandardMaterial({ color, roughness: .62 }))
+
+  // The stage draws soft shadows at y = 0, so the floor lies just below and casts none.
+  for (let i = 0; i < 40; i++) {
+    const plank = part(root, 'Plank', new THREE.PlaneGeometry(.296, 12).rotateX(-Math.PI / 2), oak[i * 7 % 3],
+      [(i - 19.5) * .3, -.005, 1])
+    plank.castShadow = false
+  }
+  const wall = part(root, 'Wall', new THREE.PlaneGeometry(12, 5), plaster, [0, 2.5, -2.4])
+  wall.castShadow = false
+  part(root, 'Skirting', new THREE.BoxGeometry(12, .12, .03), stone, [0, .06, -2.385])
+  for (const side of [-1, 1]) {
+    part(root, 'Plinth', new THREE.BoxGeometry(.42, .9, .42), stone, [side * 1.7, .45, -1.5])
+  }
+  shape.oval(root, 'Sphere', oak[0], [-1.7, 1.1, -1.5], [.2, .2, .2], 48)
+  part(root, 'Knot', new THREE.TorusKnotGeometry(.13, .045, 160, 24), oak[2], [1.7, 1.13, -1.5])
+  return { root }
+}
+```
+
+- Put the floor at `y = -0.005` and set `castShadow = false` on floor and walls.
+  The stage draws shadows and pools of light at `y = 0`.
+- Keep the middle and the side towards the audience free. The camera stands
+  there, about seven metres from the figure for `wide` and further away in narrow
+  windows.
+- `update({}, time)` is optional, for example for water or clouds.
+- `avatar_use` with `construct` returns to the white room, `axo` to the built-in
+  figure.
+
+## Limits and errors
+
+Add-ons run in isolation. The network, other files, `eval`, workers and frames
+are blocked. Put everything you need into the folder.
+
+- Up to 256 files and 64 MiB. Allowed types are `js`, `mjs`, `json`, `glb`,
+  `png`, `jpg`, `jpeg`, `webp`, `md` and `txt`. Links are refused.
+- Up to 24 props can stand on the stage at the same time.
+- An error in `update` stops only this add-on and appears in `addonErrors`. An
+  endless loop stops the whole stage. Remove the add-on with
+  `avatar_addon_remove` and restart HyprAvatar.
+- Use only models and pictures that the user is allowed to use.
+
+## Set up permanently
+
+Placed props stay until the app quits or until `avatar_scene_reset`. To have
+them at every launch, the user adds them to `~/.config/hypravatar/config.lua`:
+
+```lua
+option("avatar", "tin-robot")
+option("room", "gallery")
+prop("lucky-wheel", { x = 1.2, z = -0.3, yaw = -14 })
+bind("cmd+r", "avatar.prop.call", "lucky-wheel", "spin", '{"field":3}')
+```
+
+Installed add-ons are stored in `~/.hypravatar/addons`. Do not edit them there.
+Install the edited folder again instead.

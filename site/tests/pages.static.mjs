@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { globSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { parse, renderSync } from 'ultrahtml'
 import { querySelector as find, querySelectorAll as all } from 'ultrahtml/selector'
 import { ui } from '../src/ui.ts'
@@ -107,6 +107,8 @@ test('internal links stay in the selected language and point to published fragme
       const { pathname, hash } = target
       if (shared.some((file) => base.pathname + file === pathname)) continue
       const sameLanguage = path.startsWith('/hyprmac/en/') === pathname.startsWith('/hyprmac/en/')
+      const markdown = pathname.endsWith('.md') && pathname.replace(base.pathname, 'dist/')
+      if (markdown && sameLanguage && existsSync(markdown)) continue
       if (
         !pages.has(pathname) ||
         (!sameLanguage && !attributes.hreflang) ||

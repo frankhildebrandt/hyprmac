@@ -4,7 +4,7 @@ import Page from '../../layouts/Page.astro'
 import Bot from '../../components/Bot.astro'
 import Icon from '../../components/Icon.astro'
 import Examples from '../../components/Examples.astro'
-import { languagePaths, home, projectLink, type Language } from '../../links'
+import { addonGuide, languagePaths, home, projectLink, type Language } from '../../links'
 import guide from '../../agents.json'
 import '../../styles/prose.css'
 
@@ -40,6 +40,9 @@ const run = (...args: string[]) => [cli.executable, ...args].join(' ')
           </a>
           <a href={home + 'llms.txt'}>
             llms.txt <Icon name="arrow" size={16} />
+          </a>
+          <a href={addonGuide(lang)}>
+            avatar-addons.md <Icon name="arrow" size={16} />
           </a>
         </div>
       </div>
@@ -87,6 +90,19 @@ const run = (...args: string[]) => [cli.executable, ...args].join(' ')
         <Inline text={text.discovery} />
       </p>
     </section>
+    <section class="prose addons" id="avatar">
+      <h2>
+        <Icon name="book" size={23} /> {text.stage}
+      </h2>
+      <p>
+        <Inline text={text.props} />
+      </p>
+      <Code code={run('avatar', 'prop', 'list')} lang="sh" theme="rose-pine-moon" />
+      <p>
+        <Inline text={text.addons} />
+      </p>
+      <a href={projectLink('AvatarAddons.md', lang)}>{text.addonGuide}</a>
+    </section>
     <section class="prose examples" aria-labelledby="examples">
       <Examples lang={lang} />
     </section>
@@ -108,7 +124,8 @@ const run = (...args: string[]) => [cli.executable, ...args].join(' ')
     min-width: 0;
     scroll-margin-top: 20px;
   }
-  .examples {
+  .examples,
+  .addons {
     grid-column: 1/-1;
   }
   .intro {

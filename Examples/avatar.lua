@@ -6,6 +6,11 @@
 option("light", "day") -- day, studio, evening, stage, night or an own light
 option("camera", "full") -- full, half, close, wide or side
 
+-- Installed add-ons that are on the stage from the start.
+-- option("avatar", "tin-robot")
+-- option("room", "gallery")
+-- prop("lucky-wheel", { x = 1.2, z = -0.3, yaw = -14 })
+
 -- An own light has the same fields as avatar.scene.set. Positions are in metres:
 -- +x right, +y up, +z towards the audience. A room has at most three spots.
 light("showroom", {
@@ -24,6 +29,7 @@ bind("cmd+3", "avatar.light", "showroom")
 bind("cmd+g", "avatar.gesture", "wave")
 bind("cmd+shift+f", "avatar.camera", "full")
 bind("cmd+shift+h", "avatar.camera", "half")
+-- bind("cmd+r", "avatar.prop.call", "lucky-wheel", "spin", '{"field":3}')
 bind("cmd+0", "avatar.scene.reset")
 bind("cmd+q", "avatar.quit")
 

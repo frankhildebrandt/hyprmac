@@ -3,7 +3,8 @@
 HyprAvatar is a stage for a 3D figure that is built to speak. **Axo**, an
 axolotl in a hoodie, stands in a seamless room. Control the light, spotlights,
 backdrop, gestures, position and camera through MCP, the CLI, Lua or the app
-menu. Voice, add-ons, presentations and films follow in
+menu. Install further figures, rooms and props with functions of their own as
+[add-ons](#add-ons). Voice, presentations and films follow in
 [separate steps](#still-to-come).
 
 The app runs on Apple Silicon with macOS 26 or later and needs no other app.
@@ -43,6 +44,15 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.move <x> <z>` | Walk to a mark. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
 | `avatar.camera <shot>` | Choose a framing: `full`, `half`, `close`, `wide` or `side`. |
+| `avatar.use <addon>` | Show an installed figure or room. `axo` and `construct` are built in. |
+| `avatar.prop.list` | Read all props with a short prompt, functions, values and the IDs on the stage. |
+| `avatar.prop.set <prop>` | Place or move a prop. |
+| `avatar.prop.call <prop> <function> <values>` | Call a function of a prop. |
+| `avatar.prop.remove <prop>` | Take a prop off the stage. |
+| `avatar.addon.list` | Read the installed figures, rooms and props. |
+| `avatar.addon.install <folder>` | Install or update an add-on from a folder. |
+| `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |
+| `avatar.picture` | Save the current picture as PNG and return the path. |
 | `avatar.activate` | Open the stage window and bring it to the front. |
 | `avatar.reload` | Reload the Lua file. |
 | `avatar.quit` | Quit HyprAvatar. |
@@ -77,6 +87,38 @@ A spotlight has a position `x`, `y`, `z`, a target `targetX`, `targetY`,
 metres from the centre of the stage: `x` to the right, `y` up and `z` towards
 the audience.
 
+## Add-ons
+
+An add-on is a figure, a room or a prop. The repository contains three
+[examples](../../../Examples/avatar-addons): a lucky wheel, a tin robot and a
+gallery. Choose **Install Add-on…** in the **Add-ons** menu or pass the absolute
+path of the folder:
+
+```sh
+hyprmacctl avatar addon install "$PWD/Examples/avatar-addons/lucky-wheel"
+hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2 }'
+hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+```
+
+You confirm a new add-on once on the Mac. Later versions of the same ID then
+apply without asking. Add-ons run their own code, but reach neither the network
+nor your files. They are stored in `~/.hypravatar/addons`.
+
+`avatar.prop.set` takes a JSON object with `id`, `addon`, `x`, `y`, `z`, `yaw`
+and `scale`. Without `addon`, the `id` is the name of the add-on. The same prop
+can stand on the stage several times under different IDs.
+
+### Props for agents
+
+When a model connects, the MCP server tells it that props exist.
+`avatar_prop_list` then introduces each one with a short prompt and describes
+its functions with all values and limits. The few tools stay the same, even with
+many props.
+
+The [add-on guide](AvatarAddons.md) explains how an agent builds its own
+add-ons. Agents also find it through the agents page, `agents.json` and
+`llms.txt`.
+
 ## Lua configuration
 
 The app's own file is `~/.config/hypravatar/config.lua`. Copy the
@@ -103,6 +145,9 @@ replaces a built-in one: `day`, `studio`, `evening`, `stage` and `night`. It
 appears in the menu and the status, and `avatar.light` can select it. While it
 is on stage, every saved change shows immediately.
 
+With `option("avatar", "tin-robot")`, `option("room", "gallery")` and
+`prop("lucky-wheel", { x = 1.2 })`, installed add-ons are ready at launch.
+
 A plain `bind` works only in the active stage window. With `{ global = … }` the
 shortcut works in every app while HyprAvatar is running. Without `bind`, all
 keys stay free.
@@ -120,20 +165,20 @@ change, the stage receives the complete state and only draws it.
 
 The stage in `AvatarStage/` uses [Three.js](https://threejs.org) in WebKit. It
 loads from the app bundle through its own URL scheme and has no access to the
-network or to files. Each picture follows from the state and the clock alone,
+network or to files. Add-ons run in the same page under the same rules.
+`AddonDesk` checks and copies them, and the stage only loads their modules. Each picture follows from the state and the clock alone,
 so the same code can later produce a film frame by frame.
 
 ```sh
 bash scripts/check-avatar-stage.sh
 ```
 
-This command tests the stage, bundles it and lets WebKit render a picture
-without a window. `swift test` covers the scene, configuration and socket.
+This command tests the stage, bundles it and lets WebKit render it
+with the example add-ons and without a window. `swift test` covers the scene, configuration and socket.
 Neither opens a window.
 
 ## Still to come
 
-- Rooms, figures, props and functions as add-ons
 - Photos on the holo wall and the presentation display
 - Speech from cloud models with lip sync
 - Film export

@@ -459,6 +459,15 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.turn", 30` | Turn the figure in degrees. `0` faces the audience. |
 | `"avatar.scene.set", '{"ambient":0.5}'` | Change single values of the [scene](HyprAvatar.md#change-the-scene) as JSON. |
 | `"avatar.scene.reset"` | Return to the light, camera and position used at launch. |
+| `"avatar.use", "axo"` | Show an installed figure or room. `"axo"` and `"construct"` are built in. |
+| `"avatar.prop.list"` | Read the props with their prompts and functions. |
+| `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Place or move a [prop](HyprAvatar.md#add-ons). |
+| `"avatar.prop.call", "lucky-wheel", "spin", '{"field":3}'` | Call a function of a prop. |
+| `"avatar.prop.remove", "lucky-wheel"` | Take a prop off the stage. |
+| `"avatar.addon.list"` | Read the installed add-ons. |
+| `"avatar.addon.install", "/Users/me/lucky-wheel"` | Install or update an add-on. |
+| `"avatar.addon.remove", "lucky-wheel"` | Remove an add-on. |
+| `"avatar.picture"` | Save the current picture as PNG. |
 | `"avatar.reload"` | Reload the HyprAvatar Lua configuration. |
 | `"avatar.quit"` | Quit HyprAvatar. |
 
