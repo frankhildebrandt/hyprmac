@@ -76,7 +76,7 @@ export function stage(canvas, report) {
     furniture.draw(time)
     const boxes = furniture.boxes()
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space }]
-    frame.place(mark.position, time, aspect, height, seen, Boolean(photo))
+    frame.place(mark.position, time, aspect, height, seen, Boolean(photo), news.covered(time, aspect))
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right')
     captions.draw(words, camera)
     actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
@@ -84,7 +84,7 @@ export function stage(canvas, report) {
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height)
     set.draw(time, shades.filter(shade => !shade.isEmpty()), {
-      pulse: special.pulse(time), light: room => special.light(room, time, subject),
+      pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(room, time, subject),
     })
   }
   /** Wait until every requested add-on and picture is there or has failed. */

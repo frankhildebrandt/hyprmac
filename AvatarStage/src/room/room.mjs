@@ -40,20 +40,20 @@ export function room(renderer, camera, root, report) {
   }
 
   /** The previous look stays until the requested photo has loaded. */
-  function dress(time, pulse) {
+  function dress(time, { pulse, ripple }) {
     const texture = photos.get(photo?.source)
     if (!photo) wall.set(look, time)
     else if (texture) wall.set(look, time, { ...photo, texture })
-    wall.tick(time, lit.ambient, pulse, shown.ambient ? lit.ambient / shown.ambient : 1)
+    wall.tick(time, lit.ambient, pulse, shown.ambient ? lit.ambient / shown.ambient : 1, ripple)
     photos.release(wall.uses)
   }
 
-  /** The boxes hold everything that casts a soft shadow on the floor. A show may change the light and send a pulse. */
+  /** The boxes hold everything that casts a soft shadow on the floor. A show may change the light and send waves. */
   function draw(time, boxes, show = {}) {
     const progress = target.duration ? MathUtils.clamp((time - start) / target.duration, 0, 1) : 1
     shown = blendRoom(from, target, progress)
     lit = show.light ? show.light(shown) : shown
-    dress(time, show.pulse)
+    dress(time, show)
     tint.set(lit.backdrop).multiplyScalar(lit.ambient)
     scene.environmentIntensity = exposure * lit.ambient
     for (const [lamp, intensity] of house) lamp.intensity = intensity * lit.ambient

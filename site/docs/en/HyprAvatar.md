@@ -371,8 +371,10 @@ hyprmacctl avatar effect confetti
 ### Notices
 
 Notices float in front of the stage and keep their size with every camera. They
-swing in from the side, stack up and make way for the display. The figure glances
-at every new one.
+swing in from the side, stack up and make way for the display. The camera makes room
+for the two newest, so that they cover nothing. In the holodeck, a wave of their
+color runs through the grid, and the figure glances at every new one. A notice that
+changes its kind calls in the same way.
 
 ```sh
 hyprmacctl avatar notice set '{ "title": "Tee ist fertig", "kind": "reminder" }'
@@ -385,7 +387,7 @@ hyprmacctl avatar notice remove upload
 | --- | --- |
 | `title` | A few words. Only a new notice needs it. |
 | `text` | One or two short lines. |
-| `kind` | `info`, `success`, `warning`, `error` or `reminder`. Sets the color and the sign. |
+| `kind` | `info`, `success`, `warning`, `error`, `reminder` or `message`. Sets the color and the sign. |
 | `progress` | A bar from `0` to `1`. The notice stays until it is full. |
 | `seconds` | Duration, 8 seconds by default. `0` keeps it. |
 | `id` | The same ID changes a visible notice. Without one, HyprAvatar assigns an ID and returns it in `notice`. |

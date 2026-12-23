@@ -110,3 +110,34 @@ test('entering a small room moves the camera closer without a jump', () => {
   const [halfway] = at(6.5), [near, angle] = at(9)
   assert.ok(halfway < far[0] && halfway > near && angle > far[1])
 })
+
+test('the figure steps aside for notices beside it', () => {
+  const figure = box(-.42, 0, -.25, .42, 1.5, .25)
+  for (const [shot, hasPhoto] of [['auto', false], ['auto', true], ['wide', false]]) for (const sign of [1, -1]) {
+    const camera = new PerspectiveCamera(), view = framing(camera)
+    view.set(shot, 0)
+    const edges = side => {
+      view.place(middle, 9, 1.4, 1.5, [], hasPhoto, { side: sign * side, top: .3 })
+      const { min, max } = extent(camera, figure)
+      return sign > 0 ? [min.x, max.x] : [-max.x, -min.x]
+    }
+    const [start, end] = edges(0)
+    assert.ok(Math.abs(start + end) < .05)
+    assert.ok(edges(.98)[1] < .06 && edges(.98)[0] > -1, shot + edges(.98))
+    assert.ok(Math.abs(edges(1 - end)[1] - end) < .02, 'nothing moves without an overlap')
+  }
+})
+
+test('a group and a narrow picture leave room above for notices', () => {
+  const figure = box(-.42, 0, -.25, .42, 1.5, .25)
+  for (const [aspect, props] of [[1.4, [wheel]], [.75, []], [.75, [wheel]]]) {
+    const camera = new PerspectiveCamera(), view = framing(camera)
+    view.set('auto', 0)
+    const covered = { side: 1, top: .33 }
+    view.place(middle, 9, aspect, 1.5, props, false, covered)
+    for (const target of [figure, ...props.map(({ box }) => box)]) {
+      assertVisible(camera, target, 'covered ' + aspect)
+      assert.ok(extent(camera, target).max.y < 1 - 2 * .33 + .05, 'top ' + extent(camera, target).max.y)
+    }
+  }
+})

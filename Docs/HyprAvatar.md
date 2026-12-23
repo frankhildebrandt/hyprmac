@@ -373,7 +373,9 @@ hyprmacctl avatar effect confetti
 
 Hinweise schweben vor der Bühne und bleiben bei jeder Kamera gleich groß. Sie
 schwenken von der Seite herein, stapeln sich und weichen der Anzeige aus. Die
-Figur wirft einen Blick auf jeden neuen.
+Kamera macht für die beiden neuesten Platz, damit sie nichts verdecken. Im Holodeck
+läuft dabei eine Welle in ihrer Farbe durch das Raster, und die Figur wirft einen
+Blick auf jeden neuen. Ändert ein Hinweis seine Art, meldet er sich ebenso.
 
 ```sh
 hyprmacctl avatar notice set '{ "title": "Tee ist fertig", "kind": "reminder" }'
@@ -386,7 +388,7 @@ hyprmacctl avatar notice remove upload
 | --- | --- |
 | `title` | Wenige Worte. Nur bei einem neuen Hinweis nötig. |
 | `text` | Eine oder zwei kurze Zeilen. |
-| `kind` | `info`, `success`, `warning`, `error` oder `reminder`. Bestimmt Farbe und Zeichen. |
+| `kind` | `info`, `success`, `warning`, `error`, `reminder` oder `message`. Bestimmt Farbe und Zeichen. |
 | `progress` | Balken von `0` bis `1`. Der Hinweis bleibt, bis er voll ist. |
 | `seconds` | Dauer, ohne Angabe 8 Sekunden. `0` lässt ihn stehen. |
 | `id` | Dieselbe ID ändert einen sichtbaren Hinweis. Ohne Angabe vergibt HyprAvatar eine und nennt sie in `notice`. |

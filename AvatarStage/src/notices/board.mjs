@@ -1,10 +1,13 @@
-/** Which notices are visible at any time, how far they have come in and in which row they stand. */
+/**
+ * Which notices are visible at any time, how far they have come in and in which row they stand. A call
+ * is the moment that deserves attention: the arrival or a new kind.
+ */
 import { follow } from '../follow.mjs'
 
 const arriving = .9, leaving = .55, moving = .6
 
 function entry(notice, time) {
-  const item = { notice, born: time, presence: follow(0, arriving), row: follow(0, moving), progress: follow(notice.progress ?? 0, .8) }
+  const item = { notice, born: time, called: time, presence: follow(0, arriving), row: follow(0, moving), progress: follow(notice.progress ?? 0, .8) }
   item.presence.go(1, time)
   return item
 }
@@ -22,6 +25,7 @@ export function board() {
     list.forEach((notice, i) => {
       if (!shown.has(notice.id)) shown.set(notice.id, entry(notice, time))
       const item = shown.get(notice.id)
+      if (item.notice.kind !== notice.kind) item.called = time
       item.notice = notice
       item.gone = undefined
       item.presence.go(1, time, arriving)
@@ -32,8 +36,8 @@ export function board() {
 
   function at(time) {
     for (const [id, { gone }] of shown) if (time >= gone) shown.delete(id)
-    return [...shown].map(([id, { notice, born, presence, row, progress }]) => ({
-      id, notice, age: time - born, presence: presence.at(time), row: row.at(time), progress: progress.at(time),
+    return [...shown].map(([id, { notice, born, called, presence, row, progress }]) => ({
+      id, notice, age: time - born, call: time - called, presence: presence.at(time), row: row.at(time), progress: progress.at(time),
     }))
   }
   return { set, at }

@@ -80,12 +80,12 @@ function bar(context, colour, progress) {
   })
 }
 
-function paint(context, { title, text, kind, progress }, age, shownProgress) {
+function paint(context, { title, text, kind, progress }, age, shownProgress, call) {
   const colour = colours[kind], hasBar = progress !== undefined
   context.clearRect(0, 0, width, height)
   glass(context, colour)
-  glint(context, colour, age)
-  badge(context, kind, colour, age)
+  glint(context, colour, call)
+  badge(context, kind, colour, call)
   const place = { width: width - 290 - 90 }
   const head = fit(context, title, { ...place, size: 62, least: 42, weight: 700, lines: text || hasBar ? 1 : 2 })
   const body = text && fit(context, text, { ...place, size: 44, least: 34, weight: 400, lines: hasBar ? 1 : 2 })
@@ -98,18 +98,18 @@ function paint(context, { title, text, kind, progress }, age, shownProgress) {
 
 const browserCanvas = () => Object.assign(document.createElement('canvas'), { width, height })
 
-/** It is painted again only when something on it has changed. */
+/** It is painted again only when something on it has changed. The sign draws itself with every call. */
 export function plate(createCanvas = browserCanvas) {
   const canvas = createCanvas(), context = canvas.getContext('2d')
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 4
   let last
-  function draw(notice, age, progress) {
-    const key = JSON.stringify([notice, Math.min(age, 2), progress])
+  function draw(notice, age, progress, call) {
+    const key = JSON.stringify([notice, Math.min(age, 2), progress, Math.min(call, 2)])
     if (key === last) return
     last = key
-    paint(context, notice, age, progress)
+    paint(context, notice, age, progress, call)
     texture.needsUpdate = true
   }
   return { texture, draw, dispose: () => texture.dispose() }
