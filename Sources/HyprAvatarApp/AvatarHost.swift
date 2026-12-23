@@ -31,11 +31,14 @@ import HyprWindowing
   private let studio: FilmStudio
   private var monitor: Any?
   private var shown: AvatarSettings?
-  private var knowsKeychain = false
+  /// The services whose key somebody has looked up.
+  private var unlocked: Set<VoiceService> = []
+  private let keychain = DispatchQueue(label: "keychain", qos: .userInitiated)
+  private var speaking: Voice?
   private var listed: [AddonManifest]?
   private var focused: FocusedKeys?
   private let loudspeaker = Loudspeaker()
-  private lazy var menu = AvatarMenu { [weak self] in self?.runtime.run($0) }
+  private lazy var menu = AvatarMenu { [weak self] in self?.choose($0) }
   private lazy var microphone = Microphone(
     heard: { [weak self] in self?.window.stage.hear($0) },
     failed: { [weak self] in self?.report($0) })
@@ -84,28 +87,53 @@ import HyprWindowing
   }
 
   /// Test sessions have no key and stay silent. With a key in the configuration macOS has nothing to
-  /// ask, until a reload finds it gone.
+  /// ask, until a reload finds it gone or another voice needs another key.
   private func unlockVoice() {
-    guard environment.session == nil, runtime.settings.voiceKey == nil, !knowsKeychain else {
-      return
+    guard environment.session == nil, let service = runtime.voice?.service,
+      runtime.settings.voiceKeys[service] == nil, unlocked.insert(service).inserted
+    else { return }
+    keychain.async { [weak self] in
+      let key = VoiceKeychain.load(service)
+      DispatchQueue.main.async { self?.runtime.useVoiceKey(key, for: service) }
     }
-    knowsKeychain = true
-    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-      let key = VoiceKeychain.load()
-      DispatchQueue.main.async { self?.runtime.useVoiceKey(key) }
+  }
+
+  /// Whoever chooses a voice in the menu wants to hear it, as soon as the keychain has answered.
+  private func choose(_ args: [String]) {
+    runtime.run(args)
+    guard args.first == AvatarCommand.setVoice.rawValue else { return }
+    keychain.async { [weak self] in DispatchQueue.main.async { self?.introduceVoice() } }
+  }
+
+  /// A model without its key asks for it.
+  private func introduceVoice() {
+    if runtime.lacksVoiceKey {
+      runtime.run([AvatarCommand.askForVoiceKey.rawValue])
+    } else {
+      tryVoice()
     }
   }
 
   /// Keep the key and let the figure try its voice. No key removes the last one.
-  private func changeVoiceKey(_ key: String?) {
-    let text = AppText(runtime.settings.language)
+  private func changeVoiceKey(_ key: String?, for service: VoiceService) {
     do {
-      if let key { try VoiceKeychain.save(key) } else { try VoiceKeychain.remove() }
-      runtime.useVoiceKey(key)
-      if key != nil {
-        runtime.tryVoice(text("Hello! This is my voice."), problem: text("The voice does not work"))
+      if let key {
+        try VoiceKeychain.save(key, for: service)
+      } else {
+        try VoiceKeychain.remove(service)
       }
+      runtime.useVoiceKey(key, for: service)
+      if key != nil { tryVoice() }
     } catch { NSAlert(error: error).runModal() }
+  }
+
+  /// The figure introduces itself in the language of its voice, if the app knows that language.
+  private func tryVoice() {
+    let code = runtime.voice?.language.prefix { $0 != "-" }
+    let language = code.flatMap { AppLanguage(rawValue: String($0)) }
+    runtime.tryVoice(
+      AppText(language ?? runtime.settings.language)("Hello! This is my voice."),
+      problem: AppText(runtime.settings.language)("The voice does not work"))
   }
 
   private func press(_ code: UInt16, flags: NSEvent.ModifierFlags, repeated: Bool) -> Bool {
@@ -123,11 +151,11 @@ import HyprWindowing
   }
 
   private func present(_ state: StageState) {
-    if shown != runtime.settings || listed != runtime.addons {
+    if shown != runtime.settings || listed != runtime.addons || speaking != runtime.voice {
       if shown != nil { unlockVoice() }
-      (shown, listed) = (runtime.settings, runtime.addons)
+      (shown, listed, speaking) = (runtime.settings, runtime.addons, runtime.voice)
       focused = try? FocusedKeys(runtime.settings.shortcuts.local)
-      menu.update(runtime.settings, addons: runtime.addons)
+      menu.update(runtime.settings, addons: runtime.addons, voice: runtime.voice)
     }
     window.stage.show(state)
     menu.isListening = state.microphone == true
@@ -149,8 +177,9 @@ import HyprWindowing
     switch command {
     case .activate: window.activate()
     case .askForVoiceKey:
-      window.askForVoiceKey(AppText(runtime.settings.language)) { [weak self] in
-        self?.changeVoiceKey($0)
+      let service = runtime.voice?.service ?? .cloud
+      window.askForVoiceKey(AppText(runtime.settings.language), of: service) { [weak self] in
+        self?.changeVoiceKey($0, for: service)
       }
     case .quit:
       Task {

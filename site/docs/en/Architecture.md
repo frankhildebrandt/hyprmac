@@ -66,7 +66,7 @@ Changing the font preserves the PTY and terminal state.
 command and owns the complete scene. The Three.js stage runs in WebKit,
 receives the whole state after each change and can therefore be reloaded at any
 time. It has no access to the network or to files. Swift prepares copies of slides
-and photos. It also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud and
+and photos. It also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud or the Gemini API and
 keeps the key in the keychain. Every picture follows from state and time alone, so
 a second stage without a window can draw the same talk picture by picture for a
 [film](AvatarTalks.md#film). [Add-ons](AvatarAddons.md) provide figures, rooms and props as modules for this page. The last call of each

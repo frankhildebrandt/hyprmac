@@ -11,7 +11,7 @@ const de = {
   points: [
     {
       name: 'Vorträge',
-      text: 'aus PDF oder Markdown, auf Wunsch mit Stimme über Google Cloud',
+      text: 'aus PDF oder Markdown, auf Wunsch mit Stimme von Google',
       guide: 'AvatarTalks.md#vorträge',
     },
     {
@@ -44,7 +44,7 @@ const en: typeof de = {
   points: [
     {
       name: 'Talks',
-      text: 'from a PDF or Markdown, with an optional Google Cloud voice',
+      text: 'from a PDF or Markdown, with an optional voice by Google',
       guide: 'AvatarTalks.md#talks',
     },
     { name: 'Notices', text: 'from scripts and your AI agents', guide: 'HyprAvatar.md#notices' },

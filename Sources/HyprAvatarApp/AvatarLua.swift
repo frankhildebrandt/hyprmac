@@ -1,7 +1,7 @@
 import HyprConfig
 
 extension AvatarSettings {
-  /// Lights and props are plain Lua tables. They travel as JSON and use the same checks as MCP.
+  /// Lights, props and the voice are plain Lua tables. They travel as JSON and use the same checks as MCP.
   static let declarations =
     AppShortcuts.declaration + "\n" + #"""
       local function json(value)
@@ -34,7 +34,11 @@ extension AvatarSettings {
         for name, value in pairs(place) do fields[name] = value end
         record("prop")(json(fields))
       end
-      setfenv(config, {option=record("option"),bind=bind,light=light,prop=prop,pairs=pairs,ipairs=ipairs,
+      local function voice(choice, ...)
+        assert(type(choice) == "table" and select("#", ...) == 0, "Expected voice({ ... })")
+        record("voice")(json(choice))
+      end
+      setfenv(config, {option=record("option"),bind=bind,light=light,prop=prop,voice=voice,pairs=pairs,ipairs=ipairs,
         tostring=tostring,tonumber=tonumber,math=math,string=string,table=table})
       """#
 }

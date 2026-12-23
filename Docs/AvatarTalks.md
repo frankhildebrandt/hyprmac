@@ -568,7 +568,8 @@ hyprmacctl avatar silence
 ```
 
 `avatar.say` nimmt bis zu 4.000 Zeichen und nennt mit `seconds` die Dauer. Ein neuer
-Text löst den alten ab. Währenddessen kannst du Gesten, Folien und Effekte abspielen.
+Text löst den alten ab. Mit [Regieanweisungen](#regieanweisungen) wie `[flüsternd]` änderst du
+die Sprechweise. Währenddessen kannst du Gesten, Folien und Effekte abspielen.
 
 ### Selbst durch die Figur sprechen
 
@@ -599,42 +600,103 @@ Grund. Ein [Film](#film) bewegt die Lippen nur zu den Worten seiner Folien.
 
 ## Stimme
 
-Die Figur spricht mit Google Cloud Text-to-Speech. Du brauchst dafür ein eigenes
-Google-Cloud-Projekt, in dem die Text-to-Speech API aktiv ist, und einen API-Schlüssel.
-Beschränke ihn in der Google-Konsole auf diese eine API.
+Die Figur spricht mit einem Sprachmodell von Google. Modell, Stimme und Sprache wählst du im
+Menü **Stimme**, per Befehl oder in der Lua-Datei:
 
-1. Wähle im Menü **HyprAvatar → Schlüssel für die Stimme …** oder rufe
-   `hyprmacctl avatar voice key` auf.
+| Modell | Eigenschaften | Schlüssel |
+| --- | --- | --- |
+| `Chirp3-HD` | Natürlich und gleichmäßig. Ohne Angabe spricht „Kore“ in der Sprache der App. | Google Cloud |
+| `gemini-3.8-flash-tts` | Folgt [Regieanweisungen](#regieanweisungen) und spielt am ausdrucksvollsten. | Gemini API |
+| `gemini-3.8-flash-lite-tts` | Folgt ebenfalls Regieanweisungen, ist schneller und günstiger. | Gemini API |
+
+```sh
+hyprmacctl avatar voice list
+hyprmacctl avatar voice set '{ "model": "gemini-3.8-flash-tts", "voice": "Puck" }'
+hyprmacctl avatar voice set '{ "language": "en-GB", "style": "ruhig und freundlich" }'
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `model` | Eines der drei Modelle. |
+| `voice` | Eine von 30 Stimmen. Alle Modelle kennen dieselben. `avatar.voice.list` nennt sie mit ihrem Charakter. |
+| `language` | Sprache mit Region, etwa `de-DE`. Der Text wird nicht übersetzt. |
+| `style` | Die gewohnte Sprechweise in wenigen Worten, nur für Gemini. Ein leerer Text entfernt sie. |
+
+Was du weglässt, bleibt. Die Wahl übersteht einen Neustart und gilt bis `avatar.scene.reset`
+oder bis du die Stimme in der Lua-Datei änderst. Wählst du im Menü, spricht die Figur gleich
+eine Probe.
+
+Dauerhaft steht die Stimme in der [Konfiguration](HyprAvatar.md#lua-konfiguration).
+`option("voice", "off")` schaltet den Ton aus:
+
+```lua
+voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE", style = "ruhig" })
+```
+
+Andere [Stimmen von Google Cloud](https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types)
+nennst du dort mit vollem Namen, etwa `option("voice", "de-DE-Neural2-B")`.
+
+### Regieanweisungen
+
+Mit einem Gemini-Modell bestimmst du im Text selbst, wie die Figur spricht. Das geht überall,
+wo sie spricht: in `avatar.say`, im Feld `say` einer Folie und in Markdown mit
+`<!-- say: … -->`.
+
+```sh
+hyprmacctl avatar say '[flüsternd, geheimnisvoll] Ich verrate euch etwas. [begeistert] Es ist fertig! <laugh> [] Und jetzt der Reihe nach.'
+```
+
+- **Sprechweise in eckigen Klammern**, etwa `[langsam und ernst]`. Sie gilt für alle Sätze bis
+  zur nächsten Anweisung. `[]` kehrt zur gewohnten Sprechweise zurück.
+- **Laute und Pausen in spitzen Klammern**, genau an ihrer Stelle: `<laugh>`, `<chuckle>`,
+  `<sigh>`, `<gasp>`, `<breath>`, `<cough>`, `<short pause>` und `<long pause>`. Google
+  versteht sie in jeder Sprache am besten auf Englisch. Ein Laut braucht einen Satz, zu dem
+  er gehört.
+
+Die Untertitel zeigen beides nicht. Chirp lässt die Anweisungen weg und spricht nur den Text,
+die Antwort weist dann mit `note` darauf hin. Klammern ohne Buchstaben wie `[1]`, direkt nach
+einem Wort oder vor einem Link bleiben Teil des Textes.
+
+### Schlüssel
+
+Jeder der beiden Dienste braucht einen eigenen API-Schlüssel:
+
+- **Google Cloud** für Chirp: ein Projekt, in dem die Text-to-Speech API aktiv ist. Beschränke
+  den Schlüssel in der Google-Konsole auf diese eine API.
+- **Gemini API** für die Gemini-Modelle: ein Schlüssel aus
+  [Google AI Studio](https://aistudio.google.com/apikey). Ohne Abrechnungskonto darf Google die
+  Texte zur Verbesserung seiner Produkte verwenden.
+
+1. Wähle das Modell und dann im Menü **Stimme → Schlüssel für die Stimme …** oder rufe
+   `hyprmacctl avatar voice key` auf. Gefragt wird nach dem Schlüssel des gewählten Modells.
 2. Füge den Schlüssel ein. Er bleibt im Schlüsselbund dieses Macs, falls du ihn nicht
    selbst in die Lua-Datei schreibst. Einen Befehl, der ihn entgegennimmt, gibt es
    absichtlich nicht.
 3. Die Figur stellt sich mit ihrer Stimme vor. Klappt das nicht, nennt ein Hinweis den Grund.
-
-Ohne Angabe spricht Chirp 3 HD „Kore“ in der Sprache der App. Eine andere
-[Stimme](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd) wählst du in der
-[Konfiguration](HyprAvatar.md#lua-konfiguration), `off` schaltet den Ton aus:
-
-```lua
-option("voice", "de-DE-Chirp3-HD-Puck")
-```
 
 Bei eigenen Builds fragt macOS nach jedem Neustart, ob HyprAvatar den Schlüssel lesen
 darf. Das entfällt, wenn der Schlüssel in der Lua-Datei steht. Er gilt dann statt des
 Schlüssels aus dem Schlüsselbund und aus dem Menü:
 
 ```lua
-option("voice_key", "AIza...")
+option("voice_key", "AIza...") -- Google Cloud
+option("gemini_key", "AQ....") -- Gemini API
 ```
 
 Dort liegt er als lesbarer Text. Schütze die Datei mit
 `chmod 600 ~/.config/hypravatar/config.lua` und halte sie aus Git und geteilten Ordnern
 heraus. Im Status und in Fehlermeldungen erscheint der Schlüssel nicht.
 
+### Kosten und Zeiten
+
 **Alles, was die Figur sagt, geht an Google und kann Geld kosten.** Jeder Satz wird nur
-einmal geholt, solange HyprAvatar läuft. Ein Vortrag holt beim Öffnen die Sätze aller
-Folien, damit später nichts stockt. Dauert das länger als vier Sekunden, bittet die Antwort
-darum, denselben Befehl gleich noch einmal zu senden. Fällt die Stimme aus, spricht die
-Figur stumm mit Untertiteln weiter, und `avatar.status` nennt unter `voice` den Fehler.
+einmal geholt, solange HyprAvatar läuft und die Stimme dieselbe bleibt. Ein Vortrag holt beim
+Öffnen die Sätze aller Folien, damit später nichts stockt. Dauert das länger als vier Sekunden,
+bittet die Antwort darum, denselben Befehl gleich noch einmal zu senden. Fällt die Stimme aus,
+spricht die Figur stumm mit Untertiteln weiter, und `avatar.status` nennt unter `voice` den
+Fehler. Das passiert auch, wenn ein langer Vortrag die Anfragen pro Minute deines
+Gemini-Kontos überschreitet. Sende den Befehl dann etwas später noch einmal, fertige Sätze
+bleiben erhalten.
 
 Google nennt nicht, wann welches Wort fällt. Deshalb hört macOS jeden Satz einmal auf
 deinem Mac ab, bevor die Figur ihn spricht. Untertitel und Lippen folgen dann den echten

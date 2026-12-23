@@ -527,6 +527,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.say", "Hallo zusammen!"` | Die Figur [sprechen](AvatarTalks.md#sprechen) lassen. |
 | `"avatar.silence"` | Das Sprechen beenden. |
 | `"avatar.microphone", "toggle"` | Die Lippen der [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen oder damit aufhören. Weitere Werte sind `"on"` und `"off"`. |
+| `"avatar.voice.list"` | Modelle, Stimmen und Sprachen lesen. |
+| `"avatar.voice.set", '{"voice":"Puck"}'` | [Stimme](AvatarTalks.md#stimme), Modell, Sprache oder Sprechweise wählen. |
 | `"avatar.voice.key"` | Nach dem Schlüssel für die [Stimme](AvatarTalks.md#stimme) fragen. |
 | `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` und `"surprise"`. |
 | `"avatar.mood", "happy"` | Bleibende [Stimmung](HyprAvatar.md#stimmung) wählen. Weitere Werte sind `"curious"`, `"serious"`, `"sad"`, `"sleepy"` und `"neutral"`. |

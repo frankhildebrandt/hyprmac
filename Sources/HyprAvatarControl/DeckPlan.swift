@@ -166,7 +166,7 @@ extension DeckPlan {
         "type": "array", "items": ["type": "object"], "minItems": 1, "maxItems": Deck.limit,
         "description":
           "Each slide has the fields of display in avatar_display_set and optionally notes, the text "
-          + "you keep in mind. When it appears, gesture and effect play once, the figure speaks say and commands direct the stage, "
+          + "you keep in mind. When it appears, gesture and effect play once, the figure speaks say, also with directions as in avatar_say, and commands direct the stage, "
           + #"such as [["avatar.light", "stage"], ["avatar.move", -1.5, 0], ["avatar.prop.call", "wheel", "spin", {}]]. "#
           + "A command is the name of a tool with dots, followed by its arguments in their order. "
           + "Allowed are \(SlideCommands.names). "
