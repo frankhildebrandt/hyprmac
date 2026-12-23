@@ -23,6 +23,8 @@ extension Command {
       if name == "voice.word.set" && field == "sharing" {
         properties[field] =
           ["type": "string", "enum": VoiceWordCommand.Sharing.allCases.map(\.rawValue)] as Object
+      } else if name == "voice.word.favorite" && field == "favorite" {
+        properties[field] = ["type": "string", "enum": ["on", "off"]] as Object
       } else if name == "terminal.view.open" && field == "section" {
         properties[field] =
           ["type": "string", "enum": TerminalViewCommand.Section.allCases.map(\.rawValue)] as Object

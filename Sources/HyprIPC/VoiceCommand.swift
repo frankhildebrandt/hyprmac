@@ -22,6 +22,10 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
         "Request a saved spelling for * or a bundle ID. Pass variants as a JSON array string and sharing as local or cloud. Requires local confirmation and separate sharing consent.",
         stringFields: ["target", "spelling", "variants", "sharing"]),
       Action(
+        "voice.word.favorite", ["target", "spelling", "favorite"],
+        "Request favorite status (on or off) for a personal spelling. Requires local confirmation.",
+        stringFields: ["target", "spelling", "favorite"]),
+      Action(
         "voice.word.remove", ["target", "spelling"],
         "Request removal of a personal spelling for * or a bundle ID. Requires local confirmation.",
         stringFields: ["target", "spelling"]),

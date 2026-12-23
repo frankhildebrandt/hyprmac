@@ -112,3 +112,25 @@ import Testing
   #expect(first != second)
   #expect(!first.contains("PrivateName") && !first.contains("private.app"))
 }
+
+@Test @MainActor func favoriteRequestsChangeOnlyAnExistingEntryAfterConfirmation() throws {
+  let file = temporaryDictionary()
+  defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+  let setup = VoiceSetup(dictionaryFile: file)
+  let original = try VoiceWord(bundle: "*", spelling: "Code", variants: ["spoken"], cloud: true)
+  let args = ["voice.word.favorite", "*", "code", "on"]
+  try setup.offer(args)
+  #expect(!setup.acceptChange())
+  setup.proposal = nil
+  try setup.dictionary.save(original)
+  try setup.offer(args)
+  #expect(setup.dictionary.words == [original])
+  #expect(setup.acceptChange())
+  setup.dictionary.reload()
+  let updated = try #require(setup.dictionary.words.first)
+  #expect(updated.favorite == true)
+  #expect(updated.cloud && updated.variants == ["spoken"] && updated.spelling == "Code")
+  try setup.offer(["voice.word.favorite", "*", "code", "off"])
+  #expect(setup.acceptChange())
+  #expect(setup.dictionary.words.first?.favorite != true)
+}

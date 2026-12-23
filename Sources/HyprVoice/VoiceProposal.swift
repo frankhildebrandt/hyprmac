@@ -27,7 +27,7 @@ package enum VoiceProposal: Identifiable {
       return change.effective(in: settings) != .cloud || shareContext
     }
     guard case .word(let request, let original, _) = self else { return true }
-    return request.remove ? original != nil : !request.word.cloud || shareWord
+    return request.needsExistingEntry ? original != nil : !request.needsSharingConsent || shareWord
   }
 }
 
@@ -55,8 +55,10 @@ extension VoiceSetup {
       try trial.set(args[1], args[2])
       proposal = .setting(args[1], args[2])
     } else if args.first?.hasPrefix("voice.word.") == true {
-      let request = try VoiceWordCommand(args)
-      proposal = .word(request, original: dictionary.entry(for: request.word))
+      var request = try VoiceWordCommand(args)
+      let original = dictionary.entry(for: request.word)
+      request.editing(original)
+      proposal = .word(request, original: original)
     } else {
       throw CommandError("Invalid voice request")
     }

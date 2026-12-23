@@ -95,6 +95,7 @@ import Testing
       "set", ["*", spelling, longList, "local"],
       ["target": "*", "spelling": spelling, "variants": longList, "sharing": "local"]
     ),
+    ("favorite", ["*", spelling, "on"], ["target": "*", "spelling": spelling, "favorite": "on"]),
     ("remove", ["*", spelling], ["target": "*", "spelling": spelling]),
   ] {
     let name = "voice.word." + verb

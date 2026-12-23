@@ -22,7 +22,7 @@ import Testing
     for language in [AppLanguage.de, .fr, .es, .it] {
       let text = AppText(language, bundle: bundle)
       for key in [
-        "Add word", "Edit word", "Remove word", "Local only", "Cloud sharing",
+        "Favorite for Groq", "Add word", "Edit word", "Remove word", "Local only", "Cloud sharing",
         "No matching personal entry.", "Couldn’t save. Check the file and conflicting entries.",
         "Changing this entry can restore earlier sharing rules.",
         "Share this spelling with cloud speech recognition",
