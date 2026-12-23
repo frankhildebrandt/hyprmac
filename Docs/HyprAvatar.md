@@ -228,6 +228,9 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `items` | Nummerierte Liste mit bis zu 6 Punkten. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
 | `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 24 oder `ring` bis 8 Werte. |
+| `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
+| `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
+| `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `code` | Quelltext mit bis zu 20 Zeilen, farbig hervorgehoben. |
 | `timer` | Countdown über `seconds`, höchstens 24 Stunden. |
@@ -235,12 +238,11 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `qr` | Link oder Text bis 500 Zeichen als QR-Code, neben den übrigen Teilen oder allein. |
 | `accent` | Farbe, etwa `#46d6ff`. |
 
-Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `table`, `code`
-und `timer`, dazu entweder `picture` oder `qr`. Mit `focus` zeigt die Figur auf einen Punkt, einen Wert, eine Tabellen-
-oder eine Codezeile, die anderen treten zurück. Mit `"shown": 1`, dann `2` und so
-weiter deckst du sie beim Erzählen auf. Schickst du dieselbe Karte mit
-anderen Werten, gleiten Zahlen und Balken an ihre neue Stelle. So lassen sich
-laufende Messwerte zeigen.
+Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
+`columns`, `table`, `code` und `timer`, dazu entweder `picture` oder `qr`. Mit `focus`
+zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
+die anderen treten zurück. Mit `"shown": 1`, dann `2` und so weiter deckst du sie beim
+Erzählen auf.
 
 ```sh
 hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table": {
@@ -249,6 +251,29 @@ hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table":
 hyprmacctl avatar display set '{ "card": { "title": "Kaffeepause", "timer": { "seconds": 600 } } }'
 hyprmacctl avatar display set '{ "card": { "title": "Fragen?", "qr": "https://example.com/fragen" } }'
 ```
+
+**Live-Werte:** Schickst du dieselbe Karte mit anderen Werten, gleiten Zahlen, Balken
+und Kurven an ihre neue Stelle, und Arbeitsschritte haken sich ab. Auch `text` darf
+sich dabei ändern, etwa für die Uhrzeit. Titel und Beschriftungen bleiben gleich,
+sonst beginnt eine neue Karte.
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "So läuft der Shop", "text": "Stand 12:04 Uhr", "tiles": [
+  { "label": "Besuche", "value": 12840, "trend": 12.5, "rating": "good", "history": [8, 9, 11, 13] },
+  { "label": "Fehlerquote", "value": 2.7, "unit": "%", "trend": 1.9, "rating": "bad" }] } }'
+hyprmacctl avatar display set '{ "card": { "title": "Release 2.4", "steps": [
+  { "text": "Bauen", "state": "done", "note": "2:14 min" },
+  { "text": "Testen", "state": "active" }, { "text": "Veröffentlichen" }] } }'
+hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns": [
+  { "title": "Vorher", "rating": "bad", "items": ["Folien von Hand bauen"] },
+  { "title": "Nachher", "rating": "good", "items": ["Der Agent schreibt den Ablauf"] }] } }'
+```
+
+- `state` ist `open`, `active`, `done` oder `failed`, ohne Angabe `open`.
+- `rating` färbt mit `good`, `warning` oder `bad`. In Spalten bekommt jeder Punkt das
+  passende Zeichen.
+- `trend` ist die Veränderung und bekommt einen Pfeil. `history` zeichnet 2 bis 24
+  frühere Werte als kleine Kurve, der älteste zuerst.
 
 Ein Countdown läuft weiter, während du anderes auf der Bühne änderst, auch über
 einen Neustart hinweg. Am Ende leuchtet er auf, und eine Welle läuft durch das Raster.

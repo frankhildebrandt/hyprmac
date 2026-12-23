@@ -23,6 +23,13 @@ struct ObjectFields {
     return text
   }
 
+  mutating func required(_ name: String, limit: Int) throws -> String {
+    guard let text = try text(name, limit: limit) else {
+      throw CommandError("Expected \(name) of \(owner)")
+    }
+    return text
+  }
+
   mutating func number(_ name: String) throws -> Double {
     guard case .number(let number)? = AddonValue(take(name)), abs(number) < 1e15 else {
       throw CommandError("Expected \(name) of \(owner) as a number")

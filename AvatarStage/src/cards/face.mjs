@@ -2,16 +2,19 @@
 import * as side from './aside.mjs'
 import * as bars from './bars.mjs'
 import * as code from './code.mjs'
+import * as columns from './columns.mjs'
 import * as items from './items.mjs'
 import * as line from './line.mjs'
 import * as number from './number.mjs'
 import * as ring from './ring.mjs'
+import * as steps from './steps.mjs'
 import { accent, font, height, ink, margin, soft, width } from './style.mjs'
 import * as table from './table.mjs'
 import { fit, heightOf, rise } from './text.mjs'
+import * as tiles from './tiles.mjs'
 import * as timer from './timer.mjs'
 
-const charts = { bars, line, ring }, contents = { items, number, table, code, timer }
+const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, code, timer }
 const bodyOf = card => charts[card.chart?.kind] ?? contents[Object.keys(contents).find(name => card[name])]
 
 /** The places of the heading, the caption and the content between them. */
@@ -31,6 +34,12 @@ function layout(context, card) {
   const box = { x: margin, y: start, width: inner, height: height - margin + 30 - start - (caption ? caption + 40 : 0) }
   return { body, label, title, text, top, box, captionTop: body ? height - margin + 30 - caption : top + content - caption }
 }
+
+/** The numbers of a card that glide to new ones. */
+export const values = card => bodyOf(card)?.values?.(card) ?? []
+
+/** Whether something on the card never comes to rest. */
+export const isAlive = card => Boolean(bodyOf(card)?.isAlive?.(card))
 
 /** The middle and size of every entry as shares of the card. */
 export function entries(context, card) {
@@ -67,6 +76,6 @@ export function face(context, plain, now, locale) {
   }
   if (title) rise(context, title, { x: margin, y: top + (label ? 78 : 0), colour: ink, progress: now.enter(1) })
   if (body) body.paint(context, card, box, now, locale)
-  if (text) rise(context, text, { x: margin, y: captionTop, colour: title || body ? soft : ink, progress: now.enter(body ? 5 : 2) })
+  if (text) rise(context, text, { x: margin, y: captionTop, colour: title || body ? soft : ink, progress: body ? now.caption : now.enter(2) })
   context.font = font(40)
 }

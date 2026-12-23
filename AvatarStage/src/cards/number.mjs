@@ -10,6 +10,7 @@ export const format = (value, digits, locale) =>
   value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
 export const areas = () => []
+export const values = ({ number }) => [number.value]
 
 export function paint(context, { number, accent }, box, now, locale) {
   const digits = decimals([number.value]), unitWidth = number.unit ? .3 * box.width : 0

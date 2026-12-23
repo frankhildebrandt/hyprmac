@@ -2,7 +2,7 @@
 import { apart, glowing } from './style.mjs'
 import { axis, baseline, texts, unitText } from './axis.mjs'
 
-export { areas } from './axis.mjs'
+export { areas, values } from './axis.mjs'
 
 export function paint(context, card, box, now, locale) {
   const scale = axis(card, box, now.range), zero = scale.level(0)

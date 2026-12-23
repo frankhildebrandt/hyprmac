@@ -11,6 +11,7 @@ function layout({ chart: { values } }, box) {
     rows: values.map((_, i) => ({ x: left, y: top + i * height, width: box.x + box.width - left, height })),
   }
 }
+export const values = ({ chart }) => chart.values.map(entry => entry.value)
 export const areas = (context, card, box) =>
   layout(card, box).rows.map(({ x, y, width, height }) => ({ x: x - 20, y: y + 4, width: width + 20, height: height - 8 }))
 
