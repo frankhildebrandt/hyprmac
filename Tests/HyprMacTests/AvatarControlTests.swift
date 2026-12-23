@@ -96,6 +96,9 @@ import Testing
   #expect(instructions.contains("Read the status of an app before you change it."))
   #expect(instructions.contains("writable board"))
   #expect(instructions.contains("available formats"))
+  for format in ["lists", "KPIs", "charts", "flowcharts", "project plans", "tables", "images"] {
+    #expect(instructions.contains(" \(format)"))
+  }
   #expect(instructions.utf8.count < 1000)
 }
 

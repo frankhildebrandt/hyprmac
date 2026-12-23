@@ -57,6 +57,10 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
   let mermaid = try #require(forms.first { $0["type"] as? String == "string" })
   let help = try #require(mermaid["description"] as? String)
   #expect(help.contains("flowchart or graph"))
+  #expect(help.contains("12 boxes and 24 arrows"))
+  #expect(help.contains("box labels and IDs to 40 characters"))
+  #expect(help.contains("arrow labels to 24 characters"))
+  #expect(help.contains("A box cannot link to itself"))
   #expect(help.contains("display.file"))
 }
 
@@ -66,6 +70,13 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
   #expect(help.contains("Start a waterfall with value"))
   #expect(help.contains("total=true without value"))
   #expect(help.contains("heatmap requires series"))
+  #expect(help.contains("funnel needs 2 to 8 nonnegative values"))
+  #expect(help.contains("scatter plot takes 2 to 24 points"))
+  #expect(help.contains("requires series with 2 or 3 names"))
+  #expect(help.contains("x and y axes"))
+  #expect(help.contains("omit unit"))
+  #expect(help.contains("[x, y, size]"))
+  #expect(help.contains("size must be nonnegative"))
 }
 
 @Test func slidesExplainHowToTimeCommandsAndKeepDottedExamples() throws {

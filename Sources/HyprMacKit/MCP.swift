@@ -3,8 +3,9 @@ extension RPC {
   private static let instructions = """
     Control the windows, browser, terminal, dictation and stage of this Mac. Read the status of an \
     app before you change it.
-    HyprAvatar is a stage with a presenter. Use avatar_display_set for a visual explanation \
-    beside the figure. Check its description for the available formats. The figure can point \
+    HyprAvatar is a stage with a presenter. Use avatar_display_set to show lists, KPIs, \
+    charts, flowcharts, project plans, tables or images beside the figure. Check its \
+    description for the available formats. The figure can point \
     at details. Before presenting, read avatar_prop_list once for installed objects and their \
     functions. For a writable board, a gauge or a spinning wheel, check what each prop can do. \
     Place one with avatar_prop_set and operate it with avatar_prop_call. Figures and rooms \

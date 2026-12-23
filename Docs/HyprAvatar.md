@@ -67,7 +67,8 @@ installierter Requisiten mit `avatar_prop_list`.
 
 In `deck.slides` braucht die erste Folie `file` oder `card`, jede weitere mindestens
 ein Anzeigefeld wie `zoom`. Die bis zu zwölf Befehle in `commands` laufen beim
-Erscheinen der Folie. Schreibe sie mit Punkten, etwa `["avatar.light", "stage"]`.
+Erscheinen der Folie. Schreibe die Befehlsnamen mit Punkten und setze auch einen
+einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 
 | Aktion | Wirkung |
 | --- | --- |

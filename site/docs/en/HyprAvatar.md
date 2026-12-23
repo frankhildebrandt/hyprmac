@@ -68,7 +68,8 @@ installed props with `avatar_prop_list`.
 
 In `deck.slides`, the first slide needs `file` or `card`. Each subsequent slide needs
 at least one display field such as `zoom`. Up to twelve commands in `commands` run
-when the slide appears. Use dotted names here, e.g. `["avatar.light", "stage"]`.
+when the slide appears. Use dotted command names and keep the outer list even
+for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 
 | Action | Effect |
 | --- | --- |
