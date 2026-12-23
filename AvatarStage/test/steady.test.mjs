@@ -114,3 +114,45 @@ test('the parts of a ring glide when its sum changes', () => {
     near(last[2], 1.5 * Math.PI, .1, 'the whole ring')
   }
 })
+
+test('the names of the series glide when their amounts need more room', () => {
+  const names = ['Nord', 'Süd', 'West'], cards = [[1, 2, 3], [48000, 3, 9.5], [7, 12000, 8]].map(list => chart('bars', [list, list], { series: names, unit: 'Mio. €' }))
+  for (const pause of [.5, 2]) {
+    const now = moment(), set = (card, at) => now.set({ values: values(card), count: 2, focus: 1 }, at)
+    const seen = (card, time) => {
+      const { context, written } = surface()
+      face(context, card, now.at(time), 'en')
+      return names.map(name => written.find(({ text }) => text === name))
+    }
+    set(cards[0], -30)
+    const first = seen(cards[0], 0)
+    let last = first
+    cards.slice(1).forEach((card, k) => {
+      set(card, k * pause)
+      for (let time = k * pause; time < (k + 1) * pause; time += 1 / 200) {
+        const next = seen(card, time)
+        next.forEach(({ x, size }, i) => near(x, last[i].x, 6, `${names[i]} at ${time}`) ?? near(size, last[i].size, 1, `size of ${names[i]} at ${time}`))
+        last = next
+      }
+    })
+    assert.ok(last[2].x - first[2].x > 30, 'the last name has moved')
+  }
+})
+
+/** From the left edge of the next colour to its name. */
+const colour = 48
+
+test('an amount in the legend never touches the next colour while it counts', () => {
+  const names = ['Nord', 'Süd'], [small, large] = [[3, 2], [4800, 2]].map(list => chart('line', [list, list], { series: names }))
+  for (const [from, to] of [[small, large], [large, small]]) {
+    const now = moment(), set = (card, at) => now.set({ values: values(card), count: 2, focus: 1 }, at)
+    set(from, -30)
+    set(to, 0)
+    for (let time = 0; time < 2; time += .02) {
+      const { context, written } = surface()
+      face(context, to, now.at(time), 'en')
+      const amount = written[written.findIndex(({ text }) => text === 'Nord') + 1], next = written.find(({ text }) => text === 'Süd')
+      assert.ok(amount.x + amount.text.length * amount.size / 2 < next.x - colour, `${amount.text} at ${time.toFixed(2)}`)
+    }
+  }
+})
