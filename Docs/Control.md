@@ -71,6 +71,13 @@ bringt eigene CLI-Befehle und mit `hyprkeepr mcp` einen eigenen MCP-Server mit.
 
 ## Werkzeugerkennung
 
+Mit [`--toolsets`](GettingStarted.md#mcp-toolsets-auswählen) beschränkst du
+die Anweisungen, die Werkzeugliste und die Änderungsmeldungen des MCP-Servers
+auf die gewählten Apps. Ein `tools/call` für eine ausgeschlossene App scheitert
+auch vor dem ersten `tools/list` mit `-32601`. Der Server prüft dabei weder
+die Installation der App noch kontaktiert er ihren Socket. Ohne die Option
+berücksichtigt er alle verfügbaren Apps.
+
 Vor einem CLI-Befehl oder `tools/call` fragt `hyprmacctl` nur die zuständige
 App über ihren privaten Socket nach `tools/catalog` mit leeren Parametern.
 Die Abfrage startet keine App und liest weder Fokus noch Statusdaten. Der
