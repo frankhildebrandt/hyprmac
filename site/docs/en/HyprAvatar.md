@@ -80,7 +80,8 @@ and `stageError` gives the reason.
 `auto` is the default. The framing follows the size of the figure, the display, all props and
 the shape of the window. When something is added, grows or moves, the camera
 follows smoothly. The scenery of rooms does not count. All other framings stay
-on the figure.
+on the figure. During a [talk](#talks), the camera glides slowly a little to both
+sides. In front of a photo or movie it stands still.
 
 Drag anywhere on the stage to move the window. This also works when it is tiled
 without a title bar, and without activating the window first.

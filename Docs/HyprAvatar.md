@@ -80,7 +80,9 @@ Bewegung läuft danach noch. `stage` im Status meldet `loading`, `ready` oder
 `auto` ist die Voreinstellung. Der Ausschnitt richtet sich nach der Größe der
 Figur, nach Anzeige und Requisiten und nach der Form des Fensters. Kommt etwas dazu,
 wächst es oder wandert es, zieht die Kamera weich nach. Kulissen von Räumen
-zählen nicht mit. Alle anderen Ausschnitte bleiben bei der Figur.
+zählen nicht mit. Alle anderen Ausschnitte bleiben bei der Figur. Während eines
+[Vortrags](#vorträge) gleitet die Kamera langsam ein kleines Stück hin und her, vor
+einem Foto oder Video steht sie still.
 
 Du verschiebst das Fenster, indem du irgendwo auf der Bühne ziehst. Das geht
 auch gekachelt ohne Titelzeile und ohne das Fenster vorher zu aktivieren.
