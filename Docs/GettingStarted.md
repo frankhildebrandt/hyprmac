@@ -498,20 +498,53 @@ auf 0,1 bis 0,9. Eine Annahmebestätigung kann der Animation vorausgehen.
 `windows[].atTarget` zeigt den letzten Geometrieabgleich mit einem Punkt Toleranz.
 `desktop refresh` fordert einen erneuten Abgleich an.
 
-Ein MCP-Client startet den absoluten Pfad zu `hyprmacctl` mit dem Argument
-`mcp` über stdio. Beispiel für einen Client mit `mcpServers`-Konfiguration
-und einem angenommenen Installationspfad im Anwendungsordner.
+### MCP-Toolsets auswählen
+
+`hyprmacctl mcp` bietet weiterhin alle verfügbaren Werkzeuge an. Wenn du
+nur die Bühne brauchst, starte den Server mit dem Toolset `avatar`.
+Er wartet auf Anfragen über stdio.
+
+```sh
+hyprmacctl mcp --toolsets avatar
+```
+
+Jedes Toolset enthält alle öffentlichen Befehle einer App. So nimmt HyprMac
+`app_new_terminal` entgegen, während `terminal_session_list` direkt an HyprTerm geht.
+
+| Toolset | App | Beispiele |
+| --- | --- | --- |
+| `avatar` | HyprAvatar | `avatar_status`, `avatar_display_set` |
+| `windows` | HyprMac | `app_new_terminal`, `desktop_status`, `workspace_focus` |
+| `browser` | HyprBrowser | `browser_status`, `browser_tab_list` |
+| `terminal` | HyprTerm | `terminal_session_list`, `terminal_copy` |
+| `voice` | HyprVoice | `voice_status`, `voice_start` |
+
+Für Bühne und Fensterverwaltung nutze `hyprmacctl mcp --toolsets avatar,windows`.
+Gib die Namen kleingeschrieben als ein Argument mit Kommas und ohne Leerzeichen
+an. Doppelte Namen zählen einmal. Bei leeren oder unbekannten Namen oder
+zusätzlichen Argumenten meldet die CLI den Fehler auf `stderr` und beendet
+sich mit einem Fehlercode.
+`hyprmacctl mcp --help` zeigt die Optionen.
+
+Trage im MCP-Client den absoluten Pfad zu deiner CLI ein. Dieses Beispiel
+wählt beide Toolsets. Mit `"args": ["mcp"]` erhältst du wieder alle verfügbaren Werkzeuge.
 
 ```json
 {
   "mcpServers": {
     "hyprmac": {
       "command": "/Applications/HyprMac/hyprmacctl",
-      "args": ["mcp"]
+      "args": ["mcp", "--toolsets", "avatar,windows"]
     }
   }
 }
 ```
+
+Die Auswahl gilt nur für diesen MCP-Prozess. Er erkennt und akzeptiert
+ausschließlich Werkzeuge der gewählten Apps. Die Liste kann anfangs leer
+sein und sich beim Start oder Update einer App ändern. Direkte CLI-Aufrufe
+und andere MCP-Einträge bleiben unverändert. Sind mehrere Einträge zugleich
+aktiv, können ihre Werkzeuglisten zusammen mehr Kontext belegen.
 
 `workspace_focus` erwartet zum Beispiel `{"workspace":"code"}`.
 `window_set_floating` nimmt `{"window":"focused","floating":true}` an.
