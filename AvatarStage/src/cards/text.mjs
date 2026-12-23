@@ -12,13 +12,24 @@ export function wrap(context, text, width) {
   return lines
 }
 
+/** Up to three lines share their words evenly, so that no word stands alone. Longer texts stay as they are. */
+function balanced(context, text, lines, width) {
+  if (lines.length < 2 || lines.length > 3) return lines
+  for (let best = lines, now = width * .97; ; now *= .97) {
+    const next = wrap(context, text, now)
+    if (next.length > lines.length || next.some(line => context.measureText(line).width > now)) return best
+    best = next
+  }
+}
+
 /** The largest size between two limits at which the text needs no more than the given lines. */
 export function fit(context, text, { width, lines: most = 1, size, least = size * .5, weight }) {
   for (let now = size; ; now *= .94) {
     context.font = font(now, weight)
     const lines = wrap(context, text, width)
     const fits = lines.length <= most && lines.every(line => context.measureText(line).width <= width)
-    if (fits || now * .94 < least) return { lines: lines.slice(0, most).map(line => shorten(context, line, width)), size: now, weight }
+    if (fits) return { lines: balanced(context, text, lines, width), size: now, weight }
+    if (now * .94 < least) return { lines: lines.slice(0, most).map(line => shorten(context, line, width)), size: now, weight }
   }
 }
 
