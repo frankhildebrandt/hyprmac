@@ -9,7 +9,7 @@ import { colours } from './sign.mjs'
 const { degToRad, lerp, smoothstep } = MathUtils
 const distance = 1, ratio = width / height
 /** The first row starts here, further ones follow in this rhythm. Shares of the window and of a notice. */
-const edge = .02, rhythm = .84
+const edge = .02, rhythm = .88
 const rippling = 3
 /** The largest share of the height that the picture keeps free. */
 const most = .56

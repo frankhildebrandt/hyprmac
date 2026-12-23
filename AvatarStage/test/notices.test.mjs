@@ -31,6 +31,15 @@ test('the newest notice is on top and the others make room smoothly', () => {
   assert.deepEqual(place(14), { a: 0 })
 })
 
+test('notices in one column keep a visible distance', () => {
+  const scene = new Scene(), shown = notices(scene, () => ({ texture: null, draw() {}, dispose() {} }))
+  shown.set([note('a'), note('b')], 0)
+  shown.draw(9, new PerspectiveCamera(26, 1.3), 'right')
+  const [a, b] = scene.getObjectByName('Notices').children
+  const glass = 1 - 2 * 34 / height, gap = Math.abs(a.position.y - b.position.y) / a.scale.y - glass
+  assert.ok(gap > .06 && gap < .12, String(gap))
+})
+
 test('progress glides to its new value on the same notice', () => {
   const show = board()
   show.set([note('build', { progress: .2 })], 0)
@@ -201,7 +210,7 @@ test('a long notice becomes smaller instead of losing its end', () => {
   for (const extra of [{}, { progress: .4 }]) {
     const long = lines({ title: words, text: more, kind: 'error', ...extra })
     assert.ok(long.length > 3 && long.every(({ text }) => !text.includes('…')), long.map(({ text }) => text).join('|'))
-    assert.ok(long.every(({ y, size }) => y - size > 34 && y < height - (extra.progress ? 82 : 34)))
+    assert.ok(long.every(({ y, size }) => y - size * .8 > (extra.progress ? 52 : 60) && y < height - (extra.progress ? 82 : 60)), JSON.stringify(long))
   }
   const path = '/Users/me/projects/stage/Sources/App/main.swift'
   assert.ok(lines({ title: 'Fehler', text: path, kind: 'error' }).some(({ text }) => text === path))
