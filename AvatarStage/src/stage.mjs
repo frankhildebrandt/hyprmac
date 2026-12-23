@@ -2,6 +2,7 @@
 import {
   ACESFilmicToneMapping, Group, MathUtils, PCFShadowMap, PerspectiveCamera, WebGLRenderer,
 } from 'three'
+import { beam } from './addon/beam.mjs'
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
@@ -9,6 +10,7 @@ import { across, body, framing, usualHeight } from './camera.mjs'
 import { display } from './display/display.mjs'
 import { effects } from './effects/effects.mjs'
 import { figure } from './figure/figure.mjs'
+import { follow } from './follow.mjs'
 import { attend, yielding } from './motion/attend.mjs'
 import { performer } from './motion/performer.mjs'
 import { notices } from './notices/notices.mjs'
@@ -25,7 +27,7 @@ export function stage(canvas, report) {
   const { create } = addons
   const mark = new Group()
   mark.name = 'Presenter'
-  const actor = holder({ create, report, parent: mark, initial: figure() })
+  const light = beam(mark), actor = holder({ create, report, parent: light.body, beam: light, initial: figure() })
   const set = room(renderer, camera, mark, report)
   const scenery = holder({ create, report, parent: set.scene })
   const furniture = props(set.scene, { create, report })
@@ -33,7 +35,7 @@ export function stage(canvas, report) {
   const news = notices(set.scene)
   const captions = subtitle(set.scene)
   const acting = performer(), special = effects(set.scene)
-  const frame = framing(camera)
+  const frame = framing(camera), tall = follow(usualHeight, .8)
 
   let photo
 
@@ -53,7 +55,7 @@ export function stage(canvas, report) {
     furniture.set(state.props, time)
     screen.set(state.display, state.deck, state.timer, time)
     news.set(state.notices ?? [], time)
-    special.set(state.effect, time)
+    if (special.set(state.effect, time) === 'beam') actor.again()
   }
 
   /**
@@ -68,6 +70,7 @@ export function stage(canvas, report) {
   }
 
   function draw(time) {
+    actor.advance(time)
     const { height = usualHeight } = actor.item, aspect = canvas.width / canvas.height
     const { pose, step, busy, words } = acting.at(time, news.feeling(time))
     mark.position.set(step.x, 0, step.z)
@@ -77,7 +80,8 @@ export function stage(canvas, report) {
     furniture.draw(time)
     const boxes = furniture.boxes()
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space, margin: screen.margin }]
-    frame.place(mark.position, time, aspect, height, seen, Boolean(photo), news.covered(time, aspect))
+    tall.go(height, time)
+    frame.place(mark.position, time, aspect, tall.at(time), seen, Boolean(photo), news.covered(time, aspect))
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right')
     captions.draw(words, camera, across(body(mark.position, height), camera), time)
     actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)

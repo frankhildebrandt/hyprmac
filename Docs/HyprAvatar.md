@@ -482,6 +482,7 @@ hyprmacctl avatar effect confetti
 | `sparkle` | Licht steigt um die Figur herum auf. Gut für einen Auftritt. |
 | `pulse` | Drei Wellen laufen von der Figur durch das Raster. Vor einer Farbe oder einem Foto scheint es dabei kurz durch. Ein Raum-Add-on verdeckt sie. |
 | `spotlight` | Das Licht geht aus, zwei Scheinwerfer suchen die Figur und finden sie. |
+| `beam` | Die Figur verschwindet in einem Lichtstrahl und kommt daraus zurück, etwa für ihren Auftritt. |
 
 ### Hinweise
 
@@ -532,7 +533,8 @@ weder das Netz noch deine Dateien. Sie liegen in `~/.hypravatar/addons`.
 
 `avatar.prop.set` nimmt ein JSON-Objekt mit `id`, `addon`, `x`, `y`, `z`, `yaw`
 und `scale` an. Ohne `addon` gilt die `id` als Name des Add-ons. Dieselbe
-Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen.
+Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen. Requisiten kommen
+und gehen in einem Lichtstrahl, ebenso wechseln Figuren.
 
 Auch Figuren und Räume können eigene Funktionen haben, etwa besondere Gesten. Sie
 gelten, solange die Figur oder der Raum auf der Bühne ist:

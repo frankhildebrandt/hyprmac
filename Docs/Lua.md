@@ -484,7 +484,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.status"` | Szene, Figur, Kamera und verfügbare Lichtstimmungen abfragen. |
 | `"avatar.activate"` | Die Bühne öffnen und nach vorn holen. Startet HyprAvatar bei Bedarf. |
 | `"avatar.light", "stage"` | Lichtstimmung wählen. Eingebaut sind `"holodeck"`, `"day"`, `"studio"`, `"evening"`, `"stage"` und `"night"`. |
-| `"avatar.effect", "confetti"` | [Effekt](HyprAvatar.md#effekte) abspielen. Weitere Werte sind `"fireworks"`, `"sparkle"`, `"pulse"` und `"spotlight"`. |
+| `"avatar.effect", "confetti"` | [Effekt](HyprAvatar.md#effekte) abspielen. Weitere Werte sind `"fireworks"`, `"sparkle"`, `"pulse"`, `"spotlight"` und `"beam"`. |
 | `"avatar.say", "Hallo zusammen!"` | Die Figur [sprechen](HyprAvatar.md#sprechen) lassen. |
 | `"avatar.silence"` | Das Sprechen beenden. |
 | `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` und `"surprise"`. |

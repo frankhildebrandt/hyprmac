@@ -454,7 +454,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.status"` | Read the scene, figure, camera and available lights. |
 | `"avatar.activate"` | Open the stage and bring it to the front. Launches HyprAvatar if needed. |
 | `"avatar.light", "stage"` | Choose a light. Built-in ones are `"holodeck"`, `"day"`, `"studio"`, `"evening"`, `"stage"` and `"night"`. |
-| `"avatar.effect", "confetti"` | Play an [effect](HyprAvatar.md#effects). Other values are `"fireworks"`, `"sparkle"`, `"pulse"` and `"spotlight"`. |
+| `"avatar.effect", "confetti"` | Play an [effect](HyprAvatar.md#effects). Other values are `"fireworks"`, `"sparkle"`, `"pulse"`, `"spotlight"` and `"beam"`. |
 | `"avatar.say", "Hallo zusammen!"` | Let the figure [speak](HyprAvatar.md#speech). |
 | `"avatar.silence"` | Stop speaking. |
 | `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` and `"surprise"`. |

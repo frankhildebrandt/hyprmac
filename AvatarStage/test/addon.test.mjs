@@ -97,6 +97,8 @@ test('a prop appears at its mark, moves smoothly and leaves the stage', async ()
   set.draw(20)
   assert.equal(group.position.x, 3)
   set.set([], 21)
+  set.draw(21)
+  set.draw(22)
   assert.equal(scene.children.length, 0)
 })
 

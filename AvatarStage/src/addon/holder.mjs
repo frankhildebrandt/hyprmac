@@ -1,20 +1,20 @@
 /**
  * One place for an exchangeable item and the calls of its functions. A failing add-on is reported
- * and never stops the stage.
+ * and never stops the stage. With a beam the items change in its light, but only once isDrawn tells that somebody sees them.
  */
 import { Box3 } from 'three'
 import { castOnFloor } from '../room/shadow.mjs'
 import { callClock } from './calls.mjs'
 
-export function holder({ create, parent, report, initial }) {
-  let wanted, shown, item = initial, failed = false
+export function holder({ create, parent, report, initial, beam, isDrawn = false }) {
+  let wanted, shown, item = initial, failed = false, coming
   const bounds = new Box3(), shade = new Box3()
   show(initial)
 
-  function show(next) {
+  function show(next, choice = wanted) {
     item?.root.removeFromParent()
     item = next
-    shown = wanted
+    shown = choice
     failed = false
     bounds.makeEmpty()
     shade.makeEmpty()
@@ -24,10 +24,40 @@ export function holder({ create, parent, report, initial }) {
     parent.add(item.root)
   }
 
+  function change(next) {
+    if (beam && isDrawn) coming = { next, choice: wanted }
+    else show(next)
+  }
+
+  /** The last item closes in the light before the next one opens. Comes before calls, which belong to the shown item. */
+  function advance(time) {
+    isDrawn = true
+    if (!beam) return
+    if (coming && item) beam.leave(time)
+    if (coming && (!item || beam.isClosed(time))) {
+      if (coming.next !== item) show(coming.next, coming.choice)
+      coming = undefined
+      beam.arrive(time)
+    }
+    beam.draw(time, bounds)
+  }
+
+  /** The same item goes and comes back in the light. */
+  function again() {
+    if (item) coming ??= { next: item, choice: shown }
+  }
+
+  /** The item closes in the light and nothing follows it. */
+  function leave(time) {
+    coming = undefined
+    wanted = {}
+    beam.leave(time)
+  }
+
   async function load(source) {
     try {
       const next = source ? await create(source) : initial
-      if (source === wanted.source) show(next)
+      if (source === wanted.source) change(next)
     } catch (error) {
       report(source, error)
     }
@@ -40,6 +70,7 @@ export function holder({ create, parent, report, initial }) {
     clock.set(calls, time)
     wanted = { addon, source, calls, clock }
     if (shown?.source === source) shown = wanted
+    if (coming && coming.choice.source === source) coming.choice = wanted
     if (last?.source !== source) return load(source)
   }
 
@@ -55,5 +86,5 @@ export function holder({ create, parent, report, initial }) {
       report(shown.source, error)
     }
   }
-  return { set, calls, update, bounds, shade, get item() { return item } }
+  return { set, advance, calls, update, again, leave, bounds, shade, get item() { return item } }
 }
