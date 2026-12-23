@@ -71,7 +71,10 @@ package enum LocalSocket {
       let chunk = bytes.prefix(count)
       if let end = chunk.firstIndex(of: 10) {
         data.append(contentsOf: chunk[..<end])
-        return String(decoding: data, as: UTF8.self)
+        guard let line = String(validating: data, as: UTF8.self) else {
+          throw CommandError("Invalid UTF-8 in local message")
+        }
+        return line
       }
       data.append(contentsOf: chunk)
     }

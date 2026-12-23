@@ -10,7 +10,9 @@ extension ToolApp {
     guard response.count == 3, response["jsonrpc"] as? String == "2.0",
       let id = response["id"] as? NSNumber, CFGetTypeID(id) != CFBooleanGetTypeID(), id == 1
     else { throw CommandError("Invalid catalog reply") }
-    if let error = response["error"] as? Message, error["code"] as? Int == -32601 {
+    if let error = response["error"] as? Message, error["code"] as? Int == -32601,
+      error["message"] is String
+    {
       return actions
     }
     guard let catalog = response["result"] as? Message else {
