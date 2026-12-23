@@ -233,7 +233,7 @@ Du kannst dieselben Regeln in `~/.config/hyprvoice/config.lua` pflegen.
 ```lua
 word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})
 word("com.apple.mail", "GitHub")
-word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true})
+word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true, favorite=true})
 ```
 
 Bei jedem Modell korrigiert HyprVoice den fertigen Text auf dem Mac, nach
@@ -281,6 +281,38 @@ Vor dem Versand prüft HyprVoice bestehende Freigaben erneut. Bereits
 übermittelte Hinweise lassen sich nicht zurückholen. Bei einer fehlerhaften
 Datei bleiben die letzten gültigen lokalen Regeln aktiv und Cloud-Hinweise
 pausieren. Eine fehlerhafte Wörterbuchdatei wird nicht überschrieben.
+
+### Welche Wörter Groq zuerst erhält
+
+**Favorit für Groq** im Wörterbuch und `favorite=true` in Lua erhöhen die
+Priorität einer Schreibweise. Die Cloud-Freigabe bleibt davon unabhängig.
+HyprVoice sortiert nur die weiterhin freigegebenen Einträge auf dem Mac.
+Bei Gleichstand entscheidet jeweils das nächste Kriterium.
+
+1. Schreibweise oder Variante kommt als ganzes Wort oder als Wortfolge im
+   für die Cloud freigegebenen Text vor dem Cursor vor. Ein möglicherweise
+   angeschnittener Treffer am Anfang des Ausschnitts zählt nicht.
+2. Eintrag für die Ziel-App vor einem Eintrag für alle Apps.
+3. Favoriten vor anderen Einträgen.
+4. Häufigere Verwendung in dieser App, dann die bisherige Reihenfolge.
+
+Bis zu 96 der 224 UTF-8-Bytes bleiben für das jüngste Satzende frei.
+Ungenutzten Platz können die Wörter oder der Textausschnitt übernehmen.
+Zu lange Einträge werden übersprungen. Nur Groq nutzt diese Reihenfolge.
+
+Nach erfolgreichem Einfügen zählt HyprVoice jede freigegebene Schreibweise
+im eingefügten Text höchstens einmal pro Diktat und App, unabhängig vom
+Erkennungsmodell. Feldtext, Vorschau, Abbruch, Zeitüberschreitung und
+manuelles Kopieren zählen nicht. `~/.hyprvoice/word-usage.json` enthält
+höchstens 4096 Zähler mit SHA-256-Prüfsummen für App und Wörterbuchregel
+(`0600` im Verzeichnis `0700`). Die Prüfsummen sind keine Verschlüsselung.
+Die Datei enthält keine Diktate, Ausschnitte oder Zeitstempel.
+
+Beim Laden gültiger Regeln entfernt HyprVoice nicht mehr freigegebene
+Einträge aus der Statistik. Fehlerhafte Zählerdateien werden ignoriert.
+Unter **Einstellungen → Wörterbuch → Wortzähler zurücksetzen** kannst du
+alle Zähler löschen. Bestätige das Löschen am Mac. Favoriten und Freigaben
+bleiben erhalten. Schon laufende Diktate zählen nach dem Löschen nicht mit.
 
 ## Text vor dem Cursor
 

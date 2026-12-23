@@ -96,6 +96,8 @@ Use `hyprmacctl voice status` or the MCP tool
 | `voice.settings` | Open settings. |
 | `voice.dictionary` | Open the dictionary on this Mac. |
 | `voice.word.set <target> <spelling> <variants> <sharing>` | Request a new or replacement personal entry. |
+| `voice.word.favorite <target> <spelling> <favorite>` | Request favorite status for a personal entry with `on` or `off`. |
+| `voice.reset_usage` | Request a reset of word counts for all apps. |
 | `voice.word.remove <target> <spelling>` | Request removal of a personal entry. |
 | `voice.chatgpt` | Open local account settings. Sign in and out on the Mac. |
 | `voice.preference <setting> <value>` | Request a temporary change. |
@@ -129,10 +131,18 @@ The server never returns audio, transcripts, dictionary entries, target details 
 hyprmacctl voice dictionary
 hyprmacctl voice word set '*' HyprVoice '["Hyper Voice","Hyper-Voice","HyperVoice"]' local
 hyprmacctl voice word set com.example.editor CodeKit '[]' cloud
+hyprmacctl voice word favorite com.example.editor CodeKit on
+hyprmacctl voice reset_usage
 hyprmacctl voice word remove com.example.editor CodeKit
 ```
 
-The MCP tools are `voice_dictionary`, `voice_word_set` and `voice_word_remove`.
+Use `voice_word_favorite` (`target`, `spelling`, `favorite` as `on` or `off`)
+to change only the Groq priority of an existing personal entry.
+`voice_reset_usage` clears the local word counts for all apps after
+confirmation on your Mac. No command returns counts. `voice.reset`
+preserves counts and `set` preserves favorite status.
+
+The other MCP tools are `voice_dictionary`, `voice_word_set` and `voice_word_remove`.
 All four `set` arguments are strings. `target` is `*` or an exact bundle ID.
 `spelling` is the preferred spelling. As in the dictionary, each spelling
 and variant can have up to 128 characters and 512 UTF-8 bytes. The entire

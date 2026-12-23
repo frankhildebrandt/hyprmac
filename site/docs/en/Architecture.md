@@ -29,7 +29,10 @@ stored personal entries and Lua rules in the target app’s profile when
 dictation starts. Local replacements follow optional text correction.
 Before sending hints to a cloud speech provider, HyprVoice narrows the
 original set of approved spellings to those still allowed. Invalid files
-suspend hints. The main actor checks the target again before insertion.
+suspend hints. For Groq, HyprVoice ranks remaining spellings by matches in
+approved field text, app, favorites and local usage. The main actor checks
+the target again before insertion. HyprVoice updates counts only after
+confirmed insertion and another check of the rules.
 The dedicated IPC server accepts no audio or keys and never
 returns transcripts or dictionary entries. Dictionary changes require
 local confirmation. For optional shared Accessibility access, both apps check

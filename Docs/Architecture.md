@@ -32,7 +32,10 @@ im Profil der Ziel-App zusammen. Lokale Ersetzungen folgen der optionalen
 Textkorrektur. Vor dem Versand an einen Cloud-Sprachanbieter beschränkt
 HyprVoice die anfangs freigegebenen Schreibweisen auf die weiterhin
 erlaubten. Bei ungültigen Dateien entfallen die Hinweise.
-Der MainActor prüft das Ziel vor dem Einfügen erneut.
+Für Groq sortiert HyprVoice die verbleibenden Schreibweisen nach Treffern
+im freigegebenen Feldtext, App, Favoriten und lokaler Nutzung.
+Der MainActor prüft das Ziel vor dem Einfügen erneut. Erst nach bestätigter
+Einfügung und erneuter Regelprüfung aktualisiert HyprVoice die Wortzähler.
 Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
 keine Transkripte oder Wörterbucheinträge aus. Änderungen am Wörterbuch
 erfordern eine lokale Bestätigung. Für die optional gemeinsam genutzten Bedienungshilfen
