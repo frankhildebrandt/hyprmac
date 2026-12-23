@@ -110,3 +110,20 @@ func aForeignOrAmbiguousMethodRejectsTheEntireCatalog(_ names: [String]) throws 
     #expect(throws: CommandError.self) { try ToolApp.avatar.readCatalog(data) }
   }
 }
+
+@Test(arguments: ToolApp.allCases)
+func fieldDescriptionsAllowUpTo1024UTF8BytesWithoutControlCharacters(_ app: ToolApp) throws {
+  let name = try #require(app.actions.first?.name)
+  func read(_ description: String) throws -> [Action] {
+    var tool = sampleTool(name)
+    tool["properties"] = [
+      "seconds": ["type": "number", "description": description], "animate": ["type": "boolean"],
+    ]
+    return try app.readCatalog(sampleCatalog([tool], app: app))
+  }
+  let limit = String(repeating: "ä", count: 512)
+  #expect(try read(limit).map(\.name) == [name])
+  for invalid in [limit + "a", "a\nb", "a\u{1B}b", "a\u{202E}b"] {
+    #expect(throws: CommandError.self) { try read(invalid) }
+  }
+}
