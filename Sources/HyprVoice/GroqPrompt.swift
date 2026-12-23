@@ -1,4 +1,5 @@
 import Foundation
+import HyprIPC
 
 extension VoiceProfile {
   /// Count bytes including separators as a conservative upper bound on Whisper tokens.
@@ -6,9 +7,13 @@ extension VoiceProfile {
     var prompt = ""
     let line = cloudContext(context)
     let matches = line.map(matchedSpellings) ?? []
-    let ranked = cloudEntries.sorted {
-      matches.contains($0.spelling) && !matches.contains($1.spelling)
+    func rank(_ word: VoiceWord) -> (Int, Int, Int) {
+      (
+        matches.contains(word.spelling) ? 1 : 0, word.bundle == "*" ? 0 : 1,
+        word.favorite == true ? 1 : 0
+      )
     }
+    let ranked = cloudEntries.sorted { rank($0) > rank($1) }
     let reserved = line.map { min(96, $0.utf8.count) + 1 } ?? 0
     for entry in ranked {
       let word = entry.spelling

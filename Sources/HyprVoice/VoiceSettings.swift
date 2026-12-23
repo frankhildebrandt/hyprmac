@@ -149,11 +149,11 @@ package struct VoiceSettings: Sendable {
       settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]
     }
     for row in records where row.first == "word" {
-      guard row.count >= 4 else { throw CommandError("Invalid dictionary entry") }
+      guard row.count >= 5 else { throw CommandError("Invalid dictionary entry") }
       settings.words.append(
         try VoiceWord(
-          bundle: row[1], spelling: row[2], variants: Array(row.dropFirst(4)),
-          cloud: row[3] == "true"))
+          bundle: row[1], spelling: row[2], variants: Array(row.dropFirst(5)),
+          cloud: row[3] == "true", favorite: row[4] == "true" ? true : nil))
     }
     try VoiceWord.validate(settings.words)
     return settings

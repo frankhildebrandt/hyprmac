@@ -51,3 +51,18 @@ func groqReserves96BytesAndReturnsUnusedSpace(_ model: VoiceModel) async throws 
   try await expectPrompt(profile, context: "first " + end, expected: large + ", Short\n" + end)
   try await expectPrompt(profile, context: "OK", expected: large + ", " + extra + "\nOK")
 }
+
+@Test func groqFavoritesBreakTiesWithinScopeWithoutGrantingConsent() async throws {
+  let profile = try config(
+    """
+    option("model", "groq-whisper-large-v3")
+    word("*", "First", {}, {cloud=true})
+    word("*", "Favorite", {}, {cloud=true, favorite=true})
+    word("*", "Local", {}, {favorite=true})
+    word("editor", "Editor", {}, {cloud=true, favorite=false})
+    """
+  ).profile(for: "editor")
+  try await expectPrompt(profile, context: nil, expected: "Editor, Favorite, First")
+  #expect(profile.cloudWords == ["Editor", "First", "Favorite"])
+  #expect(throws: (any Error).self) { try config(#"word("*","X",{}, {favorite=1})"#) }
+}
