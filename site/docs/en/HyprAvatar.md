@@ -8,7 +8,7 @@ the app menu.
 ![Axo points at a line chart, a notice floats at the top left](../../../assets/avatar-stage.jpg)
 
 - [Show](#presentation-display): pictures, movies and drawn [cards](#cards) with lists,
-  numbers, charts, tables or source code
+  numbers, charts, processes, tables or source code
 - [Present](#talks): a PDF, Markdown or slides of your own, also by itself with
   [speech](#speech) and stage directions
 - [Film](#film): save a talk as an MP4 with sound
@@ -266,6 +266,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
+| `flow` | [Process or architecture](#processes-and-architecture) made of up to 12 boxes in `nodes` and arrows in `links`. |
 | `code` | Source code with up to 20 lines, in colors. |
 | `timer` | Countdown of `seconds`, at most 24 hours. |
 | `pictures` | 2 to 4 pictures side by side, such as before and after. Each one is an absolute path or an object with `file` and `label`. |
@@ -274,7 +275,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Color, such as `#46d6ff`. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `columns`,
-`table`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+`table`, `flow`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
 no room for these beside `pictures`. With `focus` the
 figure points at an entry, such as a point, a tile or a line of code, and the others
 step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
@@ -291,7 +292,7 @@ hyprmacctl avatar display set '{ "card": { "title": "Fragen?", "qr": "https://ex
 ```
 
 **Live values:** If you send the same card with other values, numbers, bars and
-curves glide to their new place, and steps get their tick. `text` may change as well,
+curves glide to their new place, steps get their tick, and boxes change their color. `text` may change as well,
 for example for the time. Titles and labels stay the same, otherwise a new card
 begins.
 
@@ -312,6 +313,46 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
   matching sign. A point made of `text` and `rating` has its own.
 - `trend` is the change and gets an arrow. `history` draws 2 to 24 earlier values as a
   small curve, the oldest first.
+
+#### Processes and architecture
+
+`flow` draws boxes with arrows, for example for a process, a decision, an organization
+chart or the architecture of a system. You only say what leads where. The stage arranges
+everything so that the text stays as large as possible.
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "Vom Gedanken zum Release",
+  "flow": { "nodes": ["Idee", "Entwurf", "Review", "Release"] } } }'
+hyprmacctl avatar display set '{ "card": { "title": "So kommt eine Bestellung an", "flow": {
+  "nodes": [
+    { "id": "shop", "text": "Webshop", "shape": "round" },
+    { "id": "api", "text": "API", "note": "82 ms", "rating": "good" },
+    { "id": "paid", "text": "Bezahlt?", "shape": "decision" },
+    { "id": "db", "text": "Bestellungen", "shape": "store" },
+    { "id": "mail", "text": "Erinnerung" }],
+  "links": [
+    { "from": "shop", "to": "api", "text": "HTTPS", "active": true },
+    { "from": "api", "to": "paid" },
+    { "from": "paid", "to": "db", "text": "ja" },
+    { "from": "paid", "to": "mail", "text": "nein" }] } } }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `nodes` | Up to 12 boxes, ideally no more than 8. A box is a text or an object with `text`, `id`, `note`, `shape` and `rating`. |
+| `links` | Up to 24 arrows with `from` and `to`, and also `text` and `active`. Without `links`, every box leads to the next one. |
+| `id` | Short name for the arrows. Without `id`, they use the text of the box. |
+| `note` | Small line below the text, such as a technology or a duration. |
+| `shape` | `box`, `round` for the beginning and the end, `decision` for a question or `store` for stored data. |
+| `rating` | Colors the box with `good`, `warning` or `bad`. |
+| `active` | `true` makes light run along the arrow. |
+
+The boxes appear in the order of `nodes`, and an arrow comes with its second box. With
+`shown` and `focus` you explain them one by one. If you send the card with other values in
+`note`, `rating` or `active`, everything stays in its place. This way a picture of an
+architecture also shows where it is stuck.
+
+#### Countdown
 
 A countdown keeps running while you change other things on the stage, even across a
 restart. At its end it lights up and a wave runs through the grid. In a talk with

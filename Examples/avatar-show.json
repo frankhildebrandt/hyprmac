@@ -63,6 +63,23 @@
     },
     {
       "card": {
+        "title": "Vom Wunsch zum Auftritt",
+        "flow": {
+          "nodes": [
+            { "text": "Du", "shape": "round" }, { "text": "Agent" }, { "text": "HyprAvatar", "rating": "good" },
+            { "text": "Bühne" }, { "text": "Film", "shape": "store" }
+          ],
+          "links": [
+            { "from": "Du", "to": "Agent", "text": "Wunsch", "active": true },
+            { "from": "Agent", "to": "HyprAvatar", "text": "MCP", "active": true },
+            { "from": "HyprAvatar", "to": "Bühne", "active": true }, { "from": "HyprAvatar", "to": "Film" }
+          ]
+        }
+      },
+      "say": "Abläufe zeichne ich selbst. Man muss mir nur sagen, was wohin führt."
+    },
+    {
+      "card": {
         "title": "So beginnt ein Vortrag",
         "code": "-- Eine Taste reicht\nbind(\"cmd+p\", \"avatar.deck.open\",\n  '{\"file\":\"/Users/me/talk.pdf\"}')\nbind(\"right\", \"avatar.deck.go\", \"next\")"
       },

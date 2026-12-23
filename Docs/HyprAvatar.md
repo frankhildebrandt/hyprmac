@@ -8,7 +8,7 @@ CLI, Lua oder das App-Menü.
 ![Axo zeigt auf ein Liniendiagramm, oben links steht ein Hinweis](../assets/avatar-stage.jpg)
 
 - [Zeigen](#präsentationsdisplay): Bilder, Videos und gezeichnete [Karten](#karten) mit
-  Listen, Zahlen, Diagrammen, Tabellen oder Quelltext
+  Listen, Zahlen, Diagrammen, Abläufen, Tabellen oder Quelltext
 - [Vortragen](#vorträge): PDF, Markdown oder eigene Folien, auch von selbst mit
   [Sprache](#sprechen) und Regie
 - [Filmen](#film): einen Vortrag als MP4 mit Ton speichern
@@ -271,6 +271,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
+| `flow` | [Ablauf oder Architektur](#abläufe-und-architektur) aus bis zu 12 Kästen in `nodes` und Pfeilen in `links`. |
 | `code` | Quelltext mit bis zu 20 Zeilen, farbig hervorgehoben. |
 | `timer` | Countdown über `seconds`, höchstens 24 Stunden. |
 | `pictures` | 2 bis 4 Bilder nebeneinander, etwa Vorher und Nachher. Jedes ist ein absoluter Pfad oder ein Objekt aus `file` und `label`. |
@@ -279,7 +280,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Farbe, etwa `#46d6ff`. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
-`columns`, `table`, `code`, `timer` und `pictures`, dazu entweder `picture` oder `qr`.
+`columns`, `table`, `flow`, `code`, `timer` und `pictures`, dazu entweder `picture` oder `qr`.
 Neben `pictures` ist dafür kein Platz. Mit `focus`
 zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
 die anderen treten zurück. Mit `"shown": 1`, dann `2` und so weiter deckst du sie beim
@@ -297,7 +298,7 @@ hyprmacctl avatar display set '{ "card": { "title": "Fragen?", "qr": "https://ex
 ```
 
 **Live-Werte:** Schickst du dieselbe Karte mit anderen Werten, gleiten Zahlen, Balken
-und Kurven an ihre neue Stelle, und Arbeitsschritte haken sich ab. Auch `text` darf
+und Kurven an ihre neue Stelle, Arbeitsschritte haken sich ab, und Kästen wechseln ihre Farbe. Auch `text` darf
 sich dabei ändern, etwa für die Uhrzeit. Titel und Beschriftungen bleiben gleich,
 sonst beginnt eine neue Karte.
 
@@ -318,6 +319,46 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
   passende Zeichen. Ein Punkt aus `text` und `rating` hat seine eigene Bewertung.
 - `trend` ist die Veränderung und bekommt einen Pfeil. `history` zeichnet 2 bis 24
   frühere Werte als kleine Kurve, der älteste zuerst.
+
+#### Abläufe und Architektur
+
+`flow` zeichnet Kästen mit Pfeilen, etwa für einen Prozess, eine Entscheidung, ein
+Organigramm oder die Architektur eines Systems. Du nennst nur, was wohin führt. Die Bühne
+ordnet alles so an, dass die Schrift möglichst groß bleibt.
+
+```sh
+hyprmacctl avatar display set '{ "card": { "title": "Vom Gedanken zum Release",
+  "flow": { "nodes": ["Idee", "Entwurf", "Review", "Release"] } } }'
+hyprmacctl avatar display set '{ "card": { "title": "So kommt eine Bestellung an", "flow": {
+  "nodes": [
+    { "id": "shop", "text": "Webshop", "shape": "round" },
+    { "id": "api", "text": "API", "note": "82 ms", "rating": "good" },
+    { "id": "paid", "text": "Bezahlt?", "shape": "decision" },
+    { "id": "db", "text": "Bestellungen", "shape": "store" },
+    { "id": "mail", "text": "Erinnerung" }],
+  "links": [
+    { "from": "shop", "to": "api", "text": "HTTPS", "active": true },
+    { "from": "api", "to": "paid" },
+    { "from": "paid", "to": "db", "text": "ja" },
+    { "from": "paid", "to": "mail", "text": "nein" }] } } }'
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `nodes` | Bis zu 12 Kästen, am besten nicht mehr als 8. Ein Kasten ist ein Text oder ein Objekt aus `text`, `id`, `note`, `shape` und `rating`. |
+| `links` | Bis zu 24 Pfeile mit `from` und `to`, dazu `text` und `active`. Fehlt `links`, führt jeder Kasten zum nächsten. |
+| `id` | Kurzer Name für die Pfeile. Ohne `id` gilt der Text des Kastens. |
+| `note` | Kleine Zeile unter dem Text, etwa eine Technik oder eine Dauer. |
+| `shape` | `box`, `round` für Anfang und Ende, `decision` für eine Frage oder `store` für einen Datenspeicher. |
+| `rating` | Färbt den Kasten mit `good`, `warning` oder `bad`. |
+| `active` | `true` lässt Licht den Pfeil entlanglaufen. |
+
+Die Kästen erscheinen in der Reihenfolge von `nodes`, ein Pfeil kommt mit seinem zweiten
+Kasten. Mit `shown` und `focus` erklärst du sie nacheinander. Schickst du die Karte mit
+anderen Werten in `note`, `rating` oder `active`, bleibt alles an seinem Platz. So zeigt
+ein Architekturbild auch, wo es gerade klemmt.
+
+#### Countdown
 
 Ein Countdown läuft weiter, während du anderes auf der Bühne änderst, auch über
 einen Neustart hinweg. Am Ende leuchtet er auf, und eine Welle läuft durch das Raster.
