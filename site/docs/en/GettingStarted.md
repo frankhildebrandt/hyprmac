@@ -103,6 +103,8 @@ The file contains only the certificate name. The key stays in Keychain.
 Use `HYPRMAC_SIGN_IDENTITY=- bash scripts/build.sh` for an ad hoc signed test build.
 An invalid selection stops the build. The script signs for local use without a timestamp
 or notarization.
+With a Developer ID it also signs the embedded Sparkle. Otherwise macOS would
+terminate the app at launch.
 
 The optional path in the verification command identifies a version already signed with
 a Developer ID. HyprMac then also checks whether the new app meets the
