@@ -483,6 +483,59 @@ export default function gallery({ THREE, shape, ease }) {
 - `avatar_use` mit `construct` kehrt zur leeren Bühne zurück, `axo` zur
   eingebauten Figur.
 
+### Projektor des Raums
+
+Ohne `projector` bleibt der cyanfarbene Standardprojektor. Für eine andere Farbe
+von Linse, Leuchten und Strahlen reicht `projector: { color }` im Rückgabewert
+des Moduls. Ändere die `THREE.Color` in `update` mit der Uhr des Raums
+(lineares RGB von 0 bis 1). Dieses Beispiel färbt auch eine Lampe und liefert ein eigenes Gehäuse.
+
+```js
+export default function room({ THREE }) {
+  const root = new THREE.Group()
+  const color = new THREE.Color()
+  const lamp = new THREE.PointLight(0xffffff, 3)
+  lamp.position.set(0, 2, 1)
+  root.add(lamp)
+
+  const model = new THREE.Group()
+  const metal = new THREE.MeshStandardMaterial({ color: 0x364459 })
+  const box = new THREE.Mesh(new THREE.BoxGeometry(.34, .1, .24), metal)
+  box.position.y = .05
+  model.add(box)
+  const outlet = new THREE.Vector3(.02, .1, 0)
+  const cool = new THREE.Color(0x49efff), warm = new THREE.Color(0xff9944)
+
+  function update(calls, time) {
+    color.lerpColors(cool, warm, .5 + .5 * Math.sin(time))
+    lamp.color.copy(color)
+  }
+  return { root, update, projector: { color, model, outlet } }
+}
+```
+
+`model` und `outlet` sind zusammen optional. Baue das Gehäuse in Metern um
+einen unveränderten Ursprung. Der Boden liegt bei `y = 0`, der Lichtaustritt
+oben bei `y = 0.04` bis `0.14`. Vom Austritt aus muss der Begrenzungsrahmen
+in beide x-Richtungen 5,6 bis 21 cm und in beide z-Richtungen 5,6 bis 16 cm
+reichen. Die Bühne setzt dort eine Linse mit 11,2 cm Durchmesser ein und
+bestimmt Position und Größe. Der Projektor erscheint und verschwindet mit der Glasplatte.
+
+Erzeuge für jede Rauminstanz ein separates Modell mit frischen Geometrien und
+Materialien. Hänge es nicht an `root`. Die Bühne übernimmt es, wärmt es nicht
+separat vor und gibt es beim Wechsel frei. Lass Modell und Austritt unverändert.
+Mit eigenem Modell erscheinen Gehäuse und Glas vor der Kulisse. Figur und
+Requisiten können sie weiterhin verdecken.
+
+Verwende höchstens 128 sichtbare Gruppen und Meshes mit insgesamt höchstens
+100.000 Eckpunkten. Nutze statische Geometrien und je Mesh ein deckendes `MeshBasicMaterial` oder `MeshStandardMaterial` mit
+normalem Tiefentest, ohne Texturen, eigene Shader oder Renderfunktionen.
+
+Bei ungültigen Angaben oder einem Fehler beim Zeichnen meldet die Bühne
+`Projector: …` unter der Raum-ID in `addonErrors` und verwendet für diesen
+Raum bis zum nächsten Laden den Standardprojektor. Der Raum läuft weiter.
+Der Modulcode selbst läuft ohne eigene Sandbox.
+
 ### Enge Räume
 
 `space` sagt der Bühne, wo Platz ist. Alle Felder sind optional und gelten in
@@ -498,9 +551,10 @@ freien Platz. Würde die Kamera hinter einer Wand stehen, bleibt sie im erlaubte
 Abstand und nutzt einen größeren Blickwinkel. Ab etwa zwei bis drei Metern sieht
 das noch natürlich aus. Requisiten dürfen überall stehen.
 
-Liegt die Mitte des Displays außerhalb des Bewegungsbereichs, zeichnet die
-Bühne transparente Requisiten vor der Folie mit einer festen Kontur. Bei
-`depthWrite: false` verdecken Pixel ab 50 % Deckkraft die Folie vollständig.
+Liegt die Displaymitte außerhalb des Bewegungsbereichs oder liefert der Raum
+ein eigenes Projektormodell, zeichnet die Bühne transparente Requisiten vor
+der Folie mit einer festen Kontur. Bei `depthWrite: false` verdecken Pixel ab
+50 % Deckkraft die Folie vollständig.
 Das gilt für Basic-, Standard-, Lambert- und Phong-Materialien mit normaler
 Alpha-Mischung ohne Transmission. Schwächere Pixel und eigene Shader können
 hinter der Folie verschwinden.
