@@ -211,3 +211,16 @@ func aScanBeginsAtTheBottomAtBothFilmRates() async throws {
     #expect(try red(open, 210))
   }
 }
+
+/// At 12 fps the cue falls between the last picture in the first batch and the next batch.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aProjectionBetweenFilmBatchesReachesTheNextPicture() async throws {
+  let set = try Location()
+  defer { set.close() }
+  let film = try await set.shoot(
+    #"{"slides":[{"file":"/slides/red.png","seconds":0.99},{"file":"/slides/blue.png","side":"left","projection":"scan","seconds":3.5}]}"#,
+    FilmFormat(width: 640, height: 360, fps: 12))
+  let slide = try await film.picture(at: 4)
+  let blue = try #require(slide.colorAt(x: 190, y: 170))
+  #expect(blue.blueComponent > 0.8 && blue.redComponent < 0.2, "\(blue)")
+}

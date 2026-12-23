@@ -32,7 +32,7 @@ import HyprAvatarControl
       var cues = script.cues[...]
       for start in stride(from: 0, to: count, by: format.fps) {
         let end = min(start + format.fps, count)
-        let due = cues.prefix { $0.seconds < Double(end) / Double(format.fps) }
+        let due = cues.prefix { $0.seconds <= Double(end - 1) / Double(format.fps) + 1e-6 }
         cues = cues.dropFirst(due.count)
         try await add(stage.shoot(start..<end, Array(due)))
         progress(Double(end) / Double(count))
