@@ -6,7 +6,8 @@ package enum Gesture: String, CaseIterable, Codable, Sendable {
 }
 
 package enum CameraShot: String, CaseIterable, Codable, Sendable {
-  case full, half, close, wide, side
+  /// auto follows the size of the figure and of every prop on the stage.
+  case auto, full, half, close, wide, side
 }
 
 /// Everything that HyprAvatar can do. The command line, MCP, Lua and the menu share this list.
@@ -19,6 +20,17 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case move = "avatar.move"
   case turn = "avatar.turn"
   case camera = "avatar.camera"
+  case setPhoto = "avatar.photo.set"
+  case removePhoto = "avatar.photo.remove"
+  case use = "avatar.use"
+  case listProps = "avatar.prop.list"
+  case setProp = "avatar.prop.set"
+  case removeProp = "avatar.prop.remove"
+  case callProp = "avatar.prop.call"
+  case listAddons = "avatar.addon.list"
+  case installAddon = "avatar.addon.install"
+  case removeAddon = "avatar.addon.remove"
+  case picture = "avatar.picture"
   case activate = "avatar.activate"
   case reload = "avatar.reload"
   case quit = "avatar.quit"
@@ -32,28 +44,24 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   private var fields: [(name: String, schema: String)] {
     switch self {
     case .setScene: [("scene", Self.json(ScenePatch.schema))]
-    case .light: [("light", Self.json(["type": "string", "pattern": ScenePatch.idPattern]))]
+    case .setPhoto: [("photo", Self.json(PhotoPatch.schema))]
+    case .light: [("light", Self.name(ScenePatch.idPattern))]
     case .gesture: [("gesture", Self.choice(Gesture.allCases.map(\.rawValue)))]
     case .move: [("x", Self.number(Floor.x)), ("z", Self.number(Floor.z))]
     case .turn: [("yaw", Self.number(-360...360))]
     case .camera: [("shot", Self.choice(CameraShot.allCases.map(\.rawValue)))]
-    case .status, .resetScene, .activate, .reload, .quit: []
-    }
-  }
-
-  private var summary: String {
-    switch self {
-    case .status: "Read the scene, the figure, the camera, available lights and errors"
-    case .setScene: "Change ambient light, backdrop and spotlights in one step"
-    case .resetScene: "Return to the configured light, position and camera"
-    case .light: "Replace the light by a named mood. avatar.status lists the available names."
-    case .gesture: "Play a gesture once"
-    case .move: "Walk to a mark in metres, +x right and +z towards the audience"
-    case .turn: "Turn the figure in degrees. 0 faces the audience, 90 faces right."
-    case .camera: "Choose a framing around the figure"
-    case .activate: "Show the stage window and bring HyprAvatar to the front"
-    case .reload: "Reload the personal HyprAvatar Lua configuration"
-    case .quit: "Quit HyprAvatar"
+    case .use, .removeAddon: [("addon", Self.name(AddonManifest.idPattern))]
+    case .setProp: [("prop", Self.json(PropPatch.schema))]
+    case .removeProp: [("prop", Self.name(ScenePatch.idPattern))]
+    case .callProp:
+      [
+        ("prop", Self.name(ScenePatch.idPattern)), ("function", Self.name(Manifest.namePattern)),
+        ("values", Self.json(["type": "object"])),
+      ]
+    case .installAddon: [("folder", Self.name("^/"))]
+    case .status, .resetScene, .removePhoto, .listProps, .listAddons, .picture, .activate, .reload,
+      .quit:
+      []
     }
   }
 
@@ -70,9 +78,22 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   private func validate(_ values: [String]) throws {
     switch self {
     case .setScene: _ = try ScenePatch(values[0])
-    case .light:
-      guard ScenePatch.matches(values[0], ScenePatch.idPattern) else {
-        throw CommandError("Invalid light name")
+    case .setPhoto: _ = try PhotoPatch(values[0])
+    case .light, .removeProp: try Self.check(values[0], ScenePatch.idPattern)
+    case .use: try Self.check(values[0], AddonManifest.idPattern)
+    case .removeAddon:
+      try Self.check(values[0], AddonManifest.idPattern)
+      guard !AddonManifest.builtIn.contains(values[0]) else {
+        throw CommandError(values[0] + " belongs to HyprAvatar")
+      }
+    case .setProp: _ = try PropPatch(values[0])
+    case .callProp:
+      try Self.check(values[0], ScenePatch.idPattern)
+      try Self.check(values[1], Manifest.namePattern)
+      try AddonFunction.decode(values[2])
+    case .installAddon:
+      guard values[0].hasPrefix("/"), values[0].utf8.count <= 1024 else {
+        throw CommandError("Expected the absolute path of the add-on folder")
       }
     case .gesture:
       guard Gesture(rawValue: values[0]) != nil else { throw CommandError("Unknown gesture") }
@@ -82,8 +103,14 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       try Self.check(values[0], Floor.x)
       try Self.check(values[1], Floor.z)
     case .turn: try Self.check(values[0], -360...360)
-    case .status, .resetScene, .activate, .reload, .quit: break
+    case .status, .resetScene, .removePhoto, .listProps, .listAddons, .picture, .activate, .reload,
+      .quit:
+      break
     }
+  }
+
+  private static func check(_ value: String, _ pattern: String) throws {
+    guard ScenePatch.matches(value, pattern) else { throw CommandError("Invalid name " + value) }
   }
 
   private static func check(_ value: String, _ range: ClosedRange<Double>) throws {
@@ -94,6 +121,10 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
 
   private static func number(_ range: ClosedRange<Double>) -> String {
     json(["type": "number", "minimum": range.lowerBound, "maximum": range.upperBound])
+  }
+
+  private static func name(_ pattern: String) -> String {
+    json(["type": "string", "pattern": pattern])
   }
 
   private static func choice(_ values: [String]) -> String {

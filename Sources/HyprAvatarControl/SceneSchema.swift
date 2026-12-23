@@ -9,7 +9,10 @@ extension ScenePatch {
     spot["id"] = id
     spot["color"] = color
     var room = properties(Room.numbers)
-    room["backdrop"] = color
+    room["backdrop"] = [
+      "anyOf": [color, ["type": "string", "enum": [Room.holodeck]]],
+      "description": "A colour, or holodeck for the empty grid without a photo.",
+    ]
     room["spots"] = [
       "type": "array", "maxItems": Room.maxSpots,
       "description": "Merged by ID. Omitted values stay as they are, new spots use defaults.",
@@ -23,14 +26,45 @@ extension ScenePatch {
     return schema
   }
 
-  private static func properties<Root>(_ fields: [NumberField<Root>]) -> Message {
+  static func properties<Root>(_ fields: [NumberField<Root>]) -> Message {
     Dictionary(uniqueKeysWithValues: fields.map { ($0.name, $0.schema) })
   }
 
-  private static func object(_ properties: Message, required: [String] = []) -> Message {
+  static func object(_ properties: Message, required: [String] = []) -> Message {
     [
       "type": "object", "properties": properties, "required": required,
       "additionalProperties": false,
     ]
+  }
+}
+
+extension PropPatch {
+  static var schema: Message {
+    var fields = ScenePatch.properties(Prop.numbers)
+    fields["id"] = ["type": "string", "pattern": ScenePatch.idPattern]
+    fields["addon"] = [
+      "type": "string", "pattern": AddonManifest.idPattern,
+      "description": "The installed prop to place. Defaults to the ID.",
+    ]
+    var schema = ScenePatch.object(fields, required: ["id"])
+    schema["description"] =
+      "A prop by its own ID. Omitted values stay as they are. Positions in metres, yaw in degrees."
+    return schema
+  }
+}
+
+extension PhotoPatch {
+  static var schema: Message {
+    var fields = ScenePatch.properties(Photo.numbers)
+    fields["file"] = [
+      "type": "string", "pattern": "^/",
+      "description": "Absolute path of a picture on this Mac, such as JPEG, PNG or HEIC.",
+    ]
+    var schema = ScenePatch.object(fields)
+    schema["description"] =
+      "A new photo or another crop of the shown one. x and y name the most important point from "
+      + "the top left, 0 to 1. It stays in view when the window cuts the picture. "
+      + "Omitted values stay as they are, a different photo starts in the middle."
+    return schema
   }
 }

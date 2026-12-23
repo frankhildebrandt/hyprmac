@@ -3,9 +3,16 @@ import HyprIPC
 
 /// Named light moods. The Lua configuration can add own ones or replace the built-in ones.
 package struct LightTable: Equatable, Sendable {
-  package static let builtIn = ["day", "studio", "evening", "stage", "night"]
+  package static let builtIn = ["holodeck", "day", "studio", "evening", "stage", "night"]
 
   private var scenes: [String: String] = [
+    "holodeck": ##"""
+    {"backdrop":"holodeck","ambient":0.8,"spots":[
+      {"id":"key","x":-2,"y":3.6,"z":2.6,"targetY":1,"color":"#fff1de","angle":36,
+       "intensity":0.45,"beam":0},
+      {"id":"rim","x":2.4,"y":3.2,"z":-1.6,"targetY":1,"color":"#4fc8ff","angle":42,
+       "intensity":0.8,"beam":0}]}
+    """##,
     "day": ##"{"backdrop":"#ffffff","ambient":1}"##,
     "studio": ##"""
     {"backdrop":"#dcebf0","ambient":0.82,"spots":[

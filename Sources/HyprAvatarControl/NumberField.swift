@@ -25,6 +25,19 @@ struct NumberField<Root>: @unchecked Sendable {
   }
 }
 
+extension Array {
+  /// Write named numbers. A name outside the table is an error.
+  func write<Root>(_ values: Message, to root: inout Root, owner: String) throws
+  where Element == NumberField<Root> {
+    for (name, value) in values {
+      guard let field = first(where: { $0.name == name }) else {
+        throw CommandError("Unknown \(owner) field \(name)")
+      }
+      try field.write(value, to: &root)
+    }
+  }
+}
+
 /// The part of the endless white floor that the figure and the lights can use.
 enum Floor {
   static let x = -5.8...5.8
@@ -36,6 +49,21 @@ extension Room {
   static let numbers = [
     NumberField("ambient", \Room.ambient, 0...1.5),
     NumberField("duration", \Room.duration, 0...5),
+  ]
+}
+
+extension Photo {
+  static let numbers = [
+    NumberField("x", \Photo.x, 0...1), NumberField("y", \Photo.y, 0...1),
+    NumberField("zoom", \Photo.zoom, 1...4), NumberField("duration", \Photo.duration, 0...5),
+  ]
+}
+
+extension Prop {
+  static let numbers = [
+    NumberField("x", \Prop.x, Floor.x), NumberField("y", \Prop.y, Floor.y),
+    NumberField("z", \Prop.z, Floor.z), NumberField("yaw", \Prop.yaw, -360...360),
+    NumberField("scale", \Prop.scale, 0.05...20),
   ]
 }
 

@@ -30,6 +30,7 @@ import HyprWindowing
   private let window: AvatarWindow
   private var monitor: Any?
   private var shown: AvatarSettings?
+  private var listed: [AddonManifest]?
   private var focused: FocusedKeys?
   private lazy var menu = AvatarMenu { [weak self] in self?.performCommand($0) }
   private lazy var tiling = WindowTiling(session: environment.session) { [weak self] in
@@ -38,11 +39,18 @@ import HyprWindowing
   private lazy var runtime = AvatarRuntime(
     environment: environment, register: { [weak self] in try self?.keys.replace($0) },
     present: { [weak self] in self?.present($0) }, perform: { [weak self] in self?.perform($0) },
-    activity: { [weak self] in self?.window.activity ?? [:] })
+    activity: { [weak self] in self?.window.activity ?? [:] },
+    confirm: { [weak self] in self?.ask(about: $0, answer: $1) },
+    picture: { [weak self] in
+      guard let self else { throw CommandError("HyprAvatar is stopping") }
+      return try await self.window.stage.picture()
+    })
 
   init(environment: AvatarEnvironment, files: URL) {
     self.environment = environment
-    window = AvatarWindow(files: files, remembersFrame: environment.session == nil)
+    window = AvatarWindow(
+      files: files, addons: environment.addons, photos: environment.photos,
+      remembersFrame: environment.session == nil)
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -74,11 +82,15 @@ import HyprWindowing
     do { try runtime.execute(args) } catch { NSLog("%@", error.localizedDescription) }
   }
 
+  private func ask(about addon: AddonManifest, answer: @escaping @MainActor (Bool) -> Void) {
+    window.ask(about: addon, AppText(runtime.settings.language), answer: answer)
+  }
+
   private func present(_ state: StageState) {
-    if shown != runtime.settings {
-      shown = runtime.settings
+    if shown != runtime.settings || listed != runtime.addons {
+      (shown, listed) = (runtime.settings, runtime.addons)
       focused = try? FocusedKeys(runtime.settings.shortcuts.local)
-      menu.update(runtime.settings)
+      menu.update(runtime.settings, addons: runtime.addons)
     }
     window.stage.show(state)
   }

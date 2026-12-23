@@ -67,5 +67,26 @@ test('all examples keep the shared CLI and MCP payloads while translating their 
   }
   const commands = (doc) => all(doc, 'pre').map(renderSync)
   assert.deepEqual(commands(en), commands(de))
-  assert.equal(commands(en).length, 5 + 2 * guide.examples.length)
+  assert.equal(commands(en).length, 6 + 2 * guide.examples.length)
+})
+
+test('agents find the add-on guide from every entry point and read it as Markdown', () => {
+  const file = 'agents/avatar-addons.md'
+  for (const [lang, heading] of [
+    ['', '# Add-ons für HyprAvatar bauen'],
+    ['en/', '# Build add-ons for HyprAvatar'],
+  ]) {
+    const markdown = readFileSync('dist/' + lang + file, 'utf8')
+    assert.ok(markdown.startsWith(heading))
+    assert.match(markdown, /"id": "lucky-wheel"/)
+    assert.doesNotMatch(markdown, /\]\((?!https:)/, 'every link works outside the website')
+    const doc = page(lang + 'agents/')
+    assert.ok(find(doc, 'a[href="/hyprmac/' + lang + file + '"]'))
+    assert.ok(find(doc, 'a[href="/hyprmac/' + lang + 'docs/avatar-addons/"]'))
+  }
+  const url = 'https://frankhildebrandt.github.io/hyprmac/' + file
+  assert.ok(readFileSync('dist/llms.txt', 'utf8').includes(url))
+  const { guides } = JSON.parse(readFileSync('dist/agents.json', 'utf8'))
+  assert.equal(guides[0].markdown.de, url)
+  assert.equal(guides[0].markdown.en, url.replace('hyprmac/', 'hyprmac/en/'))
 })

@@ -68,6 +68,8 @@ Bei einem Schriftwechsel bleiben PTY und Terminalzustand erhalten.
 Befehl und besitzt die vollständige Szene. Die Bühne mit Three.js läuft in
 WebKit, erhält nach jeder Änderung den ganzen Zustand und kann deshalb
 jederzeit neu geladen werden. Sie hat keinen Zugriff auf Netz oder Dateien.
+[Add-ons](AvatarAddons.md) liefern Figuren, Räume und Requisiten als Module für
+diese Seite. Auch der letzte Aufruf jeder Requisite gehört zum Zustand in Swift.
 
 ## Zuständigkeiten
 

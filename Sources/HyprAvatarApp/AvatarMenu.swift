@@ -1,6 +1,7 @@
 import AppKit
 import HyprAvatarControl
 import HyprConfig
+import HyprIPC
 
 /// Every entry sends the same command as the command line. Key equivalents belong to Lua.
 @MainActor final class AvatarMenu: NSObject {
@@ -9,7 +10,7 @@ import HyprConfig
 
   init(send: @escaping ([String]) -> Void) { self.send = send }
 
-  func update(_ settings: AvatarSettings) {
+  func update(_ settings: AvatarSettings, addons: [AddonManifest]) {
     let text = AppText(settings.language)
     menu = NSMenu()
     let app = section("HyprAvatar")
@@ -24,6 +25,9 @@ import HyprConfig
       add(scene, title, .light, name)
     }
     scene.addItem(.separator())
+    choose(scene, text("Photo as Backdrop…"), #selector(choosePhoto))
+    add(scene, text("Remove Photo"), .removePhoto)
+    scene.addItem(.separator())
     add(scene, text("Reset Scene"), .resetScene)
 
     let gestures = section(text("Gestures"))
@@ -34,11 +38,45 @@ import HyprConfig
     for shot in CameraShot.allCases {
       add(camera, text(Self.title(of: shot)), .camera, shot.rawValue)
     }
+    addAddons(addons, text)
     NSApp.mainMenu = menu
+  }
+
+  private func addAddons(_ addons: [AddonManifest], _ text: AppText) {
+    let section = section(text("Add-ons"))
+    choose(section, text("Install Add-on…"), #selector(chooseAddon))
+    section.addItem(.separator())
+    add(section, "Axo", .use, "axo")
+    add(section, text("Empty Stage"), .use, "construct")
+    for addon in addons {
+      if addon.kind == .prop {
+        add(section, addon.name, .setProp, #"{"id":"\#(addon.id)"}"#)
+      } else {
+        add(section, addon.name, .use, addon.id)
+      }
+    }
+  }
+
+  @objc private func chooseAddon() {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    guard panel.runModal() == .OK, let folder = panel.url else { return }
+    send([AvatarCommand.installAddon.rawValue, folder.path])
+  }
+
+  @objc private func choosePhoto() {
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.image]
+    guard panel.runModal() == .OK, let file = panel.url,
+      let photo = try? Wire.encode(["file": file.path])
+    else { return }
+    send([AvatarCommand.setPhoto.rawValue, photo])
   }
 
   private static func title(of shot: CameraShot) -> String {
     switch shot {
+    case .auto: "Figure and Props"
     case .full: "Full Figure"
     case .half: "Upper Body"
     case .close: "Face"
@@ -59,6 +97,13 @@ import HyprConfig
     let item = NSMenuItem(title: title, action: #selector(invoke(_:)), keyEquivalent: "")
     item.target = self
     item.representedObject = [command.rawValue] + value
+    menu.addItem(item)
+  }
+
+  /// An entry that first opens a file panel.
+  private func choose(_ menu: NSMenu, _ title: String, _ action: Selector) {
+    let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+    item.target = self
     menu.addItem(item)
   }
 

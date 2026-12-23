@@ -1,4 +1,6 @@
 import AppKit
+import HyprAvatarControl
+import HyprConfig
 import HyprIPC
 import HyprWindowing
 
@@ -7,8 +9,8 @@ import HyprWindowing
   let stage: StageView
   private let window: NSWindow
 
-  init(files: URL, remembersFrame: Bool) {
-    stage = StageView(files: files)
+  init(files: URL, addons: URL, photos: URL, remembersFrame: Bool) {
+    stage = StageView(files: files, addons: addons, photos: photos)
     window = NSWindow(
       contentRect: CGRect(x: 0, y: 0, width: 960, height: 640),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
@@ -29,6 +31,7 @@ import HyprWindowing
       "visible": window.isVisible && !window.isMiniaturized && !NSApp.isHidden,
     ]
     if case .failed(let reason) = stage.phase { message["stageError"] = reason }
+    message["addonErrors"] = stage.addonErrors
     return message
   }
 
@@ -38,6 +41,22 @@ import HyprWindowing
     if window.isMiniaturized { window.deminiaturize(nil) }
     show()
     NSApp.activate()
+  }
+
+  /// Ask on the stage itself. The sheet waits without taking the focus from another app.
+  func ask(
+    about addon: AddonManifest, _ text: AppText, answer: @escaping @MainActor (Bool) -> Void
+  ) {
+    let alert = NSAlert()
+    alert.messageText = text("Install the add-on “%@”?", addon.name)
+    alert.informativeText = text(
+      "It runs its own code on the stage. It cannot reach the network or your files. Later versions of “%@” install without asking.",
+      addon.id)
+    alert.addButton(withTitle: text("Install"))
+    alert.addButton(withTitle: text("Cancel"))
+    if !window.isVisible { window.orderFront(nil) }
+    NSApp.requestUserAttention(.informationalRequest)
+    alert.beginSheetModal(for: window) { answer($0 == .alertFirstButtonReturn) }
   }
 
   func applyTiles(_ numbers: Set<Int>) {

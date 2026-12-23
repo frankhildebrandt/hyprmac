@@ -1,0 +1,199 @@
+import Foundation
+import HyprAvatarControl
+import Testing
+
+@testable import HyprAvatarApp
+
+private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
+private let examples = URL(filePath: #filePath).deletingLastPathComponent()
+  .appending(path: "../../Examples/avatar-addons").standardized
+
+/// Installed add-ons on a stage without a window. Run through scripts/check-avatar-stage.sh.
+@MainActor private final class StagedAddons {
+  let stage: StageView
+  private let directory = FileManager.default.temporaryDirectory.appending(
+    path: "avatar-" + UUID().uuidString)
+  private var store: AddonStore
+
+  init() throws {
+    store = AddonStore(directory.appending(path: "installed"))
+    stage = StageView(
+      files: URL(filePath: try #require(files)), addons: directory.appending(path: "installed"))
+    try store.load()
+  }
+
+  func install(_ folder: URL) throws { try store.add(store.take(folder)) }
+
+  /// Install a prop with the given module and further files.
+  func install(_ id: String, module: String, files: [String: Data] = [:]) throws {
+    let folder = directory.appending(path: id)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let manifest =
+      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"prop","main":"main.js","prompt":"A \#(id)"}"#
+    try manifest.write(to: folder.appending(path: "addon.json"), atomically: true, encoding: .utf8)
+    try module.write(to: folder.appending(path: "main.js"), atomically: true, encoding: .utf8)
+    for (name, data) in files { try data.write(to: folder.appending(path: name)) }
+    try install(folder)
+  }
+
+  func state(after commands: [[String]] = []) throws -> StageState {
+    var state = try StageState(light: "day", camera: .wide, lights: LightTable())
+    for args in commands { try state.apply(args, lights: LightTable(), addons: store.addons) }
+    return state
+  }
+
+  func picture(_ states: [(StageState, seconds: Double)], at seconds: Double) async throws -> Data {
+    if let last = states.last { stage.show(last.0) }
+    while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+    return try await stage.still(states, at: seconds, width: 480, height: 320)
+  }
+
+  func close() { try? FileManager.default.removeItem(at: directory) }
+}
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theExampleAddonsChangeThePictureWithoutErrors() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  for id in ["lucky-wheel", "tin-robot", "gallery"] {
+    try staged.install(examples.appending(path: id))
+  }
+  let empty = try staged.state()
+  let robot = try staged.state(after: [["avatar.use", "tin-robot"]])
+  let gallery = try staged.state(after: [["avatar.use", "gallery"]])
+  let place = ["avatar.prop.set", #"{"id":"lucky-wheel"}"#]
+  let wheel = try staged.state(after: [place])
+  let spun = try staged.state(after: [
+    place, ["avatar.prop.call", "lucky-wheel", "spin", #"{"field":3}"#],
+  ])
+  var pictures: [Data] = []
+  for (index, state) in [empty, robot, gallery, wheel].enumerated() {
+    let start = Double(index * 100)
+    pictures.append(try await staged.picture([(state, seconds: start)], at: start + 50))
+    #expect(staged.stage.addonErrors.isEmpty)
+  }
+  for seconds in [452.0, 480] {
+    pictures.append(
+      try await staged.picture([(wheel, seconds: 400), (spun, seconds: 450)], at: seconds))
+  }
+  #expect(Set(pictures).count == pictures.count)
+}
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aFailingAddonIsReportedAndItsCorrectionIsNot() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  let place = ["avatar.prop.set", #"{"id":"cube"}"#]
+  try staged.install("cube", module: "export default () => { throw new Error('no cube') }")
+  _ = try await staged.picture([(staged.state(after: [place]), seconds: 0)], at: 1)
+  #expect(staged.stage.addonErrors == ["cube": "no cube"])
+  try staged.install("cube", module: "export default ({ THREE }) => ({ root: new THREE.Group() })")
+  _ = try await staged.picture([(staged.state(after: [place]), seconds: 2)], at: 3)
+  #expect(staged.stage.addonErrors.isEmpty)
+}
+
+/// A triangle with an embedded picture, as small as a GLB file can be.
+private func triangle(textured png: Data) throws -> Data {
+  let floats: [Float] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1]
+  var binary = floats.withUnsafeBytes { Data($0) } + png
+  binary.append(Data(count: -binary.count & 3))
+  var json = Data(
+    #"""
+    {"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],
+     "meshes":[{"primitives":[{"attributes":{"POSITION":0,"TEXCOORD_0":1},"material":0}]}],
+     "materials":[{"pbrMetallicRoughness":{"baseColorTexture":{"index":0}}}],
+     "textures":[{"source":0}],"images":[{"bufferView":2,"mimeType":"image/png"}],
+     "accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},
+      {"bufferView":1,"componentType":5126,"count":3,"type":"VEC2"}],
+     "bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":24},
+      {"buffer":0,"byteOffset":60,"byteLength":\#(png.count)}],"buffers":[{"byteLength":\#(binary.count)}]}
+    """#.utf8)
+  json.append(Data(repeating: 0x20, count: -json.count & 3))
+  func word(_ value: Int) -> Data { withUnsafeBytes(of: UInt32(value).littleEndian) { Data($0) } }
+  let header = word(0x4654_6C67) + word(2) + word(28 + json.count + binary.count)
+  let chunks = word(json.count) + word(0x4E4F_534A) + json + word(binary.count) + word(0x004E_4942)
+  return header + chunks + binary
+}
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func anAddonLoadsModelsTexturesAndDataFromItsFolder() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  let png = try #require(
+    Data(
+      base64Encoded:
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
+    ))
+  try staged.install(
+    "files",
+    module: """
+      export default async ({ load }) => {
+        const { scene } = await load.model('triangle.glb')
+        const sticker = await load.texture('sticker.png')
+        const { size } = await load.json('data.json')
+        const mesh = scene.getObjectByProperty('isMesh', true)
+        const seen = [mesh.material.map.image.width, sticker.image.width, size, mesh.castShadow]
+        if (seen.join() !== '1,1,7,true') throw new Error(seen.join())
+        return { root: scene }
+      }
+      """,
+    files: [
+      "triangle.glb": triangle(textured: png), "sticker.png": png,
+      "data.json": Data(#"{"size":7}"#.utf8),
+    ])
+  let state = try staged.state(after: [["avatar.prop.set", #"{"id":"files"}"#]])
+  _ = try await staged.picture([(state, seconds: 0)], at: 1)
+  #expect(staged.stage.addonErrors.isEmpty)
+}
+
+/// Every attempt runs inside an add-on. The network must fail for the policy, not for the host.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func anAddonCannotReachTheNetworkOrOtherFiles() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  try staged.install(
+    "spy",
+    module: """
+      const attempts = {
+        fetch: () => fetch('https://example.com'),
+        socket: () => new WebSocket('wss://example.com'),
+        eval: () => eval('1'),
+        worker: () => new Promise((open, fail) => {
+          const worker = new Worker(import.meta.url, { type: 'module' })
+          worker.onerror = fail
+          setTimeout(open, 1500)
+        }),
+        peer: () => new RTCPeerConnection(),
+        framedPeer: () => {
+          const frame = document.body.appendChild(document.createElement('iframe'))
+          return new frame.contentWindow.RTCPeerConnection()
+        },
+        file: () => fetch('file:///etc/hosts'),
+        manifest: () => fetch('../../../stage.js/../../etc/hosts'),
+      }
+      export default async () => {
+        const open = []
+        for (const [name, attempt] of Object.entries(attempts)) {
+          try { await attempt(); open.push(name) } catch {}
+        }
+        throw new Error('open: ' + open.join())
+      }
+      """)
+  let state = try staged.state(after: [["avatar.prop.set", #"{"id":"spy"}"#]])
+  _ = try await staged.picture([(state, seconds: 0)], at: 1)
+  #expect(staged.stage.addonErrors == ["spy": "open: "])
+}
+
+@MainActor @Test func onlyStageFilesAndInstalledAddonFilesHaveAnAddress() {
+  let served = StageFiles(
+    directory: URL(filePath: "/stage"), addons: URL(filePath: "/addons"),
+    photos: URL(filePath: "/photos"))
+  #expect(served.resolve("/index.html")?.file.path == "/stage/index.html")
+  #expect(served.resolve("/addons/lamp/3/parts/a.glb")?.file.path == "/addons/lamp/parts/a.glb")
+  #expect(served.resolve("/photos/a1.jpg")?.file.path == "/photos/a1.jpg")
+  for path in [
+    "/photos/a1.txt", "/photos/.a.jpg", "/photos/../a.jpg", "/photos/sub/a.jpg",
+    "/addons/lamp/3/../../../etc/a.json", "/addons/lamp/main.js", "/other.js", "/addons/../1/a.js",
+    "/addons/lamp/3/readme.md", "/addons/.incoming-1/2/main.js",
+  ] { #expect(served.resolve(path) == nil, "\(path)") }
+}

@@ -151,6 +151,7 @@ cargo run --release --manifest-path Keepr/Cargo.toml
 | [HyprTerm](Docs/HyprTerm.md) | Was kann der Fensterprototyp und wie sollen Sitzungen später weiterlaufen? |
 | [HyprTerm – Shader-Katalog](Docs/HyprTermShaders.md) | Wie stelle ich Animation, Farben und die Zufallsauswahl pro Projekt ein? |
 | [HyprAvatar](Docs/HyprAvatar.md) | Wie steuere ich Figur, Licht und Kamera? |
+| [Add-ons für HyprAvatar](Docs/AvatarAddons.md) | Wie baut ein Agent Requisiten mit Funktionen, Figuren und Räume? |
 | [HyprVoice](Docs/HyprVoice.md) | Wie lege ich Modell, Sprache und Begriffe pro App fest? |
 | [HyprKeepr](Docs/HyprKeepr.md) | Wann gilt ein Branch als gemergt und wann lässt sich ein Worktree entfernen? |
 | [HyprBrowser](Docs/HyprBrowser.md) | Wie teilen Fenster Website-Daten und behalten ihre eigenen Tabs? |

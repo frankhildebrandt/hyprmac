@@ -62,7 +62,9 @@ Changing the font preserves the PTY and terminal state.
 [HyprAvatar](HyprAvatar.md) separates state and drawing. Swift checks every
 command and owns the complete scene. The Three.js stage runs in WebKit,
 receives the whole state after each change and can therefore be reloaded at any
-time. It has no access to the network or to files.
+time. It has no access to the network or to files. [Add-ons](AvatarAddons.md)
+provide figures, rooms and props as modules for this page. The last call of each
+prop is part of the state in Swift as well.
 
 ## Responsibilities
 

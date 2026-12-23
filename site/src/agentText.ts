@@ -33,6 +33,12 @@ const de = {
   startTerminal: 'HyprTerm starten',
   sessions:
     'Die laufende App unter `/Applications/HyprTerm.app` liefert nur ID, Nummer und Zustand. Die Liste enthält auch Sitzungen im Hintergrund. Terminalinhalte bleiben privat.',
+  stage: 'Bühne und Requisiten',
+  props:
+    'HyprAvatar zeigt eine Figur auf einer Bühne. Requisiten haben eigene Funktionen. Die Liste nennt zu jeder einen kurzen Prompt, ihre Funktionen und deren Werte. Stelle sie mit `avatar_prop_set` auf und benutze sie mit `avatar_prop_call`.',
+  addons:
+    'Du kannst selbst Requisiten mit Funktionen, Figuren und Räume bauen. Die Anleitung zeigt Aufbau, Schnittstelle und geprüfte Beispiele. Ein neues Add-on bestätigt der Benutzer am Mac.',
+  addonGuide: 'Add-ons für HyprAvatar bauen',
   setup: 'MCP einrichten',
   adapter: `Der Adapter für das Model Context Protocol läuft lokal über \`${mcp.transport}\`. Trage in deinem Client den absoluten Pfad zu \`${cli.executable}\` ein. Hier siehst du einen Beispielpfad.`,
   discovery: `Verbinde nur vertrauenswürdige Clients. Rufe nach der Initialisierung \`${mcp.discovery}\` ab. Ein Aufruf über \`${mcp.method}\` liefert das Ergebnis als JSON-Text in \`${mcp.result}\`.`,
@@ -68,6 +74,12 @@ const en: typeof de = {
   startTerminal: 'Start HyprTerm',
   sessions:
     'The running app at `/Applications/HyprTerm.app` returns only the ID, number and state of each session, including background sessions. Terminal contents stay private.',
+  stage: 'Stage and props',
+  props:
+    'HyprAvatar shows a figure on a stage. Props have functions of their own. The list gives a short prompt for each one, its functions and their values. Place a prop with `avatar_prop_set` and use it with `avatar_prop_call`.',
+  addons:
+    'You can build props with functions, figures and rooms yourself. The guide explains the structure and the interface with tested examples. The user confirms a new add-on on the Mac.',
+  addonGuide: 'Build add-ons for HyprAvatar',
   setup: 'Set up MCP',
   adapter: `The Model Context Protocol adapter runs locally over \`${mcp.transport}\`. Enter the absolute path to \`${cli.executable}\` in your client. The path below is an example.`,
   discovery: `Connect only clients you trust. After initialization, request \`${mcp.discovery}\`. A call to \`${mcp.method}\` returns the result as JSON text in \`${mcp.result}\`.`,

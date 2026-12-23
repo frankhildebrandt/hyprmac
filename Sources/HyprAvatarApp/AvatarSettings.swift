@@ -5,19 +5,31 @@ import HyprIPC
 
 package struct AvatarSettings: Equatable, Sendable {
   package private(set) var language: AppLanguage?
-  package private(set) var light = "day"
-  package private(set) var camera = CameraShot.full
+  package private(set) var light = "holodeck"
+  /// An own choice wins over the light that a room brings along.
+  private var chosenLight = false
+  package private(set) var camera = CameraShot.auto
   package private(set) var lights = LightTable()
+  private var cast: [String] = []
+  private var props: [String] = []
   package private(set) var shortcuts = AppShortcuts()
 
   package init() {}
 
-  /// The scene at launch and after a reset.
-  package func start() throws -> StageState {
-    try StageState(light: light, camera: camera, lights: lights)
+  /// The scene at the first launch and after a reset.
+  package func start(_ addons: [String: Addon] = [:]) throws -> StageState {
+    var state = try StageState(light: light, camera: camera, lights: lights)
+    let commands =
+      cast.map { [AvatarCommand.use.rawValue, $0] }
+      + props.map { [AvatarCommand.setProp.rawValue, $0] }
+    for args in commands { try state.apply(args, lights: lights, addons: addons) }
+    if state.light == nil && chosenLight {
+      try state.apply([AvatarCommand.light.rawValue, light], lights: lights)
+    }
+    return state
   }
 
-  package static func read(_ url: URL) throws -> Self {
+  package static func read(_ url: URL, addons: [String: Addon] = [:]) throws -> Self {
     var settings = Self()
     guard FileManager.default.fileExists(atPath: url.path) else { return settings }
     var defined = Set<String>()
@@ -29,18 +41,20 @@ package struct AvatarSettings: Equatable, Sendable {
           throw CommandError("Duplicate light " + fields[1])
         }
         try settings.lights.define(fields[1], scene: fields[2])
+      case ("prop", 2): settings.props.append(fields[1])
       case ("bind", _): try settings.shortcuts.bind(fields) { try AvatarCommand.validated($0) }
       default: throw CommandError("Invalid avatar declaration")
       }
     }
-    _ = try settings.start()
+    _ = try settings.start(addons)
     return settings
   }
 
   private mutating func setOption(_ name: String, _ value: String) throws {
     switch name {
     case "language": language = try AppLanguage(value)
-    case "light": light = value
+    case "light": (light, chosenLight) = (value, true)
+    case "avatar", "room": cast.append(value)
     case "camera":
       guard let shot = CameraShot(rawValue: value) else {
         throw CommandError("Unknown camera " + value)

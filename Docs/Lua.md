@@ -482,13 +482,24 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | --- | --- |
 | `"avatar.status"` | Szene, Figur, Kamera und verfügbare Lichtstimmungen abfragen. |
 | `"avatar.activate"` | Die Bühne öffnen und nach vorn holen. Startet HyprAvatar bei Bedarf. |
-| `"avatar.light", "stage"` | Lichtstimmung wählen. Eingebaut sind `"day"`, `"studio"`, `"evening"`, `"stage"` und `"night"`. |
+| `"avatar.light", "stage"` | Lichtstimmung wählen. Eingebaut sind `"holodeck"`, `"day"`, `"studio"`, `"evening"`, `"stage"` und `"night"`. |
 | `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"` und `"bow"`. |
-| `"avatar.camera", "half"` | Bildausschnitt wählen. Weitere Werte sind `"full"`, `"close"`, `"wide"` und `"side"`. |
+| `"avatar.camera", "half"` | Bildausschnitt wählen. Weitere Werte sind `"auto"`, `"full"`, `"close"`, `"wide"` und `"side"`. |
 | `"avatar.move", -1.5, 0` | Zu einer Stelle in Metern gehen. |
 | `"avatar.turn", 30` | Die Figur in Grad drehen. `0` blickt ins Publikum. |
 | `"avatar.scene.set", '{"ambient":0.5}'` | Einzelne Werte der [Szene](HyprAvatar.md#szene-ändern) als JSON ändern. |
-| `"avatar.scene.reset"` | Zu Licht, Kamera und Position vom Start zurückkehren. |
+| `"avatar.scene.reset"` | Zur Szene aus der Lua-Datei von HyprAvatar zurückkehren. |
+| `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Ein [Foto](HyprAvatar.md#foto-als-hintergrund) hinter die Szene legen. |
+| `"avatar.photo.remove"` | Zum Hintergrund ohne Foto zurückkehren. |
+| `"avatar.use", "axo"` | Installierte Figur oder Raum zeigen. Eingebaut sind `"axo"` und `"construct"`. |
+| `"avatar.prop.list"` | Requisiten mit Prompt und Funktionen lesen. |
+| `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Eine [Requisite](HyprAvatar.md#add-ons) aufstellen oder verschieben. |
+| `"avatar.prop.call", "lucky-wheel", "spin", '{"field":3}'` | Eine Funktion einer Requisite aufrufen. |
+| `"avatar.prop.remove", "lucky-wheel"` | Eine Requisite von der Bühne nehmen. |
+| `"avatar.addon.list"` | Installierte Add-ons lesen. |
+| `"avatar.addon.install", "/Users/me/lucky-wheel"` | Ein Add-on einspielen oder erneuern. |
+| `"avatar.addon.remove", "lucky-wheel"` | Ein Add-on entfernen. |
+| `"avatar.picture"` | Das aktuelle Bild als PNG speichern. |
 | `"avatar.reload"` | Die Lua-Konfiguration von HyprAvatar neu laden. |
 | `"avatar.quit"` | HyprAvatar beenden. |
 

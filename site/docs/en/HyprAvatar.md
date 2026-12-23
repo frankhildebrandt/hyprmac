@@ -3,7 +3,8 @@
 HyprAvatar is a stage for a 3D figure that is built to speak. **Axo**, an
 axolotl in a hoodie, stands in a seamless room. Control the light, spotlights,
 backdrop, gestures, position and camera through MCP, the CLI, Lua or the app
-menu. Voice, add-ons, presentations and films follow in
+menu. Install further figures, rooms and props with functions of their own as
+[add-ons](#add-ons). Voice, presentations and films follow in
 [separate steps](#still-to-come).
 
 The app runs on Apple Silicon with macOS 26 or later and needs no other app.
@@ -37,12 +38,23 @@ The app must be running. MCP tools use the command name with underscores, so
 | --- | --- |
 | `avatar.status` | Read the scene, figure, camera, available lights, tiling state and errors. |
 | `avatar.scene.set <scene>` | Change light, backdrop and spotlights in one step. |
-| `avatar.scene.reset` | Return to the light, camera and position used at launch. |
+| `avatar.scene.reset` | Return to the scene from the Lua file. |
 | `avatar.light <light>` | Choose a named light. It replaces the previous light completely. |
+| `avatar.photo.set <photo>` | Put a photo behind the scene or change its crop. |
+| `avatar.photo.remove` | Return to the backdrop without a photo. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
 | `avatar.move <x> <z>` | Walk to a mark. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
-| `avatar.camera <shot>` | Choose a framing: `full`, `half`, `close`, `wide` or `side`. |
+| `avatar.camera <shot>` | Choose a framing: `auto`, `full`, `half`, `close`, `wide` or `side`. |
+| `avatar.use <addon>` | Show an installed figure or room. `axo` and `construct` are built in. |
+| `avatar.prop.list` | Read all props with a short prompt, functions, values and the IDs on the stage. |
+| `avatar.prop.set <prop>` | Place or move a prop. |
+| `avatar.prop.call <prop> <function> <values>` | Call a function of a prop. |
+| `avatar.prop.remove <prop>` | Take a prop off the stage. |
+| `avatar.addon.list` | Read the installed figures, rooms and props. |
+| `avatar.addon.install <folder>` | Install or update an add-on from a folder. |
+| `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |
+| `avatar.picture` | Save the current picture as PNG and return the path. |
 | `avatar.activate` | Open the stage window and bring it to the front. |
 | `avatar.reload` | Reload the Lua file. |
 | `avatar.quit` | Quit HyprAvatar. |
@@ -50,6 +62,23 @@ The app must be running. MCP tools use the command name with underscores, so
 `accepted` confirms that the stage has taken over the new state. A movement
 continues after that. `stage` in the status is `loading`, `ready` or `failed`,
 and `stageError` gives the reason.
+
+### Camera and window
+
+`auto` is the default. The framing follows the size of the figure, all props and
+the shape of the window. When something is added, grows or moves, the camera
+follows smoothly. The scenery of rooms does not count. All other framings stay
+on the figure.
+
+Drag anywhere on the stage to move the window. This also works when it is tiled
+without a title bar, and without activating the window first.
+
+### Reload and restart
+
+HyprAvatar remembers the scene with its light, photo, figure, room, position,
+camera and all props with their last values. After a restart or reload, everything is
+back. Gestures and movements don't play again. `avatar.scene.reset` returns to
+the scene from the Lua file.
 
 ### Change the scene
 
@@ -66,7 +95,7 @@ hyprmacctl avatar scene set '{
 | Field | Meaning |
 | --- | --- |
 | `ambient` | Ambient light from `0` to `1.5`. |
-| `backdrop` | Color of the wall and floor, such as `#142f4d`. The holo wall briefly builds a grid when it changes. |
+| `backdrop` | Color of the wall and floor, such as `#142f4d`, or `holodeck` for the empty grid. A photo covers it. The holo wall briefly builds a grid when it changes. |
 | `spots` | Up to three spotlights. A known `id` changes the existing one, a new `id` adds one. |
 | `removeSpots` | IDs of spotlights to switch off. |
 | `duration` | Length of the transition from `0` to `5` seconds. The default is 1, or 2.4 seconds for a new color. |
@@ -76,6 +105,83 @@ A spotlight has a position `x`, `y`, `z`, a target `targetX`, `targetY`,
 (`12` to `80` degrees) and a visible `beam` (`0` to `1`). Positions are in
 metres from the centre of the stage: `x` to the right, `y` up and `z` towards
 the audience.
+
+### Holodeck
+
+HyprAvatar starts in the empty holodeck: a glowing grid on the floor and the
+rear wall, without any projection. Colors and photos build up from it. The light
+`holodeck` brings you back at any time and takes a photo away. For your own
+light, use the grid as the backdrop:
+
+```sh
+hyprmacctl avatar light holodeck
+hyprmacctl avatar scene set '{ "backdrop": "holodeck", "ambient": 0.3 }'
+```
+
+### Photo as backdrop
+
+A photo fills the wall and floor behind the scene without distortion. Choose
+**Photo as Backdrop…** in the **Scene** menu or pass the absolute path:
+
+```sh
+hyprmacctl avatar photo set '{ "file": "/Users/me/Pictures/bay.jpg" }'
+hyprmacctl avatar photo set '{ "x": 0.6, "y": 0.4, "zoom": 1.3 }'
+hyprmacctl avatar photo remove
+```
+
+The change works like a holodeck: the old backdrop dissolves into particles of
+light, the stage goes dark for a moment, then a grid appears on the floor and
+the rear wall and the photo builds up from below. The figure and the props stay
+in place.
+
+| Field | Meaning |
+| --- | --- |
+| `file` | Absolute path of a picture, such as JPEG, PNG or HEIC. |
+| `x`, `y` | Most important point of the photo from the top left, `0` to `1`. It stays in view when the window cuts something off. |
+| `zoom` | Magnification from `1` to `4`. |
+| `duration` | Length of the transition from `0` to `5` seconds, 2.4 by default. |
+
+Another crop of the same photo glides into place without a grid. A new light
+keeps the photo and makes it brighter or darker. HyprAvatar stores a copy,
+reduced to 4K, in `~/.hypravatar/photos` and keeps only the current one. For
+protected folders such as **Downloads**, macOS asks once whether HyprAvatar may
+access them.
+
+The photo stays flat and does not move with the camera. With the camera `auto`,
+everyone stands near the lower edge. A picture with free ground in front works
+best. A room add-on with its own rear wall covers it.
+
+## Add-ons
+
+An add-on is a figure, a room or a prop. The repository contains three
+[examples](../../../Examples/avatar-addons): a lucky wheel, a tin robot and a
+gallery. Choose **Install Add-on…** in the **Add-ons** menu or pass the absolute
+path of the folder:
+
+```sh
+hyprmacctl avatar addon install "$PWD/Examples/avatar-addons/lucky-wheel"
+hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2 }'
+hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+```
+
+You confirm a new add-on once on the Mac. Later versions of the same ID then
+apply without asking. Add-ons run their own code, but reach neither the network
+nor your files. They are stored in `~/.hypravatar/addons`.
+
+`avatar.prop.set` takes a JSON object with `id`, `addon`, `x`, `y`, `z`, `yaw`
+and `scale`. Without `addon`, the `id` is the name of the add-on. The same prop
+can stand on the stage several times under different IDs.
+
+### Props for agents
+
+When a model connects, the MCP server tells it that props exist.
+`avatar_prop_list` then introduces each one with a short prompt and describes
+its functions with all values and limits. The few tools stay the same, even with
+many props.
+
+The [add-on guide](AvatarAddons.md) explains how an agent builds its own
+add-ons. Agents also find it through the agents page, `agents.json` and
+`llms.txt`.
 
 ## Lua configuration
 
@@ -99,9 +205,13 @@ bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
 ```
 
 `light` defines your own light with the same fields as `avatar.scene.set`, or
-replaces a built-in one: `day`, `studio`, `evening`, `stage` and `night`. It
+replaces a built-in one: `holodeck`, `day`, `studio`, `evening`, `stage` and `night`. It
 appears in the menu and the status, and `avatar.light` can select it. While it
 is on stage, every saved change shows immediately.
+
+With `option("avatar", "tin-robot")`, `option("room", "gallery")` and
+`prop("lucky-wheel", { x = 1.2 })`, installed add-ons are part of the first scene. It
+applies at the first launch and after `avatar.scene.reset`.
 
 A plain `bind` works only in the active stage window. With `{ global = … }` the
 shortcut works in every app while HyprAvatar is running. Without `bind`, all
@@ -120,21 +230,21 @@ change, the stage receives the complete state and only draws it.
 
 The stage in `AvatarStage/` uses [Three.js](https://threejs.org) in WebKit. It
 loads from the app bundle through its own URL scheme and has no access to the
-network or to files. Each picture follows from the state and the clock alone,
+network or to files. Add-ons run in the same page under the same rules.
+`AddonDesk` checks and copies them, and the stage only loads their modules. Each picture follows from the state and the clock alone,
 so the same code can later produce a film frame by frame.
 
 ```sh
 bash scripts/check-avatar-stage.sh
 ```
 
-This command tests the stage, bundles it and lets WebKit render a picture
-without a window. `swift test` covers the scene, configuration and socket.
+This command tests the stage, bundles it and lets WebKit render it
+with the example add-ons and without a window. `swift test` covers the scene, configuration and socket.
 Neither opens a window.
 
 ## Still to come
 
-- Rooms, figures, props and functions as add-ons
-- Photos on the holo wall and the presentation display
+- Presentation display for slides
 - Speech from cloud models with lip sync
 - Film export
 - Updates and inclusion in the shared DMG

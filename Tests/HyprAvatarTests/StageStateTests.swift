@@ -70,3 +70,17 @@ private func state(after commands: [[String]], lights: LightTable = LightTable()
   let avatar = try #require(page["avatar"] as? Message)
   #expect((avatar["gesture"] as? Message)?["name"] as? String == "nod")
 }
+
+@Test func theHolodeckIsALightAndABackdropWithoutAPhoto() throws {
+  var stage = try state(after: [])
+  for args in [
+    ["avatar.light", "holodeck"], ["avatar.scene.set", #"{"backdrop":"holodeck","ambient":0.3}"#],
+  ] {
+    stage.photo = Photo(source: "/photos/a.jpg")
+    try stage.apply(args, lights: LightTable())
+    #expect(stage.room.backdrop == "holodeck" && stage.photo == nil)
+  }
+  stage.photo = Photo(source: "/photos/a.jpg")
+  try stage.apply(["avatar.scene.set", #"{"ambient":0.5}"#], lights: LightTable())
+  #expect(stage.photo != nil)
+}

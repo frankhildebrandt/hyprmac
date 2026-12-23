@@ -1,4 +1,4 @@
-/** The presenter that ships with HyprAvatar. A figure exposes its root and applies whole poses. */
+/** The presenter that ships with HyprAvatar. A figure exposes its root and draws whole poses. */
 import { Group, MathUtils } from 'three'
 import { joint, oval } from '../shape.mjs'
 import { arm } from './arm.mjs'
@@ -30,7 +30,7 @@ export function figure() {
   const right = arm(chest, -1, material), left = arm(chest, 1, material)
   const turn = (node, angles) => node.rotation.set(...angles.map(degToRad))
 
-  function apply(pose, seconds = 0, step = standing) {
+  function update({ pose, step = standing }, seconds = 0) {
     const [x, y, z] = pose.hips
     hips.position.set(x, hipHeight + y - sink(step), z)
     turn(waist, pose.spine)
@@ -43,5 +43,5 @@ export function figure() {
     wag(pose.tail)
     walk(step)
   }
-  return { root, apply }
+  return { root, update }
 }

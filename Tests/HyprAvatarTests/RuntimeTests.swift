@@ -5,42 +5,8 @@ import Testing
 
 @testable import HyprAvatarApp
 
-/// Uses a private test session. No window opens and no global shortcut is registered.
-@MainActor private final class Fixture {
-  let environment: AvatarEnvironment
-  var shown: [StageState] = []
-  var actions: [AvatarCommand] = []
-  private(set) lazy var runtime = AvatarRuntime(
-    environment: environment, register: { _ in },
-    present: { [weak self] in self?.shown.append($0) },
-    perform: { [weak self] in self?.actions.append($0) }, activity: { ["stage": "ready"] })
-
-  init(config: String? = nil) throws {
-    environment = try AvatarEnvironment(sessionID: UUID().uuidString)
-    if let config { try write(config) }
-  }
-
-  func write(_ config: String) throws {
-    try FileManager.default.createDirectory(
-      at: environment.root, withIntermediateDirectories: true,
-      attributes: [.posixPermissions: 0o700])
-    try config.write(to: environment.config, atomically: true, encoding: .utf8)
-  }
-
-  func call(_ method: String, _ params: Message = [:]) async throws -> Message {
-    let line = try Wire.encode(["jsonrpc": "2.0", "id": 1, "method": method, "params": params])
-    let reply = try await Endpoint.avatar.exchange(line, session: environment.session)
-    return try Wire.decode(reply)
-  }
-
-  func close() {
-    runtime.stop()
-    try? FileManager.default.removeItem(at: environment.root)
-  }
-}
-
 @MainActor @Test func aSceneFromTheSocketReachesTheStageAndTheStatus() async throws {
-  let fixture = try Fixture()
+  let fixture = try RuntimeFixture()
   defer { fixture.close() }
   try fixture.runtime.start()
   let reply = try await fixture.call("avatar.scene.set", ["scene": ["ambient": 0.25]])
@@ -54,7 +20,7 @@ import Testing
 }
 
 @MainActor @Test func aFailedCommandReportsItsReasonAndShowsNothing() async throws {
-  let fixture = try Fixture()
+  let fixture = try RuntimeFixture()
   defer { fixture.close() }
   try fixture.runtime.start()
   let count = fixture.shown.count
@@ -65,7 +31,7 @@ import Testing
 }
 
 @MainActor @Test func aBrokenConfigurationKeepsTheLastOneAndIsReported() async throws {
-  let fixture = try Fixture(config: #"light("mine", { ambient = 0.5 })"#)
+  let fixture = try RuntimeFixture(config: #"light("mine", { ambient = 0.5 })"#)
   defer { fixture.close() }
   try fixture.runtime.start()
   try fixture.runtime.execute(["avatar.light", "mine"])
@@ -77,7 +43,7 @@ import Testing
 }
 
 @MainActor @Test func reloadingShowsAnEditedLightAtOnce() async throws {
-  let fixture = try Fixture(config: #"light("mine", { ambient = 0.5 })"#)
+  let fixture = try RuntimeFixture(config: #"light("mine", { ambient = 0.5 })"#)
   defer { fixture.close() }
   try fixture.runtime.start()
   try fixture.runtime.execute(["avatar.light", "mine"])
@@ -89,10 +55,19 @@ import Testing
 }
 
 @MainActor @Test func windowActionsAreLeftToTheApplication() async throws {
-  let fixture = try Fixture()
+  let fixture = try RuntimeFixture()
   defer { fixture.close() }
   try fixture.runtime.start()
   _ = try await fixture.call("avatar.activate")
   _ = try await fixture.call("avatar.quit")
   #expect(fixture.actions == [.activate, .quit])
+}
+
+@MainActor @Test func aPictureIsSavedForTheAgentThatAskedForIt() async throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  let reply = try await fixture.call("avatar.picture")
+  let file = try #require((reply["result"] as? Message)?["file"] as? String)
+  #expect(try String(contentsOfFile: file, encoding: .utf8) == "png")
 }

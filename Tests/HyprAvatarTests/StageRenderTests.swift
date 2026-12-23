@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import HyprAvatarControl
 import Testing
 
 @testable import HyprAvatarApp
@@ -31,4 +32,69 @@ func theBundledStageDrawsTheFigureInFrontOfTheBackdrop() async throws {
   var night = day
   try night.apply(["avatar.light", "night"], lights: lights)
   #expect(try await colors(night).corner.brightnessComponent < 0.2)
+}
+
+/// WebKit can reload the page at any time, also from its context menu.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theSceneReturnsAfterThePageWasReloaded() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  stage.show(try StageState(light: "night", camera: .full, lights: LightTable()))
+  func ready() async throws {
+    while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  }
+  try await ready()
+  stage.view.reload()
+  while stage.phase == .ready { try await Task.sleep(for: .milliseconds(5)) }
+  try await ready()
+  #expect(stage.phase == .ready)
+  let isDrawing = try await stage.view.callAsyncJavaScript(
+    "return avatar.running", contentWorld: .page)
+  #expect(isDrawing as? Bool == true)
+  try await Task.sleep(for: .seconds(2.6))
+  let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
+  #expect(try #require(picture.colorAt(x: 4, y: 4)).brightnessComponent < 0.2)
+}
+
+/// The photo fills the picture after the grid has passed, and it follows the light.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aPhotoAppearsBehindTheGridAndDimsWithTheLight() async throws {
+  let photos = FileManager.default.temporaryDirectory.appending(
+    path: "photos-" + UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: photos) }
+  try save(redAndBlue(), to: photos.appending(path: "a.png"))
+  let stage = StageView(files: URL(filePath: try #require(files)), photos: photos)
+  let empty = try StageState(light: "day", camera: .full, lights: LightTable())
+  stage.show(empty)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  var bay = empty
+  bay.photo = Photo(source: "/photos/a.png")
+
+  func corners(_ state: StageState, at seconds: Double) async throws -> [NSColor] {
+    let data = try await stage.still(
+      [(empty, seconds: 0), (state, seconds: 10)], at: seconds, width: 320, height: 200)
+    let picture = try #require(NSBitmapImageRep(data: data))
+    return try [4, 315].map { try #require(picture.colorAt(x: $0, y: 4)) }
+  }
+  let shown = try await corners(bay, at: 20)
+  #expect(shown[0].redComponent > 0.9 && shown[0].blueComponent < 0.1)
+  #expect(shown[1].blueComponent > 0.9 && shown[1].redComponent < 0.1)
+  let sweep = try await corners(bay, at: 10 + 2.4 * 0.55)
+  #expect(sweep[0].redComponent < 0.5)
+  try bay.apply(["avatar.light", "night"], lights: LightTable())
+  let night = try await corners(bay, at: 20)
+  #expect(night[0].redComponent < 0.7 && night[0].redComponent > night[0].blueComponent)
+}
+
+/// The grid keeps standing after the change. Its panels are dark blue and its lines are bright.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theEmptyHolodeckKeepsItsGrid() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  let state = try StageState(light: "holodeck", camera: .full, lights: LightTable())
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let data = try await stage.still([(state, seconds: 0)], at: 30, width: 480, height: 320)
+  let picture = try #require(NSBitmapImageRep(data: data))
+  let row = try (0..<100).map { try #require(picture.colorAt(x: $0, y: 40)).blueComponent }
+  #expect(try #require(row.min()) < 0.35)
+  #expect(try #require(row.max()) - (try #require(row.min())) > 0.1)
 }

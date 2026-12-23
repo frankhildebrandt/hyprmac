@@ -27,6 +27,11 @@ export function projectLink(url: string, lang: Language = 'de') {
   return root(lang) + 'docs/' + (slug ? slug + '/' : '') + fragment
 }
 
+/** Address of the add-on guide as plain Markdown, for agents. */
+export function addonGuide(lang: Language) {
+  return root(lang) + 'agents/avatar-addons.md'
+}
+
 export function languagePaths() {
   return languages.map((lang) => ({
     params: { lang: lang === 'de' ? undefined : lang },

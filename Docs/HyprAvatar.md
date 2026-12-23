@@ -3,8 +3,9 @@
 HyprAvatar ist eine Bühne für eine sprechfähige 3D-Figur. **Axo**, ein
 Axolotl im Hoodie, steht in einem nahtlosen Raum. Licht, Scheinwerfer,
 Hintergrund, Gesten, Position und Kamera steuerst du über MCP, CLI, Lua oder
-das App-Menü. Die Stimme, Add-ons, Präsentationen und Filme folgen in
-[eigenen Schritten](#noch-offen).
+das App-Menü. Weitere Figuren, Räume und Requisiten mit eigenen Funktionen
+spielst du als [Add-on](#add-ons) ein. Die Stimme, Präsentationen und Filme
+folgen in [eigenen Schritten](#noch-offen).
 
 Die App läuft auf Apple Silicon ab macOS 26 und braucht keine andere App.
 Ist [HyprMac](GettingStarted.md) aktiv und kachelt das Fenster, verschwindet
@@ -37,12 +38,23 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | --- | --- |
 | `avatar.status` | Szene, Figur, Kamera, verfügbare Lichtstimmungen, Kachelstatus und Fehler lesen. |
 | `avatar.scene.set <scene>` | Licht, Hintergrund und Scheinwerfer in einem Schritt ändern. |
-| `avatar.scene.reset` | Zu Licht, Kamera und Position vom Start zurückkehren. |
+| `avatar.scene.reset` | Zur Szene aus der Lua-Datei zurückkehren. |
 | `avatar.light <light>` | Eine benannte Lichtstimmung wählen. Sie ersetzt das bisherige Licht vollständig. |
+| `avatar.photo.set <photo>` | Ein Foto hinter die Szene legen oder seinen Ausschnitt ändern. |
+| `avatar.photo.remove` | Zum Hintergrund ohne Foto zurückkehren. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
-| `avatar.camera <shot>` | Bildausschnitt wählen: `full`, `half`, `close`, `wide` oder `side`. |
+| `avatar.camera <shot>` | Bildausschnitt wählen: `auto`, `full`, `half`, `close`, `wide` oder `side`. |
+| `avatar.use <addon>` | Eine installierte Figur oder einen Raum zeigen. Eingebaut sind `axo` und `construct`. |
+| `avatar.prop.list` | Alle Requisiten mit kurzem Prompt, Funktionen, Werten und aufgestellten IDs lesen. |
+| `avatar.prop.set <prop>` | Eine Requisite aufstellen oder verschieben. |
+| `avatar.prop.call <prop> <function> <values>` | Eine Funktion einer Requisite aufrufen. |
+| `avatar.prop.remove <prop>` | Eine Requisite von der Bühne nehmen. |
+| `avatar.addon.list` | Installierte Figuren, Räume und Requisiten lesen. |
+| `avatar.addon.install <folder>` | Ein Add-on aus einem Ordner einspielen oder erneuern. |
+| `avatar.addon.remove <addon>` | Ein Add-on von Bühne und Mac entfernen. |
+| `avatar.picture` | Das aktuelle Bild als PNG speichern und den Pfad nennen. |
 | `avatar.activate` | Das Bühnenfenster öffnen und nach vorn holen. |
 | `avatar.reload` | Die Lua-Datei neu laden. |
 | `avatar.quit` | HyprAvatar beenden. |
@@ -50,6 +62,23 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 `accepted` bestätigt, dass die Bühne den neuen Zustand übernommen hat. Eine
 Bewegung läuft danach noch. `stage` im Status meldet `loading`, `ready` oder
 `failed`, den Grund nennt `stageError`.
+
+### Kamera und Fenster
+
+`auto` ist die Voreinstellung. Der Ausschnitt richtet sich nach der Größe der
+Figur, nach allen Requisiten und nach der Form des Fensters. Kommt etwas dazu,
+wächst es oder wandert es, zieht die Kamera weich nach. Kulissen von Räumen
+zählen nicht mit. Alle anderen Ausschnitte bleiben bei der Figur.
+
+Du verschiebst das Fenster, indem du irgendwo auf der Bühne ziehst. Das geht
+auch gekachelt ohne Titelzeile und ohne das Fenster vorher zu aktivieren.
+
+### Neu laden und neu starten
+
+HyprAvatar merkt sich die Szene mit Licht, Foto, Figur, Raum, Position, Kamera und
+allen Requisiten samt ihren zuletzt gesetzten Werten. Nach einem Neustart oder
+Neuladen steht alles wieder da. Gesten und Bewegungen laufen dabei nicht erneut
+ab. `avatar.scene.reset` kehrt zur Szene aus der Lua-Datei zurück.
 
 ### Szene ändern
 
@@ -66,7 +95,7 @@ hyprmacctl avatar scene set '{
 | Feld | Bedeutung |
 | --- | --- |
 | `ambient` | Grundlicht von `0` bis `1.5`. |
-| `backdrop` | Farbe von Wand und Boden, etwa `#142f4d`. Beim Wechsel baut die Holowand kurz ein Raster auf. |
+| `backdrop` | Farbe von Wand und Boden, etwa `#142f4d`, oder `holodeck` für das leere Raster. Ein Foto verdeckt sie. Beim Wechsel baut die Holowand kurz ein Raster auf. |
 | `spots` | Bis zu drei Scheinwerfer. Eine bekannte `id` ändert den vorhandenen, eine neue fügt einen hinzu. |
 | `removeSpots` | IDs der Scheinwerfer, die ausgehen sollen. |
 | `duration` | Dauer des Übergangs von `0` bis `5` Sekunden. Ohne Angabe 1, bei neuer Farbe 2,4 Sekunden. |
@@ -76,6 +105,84 @@ Ein Scheinwerfer hat eine Position `x`, `y`, `z`, ein Ziel `targetX`,
 (`0` bis `1`), den Öffnungswinkel `angle` (`12` bis `80` Grad) und den
 sichtbaren Lichtkegel `beam` (`0` bis `1`). Positionen gelten in Metern vom
 Bühnenmittelpunkt: `x` nach rechts, `y` nach oben, `z` zum Publikum.
+
+### Holodeck
+
+HyprAvatar startet im leeren Holodeck: ein leuchtendes Raster auf Boden und
+Rückwand, ohne jede Projektion. Farben und Fotos bauen sich daraus auf. Mit der
+Lichtstimmung `holodeck` kehrst du jederzeit dorthin zurück, ein Foto
+verschwindet dabei. Für eigenes Licht nimm das Raster als Hintergrund:
+
+```sh
+hyprmacctl avatar light holodeck
+hyprmacctl avatar scene set '{ "backdrop": "holodeck", "ambient": 0.3 }'
+```
+
+### Foto als Hintergrund
+
+Ein Foto füllt Wand und Boden hinter der Szene, ohne sich zu verzerren. Wähle im
+Menü **Szene** den Eintrag **Foto als Hintergrund …** oder nenne den absoluten
+Pfad:
+
+```sh
+hyprmacctl avatar photo set '{ "file": "/Users/me/Pictures/bay.jpg" }'
+hyprmacctl avatar photo set '{ "x": 0.6, "y": 0.4, "zoom": 1.3 }'
+hyprmacctl avatar photo remove
+```
+
+Der Wechsel läuft wie auf einem Holodeck ab: Der alte Hintergrund löst sich in
+Lichtpartikel auf, es wird kurz dunkel, dann erscheint ein Raster auf Boden und
+Rückwand und das Foto baut sich von unten auf. Figur und Requisiten bleiben
+dabei stehen.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `file` | Absoluter Pfad eines Bildes, etwa JPEG, PNG oder HEIC. |
+| `x`, `y` | Wichtigster Punkt des Fotos von links oben, `0` bis `1`. Er bleibt im Bild, wenn das Fenster etwas abschneidet. |
+| `zoom` | Vergrößerung von `1` bis `4`. |
+| `duration` | Dauer des Übergangs von `0` bis `5` Sekunden, ohne Angabe 2,4. |
+
+Ein anderer Ausschnitt desselben Fotos gleitet ohne Raster an seinen Platz. Eine
+neue Lichtstimmung behält das Foto und macht es heller oder dunkler. HyprAvatar
+legt eine auf 4K verkleinerte Kopie in `~/.hypravatar/photos` ab und behält nur
+die des aktuellen Fotos. Bei geschützten Ordnern wie **Downloads** fragt macOS
+beim ersten Mal, ob HyprAvatar zugreifen darf.
+
+Das Foto bleibt flach und bewegt sich bei einer Kamerafahrt nicht mit. Mit der
+Kamera `auto` stehen alle nahe am unteren Rand. Am besten passt ein Bild mit
+freiem Boden im Vordergrund. Ein Raum-Add-on mit eigener Rückwand verdeckt es.
+
+## Add-ons
+
+Ein Add-on ist eine Figur, ein Raum oder eine Requisite. Im Repository liegen
+drei [Beispiele](../Examples/avatar-addons): ein Glücksrad, ein Blechroboter und
+eine Galerie. Wähle im Menü **Add-ons** den Eintrag **Add-on installieren …**
+oder nenne den absoluten Pfad des Ordners:
+
+```sh
+hyprmacctl avatar addon install "$PWD/Examples/avatar-addons/lucky-wheel"
+hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2 }'
+hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+```
+
+Ein neues Add-on bestätigst du einmal am Mac. Spätere Versionen derselben ID
+gelten danach ohne Rückfrage. Add-ons führen eigenen Code aus, erreichen aber
+weder das Netz noch deine Dateien. Sie liegen in `~/.hypravatar/addons`.
+
+`avatar.prop.set` nimmt ein JSON-Objekt mit `id`, `addon`, `x`, `y`, `z`, `yaw`
+und `scale` an. Ohne `addon` gilt die `id` als Name des Add-ons. Dieselbe
+Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen.
+
+### Requisiten für Agents
+
+Der MCP-Server sagt dem Modell beim Verbinden, dass es Requisiten gibt.
+`avatar_prop_list` stellt dann jede mit einem kurzen Prompt vor und beschreibt
+ihre Funktionen mit allen Werten und Grenzen. So bleiben es immer dieselben
+wenigen Werkzeuge, auch bei vielen Requisiten.
+
+Wie ein Agent eigene Add-ons baut, steht in der
+[Anleitung für Add-ons](AvatarAddons.md). Er findet sie auch über die
+Agents-Seite, `agents.json` und `llms.txt`.
 
 ## Lua-Konfiguration
 
@@ -99,10 +206,14 @@ bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
 ```
 
 `light` legt eine eigene Lichtstimmung mit denselben Feldern wie
-`avatar.scene.set` an oder ersetzt eine der eingebauten: `day`, `studio`,
+`avatar.scene.set` an oder ersetzt eine der eingebauten: `holodeck`, `day`, `studio`,
 `evening`, `stage` und `night`. Sie erscheint im Menü, im Status und ist über
 `avatar.light` wählbar. Ist sie gerade zu sehen, zeigt die Bühne jede
 gespeicherte Änderung sofort.
+
+Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
+`option("room", "gallery")` und `prop("lucky-wheel", { x = 1.2 })` schon in der
+ersten Szene bereit. Sie gilt beim ersten Start und nach `avatar.scene.reset`.
 
 Ein einfaches `bind` gilt nur im aktiven Bühnenfenster. Mit `{ global = … }`
 gilt das Kürzel in jeder App, solange HyprAvatar läuft. Ohne `bind` bleiben
@@ -122,21 +233,22 @@ Befehle, die Szene mit ihren Grenzwerten und das daraus erzeugte MCP-Schema.
 
 Die Bühne in `AvatarStage/` nutzt [Three.js](https://threejs.org) in WebKit.
 Sie wird aus dem App-Bundle über ein eigenes URL-Schema geladen und hat
-keinen Zugriff auf Netz oder Dateien. Jedes Bild folgt allein aus Zustand und
+keinen Zugriff auf Netz oder Dateien. Add-ons laufen in derselben Seite unter
+denselben Regeln. `AddonDesk` prüft und kopiert sie, die Bühne lädt nur ihre
+Module. Jedes Bild folgt allein aus Zustand und
 Uhrzeit. Deshalb kann später derselbe Code einen Film Bild für Bild erzeugen.
 
 ```sh
 bash scripts/check-avatar-stage.sh
 ```
 
-Der Befehl testet die Bühne, bündelt sie und lässt WebKit ein Bild ohne
-Fenster rendern. `swift test` prüft Szene, Konfiguration und Socket. Beide
+Der Befehl testet die Bühne, bündelt sie und lässt WebKit sie mit den
+Beispiel-Add-ons ohne Fenster rendern. `swift test` prüft Szene, Konfiguration und Socket. Beide
 öffnen kein Fenster.
 
 ## Noch offen
 
-- Räume, Figuren, Requisiten und Funktionen als Add-ons
-- Fotos auf der Holowand und das Präsentationsdisplay
+- Präsentationsdisplay für Folien
 - Sprachausgabe über Cloudmodelle mit Lippenbewegung
 - Export als Film
 - Updates und Aufnahme in die gemeinsame DMG

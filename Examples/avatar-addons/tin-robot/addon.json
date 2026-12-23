@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "tin-robot",
+  "name": "Tin robot",
+  "kind": "avatar",
+  "main": "main.js",
+  "prompt": "A small tin robot with glowing eyes, as a calm and technical presenter."
+}

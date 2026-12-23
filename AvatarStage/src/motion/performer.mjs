@@ -1,4 +1,4 @@
-/** Play the requested mark and gestures. Every value follows from the clock that is passed in. */
+/** Play the requested mark and gestures. A gesture from before the first state is over. Every value follows from the clock that is passed in. */
 import { MathUtils } from 'three'
 import { gestureAt } from './gestures.mjs'
 import { idle } from './idle.mjs'
@@ -15,16 +15,17 @@ export function performer() {
   const blended = time => blend(before, acting(time), MathUtils.smoothstep(time - started, 0, crossfade))
 
   function set(next, time) {
+    const first = mark === undefined
     const place = next.x + '/' + next.z + '/' + next.yaw
     if (place !== mark) {
-      route = walk(mark === undefined ? next : route.at(time - departed), next)
+      route = walk(first ? next : route.at(time - departed), next)
       mark = place
       departed = time
     }
     if (next.gesture && next.gesture.serial !== gesture?.serial) {
       before = blended(time)
       gesture = next.gesture
-      started = time
+      started = first ? -Infinity : time
     }
   }
 

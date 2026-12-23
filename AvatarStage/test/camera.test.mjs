@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Box3, PerspectiveCamera, Vector3 } from 'three'
+import { framing } from '../src/camera.mjs'
+
+const box = (...values) => new Box3(new Vector3(...values.slice(0, 3)), new Vector3(...values.slice(3)))
+const wheel = { id: 'wheel', box: box(.65, 0, -.5, 1.75, 1.6, .1) }
+const middle = { x: 0, z: 0 }
+
+/** The outermost picture coordinates of a box. Everything within -1 and 1 is visible. */
+function extent(camera, { min, max }) {
+  camera.updateMatrixWorld()
+  const corners = [min.x, max.x].flatMap(x => [min.y, max.y].flatMap(y => [min.z, max.z].map(z =>
+    new Vector3(x, y, z).project(camera))))
+  return new Box3().setFromPoints(corners)
+}
+function assertVisible(camera, target, label) {
+  const { min, max } = extent(camera, target)
+  assert.ok(min.x > -1 && min.y > -1 && max.x < 1 && max.y < 1, label + JSON.stringify([min, max]))
+}
+
+test('without props the automatic framing shows the whole figure', () => {
+  const automatic = new PerspectiveCamera(), full = new PerspectiveCamera()
+  const views = [[automatic, 'auto'], [full, 'full']].map(([camera, name]) => {
+    const view = framing(camera)
+    view.set(name, 0)
+    view.place(middle, 9, 1)
+    return camera.position.toArray()
+  })
+  assert.deepEqual(views[0], views[1])
+})
+
+test('the automatic framing holds the figure and every prop in any window', () => {
+  for (const aspect of [.45, .85, 1.3, 2.4]) {
+    for (const [name, props] of Object.entries({
+      wheel: [wheel],
+      both: [wheel, { id: 'left', box: box(-3, 0, -1, -2, 1, 0) }],
+      tower: [{ id: 'tower', box: box(1, 0, -1, 3, 6, 1) }],
+      front: [{ id: 'front', box: box(-1, 0, 2, 1, .5, 3) }],
+    })) {
+      const camera = new PerspectiveCamera(), view = framing(camera)
+      view.set('auto', 0)
+      view.place(middle, 0, aspect, 1.5, props)
+      for (const { id, box } of props) assertVisible(camera, box, name + ' ' + id + ' ' + aspect)
+      assertVisible(camera, box(-.42, 0, -.25, .42, 1.5, .25), name + ' figure ' + aspect)
+    }
+  }
+})
+
+test('the picture is centred on the group and not wider than needed', () => {
+  const camera = new PerspectiveCamera(), view = framing(camera)
+  view.set('auto', 0)
+  view.place(middle, 0, .85, 1.5, [wheel])
+  const { min, max } = extent(camera, box(-.42, 0, -.25, 1.75, 1.6, .1))
+  assert.ok(Math.abs(min.x + max.x) < .1 && max.x > .75, JSON.stringify([min, max]))
+})
+
+test('a new prop moves the camera smoothly and a removed one brings it back', () => {
+  const camera = new PerspectiveCamera(), view = framing(camera)
+  view.set('auto', 0)
+  const at = (time, props) => {
+    view.place(middle, time, 1, 1.5, props)
+    return camera.position.x
+  }
+  assert.equal(at(5, []), 0)
+  assert.equal(at(6, [wheel]), 0)
+  const halfway = at(6.5, [wheel]), end = at(9, [wheel])
+  assert.ok(halfway > .05 && halfway < end)
+  assert.equal(at(10, []), end)
+  assert.equal(at(12, []), 0)
+})
+
+test('a chosen framing stays on the figure', () => {
+  const camera = new PerspectiveCamera(), view = framing(camera)
+  view.set('half', 0)
+  view.place(middle, 9, 1, 1.5, [wheel])
+  assert.equal(camera.position.x, 0)
+})
+
+test('in front of a photo everyone stands near the lower edge in any window', () => {
+  for (const aspect of [.45, .85, 1.3, 2.4]) for (const props of [[], [wheel]]) {
+    const camera = new PerspectiveCamera(), view = framing(camera)
+    view.set('auto', 0)
+    view.place(middle, 0, aspect, 1.5, props, true)
+    const figure = box(-.42, 0, -.25, .42, 1.5, .25)
+    assertVisible(camera, figure, 'figure ' + aspect)
+    const { min } = extent(camera, figure)
+    assert.ok(min.y < -.7, [aspect, props.length, min.y].join(' '))
+  }
+})

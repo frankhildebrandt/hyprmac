@@ -16,6 +16,15 @@
     "method": "tools/call",
     "result": "result.content[0].text"
   },
+  "guides": [
+    {
+      "title": "Requisiten mit Funktionen, Figuren und Räume für HyprAvatar bauen",
+      "markdown": {
+        "de": "https://frankhildebrandt.github.io/hyprmac/agents/avatar-addons.md",
+        "en": "https://frankhildebrandt.github.io/hyprmac/en/agents/avatar-addons.md"
+      }
+    }
+  ],
   "instructions": [
     "Verwende nur vertrauenswürdige Clients. Ersetze den Beispielpfad durch den absoluten Pfad zu hyprmacctl. Baue HyprMac, HyprBrowser, HyprTerm und HyprVoice jeweils separat. Die vier Apps laufen unabhängig. Die lesenden Beispiele setzen voraus, dass die angesprochene App läuft.",
     "Für HyprMac lies zuerst desktop status. Prüfe trusted, enabled, updatingDisplays, error und configError. Bei fehlender Freigabe muss der Benutzer den Zugriff auf Bedienungshilfen erlauben.",
@@ -27,7 +36,8 @@
     "Die Kopplung der Website und die MCP-Freigabe des Profils sind getrennt. Starte oder trenne eine Verbindung, öffne eine Anmeldung, starte einen Thread oder versende eine Nachricht ausschließlich im ausdrücklichen Auftrag. Prüfe browser_t3_status auf busy und error. Frage browser_t3_receipt mit der requestID aus der Schreibantwort ab. Entferne eine Sperre nur nach manueller Prüfung. Wiederhole Schreibaktionen niemals automatisch.",
     "Prüfe bei HyprVoice zuerst voice status. Status enthält keine Spracheingaben. Fordere Aufnahmen, Einfügen oder Kopieren nur auf Wunsch an. Warte bei confirmationRequired auf die Bestätigung am Mac. Verwirf kein Diktat ohne Zustimmung.",
     "Für HyprTerm unter /Applications/HyprTerm.app liefert terminal session list nur ID, Nummer und Zustand der laufenden Sitzungen. Verwende sessions[].id für eine gezielte Auswahl. Öffne Werkzeuge, wechsle den Fokus und ändere die Sichtbarkeit einer Sitzung nur auf ausdrücklichen Wunsch.",
-    "HyprAvatar läuft als eigene App und muss selbst gebaut werden. Lies zuerst avatar status mit Szene, Figur, Kamera und verfügbaren Lichtstimmungen in lights. avatar_scene_set nimmt scene als Objekt und ändert nur die angegebenen Werte. accepted bestätigt den neuen Zustand, eine Bewegung läuft danach noch. Bei stage failed nennt stageError den Grund.",
+    "HyprAvatar läuft als eigene App und muss selbst gebaut werden. Lies zuerst avatar status mit Szene, Figur, Kamera und verfügbaren Lichtstimmungen in lights. avatar_scene_set nimmt scene als Objekt und ändert nur die angegebenen Werte. avatar_photo_set legt ein Foto vom Mac hinter die Szene. accepted bestätigt den neuen Zustand, eine Bewegung läuft danach noch. Bei stage failed nennt stageError den Grund.",
+    "Auf der Bühne von HyprAvatar gibt es Requisiten mit eigenen Funktionen. Lies einmal avatar_prop_list: prompt sagt, was eine Requisite ist und wann sie passt, functions nennt ihre Funktionen und Werte, onStage die aufgestellten IDs. Stelle eine Requisite mit avatar_prop_set auf und benutze sie mit avatar_prop_call. Weggelassene Werte bleiben erhalten. Eigene Add-ons baust du nach der Anleitung unter guides. Ein neues Add-on bestätigt der Benutzer am Mac, bis dahin steht es unter pendingAddon. Prüfe danach addonErrors und mit avatar_picture das Bild.",
     "Für HyprBrowser lies zuerst browser status. Verwende die UUID oder den Namen aus dessen windows. Auch geschlossene benannte Fenster sind aufgeführt. Prüfe open und workspace. Ein Browser-Workspace ist ein Profil.",
     "Aktiviere ein benanntes Fenster nur auf Wunsch. Das kann es neu öffnen und den Fokus wechseln. Lies Tab-Titel und URLs nur bei Bedarf. Sie können vertrauliche Daten enthalten. Nutze bei weiteren Treffern next als offset.",
     "browser_tab_search findet lokale Tabs und alle im selben Fenster sichtbaren Pins. browser_location_open kann eine externe Websuche auslösen. Nutze dafür ausschließlich vom Benutzer zur Websuche bestimmte Eingaben.",
@@ -239,6 +249,30 @@
         "arguments": {
           "scene": { "ambient": 0.5, "spots": [{ "id": "key", "color": "#ffe2bd" }] }
         }
+      }
+    },
+    {
+      "title": "Verfügbare Requisiten mit ihren Funktionen lesen",
+      "readOnly": true,
+      "cli": ["avatar", "prop", "list"],
+      "mcp": { "name": "avatar_prop_list", "arguments": {} }
+    },
+    {
+      "title": "Glücksrad rechts neben die Figur stellen",
+      "readOnly": false,
+      "cli": ["avatar", "prop", "set", "{\"id\":\"lucky-wheel\",\"x\":1.2}"],
+      "mcp": {
+        "name": "avatar_prop_set",
+        "arguments": { "prop": { "id": "lucky-wheel", "x": 1.2 } }
+      }
+    },
+    {
+      "title": "Glücksrad auf Feld 3 drehen",
+      "readOnly": false,
+      "cli": ["avatar", "prop", "call", "lucky-wheel", "spin", "{\"field\":3}"],
+      "mcp": {
+        "name": "avatar_prop_call",
+        "arguments": { "prop": "lucky-wheel", "function": "spin", "values": { "field": 3 } }
       }
     }
   ]

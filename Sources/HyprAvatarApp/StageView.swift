@@ -19,19 +19,27 @@ import WebKit
 
   package let view: WKWebView
   package private(set) var phase = Phase.loading
+  private let problems = StageProblems()
   private var current: StageState?
 
-  package init(files: URL) {
+  package init(files: URL, addons: URL? = nil, photos: URL? = nil) {
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = .nonPersistent()
     configuration.setURLSchemeHandler(
-      StageFiles(directory: files), forURLScheme: StageFiles.scheme)
-    view = WKWebView(
+      StageFiles(directory: files, addons: addons, photos: photos), forURLScheme: StageFiles.scheme)
+    configuration.userContentController.addUserScript(
+      WKUserScript(
+        source: StageProblems.isolation, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    configuration.userContentController.add(problems, name: StageProblems.name)
+    view = StageWebView(
       frame: CGRect(x: 0, y: 0, width: 960, height: 640), configuration: configuration)
     super.init()
     view.navigationDelegate = self
     load()
   }
+
+  /// Why shown add-ons failed, by their ID.
+  package var addonErrors: [String: String] { problems.current(in: current) }
 
   package func show(_ state: StageState) {
     current = state
@@ -49,6 +57,17 @@ import WebKit
         "states": states.map { [try $0.message(), $1] as [Any] }, "seconds": seconds,
         "width": width, "height": height,
       ], contentWorld: .page)
+    return try Self.png(picture)
+  }
+
+  /// What the stage shows right now, in the size of its window.
+  package func picture() async throws -> Data {
+    guard phase == .ready else { throw CommandError("The stage is not ready") }
+    return try Self.png(
+      await view.callAsyncJavaScript("return avatar.picture()", contentWorld: .page))
+  }
+
+  private static func png(_ picture: Any?) throws -> Data {
     guard let text = picture as? String, let comma = text.firstIndex(of: ","),
       let data = Data(base64Encoded: String(text[text.index(after: comma)...]))
     else { throw CommandError("The stage returned no picture") }
@@ -81,6 +100,11 @@ import WebKit
     let detail = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String
     phase = .failed(detail ?? error.localizedDescription)
   }
+
+  /// A reload clears the page. Its drawing and the scene start again when it has finished.
+  package func webView(
+    _ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!
+  ) { phase = .loading }
 
   package func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     Task { await start() }

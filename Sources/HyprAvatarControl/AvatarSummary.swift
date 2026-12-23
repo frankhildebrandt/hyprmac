@@ -1,0 +1,36 @@
+extension AvatarCommand {
+  /// Shown in the command line help and to MCP clients.
+  var summary: String {
+    switch self {
+    case .status: "Read the scene, the figure, the camera, available lights and errors"
+    case .setScene: "Change ambient light, backdrop and spotlights in one step"
+    case .resetScene: "Return to the configured light, position and camera"
+    case .light: "Replace the light by a named mood. avatar.status lists the available names."
+    case .gesture: "Play a gesture once"
+    case .move: "Walk to a mark in metres, +x right and +z towards the audience"
+    case .turn: "Turn the figure in degrees. 0 faces the audience, 90 faces right."
+    case .camera:
+      "Choose a framing. auto holds the figure and all props, the others only the figure."
+    case .setPhoto:
+      "Show a photo from this Mac behind the scene. It builds up behind a holodeck grid and covers the backdrop colour."
+    case .removePhoto: "Take the photo away and return to the backdrop behind it"
+    case .use:
+      "Show an installed figure or room by its ID. axo and construct are the built-in ones."
+    case .listProps:
+      "Read which props are available, what each one is for and how to call its functions"
+    case .setProp: "Place an installed prop or move one that is already on the stage"
+    case .removeProp: "Take a prop off the stage"
+    case .callProp:
+      "Call a function of a prop. avatar.prop.list describes them. Omitted values keep their last setting."
+    case .listAddons: "Read the installed figures, rooms and props"
+    case .installAddon:
+      "Install or update an add-on from a local folder. The user confirms a new one on the Mac. "
+        + "Guide: https://frankhildebrandt.github.io/hyprmac/en/agents/avatar-addons.md"
+    case .removeAddon: "Uninstall an add-on and take it off the stage"
+    case .picture: "Save the current picture of the stage as PNG and return its path"
+    case .activate: "Show the stage window and bring HyprAvatar to the front"
+    case .reload: "Reload the personal HyprAvatar Lua configuration"
+    case .quit: "Quit HyprAvatar"
+    }
+  }
+}

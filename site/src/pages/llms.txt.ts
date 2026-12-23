@@ -24,6 +24,7 @@ export const GET: APIRoute = ({ site }) => {
       ')',
     '- [HyprVoice einrichten](' + new URL(projectLink('HyprVoice.md'), site) + ')',
     '- [Lua-Konfiguration](' + new URL(projectLink('Lua.md'), site) + ')',
+    ...guide.guides.map(({ title, markdown }) => '- [' + title + '](' + markdown.de + ')'),
     '- [Command API](' + new URL(docs + 'control/', site) + ')',
     '',
     '## Steuerung',
