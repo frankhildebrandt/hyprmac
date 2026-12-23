@@ -5,6 +5,20 @@ extension ToolApp {
   static let catalogLimit = 512 * 1024
   private static let methods = Dictionary(grouping: Command.all, by: \.tool)
 
+  func readReply(_ line: String) throws -> [Command] {
+    let response = try Wire.decode(line)
+    guard response.count == 3, response["jsonrpc"] as? String == "2.0",
+      let id = response["id"] as? NSNumber, CFGetTypeID(id) != CFBooleanGetTypeID(), id == 1
+    else { throw CommandError("Invalid catalog reply") }
+    if let error = response["error"] as? Message, error["code"] as? Int == -32601 {
+      return actions
+    }
+    guard let catalog = response["result"] as? Message else {
+      throw CommandError("Missing catalog")
+    }
+    return try readCatalog(catalog)
+  }
+
   func readCatalog(_ data: Data) throws -> [Command] {
     guard data.count <= Self.catalogLimit,
       let catalog = try JSONSerialization.jsonObject(with: data) as? Message

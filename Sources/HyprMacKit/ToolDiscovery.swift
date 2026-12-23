@@ -4,6 +4,7 @@ import Synchronization
 
 struct ToolDiscovery {
   let session: UUID?
+  let catalogs = ToolCatalogCache()
   private let processes: @Sendable (ToolApp) -> [pid_t]
 
   init(environment: [String: String]) throws {
@@ -52,15 +53,8 @@ struct ToolDiscovery {
     } catch {
       return []
     }
-    guard line.utf8.count <= ToolApp.catalogLimit, let response = try? Wire.decode(line),
-      response.count == 3, response["jsonrpc"] as? String == "2.0",
-      let id = response["id"] as? NSNumber, CFGetTypeID(id) != CFBooleanGetTypeID(), id == 1
-    else { return [] }
-    if let error = response["error"] as? Message, error["code"] as? Int == -32601 {
-      return app.actions
-    }
-    guard let catalog = response["result"] as? Message else { return [] }
-    return (try? app.readCatalog(catalog)) ?? []
+    guard line.utf8.count <= ToolApp.catalogLimit else { return [] }
+    return (try? catalogs.read(app, .reply(Data(line.utf8))) { try app.readReply(line) }) ?? []
   }
 }
 

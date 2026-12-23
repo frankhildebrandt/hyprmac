@@ -4,7 +4,7 @@ import HyprIPC
 /// One loop owns stdout. A partial input line must not delay a catalog change.
 struct MCPServer {
   let discovery: ToolDiscovery
-  private var previous: String?
+  private var previous: [Command]?
   private var nextCheck: ContinuousClock.Instant?
 
   init(discovery: ToolDiscovery) {
@@ -64,7 +64,7 @@ struct MCPServer {
     if let response {
       if valid, method == "initialize" {
         nextCheck = nil
-        previous = try signature(commands)
+        previous = commands
       }
       try write(response)
     }
@@ -77,9 +77,9 @@ struct MCPServer {
 
   private mutating func notifyIfChanged(_ commands: [Command]) throws {
     nextCheck = .now + .seconds(1)
-    let current = try signature(commands)
-    guard previous != current else { return }
-    previous = current
+    guard let previous, previous != commands else { return }
+    self.previous = commands
+    guard try signature(previous) != signature(commands) else { return }
     try write(#"{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}"#)
   }
 

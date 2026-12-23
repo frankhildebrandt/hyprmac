@@ -1,6 +1,6 @@
 import Foundation
 
-package struct Action: Sendable {
+package struct Action: Equatable, Sendable {
   package let name: String
   package let fields: [String]
   package let description: String

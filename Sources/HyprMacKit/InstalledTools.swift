@@ -32,7 +32,7 @@ extension ToolDiscovery {
         guard let data = try read("Resources/HyprTools.json", in: directory) else {
           return app.actions
         }
-        return try app.readCatalog(data)
+        return try catalogs.read(app, .bundle(data)) { try app.readCatalog(data) }
       } catch {
         return []
       }
