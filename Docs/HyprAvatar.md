@@ -104,7 +104,8 @@ Bewegung läuft danach noch. `stage` im Status meldet `loading`, `ready` oder
 `auto` ist die Voreinstellung. Der Ausschnitt richtet sich nach der Größe der
 Figur, nach Anzeige und Requisiten und nach der Form des Fensters. Kommt etwas dazu,
 wächst es oder wandert es, zieht die Kamera weich nach. Kulissen von Räumen
-zählen nicht mit. Alle anderen Ausschnitte bleiben bei der Figur. Während eines
+zählen nicht mit. Alle anderen Ausschnitte bleiben bei der Figur und können die Anzeige
+abschneiden. Während eines
 [Vortrags](#vorträge) gleitet die Kamera langsam ein kleines Stück hin und her, vor
 einem Foto oder Video steht sie still.
 
@@ -402,7 +403,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `autoplay` | `true` blättert von selbst weiter. |
 | `loop` | `true` beginnt nach der letzten Folie von vorn, etwa für einen Messestand. |
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say`, Countdown und Video und lässt sich je Folie setzen. |
-| `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. |
+| `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. Eine Folie kann für sich eine andere Größe haben. |
 | `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
 
 - Beginnt eine Karte mit `"shown": 1`, deckt `next` erst ihre übrigen Einträge auf.
@@ -412,7 +413,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
   blendest du die Anzeige aus. `next` macht danach im Vortrag weiter.
 
 Mit `commands` führt eine Folie Regie: Licht, Szene, Kamera, Wege, Gesten, Stimmung,
-Effekte, Figuren, Räume und Requisiten. Jeder Befehl ist eine Liste aus Name und Werten:
+Effekte, Figuren, Räume, Requisiten und [Hinweise](#hinweise). Jeder Befehl ist eine Liste aus Name und Werten:
 
 ```sh
 hyprmacctl avatar deck open '{ "slides": [
@@ -422,7 +423,9 @@ hyprmacctl avatar deck open '{ "slides": [
 ```
 
 Klappt ein Befehl nicht, etwa weil eine Requisite fehlt, geht der Vortrag trotzdem
-weiter. Die Antwort nennt den Grund in `problems`.
+weiter. Schon beim Öffnen probiert HyprAvatar alle Befehle auf einer Kopie der Szene
+und nennt in `problems`, was nicht klappen wird. Nach dem Ende bleiben Licht, Kamera und
+Requisiten so, wie die Folien sie hinterlassen.
 
 Mit `autoplay` läuft der Vortrag ohne dich. Eine Folie bleibt so lange stehen, wie
 die Figur spricht. Ohne `say` und `seconds` richtet sich die Dauer nach der Zahl der
@@ -445,7 +448,8 @@ Menü, mit `file` oder so:
 hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
-`playing` in der Antwort zeigt, dass der Vortrag läuft. Er hält auf der letzten Folie
+`playing` in der Antwort zeigt, dass der Vortrag läuft, `seconds` beim Öffnen nennt seine
+Länge. Er hält auf der letzten Folie
 an, ebenso nach einem Neustart. Mit `"loop": true` beginnt er stattdessen von vorn und
 läuft, bis du ihn anhältst. Blätterst du selbst, läuft er von dort weiter. `play` auf
 der letzten Folie startet den Vortrag noch einmal.

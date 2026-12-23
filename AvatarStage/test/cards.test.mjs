@@ -54,13 +54,14 @@ test('entries arrive one after the other, later ones when they are asked for', (
   assert.equal(now.at(25).arrival(2), 0)
 })
 
-test('a chosen entry stays bright while the others step back', () => {
+test('a chosen entry stays bright while the others step back but can still be read', () => {
   const now = moment()
   now.set({ values: [], count: 3 }, 0)
   assert.equal(now.at(5).light(1), 1)
   now.set({ values: [], count: 3, focus: 2 }, 6)
   assert.equal(now.at(9).light(1), 1)
-  assert.ok(now.at(9).light(0) < .5)
+  const beside = now.at(9).light(0)
+  assert.ok(beside >= .45 && beside <= .6)
 })
 
 test('every entry has its place on the card without touching the next one', () => {

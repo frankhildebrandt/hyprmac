@@ -22,6 +22,7 @@ package struct PhotoPatch {
   package init(_ json: String) throws {
     var fields = try AddonFunction.decode(json)
     guard !fields.isEmpty else { throw CommandError("Expected a file or a change to the photo") }
+    try ObjectFields.expect(fields, only: ScenePatch.names(in: Self.schema), in: "photo")
     file = try PictureFile.take(from: &fields)
     numbers = fields
     _ = try applied(to: nil, source: "")

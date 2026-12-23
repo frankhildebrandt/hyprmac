@@ -83,9 +83,10 @@ package struct StageState: Codable, Equatable, Sendable {
       guard let addon = addons[props[index].addon] else { return }
       try props[index].call(args[2], args[3], of: addon)
     case .callAddon: try call(args[1], args[2], args[3], addons)
+    case .setNotice: _ = try notify(NoticePatch(args[1]))
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
-    case .status, .say, .silence, .resetScene, .setNotice, .setPhoto, .removePhoto, .setDisplay,
+    case .status, .say, .silence, .resetScene, .setPhoto, .removePhoto, .setDisplay,
       .removeDisplay,
       .openDeck, .goDeck, .closeDeck, .listProps,
       .listAddons, .installAddon,

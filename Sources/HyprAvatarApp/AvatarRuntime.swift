@@ -112,7 +112,7 @@ import HyprIPC
       next.show(nil)
       show(next)
     case .openDeck:
-      return try turn(&next, to: open(args[1], side: next.freeSide), isNew: true)
+      return try begin(open(args[1], side: next.freeSide), on: &next)
     case .goDeck:
       guard var deck = next.deck else {
         throw CommandError("There is no deck. Start one with avatar.deck.open.")
@@ -155,11 +155,22 @@ import HyprIPC
     )
   }
 
+  /// A talk that plays by itself also tells its length, because nobody has to turn its pages.
+  private func begin(_ deck: Deck, on next: inout StageState) -> Message {
+    let problems = next.rehearse(deck, lights: settings.lights, addons: desk.addons)
+    var reply = turn(&next, to: deck, isNew: true)
+    reply["problems"] = problems.isEmpty ? nil : problems
+    reply["seconds"] = deck.isPlaying ? deck.length.rounded() : nil
+    return reply
+  }
+
   /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
   private func turn(_ next: inout StageState, to deck: Deck, isNew: Bool) -> Message {
     var problems: [String] = []
     if isNew {
-      problems = direct(&next, deck.slide.commands ?? [])
+      problems = next.direct(deck.slide, lights: settings.lights, addons: desk.addons)
+      let visible = state?.notices ?? []
+      next.notices?.filter { !visible.contains($0) }.forEach(expire)
       if deck.slide.say == nil, next.deck?.slide.say != nil { next.speech = nil }
       deck.slide.gesture.map { next.play($0) }
       deck.slide.effect.map { next.play($0) }
@@ -177,16 +188,6 @@ import HyprIPC
     var reply = deck.summary.merging(["accepted": true]) { $1 }
     reply["problems"] = problems.isEmpty ? nil : problems
     return reply
-  }
-
-  /// Run the commands of a slide. A failing one does not hold up the talk.
-  private func direct(_ next: inout StageState, _ commands: [[String]]) -> [String] {
-    commands.compactMap { command in
-      do { try next.apply(command, lights: settings.lights, addons: desk.addons) } catch {
-        return "\(command[0]): \((error as? CommandError)?.message ?? error.localizedDescription)"
-      }
-      return nil
-    }
   }
 
   /// The speech leaves the state when it is over. Returns its length in seconds.
