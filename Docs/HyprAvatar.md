@@ -81,6 +81,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.mood <mood>` | Der Figur eine bleibende [Stimmung](#stimmung) geben. |
 | `avatar.say <text>` | Die Figur mit [Untertiteln](AvatarTalks.md#sprechen) sprechen lassen. |
 | `avatar.silence` | Das Sprechen beenden. |
+| `avatar.microphone <mode>` | Die Lippen mit `on` deiner [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen, mit `off` damit aufhören. `toggle` wechselt. |
 | `avatar.voice.key` | Am Mac nach dem Schlüssel für die [Stimme](AvatarTalks.md#stimme) fragen. |
 | `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
@@ -228,7 +229,7 @@ Hat Axo mehrere Minuten nichts zu tun, geht die Figur los: Sie schlendert über 
 denkt nach und setzt sich für eine Weile auf einen Würfel aus Licht. Danach kommt sie an ihren
 Platz zurück und begrüßt dich mit einem Lächeln. Um Requisiten geht sie herum, und in einem
 Raum bleibt sie in dessen Grenzen. Jede Änderung an der Szene ruft sie zurück. Solange sie
-spricht oder eine Anzeige oder ein Hinweis zu sehen ist, bleibt sie da, ebenso bei jedem
+spricht, dem Mikrofon folgt oder eine Anzeige oder ein Hinweis zu sehen ist, bleibt sie da, ebenso bei jedem
 anderen Bildausschnitt als `auto`.
 
 Andere Figuren bringen ihren eigenen [Zeitvertreib](AvatarAddons.md#zeitvertreib) mit oder

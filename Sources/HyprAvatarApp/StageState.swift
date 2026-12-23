@@ -45,6 +45,8 @@ package struct StageState: Codable, Equatable, Sendable {
   package internal(set) var design: StageDesign?
   package private(set) var effect: Cue<Effect>?
   package var speech: Speech?
+  /// The figure follows the voice in the microphone. Missing while it is off.
+  package var microphone: Bool?
   package internal(set) var camera: CameraShot
   /// The named light, as long as no single scene change has altered it.
   package internal(set) var light: String?
@@ -92,7 +94,8 @@ package struct StageState: Codable, Equatable, Sendable {
     case .setNotice: _ = try notify(NoticePatch(args[1]))
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
-    case .status, .say, .silence, .askForVoiceKey, .resetScene, .setPhoto, .removePhoto,
+    case .status, .say, .silence, .microphone, .askForVoiceKey, .resetScene, .setPhoto,
+      .removePhoto,
       .setDisplay,
       .removeDisplay,
       .openDeck, .goDeck, .closeDeck, .exportFilm, .cancelFilm, .listProps,
@@ -149,9 +152,9 @@ package struct StageState: Codable, Equatable, Sendable {
     enter()
   }
 
-  /// Bring a saved scene up to date with the lights and add-ons of today.
+  /// Bring a saved scene up to date with the lights and add-ons of today. The microphone waits until somebody turns it on again.
   package mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
-    (notices, speech) = (nil, nil)
+    (notices, speech, microphone) = (nil, nil, nil)
     if let name = light, let current = try? lights.room(name) { room = current }
     refresh(addons)
   }

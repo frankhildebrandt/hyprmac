@@ -14,6 +14,8 @@ extension AvatarCommand {
     case .say:
       "Let the figure say something. It moves its mouth and hands and the words appear as subtitles. With a voice it speaks aloud, avatar.status tells whether it hasKey. The reply tells how many seconds it takes. A new text replaces the last one."
     case .silence: "Stop the figure in the middle of its speech"
+    case .microphone:
+      "Let the figure move its lips to the voice that the microphone of this Mac hears, until it is turned off. The user speaks through the figure, so turn it on only when the user asks for it. The sound is neither recorded nor sent. macOS asks the user the first time. The reply tells whether it is on, and a notice appears if there is no microphone or no permission."
     case .askForVoiceKey:
       "Ask the user on the Mac for the Google Cloud key of the voice. The key stays in the keychain and never belongs in a command or a chat."
     case .effect:

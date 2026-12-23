@@ -80,6 +80,8 @@ globalThis.avatar = {
     },
   },
   show(state) { show(state) },
+  /** The mouth shapes that the microphone hears right now. They are not part of the state, because they change all the time. */
+  hear(visemes) { live.hear(visemes, now()) },
   start() {
     addEventListener('resize', fit)
     fit()

@@ -23,6 +23,9 @@ import WebKit
   private let problems = StageProblems()
   private let sizes = StageSizes()
   private var current: StageState?
+  /// Mouth shapes for which the page has had no time yet.
+  private var unheard: [String: Double]?
+  private var isHearing = false
 
   package init(files: URL, addons: URL? = nil, pictures: URL? = nil) {
     let configuration = WKWebViewConfiguration()
@@ -55,6 +58,21 @@ import WebKit
     current = state
     guard phase == .ready else { return }
     Task { await send(state) }
+  }
+
+  /// Move the lips to what the microphone hears. A slow page skips to the newest sound.
+  package func hear(_ visemes: [String: Double]) {
+    unheard = visemes
+    guard phase == .ready, !isHearing else { return }
+    isHearing = true
+    Task {
+      while let visemes = unheard {
+        unheard = nil
+        _ = try? await view.callAsyncJavaScript(
+          "avatar.hear(visemes)", arguments: ["visemes": visemes], contentWorld: .page)
+      }
+      isHearing = false
+    }
   }
 
   /// Draw states at fixed times and return the last picture as PNG. This needs no window.

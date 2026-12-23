@@ -8,6 +8,12 @@ import UniformTypeIdentifiers
 @MainActor final class AvatarMenu: NSObject {
   private let send: ([String]) -> Void
   private var menu = NSMenu()
+  private var microphone: NSMenuItem?
+
+  /// The entry has a check mark while the figure follows the microphone.
+  var isListening = false {
+    didSet { microphone?.state = isListening ? .on : .off }
+  }
 
   init(send: @escaping ([String]) -> Void) { self.send = send }
 
@@ -18,6 +24,7 @@ import UniformTypeIdentifiers
     add(app, text("Show Stage"), .activate)
     add(app, text("Reload Configuration"), .reload)
     add(app, text("Key for the Voice…"), .askForVoiceKey)
+    microphone = add(app, text("Lips Follow the Microphone"), .microphone, "toggle")
     app.addItem(.separator())
     add(app, text("Quit HyprAvatar"), .quit)
 
@@ -134,11 +141,15 @@ import UniformTypeIdentifiers
     return section
   }
 
-  private func add(_ menu: NSMenu, _ title: String, _ command: AvatarCommand, _ value: String...) {
+  @discardableResult
+  private func add(_ menu: NSMenu, _ title: String, _ command: AvatarCommand, _ value: String...)
+    -> NSMenuItem
+  {
     let item = NSMenuItem(title: title, action: #selector(invoke(_:)), keyEquivalent: "")
     item.target = self
     item.representedObject = [command.rawValue] + value
     menu.addItem(item)
+    return item
   }
 
   /// An entry that first opens a file panel for the value of its command.

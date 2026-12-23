@@ -15,6 +15,11 @@ package enum Effect: String, CaseIterable, Codable, Sendable {
   case confetti, fireworks, sparkle, pulse, spotlight, beam, snow
 }
 
+/// Whether the figure moves its lips to the voice that the microphone hears.
+package enum MicrophoneMode: String, CaseIterable, Sendable {
+  case on, off, toggle
+}
+
 package enum CameraShot: String, CaseIterable, Codable, Sendable {
   /// auto follows the size of the figure and of every prop on the stage.
   case auto, full, half, close, wide, side
@@ -30,6 +35,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case mood = "avatar.mood"
   case say = "avatar.say"
   case silence = "avatar.silence"
+  case microphone = "avatar.microphone"
   case askForVoiceKey = "avatar.voice.key"
   case effect = "avatar.effect"
   case move = "avatar.move"
@@ -81,6 +87,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .mood: [("mood", Self.choice(Mood.allCases.map(\.rawValue)))]
     case .say:
       [("text", Self.json(["type": "string", "minLength": 1, "maxLength": Speech.limit]))]
+    case .microphone: [("mode", Self.choice(MicrophoneMode.allCases.map(\.rawValue)))]
     case .effect: [("effect", Self.choice(Effect.allCases.map(\.rawValue)))]
     case .move: [("x", Self.number(Floor.x)), ("z", Self.number(Floor.z))]
     case .turn: [("yaw", Self.number(-360...360))]
@@ -188,6 +195,10 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .say:
       guard values[0].count <= Speech.limit, values[0].contains(where: { !$0.isWhitespace }) else {
         throw CommandError("Expected a text of up to \(Speech.limit) characters")
+      }
+    case .microphone:
+      guard MicrophoneMode(rawValue: values[0]) != nil else {
+        throw CommandError("Expected on, off or toggle")
       }
     case .effect:
       guard Effect(rawValue: values[0]) != nil else { throw CommandError("Unknown effect") }

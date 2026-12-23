@@ -184,5 +184,5 @@ export function stage(canvas, report, measured) {
     free(root)
     return size
   }
-  return { show, draw, resize, settled, measure }
+  return { show, hear: acting.hear, draw, resize, settled, measure }
 }
