@@ -90,3 +90,70 @@ test('a bar appears at its place and glides to a new date', () => {
   assert.equal(now.at(20).value(0), first[0])
   assert.equal(now.at(30).value(0), first[0] + 10)
 })
+
+const at = entries => ({ timeline: { entries } })
+/** What a card draws at some seconds after it has changed. The places are those of roundRect, lineTo and fillText. */
+function changing(first, second, seconds) {
+  const now = moment(), set = (content, time) => now.set({ values: values(content), origins: origins(content), count: content.timeline.entries.length }, time)
+  set(first, 0)
+  set(second, 20)
+  return seconds.map(time => {
+    const { context, written } = surface(), bars = [], tips = []
+    const recorder = new Proxy(context, {
+      get: (target, name) => name === 'roundRect' ? (x, y, width) => bars.push({ x, width }) : name === 'lineTo' ? x => tips.push(x) : target[name],
+      set: (target, name, value) => { target[name] = value; return true },
+    })
+    face(recorder, second, now.at(20 + time), 'de')
+    return { bars, tips, written }
+  })
+}
+const steps = Array.from({ length: 40 }, (_, i) => i / 20)
+
+test('bars and milestones stay on the card while their dates change', () => {
+  const plans = [
+    [at([{ text: 'Konzept', from: '2026-01', to: '2026-03' }]), at([{ text: 'Konzept', from: '2026-01', to: '2027-12' }])],
+    [at([{ text: 'Start', from: '2026-03' }, { text: 'Bau', from: '2026-01', to: '2026-03' }]), at([{ text: 'Start', from: '2025-01' }, { text: 'Bau', from: '2026-01', to: '2026-03' }])],
+  ]
+  for (const [first, second] of plans) for (const { bars, tips } of changing(first, second, steps)) {
+    for (const { x, width } of bars) assert.ok(x > 100 && x + width < 1820, `${x} ${width}`)
+    for (const x of tips) assert.ok(x > 80 && x < 1840, 'tip ' + x)
+  }
+})
+
+test('two events that change places are out of sight in that moment', () => {
+  const events = date => at([{ text: 'Alpha', from: '2026-01' }, { text: 'Beta', from: date }, { text: 'Gamma', from: '2026-06' }])
+  let last
+  for (const { written } of changing(events('2026-04'), events('2026-09'), Array.from({ length: 120 }, (_, i) => i / 60))) {
+    const beta = written.find(({ text }) => text === 'Beta')
+    if (beta && last && Math.hypot(beta.x - last.x, beta.y - last.y) > 60) assert.ok(Math.min(beta.alpha, last.alpha) < .3, JSON.stringify([last, beta]))
+    if (beta) last = beta
+  }
+  assert.equal(last.alpha, 1)
+})
+
+test('today stands at an event of today', () => {
+  const words = shown({ timeline: { today: '2026-12-23', entries: [{ text: 'Start', from: '2026-01-05' }, { text: 'Ziel', from: '2026-12-23' }] } })
+  const [today, goal] = ['heute', 'Ziel'].map(word => words.find(({ text }) => text === word))
+  assert.ok(Math.abs(today.x - goal.x) < 5, `${today.x} ${goal.x}`)
+})
+
+test('the note of a growing bar stays on its side', () => {
+  const content = at([{ text: 'A', from: '2026-01', to: '2026-02' }, { text: 'Betrieb', from: '2026-03', to: '2026-12', note: 'zwölf Wochen' }])
+  const sides = steps.map(time => shown(content, .5 + time).find(({ text }) => text === 'zwölf Wochen')?.align).filter(Boolean)
+  assert.equal(new Set(sides).size, 1)
+})
+
+test('a scale also has steps for a thousand years, and blank names do no harm', () => {
+  assert.ok(ticks(dayOf('1100'), dayOf('2026'), 6, 'de').length >= 3)
+  assert.ok(shown(at([{ text: ' ', from: '2026', to: '2027' }])).every(({ x, y }) => Number.isFinite(x + y)))
+})
+
+test('names of crowded timelines keep their distance', () => {
+  const long = 'Einführung der neuen Umgebung', caption = 'Ein Satz unter dem Zeitstrahl'
+  for (const title of ['Kurz', 'Ein sehr langer Titel, der ganz sicher zwei Zeilen auf dieser Karte braucht']) for (let count = 2; count <= 10; count++) for (const to of [undefined, '2027-01']) {
+    const content = { title, lead: 'Eine Einleitung', text: caption, ...at(Array.from({ length: count }, (_, i) => ({ text: long, from: '2026-0' + (i % 9 + 1), to, note: 'Hamburg' }))) }
+    const written = shown(content), foot = written.find(({ text }) => text === caption)
+    const names = written.filter(({ text }) => long.includes(text) || text === 'Hamburg' || /^\w+\.? 2026$/.test(text))
+    assert.ok(Math.max(...names.map(({ y }) => y)) < foot.y - foot.size * .8, `${title.length} ${count} ${to}`)
+  }
+})

@@ -21,7 +21,7 @@ export function nameOf(date, locale, month = 'long') {
 /** The word for the current day. */
 export const today = locale => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day')
 
-/** The steps of a scale from days to centuries. first is the last step at or before a day, next the one after it. */
+/** The steps of a scale from days to a thousand years. first is the last step at or before a day, next the one after it. */
 const steps = [
   ...[1, 2].map(days => ({ first: day => Math.floor(day), next: day => day + days, options: { day: 'numeric', month: 'short' } })),
   ...[1, 2].map(weeks => ({ first: day => Math.floor((day + 3) / 7) * 7 - 3, next: day => day + 7 * weeks, options: { day: 'numeric', month: 'short' } })),
@@ -30,7 +30,7 @@ const steps = [
     next: day => { const date = new Date(day * length); return count(date.getUTCFullYear(), date.getUTCMonth() + months) },
     options: { month: 'short' }, isPart: true,
   })),
-  ...[1, 2, 5, 10, 20, 50, 100].map(years => ({
+  ...[1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].map(years => ({
     first: day => count(Math.floor(new Date(day * length).getUTCFullYear() / years) * years),
     next: day => count(new Date(day * length).getUTCFullYear() + years),
     options: { year: 'numeric' },

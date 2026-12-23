@@ -60,8 +60,10 @@ function bars(context, { chart, accent }, scale, now, { digits, locale }) {
         const [zero, end] = [from, to].map(value => scale.level(0) + (scale.level(value) - scale.level(0)) * arrival)
         const x = left + (stacked ? 0 : s * width + 3), gap = stacked && s ? 3 : 0, corners = to < from ? round.below : stacked && s < list.length - 1 ? round.none : round.above
         const shape = { x, width: width - (stacked ? 0 : 6), top: Math.min(zero, end), bottom: Math.max(zero, end) - gap, colour: colourOf(s, accent), corners }
-        bar(context, shape)
-        blocks.push({ ...shape, y: shape.top, height: shape.bottom - shape.top, light })
+        if (shape.bottom > shape.top) {
+          bar(context, shape)
+          blocks.push({ ...shape, y: shape.top, height: shape.bottom - shape.top, light })
+        }
         if (!stacked && size >= 18) write(to, x + width / 2 - 3, to < 0 ? end + 8 : end - size * 1.3, { progress: arrival })
       })
       const top = list.at(-1)[1]

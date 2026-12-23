@@ -2,17 +2,19 @@
 import { dayOf, nameOf, today as wordForToday } from './dates.mjs'
 import { separate } from './separate.mjs'
 import { apart, glowing, ink, soft } from './style.mjs'
-import { alike, fit, heightOf, rise, widthOf } from './text.mjs'
+import { alike, fit, heightOf, leading, rise, widthOf } from './text.mjs'
 
 const stem = 60, radius = 15, distance = .86, breadth = 1.3
+/** The sizes of the date and the note beside that of the name. */
+const small = .74, slight = .7
 
 /** The date, the name and the note of every event. */
 function blocksOf(context, { timeline: { entries } }, { height }, width, locale) {
-  const size = Math.min(50, height * .1), lines = height > 420 ? 3 : 2
-  const names = alike(context, entries.map(({ text }) => ({ text, limits: { width, size, least: 22, lines, weight: 600 } })))
+  const lines = height > 560 ? 3 : height > 340 ? 2 : 1, size = Math.min(50, (height / 2 - stem - 14) / (leading * (lines + small + slight)))
+  const names = alike(context, entries.map(({ text }) => ({ text, limits: { width, size, least: Math.min(22, size), lines, weight: 600 } })))
   return entries.map(({ from, note }, i) => ({
-    date: fit(context, nameOf(from, locale, 'short'), { width, size: size * .74, least: 18, weight: 700 }), name: names[i],
-    note: note && fit(context, note, { width, size: size * .7, least: 18, weight: 500 }),
+    date: fit(context, nameOf(from, locale, 'short'), { width, size: size * small, least: Math.min(18, size * small), weight: 700 }), name: names[i],
+    note: note && fit(context, note, { width, size: size * slight, least: Math.min(18, size * slight), weight: 500 }),
   }))
 }
 
@@ -42,11 +44,11 @@ export function areas(context, card, box, span) {
 }
 
 /** Between two events the line goes at the pace of the calendar, although their distance is not true to scale. */
-function placeOfToday(today, box, days, places) {
+function placeOfToday(today, box, days, places, end) {
   const known = days.map((day, i) => [day, places[i].point]).sort((a, b) => a[0] - b[0])
   const next = known.findIndex(([day]) => day >= today)
   if (next === 0) return box.x + 10
-  if (next < 0) return box.x + box.width - 10
+  if (next < 0) return today < end ? known.at(-1)[1] : box.x + box.width - 10
   const [[from, left], [to, right]] = [known[next - 1], known[next]]
   return left + (today - from) / (to - from || 1) * (right - left)
 }
@@ -63,9 +65,18 @@ function point(context, [x, y], size, colour, openness) {
   })
 }
 
-export function paint(context, card, box, now, { periods, low, high, today, locale }) {
-  const { accent } = card, days = periods.map(({ from }) => from), places = layout(context, card, box, [low, high], days, locale), y = box.y + box.height / 2
-  const until = today ? placeOfToday(today, box, days, places) : box.x + box.width, progress = now.enter(1)
+/** Two events that change places also change the side of the line. Close to that moment they are out of sight. */
+function apartFrom(periods, i) {
+  const between = (k, key) => periods[i][key] - periods[k][key]
+  return Math.min(1, ...periods.map((_, k) => {
+    const [before, after] = [between(k, 'former'), between(k, 'goal')]
+    return before * after < 0 ? Math.abs(between(k, 'from')) / (.4 * Math.min(Math.abs(before), Math.abs(after))) : 1
+  }))
+}
+
+export function paint(context, card, box, now, { periods, span, today, locale }) {
+  const { accent } = card, days = periods.map(({ from }) => from), places = layout(context, card, box, span, days, locale), y = box.y + box.height / 2
+  const until = today ? placeOfToday(today, box, days, places, Math.max(...card.timeline.entries.map(entry => dayOf(entry.from, true)))) : box.x + box.width, progress = now.enter(1)
   context.fillStyle = soft + '50'
   context.fillRect(box.x, y - 3, box.width * progress, 6)
   glowing(context, accent, 24, faint => {
@@ -76,7 +87,7 @@ export function paint(context, card, box, now, { periods, low, high, today, loca
     const arrival = now.arrival(i), { colour, openness } = periods[i]
     if (!arrival) return
     apart(context, () => {
-      context.globalAlpha = arrival * now.light(i)
+      context.globalAlpha = arrival * now.light(i) * apartFrom(periods, i)
       context.fillStyle = soft + '70'
       context.fillRect(place.point - 1.5, place.isAbove ? y - stem * arrival : y, 3, stem * arrival)
       point(context, [place.point, y], radius * arrival, colour, openness)

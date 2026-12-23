@@ -6,6 +6,8 @@ struct Mermaid {
   private var order: [String] = []
   private var boxes: [String: Box] = [:]
   private var links: [Message] = []
+  /// Links can lead to a whole group. The flow then has a box with its name.
+  private var groups: [String: String] = [:]
 
   private struct Box {
     var text: String?
@@ -23,7 +25,11 @@ struct Mermaid {
     var chart = Mermaid()
     for (index, (number, text)) in lines(source).enumerated() {
       let rest = index == 0 ? text.trimmingPrefix(header) : text[...]
-      for statement in statements(rest) where statement.prefixMatch(of: look) == nil {
+      for statement in statements(rest) {
+        if statement.prefixMatch(of: look) != nil {
+          chart.name(statement)
+          continue
+        }
         guard chart.read(statement) else {
           throw CommandError("Cannot read line \(number) of the flowchart: \(statement)")
         }
@@ -34,11 +40,17 @@ struct Mermaid {
 
   private var fields: Message {
     let nodes = order.map { id -> Message in
-      var node: Message = ["id": id, "text": boxes[id]?.text ?? id]
+      var node: Message = ["id": id, "text": boxes[id]?.text ?? groups[id] ?? id]
       node["shape"] = boxes[id]?.shape?.rawValue
       return node
     }
     return ["nodes": nodes, "links": links]
+  }
+
+  private mutating func name(_ statement: Substring) {
+    guard let group = statement.wholeMatch(of: /subgraph\s+([\p{L}\p{N}_\-.]+)\s*\[(.+)\]\s*/)
+    else { return }
+    groups[String(group.1)] = Self.plain(group.2)
   }
 
   /// Boxes, or several of them with links between them. Returns false if something is left over.
@@ -84,7 +96,7 @@ struct Mermaid {
         boxes[String(id)] = Box(text: Self.plain(text), shape: frame.shape)
       }
     }
-    _ = Self.take(/:::[\w\-]+/, from: &rest)
+    _ = Self.take(/:::\w+(?:-\w+)*/, from: &rest)
     _ = Self.take(/\s+/, from: &rest)
     return String(id)
   }
@@ -107,7 +119,9 @@ struct Mermaid {
     guard let start, let end = inner[start...].firstRange(of: frame.close) else { return nil }
     rest = inner[end.upperBound...]
     let text = inner[..<end.lowerBound]
-    return frame.open == "[/" || frame.open == "[\\" ? text.dropLast() : text
+    guard frame.open == "[/" || frame.open == "[\\" else { return text }
+    // Without a slant at the end the first sign belongs to the text, such as in the path of an address.
+    return text.last == "/" || text.last == "\\" ? text.dropLast() : frame.open.suffix(1) + text
   }
 
   /// The text of the next link, which is empty for a plain one.
@@ -146,10 +160,12 @@ struct Mermaid {
     /(subgraph|end|direction|classDef|class|style|linkStyle|click|accTitle|accDescr)(?=\s|:|$)/
   }
 
-  /// Everything except comments and the facts at the head, with the numbers of the lines.
+  /// Everything except comments and the facts at the head, with the numbers of the lines. Several blanks count as one.
   private static func lines(_ source: String) -> [(number: Int, text: String)] {
     var lines = source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-      .enumerated().map { (number: $0 + 1, text: $1.trimmingCharacters(in: .whitespaces)) }
+      .enumerated().map {
+        (number: $0 + 1, text: $1.trimmingCharacters(in: .whitespaces).replacing(/\s+/, with: " "))
+      }
       .filter { !$0.text.isEmpty && !$0.text.hasPrefix("%%") }
     if lines.first?.text == "---",
       let end = lines.dropFirst().firstIndex(where: { $0.text == "---" })
