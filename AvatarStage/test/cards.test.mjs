@@ -181,3 +181,13 @@ test('eight points and a very long title stay complete', () => {
   assert.ok(!words.some(({ text }) => text.includes('…')), JSON.stringify(words))
   assert.ok(words.every(({ y }) => y < 1080))
 })
+
+test('the author of a quote stands smaller below the words', () => {
+  const words = painted({ text: 'Two people see it.\n— Mara, team lead' })
+  const [quote, author] = ['Two people see it.', '— Mara, team lead'].map(text => words.find(line => line.text === text))
+  assert.ok(author.y > quote.y && author.size < quote.size * .6)
+  assert.ok(words.every(({ y }) => y > 0 && y < 1080))
+  const long = painted({ text: 'word '.repeat(23) + '\n— ' + 'name '.repeat(16) })
+  assert.ok(long.every(({ y, size }) => y - size * .8 > 40 && y < 1040), JSON.stringify(long))
+  assert.equal(painted({ title: 'Plan', text: 'First\n— second' }).filter(({ size }) => size === 78).length, 2)
+})

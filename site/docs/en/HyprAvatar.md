@@ -250,7 +250,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | --- | --- |
 | `label` | Short line above the title. |
 | `title` | Title. Alone it makes a title slide. |
-| `text` | Alone a quote, with a title a paragraph, below other content a caption. Line breaks stay if there is room. |
+| `text` | Alone a quote, with a title a paragraph, below other content a caption. Line breaks stay if there is room. If the last line of a quote begins with `—`, it names the author in small letters. |
 | `lead` | An introductory sentence between title and content. |
 | `items` | Numbered list with up to 8 points. `"bullets": true` shows dots instead of numbers. |
 | `number` | One large number with `value` and `unit`. |
