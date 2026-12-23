@@ -32,6 +32,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case listAddons = "avatar.addon.list"
   case installAddon = "avatar.addon.install"
   case removeAddon = "avatar.addon.remove"
+  case callAddon = "avatar.addon.call"
   case picture = "avatar.picture"
   case activate = "avatar.activate"
   case reload = "avatar.reload"
@@ -56,11 +57,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .use, .removeAddon: [("addon", Self.name(AddonManifest.idPattern))]
     case .setProp: [("prop", Self.json(PropPatch.schema))]
     case .removeProp: [("prop", Self.name(ScenePatch.idPattern))]
-    case .callProp:
-      [
-        ("prop", Self.name(ScenePatch.idPattern)), ("function", Self.name(Manifest.namePattern)),
-        ("values", Self.json(["type": "object"])),
-      ]
+    case .callProp: [("prop", Self.name(ScenePatch.idPattern))] + Self.call
+    case .callAddon: [("addon", Self.name(AddonManifest.idPattern))] + Self.call
     case .installAddon: [("folder", Self.name("^/"))]
     case .status, .resetScene, .removePhoto, .removeDisplay, .listProps, .listAddons, .picture,
       .activate, .reload,
@@ -92,7 +90,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
         throw CommandError(values[0] + " belongs to HyprAvatar")
       }
     case .setProp: _ = try PropPatch(values[0])
-    case .callProp:
+    case .callProp, .callAddon:
       try Self.check(values[0], ScenePatch.idPattern)
       try Self.check(values[1], Manifest.namePattern)
       try AddonFunction.decode(values[2])
@@ -113,6 +111,10 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       .quit:
       break
     }
+  }
+
+  private static var call: [(name: String, schema: String)] {
+    [("function", name(Manifest.namePattern)), ("values", json(["type": "object"]))]
   }
 
   private static func check(_ value: String, _ pattern: String) throws {

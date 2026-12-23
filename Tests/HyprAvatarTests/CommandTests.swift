@@ -11,6 +11,7 @@ import Testing
   ["avatar.prop.list"], ["avatar.prop.remove", "lamp"],
   ["avatar.prop.call", "lamp", "switch", "{}"],
   ["avatar.addon.list"], ["avatar.addon.install", "/tmp/lamp"], ["avatar.addon.remove", "lamp"],
+  ["avatar.addon.call", "robot", "glow", "{}"],
   ["avatar.picture"], ["avatar.photo.set", #"{"file":"/tmp/bay.jpg","zoom":1.5}"#],
   ["avatar.photo.set", #"{"x":0.2}"#], ["avatar.photo.remove"],
   ["avatar.display.set", #"{"file":"/tmp/one.png","side":"left"}"#], ["avatar.display.remove"],

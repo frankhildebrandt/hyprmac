@@ -4,7 +4,15 @@
   "name": "Gallery",
   "kind": "room",
   "main": "main.js",
-  "prompt": "A bright gallery with a wooden floor, a plastered wall and two plinths. Suits presentations and talks.",
+  "prompt": "A bright gallery with a wooden floor, a plastered wall and two plinths. Suits presentations and talks. The knot on the right plinth can turn.",
+  "functions": {
+    "exhibit": {
+      "description": "Turn the knot on the right plinth",
+      "parameters": {
+        "angle": { "type": "number", "minimum": -360, "maximum": 360, "default": 0, "description": "Degrees" }
+      }
+    }
+  },
   "scene": {
     "ambient": 0.72,
     "backdrop": "#e8e2d8",

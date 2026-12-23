@@ -60,21 +60,28 @@ func theExampleAddonsChangeThePictureWithoutErrors() async throws {
   }
   let empty = try staged.state()
   let robot = try staged.state(after: [["avatar.use", "tin-robot"]])
+  let dark = try staged.state(after: [
+    ["avatar.use", "tin-robot"],
+    ["avatar.addon.call", "tin-robot", "glow", #"{"level":0}"#],
+  ])
   let gallery = try staged.state(after: [["avatar.use", "gallery"]])
+  let turned = try staged.state(after: [
+    ["avatar.use", "gallery"], ["avatar.addon.call", "gallery", "exhibit", #"{"angle":90}"#],
+  ])
   let place = ["avatar.prop.set", #"{"id":"lucky-wheel"}"#]
   let wheel = try staged.state(after: [place])
   let spun = try staged.state(after: [
     place, ["avatar.prop.call", "lucky-wheel", "spin", #"{"field":3}"#],
   ])
   var pictures: [Data] = []
-  for (index, state) in [empty, robot, gallery, wheel].enumerated() {
+  for (index, state) in [empty, robot, dark, gallery, turned, wheel].enumerated() {
     let start = Double(index * 100)
     pictures.append(try await staged.picture([(state, seconds: start)], at: start + 50))
     #expect(staged.stage.addonErrors.isEmpty)
   }
-  for seconds in [452.0, 480] {
+  for seconds in [652.0, 680] {
     pictures.append(
-      try await staged.picture([(wheel, seconds: 400), (spun, seconds: 450)], at: seconds))
+      try await staged.picture([(wheel, seconds: 600), (spun, seconds: 650)], at: seconds))
   }
   #expect(Set(pictures).count == pictures.count)
 }

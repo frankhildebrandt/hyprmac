@@ -14,8 +14,8 @@ genau eines von dreien:
 | `kind` | Ergebnis | Benutzen |
 | --- | --- | --- |
 | `prop` | Requisite mit eigenen Funktionen, auch mehrfach auf der Bühne | `avatar_prop_set`, `avatar_prop_call` |
-| `avatar` | Figur, die alle Gesten und Wege übernimmt | `avatar_use` |
-| `room` | Kulisse mit eigenem Licht | `avatar_use` |
+| `avatar` | Figur, die alle Gesten und Wege übernimmt, auch mit eigenen Funktionen | `avatar_use`, `avatar_addon_call` |
+| `room` | Kulisse mit eigenem Licht, auch mit eigenen Funktionen | `avatar_use`, `avatar_addon_call` |
 
 Das Modul exportiert eine Funktion und liefert `{ root, update }`. `root` ist
 ein Three.js-Objekt, `update` zeichnet den Zustand zu einer bestimmten Zeit.
@@ -31,8 +31,9 @@ dem Modul nur gültige Werte.
    `avatar_status` die ID unter `pendingAddon` nennt. Eine neue Version einer
    installierten ID gilt sofort.
 4. Prüfe mit `avatar_prop_list`, wie die Requisite einem anderen Modell
-   vorgestellt wird.
-5. Platziere sie mit `avatar_prop_set` und rufe ihre Funktionen auf.
+   vorgestellt wird. Figuren und Räume stehen in `avatar_addon_list`.
+5. Platziere die Requisite mit `avatar_prop_set` oder zeige Figur und Raum mit
+   `avatar_use`. Rufe dann die Funktionen auf.
 6. Lies `addonErrors` in `avatar_status`. Dort steht der Grund, wenn das Modul
    nicht lädt oder beim Zeichnen scheitert.
 7. Sieh dir mit `avatar_picture` das Ergebnis an. Der Befehl speichert ein PNG
@@ -92,7 +93,7 @@ hyprmacctl avatar picture
 | `kind` | `prop`, `avatar` oder `room`. |
 | `main` | Pfad des Moduls im Ordner, `.js` oder `.mjs`. |
 | `prompt` | Kurzer Prompt bis 400 Zeichen: Was ist es, was kann es und wann passt es? |
-| `functions` | Nur bei `prop`: bis zu 32 Funktionen. |
+| `functions` | Bis zu 32 Funktionen, bei jeder Art erlaubt. |
 | `scene` | Nur bei `room`: das Licht, mit dem der Raum erscheint. |
 
 Schreibe `prompt` für ein Modell, das die Requisite noch nie gesehen hat. Es
@@ -229,16 +230,37 @@ KTX2-Texturen werden nicht unterstützt.
 
 ## Eine Figur
 
-Eine Figur erhält in jedem Bild `pose` und `step`. Alle Gesten, Blicke und Wege
-kommen fertig gemischt an. Du überträgst sie auf deine Gelenke oder Knochen.
+Eine Figur erhält in jedem Bild `pose`, `step` und `calls`. Alle Gesten, Blicke
+und Wege kommen fertig gemischt an. Du überträgst sie auf deine Gelenke oder
+Knochen. `calls` enthält die Aufrufe ihrer eigenen Funktionen in derselben Form
+wie bei einer [Requisite](#aufrufe-zeichnen).
+
+```json
+{
+  "format": 1,
+  "id": "tin-robot",
+  "name": "Tin robot",
+  "kind": "avatar",
+  "main": "main.js",
+  "prompt": "A small tin robot with glowing eyes, as a calm and technical presenter. Its lights can glow brighter or go out.",
+  "functions": {
+    "glow": {
+      "description": "Change the brightness of the eyes, the mouth and the chest lamp",
+      "parameters": {
+        "level": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.6, "description": "0 is off" }
+      }
+    }
+  }
+}
+```
 
 ```js
-export default function tinRobot({ THREE, shape }) {
+export default function tinRobot({ THREE, shape, ease }) {
   const { joint, oval, part } = shape
   const rad = THREE.MathUtils.degToRad
   const tin = new THREE.MeshStandardMaterial({ color: '#b9c6cf', roughness: .34, metalness: .7 })
   const dark = new THREE.MeshStandardMaterial({ color: '#2b3440', roughness: .5, metalness: .4 })
-  const glow = new THREE.MeshStandardMaterial({ color: '#0a2a30', emissive: '#5df2ff', emissiveIntensity: 2 })
+  const glow = new THREE.MeshStandardMaterial({ color: '#0a2a30', emissive: '#5df2ff' })
   const rod = (length, radius) => new THREE.CapsuleGeometry(radius, length, 8, 24).translate(0, -length / 2, 0)
 
   const root = new THREE.Group()
@@ -276,8 +298,9 @@ export default function tinRobot({ THREE, shape }) {
   }
   const [right, left] = [arm(-1), arm(1)], legs = [leg(-1), leg(1)]
 
-  function update({ pose, step }) {
+  function update({ pose, step, calls }) {
     const [x, y, z] = pose.hips, [open, width] = pose.mouth, [closed] = pose.lids
+    glow.emissiveIntensity = 3.4 * ease(calls.glow, 'level', .6)
     hips.position.set(x, .5 + y, z)
     spine.rotation.set(...pose.spine.map(rad))
     head.rotation.set(...pose.head.map(rad))
@@ -289,6 +312,16 @@ export default function tinRobot({ THREE, shape }) {
   }
   return { root, update, height: 1.32 }
 }
+```
+
+Eigene Funktionen eignen sich für alles, was die gemeinsamen Gesten nicht können:
+besondere Gesten, Haltungen, Kopfbedeckungen oder Mechanik. Mische sie im Modul
+mit `pose`. Fasse ähnliche Gesten in einer Funktion mit einem `enum` zusammen, so
+bleibt die Liste kurz. Die Funktionen gelten, solange die Figur auf der Bühne ist:
+
+```sh
+hyprmacctl avatar use tin-robot
+hyprmacctl avatar addon call tin-robot glow '{ "level": 0.2 }'
 ```
 
 Winkel gelten in Grad, Verschiebungen in Metern. `R` ist die rechte Hand der
@@ -322,7 +355,15 @@ gewählt wird.
   "name": "Gallery",
   "kind": "room",
   "main": "main.js",
-  "prompt": "A bright gallery with a wooden floor, a plastered wall and two plinths. Suits presentations and talks.",
+  "prompt": "A bright gallery with a wooden floor, a plastered wall and two plinths. Suits presentations and talks. The knot on the right plinth can turn.",
+  "functions": {
+    "exhibit": {
+      "description": "Turn the knot on the right plinth",
+      "parameters": {
+        "angle": { "type": "number", "minimum": -360, "maximum": 360, "default": 0, "description": "Degrees" }
+      }
+    }
+  },
   "scene": {
     "ambient": 0.72,
     "backdrop": "#e8e2d8",
@@ -334,7 +375,7 @@ gewählt wird.
 ```
 
 ```js
-export default function gallery({ THREE, shape }) {
+export default function gallery({ THREE, shape, ease }) {
   const { part } = shape
   const root = new THREE.Group()
   const plaster = new THREE.MeshStandardMaterial({ color: '#d8d0c3', roughness: .95 })
@@ -354,8 +395,12 @@ export default function gallery({ THREE, shape }) {
     part(root, 'Plinth', new THREE.BoxGeometry(.42, .9, .42), stone, [side * 1.7, .45, -1.5])
   }
   shape.oval(root, 'Sphere', oak[0], [-1.7, 1.1, -1.5], [.2, .2, .2], 48)
-  part(root, 'Knot', new THREE.TorusKnotGeometry(.13, .045, 160, 24), oak[2], [1.7, 1.13, -1.5])
-  return { root }
+  const knot = part(root, 'Knot', new THREE.TorusKnotGeometry(.13, .045, 160, 24), oak[2], [1.7, 1.13, -1.5])
+
+  function update({ exhibit }) {
+    knot.rotation.y = THREE.MathUtils.degToRad(ease(exhibit, 'angle', 1.5))
+  }
+  return { root, update }
 }
 ```
 
@@ -365,7 +410,10 @@ export default function gallery({ THREE, shape }) {
   Requisiten, nicht nach der Kulisse.
 - Halte die Mitte und die Seite zum Publikum frei. Dort steht die Kamera, bei
   `wide` rund sieben Meter vor der Figur, in schmalen Fenstern weiter weg.
-- `update({}, time)` ist optional, etwa für Wasser oder Wolken.
+- `update(calls, time)` ist optional, etwa für Wasser oder Wolken. `calls` enthält
+  die Aufrufe seiner Funktionen wie bei einer Requisite. Du benutzt sie mit
+  `avatar_addon_call`. Das Licht der Bühne ändern sie nicht, dafür gibt es
+  `avatar_scene_set`.
 - `avatar_use` mit `construct` kehrt zur leeren Bühne zurück, `axo` zur
   eingebauten Figur.
 
@@ -384,7 +432,8 @@ sind gesperrt. Lege alles, was du brauchst, in den Ordner.
 
 ## Dauerhaft einrichten
 
-HyprAvatar stellt aufgestellte Requisiten nach einem Neustart wieder her. Erst
+HyprAvatar stellt Figur, Raum und Requisiten samt ihren letzten Aufrufen nach
+einem Neustart wieder her. Erst
 `avatar_scene_reset` kehrt zur Szene des Benutzers zurück. Was darin immer
 stehen soll, trägt er in `~/.config/hypravatar/config.lua` ein:
 

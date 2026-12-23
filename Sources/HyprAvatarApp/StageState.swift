@@ -18,33 +18,13 @@ package struct StageState: Codable, Equatable, Sendable {
     package init() {}
   }
 
-  /// A figure or a room with the address of its module. Built-in ones have none.
-  package struct Source: Codable, Equatable, Sendable {
-    package static let axo = Source(addon: "axo")
-    package static let construct = Source(addon: "construct")
-
-    package let addon: String
-    package let source: String?
-
-    package init(addon: String, source: String? = nil) {
-      self.addon = addon
-      self.source = source
-    }
-
-    /// The current version of the add-on, or nil if it is gone.
-    fileprivate func updated(_ addons: [String: Addon]) -> Source? {
-      if source == nil { return self }
-      return addons[addon].map { Source(addon: addon, source: $0.source) }
-    }
-  }
-
   package private(set) var room: Room
   /// Stays when the light changes.
   package var photo: Photo?
   package var display: Display?
   package private(set) var avatar = Presenter()
-  package private(set) var figure = Source.axo
-  package private(set) var place = Source.construct
+  package private(set) var figure = StageSource.axo
+  package private(set) var place = StageSource.construct
   package private(set) var props: [Prop] = []
   package private(set) var camera: CameraShot
   /// The named light, as long as no single scene change has altered it.
@@ -86,6 +66,7 @@ package struct StageState: Codable, Equatable, Sendable {
       let index = try index(of: args[1])
       guard let addon = addons[props[index].addon] else { return }
       try props[index].call(args[2], args[3], of: addon)
+    case .callAddon: try call(args[1], args[2], args[3], addons)
     case .status, .resetScene, .setPhoto, .removePhoto, .setDisplay, .removeDisplay, .listProps,
       .listAddons, .installAddon,
       .removeAddon, .picture, .activate, .reload, .quit:
@@ -112,22 +93,39 @@ package struct StageState: Codable, Equatable, Sendable {
   }
 
   private mutating func use(_ id: String, _ addons: [String: Addon]) throws {
-    if id == Source.axo.addon {
+    if id == StageSource.axo.addon {
       figure = .axo
       return
     }
-    if id == Source.construct.addon {
+    if id == StageSource.construct.addon {
       place = .construct
       return
     }
     guard let addon = addons[id] else { throw CommandError("Unknown add-on " + id) }
-    let source = Source(addon: id, source: addon.source)
     switch addon.manifest.kind {
-    case .avatar: figure = source
+    case .avatar where figure.addon == id: break
+    case .avatar: figure = StageSource(addon)
     case .room:
-      place = source
+      if place.addon != id { place = StageSource(addon) }
       if let own = try addon.manifest.light() { (room, light) = (own, nil) }
     case .prop: throw CommandError("\(id) is a prop. Place it with avatar.prop.set.")
+    }
+  }
+
+  /// The ID names the figure or the room, whichever is on the stage.
+  private mutating func call(
+    _ id: String, _ function: String, _ values: String, _ addons: [String: Addon]
+  ) throws {
+    guard let addon = addons[id] else { throw CommandError("\(id) has no functions") }
+    switch id {
+    case figure.addon: try figure.calls?.play(function, values, of: addon)
+    case place.addon: try place.calls?.play(function, values, of: addon)
+    default:
+      let hint =
+        addon.manifest.kind == .prop
+        ? "is a prop. Call it with avatar.prop.call."
+        : "is not on the stage. Show it with avatar.use."
+      throw CommandError(id + " " + hint)
     }
   }
 
@@ -154,8 +152,8 @@ package struct StageState: Codable, Equatable, Sendable {
   }
 
   /// Everything that is visible, built-in or installed.
-  var sources: [Source] {
-    [figure, place] + props.map { Source(addon: $0.addon, source: $0.source) }
+  var sources: [StageSource] {
+    [figure, place] + props.map { StageSource(addon: $0.addon, source: $0.source) }
   }
 
   package func message() throws -> Message {

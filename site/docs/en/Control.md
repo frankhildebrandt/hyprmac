@@ -177,11 +177,11 @@ pass `scene` as an object. `tools/list` describes each field and its limits.
 The CLI and Lua pass the same object as JSON text of up to 16 KiB. An invalid
 value rejects the whole change. The same applies to `photo` in
 `avatar.photo.set`, `display` in `avatar.display.set`, `prop` in `avatar.prop.set`
-and `values` in `avatar.prop.call`.
+and `values` in `avatar.prop.call` and `avatar.addon.call`.
 
 When a client connects, the MCP server describes itself with a short main prompt
 (`instructions`). It points the model to props and the display for slides. Which ones exist and what they
-can do is only in `avatar.prop.list`, so `tools/list` stays short.
+can do is only in `avatar.prop.list` and `avatar.addon.list`, so `tools/list` stays short.
 
 ## HyprTerm sessions
 

@@ -1,0 +1,43 @@
+import HyprIPC
+
+/// The last call of one function. It is the state that the stage draws.
+package struct AddonCall: Codable, Equatable, Sendable {
+  /// A new number plays the same call again. 0 means that nobody has called it yet.
+  package private(set) var serial = 0
+  package private(set) var values: [String: AddonValue]
+  package private(set) var previous: [String: AddonValue]
+
+  init(_ defaults: [String: AddonValue]) { (values, previous) = (defaults, defaults) }
+
+  mutating func play(_ next: [String: AddonValue]) {
+    (serial, previous, values) = (serial + 1, values, next)
+  }
+}
+
+/// The last call of every function that a figure, a room or a prop declares.
+package typealias AddonCalls = [String: AddonCall]
+
+extension AddonCalls {
+  package init(of addon: Addon) {
+    self = addon.manifest.functions.mapValues { AddonCall($0.defaults) }
+  }
+
+  package mutating func play(_ name: String, _ values: String, of addon: Addon) throws {
+    guard let function = addon.manifest.functions[name], var call = self[name] else {
+      throw CommandError("\(addon.manifest.id) has no function \(name)")
+    }
+    call.play(try function.values(values, keeping: call.values))
+    self[name] = call
+  }
+
+  /// The calls for another version of the add-on. Values that no longer fit start again.
+  package func carried(to addon: Addon) -> Self {
+    var next = Self(of: addon)
+    for (name, function) in addon.manifest.functions {
+      if let call = self[name], function.accepts(call.values), function.accepts(call.previous) {
+        next[name] = call
+      }
+    }
+    return next
+  }
+}

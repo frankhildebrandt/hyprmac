@@ -14,8 +14,8 @@ one of three things:
 | `kind` | Result | Use |
 | --- | --- | --- |
 | `prop` | A prop with its own functions, also several times on the stage | `avatar_prop_set`, `avatar_prop_call` |
-| `avatar` | A figure that takes over all gestures and walks | `avatar_use` |
-| `room` | Scenery with its own light | `avatar_use` |
+| `avatar` | A figure that takes over all gestures and walks, also with its own functions | `avatar_use`, `avatar_addon_call` |
+| `room` | Scenery with its own light, also with its own functions | `avatar_use`, `avatar_addon_call` |
 
 The module exports a function and returns `{ root, update }`. `root` is a
 Three.js object, `update` draws the state at a given time. The app owns the
@@ -31,7 +31,9 @@ the module.
    `avatar_status` names the ID in `pendingAddon`. A new version of an installed
    ID applies at once.
 4. Check with `avatar_prop_list` how the prop is introduced to another model.
-5. Place it with `avatar_prop_set` and call its functions.
+   Figures and rooms are in `avatar_addon_list`.
+5. Place the prop with `avatar_prop_set`, or show the figure or room with
+   `avatar_use`. Then call its functions.
 6. Read `addonErrors` in `avatar_status`. It gives the reason if the module does
    not load or fails while drawing.
 7. Look at the result with `avatar_picture`. It saves a PNG and returns the path
@@ -91,7 +93,7 @@ Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
 | `kind` | `prop`, `avatar` or `room`. |
 | `main` | Path of the module in the folder, `.js` or `.mjs`. |
 | `prompt` | A short prompt of up to 400 characters: what is it, what can it do and when does it fit? |
-| `functions` | Only for `prop`: up to 32 functions. |
+| `functions` | Up to 32 functions, allowed for every kind. |
 | `scene` | Only for `room`: the light in which the room appears. |
 
 Write `prompt` for a model that has never seen the prop. From this text, the
@@ -226,16 +228,37 @@ not supported.
 
 ## A figure
 
-A figure receives `pose` and `step` for every frame. All gestures, looks and
-walks arrive fully blended. You transfer them to your joints or bones.
+A figure receives `pose`, `step` and `calls` for every frame. All gestures, looks
+and walks arrive fully blended. You transfer them to your joints or bones.
+`calls` contains the calls of its own functions in the same form as for a
+[prop](#draw-calls).
+
+```json
+{
+  "format": 1,
+  "id": "tin-robot",
+  "name": "Tin robot",
+  "kind": "avatar",
+  "main": "main.js",
+  "prompt": "A small tin robot with glowing eyes, as a calm and technical presenter. Its lights can glow brighter or go out.",
+  "functions": {
+    "glow": {
+      "description": "Change the brightness of the eyes, the mouth and the chest lamp",
+      "parameters": {
+        "level": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.6, "description": "0 is off" }
+      }
+    }
+  }
+}
+```
 
 ```js
-export default function tinRobot({ THREE, shape }) {
+export default function tinRobot({ THREE, shape, ease }) {
   const { joint, oval, part } = shape
   const rad = THREE.MathUtils.degToRad
   const tin = new THREE.MeshStandardMaterial({ color: '#b9c6cf', roughness: .34, metalness: .7 })
   const dark = new THREE.MeshStandardMaterial({ color: '#2b3440', roughness: .5, metalness: .4 })
-  const glow = new THREE.MeshStandardMaterial({ color: '#0a2a30', emissive: '#5df2ff', emissiveIntensity: 2 })
+  const glow = new THREE.MeshStandardMaterial({ color: '#0a2a30', emissive: '#5df2ff' })
   const rod = (length, radius) => new THREE.CapsuleGeometry(radius, length, 8, 24).translate(0, -length / 2, 0)
 
   const root = new THREE.Group()
@@ -273,8 +296,9 @@ export default function tinRobot({ THREE, shape }) {
   }
   const [right, left] = [arm(-1), arm(1)], legs = [leg(-1), leg(1)]
 
-  function update({ pose, step }) {
+  function update({ pose, step, calls }) {
     const [x, y, z] = pose.hips, [open, width] = pose.mouth, [closed] = pose.lids
+    glow.emissiveIntensity = 3.4 * ease(calls.glow, 'level', .6)
     hips.position.set(x, .5 + y, z)
     spine.rotation.set(...pose.spine.map(rad))
     head.rotation.set(...pose.head.map(rad))
@@ -286,6 +310,16 @@ export default function tinRobot({ THREE, shape }) {
   }
   return { root, update, height: 1.32 }
 }
+```
+
+Functions of its own suit everything that the shared gestures cannot do: special
+gestures, postures, headgear or mechanics. Blend them with `pose` in the module.
+Combine similar gestures in one function with an `enum` to keep the list short.
+The functions are available while the figure is on the stage:
+
+```sh
+hyprmacctl avatar use tin-robot
+hyprmacctl avatar addon call tin-robot glow '{ "level": 0.2 }'
 ```
 
 Angles are in degrees and offsets in metres. `R` is the right hand of the
@@ -319,7 +353,15 @@ room is chosen.
   "name": "Gallery",
   "kind": "room",
   "main": "main.js",
-  "prompt": "A bright gallery with a wooden floor, a plastered wall and two plinths. Suits presentations and talks.",
+  "prompt": "A bright gallery with a wooden floor, a plastered wall and two plinths. Suits presentations and talks. The knot on the right plinth can turn.",
+  "functions": {
+    "exhibit": {
+      "description": "Turn the knot on the right plinth",
+      "parameters": {
+        "angle": { "type": "number", "minimum": -360, "maximum": 360, "default": 0, "description": "Degrees" }
+      }
+    }
+  },
   "scene": {
     "ambient": 0.72,
     "backdrop": "#e8e2d8",
@@ -331,7 +373,7 @@ room is chosen.
 ```
 
 ```js
-export default function gallery({ THREE, shape }) {
+export default function gallery({ THREE, shape, ease }) {
   const { part } = shape
   const root = new THREE.Group()
   const plaster = new THREE.MeshStandardMaterial({ color: '#d8d0c3', roughness: .95 })
@@ -351,8 +393,12 @@ export default function gallery({ THREE, shape }) {
     part(root, 'Plinth', new THREE.BoxGeometry(.42, .9, .42), stone, [side * 1.7, .45, -1.5])
   }
   shape.oval(root, 'Sphere', oak[0], [-1.7, 1.1, -1.5], [.2, .2, .2], 48)
-  part(root, 'Knot', new THREE.TorusKnotGeometry(.13, .045, 160, 24), oak[2], [1.7, 1.13, -1.5])
-  return { root }
+  const knot = part(root, 'Knot', new THREE.TorusKnotGeometry(.13, .045, 160, 24), oak[2], [1.7, 1.13, -1.5])
+
+  function update({ exhibit }) {
+    knot.rotation.y = THREE.MathUtils.degToRad(ease(exhibit, 'angle', 1.5))
+  }
+  return { root, update }
 }
 ```
 
@@ -363,7 +409,10 @@ export default function gallery({ THREE, shape }) {
 - Keep the middle and the side towards the audience free. The camera stands
   there, about seven metres from the figure for `wide` and further away in narrow
   windows.
-- `update({}, time)` is optional, for example for water or clouds.
+- `update(calls, time)` is optional, for example for water or clouds. `calls`
+  contains the calls of its functions as for a prop. Use them with
+  `avatar_addon_call`. They do not change the light of the stage. Use
+  `avatar_scene_set` for that.
 - `avatar_use` with `construct` returns to the empty stage, `axo` to the built-in
   figure.
 
@@ -382,7 +431,8 @@ are blocked. Put everything you need into the folder.
 
 ## Set up permanently
 
-HyprAvatar restores placed props after a restart. Only `avatar_scene_reset`
+HyprAvatar restores the figure, the room and the props with their last calls after
+a restart. Only `avatar_scene_reset`
 returns to the scene of the user. Whatever should always be part of it, they add
 to `~/.config/hypravatar/config.lua`:
 

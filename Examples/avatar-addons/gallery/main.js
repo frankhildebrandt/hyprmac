@@ -1,4 +1,4 @@
-export default function gallery({ THREE, shape }) {
+export default function gallery({ THREE, shape, ease }) {
   const { part } = shape
   const root = new THREE.Group()
   const plaster = new THREE.MeshStandardMaterial({ color: '#d8d0c3', roughness: .95 })
@@ -18,6 +18,10 @@ export default function gallery({ THREE, shape }) {
     part(root, 'Plinth', new THREE.BoxGeometry(.42, .9, .42), stone, [side * 1.7, .45, -1.5])
   }
   shape.oval(root, 'Sphere', oak[0], [-1.7, 1.1, -1.5], [.2, .2, .2], 48)
-  part(root, 'Knot', new THREE.TorusKnotGeometry(.13, .045, 160, 24), oak[2], [1.7, 1.13, -1.5])
-  return { root }
+  const knot = part(root, 'Knot', new THREE.TorusKnotGeometry(.13, .045, 160, 24), oak[2], [1.7, 1.13, -1.5])
+
+  function update({ exhibit }) {
+    knot.rotation.y = THREE.MathUtils.degToRad(ease(exhibit, 'angle', 1.5))
+  }
+  return { root, update }
 }

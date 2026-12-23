@@ -53,7 +53,8 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.prop.set <prop>` | Eine Requisite aufstellen oder verschieben. |
 | `avatar.prop.call <prop> <function> <values>` | Eine Funktion einer Requisite aufrufen. |
 | `avatar.prop.remove <prop>` | Eine Requisite von der Bühne nehmen. |
-| `avatar.addon.list` | Installierte Figuren, Räume und Requisiten lesen. |
+| `avatar.addon.list` | Installierte Figuren, Räume und Requisiten lesen, bei Figuren und Räumen mit Funktionen. |
+| `avatar.addon.call <addon> <function> <values>` | Eine Funktion der Figur oder des Raums auf der Bühne aufrufen. |
 | `avatar.addon.install <folder>` | Ein Add-on aus einem Ordner einspielen oder erneuern. |
 | `avatar.addon.remove <addon>` | Ein Add-on von Bühne und Mac entfernen. |
 | `avatar.picture` | Das aktuelle Bild als PNG speichern und den Pfad nennen. |
@@ -205,11 +206,20 @@ weder das Netz noch deine Dateien. Sie liegen in `~/.hypravatar/addons`.
 und `scale` an. Ohne `addon` gilt die `id` als Name des Add-ons. Dieselbe
 Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen.
 
+Auch Figuren und Räume können eigene Funktionen haben, etwa besondere Gesten. Sie
+gelten, solange die Figur oder der Raum auf der Bühne ist:
+
+```sh
+hyprmacctl avatar use tin-robot
+hyprmacctl avatar addon call tin-robot glow '{ "level": 0.2 }'
+```
+
 ### Requisiten für Agents
 
 Der MCP-Server sagt dem Modell beim Verbinden, dass es Requisiten gibt.
 `avatar_prop_list` stellt dann jede mit einem kurzen Prompt vor und beschreibt
-ihre Funktionen mit allen Werten und Grenzen. So bleiben es immer dieselben
+ihre Funktionen mit allen Werten und Grenzen. Für Figuren und Räume tut das
+`avatar_addon_list`. So bleiben es immer dieselben
 wenigen Werkzeuge, auch bei vielen Requisiten.
 
 Wie ein Agent eigene Add-ons baut, steht in der
