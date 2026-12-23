@@ -20,6 +20,7 @@ const de = {
   description:
     'HyprMac ordnet Fenster an, HyprBrowser trennt Profile, HyprTerm hält Sitzungen offen, HyprVoice fügt Diktate ein und HyprAvatar trägt vor. Fünf Apps für den Mac.',
   appGuides: 'Eigenständige Apps und Bauanleitungen',
+  tools: 'CLI-Tools',
   buildApp: 'Separat bauen',
   download: 'DMG laden',
   release: 'DMG mit vier Apps, Versionshinweise und Prüfsumme',
@@ -67,6 +68,7 @@ const en: typeof de = {
   description:
     'HyprMac tiles windows, HyprBrowser separates profiles, HyprTerm keeps sessions running, HyprVoice types what you say and HyprAvatar gives talks. Five apps for your Mac.',
   appGuides: 'Standalone apps and build guides',
+  tools: 'CLI tools',
   buildApp: 'Build separately',
   download: 'Download DMG',
   release: 'DMG with four apps, release notes and checksum',

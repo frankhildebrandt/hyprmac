@@ -174,3 +174,23 @@ test('all five apps lead to their own build instructions on desktop and mobile',
     }
   }
 })
+
+test('the command line tools lead to their guides on desktop and mobile', async ({ page }) => {
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const [root, name] of [
+      ['./', 'CLI-Tools'],
+      ['en/', 'CLI tools'],
+    ]) {
+      await page.goto(root)
+      const tools = page.getByRole('navigation', { name, exact: true })
+      await expect(tools.getByRole('link')).toHaveCount(2)
+      await expect(page.locator('main > :last-child')).toHaveAccessibleName(name)
+      await tools.getByRole('link', { name: /hyprmacctl/ }).click()
+      await expect(page).toHaveURL(new RegExp('/docs/control/$'))
+      await page.goBack()
+      await tools.getByRole('link', { name: /HyprKeepr/ }).click()
+      await expect(page).toHaveURL(new RegExp('/docs/hypr-keepr/$'))
+    }
+  }
+})
