@@ -9,6 +9,9 @@ export const colourOf = (i, first) => i % 8 ? further[i % 8 - 1] : first
 export const font = (size, weight = 400) => `${weight} ${Math.round(size)}px ui-sans-serif, system-ui, sans-serif`
 export const mono = size => `500 ${Math.round(size * 10) / 10}px ui-monospace, Menlo, monospace`
 
+/** Low lines stand closer together so that their words stay large. */
+export const densest = 90
+
 /** Draw with changed settings and restore them afterwards. */
 export function apart(context, paint) {
   context.save()

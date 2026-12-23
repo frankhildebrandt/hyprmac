@@ -1,5 +1,5 @@
 /** A list with numbers or dots whose entries slide in one after the other. */
-import { apart, font, glowing, ink } from './style.mjs'
+import { apart, densest, font, glowing, ink } from './style.mjs'
 import { fit, heightOf, rise } from './text.mjs'
 
 const chip = .3
@@ -28,7 +28,7 @@ export function areas(context, card, box) {
 /** A low row has room for one line, which may be larger in return. A long text takes one line more. */
 function block(context, text, width, height) {
   const isHigh = height > 130, room = { width: width - height, weight: 500 }
-  const usual = { ...room, lines: isHigh ? 2 : 1, size: Math.min(84, height * (isHigh ? .4 : .47)), least: height * .27 }
+  const usual = { ...room, lines: isHigh ? 2 : 1, size: Math.min(84, height * (isHigh ? .4 : height > densest ? .47 : .6)), least: height * .27 }
   const longer = { ...room, lines: isHigh ? 3 : 2, size: height * (isHigh ? .27 : .36), least: height * .17 }
   const limits = fit(context, text, usual).isCut ? longer : usual
   return { ...fit(context, text, limits), limits }

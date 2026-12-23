@@ -191,3 +191,22 @@ test('the author of a quote stands smaller below the words', () => {
   assert.ok(long.every(({ y, size }) => y - size * .8 > 40 && y < 1040), JSON.stringify(long))
   assert.equal(painted({ title: 'Plan', text: 'First\n— second' }).filter(({ size }) => size === 78).length, 2)
 })
+
+test('a line break gives way before a word is lost', () => {
+  const text = 'one two three four five six seven eight\nnine', limits = { width: 1000, lines: 2, size: 54, least: 38 }
+  const { lines, isCut } = fit(surface().context, 'word '.repeat(19) + '\nend', limits)
+  assert.ok(!isCut && lines.at(-1).endsWith('end'))
+  assert.equal(fit(surface().context, text, { ...limits, width: 2000 }).lines.at(-1), 'nine')
+})
+
+test('a crowded card takes room from its headings before its points become too small', () => {
+  const long = (letter, count) => (letter.repeat(9) + ' ').repeat(count / 10).trim(), rest = { title: long('t', 60), lead: long('l', 120), text: long('c', 60) }
+  const point = text => text.startsWith('ppp')
+  const items = painted({ ...rest, items: Array(8).fill(long('p', 60)) }).filter(({ text }) => point(text))
+  assert.ok(items.every(({ size }) => size >= 32), JSON.stringify(items[0]))
+  const columns = Array(3).fill({ items: Array(6).fill({ text: long('p', 40) }) })
+  const { context, written } = surface(), now = moment()
+  now.set({ values: [], count: 3 }, 0)
+  face(context, { ...rest, columns }, now.at(60), 'en')
+  assert.ok(written.filter(({ text }) => point(text)).every(({ size }) => size >= 21), JSON.stringify(written.at(-1)))
+})

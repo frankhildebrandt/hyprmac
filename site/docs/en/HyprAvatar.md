@@ -361,6 +361,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | --- | --- |
 | Heading or `---` | Begins a slide. The heading is its title. |
 | Paragraph or quotation | Text of the card. Before a list, a table or source code it stands above, after them below. |
+| Text between two lists | Reports an error. Indent the points below points of their own or begin a new slide. |
 | New paragraph, `<br>`, two spaces at the end of a line | New line. |
 | List with `-` or numbers | All points at once, with numbers only for a numbered list. |
 | List with `*` | The points appear one by one with `next`. |
@@ -378,7 +379,7 @@ per line: `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. `title
 of content, for example a list or a table. A slide holds up to 8 points of 160
 characters each, 8 steps of 100 characters each, 8 table rows with 6 columns, 20 lines
 of source code or 500 characters of text. Pictures have to be on this Mac. If something
-does not fit, the reply names all affected slides at once. An example to adapt is
+does not fit, the reply names the affected slides. An example to adapt is
 [`Examples/avatar-talk.md`](../../../Examples/avatar-talk.md).
 
 #### Your own slides

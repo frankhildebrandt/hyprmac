@@ -23,6 +23,11 @@ struct MarkdownSlide {
     case .heading(let text): title = MarkdownText.plain(text)
     case .text(let line): if content.isEmpty { opening.add(line) } else { closing.add(line) }
     case .item(let text, let marker, let isDone, let isDetail):
+      guard list.isEmpty || closing.isEmpty else {
+        throw CommandError(
+          "A card has no place for text between two lists. Indent the points below a point of their own, or begin a new slide."
+        )
+      }
       list.add(text, marker: marker, isDone: isDone, isDetail: isDetail)
     case .continuation(let text): list.extend(text)
     case .row(let cells):

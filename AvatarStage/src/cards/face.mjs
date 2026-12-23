@@ -26,23 +26,30 @@ function heading(context, text, room) {
   return fit(context, capitals, { width: room - spacing * capitals.length, size: 40, least: 24, weight: 700 })
 }
 
+/** The largest type of the title and of the words around the content. A crowded card needs its room for the content. */
+const usual = { title: 98, words: 54, least: 38 }, crowded = { title: 64, words: 36, least: 30 }
+/** The lowest line of the content that can be read well. */
+const lowest = 80
+const linesOf = ({ items, steps, table, columns }) =>
+  (items ?? steps ?? table?.rows)?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
+
 /** A title usually has two lines, a very long one takes a third. */
-function headline(context, { title, image }, isTitle, room) {
-  const limits = { width: room, lines: isTitle || image ? 3 : 2, size: isTitle ? 170 : 98, least: isTitle ? 90 : 60, weight: 700 }
-  const usual = fit(context, title, limits)
-  return usual.isCut ? fit(context, title, { ...limits, lines: 3, least: isTitle ? 60 : 48 }) : usual
+function headline(context, { title, image }, isTitle, room, largest) {
+  const limits = { width: room, lines: isTitle || image ? 3 : 2, size: isTitle ? 170 : largest, least: isTitle ? 90 : Math.min(60, largest * .8), weight: 700 }
+  const block = fit(context, title, limits)
+  return block.isCut ? fit(context, title, { ...limits, lines: 3, least: isTitle ? 60 : 44 }) : block
 }
 
 /** The places of the heading, the introduction, the caption and the content between them. */
-function layout(context, card) {
+function layout(context, card, type = usual) {
   const body = bodyOf(card), inner = side.roomBeside(card), label = card.label && heading(context, card.label, inner)
-  const title = card.title && headline(context, card, !body && !card.text, inner)
-  const lead = card.lead && fit(context, card.lead, { width: inner, lines: 2, size: 54, least: 38, weight: 400 })
+  const title = card.title && headline(context, card, !body && !card.text, inner, type.title)
+  const lead = card.lead && fit(context, card.lead, { width: inner, lines: 2, size: type.words, least: type.least, weight: 400 })
   const below = (label ? 78 : 0) + (title ? heightOf(title) : 0), leadTop = below && lead ? below + 14 : below
   const above = leadTop + (lead ? heightOf(lead) : 0)
   const { words, author: name } = card.text && !body && !title ? quote.credited(card.text) : { words: card.text }
   const text = words && fit(context, words, body
-    ? { width: inner, lines: 2, size: 54, least: 38, weight: 400 }
+    ? { width: inner, lines: 2, size: type.words, least: type.least, weight: 400 }
     : { width: inner, lines: title ? 7 : 5, size: title ? 78 : 130, least: 40, weight: title ? 400 : 600 })
   const caption = text ? heightOf(text) : 0
   const author = name && quote.authorOf(context, name, { width: inner, size: text.size }), mark = author && !above && text.lines.length < 4 ? quote.markHeight : 0
@@ -50,6 +57,7 @@ function layout(context, card) {
   const top = body ? margin - 20 : (height - content) / 2
   const start = top + above + (above ? card.chart ? 74 : 52 : 0)
   const box = { x: margin, y: start, width: inner, height: height - margin + 30 - start - (caption ? caption + 40 : 0) }
+  if (type === usual && box.height < lowest * linesOf(card)) return layout(context, card, crowded)
   const captionTop = body ? height - margin + 30 - caption : top + content - quote.roomFor(author) - caption
   return { body, label, title, lead, text, author, mark, top, box, leadTop: top + leadTop, captionTop, authorTop: top + content - (author ? heightOf(author) : 0) }
 }

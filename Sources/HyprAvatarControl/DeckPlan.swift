@@ -63,8 +63,11 @@ package struct DeckPlan {
         isPlaying: isPlaying, loop: loop)
     }
     var previous: Display?
+    /// Slides that continue a faulty one cannot be judged.
+    var isUnclear = false
     return Deck(
-      try SlideFaults.map(slides, title: \.patch.title) { slide in
+      try SlideFaults.map(slides, title: \.patch.title) { slide -> Deck.Slide? in
+        if slide.patch.hasContent { isUnclear = true } else if isUnclear { return nil }
         guard previous != nil || slide.patch.hasContent else {
           throw CommandError(
             "The first slide needs a file or a card. In Markdown, begin with a heading, a text or a picture."
@@ -76,12 +79,13 @@ package struct DeckPlan {
         display.transition = display.transition ?? transition
         previous = display
         previous?.shown = nil
+        isUnclear = false
         return Deck.Slide(
           display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
           say: slide.say,
           seconds: slide.seconds ?? (slide.say == nil && !display.takesItsTime ? seconds : nil),
           commands: slide.commands.isEmpty ? nil : slide.commands)
-      }, isPlaying: isPlaying, loop: loop)
+      }.compactMap(\.self), isPlaying: isPlaying, loop: loop)
   }
 
   private func display(_ page: String, _ side: Display.Side) -> Display {

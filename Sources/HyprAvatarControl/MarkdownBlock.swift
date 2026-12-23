@@ -23,30 +23,49 @@ struct MarkdownReader: Sequence, IteratorProtocol {
   private var lines: ArraySlice<Substring>
   /// The indentation of the current list.
   private var list: Int?
+  /// The part of a line after or before a comment, which counts as a line of its own.
+  private var remainder: Substring?
 
   init(_ lines: ArraySlice<Substring>) { self.lines = lines }
 
   mutating func next() -> MarkdownBlock? {
-    guard let line = lines.popFirst() else { return nil }
+    guard let line = nextLine() else { return nil }
     let text = line.trimmingCharacters(in: .whitespaces)
     if text.isEmpty {
       lines = lines.drop { $0.allSatisfy(\.isWhitespace) }
       return .blank
     }
     let indentation = line.prefix(while: \.isWhitespace).reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
-    if list != nil, indentation > 0, Self.item(text) == nil { return .continuation(text) }
+    if list != nil, indentation > 0, Self.item(text) == nil {
+      return .continuation(Self.broken(text, isHard: line.hasSuffix("  ")))
+    }
     switch fence(text) ?? comment(text) ?? Self.block(text) {
     case .item(let text, let marker, let isDone, _):
       let isDetail = list.map { indentation >= $0 + 2 } ?? false
       if !isDetail { list = indentation }
-      return .item(text, marker: marker, isDone: isDone, isDetail: isDetail)
+      return .item(
+        Self.broken(text, isHard: line.hasSuffix("  ")), marker: marker, isDone: isDone,
+        isDetail: isDetail)
     case .text(let text):
       list = nil
       return .text(Self.broken(text, isHard: line.hasSuffix("  ")))
+    case .comment(let text): return .comment(text)
     case let block:
       list = nil
       return block
     }
+  }
+
+  /// A comment at the end of a line stands alone. In a table it stays in its cell.
+  private mutating func nextLine() -> Substring? {
+    let line = remainder ?? lines.popFirst()
+    remainder = nil
+    guard let line, let start = line.firstRange(of: "<!--")?.lowerBound else { return line }
+    let before = line[..<start].trimmingCharacters(in: .whitespaces)
+    let isCode = before.count { $0 == "`" } % 2 == 1
+    if before.isEmpty || before.hasPrefix("|") || isCode { return line }
+    remainder = line[start...]
+    return line[..<start]
   }
 
   /// Two blanks or a backslash at the end of a line are a hard break.
@@ -60,6 +79,9 @@ struct MarkdownReader: Sequence, IteratorProtocol {
     if text.wholeMatch(of: /-{3,}|\*{3,}|_{3,}/) != nil { return .rule }
     if let match = text.wholeMatch(of: /#{1,6}\s+(.+?)(\s+#+)?/) {
       return .heading(String(match.1))
+    }
+    if let match = text.wholeMatch(of: /(?i)<img\s[^>]*?src=["'](.+?)["'][^>]*>/) {
+      return .picture(String(match.1))
     }
     if let match = text.wholeMatch(of: /!\[.*?\]\(<?(.+?)>?(\s+".*")?\)/) {
       return .picture(String(match.1))
@@ -96,8 +118,13 @@ struct MarkdownReader: Sequence, IteratorProtocol {
     guard text.hasPrefix("<!--") else { return nil }
     var comment = String(text.dropFirst(4))
     while !comment.contains("-->"), let line = lines.popFirst() { comment += "\n" + line }
-    let content = comment.prefix(
-      upTo: comment.firstRange(of: "-->")?.lowerBound ?? comment.endIndex)
-    return .comment(content.trimmingCharacters(in: .whitespacesAndNewlines))
+    guard let end = comment.firstRange(of: "-->") else { return .comment(comment.trimmed) }
+    let rest = comment[end.upperBound...]
+    if !rest.allSatisfy(\.isWhitespace) { remainder = rest }
+    return .comment(comment[..<end.lowerBound].trimmed)
   }
+}
+
+extension StringProtocol {
+  fileprivate var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 }

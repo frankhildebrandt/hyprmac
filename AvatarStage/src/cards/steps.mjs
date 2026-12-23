@@ -1,6 +1,6 @@
 /** The parts of a job one below the other. A line between them fills as the work goes on. */
 import { ratings, seal } from './rating.mjs'
-import { apart, glowing, ink, soft } from './style.mjs'
+import { apart, densest, glowing, ink, soft } from './style.mjs'
 import { fit, heightOf, rise } from './text.mjs'
 
 const progressOf = { open: 0, active: .5, done: 1, failed: 1 }
@@ -60,7 +60,7 @@ export function paint(context, card, box, now) {
       const ended = Math.max(0, done * 2 - 1)
       if (ended < 1) ring(context, place, radius, card.accent, Math.min(1, done * 2), breath)
       seal(context, isBad ? 'bad' : 'good', place, radius, ended * drawn)
-      const size = Math.min(76, height * .46), end = x + width
+      const size = Math.min(76, height * (height > densest ? .46 : .58)), end = x + width
       const remark = note && fit(context, note, { width: width * .28, size: size * .8, weight: 500 })
       const room = width - indent - (remark ? context.measureText(remark.lines[0]).width + 50 : 0)
       const words = fit(context, text, { width: room, lines: height > 110 ? 2 : 1, size, least: size * .55, weight: state === 'active' ? 700 : 500 })

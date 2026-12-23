@@ -1,6 +1,6 @@
 /** Two or three sides of a comparison next to each other. */
 import { ratings, seal } from './rating.mjs'
-import { apart, ink } from './style.mjs'
+import { apart, densest, ink } from './style.mjs'
 import { fit, heightOf, rise } from './text.mjs'
 
 const gap = 44, padding = 46, head = 104
@@ -22,6 +22,14 @@ function bullet(context, rating, colour, place, radius, progress) {
   context.beginPath()
   context.arc(...place, radius * .4 * progress, 0, 7)
   context.fill()
+}
+
+/** A long point takes two lines before it becomes too small in one. */
+function wording(context, text, width, height) {
+  const size = Math.min(70, height * (height > 120 ? .38 : height > densest ? .42 : .5)), one = { width, size, least: size * .55, weight: 500 }
+  if (height > 84) return fit(context, text, { ...one, lines: 2 })
+  const block = fit(context, text, one), smaller = height * .36
+  return block.size < smaller ? fit(context, text, { ...one, lines: 2, size: smaller }) : block
 }
 
 export function paint(context, card, box, now) {
@@ -47,8 +55,8 @@ export function paint(context, card, box, now) {
       }
       items.forEach(({ text, rating: own }, k) => {
         const middle = y + top + (k + .5) * height, radius = Math.min(34, height * .22)
-        const size = Math.min(70, height * (height > 120 ? .38 : .42)), left = x + padding + radius * 2 + 28
-        const words = fit(context, text, { width: x + width - padding - left, lines: height > 84 ? 2 : 1, size, least: size * .55, weight: 500 })
+        const left = x + padding + radius * 2 + 28
+        const words = wording(context, text, x + width - padding - left, height)
         const progress = Math.min(1, Math.max(0, now.enter(3 + i + k)))
         bullet(context, own, colour, [x + padding + radius, middle], radius, progress)
         rise(context, words, { x: left, y: middle - heightOf(words) / 2, colour: ink, progress })
