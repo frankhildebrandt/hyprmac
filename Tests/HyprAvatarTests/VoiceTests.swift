@@ -210,6 +210,42 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   }
 }
 
+@MainActor @Test func aKeyInTheConfigurationUnlocksTheVoiceAtOnce() async throws {
+  let google = FakeGoogle()
+  let config = #"option("voice", "de-DE-Chirp3-HD-Kore")"#
+  let fixture = try RuntimeFixture(
+    config: config + "\n" + #"option("voice_key", "from-lua")"#, google: google)
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  _ = try await fixture.call("avatar.say", ["text": "Guten Tag."])
+  #expect(google.keys == ["from-lua"])
+  fixture.runtime.useVoiceKey("entered")
+  _ = try await fixture.call("avatar.say", ["text": "Bis bald."])
+  #expect(google.keys.last == "from-lua")
+  let status = try Wire.encode(fixture.runtime.execute(["avatar.status"]))
+  #expect(!status.contains("from-lua"))
+
+  try fixture.write(config)
+  try fixture.runtime.execute(["avatar.reload"])
+  _ = try await fixture.call("avatar.say", ["text": "Noch da?"])
+  #expect(google.keys.last == "entered")
+}
+
+@MainActor
+@Test(arguments: [
+  #"option("voice_key", "AIzaSyExample-Key_1234567890)"#,
+  #"option("voice_key", "AQ.Example-Key_1234567890)"#,
+  "option(\"voice_key\", AIzaSyExample-Key_1234567890)",
+  #"option("voice_key", "AIzaSyExample-Key_1234567890 ")"#,
+])
+func aFaultyConfigurationDoesNotRevealTheKey(_ config: String) throws {
+  let fixture = try RuntimeFixture(config: config + "\n")
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  let error = try fixture.runtime.execute(["avatar.status"])["configError"] as? String
+  #expect(error != nil && error?.contains("Example") == false, "\(error ?? "")")
+}
+
 @Test(arguments: ["", "two words", "schlüssel", String(repeating: "a", count: 513)])
 func aKeyIsOnePrintableWord(_ key: String) {
   #expect(throws: CommandError.self) { try VoiceKeychain.validated(key) }

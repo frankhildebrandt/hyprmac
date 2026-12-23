@@ -12,6 +12,8 @@ import HyprIPC
   private let activity: () -> Message
   private let picture: @MainActor () async throws -> Data
   private let voice: VoiceDesk
+  /// The key from the keychain or the menu.
+  private var enteredKey: String?
   /// Without a sound it only stops the last one.
   private let play: @MainActor (Data?) -> Void
   private let watcher = ConfigWatch()
@@ -108,8 +110,10 @@ import HyprIPC
   }
 
   /// The user has entered a key, or the app has found it. An open talk gets its voice at once.
+  /// A key in the configuration goes first.
   package func useVoiceKey(_ key: String?) {
-    voice.unlock(key)
+    enteredKey = key
+    voice.unlock(settings.voiceKey ?? key)
     voice.fetch(state?.deck?.words ?? [])
   }
 
@@ -277,6 +281,7 @@ import HyprIPC
     if environment.registerGlobalShortcuts { try register(candidate.shortcuts.global) }
     settings = candidate
     voice.use(candidate.voice)
+    voice.unlock(candidate.voiceKey ?? enteredKey)
     configError = nil
   }
 

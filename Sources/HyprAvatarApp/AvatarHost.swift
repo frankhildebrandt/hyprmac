@@ -31,6 +31,7 @@ import HyprWindowing
   private let studio: FilmStudio
   private var monitor: Any?
   private var shown: AvatarSettings?
+  private var knowsKeychain = false
   private var listed: [AddonManifest]?
   private var focused: FocusedKeys?
   private let loudspeaker = Loudspeaker()
@@ -79,9 +80,13 @@ import HyprWindowing
     }
   }
 
-  /// Test sessions have no key and stay silent.
+  /// Test sessions have no key and stay silent. With a key in the configuration macOS has nothing to
+  /// ask, until a reload finds it gone.
   private func unlockVoice() {
-    guard environment.session == nil else { return }
+    guard environment.session == nil, runtime.settings.voiceKey == nil, !knowsKeychain else {
+      return
+    }
+    knowsKeychain = true
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
       let key = VoiceKeychain.load()
       DispatchQueue.main.async { self?.runtime.useVoiceKey(key) }
@@ -116,6 +121,7 @@ import HyprWindowing
 
   private func present(_ state: StageState) {
     if shown != runtime.settings || listed != runtime.addons {
+      if shown != nil { unlockVoice() }
       (shown, listed) = (runtime.settings, runtime.addons)
       focused = try? FocusedKeys(runtime.settings.shortcuts.local)
       menu.update(runtime.settings, addons: runtime.addons)

@@ -500,8 +500,8 @@ in the Google console.
 
 1. Choose **HyprAvatar → Key for the Voice…** in the menu or call
    `hyprmacctl avatar voice key`.
-2. Paste the key. It stays in the keychain of this Mac. There is no command that takes it,
-   on purpose.
+2. Paste the key. It stays in the keychain of this Mac unless you write it into the Lua file
+   yourself. There is no command that takes it, on purpose.
 3. The figure introduces itself with its voice. If that fails, a notice names the reason.
 
 By default, Chirp 3 HD “Kore” speaks the language of the app. Choose another
@@ -511,6 +511,18 @@ By default, Chirp 3 HD “Kore” speaks the language of the app. Choose another
 ```lua
 option("voice", "de-DE-Chirp3-HD-Puck")
 ```
+
+With your own builds, macOS asks after every restart whether HyprAvatar may read the key.
+It no longer does if the key is in the Lua file. That key then replaces the one from the
+keychain and the menu:
+
+```lua
+option("voice_key", "AIza...")
+```
+
+There it is readable text. Protect the file with
+`chmod 600 ~/.config/hypravatar/config.lua` and keep it out of Git and shared folders.
+The key appears neither in the status nor in error messages.
 
 **Everything the figure says goes to Google and may cost money.** Each sentence is fetched
 only once while HyprAvatar is running. A talk fetches the sentences of all slides when it
