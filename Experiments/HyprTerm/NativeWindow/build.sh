@@ -17,5 +17,6 @@ xcodebuild -project HyprTerm.xcodeproj -scheme HyprTerm -configuration Release \
 app=.build/xcode/Build/Products/Release/HyprTerm.app
 codesign --verify --deep --strict --verbose=2 "$app"
 test -x "$app/Contents/MacOS/HyprTermFixture"
+test -s "$app/Contents/Resources/HyprTools.json"
 bash ../../../scripts/check-icon.sh "$app"
 printf '%s\n' "$PWD/$app"
