@@ -1,12 +1,10 @@
 /** One card on its own canvas. It is painted again only while something on it moves. */
 import { liveTexture } from '../live.mjs'
-import { entries, face, isAlive, values } from './face.mjs'
+import { entries, face, pace, values } from './face.mjs'
 import { moment } from './moment.mjs'
 import { height, width } from './style.mjs'
 
 const afterglow = 5
-/** Pictures per second of a card that never comes to rest. */
-const breathing = 12
 const browserCanvas = () => Object.assign(document.createElement('canvas'), { width, height })
 
 export function card(createCanvas = browserCanvas, paint = face) {
@@ -31,8 +29,9 @@ export function card(createCanvas = browserCanvas, paint = face) {
 
   /** The timer moves in small steps until it has finished to glow, a living card moves on and on. */
   function ticks(time) {
+    const living = content && pace(content)
     const step = timer !== undefined ? Math.floor(Math.min(time, timer + afterglow) * 30)
-      : content && isAlive(content) ? Math.floor(time * breathing) : undefined
+      : living ? Math.floor(time * living) : undefined
     if (step === tick) return false
     tick = step
     return true

@@ -9,7 +9,7 @@ const progressOf = { open: 0, active: .5, done: 1, failed: 1 }
 export const values = ({ steps }) => [...steps.map(step => progressOf[step.state]), ...steps.map(step => Number(step.state === 'failed'))]
 
 /** A step in progress breathes, so its card is never finished. */
-export const isAlive = ({ steps }) => steps.some(step => step.state === 'active')
+export const pace = ({ steps }) => steps.some(step => step.state === 'active') ? 12 : undefined
 
 function rows({ steps }, box) {
   const height = Math.min(220, box.height / steps.length)
