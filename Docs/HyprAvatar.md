@@ -492,7 +492,7 @@ den Kopf schief. Beim Sprechen, Gehen und bei Gesten lässt sie das sein.
 
 ### Effekte
 
-Effekte setzen einen Höhepunkt. Jeder läuft einmal für wenige Sekunden, auch
+Effekte setzen einen Höhepunkt. Jeder läuft einmal für einige Sekunden, auch
 mehrere gleichzeitig, und passt sich dem Bildausschnitt an.
 
 ```sh
@@ -507,6 +507,7 @@ hyprmacctl avatar effect confetti
 | `pulse` | Drei Wellen laufen von der Figur durch das Raster. Vor einer Farbe oder einem Foto scheint es dabei kurz durch. Ein Raum-Add-on verdeckt sie. |
 | `spotlight` | Das Licht geht aus, zwei Scheinwerfer suchen die Figur und finden sie. |
 | `beam` | Die Figur verschwindet in einem Lichtstrahl und kommt daraus zurück, etwa für ihren Auftritt. |
+| `snow` | Es schneit durch das ganze Bild. Die Flocken bleiben kurz am Boden liegen und schmelzen. |
 
 ### Hinweise
 

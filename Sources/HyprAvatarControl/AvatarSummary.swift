@@ -13,7 +13,7 @@ extension AvatarCommand {
       "Let the figure say something. It moves its mouth and hands and the words appear as subtitles, without sound. The reply tells how many seconds it takes. A new text replaces the last one."
     case .silence: "Stop the figure in the middle of its speech"
     case .effect:
-      "Play a show effect once: confetti, fireworks, sparkle around the figure, a pulse through the grid, searching spotlights or a beam of light in which the figure goes and comes back"
+      "Play a show effect once: confetti, fireworks, sparkle around the figure, a pulse through the grid, searching spotlights, falling snow or a beam of light in which the figure goes and comes back"
     case .move: "Walk to a mark in metres, +x right and +z towards the audience"
     case .turn: "Turn the figure in degrees. 0 faces the audience, 90 faces right."
     case .camera:

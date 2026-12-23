@@ -12,7 +12,7 @@ package enum Mood: String, CaseIterable, Codable, Sendable {
 
 /// Plays once on the whole stage.
 package enum Effect: String, CaseIterable, Codable, Sendable {
-  case confetti, fireworks, sparkle, pulse, spotlight, beam
+  case confetti, fireworks, sparkle, pulse, spotlight, beam, snow
 }
 
 package enum CameraShot: String, CaseIterable, Codable, Sendable {
