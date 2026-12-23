@@ -408,6 +408,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `say` | Je Folie der Text, den die Figur beim Erscheinen [spricht](#sprechen). |
 | `commands` | Je Folie bis zu 12 Bühnenbefehle, die beim Erscheinen laufen. |
 | `autoplay` | `true` blättert von selbst weiter. |
+| `slide` | Nummer der Folie, mit der es losgeht, etwa um nach einer Korrektur weiterzumachen. Die `commands` früherer Folien laufen dann nicht. |
 | `loop` | `true` beginnt nach der letzten Folie von vorn, etwa für einen Messestand. |
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say`, Countdown und Video und lässt sich je Folie setzen. |
 | `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. Eine Folie kann für sich eine andere Größe haben. |
@@ -462,7 +463,8 @@ läuft, bis du ihn anhältst. Blätterst du selbst, läuft er von dort weiter. `
 der letzten Folie startet den Vortrag noch einmal.
 
 Die Antwort nennt mit `slide`, `of` und `notes` die Stelle im Vortrag, ebenso
-`scene.deck` in `avatar.status`. Der Vortrag übersteht einen Neustart. Die
+`scene.deck` in `avatar.status`. Deckt eine Folie ihre Einträge nacheinander auf, kommen
+`step` und `steps` dazu. Der Vortrag übersteht einen Neustart. Die
 Tasten legst du in der [Konfiguration](#lua-konfiguration) von HyprAvatar fest:
 
 ```lua

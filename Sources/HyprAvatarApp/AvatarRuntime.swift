@@ -150,9 +150,11 @@ import HyprIPC
 
   private func open(_ plan: String, side: Display.Side) throws -> Deck {
     let plan = try DeckPlan(plan)
-    return try plan.deck(
+    var deck = try plan.deck(
       pages: plan.document.map(files.slides.takePages) ?? [], side: side, picture: files.slides.take
     )
+    if plan.start > 1 { try deck.go(String(plan.start)) }
+    return deck
   }
 
   /// A talk that plays by itself also tells its length, because nobody has to turn its pages.

@@ -28,7 +28,7 @@ extension AvatarCommand {
     case .openDeck:
       "Start a talk from slides, a PDF or a Markdown file. The reply names the slide and its notes, avatar.deck.go turns the pages. problems lists commands of slides that will not work, seconds is the length with autoplay."
     case .goDeck:
-      "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card, play and pause control autoplay. The reply holds the notes to speak."
+      "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card, play and pause control autoplay. The reply holds the notes to speak and, while a card reveals its entries, step and steps."
     case .closeDeck:
       "End the talk and close the display. Light, camera and props stay as the slides left them, avatar.scene.reset returns to the usual ones."
     case .setNotice:

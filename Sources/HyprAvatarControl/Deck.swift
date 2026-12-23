@@ -54,10 +54,12 @@ package struct Deck: Codable, Equatable, Sendable {
 
   package var pictures: [String] { slides.compactMap(\.display.picture) }
 
-  /// The place in the talk and the notes for it.
+  /// The place in the talk and the notes for it. A slide that reveals its entries also tells the step.
   package var summary: Message {
     var message: Message = ["slide": steps[step].slide + 1, "of": slides.count]
     message["notes"] = slide.notes
+    let parts = steps.indices.filter { steps[$0].slide == steps[step].slide }
+    if parts.count > 1 { (message["step"], message["steps"]) = (step - parts[0] + 1, parts.count) }
     if isPlaying { message["playing"] = true }
     return message
   }
