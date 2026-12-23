@@ -19,6 +19,9 @@ function outline(from, point, t, sameSlide) {
   return { mark: point, glow: point ? smoothstep(t, .55, 1) : 0 }
 }
 
+/** The share of a closing display that still needs its place in the picture. */
+const visible = .35
+
 /** For a moment the arm shows a slide that is new. */
 const showing = age => .6 * smootherstep(age, .3, 1.1) * (1 - smootherstep(age, 1.9, 2.9))
 
@@ -39,6 +42,7 @@ export function track() {
     const rest = 1 - (point ? .65 : 1) * smootherstep(age, 2, 3)
     return {
       source, texture, side, size, view, mark, outgoing, effect: current.effect, alpha: alphaAt(time),
+      takesRoom: Boolean(waiting) || fade > visible,
       markView: isOld ? from.view : view, glow: glow * fade,
       fraction: outgoing ? smootherstep(age, 0, current.duration) : 1,
       goal: mix(from?.goal ?? middle, { x: point?.x ?? .5, y: point?.y ?? .5 }, t),
@@ -92,5 +96,5 @@ export function track() {
 
   const uses = texture =>
     [current?.slide.texture, current?.outgoing?.texture, waiting?.texture].includes(texture)
-  return { set, at, uses, get side() { return current && !closed ? current.slide.side : undefined } }
+  return { set, at, uses }
 }

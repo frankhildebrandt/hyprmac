@@ -11,8 +11,9 @@ const load = async source => ({ image: shapes[source], dispose() {} })
 function screen() {
   const shown = display(new Scene(), assert.fail, load)
   return {
-    async use(source, time) {
-      shown.set({ source, side: 'right', zoom: 1 })
+    shown,
+    async use(source, time, side = 'right') {
+      shown.set(source && { source, side, zoom: 1 })
       await shown.settled()
       shown.draw(time, mark, 1.6, 1.5)
     },
@@ -37,6 +38,27 @@ test('the room follows the glass when the next slide has another shape', async (
   const start = shown.width(5), middle = shown.width(5.4), end = shown.width(8)
   assert.equal(start, flat)
   assert.ok(middle < start && middle > end)
+})
+
+test('the camera stays until most of a closing display has dissolved', async () => {
+  const { use, width, shown } = screen()
+  await use('flat', 0)
+  const open = width(5)
+  await use(undefined, 5)
+  assert.equal(width(5.3), open)
+  assert.equal(shown.side, 'right')
+  assert.equal(width(5.9), 0)
+})
+
+test('a display that changes sides keeps its room until it opens over there', async () => {
+  const { use, width, shown } = screen()
+  await use('flat', 0)
+  const open = width(5)
+  await use('flat', 5, 'left')
+  assert.equal(width(6.05), open)
+  assert.equal(shown.side, 'right')
+  assert.equal(width(6.2), open)
+  assert.equal(shown.side, 'left')
 })
 
 test('new values reach the same card, another card replaces it', async () => {
