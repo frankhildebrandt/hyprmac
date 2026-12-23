@@ -13,7 +13,7 @@ Ziehe HyprMac, HyprBrowser, HyprTerm oder HyprVoice nach **Programme**.
 Jede App enthält LuaJIT. In `Extras` findest du `hyprmacctl` und die vier
 Lua-Vorlagen. HyprAvatar gibt es vorerst nur als eigenen Build,
 HyprKeepr bleibt ein eigener Rust-Build. Die
-[Anleitung zur DMG](Docs/GettingStarted.md#gemeinsame-dmg-erstellen) erklärt
+[Anleitung zur DMG](Docs/Development.md#gemeinsame-dmg-erstellen) erklärt
 den lokalen Test, die Signatur und die Notarisierung.
 
 Jede veröffentlichte App [prüft beim Start auf Updates](Docs/GettingStarted.md#updates-mit-sparkle).
@@ -185,6 +185,7 @@ cargo run --release --manifest-path Keepr/Cargo.toml
 | [Persistenz](Docs/Persistence.md) | Was passiert nach einem Absturz, einem Neustart oder einem Monitorwechsel? |
 | [Command API, IPC und Lua](Docs/Control.md) | Wie steuern Benutzer, Skripte und Agenten dieselben Funktionen? |
 | [Animationen unter macOS](Docs/Animations.md) | Was können wir direkt steuern und was müssen wir messen? |
+| [Entwicklung](Docs/Development.md) | Wie prüfe ich Änderungen und veröffentliche die gemeinsame DMG? |
 
 Die [Command API](Docs/Control.md) beschreibt die verfügbaren Befehle
 aller fünf Apps. `hyprmacctl --help` listet sie für den installierten Build auf.

@@ -71,6 +71,7 @@ export const outline: Group[] = [
       'Synchronization.md': { de: 'Fenstersynchronisation', en: 'Window synchronization' },
       'Persistence.md': { de: 'Persistenz', en: 'Persistence' },
       'Animations.md': { de: 'Animationen', en: 'Animations' },
+      'Development.md': { de: 'Entwicklung', en: 'Development' },
       'ThreeDisplayTest.md': { de: 'Test mit drei Monitoren', en: 'Three-display test' },
     },
   },
