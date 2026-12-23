@@ -69,8 +69,8 @@ export function display(scene, report, load, createCard) {
     plate.place(frame, mark)
     plate.show({ ...now, ...advance(time) }, time)
     plate.panel.updateMatrixWorld()
-    const { sign, above } = frame
-    attention = { goal: locate(now.goal, now.view), sign, above, strength: now.strength, look: now.look }
+    const { sign, above } = frame, { strength, look, facing, turning, turned } = now
+    attention = { goal: locate(now.goal, now.view), sign, above, strength, look, facing, turning, turned }
     if (now.takesRoom) reserve(frame, mark)
   }
 

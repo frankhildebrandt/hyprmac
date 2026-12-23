@@ -25,6 +25,13 @@ const visible = .35
 /** For a moment the arm shows a slide that is new. */
 const showing = age => .6 * smootherstep(age, .3, 1.1) * (1 - smootherstep(age, 1.9, 2.9))
 
+/** The body turns to a slide and a little further to a detail. turning is the effort in the middle of the way, turned the share of it. */
+function bodyAt(from, point, t, fade) {
+  const start = from?.facing ?? 0, goal = point ? 1 : .8
+  const isClosing = fade < 1, share = isClosing ? 1 - fade : t, way = isClosing ? goal : Math.abs(goal - start)
+  return { facing: lerp(start, goal, t) * fade, turning: 4 * share * (1 - share) * Math.min(1, 2 * way), turned: share }
+}
+
 export function track() {
   let current, waiting, requested, opened = 0, closed
 
@@ -47,6 +54,7 @@ export function track() {
       fraction: outgoing ? smootherstep(age, 0, current.duration) : 1,
       goal: mix(from?.goal ?? middle, { x: point?.x ?? .5, y: point?.y ?? .5 }, t),
       strength: Math.max(lerp(from?.strength ?? 0, point ? 1 : 0, t), sameSlide || point ? 0 : showing(age)) * fade,
+      ...bodyAt(from, point, t, fade),
       look: lerp(from?.look ?? 0, rest, smootherstep(age, 0, .5)) * fade,
     }
   }

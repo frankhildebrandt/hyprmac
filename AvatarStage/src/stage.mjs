@@ -14,6 +14,7 @@ import { effects } from './effects/effects.mjs'
 import { figure } from './figure/figure.mjs'
 import { follow } from './follow.mjs'
 import { attend, yielding } from './motion/attend.mjs'
+import { facing, towardsAudience } from './motion/facing.mjs'
 import { performer } from './motion/performer.mjs'
 import { notices } from './notices/notices.mjs'
 import { accompany } from './room/accompany.mjs'
@@ -73,9 +74,21 @@ export function stage(canvas, report) {
    */
   function attention(busy, { stride }) {
     const aim = screen.attention?.strength ? screen.attention : news.attention ?? screen.attention
-    if (!aim) return undefined
+    return aim && yielding(fromMark(aim), busy, stride)
+  }
+
+  /** The goal from the point of view of the figure. */
+  function fromMark(aim) {
     mark.updateMatrixWorld()
-    return yielding({ ...aim, goal: mark.worldToLocal(aim.goal.clone()) }, busy, stride)
+    return aim && { ...aim, goal: mark.worldToLocal(aim.goal.clone()) }
+  }
+
+  /** The whole figure turns to the display. The pose continues with what is left of the way. */
+  function present(walked, pose, busy, height) {
+    const step = facing(fromMark(screen.attention), walked, busy)
+    mark.rotation.y = MathUtils.degToRad(step.yaw)
+    const aim = attention(busy, walked)
+    return { step, pose: attend(towardsAudience(pose, step.yaw - walked.yaw, aim?.look ?? 0), aim, height) }
   }
 
   /** What notices and words cover. Below a display or in a tall window the words would stand in front of the figure. */
@@ -100,7 +113,7 @@ export function stage(canvas, report) {
     frame.place(mark.position, time, aspect, tall.at(time), seen, Boolean(photo), covered(time, aspect))
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', isAuto && seen.length > 0)
     captions.draw(words, camera, across(body(mark.position, height), camera), time)
-    actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
+    actor.update({ ...present(step, pose, busy, height), calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
