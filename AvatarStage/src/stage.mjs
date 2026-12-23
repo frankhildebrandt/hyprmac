@@ -9,7 +9,7 @@ import { body, framing, usualHeight } from './camera.mjs'
 import { display } from './display/display.mjs'
 import { effects } from './effects/effects.mjs'
 import { figure } from './figure/figure.mjs'
-import { attend } from './motion/attend.mjs'
+import { attend, yielding } from './motion/attend.mjs'
 import { performer } from './motion/performer.mjs'
 import { notices } from './notices/notices.mjs'
 import { room } from './room/room.mjs'
@@ -54,14 +54,14 @@ export function stage(canvas, report) {
   }
 
   /**
-   * What the figure attends to from its own point of view. Gestures and steps need the arms. While it
+   * What the figure attends to from its own point of view. While it
    * points at the display, it does not look away.
    */
   function attention(busy, { stride }) {
     const aim = screen.attention?.strength ? screen.attention : news.attention ?? screen.attention
     if (!aim) return undefined
     mark.updateMatrixWorld()
-    return { ...aim, goal: mark.worldToLocal(aim.goal.clone()), strength: aim.strength * (1 - busy) * (1 - stride) }
+    return yielding({ ...aim, goal: mark.worldToLocal(aim.goal.clone()) }, busy, stride)
   }
 
   function draw(time) {
