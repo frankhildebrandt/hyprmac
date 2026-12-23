@@ -16,7 +16,9 @@ const apps = [
   ],
   ['HyprTerm', 'terminal', 'docs/hypr-term/', 'bauen-und-starten', 'build-and-launch'],
   ['HyprVoice', 'voice', 'docs/hypr-voice/', 'bauen-und-starten', 'build-and-launch'],
+  ['HyprAvatar', 'avatar', 'docs/hypr-avatar/', 'bauen-und-starten', 'build-and-launch'],
 ]
+const inDiskImage = apps.filter(([name]) => name !== 'HyprAvatar')
 
 test('both homepages show the original icons and each app’s own local build guide', () => {
   for (const root of ['', 'en/']) {
@@ -79,7 +81,13 @@ test('the agent guides show a read-only command for each standalone app', () => 
     for (const [i, [name, , path]] of apps.entries()) {
       const command =
         'hyprmacctl ' +
-        ['desktop status', 'browser status', 'terminal session list', 'voice status'][i]
+        [
+          'desktop status',
+          'browser status',
+          'terminal session list',
+          'voice status',
+          'avatar status',
+        ][i]
       const text = renderSync(cli).replace(/<[^>]+>/g, '')
       assert.ok(text.includes(name) && text.includes(command), command)
       assert.ok(
@@ -94,11 +102,29 @@ const releases = 'https://github.com/frankhildebrandt/hyprmac/releases'
 
 test('all four setup guides link to the latest shared disk image release in both languages', () => {
   for (const root of ['', 'en/']) {
-    for (const [, , route] of apps) {
+    for (const [, , route] of inDiskImage) {
       const link = find(page(root + route), `main a[href="${releases}/latest"]`)
       assert.ok(link, root + route)
       assert.match(renderSync(link), /DMG/)
     }
+  }
+})
+
+test('both homepages show what HyprAvatar does and that it needs its own build', () => {
+  for (const [root, anchors, build] of [
+    ['', ['vorträge', 'hinweise', 'film', 'add-ons'], 'bauen-und-starten'],
+    ['en/', ['talks', 'notices', 'film', 'add-ons'], 'build-and-launch'],
+  ]) {
+    const show = find(page(root), 'main section.show')
+    assert.ok(show, root || 'de')
+    assert.match(find(show, 'img').attributes.alt, /Axo/)
+    const guide = '/hyprmac/' + root + 'docs/hypr-avatar/#'
+    assert.deepEqual(
+      all(show, 'li a').map((link) => decodeURI(link.attributes.href)),
+      anchors.map((anchor) => guide + anchor),
+    )
+    assert.equal(find(show, 'a.own-build').attributes.href, guide + build)
+    assert.match(renderSync(show), root ? /not in the DMG yet/ : /noch nicht in der DMG/)
   }
 })
 

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { parse, renderSync } from 'ultrahtml'
 import { querySelector as find, querySelectorAll as all } from 'ultrahtml/selector'
@@ -67,7 +68,31 @@ test('all examples keep the shared CLI and MCP payloads while translating their 
   }
   const commands = (doc) => all(doc, 'pre').map(renderSync)
   assert.deepEqual(commands(en), commands(de))
-  assert.equal(commands(en).length, 6 + 2 * guide.examples.length)
+  assert.equal(commands(en).length, 7 + 2 * guide.examples.length)
+})
+
+test('a copied example reaches the CLI with its arguments unchanged', () => {
+  const { examples } = JSON.parse(readFileSync('src/agents.json', 'utf8'))
+  const commands = readFileSync('dist/llms.txt', 'utf8').match(/(?<=^- CLI `).*(?=`$)/gm)
+  const shown = all(page('agents/'), '.example').map((row) =>
+    renderSync(find(find(row, '.cli'), 'pre'))
+      .replace(/<[^>]+>/g, '')
+      .replace(/&#(x?)([\da-f]+);/gi, (_, hex, code) =>
+        String.fromCodePoint(parseInt(code, hex ? 16 : 10)),
+      )
+      .replaceAll('&quot;', '"')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&amp;', '&'),
+  )
+  const read = (command) =>
+    execFileSync('sh', ['-c', command.replace('hyprmacctl', "printf '%s\\n'")], {
+      encoding: 'utf8',
+    })
+  for (const list of [commands, shown]) {
+    assert.equal(list.length, examples.length)
+    for (const [index, { cli }] of examples.entries())
+      assert.equal(read(list[index]), cli.join('\n') + '\n')
+  }
 })
 
 test('agents find the add-on guide from every entry point and read it as Markdown', () => {

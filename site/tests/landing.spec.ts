@@ -154,13 +154,13 @@ test('the English preview announces a copied shortcut', async ({ context, page }
   )
 })
 
-test('all four apps lead to their own build instructions on desktop and mobile', async ({
+test('all five apps lead to their own build instructions on desktop and mobile', async ({
   page,
 }) => {
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 })
     for (const root of ['./', 'en/']) {
-      for (const name of ['HyprMac', 'HyprBrowser', 'HyprTerm', 'HyprVoice']) {
+      for (const name of ['HyprMac', 'HyprBrowser', 'HyprTerm', 'HyprVoice', 'HyprAvatar']) {
         await page.goto(root)
         const link = page.locator('main nav.apps').getByRole('link', { name: new RegExp(name) })
         await expect(link).toBeInViewport()

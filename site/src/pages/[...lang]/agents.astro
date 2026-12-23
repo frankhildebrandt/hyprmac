@@ -77,6 +77,11 @@ const run = (...args: string[]) => [cli.executable, ...args].join(' ')
       <p>
         <Inline text={text.voice} />
       </p>
+      <a href={projectLink('HyprAvatar.md', lang)}>{text.startAvatar}</a>
+      <Code code={run('avatar', 'status')} lang="sh" theme="rose-pine-moon" />
+      <p>
+        <Inline text={text.avatar} />
+      </p>
     </section>
     <section class="prose" id="mcp">
       <h2>
@@ -94,6 +99,10 @@ const run = (...args: string[]) => [cli.executable, ...args].join(' ')
       <h2>
         <Icon name="book" size={23} /> {text.stage}
       </h2>
+      <p>
+        <Inline text={text.talk} />
+      </p>
+      <a href={projectLink(text.talks, lang)}>{text.talkGuide}</a>
       <p>
         <Inline text={text.props} />
       </p>

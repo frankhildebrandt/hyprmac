@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-const routes = ['', 'docs/', 'docs/lua/', 'docs/hypr-voice/', 'agents/']
+const routes = ['', 'docs/', 'docs/lua/', 'docs/hypr-voice/', 'docs/hypr-avatar/', 'agents/']
 for (const path of routes.flatMap((route) => ['./' + route, 'en/' + route])) {
   test('accessible structure and contrast on ' + path, async ({ page }) => {
     await page.goto(path)

@@ -1,0 +1,112 @@
+---
+import { Image } from 'astro:assets'
+import { projectLink, type Language } from '../links'
+import { show } from '../show'
+import Icon from './Icon.astro'
+interface Props {
+  lang: Language
+}
+const { lang } = Astro.props
+const text = show[lang]
+const guide = (anchor: string) => projectLink('HyprAvatar.md#' + anchor, lang)
+---
+
+<section class="show" aria-labelledby="show">
+  <Image
+    src={text.picture}
+    alt={text.alt}
+    widths={[480, 800, 1200, 1600]}
+    sizes="(max-width: 1319px) 97vw, 60vw"
+  />
+  <div class="text">
+    <h2 id="show">{text.title}</h2>
+    <p>{text.intro}</p>
+    <ul>
+      {text.points.map(({ name, text, anchor }) => (
+        <li>
+          <a href={guide(anchor)}>{name}</a> {text}
+        </li>
+      ))}
+    </ul>
+    <a class="own-build" href={guide(text.buildAnchor)}>
+      {text.build} <Icon name="arrow" size={16} />
+    </a>
+    <p class="note">{text.note}</p>
+  </div>
+</section>
+
+<style>
+  .show {
+    width: min(97% - 14px, 1666px);
+    margin: 7px auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    overflow: hidden;
+    border: 1px solid #ffffff25;
+    border-radius: 16px;
+    background: radial-gradient(ellipse at 100% 110%, #1f5f7a66, transparent 65%), #15141e;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left;
+  }
+  .text {
+    align-self: center;
+    padding: clamp(20px, 2vw, 40px) clamp(20px, 3vw, 52px);
+    color: #cbc9d8;
+  }
+  h2 {
+    margin-bottom: 14px;
+    font: 590 clamp(24px, 2.5vw, 40px)/1.18 var(--display);
+    letter-spacing: -0.042em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  ul {
+    display: grid;
+    gap: 10px;
+    margin: 20px 0 26px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding-left: 15px;
+    border-left: 2px solid #46d6ff66;
+  }
+  li a {
+    color: #7fe0ff;
+    font-weight: 580;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: #7fe0ff66;
+  }
+  li a:hover {
+    text-decoration-color: currentColor;
+  }
+  .own-build {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.7em 1.1em;
+    border-radius: 11px;
+    background: #d9f6ff;
+    color: #0d2430;
+    font-weight: 610;
+  }
+  .own-build:hover {
+    background: white;
+  }
+  .note {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  @media (max-width: 1319px) {
+    .show {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

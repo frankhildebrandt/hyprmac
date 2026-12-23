@@ -39,6 +39,13 @@ export const apps = [
     de: { summary: 'Systemweit diktieren mit Live-Vorschau', anchor: 'bauen-und-starten' },
     en: { summary: 'System-wide dictation with live preview', anchor: 'build-and-launch' },
   },
+  {
+    name: 'HyprAvatar',
+    icon: avatar,
+    guide: 'HyprAvatar.md',
+    de: { summary: '3D-Bühne für Vorträge und Hinweise', anchor: 'bauen-und-starten' },
+    en: { summary: '3D stage for talks and notices', anchor: 'build-and-launch' },
+  },
 ]
 
 export function guideIcon(file: string) {
