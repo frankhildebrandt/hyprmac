@@ -2,15 +2,16 @@ import type { APIRoute } from 'astro'
 import guide from '../agents.json'
 import { examples } from '../examples'
 import { agents, docs, home, projectLink } from '../links'
+import { commandLine } from '../shell'
 
 export const GET: APIRoute = ({ site }) => {
   const { cli, mcp, platform, instructions } = guide
   const lines = [
     '# HyprMac',
     '',
-    '> Vier separat gebaute Apps für ' +
+    '> Fünf eigenständige Apps für ' +
       platform +
-      '. HyprMac ordnet Fenster an, HyprBrowser trennt Profile, HyprTerm hält Sitzungen offen und HyprVoice fügt Diktate ein.',
+      '. HyprMac ordnet Fenster an, HyprBrowser trennt Profile, HyprTerm hält Sitzungen offen, HyprVoice fügt Diktate ein und HyprAvatar trägt mit einer 3D-Figur vor.',
     '',
     '## Einstieg',
     '',
@@ -23,6 +24,7 @@ export const GET: APIRoute = ({ site }) => {
       new URL(projectLink('HyprTerm.md#bauen-und-starten'), site) +
       ')',
     '- [HyprVoice einrichten](' + new URL(projectLink('HyprVoice.md'), site) + ')',
+    '- [HyprAvatar bauen und steuern](' + new URL(projectLink('HyprAvatar.md'), site) + ')',
     '- [Lua-Konfiguration](' + new URL(projectLink('Lua.md'), site) + ')',
     ...guide.guides.map(({ title, markdown }) => '- [' + title + '](' + markdown.de + ')'),
     '- [Command API](' + new URL(docs + 'control/', site) + ')',
@@ -49,7 +51,7 @@ export const GET: APIRoute = ({ site }) => {
       '',
       '### ' + title + ' (' + effect + ')',
       '',
-      '- CLI `' + [cli.executable, ...args].join(' ') + '`',
+      '- CLI `' + commandLine([cli.executable, ...args]) + '`',
       '- MCP `' + JSON.stringify(tool) + '`',
     ]),
     '',

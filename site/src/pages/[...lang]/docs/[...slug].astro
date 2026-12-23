@@ -1,7 +1,8 @@
 ---
 import type { InferGetStaticPropsType } from 'astro'
 import Page from '../../../layouts/Page.astro'
-import Contents from '../../../components/Contents.astro'
+import Chapters from '../../../components/Chapters.astro'
+import Sections from '../../../components/Sections.astro'
 import Icon from '../../../components/Icon.astro'
 import { repo } from '../../../links'
 import '../../../styles/prose.css'
@@ -16,15 +17,11 @@ export function getStaticPaths() {
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>
 
-const { lang, document: guide, file, title, links } = Astro.props
+const { lang, document: guide, file, title } = Astro.props
 const text = ui[lang]
 const icon = guideIcon(file)
 const source = lang === 'de' ? 'Docs/' : 'site/docs/en/'
 const { Content } = guide
-const sections = guide
-  .getHeadings()
-  .filter((h) => h.depth === 2)
-  .map((h) => ({ href: '#' + h.slug, text: h.text }))
 ---
 
 <Page
@@ -34,8 +31,8 @@ const sections = guide
   description={text.guide + title}
 >
   <div class="reader">
-    <Contents name={text.docs} links={links} />
-    <Contents name={text.sections} links={sections} secondary />
+    <Chapters lang={lang} file={file} />
+    <Sections lang={lang} headings={guide.getHeadings()} />
     <article>
       <div class="file">
         <span>

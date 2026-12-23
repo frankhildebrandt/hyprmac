@@ -8,6 +8,7 @@ package struct WordDraft: Identifiable {
   package var bundle = "" { didSet { if bundle != oldValue { cloud = false } } }
   package var spelling = "" { didSet { if spelling != oldValue { cloud = false } } }
   package var variants = ""
+  package var favorite = false
   package var cloud = false
 
   package init(editing word: VoiceWord? = nil, fromLua: Bool = false) {
@@ -17,6 +18,7 @@ package struct WordDraft: Identifiable {
     bundle = allApps ? "" : word.bundle
     spelling = word.spelling
     variants = word.variants.joined(separator: "\n")
+    favorite = word.favorite == true
     cloud = !fromLua && word.cloud
   }
 
@@ -25,7 +27,8 @@ package struct WordDraft: Identifiable {
     let lines = variants.split(whereSeparator: \.isNewline)
       .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     return try? VoiceWord(
-      bundle: allApps ? "*" : bundle, spelling: spelling, variants: lines, cloud: cloud)
+      bundle: allApps ? "*" : bundle, spelling: spelling, variants: lines, cloud: cloud,
+      favorite: favorite ? true : nil)
   }
 }
 

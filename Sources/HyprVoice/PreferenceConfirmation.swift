@@ -11,12 +11,17 @@ struct PreferenceConfirmation: View {
   private var description: String {
     switch request {
     case .reset: text("Back to Lua")
+    case .resetUsage: text("Reset word counts")
     case .context(let change):
       text("Field context") + " · " + change.bundle + " · " + (change.mode?.title(text) ?? "Lua")
     case .cancelDownload(let model): text("Cancel") + " · " + model.title
     case .setting: text("Until HyprVoice quits") + " · " + request.id
     case .word(let change, let original, _):
-      change.remove ? text("Remove word") : original == nil ? text("Add word") : text("Edit word")
+      if change.favoriteOnly {
+        text("Favorite for Groq")
+      } else {
+        change.remove ? text("Remove word") : original == nil ? text("Add word") : text("Edit word")
+      }
     case .download(let choice, let locale):
       text("Download") + " · " + choice.name(text) + " · " + (choice.pack?.sizeLabel ?? locale)
     }
@@ -27,6 +32,12 @@ struct PreferenceConfirmation: View {
       Text(verbatim: text("Confirmation required")).font(.title2.bold())
       Text(verbatim: text("A client requested this change in HyprVoice."))
       Text(verbatim: description).fontWeight(.medium)
+      if case .resetUsage = request {
+        Text(
+          verbatim: text(
+            "Clear Groq word counts for all apps? Favorites and sharing stay unchanged."))
+        if failed { Text(verbatim: text("Couldn’t reset word counts.")).foregroundStyle(.red) }
+      }
       if case .word(let change, let original, _) = request {
         ScrollView {
           VStack(alignment: .leading, spacing: 8) {
@@ -40,13 +51,13 @@ struct PreferenceConfirmation: View {
           }
         }
         .frame(height: original != nil && !change.remove ? 176 : 100)
-        if change.remove && original == nil {
+        if change.needsExistingEntry && original == nil {
           Text(verbatim: text("No matching personal entry.")).foregroundStyle(.orange)
         } else if original != nil {
           Text(verbatim: text("Changing this entry can restore earlier sharing rules."))
             .font(.callout).foregroundStyle(.secondary)
         }
-        if change.word.cloud { WordSharing(text: text, enabled: $shareWord) }
+        if change.needsSharingConsent { WordSharing(text: text, enabled: $shareWord) }
         if failed || setup.dictionary.invalid {
           Text(verbatim: text("Couldn’t save. Check the file and conflicting entries."))
             .foregroundStyle(.red)

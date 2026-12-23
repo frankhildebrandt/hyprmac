@@ -105,3 +105,11 @@ import Testing
   #expect(setup.dictionary.entry(for: app) == nil)
   #expect(setup.dictionary.entry(for: alias) == nil)
 }
+
+@Test func editorKeepsFavoritesIndependentOfCloudSharing() throws {
+  let word = try VoiceWord(bundle: "*", spelling: "Local", cloud: true, favorite: true)
+  let copy = WordDraft(editing: word, fromLua: true)
+  #expect(copy.word?.favorite == true)
+  #expect(copy.word?.cloud == false)
+  #expect(WordDraft(editing: word).word == word)
+}

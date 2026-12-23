@@ -1,33 +1,22 @@
 ---
 import Icon from './Icon.astro'
-import { home } from '../links'
 interface Props {
   name: string
-  links: { href: string; text: string }[]
   secondary?: boolean
 }
-const { name, links, secondary } = Astro.props
+const { name, secondary } = Astro.props
 ---
 
 <nav aria-label={name} class:list={['contents', { secondary }]}>
-  <details open>
+  <details class="frame" open>
     <summary>
-      {!secondary && (
-        <span class="landscape" style={{ backgroundImage: `url(${home}alpenglow.webp)` }}></span>
-      )}
-      <span class="label">
-        {name} <Icon name="down" size={16} />
-      </span>
+      {name} <Icon name="down" size={16} />
     </summary>
-    {links.map(({ href, text }) => (
-      <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>
-        {text}
-      </a>
-    ))}
+    <slot />
   </details>
 </nav>
 <script>
-  for (const list of document.querySelectorAll<HTMLDetailsElement>('.contents details')) {
+  for (const list of document.querySelectorAll<HTMLDetailsElement>('.contents > .frame')) {
     list.open = matchMedia(
       list.closest('.secondary') ? '(min-width:1071px)' : '(min-width:791px)',
     ).matches
@@ -49,9 +38,13 @@ const { name, links, secondary } = Astro.props
     overflow-wrap: anywhere;
   }
   summary {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 18px 11px;
     cursor: pointer;
     list-style: none;
+    font-weight: 630;
   }
   summary::-webkit-details-marker {
     display: none;
@@ -59,47 +52,24 @@ const { name, links, secondary } = Astro.props
   summary:focus-visible {
     outline-offset: -3px;
   }
-  .landscape {
-    display: block;
-    height: clamp(90px, 9vw, 155px);
-    background: center 70% / cover;
-  }
-  .label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 17px 18px;
-    font-weight: 630;
-  }
-  details[open] .label :global(svg) {
+  .frame[open] > summary :global(svg) {
     transform: rotate(180deg);
   }
-  details[open] {
-    padding-bottom: 9px;
-  }
-  a {
-    display: block;
-    margin: 0 7px 2px;
-    padding: 9px 11px;
-    line-height: 1.4;
-    color: #b8b6c8;
-    border-radius: 8px;
-  }
-  a:hover {
-    color: white;
-    background: #ffffff0b;
-  }
-  a[aria-current] {
-    color: #ffacc2;
-    background: #ff51851c;
+  .frame[open] {
+    padding-bottom: 12px;
   }
   .secondary {
     background: transparent;
     border-color: transparent;
   }
-  .secondary a {
-    padding-block: 5px;
-    font-size: 13px;
+  /* On a wide screen both lists always stay open. */
+  @media (min-width: 1071px) {
+    summary {
+      pointer-events: none;
+    }
+    summary :global(svg) {
+      display: none;
+    }
   }
   @media (max-width: 1070px) {
     nav:not(.secondary) {
@@ -114,12 +84,10 @@ const { name, links, secondary } = Astro.props
   @media (max-width: 790px) {
     nav {
       position: static;
+      max-height: none;
       border-radius: 12px;
     }
-    .landscape {
-      display: none;
-    }
-    .label {
+    summary {
       padding: 12px 17px;
     }
   }

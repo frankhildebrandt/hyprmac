@@ -1,7 +1,7 @@
 # Live test with three displays
 
 [Animations](Animations.md) · [Layout constraints](Workspaces.md#minimum-sizes) · [App
-test](GettingStarted.md#verification)
+test](Development.md#verification)
 
 On December 16, 2026, the locally signed release app ran on Apple Silicon with macOS 26.6.2 and
 [System Integrity Protection (SIP)](GettingStarted.md#system-protection-and-permissions)

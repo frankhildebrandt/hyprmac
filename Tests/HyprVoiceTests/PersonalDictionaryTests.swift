@@ -214,3 +214,22 @@ func temporaryDictionary() -> URL {
   #expect(setup.dictionary.invalid)
   #expect(setup.dictionary.words == [original])
 }
+
+@Test @MainActor func mixedFavoriteAndLegacyEntriesStillRejectAmbiguousKeys() throws {
+  let file = temporaryDictionary()
+  defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+  let setup = VoiceSetup(dictionaryFile: file)
+  try setup.dictionary.save(VoiceWord(bundle: "*", spelling: "Old"))
+  let old = #"{"bundle":"*","spelling":"Old","variants":[],"cloud":false}"#
+  let prefix = #"{"bundle":"*","spelling":"New","variants":[],"cloud":true,"favorite":"#
+  for value in ["true", "false", "null", "1", #"true,"favorite":false"#, #"false,"other":true"#] {
+    try Data("[\(old),\(prefix)\(value)}]".utf8).write(to: file)
+    setup.dictionary.reload()
+    let valid = ["true", "false"].contains(value)
+    #expect(setup.dictionary.invalid == !valid)
+    if valid {
+      #expect(setup.dictionary.words.last?.favorite == (value == "true"))
+      #expect(setup.dictionary.words.first?.favorite == nil)
+    }
+  }
+}

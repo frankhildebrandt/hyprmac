@@ -57,7 +57,7 @@ import Testing
   for (args, fields) in [
     (["preference", "model", "whisper-base"], ["setting": "model", "value": "whisper-base"]),
     (["download", "parakeet"], ["model": "parakeet"]),
-    (["reset"], [:]), (["cancel_download"], [:]),
+    (["reset"], [:]), (["reset_usage"], [:]), (["cancel_download"], [:]),
   ] {
     let name = "voice." + args[0]
     let line = try Client.request(["voice"] + args)
@@ -95,6 +95,8 @@ import Testing
       "set", ["*", spelling, longList, "local"],
       ["target": "*", "spelling": spelling, "variants": longList, "sharing": "local"]
     ),
+    ("favorite", ["*", spelling, "on"], ["target": "*", "spelling": spelling, "favorite": "on"]),
+    ("favorite", ["*", "Code", "off"], ["target": "*", "spelling": "Code", "favorite": "off"]),
     ("remove", ["*", spelling], ["target": "*", "spelling": spelling]),
   ] {
     let name = "voice.word." + verb
@@ -120,6 +122,9 @@ import Testing
   for args in [
     ["voice.word.set", "*", "Name", "[]", "true"],
     ["voice.word.set", "*", "Name", "[]", "CLOUD"],
+    ["voice.word.favorite", "*", "Name", "true"],
+    ["voice.word.favorite", "*", "Name", "ON"],
+    ["voice.word.favorite", "*", "Name"],
     ["voice.word.set", "com.*", "Name", "[]", "cloud"],
     ["voice.word.set", "mail", "Name", "not-json", "local"],
     ["voice.word.set", "mail", "Name", "[1]", "local"],
@@ -136,14 +141,19 @@ import Testing
   _ = try Client.request(["voice.word.set", "*", "Name", "[]", "cloud"])
 }
 
-@Test func theDictionaryToolAdvertisesOnlyLocalAndCloudSharing() throws {
-  let set = try #require(Command.all.first { $0.name == "voice.word.set" })
-  let input = try #require(set.schema["inputSchema"] as? Message)
-  let fields = try #require(input["properties"] as? Message)
-  let sharing = try #require(fields["sharing"] as? Message)
-  #expect(sharing["enum"] as? [String] == ["local", "cloud"])
-  #expect((input["required"] as? [String])?.contains("sharing") == true)
-  #expect(input["additionalProperties"] as? Bool == false)
+@Test func dictionaryToolsAdvertiseSeparateSharingAndFavoriteOptions() throws {
+  for (name, field, choices) in [
+    ("voice.word.set", "sharing", ["local", "cloud"]),
+    ("voice.word.favorite", "favorite", ["on", "off"]),
+  ] {
+    let command = try #require(Command.all.first { $0.name == name })
+    let input = try #require(command.schema["inputSchema"] as? Message)
+    let fields = try #require(input["properties"] as? Message)
+    let option = try #require(fields[field] as? Message)
+    #expect(option["enum"] as? [String] == choices)
+    #expect((input["required"] as? [String])?.contains(field) == true)
+    #expect(input["additionalProperties"] as? Bool == false)
+  }
 }
 
 @Test func voiceContextHasItsOwnModesAcrossMCPAndCLI() throws {
