@@ -87,3 +87,4 @@ export function stage(canvas, report) {
   /** Wait until every requested add-on and picture is there or has failed. */
   const settled = () => Promise.all([addons.settled(), set.settled(), screen.settled()])
   return { show, draw, resize, settled }
+}
