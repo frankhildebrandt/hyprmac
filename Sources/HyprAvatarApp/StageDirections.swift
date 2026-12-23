@@ -41,9 +41,14 @@ extension StageState {
     _ deck: Deck, starts: [Date], lights: LightTable, addons: [String: Addon]
   ) -> [String] {
     var stage = self
+    stage.replayProps(from: starts[0], until: starts[deck.index])
     return deck.slides.enumerated().flatMap { index, slide in
       let commands = (slide.commands ?? []).filter { $0[0] != AvatarCommand.removeNotice.rawValue }
       return stage.direct(commands, on: index, lights: lights, addons: addons, now: starts[index])
     }
+  }
+
+  mutating func replayProps(from start: Date, until now: Date) {
+    for index in props.indices { props[index].replay(from: start, until: now) }
   }
 }

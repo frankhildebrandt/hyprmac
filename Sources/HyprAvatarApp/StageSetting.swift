@@ -103,7 +103,7 @@ extension StageState {
   }
 
   /// Bring the stage to where the slides before this one leave it, unless it follows the current one. A way
-  /// back begins with the stage of the opening.
+  /// back begins with the stage of the opening. A skipped command can predate a still visible spin.
   mutating func prepare(
     _ deck: Deck, after last: Int, starts: [Date], lights: LightTable, addons: [String: Addon]
   ) -> [String] {
@@ -115,7 +115,9 @@ extension StageState {
       setting = opening
       refresh(addons)
     }
-    return ((isBack ? 0 : last + 1)..<next).flatMap { index in
+    let first = isBack ? 0 : last + 1
+    replayProps(from: starts[first], until: starts[next])
+    return (first..<next).flatMap { index in
       let commands = (deck.slides[index].commands ?? []).filter(Self.lasts)
       return direct(commands, on: index, lights: lights, addons: addons, now: starts[index])
     }

@@ -205,3 +205,56 @@ func theFilmReportsAndSkipsOnlyChangesBeforeTheSpinEnds(_ seconds: Double) throw
   #expect((calls["fill"]?["values"] as? Message)?["entries"] as? String == "A\nB")
   #expect((calls["spin"]?["values"] as? Message)?["field"] as? Int == 1)
 }
+
+@MainActor @Test(arguments: [0.0, 3.999, 4.0, 5.0])
+func aSkippedRefillRespectsTheVisibleSpinUntilItEnds(_ seconds: Double) throws {
+  let json = #"""
+    {"seconds":5,"slides":[
+      {"card":{"title":"First"},"commands":[["avatar.prop.call","lunch","spin",{"field":3}]]},
+      {"card":{"title":"Second"},"commands":[["avatar.prop.call","lunch","fill",{"entries":"A\nB"}]]},
+      {"card":{"title":"Third"}}
+    ]}
+    """#
+  let clock = FilmClock()
+  let director = try Show().director(clock)
+  let deck = try DeckPlan(json).deck(pages: [], side: .right) { $0 }
+  #expect(director.begin(deck)["problems"] == nil)
+  let before = director.state.props.first?.calls
+  clock.set("jump", after: seconds) {}
+  try #require(clock.step())
+  let result = try director.go("last")
+  if seconds >= 4 {
+    #expect(result["problems"] == nil)
+    #expect(director.state.props.first?.calls["fill"]?.values["entries"] == .text("A\nB"))
+    return
+  }
+  #expect(director.state.props.first?.calls == before)
+  let conflicts = try #require(result["problems"] as? [String])
+  #expect(
+    conflicts.count == 1 && conflicts[0].hasPrefix("In slide 2:") && conflicts[0].contains("busy"))
+}
+
+@MainActor @Test func startingInTheMiddlePreservesAnUnchangedLiveDraw() throws {
+  let clock = FilmClock()
+  var show = try Show()
+  _ = try show.stage.keep(draw, lights: show.lights, addons: show.addons, now: clock.now) { _ in 5 }
+  let before = show.stage.props.first?.calls
+  let director = try show.director(clock)
+  let json = #"""
+    {"slides":[
+      {"card":{"title":"First"},"commands":[["avatar.prop.call","lunch","fill",{"entries":"A\nB"}]]},
+      {"card":{"title":"Second"}}
+    ]}
+    """#
+  var deck = try DeckPlan(json).deck(pages: [], side: .right) { $0 }
+  try deck.go("last")
+  let issues = try #require(director.begin(deck)["problems"] as? [String])
+  #expect(issues.count == 1 && issues[0].hasPrefix("In slide 1:") && issues[0].contains("busy"))
+  #expect(director.state.props.first?.calls == before)
+  director.close()
+  var stage = director.state
+  #expect(stage.props.first?.calls == before)
+  #expect(throws: CommandError.self) {
+    try stage.keep(draw, lights: show.lights, addons: show.addons, now: clock.now)
+  }
+}

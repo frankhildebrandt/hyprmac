@@ -19,7 +19,7 @@ package struct Prop: Codable, Equatable, Sendable {
   /// Nobody has chosen a position, so it gets a free one as soon as its size is known, and makes way for a display.
   package fileprivate(set) var isLoose: Bool?
   /// A restored scene shows the final position, so it never restores a running spin.
-  private var spinStarted: Date?
+  private var spin: Range<Date>?
   private enum CodingKeys: CodingKey {
     case id, addon, source, x, y, z, yaw, scale, calls, box, isLoose
   }
@@ -50,22 +50,31 @@ package struct Prop: Codable, Equatable, Sendable {
   /// The size of another copy that the stage has already measured.
   package func size(of source: String) -> Box? { self.source == source ? box : nil }
 
-  /// Adding fractional slide steps can leave a film just shy of four seconds.
+  /// Skipped slides can predate an active spin. An expired spin must not start blocking again.
+  package mutating func replay(from start: Date, until now: Date) {
+    guard let spin, spin.contains(now) else {
+      self.spin = nil
+      return
+    }
+    self.spin = min(spin.lowerBound, start)..<spin.upperBound
+  }
+
   func requireIdle(at now: Date?) throws {
-    if let now, let spinStarted, (0..<(4 - 0.000_001)).contains(now.timeIntervalSince(spinStarted))
-    {
+    if let now, spin?.contains(now) == true {
       throw CommandError("Wheel \(id) is busy. Wait for the 4-second spin to finish.")
     }
   }
 
-  /// A command applied without a clock reconstructs an earlier scene.
+  /// A command applied without a clock reconstructs an earlier scene. Allow for fractional slide steps.
   package mutating func call(_ name: String, _ values: String, of addon: Addon, at now: Date? = nil)
     throws
   {
     let movesWheel = addon.manifest.isWheel && (name == "spin" || name == "fill")
     if movesWheel { try requireIdle(at: now) }
     try calls.play(name, values, of: addon)
-    if movesWheel { spinStarted = name == "spin" ? now : nil }
+    if movesWheel {
+      spin = name == "spin" ? now.map { $0..<$0.addingTimeInterval(4 - 0.000_001) } : nil
+    }
   }
 
   /// The same prop with another version of the add-on. Values that no longer fit start again.
