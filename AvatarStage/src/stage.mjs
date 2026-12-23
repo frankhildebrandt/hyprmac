@@ -7,6 +7,7 @@ import { blame } from './addon/blame.mjs'
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
+import { sizeOf } from './addon/size.mjs'
 import { venue } from './addon/venue.mjs'
 import { warmer } from './addon/warm.mjs'
 import { across, body, framing, usualHeight } from './camera.mjs'
@@ -26,7 +27,8 @@ import { uploading } from './texture.mjs'
 /** The camera returns so slowly after the last words that it hardly moves in the pause between two slides. */
 const settling = 4
 
-export function stage(canvas, report) {
+/** measured receives the source and the size of every add-on before it appears, so that a prop can still get a free spot. */
+export function stage(canvas, report, measured) {
   const renderer = new WebGLRenderer({ canvas, antialias: true })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
@@ -36,7 +38,7 @@ export function stage(canvas, report) {
   mark.name = 'Presenter'
   const set = room(renderer, camera, mark, report)
   const warm = warmer(renderer, set.scene, camera)
-  const addons = loader(undefined, warm), { create } = addons
+  const addons = loader(undefined, prepare), { create } = addons
   const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const place = venue(set.scene, set.wall)
   const scenery = holder({ create: source => create(source, place.body), report, parent: place.body, light: place })
@@ -49,6 +51,12 @@ export function stage(canvas, report) {
 
   let photo, isAuto
   prepareStage()
+
+  function prepare(root, predecessor, source) {
+    const size = sizeOf(root)
+    if (size) measured(source, size)
+    return warm(root, predecessor)
+  }
 
   /** The figure and everything that belongs to the stage. */
   function prepareStage() {

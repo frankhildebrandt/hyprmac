@@ -221,7 +221,7 @@ gesture or on the way to another mark, the figure takes its arm back.
 | `shown` | How many entries of the card are visible. By default all of them. |
 | `point` | Middle of the detail with `x` and `y` from the top left, `0` to `1`. With `width` and `height` the outline is a rectangle, without them it is round. `null` takes it away. |
 | `zoom` | Magnification from `1` to `6` around the detail. |
-| `side` | `left` or `right`. By default the display opens where fewer props stand and then stays on its side. |
+| `side` | `left` or `right`. By default the display opens where props take less space and then stays on its side. |
 | `size` | `normal`, `large` or `cinema`. `large` turns the display into a screen for [talks](#talks). With `cinema` it fills almost the whole window and the figure stands small in front of it. |
 | `transition` | Change to the next slide: `dissolve`, `wipe`, `slide` or `cut`. The default is `dissolve`. |
 
@@ -599,7 +599,7 @@ path of the folder:
 
 ```sh
 hyprmacctl avatar addon install "$PWD/Examples/avatar-addons/lucky-wheel"
-hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2 }'
+hyprmacctl avatar prop set '{ "id": "lucky-wheel" }'
 hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
 ```
 
@@ -610,8 +610,14 @@ nor your files. They are stored in `~/.hypravatar/addons`.
 
 `avatar.prop.set` takes a JSON object with `id`, `addon`, `x`, `y`, `z`, `yaw`
 and `scale`. Without `addon`, the `id` is the name of the add-on. The same prop
-can stand on the stage several times under different IDs. Props come and go in a beam
-of light, and so do figures when they change. Rooms build up in front of the
+can stand on the stage several times under different IDs.
+
+Without `x` and `z`, a new prop finds a free spot beside the figure by itself: it stands in
+no other prop, hides none and stays within the walls of a small room. If the display opens
+there later, the prop makes way for it. A position of your own always stays. If two things
+stand in each other then, `avatar.status` names them in `overlaps`.
+
+Props come and go in a beam of light, and so do figures when they change. Rooms build up in front of the
 [holodeck](#holodeck) and fall apart when they leave. A change begins only when the new
 item has loaded completely. Until then the old one stays, the picture goes on, and small
 tiles in the lower right corner show that something is on its way. A large room takes a few

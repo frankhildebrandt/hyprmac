@@ -38,7 +38,8 @@ extension AvatarCommand {
       "Show an installed figure or room by its ID. axo and construct are the built-in ones."
     case .listProps:
       "Read which props are available, what each one is for and how to call its functions"
-    case .setProp: "Place an installed prop or move one that is already on the stage"
+    case .setProp:
+      "Place an installed prop or move one that is already on the stage. Without x and z a new prop finds a free spot beside the figure and makes way for the display. avatar.status lists overlaps, for example after your own positions."
     case .removeProp: "Take a prop off the stage"
     case .callProp:
       "Call a function of a prop. avatar.prop.list describes them. Omitted values keep their last setting."

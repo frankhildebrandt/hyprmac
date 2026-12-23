@@ -1,0 +1,71 @@
+import HyprAvatarControl
+
+/// Who takes which space on the stage.
+extension StageState {
+  /// Remember the size of an add-on. Its props without a chosen position move to a free spot, one after the other.
+  package mutating func measure(_ source: String, _ box: Box) {
+    for index in props.indices where props[index].source == source {
+      if props[index].measure(box) { free(index) }
+    }
+  }
+
+  /// Another copy of the same add-on may already be measured.
+  mutating func settle(_ index: Int) {
+    let source = props[index].source
+    guard let box = props.lazy.compactMap({ $0.size(of: source) }).first else { return }
+    if props[index].measure(box) { free(index) }
+  }
+
+  /// Props whose position nobody has chosen leave the space of the display.
+  mutating func makeWay() {
+    guard let space = display?.space(beside: avatar) else { return }
+    for index in props.indices where props[index].body?.overlaps(space) == true { free(index) }
+  }
+
+  private mutating func free(_ index: Int) {
+    let others = props.indices.filter { $0 != index }.compactMap { props[$0].body }
+    let taken = others + [body] + [display?.space(beside: avatar)].compactMap(\.self)
+    props[index].move(to: FreeSpot(beside: avatar.x, in: place.space, taken: taken))
+  }
+
+  /// A new display opens where props take less space.
+  var freeSide: Display.Side { crowd(on: .right) > crowd(on: .left) ? .left : .right }
+
+  /// The ground that props take on this side, or their number as long as nobody has measured them.
+  private func crowd(on side: Display.Side) -> Double {
+    let space = Display(source: "", side: side).space(beside: avatar)
+    return props.reduce(0) { sum, prop in
+      let isHere = (prop.x < 0) == (side == .left)
+      return sum + (prop.body?.sharedGround(with: space) ?? (isHere ? 1 : 0))
+    }
+  }
+
+  /// The figure with its arms.
+  private var body: Box {
+    Box(x: avatar.x, y: 0, z: avatar.z, width: 1, height: 1.6, depth: 0.6)
+  }
+
+  /// The names of all pairs that stand in each other.
+  package var overlaps: [[String]] {
+    let bodies =
+      [(figure.addon, body)] + props.compactMap { prop in prop.body.map { (prop.id, $0) } }
+    return bodies.indices.flatMap { index in
+      bodies.dropFirst(index + 1).filter { $0.1.overlaps(bodies[index].1) }
+        .map { [bodies[index].0, $0.0] }
+    }
+  }
+}
+
+extension Display {
+  /// The display and everything in front of it, so that nothing hides the slide.
+  fileprivate func space(beside figure: StageState.Presenter) -> Box {
+    let (width, back) =
+      switch size ?? .normal {
+      case .normal: (2.9, 0.4)
+      case .large: (5.2, 1.1)
+      case .cinema: (8.0, 1.8)
+      }
+    let middle = figure.x + (side == .left ? -width : width) / 2
+    return Box(x: middle, y: 0, z: figure.z + 5 - back, width: width, height: 5, depth: 10)
+  }
+}

@@ -204,3 +204,24 @@ func anAddonCannotReachTheNetworkOrOtherFiles() async throws {
     "/addons/lamp/3/readme.md", "/addons/.incoming-1/2/main.js",
   ] { #expect(served.resolve(path) == nil, "\(path)") }
 }
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theStageMeasuresAPropBeforeItAppears() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  try staged.install(
+    "crate",
+    module: """
+      export default ({ THREE }) => {
+        const root = new THREE.Group()
+        root.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 1), new THREE.MeshBasicMaterial()))
+        root.children[0].position.y = 0.5
+        return { root }
+      }
+      """)
+  var sizes: [Box] = []
+  staged.stage.measured = { sizes.append($1) }
+  let state = try staged.state(after: [["avatar.prop.set", #"{"id":"crate"}"#]])
+  _ = try await staged.picture([(state, seconds: 0)], at: 1)
+  #expect(sizes == [try #require(Box([-1, 0, -0.5, 1, 1, 0.5]))])
+}

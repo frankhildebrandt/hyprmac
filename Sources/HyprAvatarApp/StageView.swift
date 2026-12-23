@@ -1,4 +1,5 @@
 import Foundation
+import HyprAvatarControl
 import HyprIPC
 import WebKit
 
@@ -20,6 +21,7 @@ import WebKit
   package let view: WKWebView
   package private(set) var phase = Phase.loading
   private let problems = StageProblems()
+  private let sizes = StageSizes()
   private var current: StageState?
 
   package init(files: URL, addons: URL? = nil, pictures: URL? = nil) {
@@ -32,11 +34,18 @@ import WebKit
       WKUserScript(
         source: StageProblems.isolation, injectionTime: .atDocumentStart, forMainFrameOnly: false))
     configuration.userContentController.add(problems, name: StageProblems.name)
+    configuration.userContentController.add(sizes, name: StageSizes.name)
     view = StageWebView(
       frame: CGRect(x: 0, y: 0, width: 960, height: 640), configuration: configuration)
     super.init()
     view.navigationDelegate = self
     load()
+  }
+
+  /// Called with the source and the size of every add-on before it appears.
+  package var measured: (String, Box) -> Void {
+    get { sizes.measured }
+    set { sizes.measured = newValue }
   }
 
   /// Why shown add-ons failed, by their ID.

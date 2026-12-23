@@ -4,7 +4,7 @@ import { kit } from './kit.mjs'
 
 const importModule = source => import(source)
 
-/** prepare receives the root of every item, and what it will replace, before the item counts as loaded. */
+/** prepare receives the root of every item, what it will replace and its source, before the item counts as loaded. */
 export function loader(open = importModule, prepare = () => {}) {
   const pending = new Set()
 
@@ -24,7 +24,7 @@ export function loader(open = importModule, prepare = () => {}) {
     if (typeof create !== 'function') throw new Error('Expected a function as the default export')
     const item = await make(create, source)
     if (!item?.root?.isObject3D) throw new Error('Expected { root } with a Three.js object')
-    await prepare(item.root, predecessor)
+    await prepare(item.root, predecessor, source)
     return item
   }
 

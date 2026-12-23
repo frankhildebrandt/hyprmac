@@ -235,6 +235,13 @@ import HyprIPC
     }
   }
 
+  /// The stage has built an add-on and knows its size.
+  package func measured(_ source: String, _ box: Box) {
+    guard var next = state else { return }
+    next.measure(source, box)
+    if next != state { show(next) }
+  }
+
   func savePicture() async throws -> String {
     try await picture().write(to: environment.picture, options: .atomic)
     return environment.picture.path
@@ -284,6 +291,7 @@ import HyprIPC
   private func status(_ state: StageState) throws -> Message {
     var message = activity()
     message["scene"] = try state.message()
+    message["overlaps"] = state.overlaps.isEmpty ? nil : state.overlaps
     message["lights"] = settings.lights.names
     message["configError"] = configError
     message["pendingAddons"] = desk.pending.isEmpty ? nil : desk.pending

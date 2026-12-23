@@ -8,7 +8,9 @@ const canvas = document.querySelector('canvas'), waitFor = loadingSign(document.
 const report = (source, error) =>
   globalThis.webkit?.messageHandlers.problem.postMessage({ source, message: String(error?.message ?? error) })
 
-const live = stage(canvas, report)
+const measured = (source, size) => globalThis.webkit?.messageHandlers.size?.postMessage({ source, size })
+
+const live = stage(canvas, report, measured)
 const now = () => performance.now() / 1000
 
 const fit = () => live.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2))
