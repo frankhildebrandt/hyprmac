@@ -510,6 +510,10 @@ export default function room({ THREE }) {
 }
 ```
 
+Die Lichtkante aller vier [Projektionen](AvatarTalks.md#präsentationsdisplay)
+übernimmt beim Öffnen und Schließen die Farbe des Projektors. Die offene
+Folie behält ihre eigenen Farben. Der Raum braucht dafür keinen weiteren Code.
+
 `model` und `outlet` sind zusammen optional. Baue das Gehäuse in Metern um
 einen unveränderten Ursprung. Der Boden liegt bei `y = 0`, der Lichtaustritt
 oben bei `y = 0.04` bis `0.14`. Vom Austritt aus muss der Begrenzungsrahmen

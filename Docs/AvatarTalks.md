@@ -13,7 +13,7 @@ eigenen Farben. In einem hochkanten Fenster schwebt sie über der Figur. Wähle 
 Menü **Szene** den Eintrag **Folie zeigen …** oder nenne den absoluten Pfad:
 
 ```sh
-hyprmacctl avatar display set '{ "file": "/Users/me/Slides/sales.png" }'
+hyprmacctl avatar display set '{ "projection": "scan", "file": "/Users/me/Slides/sales.png" }'
 hyprmacctl avatar display set '{ "zoom": 2, "point": { "x": 0.8, "y": 0.4, "width": 0.2, "height": 0.5 } }'
 hyprmacctl avatar display set '{ "zoom": 1, "point": null }'
 hyprmacctl avatar display remove
@@ -52,7 +52,23 @@ Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurüc
 | `zoom` | Vergrößerung von `1` bis `6` um das Detail. |
 | `side` | `left` oder `right`. Ohne Angabe öffnet sich die Anzeige dort, wo Requisiten weniger Platz einnehmen, und bleibt dann auf ihrer Seite. |
 | `size` | `normal`, `large` oder `cinema`. Mit `large` wird die Anzeige zur Leinwand für [Vorträge](#vorträge). Mit `cinema` füllt sie fast das ganze Fenster, und die Figur steht klein davor. |
-| `transition` | Wechsel zur nächsten Folie: `dissolve`, `wipe`, `slide` oder `cut`. Ohne Angabe `dissolve`. |
+| `projection` | Wie sich die Glasplatte öffnet und schließt. Die vier Varianten wechseln automatisch. |
+| `transition` | Folienwechsel auf der offenen Platte. `dissolve` blendet Fotos weich über (Standard), `wipe` wischt für einen Vergleich über das Bild, `slide` schiebt die nächste Seite herein und `cut` wechselt sofort, etwa auf ein Stichwort. |
+
+| Projektion | Öffnung und Schluss | Geeignet für |
+| --- | --- | --- |
+| `unfold` | Ein gewellter Lichtfächer öffnet sich. Beim Schließen zieht sich die Fläche zu einem Strich zusammen. | Begrüßung |
+| `scan` | Lichtzeilen steigen von unten auf. Zum Schluss bleibt ein Lichtpunkt. | Messwerte |
+| `tiles` | Kachelgruppen wachsen zusammen und lösen sich in versetzten Spalten auf. | Diagramme |
+| `line` | Eine feine horizontale Linie weitet sich zur Fläche. Am Ende ziehen sich einzelne Streifen zusammen. | Ruhige Titelfolien |
+
+Die Linse leuchtet zuerst auf und erlischt zuletzt. Das Öffnen dauert 1,6 Sekunden,
+das Schließen 1,1 Sekunden. Die Automatik nimmt nach jeder Öffnung den nächsten
+Tabelleneintrag, auch nach einer ausdrücklich gewählten Variante. Nach `line` folgt
+`unfold`. Ein Seitenwechsel oder ein erneutes Anzeigen nach `remove` öffnet die
+Platte neu. Während sie schließt, zählt nur der letzte wartende Auftrag. Eine
+neue Folie auf derselben offenen Platte, `point`, `zoom` und `size` behalten die
+laufende Projektion. Das gilt auch beim direkten Wechsel in einen Vortrag.
 
 Ein Video läuft los, sobald es erscheint, und zeigt danach sein letztes Bild. Es
 hat noch keinen Ton. In einem Vortrag mit `autoplay` wartet die Folie auf sein Ende.
@@ -315,6 +331,7 @@ Du kannst einen Vortrag auch als Text schreiben und die Datei genauso öffnen:
 
 ````markdown
 ---
+projection: line
 transition: slide
 ---
 
@@ -364,7 +381,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |
 
 Zwischen zwei `---` am Anfang der Datei stehen Angaben für den ganzen Vortrag, je
-Zeile eine: `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. `title`,
+Zeile eine: `size`, `side`, `projection`, `transition`, `autoplay`, `loop` und `seconds`. `title`,
 `author` und `date` dürfen dort auch stehen und haben keine Wirkung. Eine Karte zeigt
 nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Auf eine Folie passen bis zu
 8 Punkte mit je 160 Zeichen, 8 Schritte mit je 100 Zeichen, 8 Tabellenzeilen mit
@@ -378,8 +395,8 @@ Für volle Kontrolle übergibst du eine Liste. Jede Folie hat die Felder des
 [Präsentationsdisplays](#präsentationsdisplay):
 
 ```sh
-hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
-  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen.", "gesture": "wave" },
+hyprmacctl avatar deck open '{ "projection": "unfold", "transition": "slide", "slides": [
+  { "projection": "line", "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen.", "gesture": "wave" },
   { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
   { "file": "/Users/me/Slides/sales.png", "notes": "Erst das ganze Bild zeigen." },
   { "point": { "x": 0.8, "y": 0.4 }, "zoom": 2, "notes": "Dann das vierte Quartal." }] }'
@@ -398,7 +415,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `loop` | `true` beginnt nach der letzten Folie von vorn, etwa für einen Messestand. |
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say`, Countdown und Video und lässt sich je Folie setzen. Punkte, die nacheinander erscheinen, teilen sich die Zeit. |
 | `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. Eine Folie kann für sich eine andere Größe haben. |
-| `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
+| `side`, `projection`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
 
 - Beginnt eine Karte mit `"shown": 1`, deckt `next` erst ihre übrigen Einträge auf.
   Die Figur zeigt dabei auf den neuen Eintrag.
@@ -491,6 +508,15 @@ der Bühne. Erst dann liegt die Datei an ihrem Platz.
 
 - Der Vortrag läuft im Film immer von selbst, auch ohne `autoplay`, und nur einmal, auch
   mit `loop`. Wie lange eine Folie steht, richtet sich nach denselben Regeln wie live.
+- Der Film des offenen Vortrags startet bei Folie 1. Hast du dort auch live
+  begonnen, übernimmt der Film die tatsächlich sichtbare Projektion dieser Folie.
+  Das gilt auch, wenn die Platte beim Vortragsbeginn schon offen war. Bist du
+  live später eingestiegen, beginnt der Film mit der Vorgabe für Folie 1 oder
+  automatisch mit `unfold`.
+- Ein separat angegebener Vortrag beginnt mit einer eigenen Folge ab `unfold`
+  oder der vorgegebenen Projektion und kann mit `slide` später einsetzen.
+  Überspringst du live Folien oder schließt die Anzeige zwischendurch, kann
+  sich die Folge der Öffnungen vom Film unterscheiden.
 - Der Film beginnt mit dem Raum, dem Licht und den Requisiten, die vor dem Vortrag auf der
   Bühne standen. Offene Hinweise kommen nicht hinein. Er endet mit der letzten Folie.
 - Mit einer [Stimme](#stimme) wartet der Export, bis alle Sätze da sind. Fehlt einer, bricht

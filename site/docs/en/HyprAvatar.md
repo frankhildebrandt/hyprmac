@@ -67,7 +67,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.light <light>` | Choose a named light. It replaces the previous light completely. |
 | `avatar.photo.set <photo>` | Put a photo behind the scene or change its crop. |
 | `avatar.photo.remove` | Return to the backdrop without a photo. |
-| `avatar.display.set <display>` | Show a slide or a drawn card beside the figure or point at a detail. |
+| `avatar.display.set <display>` | Show a slide or a drawn card beside the figure or point at a detail. `projection` controls the opening and `transition` the slide change. |
 | `avatar.display.remove` | Close the display. |
 | `avatar.deck.open <deck>` | Start a talk from a PDF, a Markdown file or your own slides. |
 | `avatar.deck.go <slide>` | Turn the pages: `next`, `previous`, `first`, `last` or a number. `play` and `pause` control a talk that runs by itself. |

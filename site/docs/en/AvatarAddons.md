@@ -507,6 +507,10 @@ export default function room({ THREE }) {
 }
 ```
 
+The luminous edge of all four [projections](AvatarTalks.md#presentation-display)
+uses the projector colour when opening and closing. The open slide keeps its
+own colours. The room needs no extra code.
+
 `model` and `outlet` are optional as a pair. Build the casing in metres with
 an untransformed root. Its base sits at `y = 0` and its outlet at the top,
 between `y = 0.04` and `0.14`. From the outlet, the bounding box must extend

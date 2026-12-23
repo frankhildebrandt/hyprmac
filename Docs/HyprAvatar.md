@@ -66,7 +66,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.light <light>` | Eine benannte Lichtstimmung wählen. Sie ersetzt das bisherige Licht vollständig. |
 | `avatar.photo.set <photo>` | Ein Foto hinter die Szene legen oder seinen Ausschnitt ändern. |
 | `avatar.photo.remove` | Zum Hintergrund ohne Foto zurückkehren. |
-| `avatar.display.set <display>` | Eine Folie oder eine gezeichnete Karte neben der Figur zeigen oder auf ein Detail deuten. |
+| `avatar.display.set <display>` | Eine Folie oder eine gezeichnete Karte neben der Figur zeigen oder auf ein Detail deuten. `projection` bestimmt die Öffnung, `transition` den Folienwechsel. |
 | `avatar.display.remove` | Die Anzeige schließen. |
 | `avatar.deck.open <deck>` | Einen Vortrag aus einem PDF, einer Markdown-Datei oder eigenen Folien beginnen. |
 | `avatar.deck.go <slide>` | Blättern: `next`, `previous`, `first`, `last` oder eine Zahl. `play` und `pause` steuern den Ablauf von selbst. |
