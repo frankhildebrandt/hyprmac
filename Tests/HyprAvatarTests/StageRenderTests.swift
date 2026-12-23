@@ -385,3 +385,40 @@ func aCinemaProjectorClearsTheSubtitles() async throws {
   }
   #expect(columns >= 5, "Visible lens width in pixels: \(columns)")
 }
+
+/// Sample the slide colours, excluding the moving figure and the light around the glass.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func projectionShapesDifferOnlyDuringTheirEntranceAndExit() async throws {
+  let pictures = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: pictures) }
+  try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
+  let empty = try StageState(light: "day", camera: .auto, lights: LightTable())
+  var openings = Set<[Int]>(), middles = Set<[Int]>(), endings = Set<[Int]>()
+  for style in Display.Projection.allCases {
+    let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
+    stage.show(empty)
+    while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+    _ = try await stage.view.callAsyncJavaScript("avatar.running = false", contentWorld: .page)
+    var state = empty
+    var slide = Display(source: "/slides/a.png", side: .right)
+    slide.projection = style
+    state.show(slide)
+    func sample(_ seconds: Double, closing: Bool = false) async throws -> [Int] {
+      let states = closing ? [(empty, 14.0)] : seconds < 11 ? [(empty, 0.0), (state, 10.0)] : []
+      let data = try await stage.still(states, at: seconds, width: 640, height: 360)
+      let image = try #require(NSBitmapImageRep(data: data))
+      return try stride(from: 40, to: 320, by: 6).flatMap { y in
+        try stride(from: 280, to: 630, by: 6).map { x in
+          let pixel = try #require(image.colorAt(x: x, y: y))
+          return Int((pixel.redComponent - pixel.blueComponent) * 2)
+        }
+      }
+    }
+    openings.insert(try await sample(10.8))
+    middles.insert(try await sample(13))
+    endings.insert(try await sample(14.55, closing: true))
+  }
+  #expect(openings.count == 4)
+  #expect(middles.count == 1)
+  #expect(endings.count == 4)
+}

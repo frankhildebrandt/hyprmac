@@ -3,6 +3,7 @@ import {
   AdditiveBlending, Color, DoubleSide, Group, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import { blend, effects } from './blend.mjs'
+import { projection, projections } from './projection.mjs'
 import { projector } from './projector.mjs'
 import { border, onGlass, ratioOf } from './layout.mjs'
 
@@ -45,23 +46,7 @@ const glass = `
     return vec4(light, clamp(max(a, line * mix(.4, 1., reached)), 0., 1.));
   }
 
-  /** The glass grows out of the corner next to the figure behind a rippling front. */
-  vec4 unfold(vec4 colour, vec2 uv) {
-    vec2 seed = (uv - origin) * size;
-    float wave = length(seed) / length(max(abs(origin), abs(1. - origin)) * size);
-    float turbulence = sin(seed.x*8. - seed.y*4. + seconds*1.4) * .044
-      + sin(19.*seed.y + 4.*sin(4.2*seed.x) + seconds*2.) * .022
-      + sin(45.*seed.y + 23.*seed.x + seconds*4.) * .004;
-    float front = alpha * 1.35 - .13 - wave + turbulence;
-    float filament = exp(-abs(front) * 76.) + .59 * exp(-abs(front + .026) * 180.);
-    float breathe = exp(-abs(front) * 17.);
-    float onset = 1. - smoothstep(.85, 1., alpha);
-    float ripple = (.06 + .075 * sin(52.*wave - seconds*5. + turbulence*21.)) * breathe;
-    float spark = pow(max(0., sin(207.*seed.y + sin(25.*seed.x) * 1.6)), 7.);
-    colour.rgb += onset * vec3(.36,1.7,1.95) * (ripple + filament*.47 + breathe*spark*.30);
-    colour.a *= max(smoothstep(-.067, .13, front), onset * (.44*filament + .51*breathe));
-    return colour;
-  }
+  ${projection}
 
   /**
    * An orange outline with a dark seam around the detail, round without a given width. It reads on any slide
@@ -92,7 +77,7 @@ const glass = `
     vec2 q = abs(p) - size * .5;
     float edge = max(q.x, q.y);
     vec4 colour = edge <= 0. ? vec4(artwork(uv), 1.) : frame(p, q, edge);
-    colour = highlight(unfold(colour, uv), uv, edge);
+    colour = projectGlass(highlight(colour, uv, edge));
     if (colour.a < .004 || alpha < .001) discard;
     gl_FragColor = colour;
     #include <colorspace_fragment>
@@ -123,6 +108,7 @@ export function glassPlate() {
     slide: { value: null }, outgoing: { value: null }, view: { value: new Vector3() }, oldView: { value: new Vector3() },
     ratios: { value: new Vector2(1, 1) }, fraction: { value: 1 }, effect: { value: 0 }, size: { value: new Vector2() },
     mark: { value: new Vector2() }, extent: { value: new Vector2() }, origin: { value: new Vector2() },
+    style: { value: 0 }, reveal: { value: 0 }, retire: { value: 0 },
     seconds: { value: 0 }, alpha: { value: 0 }, glow: { value: 0 },
     progress: { value: 0 }, talking: { value: 0 }, aperture: { value: 0 }, power: { value: 0 },
   }
@@ -147,7 +133,7 @@ export function glassPlate() {
     uniforms.aperture.value = light.place(frame, outside, projector)
   }
 
-  function show({ texture, view, outgoing, fraction, effect, alpha, reveal, retire, mark, markView, glow, progress, talking }, time) {
+  function show({ texture, view, outgoing, fraction, effect, alpha, projection, reveal, retire, mark, markView, glow, progress, talking }, time) {
     const { x: width, y: height } = uniforms.size.value
     uniforms.slide.value = texture
     uniforms.outgoing.value = outgoing?.texture ?? null
@@ -159,6 +145,9 @@ export function glassPlate() {
     uniforms.effect.value = effects[effect]
     uniforms.seconds.value = time
     uniforms.alpha.value = alpha
+    uniforms.style.value = projections[projection]
+    uniforms.reveal.value = reveal
+    uniforms.retire.value = retire
     const power = MathUtils.smoothstep(reveal, .06, .25) * (1 - MathUtils.smoothstep(retire, .75, .93))
     beam.visible = power > 0
     uniforms.power.value = power
