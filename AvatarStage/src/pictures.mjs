@@ -31,12 +31,13 @@ export function pictures(report, load = loadTexture) {
     }
   }
 
-  /** Every loaded movie shows its picture of this time. */
+  /** Every loaded movie shows its picture of this time. One that makes way goes on as before. */
   function play(time, loops) {
+    if (ready) ready.loops = loops
     for (const texture of textures) {
       if (!texture.play) continue
       texture.start ??= time
-      texture.play(time - texture.start, loops)
+      texture.play(time - texture.start, texture.loops)
     }
   }
 

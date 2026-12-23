@@ -6,14 +6,21 @@
 import { Box3 } from 'three'
 import { castOnFloor } from '../room/shadow.mjs'
 import { callClock } from './calls.mjs'
+import { free } from './free.mjs'
 
 export function holder({ create, parent, report, initial, light, isDrawn = false }) {
   let wanted, shown, item = initial, failed = false, coming
   const bounds = new Box3(), shade = new Box3()
   show(initial)
 
+  /** The initial item can come back and stays in memory. */
+  function drop(gone) {
+    if (gone && gone !== initial) free(gone.root)
+  }
+
   function show(next, choice = wanted) {
     item?.root.removeFromParent()
+    drop(item)
     item = next
     shown = choice
     failed = false
@@ -26,6 +33,7 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
   }
 
   function change(next) {
+    if (coming && coming.next !== item) drop(coming.next)
     if (light && isDrawn) coming = { next, choice: wanted }
     else show(next)
   }
@@ -50,6 +58,7 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
 
   /** The item closes in the light and nothing follows it. */
   function leave(time) {
+    if (coming && coming.next !== item) drop(coming.next)
     coming = undefined
     wanted = {}
     light.leave(time)
@@ -59,6 +68,7 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
     try {
       const next = source ? await create(source) : initial
       if (source === wanted.source) change(next)
+      else drop(next)
     } catch (error) {
       report(source, error)
     }
@@ -83,9 +93,13 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
     try {
       item.update(input, time)
     } catch (error) {
-      failed = true
-      report(shown.source, error)
+      fail(error)
     }
   }
-  return { set, advance, calls, update, again, leave, bounds, shade, get item() { return item } }
+
+  function fail(error) {
+    failed = true
+    report(shown.source, error)
+  }
+  return { set, advance, calls, update, fail, again, leave, remove: () => drop(item), bounds, shade, get item() { return item } }
 }

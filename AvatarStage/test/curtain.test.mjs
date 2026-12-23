@@ -81,3 +81,18 @@ test('furniture casts its soft shadow only while it is there', () => {
   light.leave(20)
   assert.deepEqual([20, 20.4, 20.89].map(casts), [true, true, false])
 })
+
+test('a room that leaves while it builds up goes back the way it came', () => {
+  const light = curtain(new Group()), wall = new Mesh(new BoxGeometry(12, 3, 4), new MeshBasicMaterial())
+  light.body.add(wall)
+  const bounds = new Box3(new Vector3(-6, 0, -2), new Vector3(6, 3, 2)), sees = (x, time) => {
+    light.draw(time, bounds)
+    return wall.material.clippingPlanes[0].distanceToPoint(new Vector3(x, 0, 0)) >= 0
+  }
+  light.arrive(10)
+  assert.deepEqual([-3, 3].map(x => sees(x, 10.75)), [true, false])
+  light.leave(10.75)
+  assert.deepEqual([-3, 3].map(x => sees(x, 10.75)), [true, false])
+  assert.equal(sees(-3, 11.19), false)
+  assert.ok(light.isClosed(11.3))
+})

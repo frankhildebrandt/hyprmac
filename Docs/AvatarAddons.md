@@ -451,7 +451,8 @@ sind gesperrt. Lege alles, was du brauchst, in den Ordner.
   `jpg`, `jpeg`, `webp`, `md` und `txt`. Verknüpfungen werden abgelehnt.
 - Bis zu 24 Requisiten stehen gleichzeitig auf der Bühne.
 - Ein Fehler in `update` hält nur dieses Add-on an und erscheint in
-  `addonErrors`. Eine Endlosschleife hält die ganze Bühne an. Entferne das
+  `addonErrors`. Lässt es sich danach nicht zeichnen, etwa ohne Material, blendet
+  die Bühne es aus und meldet es ebenso. Eine Endlosschleife hält die ganze Bühne an. Entferne das
   Add-on dann mit `avatar_addon_remove` und starte HyprAvatar neu.
 - Verwende nur Modelle und Bilder, die der Benutzer nutzen darf.
 

@@ -46,10 +46,15 @@ function columnOf() {
 export function beam(parent, wait = 0) {
   const body = new Group(), column = columnOf(), size = new Vector3(), middle = new Vector3()
   parent.add(body, column)
-  let start = -Infinity, isLeaving = false
+  let start = -Infinity, isLeaving = false, widest = 1
 
+  /** How far the item is open while it arrives. */
+  const opened = time => smootherstep(time - start, .08, opening)
+
+  /** Closes from its present width, so that nothing jumps up that nobody has seen. */
   function leave(time) {
     if (isLeaving) return
+    widest = opened(time)
     isLeaving = true
     start = time
   }
@@ -66,11 +71,11 @@ export function beam(parent, wait = 0) {
   /** Draw the moment around an item with these bounds. */
   function draw(time, bounds) {
     const age = time - start
-    const width = isLeaving ? 1 - smoothstep(age, 0, closing) : smootherstep(age, .08, opening)
-    const strength = isLeaving ? smoothstep(age, 0, .2) * (1 - smoothstep(age, closing, closing + fading))
+    const width = isLeaving ? widest * (1 - smoothstep(age, 0, closing)) : opened(time)
+    const strength = isLeaving ? Number(widest > 0) * smoothstep(age, 0, .2) * (1 - smoothstep(age, closing, closing + fading))
       : smoothstep(age, -wait, 0) * (1 - smoothstep(age, .2, opening + .15))
     body.scale.set(Math.max(thin, width), lerp(1.08, 1, width), Math.max(thin, width))
-    body.visible = isLeaving ? age < closing : age >= 0
+    body.visible = isLeaving ? widest > 0 && age < closing : age >= 0
     column.visible = strength > 0 && !bounds.isEmpty()
     if (!column.visible) return
     bounds.getSize(size)

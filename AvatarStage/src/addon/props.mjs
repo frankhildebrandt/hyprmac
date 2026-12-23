@@ -50,9 +50,10 @@ function prop(scene, options) {
 
   function remove() {
     group.removeFromParent()
+    place.remove()
     light.dispose()
   }
-  return { set, draw, box, leave, isGone, remove }
+  return { place, set, draw, box, leave, isGone, remove }
 }
 
 export function props(scene, options) {
@@ -83,5 +84,6 @@ export function props(scene, options) {
   }
 
   const boxes = () => [...shown].map(([id, item]) => ({ id, box: item.box() })).filter(({ box }) => !box.isEmpty())
-  return { set, draw, boxes }
+  const places = () => [...shown.values(), ...leaving].map(item => item.place)
+  return { set, draw, boxes, places }
 }

@@ -18,9 +18,10 @@ function draw(time) {
   live.draw(time)
 }
 
+/** The next picture is due even if this one fails. */
 function loop() {
-  draw(now())
   requestAnimationFrame(loop)
+  draw(now())
 }
 
 /** A movie needs a moment to find the picture of this time. */
@@ -30,9 +31,17 @@ async function complete(time) {
   draw(time)
 }
 
-/** A covered window has no drawing loop. Changes still begin as soon as everything has loaded. */
+/**
+ * A covered window has no drawing loop. The new state still starts from where the last one would be
+ * by now, and changes begin as soon as everything has loaded.
+ */
 async function show(state) {
-  live.show(state, now())
+  const time = now()
+  try {
+    if (drawn) catchUp(time)
+  } finally {
+    live.show(state, time)
+  }
   await live.settled()
   draw(now())
 }

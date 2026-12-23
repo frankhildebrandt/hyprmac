@@ -3,6 +3,7 @@ import {
   ACESFilmicToneMapping, Group, MathUtils, PCFShadowMap, PerspectiveCamera, WebGLRenderer,
 } from 'three'
 import { beam } from './addon/beam.mjs'
+import { blame } from './addon/blame.mjs'
 import { curtain } from './addon/curtain.mjs'
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
@@ -71,7 +72,7 @@ export function stage(canvas, report) {
     return yielding({ ...aim, goal: mark.worldToLocal(aim.goal.clone()) }, busy, stride)
   }
 
-  function draw(time) {
+  function paint(time) {
     actor.advance(time)
     const { height = usualHeight } = actor.item, aspect = canvas.width / canvas.height
     const { pose, step, busy, words } = acting.at(time, news.feeling(time))
@@ -95,6 +96,16 @@ export function stage(canvas, report) {
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(room, time, subject),
     })
   }
+
+  /** One add-on that cannot be drawn does not take the others along. */
+  function draw(time) {
+    try {
+      paint(time)
+    } catch (error) {
+      blame([actor, scenery, ...furniture.places()], () => paint(time), error)
+    }
+  }
+
   /** Wait until every requested add-on and picture is there or has failed. */
   const settled = () => Promise.all([addons.settled(), set.settled(), screen.settled()])
   return { show, draw, resize, settled }
