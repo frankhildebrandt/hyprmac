@@ -84,7 +84,7 @@ import Testing
   let request = #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#
   let reply = try Wire.decode(#require(RPC.reply(request, mcp: true) { _ in [:] }))
   let instructions = try #require((reply["result"] as? Object)?["instructions"] as? String)
-  for tool in ["avatar_prop_list", "avatar_prop_set", "avatar_prop_call"] {
+  for tool in ["avatar_prop_list", "avatar_prop_set", "avatar_prop_call", "avatar_display_set"] {
     #expect(instructions.contains(tool))
     #expect(Command.all.contains { $0.tool == tool })
   }

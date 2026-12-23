@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { photos } from '../src/room/photos.mjs'
+import { pictures } from '../src/pictures.mjs'
 
 /** Photos that arrive only when the test lets them. */
 function library() {
@@ -15,7 +15,7 @@ function library() {
 
 test('a photo is available once it has loaded and freed once nobody shows it', async () => {
   const { load, arrive, disposed } = library()
-  const store = photos(assert.fail, load)
+  const store = pictures(assert.fail, load)
   store.use('a')
   assert.equal(store.get('a'), undefined)
   await arrive('a')
@@ -30,7 +30,7 @@ test('a photo is available once it has loaded and freed once nobody shows it', a
 
 test('a photo that comes too late is never shown', async () => {
   const { load, arrive, disposed } = library()
-  const store = photos(assert.fail, load)
+  const store = pictures(assert.fail, load)
   store.use('a')
   store.use('b')
   await arrive('b')
@@ -41,7 +41,7 @@ test('a photo that comes too late is never shown', async () => {
 
 test('a missing photo is reported and does not hold up the stage', async () => {
   const { load, waiting } = library(), problems = []
-  const store = photos((source, error) => problems.push([source, error.message]), load)
+  const store = pictures((source, error) => problems.push([source, error.message]), load)
   store.use('a')
   waiting.get('a').reject(new Error('gone'))
   await store.settled()

@@ -2,9 +2,9 @@
 
 HyprAvatar is a stage for a 3D figure that is built to speak. **Axo**, an
 axolotl in a hoodie, stands in a seamless room. Control the light, spotlights,
-backdrop, gestures, position and camera through MCP, the CLI, Lua or the app
+backdrop, slides, gestures, position and camera through MCP, the CLI, Lua or the app
 menu. Install further figures, rooms and props with functions of their own as
-[add-ons](#add-ons). Voice, presentations and films follow in
+[add-ons](#add-ons). Voice and films follow in
 [separate steps](#still-to-come).
 
 The app runs on Apple Silicon with macOS 26 or later and needs no other app.
@@ -42,6 +42,8 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.light <light>` | Choose a named light. It replaces the previous light completely. |
 | `avatar.photo.set <photo>` | Put a photo behind the scene or change its crop. |
 | `avatar.photo.remove` | Return to the backdrop without a photo. |
+| `avatar.display.set <display>` | Show a slide beside the figure or point at a detail. |
+| `avatar.display.remove` | Close the display. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
 | `avatar.move <x> <z>` | Walk to a mark. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
@@ -65,7 +67,7 @@ and `stageError` gives the reason.
 
 ### Camera and window
 
-`auto` is the default. The framing follows the size of the figure, all props and
+`auto` is the default. The framing follows the size of the figure, the display, all props and
 the shape of the window. When something is added, grows or moves, the camera
 follows smoothly. The scenery of rooms does not count. All other framings stay
 on the figure.
@@ -75,7 +77,7 @@ without a title bar, and without activating the window first.
 
 ### Reload and restart
 
-HyprAvatar remembers the scene with its light, photo, figure, room, position,
+HyprAvatar remembers the scene with its light, photo, slide, figure, room, position,
 camera and all props with their last values. After a restart or reload, everything is
 back. Gestures and movements don't play again. `avatar.scene.reset` returns to
 the scene from the Lua file.
@@ -150,6 +152,36 @@ access them.
 The photo stays flat and does not move with the camera. With the camera `auto`,
 everyone stands near the lower edge. A picture with free ground in front works
 best. A room add-on with its own rear wall covers it.
+
+### Presentation display
+
+A glass plate beside the figure shows slides, charts and screenshots in their own
+colors. In a portrait window it floats above the figure. Choose **Show Slide…** in
+the **Scene** menu or pass the absolute path:
+
+```sh
+hyprmacctl avatar display set '{ "file": "/Users/me/Slides/sales.png" }'
+hyprmacctl avatar display set '{ "zoom": 2, "point": { "x": 0.8, "y": 0.4, "width": 0.2, "height": 0.5 } }'
+hyprmacctl avatar display set '{ "zoom": 1, "point": null }'
+hyprmacctl avatar display remove
+```
+
+The figure briefly looks at every new slide. With `point` it points at the detail,
+and an outline highlights it. Figures from add-ons can do this too. During a
+gesture or on the way to another mark, the figure takes its arm back.
+
+| Field | Meaning |
+| --- | --- |
+| `file` | Absolute path of a picture, such as PNG, JPEG or HEIC. |
+| `point` | Middle of the detail with `x` and `y` from the top left, `0` to `1`. With `width` and `height` the outline is a rectangle, without them it is round. `null` takes it away. |
+| `zoom` | Magnification from `1` to `6` around the detail. |
+| `side` | `left` or `right`. By default the display opens where fewer props stand and then stays on its side. |
+| `transition` | Change to the next slide: `dissolve`, `wipe`, `slide` or `cut`. The default is `dissolve`. |
+
+Positions always refer to the whole slide, even when it is magnified. Another
+slide starts without a detail or magnification. HyprAvatar stores a copy, reduced
+to 4K, in `~/.hypravatar/slides` and keeps only the current one. If you changed the
+file, pass it in `file` again.
 
 ## Add-ons
 
@@ -244,7 +276,6 @@ Neither opens a window.
 
 ## Still to come
 
-- Presentation display for slides
 - Speech from cloud models with lip sync
 - Film export
 - Updates and inclusion in the shared DMG

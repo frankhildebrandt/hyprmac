@@ -58,11 +58,11 @@ func theSceneReturnsAfterThePageWasReloaded() async throws {
 /// The photo fills the picture after the grid has passed, and it follows the light.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aPhotoAppearsBehindTheGridAndDimsWithTheLight() async throws {
-  let photos = FileManager.default.temporaryDirectory.appending(
-    path: "photos-" + UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: photos) }
-  try save(redAndBlue(), to: photos.appending(path: "a.png"))
-  let stage = StageView(files: URL(filePath: try #require(files)), photos: photos)
+  let pictures = FileManager.default.temporaryDirectory.appending(
+    path: "pictures-" + UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: pictures) }
+  try save(redAndBlue(), to: pictures.appending(path: "photos/a.png"))
+  let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
   let empty = try StageState(light: "day", camera: .full, lights: LightTable())
   stage.show(empty)
   while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
@@ -97,4 +97,26 @@ func theEmptyHolodeckKeepsItsGrid() async throws {
   let row = try (0..<100).map { try #require(picture.colorAt(x: $0, y: 40)).blueComponent }
   #expect(try #require(row.min()) < 0.35)
   #expect(try #require(row.max()) - (try #require(row.min())) > 0.1)
+}
+
+/// The slide keeps its own colours. Red is left of the middle of the display, blue is right of it.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theDisplayShowsTheSlideInItsOwnColours() async throws {
+  let pictures = FileManager.default.temporaryDirectory.appending(
+    path: "pictures-" + UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: pictures) }
+  try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
+  let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
+  var state = try StageState(light: "day", camera: .auto, lights: LightTable())
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  state.display = Display(source: "/slides/a.png", side: .right)
+  let data = try await stage.still([(state, seconds: 0)], at: 12, width: 960, height: 540)
+  let picture = try #require(NSBitmapImageRep(data: data))
+  let row = try (0..<960).map { try #require(picture.colorAt(x: $0, y: 230)) }
+  let red = row.indices.filter { row[$0].redComponent > 0.97 && row[$0].blueComponent < 0.03 }
+  let blue = row.indices.filter { row[$0].blueComponent > 0.97 && row[$0].redComponent < 0.03 }
+  #expect(red.count > 150 && blue.count > 150)
+  #expect(try #require(red.max()) < (try #require(blue.min())))
+  #expect(try #require(blue.max()) < 950)
 }

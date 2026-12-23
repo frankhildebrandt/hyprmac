@@ -25,7 +25,10 @@ import HyprIPC
       add(scene, title, .light, name)
     }
     scene.addItem(.separator())
-    choose(scene, text("Photo as Backdrop…"), #selector(choosePhoto))
+    choose(scene, text("Show Slide…"), #selector(choosePicture), for: .setDisplay)
+    add(scene, text("Close Display"), .removeDisplay)
+    scene.addItem(.separator())
+    choose(scene, text("Photo as Backdrop…"), #selector(choosePicture), for: .setPhoto)
     add(scene, text("Remove Photo"), .removePhoto)
     scene.addItem(.separator())
     add(scene, text("Reset Scene"), .resetScene)
@@ -44,7 +47,7 @@ import HyprIPC
 
   private func addAddons(_ addons: [AddonManifest], _ text: AppText) {
     let section = section(text("Add-ons"))
-    choose(section, text("Install Add-on…"), #selector(chooseAddon))
+    choose(section, text("Install Add-on…"), #selector(chooseAddon), for: .installAddon)
     section.addItem(.separator())
     add(section, "Axo", .use, "axo")
     add(section, text("Empty Stage"), .use, "construct")
@@ -57,21 +60,21 @@ import HyprIPC
     }
   }
 
-  @objc private func chooseAddon() {
+  @objc private func chooseAddon(_ item: NSMenuItem) {
     let panel = NSOpenPanel()
     panel.canChooseDirectories = true
     panel.canChooseFiles = false
     guard panel.runModal() == .OK, let folder = panel.url else { return }
-    send([AvatarCommand.installAddon.rawValue, folder.path])
+    invoke(item, folder.path)
   }
 
-  @objc private func choosePhoto() {
+  @objc private func choosePicture(_ item: NSMenuItem) {
     let panel = NSOpenPanel()
     panel.allowedContentTypes = [.image]
     guard panel.runModal() == .OK, let file = panel.url,
-      let photo = try? Wire.encode(["file": file.path])
+      let picture = try? Wire.encode(["file": file.path])
     else { return }
-    send([AvatarCommand.setPhoto.rawValue, photo])
+    invoke(item, picture)
   }
 
   private static func title(of shot: CameraShot) -> String {
@@ -100,14 +103,20 @@ import HyprIPC
     menu.addItem(item)
   }
 
-  /// An entry that first opens a file panel.
-  private func choose(_ menu: NSMenu, _ title: String, _ action: Selector) {
+  /// An entry that first opens a file panel for the value of its command.
+  private func choose(
+    _ menu: NSMenu, _ title: String, _ action: Selector, for command: AvatarCommand
+  ) {
     let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
     item.target = self
+    item.representedObject = [command.rawValue]
     menu.addItem(item)
   }
 
-  @objc private func invoke(_ item: NSMenuItem) {
-    if let args = item.representedObject as? [String] { send(args) }
+  @objc private func invoke(_ item: NSMenuItem) { invoke(item, nil) }
+
+  private func invoke(_ item: NSMenuItem, _ value: String?) {
+    guard let args = item.representedObject as? [String] else { return }
+    send(args + [value].compactMap(\.self))
   }
 }

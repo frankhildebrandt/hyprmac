@@ -1,7 +1,7 @@
 import Foundation
 import WebKit
 
-/// Serves the bundled stage, the installed add-ons and the photo to WebKit. Nothing else is reachable.
+/// Serves the bundled stage, the installed add-ons and the shown pictures to WebKit. Nothing else is reachable.
 @MainActor final class StageFiles: NSObject, WKURLSchemeHandler {
   static let scheme = "avatar"
   static let page = URL(string: "avatar://stage/index.html")
@@ -11,12 +11,12 @@ import WebKit
   ]
   private let directory: URL
   private let addons: URL?
-  private let photos: URL?
+  private let pictures: URL?
 
-  init(directory: URL, addons: URL?, photos: URL?) {
+  init(directory: URL, addons: URL?, pictures: URL?) {
     self.directory = directory
     self.addons = addons
-    self.photos = photos
+    self.pictures = pictures
   }
 
   func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
@@ -40,8 +40,10 @@ import WebKit
     }
     guard !parts.contains(where: { $0.hasPrefix(".") }) else { return nil }
     let kind = URL(filePath: path).pathExtension.lowercased()
-    if let photos, parts.count == 2, parts[0] == "photos", let type = PhotoStore.types[kind] {
-      return (photos.appending(path: parts[1]), type)
+    if let pictures, parts.count == 2, PictureStore.Place(rawValue: parts[0]) != nil,
+      let type = PictureStore.types[kind]
+    {
+      return (pictures.appending(path: parts.joined(separator: "/")), type)
     }
     guard let addons, parts.count > 3, parts[0] == "addons", let type = AddonFolder.served[kind]
     else { return nil }

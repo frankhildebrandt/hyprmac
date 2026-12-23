@@ -6,7 +6,9 @@ import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
 import { body, framing, usualHeight } from './camera.mjs'
+import { display } from './display/display.mjs'
 import { figure } from './figure/figure.mjs'
+import { attend } from './motion/attend.mjs'
 import { performer } from './motion/performer.mjs'
 import { room } from './room/room.mjs'
 
@@ -24,6 +26,7 @@ export function stage(canvas, report) {
   const set = room(renderer, camera, mark, report)
   const scenery = holder({ create, report, parent: set.scene })
   const furniture = props(set.scene, { create, report })
+  const screen = display(set.scene, report)
   const acting = performer()
   const frame = framing(camera)
 
@@ -42,22 +45,33 @@ export function stage(canvas, report) {
     actor.use(state.figure.source)
     scenery.use(state.place.source)
     furniture.set(state.props, time)
+    screen.set(state.display)
+  }
+
+  /** What the figure attends to from its own point of view. Gestures and steps need the arms. */
+  function attention(busy, { stride }) {
+    const aim = screen.attention
+    if (!aim) return undefined
+    mark.updateMatrixWorld()
+    return { ...aim, goal: mark.worldToLocal(aim.goal.clone()), strength: aim.strength * (1 - busy) * (1 - stride) }
   }
 
   function draw(time) {
-    const { pose, step } = acting.at(time)
-    actor.update({ pose, step }, time)
+    const { height = usualHeight } = actor.item, aspect = canvas.width / canvas.height
+    const { pose, step, busy } = acting.at(time)
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
+    screen.draw(time, mark.position, aspect, height)
+    actor.update({ pose: attend(pose, attention(busy, step), height), step }, time)
     scenery.update({}, time)
     furniture.draw(time)
-    const { height = usualHeight } = actor.item
     const boxes = furniture.boxes()
-    frame.place(mark.position, time, canvas.width / canvas.height, height, boxes, Boolean(photo))
+    const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space }]
+    frame.place(mark.position, time, aspect, height, seen, Boolean(photo))
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     set.draw(time, shades.filter(shade => !shade.isEmpty()))
   }
-  /** Wait until every requested add-on and photo is there or has failed. */
-  const settled = () => Promise.all([addons.settled(), set.settled()])
+  /** Wait until every requested add-on and picture is there or has failed. */
+  const settled = () => Promise.all([addons.settled(), set.settled(), screen.settled()])
   return { show, draw, resize, settled }
 }

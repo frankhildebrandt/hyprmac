@@ -187,12 +187,12 @@ func anAddonCannotReachTheNetworkOrOtherFiles() async throws {
 @MainActor @Test func onlyStageFilesAndInstalledAddonFilesHaveAnAddress() {
   let served = StageFiles(
     directory: URL(filePath: "/stage"), addons: URL(filePath: "/addons"),
-    photos: URL(filePath: "/photos"))
+    pictures: URL(filePath: "/pictures"))
   #expect(served.resolve("/index.html")?.file.path == "/stage/index.html")
   #expect(served.resolve("/addons/lamp/3/parts/a.glb")?.file.path == "/addons/lamp/parts/a.glb")
-  #expect(served.resolve("/photos/a1.jpg")?.file.path == "/photos/a1.jpg")
+  #expect(served.resolve("/photos/a1.jpg")?.file.path == "/pictures/photos/a1.jpg")
   for path in [
-    "/photos/a1.txt", "/photos/.a.jpg", "/photos/../a.jpg", "/photos/sub/a.jpg",
+    "/photos/a1.txt", "/other/a1.jpg", "/photos/.a.jpg", "/photos/../a.jpg", "/photos/sub/a.jpg",
     "/addons/lamp/3/../../../etc/a.json", "/addons/lamp/main.js", "/other.js", "/addons/../1/a.js",
     "/addons/lamp/3/readme.md", "/addons/.incoming-1/2/main.js",
   ] { #expect(served.resolve(path) == nil, "\(path)") }

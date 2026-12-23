@@ -2,9 +2,9 @@
 
 HyprAvatar ist eine Bühne für eine sprechfähige 3D-Figur. **Axo**, ein
 Axolotl im Hoodie, steht in einem nahtlosen Raum. Licht, Scheinwerfer,
-Hintergrund, Gesten, Position und Kamera steuerst du über MCP, CLI, Lua oder
+Hintergrund, Folien, Gesten, Position und Kamera steuerst du über MCP, CLI, Lua oder
 das App-Menü. Weitere Figuren, Räume und Requisiten mit eigenen Funktionen
-spielst du als [Add-on](#add-ons) ein. Die Stimme, Präsentationen und Filme
+spielst du als [Add-on](#add-ons) ein. Stimme und Filme
 folgen in [eigenen Schritten](#noch-offen).
 
 Die App läuft auf Apple Silicon ab macOS 26 und braucht keine andere App.
@@ -42,6 +42,8 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.light <light>` | Eine benannte Lichtstimmung wählen. Sie ersetzt das bisherige Licht vollständig. |
 | `avatar.photo.set <photo>` | Ein Foto hinter die Szene legen oder seinen Ausschnitt ändern. |
 | `avatar.photo.remove` | Zum Hintergrund ohne Foto zurückkehren. |
+| `avatar.display.set <display>` | Eine Folie neben der Figur zeigen oder auf ein Detail deuten. |
+| `avatar.display.remove` | Die Anzeige schließen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
@@ -66,7 +68,7 @@ Bewegung läuft danach noch. `stage` im Status meldet `loading`, `ready` oder
 ### Kamera und Fenster
 
 `auto` ist die Voreinstellung. Der Ausschnitt richtet sich nach der Größe der
-Figur, nach allen Requisiten und nach der Form des Fensters. Kommt etwas dazu,
+Figur, nach Anzeige und Requisiten und nach der Form des Fensters. Kommt etwas dazu,
 wächst es oder wandert es, zieht die Kamera weich nach. Kulissen von Räumen
 zählen nicht mit. Alle anderen Ausschnitte bleiben bei der Figur.
 
@@ -75,7 +77,7 @@ auch gekachelt ohne Titelzeile und ohne das Fenster vorher zu aktivieren.
 
 ### Neu laden und neu starten
 
-HyprAvatar merkt sich die Szene mit Licht, Foto, Figur, Raum, Position, Kamera und
+HyprAvatar merkt sich die Szene mit Licht, Foto, Folie, Figur, Raum, Position, Kamera und
 allen Requisiten samt ihren zuletzt gesetzten Werten. Nach einem Neustart oder
 Neuladen steht alles wieder da. Gesten und Bewegungen laufen dabei nicht erneut
 ab. `avatar.scene.reset` kehrt zur Szene aus der Lua-Datei zurück.
@@ -151,6 +153,36 @@ beim ersten Mal, ob HyprAvatar zugreifen darf.
 Das Foto bleibt flach und bewegt sich bei einer Kamerafahrt nicht mit. Mit der
 Kamera `auto` stehen alle nahe am unteren Rand. Am besten passt ein Bild mit
 freiem Boden im Vordergrund. Ein Raum-Add-on mit eigener Rückwand verdeckt es.
+
+### Präsentationsdisplay
+
+Eine Glasplatte neben der Figur zeigt Folien, Diagramme und Screenshots in ihren
+eigenen Farben. In einem hochkanten Fenster schwebt sie über der Figur. Wähle im
+Menü **Szene** den Eintrag **Folie zeigen …** oder nenne den absoluten Pfad:
+
+```sh
+hyprmacctl avatar display set '{ "file": "/Users/me/Slides/sales.png" }'
+hyprmacctl avatar display set '{ "zoom": 2, "point": { "x": 0.8, "y": 0.4, "width": 0.2, "height": 0.5 } }'
+hyprmacctl avatar display set '{ "zoom": 1, "point": null }'
+hyprmacctl avatar display remove
+```
+
+Die Figur schaut kurz zu jeder neuen Folie. Mit `point` zeigt sie auf das Detail,
+und eine Umrandung hebt es hervor. Das können auch Figuren aus Add-ons. Bei einer
+Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurück.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `file` | Absoluter Pfad eines Bildes, etwa PNG, JPEG oder HEIC. |
+| `point` | Mitte des Details mit `x` und `y` von links oben, `0` bis `1`. Mit `width` und `height` wird die Umrandung eckig, ohne sie ist sie rund. `null` nimmt sie weg. |
+| `zoom` | Vergrößerung von `1` bis `6` um das Detail. |
+| `side` | `left` oder `right`. Ohne Angabe öffnet sich die Anzeige dort, wo weniger Requisiten stehen, und bleibt dann auf ihrer Seite. |
+| `transition` | Wechsel zur nächsten Folie: `dissolve`, `wipe`, `slide` oder `cut`. Ohne Angabe `dissolve`. |
+
+Positionen gelten immer für die ganze Folie, auch wenn sie vergrößert ist. Eine
+andere Folie beginnt ohne Detail und Vergrößerung. HyprAvatar legt eine auf 4K
+verkleinerte Kopie in `~/.hypravatar/slides` ab und behält nur die der aktuellen
+Folie. Hast du die Datei geändert, nenne sie noch einmal in `file`.
 
 ## Add-ons
 
@@ -248,7 +280,6 @@ Beispiel-Add-ons ohne Fenster rendern. `swift test` prüft Szene, Konfiguration 
 
 ## Noch offen
 
-- Präsentationsdisplay für Folien
 - Sprachausgabe über Cloudmodelle mit Lippenbewegung
 - Export als Film
 - Updates und Aufnahme in die gemeinsame DMG

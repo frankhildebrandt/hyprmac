@@ -19,7 +19,8 @@ import HyprIPC
     directory: environment.addons, confirm: confirm,
     changed: { [weak self] in self?.addonsChanged() })
   private let confirm: AddonConsent
-  private var photos: PhotoStore { PhotoStore(directory: environment.photos) }
+  private var photos: PictureStore { PictureStore(environment.root, .photos) }
+  private var slides: PictureStore { PictureStore(environment.root, .slides) }
   package private(set) var settings = AvatarSettings()
 
   package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
@@ -77,6 +78,14 @@ import HyprIPC
     case .removePhoto:
       next.photo = nil
       show(next)
+    case .setDisplay:
+      let patch = try DisplayPatch(args[1])
+      next.display = try patch.applied(
+        to: next.display, source: patch.file.map(slides.take), side: next.freeSide)
+      show(next)
+    case .removeDisplay:
+      next.display = nil
+      show(next)
     case .listAddons: return desk.list()
     case .listProps: return try desk.props(on: next.props)
     case .installAddon: return try desk.install(args[1])
@@ -98,7 +107,8 @@ import HyprIPC
     state = next
     present(next)
     save(next)
-    photos.keep(only: next.photo)
+    photos.keep(only: next.photo?.source)
+    slides.keep(only: next.display?.source)
   }
 
   /// The scene from the last run. A damaged or outdated file is ignored.
@@ -107,7 +117,8 @@ import HyprIPC
       var state = try? JSONDecoder().decode(StageState.self, from: data)
     else { return nil }
     state.restore(settings.lights, desk.addons)
-    if let photo = state.photo, !photos.contains(photo) { state.photo = nil }
+    if let photo = state.photo, !photos.contains(photo.source) { state.photo = nil }
+    if let slide = state.display, !slides.contains(slide.source) { state.display = nil }
     return state
   }
 

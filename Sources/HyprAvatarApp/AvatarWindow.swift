@@ -9,8 +9,8 @@ import HyprWindowing
   let stage: StageView
   private let window: NSWindow
 
-  init(files: URL, addons: URL, photos: URL, remembersFrame: Bool) {
-    stage = StageView(files: files, addons: addons, photos: photos)
+  init(files: URL, addons: URL, pictures: URL, remembersFrame: Bool) {
+    stage = StageView(files: files, addons: addons, pictures: pictures)
     window = NSWindow(
       contentRect: CGRect(x: 0, y: 0, width: 960, height: 640),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false

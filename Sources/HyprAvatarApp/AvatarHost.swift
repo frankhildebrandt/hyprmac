@@ -49,7 +49,7 @@ import HyprWindowing
   init(environment: AvatarEnvironment, files: URL) {
     self.environment = environment
     window = AvatarWindow(
-      files: files, addons: environment.addons, photos: environment.photos,
+      files: files, addons: environment.addons, pictures: environment.root,
       remembersFrame: environment.session == nil)
   }
 

@@ -22,11 +22,7 @@ package struct PhotoPatch {
   package init(_ json: String) throws {
     var fields = try AddonFunction.decode(json)
     guard !fields.isEmpty else { throw CommandError("Expected a file or a change to the photo") }
-    let file = fields.removeValue(forKey: "file")
-    self.file = file as? String
-    guard file == nil || self.file?.hasPrefix("/") == true else {
-      throw CommandError("Expected the absolute path of a picture in file")
-    }
+    file = try PictureFile.take(from: &fields)
     numbers = fields
     _ = try applied(to: nil, source: "")
   }

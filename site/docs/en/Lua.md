@@ -461,6 +461,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.scene.reset"` | Return to the scene from HyprAvatar’s Lua file. |
 | `"avatar.photo.set", '{"file":"/Users/me/bay.jpg"}'` | Put a [photo](HyprAvatar.md#photo-as-backdrop) behind the scene. |
 | `"avatar.photo.remove"` | Return to the backdrop without a photo. |
+| `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Show a slide on the [presentation display](HyprAvatar.md#presentation-display). |
+| `"avatar.display.remove"` | Close the display. |
 | `"avatar.use", "axo"` | Show an installed figure or room. `"axo"` and `"construct"` are built in. |
 | `"avatar.prop.list"` | Read the props with their prompts and functions. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Place or move a [prop](HyprAvatar.md#add-ons). |

@@ -59,6 +59,18 @@ extension Photo {
   ]
 }
 
+extension Display {
+  static let numbers = [NumberField("zoom", \Display.zoom, 1...6)]
+}
+
+extension Display.Point {
+  static let numbers = [
+    NumberField("x", \Display.Point.x, 0...1), NumberField("y", \Display.Point.y, 0...1),
+    NumberField("width", \Display.Point.width, 0...1),
+    NumberField("height", \Display.Point.height, 0...1),
+  ]
+}
+
 extension Prop {
   static let numbers = [
     NumberField("x", \Prop.x, Floor.x), NumberField("y", \Prop.y, Floor.y),

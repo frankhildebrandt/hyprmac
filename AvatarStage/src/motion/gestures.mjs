@@ -1,5 +1,8 @@
 /** Authored gestures. Each beat is a complete pose, and both ends match the resting pose. */
+import { MathUtils } from 'three'
 import { pose, rest, sample } from './pose.mjs'
+
+const { smoothstep } = MathUtils
 
 const hello = twist => pose({
   armR: [12, 74, twist, 112], handR: [2, 9, -6, 84], head: [-3, -4, -7], spine: [0, 0, -3],
@@ -33,6 +36,13 @@ export const gestures = {
   think: [[0, rest], [.7, wondering], [2.9, wondering], [3.6, rest]],
   cheer: [[0, rest], [.24, cheering(-.03, .3)], [.46, cheering(.085, .8)], [.7, cheering(-.02, .7)], [.94, cheering(.07, .8)], [1.18, cheering(0, .6)], [1.6, cheering(0, .5)], [2.2, rest]],
   bow: [[0, rest], [.7, bowing], [1.35, bowing], [2.1, rest]],
+}
+
+/** How much a gesture needs the arms, from 0 to 1. */
+export function effort(name, seconds) {
+  const end = gestures[name]?.at(-1)[0] ?? 0
+  if (seconds < 0 || seconds >= end) return 0
+  return smoothstep(seconds, 0, .3) * (1 - smoothstep(seconds, end - .5, end))
 }
 
 /** The pose at a time after the start, or undefined when the gesture is over. */

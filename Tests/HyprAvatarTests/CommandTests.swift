@@ -13,6 +13,7 @@ import Testing
   ["avatar.addon.list"], ["avatar.addon.install", "/tmp/lamp"], ["avatar.addon.remove", "lamp"],
   ["avatar.picture"], ["avatar.photo.set", #"{"file":"/tmp/bay.jpg","zoom":1.5}"#],
   ["avatar.photo.set", #"{"x":0.2}"#], ["avatar.photo.remove"],
+  ["avatar.display.set", #"{"file":"/tmp/one.png","side":"left"}"#], ["avatar.display.remove"],
 ])
 func validAvatarCommandsAreAccepted(_ args: [String]) throws {
   #expect(try AvatarCommand.validated(args).rawValue == args[0])
