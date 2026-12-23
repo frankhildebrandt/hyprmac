@@ -1,5 +1,5 @@
 /**
- * The holo wall shows a colour, a photo or the empty holodeck. A new look builds up behind a grid,
+ * The holo wall shows a colour, a photo, a movie or the empty holodeck. A new look builds up behind a grid,
  * another crop of the same photo glides. Requests during a change wait for its end.
  */
 import { Color, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, Vector3, Vector4 } from 'three'

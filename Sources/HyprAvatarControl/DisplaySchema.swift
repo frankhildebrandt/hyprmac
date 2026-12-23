@@ -3,9 +3,7 @@ import HyprIPC
 extension DisplayPatch {
   static var schema: Message {
     var fields = ScenePatch.properties(Display.numbers)
-    fields["file"] = PictureFile.schema.merging([
-      "description": "Absolute path of a picture or movie on this Mac. A movie plays without sound."
-    ]) { $1 }
+    fields["file"] = PictureFile.schema
     fields["loop"] = ["type": "boolean", "description": "Play the movie again and again."]
     fields["card"] = Card.schema
     fields["shown"] = [

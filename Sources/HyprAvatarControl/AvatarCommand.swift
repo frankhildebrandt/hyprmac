@@ -100,6 +100,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   package static func files(_ args: [String]) -> [String] {
     guard args.count == 2 else { return [] }
     return switch Self(rawValue: args[0]) {
+    case .setPhoto: (try? PhotoPatch(args[1]))?.file.map { [$0] } ?? []
     case .setDisplay: (try? DisplayPatch(args[1]))?.file.map { [$0] } ?? []
     case .openDeck: (try? DeckPlan(args[1]))?.files ?? []
     default: []

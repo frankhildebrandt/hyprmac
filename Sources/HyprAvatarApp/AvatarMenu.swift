@@ -26,7 +26,7 @@ import UniformTypeIdentifiers
       add(scene, title, .light, name)
     }
     scene.addItem(.separator())
-    choose(scene, text("Show Slide…"), #selector(chooseSlide), for: .setDisplay)
+    choose(scene, text("Show Slide…"), #selector(chooseMedium), for: .setDisplay)
     add(scene, text("Close Display"), .removeDisplay)
     scene.addItem(.separator())
     choose(scene, text("Present PDF…"), #selector(chooseDocument), for: .openDeck)
@@ -34,7 +34,7 @@ import UniformTypeIdentifiers
     add(scene, text("Previous Slide"), .goDeck, "previous")
     add(scene, text("End Presentation"), .closeDeck)
     scene.addItem(.separator())
-    choose(scene, text("Photo as Backdrop…"), #selector(choosePicture), for: .setPhoto)
+    choose(scene, text("Photo as Backdrop…"), #selector(chooseMedium), for: .setPhoto)
     add(scene, text("Remove Photo"), .removePhoto)
     scene.addItem(.separator())
     add(scene, text("Reset Scene"), .resetScene)
@@ -82,8 +82,7 @@ import UniformTypeIdentifiers
     invoke(item, folder.path)
   }
 
-  @objc private func choosePicture(_ item: NSMenuItem) { chooseFile([.image], for: item) }
-  @objc private func chooseSlide(_ item: NSMenuItem) { chooseFile([.image, .movie], for: item) }
+  @objc private func chooseMedium(_ item: NSMenuItem) { chooseFile([.image, .movie], for: item) }
   @objc private func chooseDocument(_ item: NSMenuItem) { chooseFile([.pdf], for: item) }
 
   private func chooseFile(_ types: [UTType], for item: NSMenuItem) {

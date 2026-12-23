@@ -149,10 +149,13 @@ dabei stehen.
 
 | Feld | Bedeutung |
 | --- | --- |
-| `file` | Absoluter Pfad eines Bildes, etwa JPEG, PNG oder HEIC. |
+| `file` | Absoluter Pfad eines Bildes, etwa JPEG, PNG oder HEIC, oder eines Videos, etwa MP4 oder MOV. |
 | `x`, `y` | Wichtigster Punkt des Fotos von links oben, `0` bis `1`. Er bleibt im Bild, wenn das Fenster etwas abschneidet. |
 | `zoom` | Vergrößerung von `1` bis `4`. |
 | `duration` | Dauer des Übergangs von `0` bis `5` Sekunden, ohne Angabe 2,4. |
+
+Ein Video läuft in einer Schleife und ohne Ton. Am schönsten wirkt eines, dessen Ende
+zum Anfang passt.
 
 Ein anderer Ausschnitt desselben Fotos gleitet ohne Raster an seinen Platz. Eine
 neue Lichtstimmung behält das Foto und macht es heller oder dunkler. HyprAvatar
@@ -422,8 +425,10 @@ hyprmacctl avatar effect confetti
 Hinweise schweben vor der Bühne und bleiben bei jeder Kamera gleich groß. Sie
 schwenken von der Seite herein, stapeln sich und weichen der Anzeige aus. Die
 Kamera macht für die beiden neuesten Platz, damit sie nichts verdecken. Im Holodeck
-läuft dabei eine Welle in ihrer Farbe durch das Raster, und die Figur wirft einen
-Blick auf jeden neuen. Ändert ein Hinweis seine Art, meldet er sich ebenso.
+läuft dabei eine Welle in ihrer Farbe durch das Raster. Die Figur wirft einen Blick auf
+jeden neuen, und ihre Miene passt für einen Moment dazu: Sie freut sich über einen
+Erfolg und ist bei einem Fehler betrübt. Ändert ein Hinweis seine Art, meldet er sich
+ebenso.
 
 ```sh
 hyprmacctl avatar notice set '{ "title": "Tee ist fertig", "kind": "reminder" }'
