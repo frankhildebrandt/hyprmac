@@ -35,6 +35,7 @@ package struct StageState: Codable, Equatable, Sendable {
   package private(set) var place = StageSource.construct
   package private(set) var props: [Prop] = []
   package private(set) var effect: Cue<Effect>?
+  package var speech: Speech?
   package private(set) var camera: CameraShot
   /// The named light, as long as no single scene change has altered it.
   package private(set) var light: String?
@@ -80,7 +81,8 @@ package struct StageState: Codable, Equatable, Sendable {
     case .callAddon: try call(args[1], args[2], args[3], addons)
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
-    case .status, .resetScene, .setNotice, .setPhoto, .removePhoto, .setDisplay, .removeDisplay,
+    case .status, .say, .silence, .resetScene, .setNotice, .setPhoto, .removePhoto, .setDisplay,
+      .removeDisplay,
       .openDeck, .goDeck, .closeDeck, .listProps,
       .listAddons, .installAddon,
       .removeAddon, .picture, .activate, .reload, .quit:
@@ -127,7 +129,7 @@ package struct StageState: Codable, Equatable, Sendable {
 
   /// Bring a saved scene up to date with the lights and add-ons of today.
   package mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
-    notices = nil
+    (notices, speech) = (nil, nil)
     if let name = light, let current = try? lights.room(name) { room = current }
     refresh(addons)
   }

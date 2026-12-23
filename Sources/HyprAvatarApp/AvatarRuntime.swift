@@ -21,6 +21,7 @@ import HyprIPC
   private let confirm: AddonConsent
   /// Ends the time of each visible notice.
   private var timers: [String: Task<Void, Never>] = [:]
+  private var talking: Task<Void, Never>?
   private var photos: PictureStore { PictureStore(environment.root, .photos) }
   private var slides: PictureStore { PictureStore(environment.root, .slides) }
   package private(set) var settings = AvatarSettings()
@@ -62,6 +63,7 @@ import HyprIPC
   package func stop() {
     watcher.stop()
     for timer in timers.values { timer.cancel() }
+    talking?.cancel()
     server?.stop()
     server = nil
   }
@@ -105,6 +107,10 @@ import HyprIPC
       show(next)
       expire(notice)
       return ["accepted": true, "notice": notice.id]
+    case .say: return ["accepted": true, "seconds": say(args[1], on: &next)]
+    case .silence:
+      next.speech = nil
+      show(next)
     case .listAddons: return try desk.list(on: [next.figure.addon, next.place.addon])
     case .listProps: return try desk.props(on: next.props)
     case .installAddon: return try desk.install(args[1])
@@ -134,6 +140,23 @@ import HyprIPC
     (next.deck, next.display) = (deck, deck.display)
     show(next)
     return deck.summary.merging(["accepted": true]) { $1 }
+  }
+
+  /// The speech leaves the state when it is over. Returns its length in seconds.
+  private func say(_ text: String, on next: inout StageState) -> Double {
+    let speech = Speech(text, after: next.speech)
+    next.speech = speech
+    show(next)
+    talking?.cancel()
+    talking = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(speech.seconds))
+      guard !Task.isCancelled, let self, var next = self.state, next.speech == speech else {
+        return
+      }
+      next.speech = nil
+      self.show(next)
+    }
+    return speech.seconds
   }
 
   private func expire(_ notice: Notice) {

@@ -1,22 +1,25 @@
-/** Play the requested mark and gestures. A gesture from before the first state is over. Every value follows from the clock that is passed in. */
+/** Play the requested mark, gestures and words. A gesture from before the first state is over. Every value follows from the clock that is passed in. */
 import { MathUtils } from 'three'
 import { cues } from './cue.mjs'
+import { speaker } from '../speech/speaker.mjs'
 import { effort, gestureAt } from './gestures.mjs'
 import { idle } from './idle.mjs'
 import { add, blend, rest } from './pose.mjs'
+import { talk } from './talk.mjs'
 import { gait, walk } from './walk.mjs'
 
 const crossfade = .22
 
 export function performer() {
-  const isNew = cues()
+  const isNew = cues(), speech = speaker()
   let route = walk({ x: 0, z: 0, yaw: 0 }, { x: 0, z: 0, yaw: 0 })
   let mark, gesture, before = rest, departed = 0, started = 0
 
   const acting = time => gestureAt(gesture?.name, time - started) ?? rest
   const blended = time => blend(before, acting(time), MathUtils.smoothstep(time - started, 0, crossfade))
 
-  function set(next, time) {
+  function set(next, time, said) {
+    speech.set(said, time)
     const first = mark === undefined
     const place = next.x + '/' + next.z + '/' + next.yaw
     if (place !== mark) {
@@ -33,7 +36,10 @@ export function performer() {
 
   function at(time) {
     const step = route.at(time - departed)
-    return { pose: add(add(blended(time), idle(time)), gait(step)), step, busy: effort(gesture?.name, time - started) }
+    const busy = effort(gesture?.name, time - started), words = speech.at(time)
+    const quiet = add(add(blended(time), idle(time)), gait(step))
+    const pose = words ? add(quiet, talk(words, busy)) : quiet
+    return { pose: { ...pose, visemes: words?.visemes ?? {} }, step, busy, words }
   }
   return { set, at }
 }

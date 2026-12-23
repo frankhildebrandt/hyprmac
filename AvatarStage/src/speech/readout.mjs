@@ -1,0 +1,63 @@
+/** Read a text aloud without sound: which shape the mouth has and which word is spoken at a share of the time. */
+import { MathUtils } from 'three'
+
+const { lerp, smoothstep } = MathUtils
+
+/** Viseme, opening and width of the mouth. The names are the usual ones of rigged faces. */
+const shapes = {
+  aa: [.62, 1.02], AE: [.44, 1.1], E: [.34, 1.1], I: [.2, 1.16], O: [.42, .72], OE: [.34, .74], U: [.24, .56], UE: [.2, .6],
+  PP: [0, .92], FF: [.05, .98], TH: [.14, 1], DD: [.16, 1.02], nn: [.12, 1], SS: [.08, 1.1], CH: [.16, .7], kk: [.2, .98], RR: [.22, .9],
+}
+
+/** Longer groups first. A diphthong moves through two shapes. */
+const sounds = [
+  ['sch', 'CH'], ['tsch', 'CH'], ['chs', 'kk', 'SS'], ['ch', 'kk'], ['sh', 'CH'], ['ck', 'kk'], ['ph', 'FF'], ['th', 'TH'], ['ng', 'nn'],
+  ['ei', 'aa', 'I'], ['ai', 'aa', 'I'], ['au', 'aa', 'U'], ['eu', 'O', 'I'], ['äu', 'O', 'I'], ['ou', 'O', 'U'], ['ie', 'I'], ['ee', 'E'], ['oo', 'U'],
+  ['a', 'aa'], ['ä', 'AE'], ['e', 'E'], ['i', 'I'], ['o', 'O'], ['ö', 'OE'], ['u', 'U'], ['ü', 'UE'], ['y', 'UE'],
+  ['p', 'PP'], ['b', 'PP'], ['m', 'PP'], ['f', 'FF'], ['v', 'FF'], ['w', 'FF'], ['t', 'DD'], ['d', 'DD'], ['l', 'DD'], ['n', 'nn'],
+  ['s', 'SS'], ['z', 'SS'], ['ß', 'SS'], ['c', 'SS'], ['x', 'kk', 'SS'], ['j', 'I'], ['k', 'kk'], ['g', 'kk'], ['q', 'kk'], ['h', 'E'], ['r', 'RR'],
+].sort(([a], [b]) => b.length - a.length)
+const vowels = new Set(['aa', 'AE', 'E', 'I', 'O', 'OE', 'U', 'UE'])
+/** Numbers and foreign letters still move the mouth. */
+const unknown = ['?', 'aa', 'nn']
+
+export const closed = { mouth: [0, 1], visemes: {} }
+
+function shapesOf(word) {
+  const list = []
+  for (let rest = word.toLowerCase().normalize('NFC'); rest;) {
+    const [letters, ...names] = sounds.find(([group]) => rest.startsWith(group)) ?? (/^[\p{L}\p{N}]/u.test(rest) ? unknown : ['?'])
+    list.push(...names)
+    rest = rest.slice(letters.length)
+  }
+  return list
+}
+
+/** Every shape gets its share of the time, a vowel more than a consonant. Words are separated by a short closing. */
+export function readout(text) {
+  const words = text.split(/\s+/).filter(Boolean), beats = []
+  let length = 0
+  const add = (name, word, weight) => {
+    beats.push({ name, word, middle: length + weight / 2 })
+    length += weight
+  }
+  words.forEach((word, i) => {
+    for (const name of shapesOf(word)) add(name, i, vowels.has(name) ? 1.6 : 1)
+    add(undefined, i, /[.!?:;,–]$/.test(word) ? 2 : .5)
+  })
+
+  /** Two neighbouring shapes blend. The share runs from 0 to 1. */
+  function at(share) {
+    const place = share * length
+    const next = beats.findIndex(({ middle }) => middle > place)
+    const b = beats[next] ?? { word: words.length - 1, middle: length }, a = beats[(next < 0 ? beats.length : next) - 1] ?? { word: 0, middle: 0 }
+    const t = smoothstep(place, lerp(a.middle, b.middle, .15), lerp(a.middle, b.middle, .85))
+    const [from, to] = [a, b].map(({ name }) => shapes[name] ?? closed.mouth)
+    const visemes = {}
+    for (const [name, weight] of [[a.name, 1 - t], [b.name, t]]) {
+      if (name && weight) visemes[name] = (visemes[name] ?? 0) + weight
+    }
+    return { mouth: from.map((value, i) => lerp(value, to[i], t)), visemes, word: t < .5 ? a.word : b.word }
+  }
+  return { words, at }
+}

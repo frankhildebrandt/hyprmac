@@ -22,6 +22,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case resetScene = "avatar.scene.reset"
   case light = "avatar.light"
   case gesture = "avatar.gesture"
+  case say = "avatar.say"
+  case silence = "avatar.silence"
   case effect = "avatar.effect"
   case move = "avatar.move"
   case turn = "avatar.turn"
@@ -66,6 +68,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .removeNotice: [("notice", Self.name(ScenePatch.idPattern))]
     case .light: [("light", Self.name(ScenePatch.idPattern))]
     case .gesture: [("gesture", Self.choice(Gesture.allCases.map(\.rawValue)))]
+    case .say:
+      [("text", Self.json(["type": "string", "minLength": 1, "maxLength": Speech.limit]))]
     case .effect: [("effect", Self.choice(Effect.allCases.map(\.rawValue)))]
     case .move: [("x", Self.number(Floor.x)), ("z", Self.number(Floor.z))]
     case .turn: [("yaw", Self.number(-360...360))]
@@ -76,7 +80,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .callProp: [("prop", Self.name(ScenePatch.idPattern))] + Self.call
     case .callAddon: [("addon", Self.name(AddonManifest.idPattern))] + Self.call
     case .installAddon: [("folder", Self.name("^/"))]
-    case .status, .resetScene, .removePhoto, .removeDisplay, .closeDeck, .listProps, .listAddons,
+    case .status, .silence, .resetScene, .removePhoto, .removeDisplay, .closeDeck, .listProps,
+      .listAddons,
       .picture,
       .activate, .reload,
       .quit:
@@ -123,6 +128,10 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       }
     case .gesture:
       guard Gesture(rawValue: values[0]) != nil else { throw CommandError("Unknown gesture") }
+    case .say:
+      guard values[0].count <= Speech.limit, values[0].contains(where: { !$0.isWhitespace }) else {
+        throw CommandError("Expected a text of up to \(Speech.limit) characters")
+      }
     case .effect:
       guard Effect(rawValue: values[0]) != nil else { throw CommandError("Unknown effect") }
     case .camera:
@@ -131,7 +140,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       try Self.check(values[0], Floor.x)
       try Self.check(values[1], Floor.z)
     case .turn: try Self.check(values[0], -360...360)
-    case .status, .resetScene, .removePhoto, .removeDisplay, .closeDeck, .listProps, .listAddons,
+    case .status, .silence, .resetScene, .removePhoto, .removeDisplay, .closeDeck, .listProps,
+      .listAddons,
       .picture,
       .activate, .reload,
       .quit:
