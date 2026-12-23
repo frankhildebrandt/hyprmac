@@ -182,7 +182,8 @@ Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurüc
 
 | Feld | Bedeutung |
 | --- | --- |
-| `file` | Absoluter Pfad eines Bildes, etwa PNG, JPEG oder HEIC. |
+| `file` | Absoluter Pfad eines Bildes, etwa PNG, JPEG oder HEIC, oder eines Videos, etwa MP4 oder MOV. |
+| `loop` | `true` spielt ein Video immer wieder ab. |
 | `card` | Statt eines Bildes eine [Karte](#karten) aus Text und Werten. |
 | `focus` | Eintrag der Karte, auf den die Figur zeigt, ab `1`. `0` beendet das. |
 | `shown` | Wie viele Einträge der Karte zu sehen sind. Ohne Angabe alle. |
@@ -191,6 +192,12 @@ Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurüc
 | `side` | `left` oder `right`. Ohne Angabe öffnet sich die Anzeige dort, wo weniger Requisiten stehen, und bleibt dann auf ihrer Seite. |
 | `size` | `normal` oder `large`. Die große Anzeige ist eine Leinwand für [Vorträge](#vorträge). |
 | `transition` | Wechsel zur nächsten Folie: `dissolve`, `wipe`, `slide` oder `cut`. Ohne Angabe `dissolve`. |
+
+Ein Video läuft los, sobald es erscheint, und zeigt danach sein letztes Bild. Es
+hat noch keinen Ton. In einem Vortrag mit `autoplay` wartet die Folie auf sein Ende.
+Videos in H.264 sind sofort bereit, andere Formate wandelt HyprAvatar vorher in Full
+HD um. Dauert das länger, bittet die Antwort um einen neuen Versuch nach ein paar
+Sekunden.
 
 Positionen gelten immer für die ganze Folie, auch wenn sie vergrößert ist. Eine
 andere Folie beginnt ohne Detail und Vergrößerung. HyprAvatar legt eine auf 4K

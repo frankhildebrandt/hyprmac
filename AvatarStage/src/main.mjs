@@ -17,6 +17,13 @@ function loop() {
   requestAnimationFrame(loop)
 }
 
+/** A movie needs a moment to find the picture of this time. */
+async function complete(time) {
+  live.draw(time)
+  await live.settled()
+  live.draw(time)
+}
+
 /** A covered window has no drawing loop. Changes still begin as soon as everything has loaded. */
 async function show(state) {
   live.show(state, now())
@@ -34,8 +41,8 @@ globalThis.avatar = {
     loop()
   },
   /** The current picture as a PNG data URL. */
-  picture() {
-    live.draw(now())
+  async picture() {
+    await complete(now())
     return canvas.toDataURL('image/png')
   },
   /** Draw states at fixed times, then return the last picture as a PNG data URL. */
@@ -47,7 +54,7 @@ globalThis.avatar = {
       await live.settled()
       live.draw(time)
     }
-    live.draw(seconds)
+    await complete(seconds)
     return canvas.toDataURL('image/png')
   },
 }

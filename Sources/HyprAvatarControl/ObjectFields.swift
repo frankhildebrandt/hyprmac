@@ -49,7 +49,11 @@ struct ObjectFields {
 
   /// Without a value it is false.
   mutating func flag(_ name: String) throws -> Bool {
-    guard let value = take(name) else { return false }
+    try Self.flag(name, from: &fields) ?? false
+  }
+
+  static func flag(_ name: String, from fields: inout Message) throws -> Bool? {
+    guard let value = fields.removeValue(forKey: name) else { return nil }
     guard case .bool(let flag)? = AddonValue(value) else {
       throw CommandError("Expected \(name) as true or false")
     }

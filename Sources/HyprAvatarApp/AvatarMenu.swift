@@ -26,7 +26,7 @@ import UniformTypeIdentifiers
       add(scene, title, .light, name)
     }
     scene.addItem(.separator())
-    choose(scene, text("Show Slide…"), #selector(choosePicture), for: .setDisplay)
+    choose(scene, text("Show Slide…"), #selector(chooseSlide), for: .setDisplay)
     add(scene, text("Close Display"), .removeDisplay)
     scene.addItem(.separator())
     choose(scene, text("Present PDF…"), #selector(chooseDocument), for: .openDeck)
@@ -78,12 +78,13 @@ import UniformTypeIdentifiers
     invoke(item, folder.path)
   }
 
-  @objc private func choosePicture(_ item: NSMenuItem) { chooseFile(.image, for: item) }
-  @objc private func chooseDocument(_ item: NSMenuItem) { chooseFile(.pdf, for: item) }
+  @objc private func choosePicture(_ item: NSMenuItem) { chooseFile([.image], for: item) }
+  @objc private func chooseSlide(_ item: NSMenuItem) { chooseFile([.image, .movie], for: item) }
+  @objc private func chooseDocument(_ item: NSMenuItem) { chooseFile([.pdf], for: item) }
 
-  private func chooseFile(_ type: UTType, for item: NSMenuItem) {
+  private func chooseFile(_ types: [UTType], for item: NSMenuItem) {
     let panel = NSOpenPanel()
-    panel.allowedContentTypes = [type]
+    panel.allowedContentTypes = types
     guard panel.runModal() == .OK, let file = panel.url,
       let value = try? Wire.encode(["file": file.path])
     else { return }

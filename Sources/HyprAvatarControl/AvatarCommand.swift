@@ -89,6 +89,16 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     }
   }
 
+  /// The pictures and movies that a command wants to show.
+  package static func files(_ args: [String]) -> [String] {
+    guard args.count == 2 else { return [] }
+    return switch Self(rawValue: args[0]) {
+    case .setDisplay: (try? DisplayPatch(args[1]))?.file.map { [$0] } ?? []
+    case .openDeck: (try? DeckPlan(args[1]))?.files ?? []
+    default: []
+    }
+  }
+
   @discardableResult
   package static func validated(_ args: [String]) throws -> Self {
     guard let command = args.first.flatMap(Self.init(rawValue:)),

@@ -21,6 +21,7 @@ import HyprIPC
   private let confirm: AddonConsent
   /// They end notices and speeches and turn the pages of a deck that plays by itself.
   private let timers = Timers()
+  private let movies = MovieQueue()
   private var photos: PictureStore { PictureStore(environment.root, .photos) }
   private var slides: PictureStore { PictureStore(environment.root, .slides) }
   package private(set) var settings = AvatarSettings()
@@ -43,10 +44,14 @@ import HyprIPC
   }
 
   package func start() throws {
+    let (slides, movies) = (slides, movies)
     server = try LocalServer(directory: environment.root) { [weak self] line in
       Wire.reply(line, commands: AvatarCommand.actions) { args in
         guard let self else { throw CommandError("HyprAvatar is stopping") }
         if args == [AvatarCommand.picture.rawValue] { return try self.savedPicture() }
+        try movies.prepare(AvatarCommand.files(args).filter(MovieClip.isMovie)) {
+          _ = try? slides.take($0)
+        }
         return try Wire.decode(DispatchQueue.main.sync { try Wire.encode(self.execute(args)) })
       }
     }
@@ -77,7 +82,7 @@ import HyprIPC
     case .resetScene: try show(settings.start(desk.addons))
     case .setPhoto:
       let patch = try PhotoPatch(args[1])
-      next.photo = try patch.applied(to: next.photo, source: patch.file.map(photos.take))
+      next.photo = try patch.applied(to: next.photo, source: patch.file.map(photos.takePicture))
       show(next)
     case .removePhoto:
       next.photo = nil

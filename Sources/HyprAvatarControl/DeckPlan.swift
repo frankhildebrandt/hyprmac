@@ -39,6 +39,9 @@ package struct DeckPlan {
     _ = try deck(pages: [""], side: .right) { $0 }
   }
 
+  /// The pictures and movies of all slides.
+  var files: [String] { slides.compactMap(\.patch.file) }
+
   /// A slide without a file or card continues the previous one, for example with a detail.
   package func deck(
     pages: [String], side usual: Display.Side, picture: (String) throws -> String

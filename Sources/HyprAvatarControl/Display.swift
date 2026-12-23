@@ -29,6 +29,8 @@ package struct Display: Codable, Equatable, Sendable {
   package var size: Size?
   package var zoom = 1.0
   package var point: Point?
+  /// A movie starts again at its end. Otherwise the last frame stays.
+  package var loop: Bool?
   /// How this slide replaced the previous one.
   package var transition: Transition?
 
