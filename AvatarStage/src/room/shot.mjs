@@ -1,5 +1,5 @@
 /** Photograph the wall and a room without everything that stands in it, exactly as the last picture showed them. */
-import { FramebufferTexture, LinearFilter, Object3D, Vector2 } from 'three'
+import { FramebufferTexture, LinearFilter, NormalBlending, Object3D, Vector2 } from 'three'
 
 const isDrawable = part => part.isMesh || part.isPoints || part.isLine || part.isSprite
 
@@ -49,25 +49,44 @@ export function photographer(renderer, scene, camera) {
   }
 }
 
+const coverage = .5
+
+/** Protect visible surfaces without giving beams, shadows or custom effects a solid silhouette. */
+function needsOutline(material) {
+  const surface = material.isMeshBasicMaterial || material.isMeshStandardMaterial
+    || material.isMeshLambertMaterial || material.isMeshPhongMaterial
+  return surface && material.transparent && !material.depthWrite && material.depthTest && material.colorWrite
+    && material.blending === NormalBlending && !material.transmission && material.opacity >= coverage
+}
+
 /**
- * Rebuild just the depth of the presenters and props. Keep their usual cutouts and depth settings,
- * but skip the extra views that mirrors and transmissive materials take of the complete scene.
+ * Rebuild just the depth of the presenters and props. Cut out the faint parts of translucent surfaces
+ * and skip the extra views that mirrors and transmissive materials take of the complete scene.
  */
 function depthOnly(actors) {
-  const materials = new Set(), mirrors = new Map(), glass = new Map()
+  const materials = new Set(), outlines = new Map(), mirrors = new Map(), glass = new Map()
   actors.traverseVisible(part => {
     if (!isDrawable(part)) return
     if (part.onBeforeRender !== Object3D.prototype.onBeforeRender) mirrors.set(part, part.onBeforeRender)
     for (const material of Array.isArray(part.material) ? part.material : [part.material]) {
       if (material.colorWrite) materials.add(material)
+      if (part.isMesh && needsOutline(material)) outlines.set(material, material.alphaTest)
       if (material.transmission > 0) glass.set(material, material.transmission)
     }
   })
   for (const material of materials) material.colorWrite = false
+  for (const [material, threshold] of outlines) {
+    material.depthWrite = true
+    if (material.map || material.alphaMap || material.vertexColors) material.alphaTest = Math.max(coverage, threshold)
+  }
   for (const material of glass.keys()) material.transmission = 0
   for (const part of mirrors.keys()) part.onBeforeRender = Object3D.prototype.onBeforeRender
   return () => {
     for (const material of materials) material.colorWrite = true
+    for (const [material, threshold] of outlines) {
+      material.depthWrite = false
+      material.alphaTest = threshold
+    }
     for (const [material, amount] of glass) material.transmission = amount
     for (const [part, reflect] of mirrors) part.onBeforeRender = reflect
   }

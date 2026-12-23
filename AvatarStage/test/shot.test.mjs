@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  Box3, BoxGeometry, Color, Fog, Group, Matrix4, Mesh, MeshPhysicalMaterial, PerspectiveCamera, PointLight, Raycaster, Scene, Vector3,
+  AdditiveBlending, Box3, BoxGeometry, Color, DataTexture, DoubleSide, Fog, Group, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  PerspectiveCamera, PointLight, Raycaster, Scene, ShaderMaterial, ShadowMaterial, Vector3,
 } from 'three'
 import { hideOthers, photographer, present } from '../src/room/shot.mjs'
 import { framing } from '../src/camera.mjs'
@@ -36,7 +37,8 @@ test('a room is photographed in its own fog', () => {
 
 test('only an obstructed display needs a separate depth pass', () => {
   const panel = new Mesh(), room = new Mesh(), scene = new Scene(), camera = new PerspectiveCamera()
-  const actors = new Group()
+  const marker = new MeshBasicMaterial({ transparent: true, depthWrite: false, alphaTest: .1, map: new DataTexture() })
+  const actors = new Group().add(new Mesh(new BoxGeometry(), marker))
   scene.add(panel, room, actors)
   const tint = scene.background = new Color()
   const seen = []
@@ -54,28 +56,33 @@ test('only an obstructed display needs a separate depth pass', () => {
     [true, true, true, true, true], [true, false, true, true, true], 'depth',
     [false, false, false, false, false], [false, true, false, false, false],
   ])
-  renderer.render = root => { if (!root.background) throw new Error('render failed') }
+  renderer.render = root => {
+    if (!root.background) throw new Error('render failed')
+    assert.ok(!marker.depthWrite && marker.colorWrite && marker.alphaTest === .1)
+  }
   assert.throws(() => present(renderer, scene, camera, actors, panel), /render failed/)
+  assert.ok(!marker.depthWrite && marker.colorWrite && marker.alphaTest === .1)
   assert.ok(room.visible && panel.visible && scene.background === tint && renderer.autoClear && renderer.shadowMap.autoUpdate)
 })
 
-test('a gallery plinth yields to the cinema slide while a prop in front stays visible', async () => {
+async function galleryView(side = 'right') {
+  const sign = side === 'right' ? 1 : -1
   const scene = new Scene(), camera = new PerspectiveCamera(), lens = framing(camera)
   const actors = new Group(), presentation = new Group()
   const screen = display(presentation, assert.fail, async () => ({ image: { width: 1920, height: 1080 }, dispose() {} }))
-  screen.set({ source: 'slide', size: 'cinema', side: 'right', zoom: 1 })
+  screen.set({ source: 'slide', size: 'cinema', side, zoom: 1 })
   await screen.settled()
   const mark = new Vector3(), gallery = { minX: -5, maxX: 5, minZ: -1 }
   for (const time of [0, 2]) screen.draw(time, mark, 16 / 9, 1.5, gallery)
   const room = new Group(), plinth = new Mesh(new BoxGeometry(.42, .9, .42))
-  plinth.position.set(1.7, .45, -1.5)
+  plinth.position.set(sign * 1.7, .45, -1.5)
   const prop = new Mesh(new BoxGeometry(.65, 1.5, .15))
-  prop.position.set(1.5, .75, 0)
+  prop.position.set(sign * 1.5, .75, 0)
   prop.castShadow = true
-  const left = plinth.clone(), hidden = new Mesh(new BoxGeometry(.09, .27, .11))
-  left.position.x = -1.7
-  hidden.position.set(-1.7, .34, -2)
-  scene.add(room.add(plinth, left), actors.add(prop, hidden), presentation)
+  const opposite = plinth.clone(), hidden = new Mesh(new BoxGeometry(.09, .27, .11))
+  opposite.position.x = -sign * 1.7
+  hidden.position.set(-sign * 1.7, .34, -2)
+  scene.add(room.add(plinth, opposite), actors.add(prop, hidden), presentation)
   lens.set('auto', 0)
   const props = [prop, hidden].map(mesh => ({ id: mesh.id, box: new Box3().setFromObject(mesh) }))
   lens.place(mark, 2, 16 / 9, 1.5, [...screen.boxes(), ...props])
@@ -97,9 +104,11 @@ test('a gallery plinth yields to the cinema slide while a prop in front stays vi
         }
         root.updateMatrixWorld()
         root.traverseVisible(mesh => {
-          if (![prop, glass, plinth, left, hidden].includes(mesh)) return
+          if (![prop, glass, plinth, opposite, hidden].includes(mesh)) return
           const hit = ray.intersectObject(mesh, false)[0]
           if (!hit || hit.distance > nearest) return
+          const alpha = mesh.material.map?.image.data[3] ?? 255
+          if (mesh.material.opacity * alpha / 255 < mesh.material.alphaTest) return
           if (mesh.material.depthWrite) nearest = hit.distance
           if (mesh.material.colorWrite) visible = mesh
         })
@@ -108,11 +117,59 @@ test('a gallery plinth yields to the cinema slide while a prop in front stays vi
     present(renderer, scene, camera, actors, separate && screen.foreground && presentation)
     return visible
   }
+  return { sample, plinth, hidden, opposite, prop, glass }
+}
+
+test('a gallery plinth yields to the cinema slide while a prop in front stays visible', async () => {
+  const { sample, plinth, hidden, opposite, prop, glass } = await galleryView()
   assert.ok(sample(plinth.position, false) === plinth, 'the plinth intersects the glass')
-  assert.ok(sample(hidden.position, false) === left, 'the left plinth hides the small prop without a display pass')
-  assert.ok(sample(hidden.position) === left, 'a slide on the right leaves the left plinth intact')
+  assert.ok(sample(hidden.position, false) === opposite, 'the left plinth hides the small prop without a display pass')
+  assert.ok(sample(hidden.position) === opposite, 'a slide on the right leaves the left plinth intact')
   assert.ok(sample(prop.position) === prop, 'the prop covers the slide')
   assert.ok(sample(plinth.position) === glass, 'the slide covers the plinth')
+})
+
+test('a translucent marker in front of either slide stays visible without writing depth in the room', async () => {
+  for (const side of ['left', 'right']) {
+    const { prop, sample, glass } = await galleryView(side)
+    prop.material = new MeshBasicMaterial({ transparent: true, opacity: .61, side: DoubleSide, depthWrite: false })
+    for (const order of [2, 3]) {
+      prop.renderOrder = order
+      assert.ok(sample(prop.position) === prop, side + ' marker at order ' + order)
+      assert.ok(!prop.material.depthWrite && prop.material.colorWrite)
+    }
+    prop.position.z = -2
+    assert.ok(sample(prop.position) === glass, 'the same marker behind the slide stays hidden')
+  }
+})
+
+test('faint props, effects and shadow receivers leave no holes in the slide', async () => {
+  const { prop, glass, sample } = await galleryView()
+  const clear = { transparent: true, depthWrite: false }
+  for (const material of [
+    new MeshBasicMaterial({ ...clear, opacity: 0 }),
+    new MeshBasicMaterial({ ...clear, opacity: .1 }),
+    new ShaderMaterial({ ...clear, fragmentShader: 'void main() { gl_FragColor = vec4(0.); }' }),
+    new ShadowMaterial(clear),
+    new MeshBasicMaterial({ ...clear, blending: AdditiveBlending }),
+    new MeshPhysicalMaterial({ ...clear, transmission: 1 }),
+  ]) {
+    prop.material = material
+    assert.ok(sample(prop.position) === glass, material.type)
+  }
+})
+
+test('a textured marker protects its painted pixels and keeps its cutouts', async () => {
+  const { prop, glass, sample } = await galleryView()
+  const map = new DataTexture(new Uint8Array([0, 255, 255, 0]), 1, 1)
+  prop.material = new MeshBasicMaterial({ map, transparent: true, opacity: .61, depthWrite: false })
+  assert.ok(sample(prop.position) === glass, 'the clear texel leaves the slide readable')
+  map.image.data[3] = 255
+  assert.ok(sample(prop.position) === prop, 'the cyan texel stays in front')
+  assert.equal(prop.material.alphaTest, 0)
+  prop.material.alphaTest = .7
+  assert.ok(sample(prop.position) === glass, 'a stricter cutout still applies')
+  assert.equal(prop.material.alphaTest, .7)
 })
 
 test('the presenter casts shadows on the room even if drawing it fails', () => {
