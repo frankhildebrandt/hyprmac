@@ -44,6 +44,9 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.photo.remove` | Zum Hintergrund ohne Foto zurückkehren. |
 | `avatar.display.set <display>` | Eine Folie oder eine gezeichnete Karte neben der Figur zeigen oder auf ein Detail deuten. |
 | `avatar.display.remove` | Die Anzeige schließen. |
+| `avatar.deck.open <deck>` | Einen Vortrag aus einem PDF oder eigenen Folien beginnen. |
+| `avatar.deck.go <slide>` | Blättern: `next`, `previous`, `first`, `last` oder eine Zahl. |
+| `avatar.deck.close` | Den Vortrag beenden und die Anzeige schließen. |
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
 | `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
@@ -183,12 +186,13 @@ Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurüc
 | `point` | Mitte des Details mit `x` und `y` von links oben, `0` bis `1`. Mit `width` und `height` wird die Umrandung eckig, ohne sie ist sie rund. `null` nimmt sie weg. |
 | `zoom` | Vergrößerung von `1` bis `6` um das Detail. |
 | `side` | `left` oder `right`. Ohne Angabe öffnet sich die Anzeige dort, wo weniger Requisiten stehen, und bleibt dann auf ihrer Seite. |
+| `size` | `normal` oder `large`. Die große Anzeige ist eine Leinwand für [Vorträge](#vorträge). |
 | `transition` | Wechsel zur nächsten Folie: `dissolve`, `wipe`, `slide` oder `cut`. Ohne Angabe `dissolve`. |
 
 Positionen gelten immer für die ganze Folie, auch wenn sie vergrößert ist. Eine
 andere Folie beginnt ohne Detail und Vergrößerung. HyprAvatar legt eine auf 4K
-verkleinerte Kopie in `~/.hypravatar/slides` ab und behält nur die der aktuellen
-Folie. Hast du die Datei geändert, nenne sie noch einmal in `file`.
+verkleinerte Kopie in `~/.hypravatar/slides` ab und behält nur die der gezeigten
+Folien. Hast du die Datei geändert, nenne sie noch einmal in `file`.
 
 ### Karten
 
@@ -220,6 +224,58 @@ einen Punkt oder Wert, die anderen treten zurück. Mit `"shown": 1`, dann `2` un
 so weiter deckst du eine Liste beim Erzählen auf. Schickst du dieselbe Karte mit
 anderen Werten, gleiten Zahlen und Balken an ihre neue Stelle. So lassen sich
 laufende Messwerte zeigen.
+
+### Vorträge
+
+Ein Vortrag ist eine Reihe von Folien auf einer großen Anzeige. Am einfachsten
+nimmst du ein PDF, etwa aus Keynote oder PowerPoint: Wähle im Menü **Szene** den
+Eintrag **PDF vorführen …** oder nenne den absoluten Pfad. Jede Seite wird eine
+Folie. Eine Linie unter der Anzeige zeigt, wie weit du bist.
+
+```sh
+hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/talk.pdf" }'
+hyprmacctl avatar deck go next
+hyprmacctl avatar deck go 7
+hyprmacctl avatar deck close
+```
+
+`next` und `previous` blättern, `first`, `last` oder eine Zahl springen. Für einen
+Vortrag aus eigenen Folien übergibst du eine Liste. Jede Folie hat die Felder des
+[Präsentationsdisplays](#präsentationsdisplay):
+
+```sh
+hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
+  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen." },
+  { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
+  { "file": "/Users/me/Slides/sales.png", "notes": "Erst das ganze Bild zeigen." },
+  { "point": { "x": 0.8, "y": 0.4 }, "zoom": 2, "notes": "Dann das vierte Quartal." }] }'
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `file` | Absoluter Pfad eines PDF mit bis zu 200 Seiten. |
+| `slides` | Statt eines PDF bis zu 200 Folien. |
+| `notes` | Je Folie der Text, den du sagen willst. Die Bühne zeigt ihn nicht, `avatar.deck.go` gibt ihn zurück. |
+| `size` | `large` oder `normal`. Ohne Angabe `large`. |
+| `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
+
+- Beginnt eine Karte mit `"shown": 1`, deckt `next` erst ihre übrigen Einträge auf.
+  Die Figur zeigt dabei auf den neuen Eintrag.
+- Eine Folie ohne `file` und `card` setzt die vorige fort, etwa mit einem Detail.
+- Mit `avatar.display.set` schiebst du etwas ein, mit `avatar.display.remove`
+  blendest du die Anzeige aus. `next` macht danach im Vortrag weiter.
+
+Die Antwort nennt mit `slide`, `of` und `notes` die Stelle im Vortrag, ebenso
+`scene.deck` in `avatar.status`. Der Vortrag übersteht einen Neustart. Die
+Tasten legst du in der [Konfiguration](#lua-konfiguration) von HyprAvatar fest:
+
+```lua
+bind("right", "avatar.deck.go", "next")
+bind("pagedown", "avatar.deck.go", "next")
+```
+
+Im Bühnenfenster gehen auch Tasten ohne Zusatztaste. `pagedown` und `pageup`
+senden die meisten Presenter-Klicker.
 
 ### Hinweise
 

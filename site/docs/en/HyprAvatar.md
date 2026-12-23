@@ -44,6 +44,9 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.photo.remove` | Return to the backdrop without a photo. |
 | `avatar.display.set <display>` | Show a slide or a drawn card beside the figure or point at a detail. |
 | `avatar.display.remove` | Close the display. |
+| `avatar.deck.open <deck>` | Start a talk from a PDF or your own slides. |
+| `avatar.deck.go <slide>` | Turn the pages: `next`, `previous`, `first`, `last` or a number. |
+| `avatar.deck.close` | End the talk and close the display. |
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
 | `avatar.notice.remove <notice>` | Take a notice away early. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
@@ -182,11 +185,12 @@ gesture or on the way to another mark, the figure takes its arm back.
 | `point` | Middle of the detail with `x` and `y` from the top left, `0` to `1`. With `width` and `height` the outline is a rectangle, without them it is round. `null` takes it away. |
 | `zoom` | Magnification from `1` to `6` around the detail. |
 | `side` | `left` or `right`. By default the display opens where fewer props stand and then stays on its side. |
+| `size` | `normal` or `large`. The large display is a screen for [talks](#talks). |
 | `transition` | Change to the next slide: `dissolve`, `wipe`, `slide` or `cut`. The default is `dissolve`. |
 
 Positions always refer to the whole slide, even when it is magnified. Another
 slide starts without a detail or magnification. HyprAvatar stores a copy, reduced
-to 4K, in `~/.hypravatar/slides` and keeps only the current one. If you changed the
+to 4K, in `~/.hypravatar/slides` and keeps only those of the current slides. If you changed the
 file, pass it in `file` again.
 
 ### Cards
@@ -218,6 +222,59 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 one entry and the others step back. With `"shown": 1`, then `2` and so on, you
 reveal a list while you talk. If you send the same card with other values, numbers
 and bars glide to their new place. This suits live measurements.
+
+### Talks
+
+A talk is a row of slides on a large display. The easiest way is a PDF, for example
+from Keynote or PowerPoint: Choose **Present PDF…** in the **Scene** menu or pass the
+absolute path. Every page becomes a slide. A line below the display shows how far
+you have come.
+
+```sh
+hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/talk.pdf" }'
+hyprmacctl avatar deck go next
+hyprmacctl avatar deck go 7
+hyprmacctl avatar deck close
+```
+
+`next` and `previous` turn the pages, `first`, `last` or a number jump. For a talk
+from your own slides, pass a list. Every slide has the fields of the
+[presentation display](#presentation-display):
+
+```sh
+hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
+  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen." },
+  { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
+  { "file": "/Users/me/Slides/sales.png", "notes": "Erst das ganze Bild zeigen." },
+  { "point": { "x": 0.8, "y": 0.4 }, "zoom": 2, "notes": "Dann das vierte Quartal." }] }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `file` | Absolute path of a PDF with up to 200 pages. |
+| `slides` | Up to 200 slides instead of a PDF. |
+| `notes` | The text you want to say for a slide. The stage does not show it, `avatar.deck.go` returns it. |
+| `size` | `large` or `normal`. The default is `large`. |
+| `side`, `transition` | As for the presentation display, for all slides without their own value. |
+
+- If a card starts with `"shown": 1`, `next` first reveals its other entries. The
+  figure points at the new entry.
+- A slide without `file` and `card` continues the previous one, for example with a
+  detail.
+- `avatar.display.set` shows something in between, `avatar.display.remove` hides the
+  display. `next` then continues the talk.
+
+The reply names the place in the talk with `slide`, `of` and `notes`, and so does
+`scene.deck` in `avatar.status`. The talk survives a restart. Set the keys in
+the [configuration](#lua-configuration) of HyprAvatar:
+
+```lua
+bind("right", "avatar.deck.go", "next")
+bind("pagedown", "avatar.deck.go", "next")
+```
+
+Inside the stage window, keys also work without a modifier. Most presenter remotes
+send `pagedown` and `pageup`.
 
 ### Notices
 

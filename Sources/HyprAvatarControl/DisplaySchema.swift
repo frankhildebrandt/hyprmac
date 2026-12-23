@@ -18,6 +18,10 @@ extension DisplayPatch {
       "type": "string", "enum": Display.Side.allCases.map(\.rawValue),
       "description": "Seen from the audience. By default the side without props.",
     ]
+    fields["size"] = [
+      "type": "string", "enum": Display.Size.allCases.map(\.rawValue),
+      "description": "large turns the display into a wall for a talk.",
+    ]
     fields["transition"] = [
       "type": "string", "enum": Display.Transition.allCases.map(\.rawValue),
       "description": "How a different slide arrives. dissolve by default.",

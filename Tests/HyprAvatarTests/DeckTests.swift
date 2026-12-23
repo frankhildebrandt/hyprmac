@@ -1,0 +1,169 @@
+import CoreGraphics
+import Foundation
+import HyprAvatarControl
+import HyprIPC
+import ImageIO
+import Testing
+
+@testable import HyprAvatarApp
+
+@MainActor private struct Talk {
+  let fixture: RuntimeFixture
+
+  init() throws {
+    fixture = try RuntimeFixture()
+    try fixture.runtime.start()
+  }
+
+  var display: Display? { fixture.shown.last?.display }
+  @discardableResult func open(_ json: String) throws -> Message {
+    try fixture.runtime.execute(["avatar.deck.open", json])
+  }
+  @discardableResult func go(_ slide: String) throws -> Message {
+    try fixture.runtime.execute(["avatar.deck.go", slide])
+  }
+  func pdf(pages: Int) throws -> String {
+    let file = fixture.environment.root.appending(path: "work/talk.pdf")
+    try FileManager.default.createDirectory(
+      at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    var box = CGRect(x: 0, y: 0, width: 320, height: 180)
+    let context = try #require(CGContext(file as CFURL, mediaBox: &box, nil))
+    for page in 1...pages {
+      context.beginPDFPage(nil)
+      context.setFillColor(red: Double(page) / 10, green: 0, blue: 0, alpha: 1)
+      context.fill(box.insetBy(dx: 20, dy: 20))
+      context.endPDFPage()
+    }
+    context.closePDF()
+    return try Wire.encode(["file": file.path])
+  }
+}
+
+private let agenda =
+  #"{"slides":[{"card":{"title":"Hello"},"notes":"Greet"},{"card":{"items":["a","b","c"]},"shown":1,"notes":"Explain"},{"card":{"title":"Bye"},"transition":"wipe"}],"size":"large","side":"left"}"#
+
+@MainActor @Test func aDeckRevealsItsEntriesBeforeTheNextSlide() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  let first = try talk.open(agenda)
+  #expect(first["slide"] as? Int == 1 && first["of"] as? Int == 3)
+  #expect(first["notes"] as? String == "Greet")
+  #expect(talk.display?.card?.title == "Hello" && talk.display?.size == .large)
+  #expect(talk.display?.side == .left)
+  #expect(try talk.go("next")["notes"] as? String == "Explain")
+  var seen: [[Int]] = []
+  for _ in 1...3 {
+    seen.append([talk.display?.shown ?? 0, talk.display?.focus ?? 0])
+    try talk.go("next")
+  }
+  #expect(seen == [[1, 0], [2, 2], [3, 3]])
+  #expect(talk.display?.card?.title == "Bye" && talk.display?.transition == .wipe)
+  #expect(try talk.go("next")["slide"] as? Int == 3)
+  #expect(try talk.go("previous")["slide"] as? Int == 2)
+  #expect(talk.display?.shown == 3 && talk.display?.size == .large)
+  try talk.go("2")
+  #expect(talk.display?.shown == 1)
+  try talk.go("last")
+  #expect(try talk.go("first")["slide"] as? Int == 1)
+}
+
+@MainActor @Test func aSlideWithoutContentContinuesThePreviousOne() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(
+    #"{"slides":[{"card":{"title":"Map"}},{"point":{"x":0.2,"y":0.3},"zoom":2},{"card":{"title":"End"}}]}"#
+  )
+  try talk.go("next")
+  #expect(talk.display?.card?.title == "Map" && talk.display?.zoom == 2)
+  try talk.go("next")
+  #expect(talk.display?.zoom == 1 && talk.display?.point == nil)
+}
+
+@MainActor @Test func thePagesOfADocumentBecomeSharpSlides() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  let reply = try talk.open(talk.pdf(pages: 3))
+  #expect(reply["of"] as? Int == 3 && reply["notes"] == nil)
+  let first = try #require(talk.display?.source)
+  let file = talk.fixture.environment.root.appending(path: String(first.dropFirst()))
+  let source = try #require(CGImageSourceCreateWithURL(file as CFURL, nil))
+  let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+  #expect(image.width == 2560 && image.height == 1440)
+  try talk.go("next")
+  #expect(talk.display?.source != first)
+}
+
+@MainActor @Test func anInterludeDoesNotLoseThePlaceInTheDeck() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(agenda)
+  try talk.go("2")
+  try talk.fixture.runtime.execute(["avatar.display.set", #"{"card":{"title":"Aside"}}"#])
+  #expect(talk.display?.size == .large)
+  try talk.go("next")
+  #expect(talk.display?.shown == 2)
+  try talk.fixture.runtime.execute(["avatar.display.remove"])
+  try talk.go("next")
+  #expect(talk.display?.shown == 3)
+}
+
+@MainActor @Test func theDeckIsBackAfterARestartWithItsPictures() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(talk.pdf(pages: 3))
+  try talk.go("2")
+  talk.fixture.restart()
+  try talk.fixture.runtime.start()
+  #expect(try talk.go("next")["slide"] as? Int == 3)
+  let slides = talk.fixture.environment.root.appending(path: "slides")
+  #expect(try FileManager.default.contentsOfDirectory(atPath: slides.path).count == 3)
+  talk.fixture.runtime.stop()
+  try FileManager.default.removeItem(at: slides)
+  talk.fixture.restart()
+  try talk.fixture.runtime.start()
+  #expect(talk.display == nil)
+  #expect(throws: CommandError.self) { try talk.go("next") }
+}
+
+@MainActor @Test func closingTheDeckTakesTheDisplayAway() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(agenda)
+  try talk.fixture.runtime.execute(["avatar.deck.close"])
+  #expect(talk.display == nil)
+  #expect(throws: CommandError.self) { try talk.go("next") }
+}
+
+@MainActor @Test func theStatusNamesThePlaceInTheDeckButNotEverySlide() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(agenda)
+  let scene = try #require(talk.fixture.runtime.execute(["avatar.status"])["scene"] as? Message)
+  let deck = try #require(scene["deck"] as? Message)
+  #expect(deck["slide"] as? Int == 1 && deck["of"] as? Int == 3 && deck["slides"] == nil)
+}
+
+@Test(arguments: [
+  ("{}", "file or slides"), (#"{"file":"talk.pdf"}"#, "absolute"), (#"{"slides":[]}"#, "slides"),
+  (#"{"file":"/a.pdf","slides":[{"card":{"title":"a"}}]}"#, "either"),
+  (#"{"slides":[{"zoom":2}]}"#, "slide 1"),
+  (#"{"slides":[{"card":{"title":"a"}},{"card":{}}]}"#, "slide 2"),
+  (#"{"slides":[{"card":{"title":"a"},"notes":7}]}"#, "notes"),
+  (#"{"slides":[{"card":{"title":"a"}}],"size":"huge"}"#, "normal, large"),
+  (#"{"slides":[{"card":{"title":"a"}}],"speed":1}"#, "speed"),
+])
+func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
+  let error = #expect(throws: CommandError.self) {
+    try AvatarCommand.validated(["avatar.deck.open", json])
+  }
+  #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
+}
+
+@Test func aSlideIsNamedByItsNumberOrItsDirection() throws {
+  for slide in ["next", "previous", "first", "last", "1", "200"] {
+    #expect(try AvatarCommand.validated(["avatar.deck.go", slide]) == .goDeck)
+  }
+  for slide in ["0", "-1", "forward", "1.5", ""] {
+    #expect(throws: CommandError.self) { try AvatarCommand.validated(["avatar.deck.go", slide]) }
+  }
+}

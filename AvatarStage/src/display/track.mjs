@@ -27,7 +27,7 @@ export function track() {
 
   function sample(time) {
     const { slide, from, outgoing } = current
-    const { source, texture, side, point } = slide
+    const { source, texture, side, size, point } = slide
     const age = Math.max(0, time - current.start), fade = fadeAt(time)
     const t = smootherstep(age, 0, reaction)
     const sameSlide = from?.source === source
@@ -35,7 +35,7 @@ export function track() {
     const { mark, glow, isOld } = outline(from, point, t, sameSlide)
     const rest = 1 - (point ? .65 : 1) * smootherstep(age, 2, 3)
     return {
-      source, texture, side, view, mark, outgoing, effect: current.effect, alpha: alphaAt(time),
+      source, texture, side, size, view, mark, outgoing, effect: current.effect, alpha: alphaAt(time),
       markView: isOld ? from.view : view, glow: glow * fade,
       fraction: outgoing ? smootherstep(age, 0, current.duration) : 1,
       goal: mix(from?.goal ?? middle, { x: point?.x ?? .5, y: point?.y ?? .5 }, t),
@@ -71,7 +71,7 @@ export function track() {
   }
 
   function set(slide, time) {
-    const key = slide && JSON.stringify([slide.source, slide.side, slide.zoom, slide.point])
+    const key = slide && JSON.stringify([slide.source, slide.side, slide.size, slide.zoom, slide.point])
     if (key === requested) return
     requested = key
     advance(time)

@@ -24,6 +24,9 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case removePhoto = "avatar.photo.remove"
   case setDisplay = "avatar.display.set"
   case removeDisplay = "avatar.display.remove"
+  case openDeck = "avatar.deck.open"
+  case goDeck = "avatar.deck.go"
+  case closeDeck = "avatar.deck.close"
   case setNotice = "avatar.notice.set"
   case removeNotice = "avatar.notice.remove"
   case use = "avatar.use"
@@ -51,6 +54,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .setScene: [("scene", Self.json(ScenePatch.schema))]
     case .setPhoto: [("photo", Self.json(PhotoPatch.schema))]
     case .setDisplay: [("display", Self.json(DisplayPatch.schema))]
+    case .openDeck: [("deck", Self.json(DeckPlan.schema))]
+    case .goDeck: [("slide", Self.name(Deck.targets))]
     case .setNotice: [("notice", Self.json(NoticePatch.schema))]
     case .removeNotice: [("notice", Self.name(ScenePatch.idPattern))]
     case .light: [("light", Self.name(ScenePatch.idPattern))]
@@ -64,7 +69,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .callProp: [("prop", Self.name(ScenePatch.idPattern))] + Self.call
     case .callAddon: [("addon", Self.name(AddonManifest.idPattern))] + Self.call
     case .installAddon: [("folder", Self.name("^/"))]
-    case .status, .resetScene, .removePhoto, .removeDisplay, .listProps, .listAddons, .picture,
+    case .status, .resetScene, .removePhoto, .removeDisplay, .closeDeck, .listProps, .listAddons,
+      .picture,
       .activate, .reload,
       .quit:
       []
@@ -85,6 +91,11 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     switch self {
     case .setScene: _ = try ScenePatch(values[0])
     case .setDisplay: _ = try DisplayPatch(values[0])
+    case .openDeck: _ = try DeckPlan(values[0])
+    case .goDeck:
+      guard ScenePatch.matches(values[0], Deck.targets) else {
+        throw CommandError("Expected next, previous, first, last or the number of a slide")
+      }
     case .setPhoto: _ = try PhotoPatch(values[0])
     case .setNotice: _ = try NoticePatch(values[0])
     case .light, .removeProp, .removeNotice: try Self.check(values[0], ScenePatch.idPattern)
@@ -111,7 +122,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       try Self.check(values[0], Floor.x)
       try Self.check(values[1], Floor.z)
     case .turn: try Self.check(values[0], -360...360)
-    case .status, .resetScene, .removePhoto, .removeDisplay, .listProps, .listAddons, .picture,
+    case .status, .resetScene, .removePhoto, .removeDisplay, .closeDeck, .listProps, .listAddons,
+      .picture,
       .activate, .reload,
       .quit:
       break

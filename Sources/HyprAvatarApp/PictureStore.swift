@@ -5,7 +5,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// Keeps an own copy of the shown picture. The original may move or disappear.
-struct PictureStore {
+struct PictureStore: Sendable {
   /// The folders below the common directory, one for each place that shows a picture.
   enum Place: String, CaseIterable { case photos, slides }
 
@@ -23,17 +23,29 @@ struct PictureStore {
 
   /// Copy a picture upright and at most in 4K. Screenshots stay free of losses. The same picture always gets the same source.
   func take(_ path: String) throws -> String {
-    let url = URL(filePath: path).resolvingSymlinksInPath()
-    let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-    guard values?.isRegularFile == true, (values?.fileSize ?? 0) <= Self.maxBytes,
-      let data = try? Data(contentsOf: url), let (image, isLossless) = Self.decode(data)
-    else { throw CommandError("Cannot read a picture in " + path) }
+    guard let data = Self.read(path), let (image, isLossless) = Self.decode(data) else {
+      throw CommandError("Cannot read a picture in " + path)
+    }
     let type: UTType = Self.isOpaque(image) && !isLossless ? .jpeg : .png
-    let digest = SHA256.hash(data: data).prefix(12).map { String(format: "%02x", $0) }.joined()
-    let name = digest + (type == .jpeg ? ".jpg" : ".png")
+    return try save(image, as: type, Self.digest(data))
+  }
+
+  func save(_ image: CGImage, as type: UTType, _ name: String) throws -> String {
+    let name = name + (type == .jpeg ? ".jpg" : ".png")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     try Self.encode(image, as: type).write(to: directory.appending(path: name), options: .atomic)
     return prefix + name
+  }
+
+  static func read(_ path: String) -> Data? {
+    let url = URL(filePath: path).resolvingSymlinksInPath()
+    let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+    guard values?.isRegularFile == true, (values?.fileSize ?? 0) <= maxBytes else { return nil }
+    return try? Data(contentsOf: url)
+  }
+
+  static func digest(_ data: Data) -> String {
+    SHA256.hash(data: data).prefix(12).map { String(format: "%02x", $0) }.joined()
   }
 
   func contains(_ source: String) -> Bool {
@@ -41,10 +53,10 @@ struct PictureStore {
     return FileManager.default.fileExists(atPath: directory.appending(path: name).path)
   }
 
-  func keep(only source: String?) {
+  func keep(only sources: Set<String>) {
     let files = FileManager.default
     for name in (try? files.contentsOfDirectory(atPath: directory.path)) ?? []
-    where prefix + name != source {
+    where !sources.contains(prefix + name) {
       try? files.removeItem(at: directory.appending(path: name))
     }
   }

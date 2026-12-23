@@ -33,15 +33,10 @@ package struct NoticePatch {
     id = try fields.text("id", limit: 48)
     title = try fields.text("title", limit: 120)
     text = try fields.text("text", limit: 240)
-    let name = try fields.text("kind", limit: 20)
-    kind = name.flatMap(Notice.Kind.init(rawValue:))
+    kind = try fields.choice("kind")
     progress = try fields.optionalNumber("progress", in: 0...1)
     seconds = try fields.optionalNumber("seconds", in: Self.seconds)
     try fields.finish()
-    guard name == nil || kind != nil else {
-      let known = Notice.Kind.allCases.map(\.rawValue).joined(separator: ", ")
-      throw CommandError("Expected kind as one of \(known)")
-    }
     guard id.map({ ScenePatch.matches($0, ScenePatch.idPattern) }) ?? true else {
       throw CommandError("Expected an ID of letters, digits, _ or -")
     }

@@ -16,7 +16,7 @@ const glass = `
   varying vec2 v;
   ${blend}
   uniform vec2 size, mark, extent, origin;
-  uniform float seconds, alpha, glow;
+  uniform float seconds, alpha, glow, progress, talking;
 
   float stripe(float d, float r) {
     float w = max(.0004, fwidth(d) * .7);
@@ -37,7 +37,11 @@ const glass = `
     float bar = stripe(q.y - .028, .0022) * step(abs(p.x), min(.067, size.x * .13));
     vec3 light = cyan * (.18 + .48*halo + ring + .34*ticks + .34*dash) + ice * (wall*cap + ring*spark + bar);
     float a = .24 * (1. - smoothstep(.018, .021, rim)) + .73*ring + .62*cap*wall + .22*halo + .43*ticks + .34*dash + bar;
-    return vec4(light, clamp(a, 0., 1.));
+    float line = stripe(p.y + size.y * .5 + .05, .0022 + .0022 * size.x) * step(abs(p.x), size.x * .5) * talking;
+    float reached = smoothstep(.004, -.004, p.x + size.x * .5 - progress * size.x);
+    float tip = exp(-abs(p.x + size.x * .5 - progress * size.x) * 60.);
+    light = mix(light, mix(cyan * .3, ice * (.7 + tip), reached), line);
+    return vec4(light, clamp(max(a, line * mix(.4, 1., reached)), 0., 1.));
   }
 
   /** The glass grows out of the corner next to the figure behind a rippling front. */
@@ -113,6 +117,7 @@ export function glassPlate() {
     ratios: { value: new Vector2(1, 1) }, fraction: { value: 1 }, effect: { value: 0 }, size: { value: new Vector2() },
     mark: { value: new Vector2() }, extent: { value: new Vector2() }, origin: { value: new Vector2() },
     seconds: { value: 0 }, alpha: { value: 0 }, glow: { value: 0 },
+    progress: { value: 0 }, talking: { value: 0 },
   }
   const layer = (fragmentShader, options) => new Mesh(new PlaneGeometry(), new ShaderMaterial({
     uniforms, vertexShader, fragmentShader, side: DoubleSide, transparent: true, toneMapped: false,
@@ -132,7 +137,7 @@ export function glassPlate() {
     beam.position.set(0, -height / 2 - .147, -.015)
   }
 
-  function show({ texture, view, outgoing, fraction, effect, alpha, mark, markView, glow }, time) {
+  function show({ texture, view, outgoing, fraction, effect, alpha, mark, markView, glow, progress, talking }, time) {
     const { x: width, y: height } = uniforms.size.value
     uniforms.slide.value = texture
     uniforms.outgoing.value = outgoing?.texture ?? null
@@ -144,6 +149,8 @@ export function glassPlate() {
     uniforms.effect.value = effects[effect]
     uniforms.seconds.value = time
     uniforms.alpha.value = alpha
+    uniforms.progress.value = progress
+    uniforms.talking.value = talking
     uniforms.glow.value = mark ? glow : 0
     if (!mark) return
     const { x, y } = onGlass(mark, markView)

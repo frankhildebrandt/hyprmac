@@ -97,6 +97,23 @@ test('the display keeps clear of the figure, beside it or above it', () => {
   }
 })
 
+test('the large display is a wall that stands behind the figure and never touches it', () => {
+  for (const ratio of [4 / 3, 16 / 9]) for (const height of [.9, 1.5, 1.9]) {
+    const wall = place(1.6, ratio, 'right', height, 'large'), usual = place(1.6, ratio, 'right', height)
+    assert.ok(wall.width > usual.width * 1.6 && wall.center.z < usual.center.z)
+    assert.ok(wall.center.x - wall.width / 2 > .45 && wall.center.y - wall.height / 2 > .3)
+    const tall = place(.7, ratio, 'right', height, 'large')
+    assert.ok(tall.center.y - tall.height / 2 > height + .2 && tall.width > place(.7, ratio, 'right', height).width)
+  }
+})
+
+test('a display that only changes its size stays open', () => {
+  const show = track()
+  show.set(slide('a'), 0)
+  show.set(slide('a', { size: 'large' }), 5)
+  assert.deepEqual([show.at(5.5).alpha, show.at(5.5).size, show.at(5.5).outgoing], [1, 'large', undefined])
+})
+
 test('a zoomed view stays inside the picture', () => {
   assert.deepEqual(viewOf(undefined, 1), { x: 0, y: 0, size: 1 })
   assert.deepEqual(viewOf({ x: 1, y: 0 }, 2), { x: .5, y: 0, size: .5 })

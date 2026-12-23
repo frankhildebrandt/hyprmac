@@ -111,6 +111,7 @@ am Ende. Verwende mindestens eine der Zusatztasten `ctrl`, `alt` oder
 | ⇧ Umschalt | `shift`, nur zusätzlich |
 | Buchstaben und Ziffern | `a` bis `z`, `0` bis `9` |
 | Pfeile | `left`, `right`, `up`, `down` |
+| Blättern | `pageup`, `pagedown` |
 | Eingabe, Tabulator, Leertaste | `return`, `tab`, `space` |
 
 Für Buchstaben zählen die **Positionen der US-Tastatur**. Auf einer
@@ -493,6 +494,9 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.photo.remove"` | Zum Hintergrund ohne Foto zurückkehren. |
 | `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Eine Folie auf dem [Präsentationsdisplay](HyprAvatar.md#präsentationsdisplay) zeigen. |
 | `"avatar.display.remove"` | Die Anzeige schließen. |
+| `"avatar.deck.open", '{"file":"/Users/me/talk.pdf"}'` | Einen [Vortrag](HyprAvatar.md#vorträge) beginnen. |
+| `"avatar.deck.go", "next"` | Weiterblättern, auch `previous`, `first`, `last` oder eine Zahl. |
+| `"avatar.deck.close"` | Den Vortrag beenden. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Einen [Hinweis](HyprAvatar.md#hinweise) einblenden. |
 | `"avatar.notice.remove", "n1"` | Einen Hinweis wegnehmen. |
 | `"avatar.use", "axo"` | Installierte Figur oder Raum zeigen. Eingebaut sind `"axo"` und `"construct"`. |

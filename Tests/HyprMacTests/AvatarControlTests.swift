@@ -86,7 +86,7 @@ import Testing
   let instructions = try #require((reply["result"] as? Object)?["instructions"] as? String)
   for tool in [
     "avatar_prop_list", "avatar_prop_set", "avatar_prop_call", "avatar_display_set",
-    "avatar_notice_set",
+    "avatar_notice_set", "avatar_deck_open",
     "avatar_addon_list", "avatar_addon_call",
   ] {
     #expect(instructions.contains(tool))

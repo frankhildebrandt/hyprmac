@@ -12,7 +12,7 @@ package struct AvatarSettings: Equatable, Sendable {
   package private(set) var lights = LightTable()
   private var cast: [String] = []
   private var props: [String] = []
-  package private(set) var shortcuts = AppShortcuts()
+  package private(set) var shortcuts = AppShortcuts(allowsBareKeys: true)
 
   package init() {}
 

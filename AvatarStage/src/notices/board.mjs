@@ -1,25 +1,10 @@
 /** Which notices are visible at any time, how far they have come in and in which row they stand. */
-import { MathUtils } from 'three'
+import { follow } from '../follow.mjs'
 
-const { lerp, smootherstep } = MathUtils
 const arriving = .9, leaving = .55, moving = .6
 
-/** A value on its way to a goal. A new goal starts from the visible value. */
-export function glide(value, seconds) {
-  let from = value, to = value, start = 0, duration = seconds
-  const at = time => lerp(from, to, smootherstep(time - start, 0, duration))
-  function go(goal, time, within = seconds) {
-    if (goal === to) return
-    from = at(time)
-    to = goal
-    start = time
-    duration = within
-  }
-  return { at, go }
-}
-
 function entry(notice, time) {
-  const item = { notice, born: time, presence: glide(0, arriving), row: glide(0, moving), progress: glide(notice.progress ?? 0, .8) }
+  const item = { notice, born: time, presence: follow(0, arriving), row: follow(0, moving), progress: follow(notice.progress ?? 0, .8) }
   item.presence.go(1, time)
   return item
 }
