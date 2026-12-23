@@ -185,3 +185,23 @@ func theFilmReportsAndSkipsOnlyChangesBeforeTheSpinEnds(_ seconds: Double) throw
   #expect(try #require(film.cues.last?.seconds) >= 4)
   #expect(film.problems.isEmpty)
 }
+
+@MainActor @Test func sixEqualStepsGiveAFourSecondSpinItsFullTime() throws {
+  let show = try Show()
+  let deck = #"""
+    {"slides":[
+      {"card":{"items":["a","b","c","d","e","f"]},"shown":1,"seconds":4,
+        "commands":[["avatar.prop.call","lunch","spin",{"field":3}]]},
+      {"card":{"title":"Second"},"commands":[["avatar.prop.call","lunch","fill",{"entries":"A\nB"}]]}
+    ]}
+    """#
+  let film = try script(deck, on: [place], addons: show.addons)
+  let second = try #require(
+    film.cues.first { ($0.state["deck"] as? Message)?["slide"] as? Int == 2 })
+  #expect(abs(second.seconds - 4) < 0.000_001)
+  #expect(film.problems.isEmpty)
+  let prop = try #require((second.state["props"] as? [Message])?.first)
+  let calls = try #require(prop["calls"] as? [String: Message])
+  #expect((calls["fill"]?["values"] as? Message)?["entries"] as? String == "A\nB")
+  #expect((calls["spin"]?["values"] as? Message)?["field"] as? Int == 1)
+}
