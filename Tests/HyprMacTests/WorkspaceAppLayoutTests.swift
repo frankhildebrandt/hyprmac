@@ -11,6 +11,19 @@ private func openingOrders(_ apps: [String]) -> [[String]] {
 }
 
 extension WorkspaceAppTests {
+  @Test func windowMinimumsConstrainTheRowsAndColumnsWithoutChangingTheirWeights() throws {
+    var desktop = Desktop()
+    try connect(&desktop)
+    try desktop.execute(["workspace.focus", "6"])
+    for id in ["c", "a", "d", "b"] { open(id, in: &desktop) }
+    let standard = desktop.frames(gap: 12)
+    let constrained = desktop.frames(gap: 12, minimums: ["c": CGSize(width: 520, height: 450)])
+    #expect(constrained["a"] == standard["a"])
+    #expect(constrained["c"] == CGRect(x: 1212, y: 738, width: 520, height: 450))
+    #expect(constrained["d"] == CGRect(x: 1744, y: 738, width: 244, height: 450))
+    #expect(desktop.frames(gap: 12) == standard)
+  }
+
   @Test func narrowingTheRuleTurnsFormerPlacesIntoEditableRestorableTiles() throws {
     var desktop = Desktop()
     try connect(&desktop)
