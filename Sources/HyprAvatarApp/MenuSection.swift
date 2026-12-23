@@ -10,7 +10,7 @@ struct MenuSection: Equatable {
   let entries: [Entry]
 
   static func all(_ stage: StageActions) -> [MenuSection] {
-    [app(stage), scene(stage), figure(stage), talk(stage)]
+    [app(stage), scene(stage), figure(stage), voice(stage), talk(stage)]
   }
 
   /// Every action, also those of the submenus.
@@ -33,8 +33,7 @@ struct MenuSection: Equatable {
     MenuSection(
       title: "HyprAvatar",
       entries: [
-        .action(stage.installAddon), .action(stage.askForVoiceKey), .action(stage.reload),
-        .separator, .action(stage.quit),
+        .action(stage.installAddon), .action(stage.reload), .separator, .action(stage.quit),
       ])
   }
 
@@ -58,6 +57,18 @@ struct MenuSection: Equatable {
         .choice(text("Appearance"), stage.figures), .choice(text("Mood"), stage.moods),
         .choice(text("Gestures"), stage.gestures), .separator, .action(stage.microphone),
         .action(stage.silence),
+      ])
+  }
+
+  private static func voice(_ stage: StageActions) -> MenuSection {
+    let text = stage.text
+    return MenuSection(
+      title: text("Voice"),
+      entries: [
+        .choice(text("Model"), stage.voiceModels), .choice(text("Language"), stage.languages),
+        .choice(text("Female"), stage.speakers(female: true)),
+        .choice(text("Male"), stage.speakers(female: false)), .separator,
+        .action(stage.askForVoiceKey),
       ])
   }
 

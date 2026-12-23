@@ -5,8 +5,12 @@
 -- Light and camera at the first launch and after avatar.scene.reset. Later launches
 -- continue with the last scene.
 option("light", "holodeck") -- holodeck, day, studio, evening, stage, night or an own light
--- option("voice", "de-DE-Chirp3-HD-Kore") -- Google Cloud Text-to-Speech, off for none
--- option("voice_key", "...") -- its API key as plain text instead of in the keychain, run chmod 600 on this file
+-- The voice. avatar.voice.list names all models, voices and languages. Gemini follows directions.
+-- voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE", style = "calm" })
+-- option("voice", "off") -- or the full name of a Google Cloud voice, such as de-DE-Neural2-B
+-- The API keys as plain text instead of in the keychain, run chmod 600 on this file.
+-- option("voice_key", "...") -- Google Cloud Text-to-Speech
+-- option("gemini_key", "...") -- Gemini API
 option("camera", "auto") -- auto (figure and props), full, half, close, wide or side
 
 -- Installed add-ons that belong to this first scene.
@@ -49,4 +53,4 @@ bind("cmd+q", "avatar.quit")
 -- Global while HyprAvatar is running. Without HyprMac this is the way to control the
 -- stage during a presentation. With HyprMac, bind the same commands in its config.lua.
 -- bind({ global = "ctrl+alt+cmd+a" }, "avatar.activate")
--- bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
+-- bind({ global = "ctrl+alt+cmd+g" }, "avatar.gesture", "present")

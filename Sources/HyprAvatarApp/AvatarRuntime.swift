@@ -11,9 +11,9 @@ import HyprIPC
   private let perform: (AvatarCommand) -> Void
   private let activity: () -> Message
   private let picture: @MainActor () async throws -> Data
-  private let voice: VoiceDesk
-  /// The key from the keychain or the menu.
-  private var enteredKey: String?
+  private let voices: VoiceDesk
+  /// The keys from the keychain or the menu.
+  private var enteredKeys: [VoiceService: String] = [:]
   /// Without a sound it only stops the last one.
   private let play: @MainActor (Data?) -> Void
   private let watcher = ConfigWatch()
@@ -37,12 +37,18 @@ import HyprIPC
   private var scene: SavedScene { SavedScene(url: environment.scene) }
   package private(set) var settings = AvatarSettings()
 
+  /// Who speaks at the moment. Missing if the figure stays silent.
+  package var voice: Voice? { state?.voice ?? settings.voice }
+
+  package var lacksVoiceKey: Bool { voice != nil && !voices.hasKey }
+
   package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
 
   /// Missing until the first scene is there.
   var actions: StageActions? {
     state.map {
-      StageActions(state: $0, settings: settings, addons: addons, isExporting: films.isRunning)
+      StageActions(
+        state: $0, settings: settings, addons: addons, voice: voice, isExporting: films.isRunning)
     }
   }
 
@@ -54,7 +60,7 @@ import HyprIPC
     picture: @escaping @MainActor () async throws -> Data, shoot: @escaping FilmShoot
   ) {
     self.environment = environment
-    self.voice = voice
+    voices = voice
     self.play = play
     files = FileDesk(environment)
     self.register = register
@@ -67,7 +73,7 @@ import HyprIPC
   }
 
   package func start() throws {
-    let (files, voice) = (files, voice)
+    let (files, voice) = (files, voices)
     server = try LocalServer(directory: environment.root) { [weak self] line in
       Wire.reply(line, commands: AvatarCommand.actions) { args in
         guard let self else { throw CommandError("HyprAvatar is stopping") }
@@ -83,7 +89,6 @@ import HyprIPC
     do { try load() } catch { configError = error.localizedDescription }
     try direct(
       scene.load(settings.lights, desk.addons, files) ?? settings.start(desk.addons))
-    voice.fetch(state?.deck?.words ?? [])
     desk.ask()
     try watcher.start(environment.config) { [weak self] in
       _ = try? self?.execute([AvatarCommand.reload.rawValue])
@@ -105,7 +110,7 @@ import HyprIPC
     guard AvatarCommand.mayBringFiles(args) || !words.isEmpty else {
       return attempt(args) { try execute(args) }
     }
-    let (files, voice) = (files, voice)
+    let (files, voice) = (files, voices)
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
       let ready = Result {
         let args = try files.prepare(args, patience: .seconds(600))
@@ -117,16 +122,20 @@ import HyprIPC
   }
 
   /// The user has entered a key, or the app has found it. An open talk gets its voice at once.
+  package func useVoiceKey(_ key: String?, for service: VoiceService) {
+    enteredKeys[service] = key
+    unlockVoice()
+    voices.fetch(state?.deck?.words ?? [])
+  }
+
   /// A key in the configuration goes first.
-  package func useVoiceKey(_ key: String?) {
-    enteredKey = key
-    voice.unlock(settings.voiceKey ?? key)
-    voice.fetch(state?.deck?.words ?? [])
+  private func unlockVoice() {
+    voices.unlock(enteredKeys.merging(settings.voiceKeys) { $1 })
   }
 
   /// Say something with a new key. If that fails, a notice names the reason.
   package func tryVoice(_ greeting: String, problem: String) {
-    let voice = voice
+    let voice = voices
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
       try? voice.prepare([greeting], patience: .seconds(20))
       DispatchQueue.main.async {
@@ -196,7 +205,17 @@ import HyprIPC
     case .setNotice:
       let notice = try director.notify(NoticePatch(args[1]))
       return ["accepted": true, "notice": notice.id]
-    case .say: return ["accepted": true, "seconds": director.say(args[1], on: next)]
+    case .say: return say(args[1], on: next, director)
+    case .listVoices:
+      var list = VoiceList.message
+      list["voice"] = voiceStatus
+      return list
+    case .setVoice:
+      next.voice = try VoicePatch(args[1]).applied(to: voice ?? settings.usualVoice)
+      show(next)
+      var reply: Message = ["accepted": true]
+      reply["voice"] = voiceStatus
+      return reply
     case .silence:
       next.speech = nil
       show(next)
@@ -244,7 +263,7 @@ import HyprIPC
       let deck = try plan.deck.map({ try open($0, side: stage.freeSide) }) ?? state.deck
     else { throw CommandError("There is no talk. Open one or name it in deck.") }
     let talk = FilmTalk(
-      deck: try deck.film(from: plan.deck == nil ? 1 : deck.index + 1), stage: stage, voice: voice,
+      deck: try deck.film(from: plan.deck == nil ? 1 : deck.index + 1), stage: stage, voice: voices,
       lights: settings.lights, addons: desk.addons)
     try films.start(talk, plan)
     var reply: Message = ["accepted": true, "file": plan.file]
@@ -295,8 +314,19 @@ import HyprIPC
 
   private func show(_ next: StageState) { director?.show(next) }
 
-  /// Every new state goes to the stage and into its file.
+  /// If the model leaves out the directions, the client learns how to change that.
+  private func say(_ text: String, on stage: StageState, _ director: Director) -> Message {
+    var reply: Message = ["accepted": true, "seconds": director.say(text, on: stage)]
+    if let voice, !voice.model.followsDirections, Line.all(in: text).contains(where: \.isDirected) {
+      reply["note"] =
+        "\(voice.model.rawValue) follows no directions. avatar.voice.list names the models that do."
+    }
+    return reply
+  }
+
+  /// Every new state goes to the stage and into its file. Another voice speaks an open talk anew.
   private func arrive(_ next: StageState) {
+    if voices.use(next.voice ?? settings.voice) { voices.fetch(next.deck?.words ?? []) }
     present(next)
     scene.save(next)
     files.photos.keep(only: next.photos.union(films.photos))
@@ -305,7 +335,7 @@ import HyprIPC
 
   private func direct(_ first: StageState) {
     director = Director(
-      first, clock: timers, voice: voice,
+      first, clock: timers, voice: voices,
       equipment: { [weak self] in (self?.settings.lights ?? LightTable(), self?.desk.addons ?? [:])
       },
       present: { [weak self] in self?.arrive($0) },
@@ -318,26 +348,26 @@ import HyprIPC
     let candidate = try AvatarSettings.read(environment.config, addons: desk.addons)
     if environment.registerGlobalShortcuts { try register(candidate.shortcuts.global) }
     settings = candidate
-    voice.use(candidate.voice)
-    voice.unlock(candidate.voiceKey ?? enteredKey)
+    unlockVoice()
     configError = nil
   }
 
   /// An edited light becomes visible at once if the stage is using it.
   private func reload() throws {
-    let previous = settings.lights
+    let previous = settings
     do { try load() } catch {
       configError = error.localizedDescription
       throw error
     }
     guard var next = state else { return }
     if let light = next.light, let room = try? settings.lights.room(light),
-      room != (try? previous.room(light))
+      room != (try? previous.lights.room(light))
     {
       try next.apply([AvatarCommand.light.rawValue, light], lights: settings.lights)
     }
+    if settings.voice != previous.voice { next.voice = nil }
     show(next)
-    voice.fetch(next.deck?.words ?? [])
+    voices.fetch(next.deck?.words ?? [])
   }
 
   /// A configuration may have waited for the add-on that has just arrived.
@@ -349,9 +379,9 @@ import HyprIPC
   }
 
   private var voiceStatus: Message? {
-    guard let name = settings.voice?.name else { return nil }
-    var message: Message = ["name": name, "hasKey": voice.hasKey]
-    message["error"] = voice.failure
+    guard var message = voice?.message else { return nil }
+    message["hasKey"] = voices.hasKey
+    message["error"] = voices.failure
     return message
   }
 

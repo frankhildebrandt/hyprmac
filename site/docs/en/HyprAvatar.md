@@ -82,7 +82,9 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.say <text>` | Let the figure speak with [subtitles](AvatarTalks.md#speech). |
 | `avatar.silence` | Stop speaking. |
 | `avatar.microphone <mode>` | `on` lets the lips follow [your voice in the microphone](AvatarTalks.md#speak-through-the-figure), `off` ends that. `toggle` switches. |
-| `avatar.voice.key` | Ask on the Mac for the key of the [voice](AvatarTalks.md#voice). |
+| `avatar.voice.list` | Read the models, voices and languages, and how to write [directions](AvatarTalks.md#directions). |
+| `avatar.voice.set <voice>` | Choose the model, the [voice](AvatarTalks.md#voice), the language and the usual manner of speaking. |
+| `avatar.voice.key` | Ask on the Mac for the [key](AvatarTalks.md#keys) of the chosen model. |
 | `avatar.effect <effect>` | Play an [effect](#effects) once. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
@@ -114,9 +116,10 @@ mark shows what is on, and what is not possible right now is grey.
 
 | Menu | Content |
 | --- | --- |
-| **HyprAvatar** | Install add-ons, key for the voice, configuration, quit. |
+| **HyprAvatar** | Install add-ons, configuration, quit. |
 | **Stage** | Light, camera, room, props, effects, photo and reset. A prop with a check mark is on the stage, a click takes it off again. |
 | **Figure** | Appearance, mood, gestures, microphone and stop speaking. |
+| **Voice** | Choose the [model, language and voice](AvatarTalks.md#voice), enter the key. |
 | **Presentation** | Open, turn pages, play, end, single slides, design and export. |
 
 ### Camera and window
@@ -391,7 +394,7 @@ light("showroom", {
 })
 
 bind("cmd+g", "avatar.gesture", "wave")
-bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
+bind({ global = "ctrl+alt+cmd+g" }, "avatar.gesture", "present")
 ```
 
 `light` defines your own light with the same fields as `avatar.scene.set`, or
@@ -402,6 +405,8 @@ is on stage, every saved change shows immediately.
 With `option("avatar", "tin-robot")`, `option("room", "gallery")`, `option("design", "nordlicht")` and
 `prop("lucky-wheel", { x = 1.2 })`, installed add-ons are part of the first scene. It
 applies at the first launch and after `avatar.scene.reset`.
+
+`voice({ … })` chooses the [model, voice, language and manner of speaking](AvatarTalks.md#voice).
 
 A plain `bind` works only in the active stage window. With `{ global = … }` the
 shortcut works in every app while HyprAvatar is running. Without `bind`, all

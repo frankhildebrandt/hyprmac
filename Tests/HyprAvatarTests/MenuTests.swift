@@ -13,7 +13,7 @@ import Testing
 }
 
 @MainActor @Test func theMenuFollowsTheThingsOnTheStage() throws {
-  #expect(try plan().map(\.title) == ["HyprAvatar", "Stage", "Figure", "Presentation"])
+  #expect(try plan().map(\.title) == ["HyprAvatar", "Stage", "Figure", "Voice", "Presentation"])
 }
 
 /// An entry that asks for a file has everything but its last value.
@@ -35,8 +35,10 @@ import Testing
   let file = URL(filePath: #filePath).deletingLastPathComponent()
     .appending(path: "../../Avatar/Localizable.xcstrings").standardized
   let catalog = try Wire.decode(String(contentsOf: file, encoding: .utf8))["strings"] as? Message
-  let names: Set = ["HyprAvatar", "Axo"]
-  for title in try plan().flatMap(\.titles) where !names.contains(title) {
+  let sections = try plan()
+  let voices = sections.flatMap(\.actions).filter { $0.args[0] == AvatarCommand.setVoice.rawValue }
+  let names = Set(["HyprAvatar", "Axo"] + voices.map(\.title))
+  for title in sections.flatMap(\.titles) where !names.contains(title) {
     #expect(catalog?[title] != nil, "\(title)")
   }
 }

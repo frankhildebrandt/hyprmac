@@ -41,6 +41,11 @@ extension Host {
     case "app.quit":
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
     case "config.reload": try reload()
+    case "app.open": try openApp(args[1])
+    case "launcher.show": launcher.toggle(in: self)
+    case "launcher.list": return ["entries": launcher.list(in: self).map(\.status)]
+    case "window.activate": try activate(args[1])
+    case NamedAction.run: perform(try settings.action(args[1]).steps)
     case "workspace.set_rule", "workspace.clear_rule":
       try settings.apply(args)
       applyWorkspaceRules()

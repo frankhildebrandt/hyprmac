@@ -19,17 +19,14 @@ struct NativeWindow: @unchecked Sendable {
       guard let role = element.attribute(kAXSubroleAttribute) as? String else { return nil }
       guard role == kAXStandardWindowSubrole, element.attribute("AXFullScreen") as? Bool != true
       else { continue }
-      guard let number = element.number, let frame = element.axFrame,
-        let minimized = element.attribute(kAXMinimizedAttribute) as? Bool
+      guard
+        let window = NativeWindow(reading: element, pid: pid, bundle: bundle, launch: launch)
       else { return nil }
       guard
-        minimized || (element.writable(kAXSizeAttribute) && element.writable(kAXPositionAttribute))
+        window.minimized
+          || (element.writable(kAXSizeAttribute) && element.writable(kAXPositionAttribute))
       else { continue }
-      let title = element.attribute(kAXTitleAttribute) as? String ?? ""
-      result.append(
-        NativeWindow(
-          element: element, pid: pid, number: number, id: "\(pid)-\(launch)-\(number)",
-          bundle: bundle, title: title, frame: frame, minimized: minimized))
+      result.append(window)
     }
     return result
   }
@@ -64,5 +61,18 @@ struct NativeWindow: @unchecked Sendable {
     _ = NSRunningApplication(processIdentifier: pid)?.activate()
     AXUIElementPerformAction(element, kAXRaiseAction as CFString)
     AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
+  }
+}
+
+extension NativeWindow {
+  /// Read a window once. Without an ID or a frame there is nothing to switch to.
+  init?(reading element: AXUIElement, pid: pid_t, bundle: String, launch: Int) {
+    guard let number = element.number, let frame = element.axFrame,
+      let minimized = element.attribute(kAXMinimizedAttribute) as? Bool
+    else { return nil }
+    self.init(
+      element: element, pid: pid, number: number, id: "\(pid)-\(launch)-\(number)", bundle: bundle,
+      title: element.attribute(kAXTitleAttribute) as? String ?? "", frame: frame,
+      minimized: minimized)
   }
 }

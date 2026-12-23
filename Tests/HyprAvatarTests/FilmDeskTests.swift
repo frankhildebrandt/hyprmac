@@ -60,7 +60,7 @@ import Testing
   let google = FakeGoogle()
   let studio = try Studio(google: google, config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#)
   defer { studio.fixture.close() }
-  studio.fixture.runtime.useVoiceKey("secret")
+  studio.fixture.runtime.useVoiceKey("secret", for: .cloud)
   google.answer(403)
   let deck: Message = [
     "slides": [["card": ["title": "a"], "say": "Hallo."], ["card": ["title": "b"]]]
@@ -177,7 +177,7 @@ import Testing
   let google = FakeGoogle()
   let studio = try Studio(google: google, config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#)
   defer { studio.fixture.close() }
-  studio.fixture.runtime.useVoiceKey("secret")
+  studio.fixture.runtime.useVoiceKey("secret", for: .cloud)
   google.answer(200, after: 0.3)
   let deck: Message = ["slides": [["card": ["title": "a"], "say": "Guten Tag."]]]
   try studio.export(["deck": deck])
