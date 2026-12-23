@@ -9,6 +9,9 @@ const { lerp, smootherstep, smoothstep } = MathUtils
 const opening = .45, stagger = .11, slowest = 1.6, counting = 1.2, latest = 8
 const dimmed = .5
 
+/** WebKit paints a gradient white if it is almost transparent. The first moment of an entrance is therefore still empty. */
+const visible = share => share < .001 ? 0 : share
+
 const extremes = values => ({ low: Math.min(0, ...values), high: Math.max(0, ...values) })
 
 export function moment() {
@@ -21,7 +24,7 @@ export function moment() {
 
   const settling = (time, i) => smootherstep(time - changed - Math.min(i, latest) * .06, 0, counting)
   const valueAt = (time, i) => lerp(before.values[i] ?? 0, values[i] ?? 0, settling(time, i))
-  const arrivalAt = (time, { start, from, to }) => lerp(from, to, smootherstep(time - start, 0, .7))
+  const arrivalAt = (time, { start, from, to }) => visible(lerp(from, to, smootherstep(time - start, 0, .7)))
   /** Each end of the scale moves together with the value that defines it. No visible value lies outside. */
   const rangeAt = time => {
     const { low, high } = extremes(values), shown = extremes(values.map((_, i) => valueAt(time, i))), at = edge => settling(time, Math.max(0, values.indexOf(edge)))
@@ -68,7 +71,7 @@ export function moment() {
     last = start + 2 + count * rhythm(count)
   }
 
-  const enterAt = (time, order) => smootherstep(time - born - order * .13, 0, .8)
+  const enterAt = (time, order) => visible(smootherstep(time - born - order * .13, 0, .8))
 
   const at = time => ({
     seconds: Math.max(0, time - born),

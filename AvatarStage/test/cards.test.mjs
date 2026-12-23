@@ -226,3 +226,13 @@ test('a shining part takes its opacity from its colour, because WebKit forgets t
   const items = painting(list, .55).colours
   assert.ok(items.some(colour => /^color-mix\(in srgb, #46d6ff \d/.test(colour)), items.join())
 })
+
+/** WebKit paints a gradient white if it is almost transparent. */
+test('nothing on a card is almost transparent, it is visible or gone', () => {
+  const now = moment()
+  now.set({ values: [1], count: 3 }, 0)
+  for (let time = 0; time < 3; time += .0005) {
+    const at = now.at(time)
+    for (const share of [at.arrival(0), at.arrival(2), at.enter(1)]) assert.ok(share === 0 || share > 1e-4, `${time} ${share}`)
+  }
+})
