@@ -10,7 +10,8 @@ extension RPC {
     functions too: avatar_addon_list describes them, avatar_addon_call uses them. Show text, \
     lists, numbers, charts, diagrams of a process or an architecture, and pictures with \
     avatar_display_set; the figure points at them. \
-    avatar_say lets it speak. avatar_deck_open starts a talk of several slides. avatar_notice_set \
+    avatar_say lets it speak. avatar_deck_open starts a talk of several slides, also in the \
+    design of a company. avatar_film_export makes a film or a PDF of it. avatar_notice_set \
     shows a message or progress. avatar_effect marks a highlight.
     """
 

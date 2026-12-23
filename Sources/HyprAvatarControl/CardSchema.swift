@@ -79,7 +79,10 @@ extension Card {
       ],
       "qr": text(
         maxLink, "A link that the audience opens with a camera. The stage draws the QR code."),
-      "accent": ["type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"],
+      "accent": [
+        "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$",
+        "description": "Has no effect while a company design is on",
+      ],
     ])
     schema["description"] =
       "A slide from text and values. Use at most one of " + contents

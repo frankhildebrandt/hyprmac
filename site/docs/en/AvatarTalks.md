@@ -81,7 +81,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `pictures` | 2 to 4 pictures side by side, such as before and after. Each one is an absolute path or an object with `file` and `label`. |
 | `picture` | Absolute path of a picture that stands to the right of the other parts. |
 | `qr` | Link or text of up to 500 characters as a QR code, beside the other parts or alone. |
-| `accent` | Color, such as `#46d6ff`. |
+| `accent` | Color, such as `#46d6ff`. With a [company design](AvatarAddons.md#a-company-design), its colours apply. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `columns`,
 `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
@@ -386,7 +386,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
 
 Between two `---` at the beginning of the file you set values for the whole talk, one
-per line: `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. `title`,
+per line: `design`, `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. `title`,
 `author` and `date` may stand there too and have no effect. A card shows only one kind
 of content, for example a list or a table. A slide holds up to 8 points of 160
 characters each, 8 steps of 100 characters each, 8 table rows with 6 columns, 20 lines
@@ -421,6 +421,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. Points that appear one by one share the time. |
 | `size` | `normal`, `large` or `cinema`. The default is `large`. A slide can have its own size. |
 | `side`, `transition` | As for the presentation display, for all slides without their own value. |
+| `design` | ID of an installed [company design](AvatarAddons.md#a-company-design) with colours, logo and font for all cards of the talk. `hologram` is the usual look. |
 
 - If a card starts with `"shown": 1`, `next` first reveals its other entries. The
   figure points at the new entry.
@@ -540,7 +541,7 @@ also work as for a film.
 - A card shows all its entries at once and in full brightness, even if the talk reveals them
   one by one with `shown` or highlights one with `focus`.
 - Slides that only show another detail of the same slide share a page. If the values of a card
-  change, the new state gets a page of its own.
+  or the design change, the new state gets a page of its own.
 - A picture appears as a whole, even if the talk zooms in. A movie leaves its first picture, and
   a timer shows its full time.
 - The text of the cards can be searched and copied in the PDF.

@@ -1,8 +1,7 @@
 /** Colours and strokes that say how something is going. */
 import { sign } from '../notices/sign.mjs'
-import { apart, glowing } from './style.mjs'
+import { apart, glowing, over, ratings } from './style.mjs'
 
-export const ratings = { good: '#4fe3aa', warning: '#ffc857', bad: '#ff6b81' }
 const signs = { good: 'success', warning: 'warning', bad: 'error' }
 
 /** A disc with a tick, an exclamation mark or a cross that draws itself. */
@@ -16,7 +15,7 @@ export function seal(context, rating, place, radius, progress) {
     context.fill()
   })
   apart(context, () => {
-    context.strokeStyle = '#04202c'
+    context.strokeStyle = over(colour)
     sign(context, signs[rating], place, radius * .74, Math.max(0, progress * 1.6 - .6))
   })
 }

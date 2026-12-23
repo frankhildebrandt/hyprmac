@@ -12,6 +12,7 @@ option("camera", "auto") -- auto (figure and props), full, half, close, wide or 
 -- Installed add-ons that belong to this first scene.
 -- option("avatar", "tin-robot")
 -- option("room", "gallery")
+-- option("design", "nordlicht") -- the colours, the logo and the font of a company on all cards
 -- prop("lucky-wheel", { x = 1.2, z = -0.3, yaw = -14 })
 
 -- An own light has the same fields as avatar.scene.set. Positions are in metres:

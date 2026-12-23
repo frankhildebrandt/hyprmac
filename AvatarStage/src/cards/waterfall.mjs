@@ -2,8 +2,7 @@
 import { amountOf, axis, baseline, names, unitText } from './axis.mjs'
 import { bar } from './bar.mjs'
 import { decimals, extremes } from './number.mjs'
-import { ratings } from './rating.mjs'
-import { apart, ink } from './style.mjs'
+import { apart, faded, ground, ink, ratings, soft } from './style.mjs'
 import { fit, rise } from './text.mjs'
 
 const head = 78
@@ -37,7 +36,7 @@ export function areas(context, card, box) {
 
 /** A thin line leads from the end of a bar to the next one. */
 function link(context, y, from, to, progress) {
-  context.fillStyle = `rgba(157,180,198,${.55 * progress})`
+  context.fillStyle = faded(soft, .55 * progress)
   context.fillRect(from, y - 1.5, (to - from) * progress, 3)
 }
 
@@ -59,7 +58,7 @@ export function paint(context, card, box, now, locale) {
       bar(context, { ...shape, corners: 8 })
     })
     blocks.push(shape)
-    rise(context, { lines: [written(to - from, i)], size, weight: 700 }, { x: scale.middle(i), y: shape.y - size * 1.35, colour: ink, progress: arrival, align: 'center', opacity: now.light(i), halo: '#0a1a27' })
+    rise(context, { lines: [written(to - from, i)], size, weight: 700 }, { x: scale.middle(i), y: shape.y - size * 1.35, colour: ink, progress: arrival, align: 'center', opacity: now.light(i), halo: ground })
   })
   names(context, card, box, now, scale)
   unitText(context, card, box, now)

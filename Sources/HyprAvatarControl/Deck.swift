@@ -14,7 +14,7 @@ package struct Deck: Codable, Equatable, Sendable {
     /// How long the slide stays when the deck plays by itself.
     package let seconds: Double?
     /// Direct the light, the figure and the props when the slide appears.
-    package let commands: [[String]]?
+    package internal(set) var commands: [[String]]?
   }
 
   package static let limit = 200

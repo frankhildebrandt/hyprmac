@@ -41,6 +41,8 @@ package struct StageState: Codable, Equatable, Sendable {
   package internal(set) var figure = StageSource.axo
   package internal(set) var place = StageSource.construct
   package internal(set) var props: [Prop] = []
+  /// Missing for the usual look.
+  package internal(set) var design: StageDesign?
   package private(set) var effect: Cue<Effect>?
   package var speech: Speech?
   package internal(set) var camera: CameraShot
@@ -143,6 +145,7 @@ package struct StageState: Codable, Equatable, Sendable {
     figure = figure.updated(addons) ?? .axo
     place = place.updated(addons) ?? .construct
     props = props.compactMap { prop in addons[prop.addon].map(prop.updated) }
+    design = design.flatMap { addons[$0.addon] }.flatMap(StageDesign.init)
     enter()
   }
 
@@ -162,6 +165,10 @@ package struct StageState: Codable, Equatable, Sendable {
       place = .construct
       return
     }
+    if id == StageDesign.usual {
+      design = nil
+      return
+    }
     guard let addon = addons[id] else { throw CommandError("Unknown add-on " + id) }
     switch addon.manifest.kind {
     case .avatar where figure.addon == id: break
@@ -170,6 +177,7 @@ package struct StageState: Codable, Equatable, Sendable {
       if place.addon != id { place = StageSource(addon) }
       enter()
       if let own = try addon.manifest.light() { (room, light) = (own, nil) }
+    case .design: design = StageDesign(addon)
     case .prop: throw CommandError("\(id) is a prop. Place it with avatar.prop.set.")
     }
   }
@@ -231,12 +239,16 @@ package struct StageState: Codable, Equatable, Sendable {
   /// The photo behind the scene and the one to which the talk returns.
   var photos: Set<String> { Set([photo?.source, opening?.photo?.source].compactMap(\.self)) }
 
-  /// The page and a client only need the place in the talk, not all of its slides.
+  /// The page and a client only need the place in the talk, not all of its slides. A card brings its design.
   package func message(now: Date = .now) throws -> Message {
     var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
     message["opening"] = nil
     message["deck"] = deck?.summary
     message["timer"] = timer?.message(now)
+    message["design"] = design?.addon
+    if display?.card != nil, let design {
+      message["display"] = try display?.message(in: design.look)
+    }
     return message
   }
 }

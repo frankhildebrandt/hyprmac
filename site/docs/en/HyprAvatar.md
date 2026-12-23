@@ -86,12 +86,12 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
 | `avatar.camera <shot>` | Choose a framing: `auto`, `full`, `half`, `close`, `wide` or `side`. |
-| `avatar.use <addon>` | Show an installed figure or room. `axo` and `construct` are built in. |
+| `avatar.use <addon>` | Show an installed figure, room or [company design](AvatarAddons.md#a-company-design). `axo`, `construct` and `hologram` are built in. |
 | `avatar.prop.list` | Read all props with a short prompt, functions, values and the IDs on the stage. |
 | `avatar.prop.set <prop>` | Place or move a prop. |
 | `avatar.prop.call <prop> <function> <values>` | Call a function of a prop. |
 | `avatar.prop.remove <prop>` | Take a prop off the stage. |
-| `avatar.addon.list` | Read the installed figures, rooms and props, with the functions of figures and rooms. |
+| `avatar.addon.list` | Read the installed figures, rooms, props and designs, with the functions of figures and rooms. |
 | `avatar.addon.call <addon> <function> <values>` | Call a function of the figure or room on the stage. |
 | `avatar.addon.install <folder>` | Install or update an add-on from a folder. |
 | `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |
@@ -386,7 +386,7 @@ replaces a built-in one: `holodeck`, `day`, `studio`, `evening`, `stage` and `ni
 appears in the menu and the status, and `avatar.light` can select it. While it
 is on stage, every saved change shows immediately.
 
-With `option("avatar", "tin-robot")`, `option("room", "gallery")` and
+With `option("avatar", "tin-robot")`, `option("room", "gallery")`, `option("design", "nordlicht")` and
 `prop("lucky-wheel", { x = 1.2 })`, installed add-ons are part of the first scene. It
 applies at the first launch and after `avatar.scene.reset`.
 

@@ -2,11 +2,11 @@
 import { MathUtils } from 'three'
 import { turning } from './axis.mjs'
 import { today as wordForToday, ticks } from './dates.mjs'
-import { apart, blend, font, glowing, ink, soft } from './style.mjs'
+import { apart, blend, faded, font, glowing, ground, ink, legible, soft } from './style.mjs'
 import { alike, fit, heightOf, rise, widthOf } from './text.mjs'
 
 const { lerp, smoothstep } = MathUtils
-const dark = '#0a1a27', head = 40, foot = 62, gap = 50, tickSize = 32
+const head = 40, foot = 62, gap = 50, tickSize = 32
 
 function layout(context, { timeline: { entries, today } }, box) {
   const top = box.y + (today ? head : 0), height = Math.min(120, (box.y + box.height - foot - top) / entries.length), isHigh = height >= 100, size = Math.min(48, height * (isHigh ? .4 : .52))
@@ -46,7 +46,7 @@ function scale(context, { top, left, width, bottom }, dates, placeOf, progress) 
     const x = placeOf(day), wide = context.measureText(text).width, outside = Math.max(0, left - x, x - left - width)
     const shown = opacity * smoothstep(placeOf(day + gap) - x, wide * .85, wide * 1.1) * (1 - smoothstep(outside, 1, 90))
     if (!shown) continue
-    context.fillStyle = `rgba(157,180,198,${.22 * shown})`
+    context.fillStyle = faded(soft, .22 * shown)
     context.fillRect(x - 1, top, 2, (bottom - top) * progress)
     rise(context, { lines: [text], size: tickSize, weight: 500 }, { x: Math.min(left + width - wide / 2, x), y: bottom + 18, colour: soft, progress, align: 'center', opacity: shown })
   }
@@ -80,7 +80,7 @@ function marker(context, x, { top, bottom }, accent, progress, locale) {
     context.fillStyle = faint(accent, progress)
     context.fillRect(x - 2, top - 14, 4, (bottom - top + 14) * progress)
   })
-  rise(context, { lines: [wordForToday(locale)], size: 30, weight: 700 }, { x, y: top - 52, colour: accent, progress, align: 'center' })
+  rise(context, { lines: [wordForToday(locale)], size: 30, weight: 700 }, { x, y: top - 52, colour: legible(accent), progress, align: 'center' })
 }
 
 /** A note stands after its bar, before it, or inside of it if there is no room beside it. That does not depend on a bar that still grows. */
@@ -107,9 +107,9 @@ export function paint(context, card, box, now, { days: { from, to, today, span: 
       const words = fit(context, note, { width: width * .4, size: Math.min(32, height * .4), least: 18, weight: 500 }), room = widthOf(context, words)
       const tip = isBar ? 0 : wide, { side, opacity } = glide(days => sideOf(days, i, isBar, drawn, tip + 20 + room), turning)
       const place = {
-        after: { x: Math.min(x + wide + 20, left + width - room), align: 'left', colour: soft, halo: dark },
-        before: { x: Math.max(left + room, x - 20 - tip), align: 'right', colour: soft, halo: dark },
-        inside: { x: x + 20, align: 'left', colour: blend([[dark, 1 - openness], [ink, openness]]) },
+        after: { x: Math.min(x + wide + 20, left + width - room), align: 'left', colour: soft, halo: ground },
+        before: { x: Math.max(left + room, x - 20 - tip), align: 'right', colour: soft, halo: ground },
+        inside: { x: x + 20, align: 'left', colour: blend([[ground, 1 - openness], [ink, openness]]) },
       }[side]
       rise(context, words, { ...place, y: middle - heightOf(words) / 2, progress: arrival, opacity })
     })

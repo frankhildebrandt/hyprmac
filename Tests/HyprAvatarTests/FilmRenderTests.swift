@@ -33,6 +33,16 @@ private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
     try module.write(to: prop.appending(path: "main.js"), atomically: true, encoding: .utf8)
   }
 
+  /// A design with this text as its logo.
+  func install(logo: String) throws {
+    let design = addons.appending(path: "acme")
+    try FileManager.default.createDirectory(at: design, withIntermediateDirectories: true)
+    let manifest =
+      ##"{"format":1,"id":"acme","name":"Acme","kind":"design","prompt":"Acme","design":{"colors":["#e30613"],"logo":"logo.png"}}"##
+    try manifest.write(to: design.appending(path: "addon.json"), atomically: true, encoding: .utf8)
+    try logo.write(to: design.appending(path: "logo.png"), atomically: true, encoding: .utf8)
+  }
+
   /// The commands prepare the stage before the talk.
   func shoot(
     _ deck: String, _ format: FilmFormat, on commands: [[String]] = [], isSilent: Bool = false
@@ -188,4 +198,18 @@ extension NSBitmapImageRep {
         }
     }
   }
+}
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aFilmIsNotMadeWithoutTheLogoOfItsDesign() async throws {
+  let set = try Location()
+  defer { set.close() }
+  try set.install(logo: "no picture")
+  let error = await #expect(throws: CommandError.self) {
+    try await set.shoot(
+      #"{"design":"acme","slides":[{"card":{"title":"a"},"seconds":0.5}]}"#,
+      FilmFormat(width: 320, height: 180, fps: 12), isSilent: true)
+  }
+  #expect(error?.message.contains("logo.png") == true)
+  #expect(!FileManager.default.fileExists(atPath: set.file.path))
 }

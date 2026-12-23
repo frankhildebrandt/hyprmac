@@ -15,6 +15,7 @@ CLI, Lua oder das App-Menü.
 - [Folien weitergeben](AvatarTalks.md#folien-als-pdf): die Folien eines Vortrags als PDF speichern
 - [Benachrichtigen](#hinweise): Hinweise mit Fortschritt, auch aus Skripten und Claude Code
 - [Ausstatten](#add-ons): weitere Figuren, Räume und Requisiten mit eigenen Funktionen
+- [Firmendesign](AvatarAddons.md#ein-firmendesign): Karten mit eigenen Farben, Logo und Schrift
 
 Die App läuft auf Apple Silicon ab macOS 26, unabhängig von [HyprBrowser](BrowserGettingStarted.md),
 [HyprTerm](HyprTerm.md) und [HyprVoice](HyprVoice.md). Auch HyprMac ist nicht nötig.
@@ -85,12 +86,12 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
 | `avatar.camera <shot>` | Bildausschnitt wählen: `auto`, `full`, `half`, `close`, `wide` oder `side`. |
-| `avatar.use <addon>` | Eine installierte Figur oder einen Raum zeigen. Eingebaut sind `axo` und `construct`. |
+| `avatar.use <addon>` | Eine installierte Figur, einen Raum oder ein [Firmendesign](AvatarAddons.md#ein-firmendesign) zeigen. Eingebaut sind `axo`, `construct` und `hologram`. |
 | `avatar.prop.list` | Alle Requisiten mit kurzem Prompt, Funktionen, Werten und aufgestellten IDs lesen. |
 | `avatar.prop.set <prop>` | Eine Requisite aufstellen oder verschieben. |
 | `avatar.prop.call <prop> <function> <values>` | Eine Funktion einer Requisite aufrufen. |
 | `avatar.prop.remove <prop>` | Eine Requisite von der Bühne nehmen. |
-| `avatar.addon.list` | Installierte Figuren, Räume und Requisiten lesen, bei Figuren und Räumen mit Funktionen. |
+| `avatar.addon.list` | Installierte Figuren, Räume, Requisiten und Designs lesen, bei Figuren und Räumen mit Funktionen. |
 | `avatar.addon.call <addon> <function> <values>` | Eine Funktion der Figur oder des Raums auf der Bühne aufrufen. |
 | `avatar.addon.install <folder>` | Ein Add-on aus einem Ordner einspielen oder erneuern. |
 | `avatar.addon.remove <addon>` | Ein Add-on von Bühne und Mac entfernen. |
@@ -396,7 +397,8 @@ bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
 gespeicherte Änderung sofort.
 
 Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
-`option("room", "gallery")` und `prop("lucky-wheel", { x = 1.2 })` schon in der
+`option("room", "gallery")`, `option("design", "nordlicht")` und
+`prop("lucky-wheel", { x = 1.2 })` schon in der
 ersten Szene bereit. Sie gilt beim ersten Start und nach `avatar.scene.reset`.
 
 Ein einfaches `bind` gilt nur im aktiven Bühnenfenster. Mit `{ global = … }`
