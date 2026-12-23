@@ -1,17 +1,16 @@
 extension Workspace {
   /// A restored tree can still carry row dividers even after the Lua declaration was removed.
-  mutating func configureApps(_ rule: WorkspaceApps?) {
-    let previous = appRule
-    appRule = rule
-    guard rule == nil || previous?.rows != rule?.rows else { return }
-    if let rule {
-      for (id, app) in bundles where lists(app.bundle) {
-        if let match = app.pendingMatch, rule.precedingRules.contains(match) {
+  mutating func configureApps(_ rule: WorkspaceApps?, exceptions: [Rule]) {
+    if !exceptions.isEmpty {
+      for (id, app) in bundles {
+        if let match = app.pendingMatch, exceptions.contains(match) {
           bundles[id] = WindowApp(bundle: app.bundle, isException: true)
         }
       }
     }
-    arrangeApps()
+    let previous = appRule
+    appRule = rule
+    if rule == nil || previous != rule { arrangeApps() }
   }
 
   /// The Dwindle tree keeps each placed window before its siblings in the overflow area.

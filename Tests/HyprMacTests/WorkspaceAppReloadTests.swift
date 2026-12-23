@@ -4,6 +4,24 @@ import Testing
 @testable import HyprMacKit
 
 extension WorkspaceAppTests {
+  @Test func movingAPreviouslyMatchedAuxiliaryWindowDoesNotClaimTheMainPlace() throws {
+    var settings = Settings()
+    try settings.apply(["rule", "a", "", "false", "Aux"])
+    var desktop = Desktop()
+    desktop.connect(displays, native: native)
+    desktop.discover(
+      "aux", on: "main", bundle: "a", title: "Aux", frame: wide, rules: settings.rules)
+    try settings.apply(["workspace", "6", "portrait", "dwindle", "a,b"])
+    desktop.connect(displays, primary: "main", native: native, rules: settings.workspaceRules)
+    desktop.discover(
+      "aux", on: "main", bundle: "a", title: "New", frame: wide, rules: settings.rules)
+    #expect(desktop.owner(of: "aux") == "1")
+    try desktop.execute(["window.move", "aux", "6"])
+    desktop.discover(
+      "doc", on: "main", bundle: "a", title: "Doc", frame: wide, rules: settings.rules)
+    #expect(desktop.owner(of: "doc") == "6")
+  }
+
   @Test func aPreviouslyMatchedExceptionKeepsItsDecisionWhenAppRowsAreAdded() throws {
     var settings = Settings()
     try settings.apply(["rule", "a", "6", "false", "Aux"])
