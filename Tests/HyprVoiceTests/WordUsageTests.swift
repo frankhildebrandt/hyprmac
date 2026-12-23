@@ -20,13 +20,13 @@ import Testing
 
   private func prepare() throws -> VoiceSetup {
     let setup = try setup()
-    try """
-    word("*", "First", {}, {cloud=true})
-    word("*", "Coffee Shop", {"Coffee Stop"}, {cloud=true})
-    word("*", "Local")
-    word("*", "Star", {}, {cloud=true, favorite=true})
-    """.write(to: lua, atomically: true, encoding: .utf8)
-    try setup.loadConfiguration(lua)
+    try setup.dictionary.save(VoiceWord(bundle: "*", spelling: "First", cloud: true))
+    try setup.dictionary.save(
+      VoiceWord(
+        bundle: "*", spelling: "Coffee Shop",
+        variants: ["Coffee Stop"], cloud: true))
+    try setup.dictionary.save(VoiceWord(bundle: "*", spelling: "Local"))
+    try setup.dictionary.save(VoiceWord(bundle: "*", spelling: "Star", cloud: true, favorite: true))
     return setup
   }
 
@@ -84,7 +84,7 @@ import Testing
     let voice = runtime()
     let owner = try prepare()
     voice.settings = owner.effective
-    let block = try VoiceWord(bundle: "*", spelling: "Coffee Shop")
+    let block = try VoiceWord(bundle: "private.app", spelling: "Coffee Shop")
     voice.insert = { _, _ in
       do { try owner.dictionary.save(block) } catch { Issue.record(error) }
       return true
