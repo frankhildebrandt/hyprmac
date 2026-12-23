@@ -100,7 +100,8 @@ func aFilmHasItsShapeItsSlidesAndItsSoundAtTheRightTime() async throws {
   #expect(after.blueComponent > 0.8 && after.redComponent < 0.2, "\(after)")
   #expect(abs(try #require(try film.soundBegins()) - 3) < 0.03)
   let speaking = try await film.picture(at: 3.4)
-  #expect(subtitle(first) == 0 && subtitle(speaking) > 60)
+  #expect(subtitle(first) < 10)
+  #expect(subtitle(speaking) > 60)
 }
 
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
@@ -159,7 +160,8 @@ func aCancelledFilmEndsAtOnceAndLeavesNoFile() async throws {
   #expect(!FileManager.default.fileExists(atPath: set.file.path))
 }
 
-/// How many points beside the feet of the figure are as bright as the words of a subtitle.
+/// How many points beside the feet of the figure are as bright as the words of a subtitle. A light in
+/// the room may pass for a few of them, because the video chip does not compress every film alike.
 @MainActor private func subtitle(_ picture: NSBitmapImageRep) -> Int {
   picture.count(left: 0.5, top: 0.8) { min($0, $1, $2) > 0.7 }
 }
