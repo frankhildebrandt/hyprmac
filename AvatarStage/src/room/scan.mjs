@@ -27,19 +27,25 @@ const projection = `
 
 /** A complete grid separates the old scene from the incoming sweep. It can also stay as the backdrop. */
 const lattice = `
-  uniform float grid, priorGrid;
+  uniform float grid, priorGrid, pulse, house, seconds;
   const vec3 cyan = vec3(.11,.79,1.);
 
-  vec2 surface() {
+  /** The place on the floor or on the far wall in metres, for the lines and for distances. */
+  vec2 surface(out vec3 point) {
     vec2 facing = length(forward) < .001 ? vec2(0., -1.) : normalize(forward);
     vec2 side = vec2(-facing.y, facing.x);
     float rear = dot(anchor.xz - cameraPosition.xz, facing) + 2.5;
     float wall = max(.01, rear) / max(.001, dot(ray.xz, facing));
     float ground = max(.0, cameraPosition.y) / max(.0001, -ray.y);
     float depth = ray.y < -.0001 ? min(ground, wall) : wall;
-    vec3 point = cameraPosition + ray * depth;
+    point = cameraPosition + ray * depth;
     float height = point.y + dot(ray.xz, facing) * (depth - wall);
     return vec2(dot(point.xz, side), height);
+  }
+
+  vec2 surface() {
+    vec3 point;
+    return surface(point);
   }
 
   vec3 lattice(vec2 p, float cell, float lit, float fade) {
@@ -52,11 +58,48 @@ const lattice = `
     return panel + cyan * wire * fade;
   }
 
+  /** On some lines of one direction a small light travels through the grid now and then. */
+  float traffic(float across, float along, float width) {
+    float line = floor(across + .5);
+    float lane = hash(vec2(line, 7.3));
+    float way = lane < .5 ? 1. : -1.;
+    float lap = way * along / 34. - seconds * mix(.028, .05, fract(lane * 13.)) + lane * 9.;
+    float busy = step(.52, hash(vec2(line, floor(lap))));
+    float place = fract(lap);
+    float trail = smoothstep(.06, .0, place) * smoothstep(0., .0025, place);
+    float near = exp(-abs(across - line) / width * .55);
+    return busy * trail * near;
+  }
+
+  vec3 life(vec2 p) {
+    vec2 width = max(fwidth(p), vec2(.0001));
+    return vec3(.3,.9,1.) * (traffic(p.x, p.y, width.x) + traffic(p.y + 40., p.x, width.y));
+  }
+
   /** The empty holodeck. Its lines are brightest where the figure stands. */
   vec3 holodeck(float strength) {
     vec2 p = surface() * 2.;
     vec2 middle = (screen - vec2(.5, .34)) * vec2(aspect, 1.);
-    return lattice(p, hash(floor(p)), strength * (.2 + .5 * exp(-dot(middle, middle) * 3.)), 1.);
+    vec3 lines = lattice(p, hash(floor(p)), strength * (.2 + .5 * exp(-dot(middle, middle) * 3.)), 1.);
+    return (lines + life(p) * .75) * house;
+  }
+
+  /** Three rings run from the figure over the floor and up the wall. The grid lights up behind them. */
+  vec3 rings(vec3 colour) {
+    vec3 point;
+    vec2 p = surface(point) * 2.;
+    float away = length(point - vec3(anchor.x, 0., anchor.z));
+    float wake = 0., crest = 0.;
+    for (int i = 0; i < 3; ++i) {
+      float t = pulse - float(i) * .5;
+      float d = away - t * 3.6;
+      float strength = step(0., t) * exp(-t * .55) * (1. - .22 * float(i));
+      wake += strength * (d < 0. ? exp(d * .9) : exp(-d * 14.));
+      crest += strength * exp(-abs(d) * 13.);
+    }
+    float cell = hash(floor(p));
+    vec3 lines = lattice(p, cell, 1.5, 1.5) + cyan * (.05 + .3 * cell * cell) * min(1.2, wake);
+    return mix(colour, lines, min(.94, wake * 1.15)) + cyan * crest * .7;
   }
 
   vec4 build() {
@@ -119,6 +162,7 @@ export const fragmentShader = `
       if (progress < ${gone}) colour = wall(priorPhoto, priorCrop, priorBase, blur);
       colour = mix(colour, mask.rgb, mask.a);
     }
+    if (pulse >= 0.) colour = rings(colour);
     gl_FragColor = vec4(colour, 1.);
     #include <colorspace_fragment>
   }`

@@ -7,6 +7,8 @@ extension AvatarCommand {
     case .resetScene: "Return to the configured light, position and camera"
     case .light: "Replace the light by a named mood. avatar.status lists the available names."
     case .gesture: "Play a gesture once"
+    case .effect:
+      "Play a show effect once: confetti, fireworks, sparkle around the figure, a pulse through the grid or searching spotlights"
     case .move: "Walk to a mark in metres, +x right and +z towards the audience"
     case .turn: "Turn the figure in degrees. 0 faces the audience, 90 faces right."
     case .camera:

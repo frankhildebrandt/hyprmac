@@ -63,6 +63,15 @@ test('a gesture that interrupts another one does not jump', () => {
   assert.deepEqual(actor.at(.6).pose.armR, before)
 })
 
+test('the first gesture after a reset plays although its number starts again', () => {
+  const actor = performer(), mark = { x: 0, z: 0, yaw: 0 }, wave = { name: 'wave', serial: 1 }
+  actor.set(mark, 0)
+  actor.set({ ...mark, gesture: wave }, 1)
+  actor.set(mark, 9)
+  actor.set({ ...mark, gesture: wave }, 10)
+  assert.ok(actor.at(11).busy > .9)
+})
+
 test('a gesture from before the page was loaded does not play again', () => {
   const actor = performer()
   actor.set({ x: 0, z: 0, yaw: 0, gesture: { name: 'wave', serial: 4 } }, 0)

@@ -4,17 +4,22 @@ import HyprIPC
 
 /// Everything the stage shows. The page always receives the whole state and only draws it.
 package struct StageState: Codable, Equatable, Sendable {
-  package struct Cue: Codable, Equatable, Sendable {
-    package let name: Gesture
-    /// A new number plays the same gesture again.
+  /// Something that plays once.
+  package struct Cue<Name: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
+    package let name: Name
+    /// A new number plays the same one again.
     package let serial: Int
+
+    init(_ name: Name, after last: Self?) {
+      (self.name, serial) = (name, (last?.serial ?? 0) + 1)
+    }
   }
 
   package struct Presenter: Codable, Equatable, Sendable {
     package var x = 0.0
     package var z = 0.0
     package var yaw = 0.0
-    package var gesture: Cue?
+    package var gesture: Cue<Gesture>?
     package init() {}
   }
 
@@ -29,6 +34,7 @@ package struct StageState: Codable, Equatable, Sendable {
   package private(set) var figure = StageSource.axo
   package private(set) var place = StageSource.construct
   package private(set) var props: [Prop] = []
+  package private(set) var effect: Cue<Effect>?
   package private(set) var camera: CameraShot
   /// The named light, as long as no single scene change has altered it.
   package private(set) var light: String?
@@ -55,8 +61,9 @@ package struct StageState: Codable, Equatable, Sendable {
       light = args[1]
       if room.backdrop == Room.holodeck { photo = nil }
     case .gesture:
-      guard let name = Gesture(rawValue: args[1]) else { return }
-      avatar.gesture = Cue(name: name, serial: (avatar.gesture?.serial ?? 0) + 1)
+      if let gesture = Gesture(rawValue: args[1]) { play(gesture) }
+    case .effect:
+      if let effect = Effect(rawValue: args[1]) { play(effect) }
     case .move:
       guard let x = Double(args[1]), let z = Double(args[2]) else { return }
       try place.space?.check(x: x, z: z)
@@ -80,6 +87,12 @@ package struct StageState: Codable, Equatable, Sendable {
       break
     }
   }
+
+  mutating func play(_ gesture: Gesture) {
+    avatar.gesture = Cue(gesture, after: avatar.gesture)
+  }
+
+  mutating func play(_ effect: Effect) { self.effect = Cue(effect, after: self.effect) }
 
   /// Show a notice and return its ID. A new one pushes out the oldest if there are too many.
   mutating func notify(_ patch: NoticePatch) throws -> Notice {

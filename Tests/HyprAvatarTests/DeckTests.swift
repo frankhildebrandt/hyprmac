@@ -125,6 +125,22 @@ private let agenda =
   #expect(throws: CommandError.self) { try talk.go("next") }
 }
 
+@MainActor @Test func aSlideStartsItsShowOnceWhenItAppears() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(
+    #"{"slides":[{"card":{"title":"Hi"},"gesture":"wave"},{"card":{"items":["a","b"]},"shown":1,"effect":"confetti"}]}"#
+  )
+  var state: StageState? { talk.fixture.shown.last }
+  #expect(state?.avatar.gesture?.name == .wave && state?.effect == nil)
+  try talk.go("next")
+  #expect(state?.effect?.name == .confetti && state?.effect?.serial == 1)
+  try talk.go("next")
+  #expect(state?.effect?.serial == 1 && state?.avatar.gesture?.serial == 1)
+  try talk.go("first")
+  #expect(state?.avatar.gesture?.serial == 2)
+}
+
 @MainActor @Test func closingTheDeckTakesTheDisplayAway() throws {
   let talk = try Talk()
   defer { talk.fixture.close() }
@@ -149,6 +165,7 @@ private let agenda =
   (#"{"slides":[{"zoom":2}]}"#, "slide 1"),
   (#"{"slides":[{"card":{"title":"a"}},{"card":{}}]}"#, "slide 2"),
   (#"{"slides":[{"card":{"title":"a"},"notes":7}]}"#, "notes"),
+  (#"{"slides":[{"card":{"title":"a"},"effect":"rain"}]}"#, "confetti"),
   (#"{"slides":[{"card":{"title":"a"}}],"size":"huge"}"#, "normal, large"),
   (#"{"slides":[{"card":{"title":"a"}}],"speed":1}"#, "speed"),
 ])

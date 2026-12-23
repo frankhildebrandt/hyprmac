@@ -6,6 +6,9 @@ package struct Deck: Codable, Equatable, Sendable {
     package let display: Display
     /// What the presenter wants to say. The stage does not show it.
     package let notes: String?
+    /// Played once when the slide appears.
+    package let gesture: Gesture?
+    package let effect: Effect?
   }
 
   package static let limit = 200
@@ -19,14 +22,21 @@ package struct Deck: Codable, Equatable, Sendable {
     slides.enumerated().flatMap { index, slide in slide.display.steps.map { (index, $0) } }
   }
 
+  package var slide: Slide { slides[steps[step].slide] }
   package var display: Display { steps[step].display }
+
+  /// Turning back to a slide or opening the deck counts, revealing another entry does not.
+  package func opensSlide(after last: Deck?) -> Bool {
+    guard let last, last.slides == slides else { return true }
+    return last.steps[last.step].slide != steps[step].slide
+  }
+
   package var sources: [String] { slides.map(\.display.source) }
 
   /// The place in the talk and the notes for it.
   package var summary: Message {
-    let slide = steps[step].slide
-    var message: Message = ["slide": slide + 1, "of": slides.count]
-    message["notes"] = slides[slide].notes
+    var message: Message = ["slide": steps[step].slide + 1, "of": slides.count]
+    message["notes"] = slide.notes
     return message
   }
 

@@ -7,8 +7,9 @@ import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
 import { body, framing, usualHeight } from './camera.mjs'
 import { display } from './display/display.mjs'
+import { effects } from './effects/effects.mjs'
 import { figure } from './figure/figure.mjs'
-import { attend } from './motion/attend.mjs'
+import { attend, yielding } from './motion/attend.mjs'
 import { performer } from './motion/performer.mjs'
 import { notices } from './notices/notices.mjs'
 import { room } from './room/room.mjs'
@@ -29,7 +30,7 @@ export function stage(canvas, report) {
   const furniture = props(set.scene, { create, report })
   const screen = display(set.scene, report)
   const news = notices(set.scene)
-  const acting = performer()
+  const acting = performer(), special = effects(set.scene)
   const frame = framing(camera)
 
   let photo
@@ -49,17 +50,18 @@ export function stage(canvas, report) {
     furniture.set(state.props, time)
     screen.set(state.display, state.deck)
     news.set(state.notices ?? [], time)
+    special.set(state.effect, time)
   }
 
   /**
-   * What the figure attends to from its own point of view. Gestures and steps need the arms. While it
-   * points at the display, it does not look away.
+   * What the figure attends to from its own point of view. While it points at the display, it
+   * does not look away.
    */
   function attention(busy, { stride }) {
     const aim = screen.attention?.strength ? screen.attention : news.attention ?? screen.attention
     if (!aim) return undefined
     mark.updateMatrixWorld()
-    return { ...aim, goal: mark.worldToLocal(aim.goal.clone()), strength: aim.strength * (1 - busy) * (1 - stride) }
+    return yielding({ ...aim, goal: mark.worldToLocal(aim.goal.clone()) }, busy, stride)
   }
 
   function draw(time) {
@@ -76,7 +78,11 @@ export function stage(canvas, report) {
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right')
     actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
-    set.draw(time, shades.filter(shade => !shade.isEmpty()))
+    const subject = { mark: mark.position, height }
+    special.draw(time, camera, subject, canvas.height)
+    set.draw(time, shades.filter(shade => !shade.isEmpty()), {
+      pulse: special.pulse(time), light: room => special.light(room, time, subject),
+    })
   }
   /** Wait until every requested add-on and picture is there or has failed. */
   const settled = () => Promise.all([addons.settled(), set.settled(), screen.settled()])

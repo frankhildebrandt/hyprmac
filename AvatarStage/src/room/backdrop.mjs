@@ -37,6 +37,7 @@ export function backdrop(scene, anchor) {
     priorGrid: { value: 0 }, grid: { value: 0 },
     priorCrop: { value: cropOf() }, crop: { value: cropOf() },
     anchor: { value: anchor ?? new Vector3() }, progress: { value: 1 }, reveal: { value: 0 },
+    pulse: { value: -1 }, house: { value: 1 }, seconds: { value: 0 },
   }
   const { priorBase, base, level, priorPhoto, photo, priorCrop, crop, priorGrid, grid, progress, reveal } = uniforms
   const sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
@@ -93,12 +94,18 @@ export function backdrop(scene, anchor) {
     }
   }
 
-  /** The sheet carries the light level too, so a dimmed room keeps its look during the sweep. */
-  function tick(time, ambient) {
+  /**
+   * The sheet carries the light level too, so a dimmed room keeps its look during the sweep. The pulse is
+   * its age or -1. The house light dims the glowing grid.
+   */
+  function tick(time, ambient, pulse = -1, house = 1) {
     advance(time)
     base.value.set(current.color).multiplyScalar(ambient)
     level.value = ambient
-    sheet.visible = Boolean(photo.value || grid.value) || progress.value < 1
+    uniforms.pulse.value = pulse
+    uniforms.house.value = house
+    uniforms.seconds.value = time
+    sheet.visible = Boolean(photo.value || grid.value) || progress.value < 1 || pulse >= 0
   }
 
   const uses = texture => [photo.value, priorPhoto.value, waiting?.texture].includes(texture)

@@ -109,7 +109,8 @@ import HyprIPC
     case .installAddon: return try desk.install(args[1])
     case .removeAddon: try desk.remove(args[1])
     case .picture: throw CommandError("A picture is only available over the socket")
-    case .setScene, .light, .gesture, .move, .turn, .camera, .use, .setProp, .removeProp, .callProp,
+    case .setScene, .light, .gesture, .effect, .move, .turn, .camera, .use, .setProp, .removeProp,
+      .callProp,
       .callAddon, .removeNotice:
       try next.apply(args, lights: settings.lights, addons: desk.addons)
       show(next)
@@ -123,8 +124,12 @@ import HyprIPC
       pages: plan.document.map(slides.takePages) ?? [], side: side, picture: slides.take)
   }
 
-  /// Show the current slide of the deck and tell what belongs to it.
+  /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
   private func turn(_ next: inout StageState, to deck: Deck) -> Message {
+    if deck.opensSlide(after: next.deck) {
+      deck.slide.gesture.map { next.play($0) }
+      deck.slide.effect.map { next.play($0) }
+    }
     (next.deck, next.display) = (deck, deck.display)
     show(next)
     return deck.summary.merging(["accepted": true]) { $1 }
