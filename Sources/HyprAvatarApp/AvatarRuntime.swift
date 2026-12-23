@@ -117,11 +117,13 @@ import HyprIPC
       guard var deck = next.deck else {
         throw CommandError("There is no deck. Start one with avatar.deck.open.")
       }
+      let last = deck.index
       let isNew = try deck.go(args[1])
+      if isNew { next.prepare(deck, after: last, lights: settings.lights, addons: desk.addons) }
       return turn(&next, to: deck, isNew: isNew)
     case .closeDeck:
       timers.cancel("deck")
-      (next.deck, next.speech) = (nil, nil)
+      (next.deck, next.opening, next.speech) = (nil, nil, nil)
       next.show(nil)
       show(next)
     case .setNotice:
@@ -160,6 +162,8 @@ import HyprIPC
   /// A talk that plays by itself also tells its length, because nobody has to turn its pages.
   private func begin(_ deck: Deck, on next: inout StageState) -> Message {
     let problems = next.rehearse(deck, lights: settings.lights, addons: desk.addons)
+    next.open(deck)
+    next.prepare(deck, after: -1, lights: settings.lights, addons: desk.addons)
     var reply = turn(&next, to: deck, isNew: true)
     reply["problems"] = problems.isEmpty ? nil : problems
     reply["seconds"] = deck.isPlaying ? deck.length.rounded() : nil
@@ -241,7 +245,7 @@ import HyprIPC
     state = next
     present(next)
     scene.save(next)
-    files.photos.keep(only: Set([next.photo?.source].compactMap(\.self)))
+    files.photos.keep(only: next.photos)
     files.slides.keep(only: next.slides)
   }
 

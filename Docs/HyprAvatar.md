@@ -415,7 +415,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `say` | Je Folie der Text, den die Figur beim Erscheinen [spricht](#sprechen). |
 | `commands` | Je Folie bis zu 12 Bühnenbefehle, die beim Erscheinen laufen. |
 | `autoplay` | `true` blättert von selbst weiter. |
-| `slide` | Nummer der Folie, mit der es losgeht, etwa um nach einer Korrektur weiterzumachen. Die `commands` früherer Folien laufen dann nicht. |
+| `slide` | Nummer der Folie, mit der es losgeht, etwa um nach einer Korrektur weiterzumachen. Licht, Kamera und Requisiten stehen dann so, wie die Folien davor sie hinterlassen. |
 | `loop` | `true` beginnt nach der letzten Folie von vorn, etwa für einen Messestand. |
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say`, Countdown und Video und lässt sich je Folie setzen. |
 | `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. Eine Folie kann für sich eine andere Größe haben. |
@@ -439,7 +439,9 @@ hyprmacctl avatar deck open '{ "slides": [
 
 Klappt ein Befehl nicht, etwa weil eine Requisite fehlt, geht der Vortrag trotzdem
 weiter. Schon beim Öffnen probiert HyprAvatar alle Befehle auf einer Kopie der Szene
-und nennt in `problems`, was nicht klappen wird. Nach dem Ende bleiben Licht, Kamera und
+und nennt in `problems`, was nicht klappen wird. Blätterst du zurück oder springst du,
+steht die Bühne wieder so da, wie sie zu der Folie gehört. Gesten, Effekte und Hinweise
+übersprungener Folien bleiben aus. Nach dem Ende bleiben Licht, Kamera und
 Requisiten so, wie die Folien sie hinterlassen.
 
 Mit `autoplay` läuft der Vortrag ohne dich. Eine Folie bleibt so lange stehen, wie

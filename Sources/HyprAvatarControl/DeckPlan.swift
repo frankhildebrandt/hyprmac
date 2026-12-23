@@ -157,7 +157,7 @@ extension DeckPlan {
       "slide": [
         "type": "integer", "minimum": 1, "maximum": Deck.limit,
         "description":
-          "Begin with this slide, for example to go on after a correction. The commands of earlier slides do not run.",
+          "Begin with this slide, for example to go on after a correction. The stage is as the slides before leave it.",
       ],
       "autoplay": [
         "type": "boolean",

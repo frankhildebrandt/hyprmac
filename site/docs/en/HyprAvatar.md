@@ -410,7 +410,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `say` | The text the figure [speaks](#speech) when a slide appears. |
 | `commands` | Up to 12 stage commands for a slide, run when it appears. |
 | `autoplay` | `true` turns the pages by itself. |
-| `slide` | Number of the slide to begin with, for example to go on after a correction. The `commands` of earlier slides do not run then. |
+| `slide` | Number of the slide to begin with, for example to go on after a correction. Light, camera and props are then as the slides before leave them. |
 | `loop` | `true` begins again after the last slide, for example at a stand. |
 | `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. |
 | `size` | `normal`, `large` or `cinema`. The default is `large`. A slide can have its own size. |
@@ -435,8 +435,9 @@ hyprmacctl avatar deck open '{ "slides": [
 
 If a command fails, for example because a prop is missing, the talk goes on anyway.
 When a talk opens, HyprAvatar tries all commands on a copy of the scene and names in
-`problems` what will not work. After the end, light, camera and props stay as the slides
-left them.
+`problems` what will not work. If you go back or jump, the stage looks again as it
+belongs to the slide. Gestures, effects and notices of skipped slides are left out. After
+the end, light, camera and props stay as the slides left them.
 
 With `autoplay`, the talk runs without you. A slide stays for as long as the figure
 speaks. Without `say` and `seconds`, the number of entries decides:

@@ -46,19 +46,21 @@ package struct Deck: Codable, Equatable, Sendable {
     slides.enumerated().flatMap { index, slide in slide.display.steps.map { (index, $0) } }
   }
 
-  package var slide: Slide { slides[steps[step].slide] }
+  /// The number of the current slide, counted from 0.
+  package var index: Int { steps[step].slide }
+  package var slide: Slide { slides[index] }
   package var display: Display { steps[step].display }
 
   /// The first slide always has content of its own.
-  package var isAtFirstSlide: Bool { steps[step].slide == 0 }
+  package var isAtFirstSlide: Bool { index == 0 }
 
   package var pictures: [String] { slides.flatMap(\.display.pictures) }
 
   /// The place in the talk and the notes for it. A slide that reveals its entries also tells the step.
   package var summary: Message {
-    var message: Message = ["slide": steps[step].slide + 1, "of": slides.count]
+    var message: Message = ["slide": index + 1, "of": slides.count]
     message["notes"] = slide.notes
-    let parts = steps.indices.filter { steps[$0].slide == steps[step].slide }
+    let parts = steps.indices.filter { steps[$0].slide == index }
     if parts.count > 1 { (message["step"], message["steps"]) = (step - parts[0] + 1, parts.count) }
     if isPlaying { message["playing"] = true }
     return message

@@ -25,25 +25,27 @@ package struct StageState: Codable, Equatable, Sendable {
     package init() {}
   }
 
-  package private(set) var room: Room
+  package internal(set) var room: Room
   /// Stays when the light changes.
   package var photo: Photo?
   package private(set) var display: Display?
   package private(set) var timer: Countdown?
   package var deck: Deck?
+  /// The stage before the first slide, as long as a talk with commands is open.
+  var opening: StageSetting?
   /// The newest one is last.
   package private(set) var notices: [Notice]? = nil
   /// Counts every notice and every change, so that no two look the same.
   private var noticeSerial: Int?
-  package private(set) var avatar = Presenter()
-  package private(set) var figure = StageSource.axo
-  package private(set) var place = StageSource.construct
-  package private(set) var props: [Prop] = []
+  package internal(set) var avatar = Presenter()
+  package internal(set) var figure = StageSource.axo
+  package internal(set) var place = StageSource.construct
+  package internal(set) var props: [Prop] = []
   package private(set) var effect: Cue<Effect>?
   package var speech: Speech?
-  package private(set) var camera: CameraShot
+  package internal(set) var camera: CameraShot
   /// The named light, as long as no single scene change has altered it.
-  package private(set) var light: String?
+  package internal(set) var light: String?
 
   package init(light: String, camera: CameraShot, lights: LightTable) throws {
     room = try lights.room(light)
@@ -226,9 +228,13 @@ package struct StageState: Codable, Equatable, Sendable {
   /// The pictures of the display and of the whole talk.
   var slides: Set<String> { Set((deck?.pictures ?? []) + (display?.pictures ?? [])) }
 
+  /// The photo behind the scene and the one to which the talk returns.
+  var photos: Set<String> { Set([photo?.source, opening?.photo?.source].compactMap(\.self)) }
+
   /// The page and a client only need the place in the talk, not all of its slides.
   package func message() throws -> Message {
     var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
+    message["opening"] = nil
     message["deck"] = deck?.summary
     message["timer"] = timer?.message
     return message
