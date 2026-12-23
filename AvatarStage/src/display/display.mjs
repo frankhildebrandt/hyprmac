@@ -53,5 +53,5 @@ export function display(scene, report, load, createCard) {
     space.setFromCenterAndSize(center.clone().add(new Vector3(x, 0, z)), size)
   }
 
-  return { set: content.set, draw, space, settled: content.settled, get attention() { return attention } }
+  return { set: content.set, draw, space, settled: content.settled, get attention() { return attention }, get side() { return shown.side } }
 }

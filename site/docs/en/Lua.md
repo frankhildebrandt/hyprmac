@@ -463,6 +463,8 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.photo.remove"` | Return to the backdrop without a photo. |
 | `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Show a slide on the [presentation display](HyprAvatar.md#presentation-display). |
 | `"avatar.display.remove"` | Close the display. |
+| `"avatar.notice.set", '{"title":"Pause"}'` | Show a [notice](HyprAvatar.md#notices). |
+| `"avatar.notice.remove", "n1"` | Take a notice away. |
 | `"avatar.use", "axo"` | Show an installed figure or room. `"axo"` and `"construct"` are built in. |
 | `"avatar.prop.list"` | Read the props with their prompts and functions. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Place or move a [prop](HyprAvatar.md#add-ons). |

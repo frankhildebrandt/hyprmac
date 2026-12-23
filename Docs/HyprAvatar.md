@@ -44,6 +44,8 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.photo.remove` | Zum Hintergrund ohne Foto zurückkehren. |
 | `avatar.display.set <display>` | Eine Folie oder eine gezeichnete Karte neben der Figur zeigen oder auf ein Detail deuten. |
 | `avatar.display.remove` | Die Anzeige schließen. |
+| `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
+| `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
@@ -218,6 +220,31 @@ einen Punkt oder Wert, die anderen treten zurück. Mit `"shown": 1`, dann `2` un
 so weiter deckst du eine Liste beim Erzählen auf. Schickst du dieselbe Karte mit
 anderen Werten, gleiten Zahlen und Balken an ihre neue Stelle. So lassen sich
 laufende Messwerte zeigen.
+
+### Hinweise
+
+Hinweise schweben vor der Bühne und bleiben bei jeder Kamera gleich groß. Sie
+schwenken von der Seite herein, stapeln sich und weichen der Anzeige aus. Die
+Figur wirft einen Blick auf jeden neuen.
+
+```sh
+hyprmacctl avatar notice set '{ "title": "Tee ist fertig", "kind": "reminder" }'
+hyprmacctl avatar notice set '{ "id": "upload", "title": "Upload", "text": "3 von 5 Dateien", "progress": 0.6 }'
+hyprmacctl avatar notice set '{ "id": "upload", "text": "Fertig", "progress": 1, "kind": "success" }'
+hyprmacctl avatar notice remove upload
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `title` | Wenige Worte. Nur bei einem neuen Hinweis nötig. |
+| `text` | Eine oder zwei kurze Zeilen. |
+| `kind` | `info`, `success`, `warning`, `error` oder `reminder`. Bestimmt Farbe und Zeichen. |
+| `progress` | Balken von `0` bis `1`. Der Hinweis bleibt, bis er voll ist. |
+| `seconds` | Dauer, ohne Angabe 8 Sekunden. `0` lässt ihn stehen. |
+| `id` | Dieselbe ID ändert einen sichtbaren Hinweis. Ohne Angabe vergibt HyprAvatar eine und nennt sie in `notice`. |
+
+Es sind höchstens vier Hinweise gleichzeitig zu sehen, ein weiterer verdrängt den
+ältesten. Nach einem Neustart kommen sie nicht wieder.
 
 ## Add-ons
 

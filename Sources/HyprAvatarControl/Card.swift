@@ -37,7 +37,7 @@ package struct Card: Codable, Equatable, Sendable {
   package var entries: Int { items?.count ?? chart?.values.count ?? 0 }
 
   init(_ value: Any) throws {
-    var fields = try CardFields(value, in: "card")
+    var fields = try ObjectFields(value, in: "card")
     label = try fields.text("label", limit: 60)
     title = try fields.text("title", limit: 120)
     text = try fields.text("text", limit: 500)
@@ -76,14 +76,14 @@ package struct Card: Codable, Equatable, Sendable {
   }
 
   private static func amount(_ value: Any) throws -> Amount {
-    var fields = try CardFields(value, in: "number")
+    var fields = try ObjectFields(value, in: "number")
     let amount = try Amount(value: fields.number("value"), unit: fields.text("unit", limit: 24))
     try fields.finish()
     return amount
   }
 
   private static func chart(_ value: Any) throws -> Chart {
-    var fields = try CardFields(value, in: "chart")
+    var fields = try ObjectFields(value, in: "chart")
     let name = try fields.text("kind", limit: 10) ?? ""
     guard let kind = Chart.Kind(rawValue: name) else {
       let known = Chart.Kind.allCases.map(\.rawValue).joined(separator: ", ")
@@ -102,45 +102,10 @@ package struct Card: Codable, Equatable, Sendable {
   }
 
   private static func entry(_ value: Any) throws -> Entry {
-    var fields = try CardFields(value, in: "values")
+    var fields = try ObjectFields(value, in: "values")
     let entry = try Entry(
       label: fields.text("label", limit: 40) ?? "", value: fields.number("value"))
     try fields.finish()
     return entry
-  }
-}
-
-/// Reads the fields of one JSON object and names the first fault.
-struct CardFields {
-  private var fields: Message
-  private let owner: String
-
-  init(_ value: Any, in owner: String) throws {
-    guard let fields = value as? Message else {
-      throw CommandError("Expected \(owner) as an object")
-    }
-    self.fields = fields
-    self.owner = owner
-  }
-
-  mutating func take(_ name: String) -> Any? { fields.removeValue(forKey: name) }
-
-  mutating func text(_ name: String, limit: Int) throws -> String? {
-    guard let value = take(name) else { return nil }
-    guard let text = value as? String, 1...limit ~= text.count else {
-      throw CommandError("Expected \(name) of \(owner) as a text of 1 to \(limit) characters")
-    }
-    return text
-  }
-
-  mutating func number(_ name: String) throws -> Double {
-    guard case .number(let number)? = AddonValue(take(name)), abs(number) < 1e15 else {
-      throw CommandError("Expected \(name) of \(owner) as a number")
-    }
-    return number
-  }
-
-  func finish() throws {
-    if let name = fields.keys.min() { throw CommandError("Unknown field \(name) in \(owner)") }
   }
 }
