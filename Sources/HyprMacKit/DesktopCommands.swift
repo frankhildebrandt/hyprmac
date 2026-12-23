@@ -23,8 +23,8 @@ extension Desktop {
     {
       if current.layout == .master {
         current.masterRatio = ratio
-      } else if case .branch(let horizontal, _, let first, let second) = current.tree {
-        current.tree = .branch(horizontal: horizontal, ratio: ratio, first, second)
+      } else if case .branch(let horizontal, _, let first, let second, let share) = current.tree {
+        current.tree = .branch(horizontal: horizontal, ratio: ratio, first, second, share: share)
       } else {
         throw CommandError("No split")
       }

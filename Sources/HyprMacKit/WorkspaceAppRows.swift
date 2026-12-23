@@ -1,0 +1,62 @@
+extension Workspace {
+  private var occupiedRows: [(ids: [String], weight: Double)] {
+    guard let appRule else { return [] }
+    return appRule.rows.compactMap { row in
+      let ids = row.apps.compactMap { bundle in order.first { bundles[$0] == bundle } }
+      return ids.isEmpty ? nil : (ids, row.weight)
+    }
+  }
+
+  var insertionTarget: String? {
+    let fixed = Set(occupiedRows.flatMap(\.ids))
+    if let focus, order.contains(focus), !fixed.contains(focus) { return focus }
+    return order.last { !fixed.contains($0) } ?? order.last
+  }
+
+  mutating func arrangeApps() {
+    let occupied = occupiedRows
+    guard let scale = occupied.map(\.weight).max() else {
+      tree = tree?.ungrouped
+      return
+    }
+    var rows = occupied.compactMap { row -> (Split, Double)? in
+      guard let tiles = Split.join(row.ids.map { (.leaf($0), 1) }, horizontal: true) else {
+        return nil
+      }
+      return (tiles, max(Double.ulpOfOne, row.weight / scale))
+    }
+    if let rest = occupied.flatMap(\.ids).reduce(tree, { $0?.removing($1) }) {
+      let mean = rows.reduce(0) { $0 + $1.1 } / Double(rows.count)
+      rows.append((rest, mean))
+    }
+    let next = Split.join(rows, horizontal: false)
+    if tree?.defaults != next?.defaults { tree = next }
+  }
+}
+
+extension Split {
+  fileprivate var ungrouped: Split {
+    guard case .branch(let horizontal, let ratio, let a, let b, .some) = self else { return self }
+    return .branch(
+      horizontal: horizontal, ratio: min(0.9, max(0.1, ratio)), a.ungrouped, b.ungrouped)
+  }
+
+  fileprivate var defaults: Split {
+    switch self {
+    case .leaf: self
+    case .branch(let horizontal, let ratio, let a, let b, let share):
+      .branch(
+        horizontal: horizontal, ratio: share?.ratio ?? ratio, a.defaults, b.defaults, share: share)
+    }
+  }
+
+  fileprivate static func join(_ parts: [(Split, Double)], horizontal: Bool) -> Split? {
+    guard var (tree, total) = parts.last else { return nil }
+    for (gaps, (first, weight)) in parts.dropLast().reversed().enumerated() {
+      total += weight
+      let share = Share(ratio: weight / total, trailingGaps: gaps)
+      tree = .branch(horizontal: horizontal, ratio: share.ratio, first, tree, share: share)
+    }
+    return tree
+  }
+}

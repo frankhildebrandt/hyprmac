@@ -114,8 +114,10 @@ extension Split {
   fileprivate func mapLeaves(_ transform: (String) -> Split) -> Split {
     switch self {
     case .leaf(let key): transform(key)
-    case .branch(let horizontal, let ratio, let a, let b):
-      .branch(horizontal: horizontal, ratio: ratio, a.mapLeaves(transform), b.mapLeaves(transform))
+    case .branch(let horizontal, let ratio, let a, let b, let share):
+      .branch(
+        horizontal: horizontal, ratio: ratio, a.mapLeaves(transform), b.mapLeaves(transform),
+        share: share)
     }
   }
 }

@@ -43,6 +43,7 @@ struct Desktop {
     if let owner = owner(of: id) {
       if !bundle.isEmpty, spaces[owner]?.bundles[id] != bundle {
         spaces[owner]?.bundles[id] = bundle
+        spaces[owner]?.arrangeApps()
       }
       return
     }
@@ -59,13 +60,13 @@ struct Desktop {
     bind(target, like: front)
     expectRelocation(
       id, from: spaces[front]?.location?.screen, to: spaces[target]?.location?.screen)
+    if !bundle.isEmpty { spaces[target, default: Workspace()].bundles[id] = bundle }
     if rule?.floating == true {
       spaces[target, default: Workspace()].setFloating(id, frame: frame)
     } else {
       let destination = layoutArea(for: target) ?? area
       spaces[target, default: Workspace()].insert(id, in: destination)
     }
-    if !bundle.isEmpty { spaces[target]?.bundles[id] = bundle }
   }
 
   mutating func add(_ id: String, on display: String) {

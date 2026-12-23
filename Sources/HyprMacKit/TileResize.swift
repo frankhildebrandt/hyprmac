@@ -30,11 +30,12 @@ extension Split {
   func adjusting(_ resize: TileResize, frames: [String: CGRect]) -> (tree: Split, bounds: CGRect) {
     switch self {
     case .leaf(let key): return (self, frames[key] ?? .null)
-    case .branch(let horizontal, let old, let a, let b):
+    case .branch(let horizontal, let old, let a, let b, let share):
       let first = a.adjusting(resize, frames: frames)
       let second = b.adjusting(resize, frames: frames)
       let ratio = resize.ratio(first.bounds, second.bounds, horizontal: horizontal) ?? old
-      let tree = Split.branch(horizontal: horizontal, ratio: ratio, first.tree, second.tree)
+      let tree = Split.branch(
+        horizontal: horizontal, ratio: ratio, first.tree, second.tree, share: share)
       return (tree, first.bounds.union(second.bounds))
     }
   }

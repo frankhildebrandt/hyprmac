@@ -23,7 +23,9 @@ struct Workspace: Codable, Equatable {
   var tree: Split?
   var order: [String] = []
   var floating: [String: CGRect] = [:]
-  var appRule: WorkspaceApps?
+  var appRule: WorkspaceApps? {
+    didSet { if oldValue?.rows != appRule?.rows { arrangeApps() } }
+  }
   var appBundles: [String: String]?
   var bundles: [String: String] {
     get { appBundles ?? [:] }
@@ -43,9 +45,11 @@ struct Workspace: Codable, Equatable {
   }
 
   private mutating func removeTile(_ id: String) {
+    guard let index = order.firstIndex(of: id) else { return }
     tree = tree?.removing(id)
-    order.removeAll { $0 == id }
+    order.remove(at: index)
     stackWeights?[id] = nil
+    arrangeApps()
   }
 
   mutating func setFloating(_ id: String, frame: CGRect) {
@@ -58,13 +62,14 @@ struct Workspace: Codable, Equatable {
   mutating func insert(_ id: String, in area: CGRect) {
     guard !order.contains(id) else { return }
     floating[id] = nil
-    if let target = focus.flatMap({ order.contains($0) ? $0 : nil }) ?? order.last, let tree {
+    if let target = insertionTarget, let tree {
       self.tree = tree.inserting(id, beside: target, in: area)
     } else {
       tree = .leaf(id)
     }
     order.append(id)
     focus = id
+    arrangeApps()
   }
 
   func frames(in area: CGRect, gap: Double, minimums: [String: CGSize] = [:]) -> [String: CGRect] {
