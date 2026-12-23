@@ -50,6 +50,23 @@ package struct Prop: Codable, Equatable, Sendable {
   /// The size of another copy that the stage has already measured.
   package func size(of source: String) -> Box? { self.source == source ? box : nil }
 
+  /// The same number on another list would announce a different winner.
+  package mutating func keepSpin(from visible: Prop) {
+    guard addon == visible.addon, calls["fill"]?.values == visible.calls["fill"]?.values else {
+      return
+    }
+    calls["spin"] = visible.calls["spin"]
+    spin = visible.spin
+  }
+
+  /// Restoring an old target must not play it again or interrupt an unchanged live spin.
+  package mutating func settle(after visible: Prop?, of addon: Addon) {
+    guard addon.manifest.isWheel, let call = calls["spin"], call != visible?.calls["spin"]
+    else { return }
+    calls["spin"]?.reset(call.values, after: visible?.calls["spin"])
+    spin = nil
+  }
+
   /// Skipped slides can predate an active spin. An expired spin must not start blocking again.
   package mutating func replay(from start: Date, until now: Date) {
     guard let spin, spin.contains(now) else {

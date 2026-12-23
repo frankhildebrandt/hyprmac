@@ -5,19 +5,21 @@ package struct AddonCall: Codable, Equatable, Sendable {
   /// A new number plays the same call again. 0 shows the current values without playing.
   package private(set) var serial = 0
   private var lastPlayed: Int?
+  private var sequence: Int { lastPlayed ?? serial }
   package private(set) var values: [String: AddonValue]
   package private(set) var previous: [String: AddonValue]
 
   init(_ defaults: [String: AddonValue]) { (values, previous) = (defaults, defaults) }
 
   mutating func play(_ next: [String: AddonValue]) {
-    (serial, previous, values) = ((lastPlayed ?? serial) + 1, values, next)
+    (serial, previous, values) = (sequence + 1, values, next)
     lastPlayed = nil
   }
 
   /// A reset and the next call can arrive together in a single frame.
-  mutating func reset(_ next: [String: AddonValue]) {
-    if serial > 0 { lastPlayed = serial }
+  mutating func reset(_ next: [String: AddonValue], after visible: AddonCall? = nil) {
+    let last = max(sequence, visible?.sequence ?? 0)
+    lastPlayed = last == 0 ? nil : last
     (serial, previous, values) = (0, next, next)
   }
 }

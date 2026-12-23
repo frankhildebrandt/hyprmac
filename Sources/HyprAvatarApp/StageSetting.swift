@@ -10,7 +10,7 @@ struct StageSetting: Codable, Equatable, Sendable {
   fileprivate let camera: CameraShot
   fileprivate let figure: StageSource
   fileprivate let place: StageSource
-  fileprivate let props: [Prop]
+  fileprivate var props: [Prop]
   fileprivate let avatar: StageState.Presenter
 
   /// After a restart its photo can be gone.
@@ -42,23 +42,19 @@ extension StageState {
     _ args: [String], lights: LightTable, addons: [String: Addon], now: Date = .now,
     choosing pick: (ClosedRange<Int>) -> Int = { Int.random(in: $0) }
   ) throws -> Message {
-    var command = args
-    var reply: Message = ["accepted": true]
     if args.first == AvatarCommand.callProp.rawValue, args.count == 4,
-      let prop = props.first(where: { $0.id == args[1] }), let addon = addons[prop.addon]
+      let index = props.firstIndex(where: { $0.id == args[1] }),
+      let addon = addons[props[index].addon],
+      let spin = try props[index].resolveSpin(args, of: addon, at: now, choosing: pick)
     {
-      if let winner = try prop.draw(args[2], args[3], of: addon, at: now, choosing: pick) {
-        (command, reply) = winner
+      try apply(spin.command, lights: lights, addons: addons, now: now)
+      if let saved = opening?.props.firstIndex(where: { $0.id == args[1] }) {
+        opening?.props[saved].keepSpin(from: props[index])
       }
-      if let original = opening?.props.first(where: { $0.id == prop.id }),
-        !prop.canShare(command[2], of: addon, with: original)
-      {
-        try apply(command, lights: lights, addons: addons, now: now)
-        return reply
-      }
+      return spin.reply
     }
-    try keep { try $0.apply(command, lights: lights, addons: addons, now: now) }
-    return reply
+    try keep { try $0.apply(args, lights: lights, addons: addons, now: now) }
+    return ["accepted": true]
   }
 
   /// Change the stage for longer than the current talk, which otherwise undoes the change at its end.
@@ -95,11 +91,21 @@ extension StageState {
   /// Undo what the slides did on the stage. Everything else stays.
   private mutating func tidy(_ addons: [String: Addon]) {
     guard let opening else { return }
-    setting = opening
-    refresh(addons)
+    restore(opening, addons)
     for command in deck?.slides.flatMap({ $0.commands ?? [] }) ?? []
     where command[0] == AvatarCommand.setNotice.rawValue {
       if let id = try? NoticePatch(command[1]).id { _ = dismiss(id) }
+    }
+  }
+
+  private mutating func restore(_ opening: StageSetting, _ addons: [String: Addon]) {
+    let visible = props
+    setting = opening
+    refresh(addons)
+    for index in props.indices {
+      let prop = props[index]
+      guard let addon = addons[prop.addon] else { continue }
+      props[index].settle(after: visible.first { $0.id == prop.id }, of: addon)
     }
   }
 
@@ -112,10 +118,7 @@ extension StageState {
     guard next != last + 1, let opening, deck.slides.contains(where: { $0.commands != nil })
     else { return [] }
     let isBack = next <= last
-    if isBack {
-      setting = opening
-      refresh(addons)
-    }
+    if isBack { restore(opening, addons) }
     let first = isBack ? 0 : last + 1
     replayProps(from: starts[first], until: starts[next])
     return (first..<next).flatMap { index in

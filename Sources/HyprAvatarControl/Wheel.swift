@@ -45,14 +45,16 @@ struct Wheel {
 }
 
 extension Prop {
-  /// Resolve a live draw before applying the same spin to the stage and the opening of a talk.
-  package func draw(
-    _ name: String, _ values: String, of addon: Addon, at now: Date,
+  /// Only the live stage chooses a winner. The opening of a talk keeps the very same spin.
+  package func resolveSpin(
+    _ args: [String], of addon: Addon, at now: Date,
     choosing pick: (ClosedRange<Int>) -> Int
   ) throws -> (command: [String], reply: Message)? {
-    guard addon.manifest.isWheel && name == "draw" else { return nil }
+    guard addon.manifest.isWheel, args.count == 4 else { return nil }
+    if args[2] == "spin" { return (args, ["accepted": true]) }
+    guard args[2] == "draw" else { return nil }
     try requireIdle(at: now)
-    guard try AddonFunction.decode(values).isEmpty else {
+    guard try AddonFunction.decode(args[3]).isEmpty else {
       throw CommandError("Use draw with {} for a random choice or spin with a field to choose it")
     }
     let wheel = try Wheel(calls["fill"]?.values["entries"])
@@ -65,11 +67,6 @@ extension Prop {
     return (command, ["accepted": true, "field": field, "text": wheel.entries[field - 1]])
   }
 
-  /// The same number on another list would announce a different winner.
-  package func canShare(_ name: String, of addon: Addon, with other: Prop) -> Bool {
-    guard addon.manifest.isWheel && name == "spin" else { return true }
-    return self.addon == other.addon && calls["fill"]?.values == other.calls["fill"]?.values
-  }
 }
 
 extension AddonCalls {
