@@ -40,6 +40,12 @@ function fitted(context, text, { width, lines: most = 1, size, least = size * .5
   }
 }
 
+/** All of these texts get the size of the longest one, as long as the others can still be read well. */
+export function alike(context, texts) {
+  const own = texts.map(({ text, limits }) => fit(context, text, limits).size), common = Math.min(...own)
+  return texts.map(({ text, limits }, i) => fit(context, text, { ...limits, size: Math.max(common, own[i] * .7) }))
+}
+
 /** Dots show where words are missing, in a wide line as well as after the last one. */
 function cut(context, lines, most, width) {
   return lines.slice(0, most).map((line, i) => {

@@ -1,6 +1,6 @@
 /** A list with numbers or dots whose entries slide in one after the other. */
 import { apart, densest, font, glowing, ink } from './style.mjs'
-import { fit, heightOf, rise } from './text.mjs'
+import { alike, fit, heightOf, rise } from './text.mjs'
 
 const chip = .3
 
@@ -9,12 +9,7 @@ function rows({ items }, box) {
   return items.map((text, i) => ({ text, x: box.x, y: box.y + i * height, width: box.width, height }))
 }
 
-/** All points have the size of the longest one, as long as the others can still be read well. */
-function blocks(context, list) {
-  const own = list.map(({ text, width, height }) => block(context, text, width, height))
-  const common = Math.min(...own.map(({ size }) => size))
-  return own.map(({ size, limits }, i) => fit(context, list[i].text, { ...limits, size: Math.max(common, size * .7) }))
-}
+const blocks = (context, list) => alike(context, list.map(({ text, width, height }) => ({ text, limits: limitsOf(context, text, width, height) })))
 
 export function areas(context, card, box) {
   const list = rows(card, box), words = blocks(context, list)
@@ -26,12 +21,11 @@ export function areas(context, card, box) {
 }
 
 /** A low row has room for one line, which may be larger in return. A long text takes one line more. */
-function block(context, text, width, height) {
+function limitsOf(context, text, width, height) {
   const isHigh = height > 130, room = { width: width - height, weight: 500 }
   const usual = { ...room, lines: isHigh ? 2 : 1, size: Math.min(84, height * (isHigh ? .4 : height > densest ? .47 : .6)), least: height * .27 }
   const longer = { ...room, lines: isHigh ? 3 : 2, size: height * (isHigh ? .27 : .36), least: height * .17 }
-  const limits = fit(context, text, usual).isCut ? longer : usual
-  return { ...fit(context, text, limits), limits }
+  return fit(context, text, usual).isCut ? longer : usual
 }
 
 function sign(context, { accent, bullets }, i, x, y, radius, arrival) {
