@@ -27,7 +27,7 @@ export function room(renderer, camera, root, report) {
   const light = spots(scene, tint)
   const wall = backdrop(scene, root.position)
   const photos = pictures(report)
-  let from = blank, target = blank, shown = blank, start = 0, photo
+  let from = blank, target = blank, shown = blank, lit = blank, start = 0, photo
   let look = { ...blank, backdrop: holodeck }
 
   function set(next, picture, time) {
@@ -40,24 +40,25 @@ export function room(renderer, camera, root, report) {
   }
 
   /** The previous look stays until the requested photo has loaded. */
-  function dress(time) {
+  function dress(time, pulse) {
     const texture = photos.get(photo?.source)
     if (!photo) wall.set(look, time)
     else if (texture) wall.set(look, time, { ...photo, texture })
-    wall.tick(time, shown.ambient)
+    wall.tick(time, lit.ambient, pulse, shown.ambient ? lit.ambient / shown.ambient : 1)
     photos.release(wall.uses)
   }
 
-  /** The boxes hold everything that casts a soft shadow on the floor. */
-  function draw(time, boxes) {
+  /** The boxes hold everything that casts a soft shadow on the floor. A show may change the light and send a pulse. */
+  function draw(time, boxes, show = {}) {
     const progress = target.duration ? MathUtils.clamp((time - start) / target.duration, 0, 1) : 1
     shown = blendRoom(from, target, progress)
-    dress(time)
-    tint.set(shown.backdrop).multiplyScalar(shown.ambient)
-    scene.environmentIntensity = exposure * shown.ambient
-    for (const [lamp, intensity] of house) lamp.intensity = intensity * shown.ambient
+    lit = show.light ? show.light(shown) : shown
+    dress(time, show.pulse)
+    tint.set(lit.backdrop).multiplyScalar(lit.ambient)
+    scene.environmentIntensity = exposure * lit.ambient
+    for (const [lamp, intensity] of house) lamp.intensity = intensity * lit.ambient
     shadow.backdrop.copy(tint)
-    light(shown.spots, time)
+    light(lit.spots, time)
     shadow.cast(.45, boxes)
     renderer.render(scene, camera)
   }

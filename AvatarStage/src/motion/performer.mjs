@@ -1,5 +1,6 @@
 /** Play the requested mark and gestures. A gesture from before the first state is over. Every value follows from the clock that is passed in. */
 import { MathUtils } from 'three'
+import { cues } from './cue.mjs'
 import { effort, gestureAt } from './gestures.mjs'
 import { idle } from './idle.mjs'
 import { add, blend, rest } from './pose.mjs'
@@ -8,6 +9,7 @@ import { gait, walk } from './walk.mjs'
 const crossfade = .22
 
 export function performer() {
+  const isNew = cues()
   let route = walk({ x: 0, z: 0, yaw: 0 }, { x: 0, z: 0, yaw: 0 })
   let mark, gesture, before = rest, departed = 0, started = 0
 
@@ -22,10 +24,10 @@ export function performer() {
       mark = place
       departed = time
     }
-    if (next.gesture && next.gesture.serial !== gesture?.serial) {
+    if (isNew(next.gesture)) {
       before = blended(time)
       gesture = next.gesture
-      started = first ? -Infinity : time
+      started = time
     }
   }
 

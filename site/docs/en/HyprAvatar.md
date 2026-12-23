@@ -50,6 +50,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
 | `avatar.notice.remove <notice>` | Take a notice away early. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
+| `avatar.effect <effect>` | Play an [effect](#effects) once. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
 | `avatar.camera <shot>` | Choose a framing: `auto`, `full`, `half`, `close`, `wide` or `side`. |
@@ -117,7 +118,7 @@ the audience.
 ### Holodeck
 
 HyprAvatar starts in the empty holodeck: a glowing grid on the floor and the
-rear wall, without any projection. Colors and photos build up from it. The light
+rear wall, without any projection. Now and then a light runs through the lines. Colors and photos build up from it. The light
 `holodeck` brings you back at any time and takes a photo away. For your own
 light, use the grid as the backdrop:
 
@@ -243,7 +244,7 @@ from your own slides, pass a list. Every slide has the fields of the
 
 ```sh
 hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
-  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen." },
+  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen.", "gesture": "wave" },
   { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
   { "file": "/Users/me/Slides/sales.png", "notes": "Erst das ganze Bild zeigen." },
   { "point": { "x": 0.8, "y": 0.4 }, "zoom": 2, "notes": "Dann das vierte Quartal." }] }'
@@ -254,6 +255,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `file` | Absolute path of a PDF with up to 200 pages. |
 | `slides` | Up to 200 slides instead of a PDF. |
 | `notes` | The text you want to say for a slide. The stage does not show it, `avatar.deck.go` returns it. |
+| `gesture`, `effect` | A gesture and an [effect](#effects) for a slide. Both play once when it appears. |
 | `size` | `large` or `normal`. The default is `large`. |
 | `side`, `transition` | As for the presentation display, for all slides without their own value. |
 
@@ -275,6 +277,23 @@ bind("pagedown", "avatar.deck.go", "next")
 
 Inside the stage window, keys also work without a modifier. Most presenter remotes
 send `pagedown` and `pageup`.
+
+### Effects
+
+Effects mark a highlight. Each one plays once for a few seconds, several can
+overlap, and they adapt to the framing.
+
+```sh
+hyprmacctl avatar effect confetti
+```
+
+| Effect | Result |
+| --- | --- |
+| `confetti` | Two cannons shoot paper into the picture, which slowly flutters down. |
+| `fireworks` | Rockets rise and the room grows darker. |
+| `sparkle` | Light rises around the figure. Good for an entrance. |
+| `pulse` | Three waves run from the figure through the grid. In front of a color or a photo, the grid shines through for a moment. A room add-on covers them. |
+| `spotlight` | The lights go out, two spotlights search for the figure and find it. |
 
 ### Notices
 

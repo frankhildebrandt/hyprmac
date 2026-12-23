@@ -50,6 +50,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
 | `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
+| `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
 | `avatar.camera <shot>` | Bildausschnitt wählen: `auto`, `full`, `half`, `close`, `wide` oder `side`. |
@@ -117,7 +118,7 @@ Bühnenmittelpunkt: `x` nach rechts, `y` nach oben, `z` zum Publikum.
 ### Holodeck
 
 HyprAvatar startet im leeren Holodeck: ein leuchtendes Raster auf Boden und
-Rückwand, ohne jede Projektion. Farben und Fotos bauen sich daraus auf. Mit der
+Rückwand, ohne jede Projektion. Ab und zu läuft ein Licht durch die Linien. Farben und Fotos bauen sich daraus auf. Mit der
 Lichtstimmung `holodeck` kehrst du jederzeit dorthin zurück, ein Foto
 verschwindet dabei. Für eigenes Licht nimm das Raster als Hintergrund:
 
@@ -245,7 +246,7 @@ Vortrag aus eigenen Folien übergibst du eine Liste. Jede Folie hat die Felder d
 
 ```sh
 hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
-  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen." },
+  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen.", "gesture": "wave" },
   { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
   { "file": "/Users/me/Slides/sales.png", "notes": "Erst das ganze Bild zeigen." },
   { "point": { "x": 0.8, "y": 0.4 }, "zoom": 2, "notes": "Dann das vierte Quartal." }] }'
@@ -256,6 +257,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `file` | Absoluter Pfad eines PDF mit bis zu 200 Seiten. |
 | `slides` | Statt eines PDF bis zu 200 Folien. |
 | `notes` | Je Folie der Text, den du sagen willst. Die Bühne zeigt ihn nicht, `avatar.deck.go` gibt ihn zurück. |
+| `gesture`, `effect` | Je Folie eine Geste und ein [Effekt](#effekte), die beim Erscheinen einmal laufen. |
 | `size` | `large` oder `normal`. Ohne Angabe `large`. |
 | `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
 
@@ -276,6 +278,23 @@ bind("pagedown", "avatar.deck.go", "next")
 
 Im Bühnenfenster gehen auch Tasten ohne Zusatztaste. `pagedown` und `pageup`
 senden die meisten Presenter-Klicker.
+
+### Effekte
+
+Effekte setzen einen Höhepunkt. Jeder läuft einmal für wenige Sekunden, auch
+mehrere gleichzeitig, und passt sich dem Bildausschnitt an.
+
+```sh
+hyprmacctl avatar effect confetti
+```
+
+| Effekt | Wirkung |
+| --- | --- |
+| `confetti` | Zwei Kanonen schießen Papier ins Bild, das langsam herabflattert. |
+| `fireworks` | Raketen steigen auf, der Raum wird dunkler. |
+| `sparkle` | Licht steigt um die Figur herum auf. Gut für einen Auftritt. |
+| `pulse` | Drei Wellen laufen von der Figur durch das Raster. Vor einer Farbe oder einem Foto scheint es dabei kurz durch. Ein Raum-Add-on verdeckt sie. |
+| `spotlight` | Das Licht geht aus, zwei Scheinwerfer suchen die Figur und finden sie. |
 
 ### Hinweise
 

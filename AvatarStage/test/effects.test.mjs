@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { PerspectiveCamera, Scene, Vector3 } from 'three'
+import { durations, effects } from '../src/effects/effects.mjs'
+import { spotlight } from '../src/effects/spotlight.mjs'
+
+const camera = new PerspectiveCamera(26, 1.6)
+camera.position.set(0, 1, 6)
+camera.updateMatrixWorld()
+const subject = { mark: new Vector3(), height: 1.5 }
+const cue = (name, serial = 1) => ({ name, serial })
+
+function show() {
+  const scene = new Scene(), playing = effects(scene)
+  const particles = time => {
+    playing.draw(time, camera, subject, 900)
+    return scene.children.length
+  }
+  return { ...playing, particles }
+}
+
+test('an effect plays once and leaves nothing behind', () => {
+  for (const name of ['confetti', 'fireworks', 'sparkle']) {
+    const { set, particles } = show()
+    set(undefined, 0)
+    set(cue(name), 5)
+    assert.ok(particles(5.5) > 0, name)
+    set(cue(name), 6)
+    assert.equal(particles(5 + durations[name]), 0, name)
+    set(cue(name, 2), 30)
+    assert.ok(particles(30.5) > 0, name)
+  }
+})
+
+test('an effect from before the start stays silent', () => {
+  const { set, particles } = show()
+  set(cue('confetti', 3), 5)
+  assert.equal(particles(5.5), 0)
+})
+
+test('another effect may start while the last one is still playing', () => {
+  const { set, particles } = show()
+  set(undefined, 0)
+  set(cue('confetti'), 1)
+  set(cue('fireworks', 2), 2)
+  assert.equal(particles(2.5), 2)
+  set(cue('fireworks', 3), 3)
+  assert.equal(particles(3.2), 3)
+})
+
+test('the pulse only has an age while it runs', () => {
+  const { set, pulse } = show()
+  set(undefined, 0)
+  assert.equal(pulse(1), undefined)
+  set(cue('pulse'), 2)
+  assert.equal(pulse(2.5), .5)
+  assert.equal(pulse(2 + durations.pulse), undefined)
+})
+
+test('the spotlight searches in the dark, finds the figure and gives the light back', () => {
+  const room = { ambient: 1, spots: [{ id: 'key', intensity: 1 }, { id: 'rim', intensity: .5 }] }
+  const at = age => spotlight(room, age, subject)
+  assert.deepEqual(at(0), room)
+  assert.deepEqual(at(durations.spotlight), room)
+  const searching = at(1.2), found = at(4)
+  assert.ok(searching.ambient < .3 && searching.spots.length <= 3)
+  const beams = found.spots.filter(({ id }) => id.startsWith('follow'))
+  assert.equal(beams.length, 2)
+  for (const beam of beams) assert.ok(Math.hypot(beam.targetX, beam.targetZ) < .1 && beam.intensity > .8)
+  assert.ok(searching.spots.some(({ id, targetX }) => id.startsWith('follow') && Math.abs(targetX) > .5))
+})

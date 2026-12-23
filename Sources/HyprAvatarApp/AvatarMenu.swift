@@ -43,6 +43,10 @@ import UniformTypeIdentifiers
     for gesture in Gesture.allCases {
       add(gestures, text(gesture.rawValue.capitalized), .gesture, gesture.rawValue)
     }
+    let effects = section(text("Effects"))
+    for effect in Effect.allCases {
+      add(effects, text(effect.rawValue.capitalized), .effect, effect.rawValue)
+    }
     let camera = section(text("Camera"))
     for shot in CameraShot.allCases {
       add(camera, text(Self.title(of: shot)), .camera, shot.rawValue)

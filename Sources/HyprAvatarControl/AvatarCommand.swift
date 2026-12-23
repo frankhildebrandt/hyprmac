@@ -5,6 +5,11 @@ package enum Gesture: String, CaseIterable, Codable, Sendable {
   case wave, nod, shake, present, think, cheer, bow
 }
 
+/// Plays once on the whole stage.
+package enum Effect: String, CaseIterable, Codable, Sendable {
+  case confetti, fireworks, sparkle, pulse, spotlight
+}
+
 package enum CameraShot: String, CaseIterable, Codable, Sendable {
   /// auto follows the size of the figure and of every prop on the stage.
   case auto, full, half, close, wide, side
@@ -17,6 +22,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case resetScene = "avatar.scene.reset"
   case light = "avatar.light"
   case gesture = "avatar.gesture"
+  case effect = "avatar.effect"
   case move = "avatar.move"
   case turn = "avatar.turn"
   case camera = "avatar.camera"
@@ -60,6 +66,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .removeNotice: [("notice", Self.name(ScenePatch.idPattern))]
     case .light: [("light", Self.name(ScenePatch.idPattern))]
     case .gesture: [("gesture", Self.choice(Gesture.allCases.map(\.rawValue)))]
+    case .effect: [("effect", Self.choice(Effect.allCases.map(\.rawValue)))]
     case .move: [("x", Self.number(Floor.x)), ("z", Self.number(Floor.z))]
     case .turn: [("yaw", Self.number(-360...360))]
     case .camera: [("shot", Self.choice(CameraShot.allCases.map(\.rawValue)))]
@@ -116,6 +123,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       }
     case .gesture:
       guard Gesture(rawValue: values[0]) != nil else { throw CommandError("Unknown gesture") }
+    case .effect:
+      guard Effect(rawValue: values[0]) != nil else { throw CommandError("Unknown effect") }
     case .camera:
       guard CameraShot(rawValue: values[0]) != nil else { throw CommandError("Unknown camera") }
     case .move:

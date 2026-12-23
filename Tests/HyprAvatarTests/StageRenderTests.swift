@@ -99,6 +99,32 @@ func theEmptyHolodeckKeepsItsGrid() async throws {
   #expect(try #require(row.max()) - (try #require(row.min())) > 0.1)
 }
 
+/// Every effect changes the picture and is gone afterwards.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func anEffectPlaysOnceAndLeavesThePictureAsItWas() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  let lights = LightTable()
+  let empty = try StageState(light: "day", camera: .full, lights: lights)
+  stage.show(empty)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  /// How many points of the backdrop beside the figure are not white.
+  func tinted(_ state: StageState, at seconds: Double) async throws -> Int {
+    let data = try await stage.still(
+      [(empty, seconds: 0), (state, seconds: 10)], at: seconds, width: 320, height: 200)
+    let picture = try #require(NSBitmapImageRep(data: data))
+    return try (0..<100).count { x in
+      let color = try #require(picture.colorAt(x: x, y: 40))
+      return min(color.redComponent, color.greenComponent, color.blueComponent) < 0.9
+    }
+  }
+  for effect in Effect.allCases {
+    var state = empty
+    try state.apply(["avatar.effect", effect.rawValue], lights: lights)
+    #expect(try await tinted(state, at: 11.4) > 0, "\(effect)")
+    #expect(try await tinted(state, at: 19) == 0, "\(effect)")
+  }
+}
+
 /// The slide keeps its own colours. Red is left of the middle of the display, blue is right of it.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func theDisplayShowsTheSlideInItsOwnColours() async throws {

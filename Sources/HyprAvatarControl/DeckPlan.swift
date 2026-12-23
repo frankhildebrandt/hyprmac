@@ -3,7 +3,14 @@ import HyprIPC
 /// The description of a new talk: the pages of a PDF document or a list of slides.
 package struct DeckPlan {
   package let document: String?
-  private let slides: [(patch: DisplayPatch, notes: String?)]
+  private struct Entry {
+    let patch: DisplayPatch
+    let notes: String?
+    let gesture: Gesture?
+    let effect: Effect?
+  }
+
+  private let slides: [Entry]
   private let size: Display.Size
   private let side: Display.Side?
   private let transition: Display.Transition?
@@ -29,7 +36,8 @@ package struct DeckPlan {
   ) throws -> Deck {
     let side = side ?? usual
     if document != nil {
-      return Deck(pages.map { Deck.Slide(display: display($0, side), notes: nil) })
+      return Deck(
+        pages.map { Deck.Slide(display: display($0, side), notes: nil, gesture: nil, effect: nil) })
     }
     var previous: Display?
     return Deck(
@@ -40,7 +48,8 @@ package struct DeckPlan {
             to: previous, source: source, side: side, size: size)
           display.transition = display.transition ?? transition
           previous = display
-          return Deck.Slide(display: display, notes: slide.notes)
+          return Deck.Slide(
+            display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect)
         }
       })
   }
@@ -51,7 +60,7 @@ package struct DeckPlan {
     return display
   }
 
-  private static func slides(_ value: Any) throws -> [(DisplayPatch, String?)] {
+  private static func slides(_ value: Any) throws -> [Entry] {
     guard let list = value as? [Any], 1...Deck.limit ~= list.count else {
       throw CommandError("Expected slides as a list of 1 to \(Deck.limit) slides")
     }
@@ -59,7 +68,10 @@ package struct DeckPlan {
       try named(index) {
         var fields = try ObjectFields(value, in: "slides")
         let notes = try fields.text("notes", limit: 4000)
-        return (try DisplayPatch(fields.rest), notes)
+        let (gesture, effect): (Gesture?, Effect?) =
+          (try fields.choice("gesture"), try fields.choice("effect"))
+        return Entry(
+          patch: try DisplayPatch(fields.rest), notes: notes, gesture: gesture, effect: effect)
       }
     }
   }
@@ -83,7 +95,7 @@ extension DeckPlan {
         "type": "array", "items": ["type": "object"], "minItems": 1, "maxItems": Deck.limit,
         "description":
           "Each slide has the fields of display in avatar_display_set and optionally notes, the text "
-          + "you want to say. A card with shown reveals its other entries one by one. A slide without "
+          + "you want to say, and a gesture or effect that plays when it appears. A card with shown reveals its other entries one by one. A slide without "
           + "file and card continues the previous one, for example with a detail.",
       ],
       "size": [
