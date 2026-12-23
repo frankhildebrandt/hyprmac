@@ -5,6 +5,9 @@ extension Card {
     let unit = text(24, "Such as % or km")
     let entry = object(["label": text(40), "value": ["type": "number"]], ["label", "value"])
     let row = list(1...Table.maxColumns, ["type": "string", "maxLength": Table.cellLimit])
+    let point = object(
+      ["text": text(Column.Point.limit), "rating": rating], ["text"],
+      "A point with its own rating. Text alone takes the one of the column.")
     var schema = object([
       "label": text(60, "Short line above the title"), "title": text(120),
       "text": text(500, "Alone a quote, below other content a caption"),
@@ -38,7 +41,7 @@ extension Card {
         object(
           [
             "title": text(60), "rating": rating,
-            "items": list(1...Column.maxItems, text(100)),
+            "items": list(1...Column.maxItems, ["anyOf": [text(Column.Point.limit), point]]),
           ], ["items"]), "A comparison side by side, such as before and after"),
       "table": object(
         [

@@ -291,12 +291,12 @@ hyprmacctl avatar display set '{ "card": { "title": "Release 2.4", "steps": [
   { "text": "Testen", "state": "active" }, { "text": "Veröffentlichen" }] } }'
 hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns": [
   { "title": "Vorher", "rating": "bad", "items": ["Folien von Hand bauen"] },
-  { "title": "Nachher", "rating": "good", "items": ["Der Agent schreibt den Ablauf"] }] } }'
+  { "title": "Nachher", "rating": "good", "items": ["Der Agent schreibt den Ablauf", { "text": "Braucht klare Vorgaben", "rating": "warning" }] }] } }'
 ```
 
 - `state` is `open`, `active`, `done` or `failed`, and `open` if you leave it out.
 - `rating` colors with `good`, `warning` or `bad`. In columns, every point gets the
-  matching sign.
+  matching sign. A point made of `text` and `rating` has its own.
 - `trend` is the change and gets an arrow. `history` draws 2 to 24 earlier values as a
   small curve, the oldest first.
 

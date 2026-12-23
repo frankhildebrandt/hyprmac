@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { card } from '../src/cards/card.mjs'
 import { entries, face, values } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
+import { ratings } from '../src/cards/rating.mjs'
 import { surface } from './surface.mjs'
 
 const tiles = [
@@ -10,7 +11,7 @@ const tiles = [
   { label: 'Fehler', value: .4, unit: '%', rating: 'bad' }, { label: 'Antwortzeit', value: 82, unit: 'ms', trend: -4 },
 ]
 const steps = [{ text: 'Bauen', state: 'done', note: '2 min' }, { text: 'Testen', state: 'active' }, { text: 'Freigeben', state: 'open' }]
-const columns = [{ title: 'Vorher', rating: 'bad', items: ['Alles von Hand', 'Drei Werkzeuge'] }, { title: 'Nachher', rating: 'good', items: ['Ein Befehl'] }]
+const columns = [{ title: 'Vorher', rating: 'bad', items: [{ text: 'Alles von Hand' }, { text: 'Drei Werkzeuge' }] }, { title: 'Nachher', rating: 'good', items: [{ text: 'Ein Befehl' }] }]
 const contents = { tiles, steps, columns }
 
 function shown(content, time = 30) {
@@ -76,9 +77,16 @@ test('a new caption comes in while the rest of the card stays', () => {
 })
 
 test('few points of a comparison are larger and spread over the column', () => {
-  const both = items => [{ title: 'A', items }, { title: 'B', items }]
+  const both = names => ['A', 'B'].map(title => ({ title, items: names.map(text => ({ text })) }))
   const points = items => shown({ columns: both(items) }).filter(({ text }) => items.includes(text)).slice(0, items.length)
   const few = points(['eins', 'zwei']), many = points(['eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs'])
   assert.ok(few[0].size > many[0].size * 1.3)
   assert.ok(few[1].y - few[0].y > (many[1].y - many[0].y) * 1.8)
+})
+
+test('every point of a comparison shows its own rating', () => {
+  const now = moment(), { context, colours } = surface()
+  now.set({ values: [], count: 2 }, 0)
+  face(context, { columns: [{ items: [{ text: 'schnell', rating: 'good' }] }, { items: [{ text: 'teuer', rating: 'bad' }] }] }, now.at(30), 'de')
+  assert.ok(colours.includes(ratings.good) && colours.includes(ratings.bad))
 })

@@ -296,12 +296,12 @@ hyprmacctl avatar display set '{ "card": { "title": "Release 2.4", "steps": [
   { "text": "Testen", "state": "active" }, { "text": "Veröffentlichen" }] } }'
 hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns": [
   { "title": "Vorher", "rating": "bad", "items": ["Folien von Hand bauen"] },
-  { "title": "Nachher", "rating": "good", "items": ["Der Agent schreibt den Ablauf"] }] } }'
+  { "title": "Nachher", "rating": "good", "items": ["Der Agent schreibt den Ablauf", { "text": "Braucht klare Vorgaben", "rating": "warning" }] }] } }'
 ```
 
 - `state` ist `open`, `active`, `done` oder `failed`, ohne Angabe `open`.
 - `rating` färbt mit `good`, `warning` oder `bad`. In Spalten bekommt jeder Punkt das
-  passende Zeichen.
+  passende Zeichen. Ein Punkt aus `text` und `rating` hat seine eigene Bewertung.
 - `trend` ist die Veränderung und bekommt einen Pfeil. `history` zeichnet 2 bis 24
   frühere Werte als kleine Kurve, der älteste zuerst.
 
