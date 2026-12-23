@@ -143,6 +143,8 @@ hyprmacctl avatar display set '{ "card": { "title": "So kommt eine Bestellung an
     { "from": "api", "to": "paid" },
     { "from": "paid", "to": "db", "text": "ja" },
     { "from": "paid", "to": "mail", "text": "nein" }] } } }'
+hyprmacctl avatar display set '{ "card": { "title": "Darf es live gehen?",
+  "flow": "flowchart LR\n test{Tests grün?} -->|ja| live[(Live)]\n test -->|nein| fix[Nachbessern]" } }'
 ```
 
 | Field | Meaning |
@@ -159,6 +161,10 @@ The boxes appear in the order of `nodes`, and an arrow comes with its second box
 `shown` and `focus` you explain them one by one. If you send the card with other values in
 `note`, `rating` or `active`, everything stays in its place. This way a picture of an
 architecture also shows where it is stuck.
+
+Instead of the object, `flow` also takes a `flowchart` in the syntax of
+[Mermaid](https://mermaid.js.org/syntax/flowchart.html). Directions, colors and groups in it
+have no effect, and `note`, `rating` and `active` exist only in the object.
 
 #### Countdown
 
@@ -235,6 +241,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Table, code block | Table and source code on the card. |
 | `![](picture.png)` | Alone, the picture or movie fills the display. Otherwise the picture stands on the card beside the text. The path starts at the folder of the file. |
 | Several pictures | 2 to 4 stand side by side. The text in `![Before](a.png)` is the label. |
+| Code block `mermaid` | A `flowchart` is drawn as a [flow](#processes-and-architecture), other diagrams appear as source code. |
 | `<!-- text -->` | Notes for you. |
 | `<!-- say: text -->` | The figure [speaks](#speech) this text. |
 | Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
