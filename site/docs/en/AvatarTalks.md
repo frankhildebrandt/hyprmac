@@ -20,13 +20,18 @@ hyprmacctl avatar display remove
 
 A low projector stands on the floor beneath the middle of the glass. Its cyan
 lens casts a fan of light up to the lower edge. In portrait windows the projector
-floats just below the glass to keep the light above the figure. The `auto`
-camera keeps the projector in view. Switching cameras leaves it in place.
+floats just below the glass to keep the light above the figure. Switching cameras
+leaves it in place. The `auto` camera allows space for the figure, slide and projector.
 
 In small rooms, the stage uses the [figure’s walking limits](AvatarAddons.md#small-rooms)
 to estimate where obstacles might be. If the center of the glass lies outside
 those limits, the projector floats just below it. When you change rooms, the
 projector gently lifts off or settles back on the floor.
+
+The camera’s vertical field of view is limited to 80°. At very short camera
+distances, parts of the slide or projector can fall outside the frame. For example,
+this happens with a `cameraDistance` of one meter and a 16:9 `cinema` slide.
+Choose a smaller display or a room with more space for the camera.
 
 The figure turns its whole body to the display, while its face stays with the audience.
 It briefly looks at every new slide and shows it with its arm unless it plays a gesture. With `point` it points at the detail,
