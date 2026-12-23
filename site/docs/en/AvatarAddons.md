@@ -440,6 +440,14 @@ half seconds, where it builds up or falls apart. This works with every material,
 a `ShaderMaterial` of your own. Parts that are closer to the camera than the figure lie
 behind it during that time.
 
+## Before the first picture
+
+The stage loads all textures and shaders of your add-on onto the graphics card before
+anybody sees it. That way no animation stalls. For this, everything has to be in `root`
+when your function is done. Hidden parts count too. Whatever you create later in `update`
+can stall its first picture. Do not change `visible` of lights there either, but their
+`intensity`: with the number of lights, all shaders are built anew.
+
 ## Limits and errors
 
 Add-ons run in isolation. The network, other files, `eval`, workers and frames

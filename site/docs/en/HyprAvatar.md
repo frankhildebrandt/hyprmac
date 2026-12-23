@@ -612,7 +612,9 @@ nor your files. They are stored in `~/.hypravatar/addons`.
 and `scale`. Without `addon`, the `id` is the name of the add-on. The same prop
 can stand on the stage several times under different IDs. Props come and go in a beam
 of light, and so do figures when they change. Rooms build up in front of the
-[holodeck](#holodeck) and fall apart when they leave.
+[holodeck](#holodeck) and fall apart when they leave. A change begins only when the new
+item has loaded completely. A large room takes a few seconds, and the old one stays until
+then.
 
 Figures and rooms can have functions of their own too, such as special gestures.
 They are available while the figure or room is on the stage:
