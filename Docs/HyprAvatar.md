@@ -38,7 +38,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | --- | --- |
 | `avatar.status` | Szene, Figur, Kamera, verfügbare Lichtstimmungen, Kachelstatus und Fehler lesen. |
 | `avatar.scene.set <scene>` | Licht, Hintergrund und Scheinwerfer in einem Schritt ändern. |
-| `avatar.scene.reset` | Zu Licht, Kamera und Position vom Start zurückkehren. |
+| `avatar.scene.reset` | Zur Szene aus der Lua-Datei zurückkehren. |
 | `avatar.light <light>` | Eine benannte Lichtstimmung wählen. Sie ersetzt das bisherige Licht vollständig. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. |
@@ -70,6 +70,13 @@ zählen nicht mit. Alle anderen Ausschnitte bleiben bei der Figur.
 
 Du verschiebst das Fenster, indem du irgendwo auf der Bühne ziehst. Das geht
 auch gekachelt ohne Titelzeile und ohne das Fenster vorher zu aktivieren.
+
+### Neu laden und neu starten
+
+HyprAvatar merkt sich die Szene mit Licht, Figur, Raum, Position, Kamera und
+allen Requisiten samt ihren zuletzt gesetzten Werten. Nach einem Neustart oder
+Neuladen steht alles wieder da. Gesten und Bewegungen laufen dabei nicht erneut
+ab. `avatar.scene.reset` kehrt zur Szene aus der Lua-Datei zurück.
 
 ### Szene ändern
 
@@ -157,8 +164,8 @@ bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
 gespeicherte Änderung sofort.
 
 Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
-`option("room", "gallery")` und `prop("lucky-wheel", { x = 1.2 })` schon beim
-Start bereit.
+`option("room", "gallery")` und `prop("lucky-wheel", { x = 1.2 })` schon in der
+ersten Szene bereit. Sie gilt beim ersten Start und nach `avatar.scene.reset`.
 
 Ein einfaches `bind` gilt nur im aktiven Bühnenfenster. Mit `{ global = … }`
 gilt das Kürzel in jeder App, solange HyprAvatar läuft. Ohne `bind` bleiben

@@ -9,7 +9,8 @@ extension AvatarCommand {
     case .gesture: "Play a gesture once"
     case .move: "Walk to a mark in metres, +x right and +z towards the audience"
     case .turn: "Turn the figure in degrees. 0 faces the audience, 90 faces right."
-    case .camera: "Choose a framing. auto holds the figure and every prop, the others follow the figure."
+    case .camera:
+      "Choose a framing. auto holds the figure and all props, the others only the figure."
     case .use:
       "Show an installed figure or room by its ID. axo and construct are the built-in ones."
     case .listProps:

@@ -18,6 +18,12 @@ package struct AddonFunction: Equatable, Sendable {
       uniqueKeysWithValues: entries.map { ($0, try AddonParameter($0, $1)) })
   }
 
+  /// Whether values from an earlier version or run still fit this declaration.
+  func accepts(_ values: [String: AddonValue]) -> Bool {
+    Set(values.keys) == Set(parameters.keys)
+      && values.allSatisfy { parameters[$0]?.accepts($1) == true }
+  }
+
   package var defaults: [String: AddonValue] { parameters.mapValues(\.standard) }
 
   /// Check the values of a call. Omitted ones stay as they are, like in a scene change.

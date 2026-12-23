@@ -91,7 +91,7 @@ func aFaultyAddonCommandLeavesTheStageUntouched(_ args: [String]) throws {
   #expect(stage.props.isEmpty && stage.figure == .axo && stage.place == .construct)
 }
 
-@Test func anUpdatedAddonKeepsPlacesAndStartsItsFunctionsAgain() throws {
+@Test func anUpdatedAddonKeepsItsPlaceAndTheValuesThatStillFit() throws {
   var stage = try state(after: [
     ["avatar.prop.set", #"{"id":"lamp","x":2}"#],
     ["avatar.prop.call", "lamp", "switch", #"{"on":true}"#],
@@ -99,6 +99,11 @@ func aFaultyAddonCommandLeavesTheStageUntouched(_ args: [String]) throws {
   let lamp = try #require(try catalog()["lamp"])
   stage.refresh(["lamp": Addon(manifest: lamp.manifest, revision: 4)])
   #expect(stage.props[0].x == 2 && stage.props[0].source == "/addons/lamp/4/main.js")
+  #expect(stage.props[0].calls["switch"]?.values == ["on": .bool(true)])
+  let dimmer =
+    #","functions":{"switch":{"description":"Dim","parameters":{"on":{"type":"number","default":0}}}}"#
+  stage.refresh(["lamp": Addon(manifest: try addon("lamp", "prop", dimmer).manifest, revision: 5)])
+  #expect(stage.props[0].calls["switch"]?.values == ["on": .number(0)])
   #expect(stage.props[0].calls["switch"]?.serial == 0)
 }
 

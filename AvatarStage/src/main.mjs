@@ -18,10 +18,12 @@ function loop() {
 }
 
 globalThis.avatar = {
+  running: false,
   show(state) { live.show(state, now()) },
   start() {
     addEventListener('resize', fit)
     fit()
+    this.running = true
     loop()
   },
   /** The current picture as a PNG data URL. */

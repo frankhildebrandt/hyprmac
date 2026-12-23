@@ -11,11 +11,21 @@ import HyprIPC
   var actions: [AvatarCommand] = []
   /// Questions about new add-ons that nobody has answered yet.
   var questions: [(manifest: AddonManifest, answer: @MainActor (Bool) -> Void)] = []
-  private(set) lazy var runtime = AvatarRuntime(
-    environment: environment, register: { _ in },
-    present: { [weak self] in self?.shown.append($0) },
-    perform: { [weak self] in self?.actions.append($0) }, activity: { ["stage": "ready"] },
-    confirm: { [weak self] in self?.questions.append(($0, $1)) }, picture: { Data("png".utf8) })
+  private(set) lazy var runtime = launch()
+
+  private func launch() -> AvatarRuntime {
+    AvatarRuntime(
+      environment: environment, register: { _ in },
+      present: { [weak self] in self?.shown.append($0) },
+      perform: { [weak self] in self?.actions.append($0) }, activity: { ["stage": "ready"] },
+      confirm: { [weak self] in self?.questions.append(($0, $1)) }, picture: { Data("png".utf8) })
+  }
+
+  /// Quit and launch a new app on the same files. The caller starts it.
+  func restart() {
+    runtime.stop()
+    runtime = launch()
+  }
 
   init(config: String? = nil) throws {
     environment = try AvatarEnvironment(sessionID: UUID().uuidString)

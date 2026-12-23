@@ -43,6 +43,7 @@ test('the first mark needs no walk and a new one continues from the current plac
 
 test('only a new serial repeats a gesture', () => {
   const actor = performer()
+  actor.set({ x: 0, z: 0, yaw: 0 }, 0)
   const at = (serial, time) => {
     actor.set({ x: 0, z: 0, yaw: 0, gesture: { name: 'wave', serial } }, time)
     return actor.at(time + .7).pose.armR[1]
@@ -55,8 +56,15 @@ test('only a new serial repeats a gesture', () => {
 test('a gesture that interrupts another one does not jump', () => {
   const actor = performer()
   const mark = { x: 0, z: 0, yaw: 0 }
+  actor.set(mark, 0)
   actor.set({ ...mark, gesture: { name: 'cheer', serial: 1 } }, 0)
   const before = actor.at(.6).pose.armR
   actor.set({ ...mark, gesture: { name: 'nod', serial: 2 } }, .6)
   assert.deepEqual(actor.at(.6).pose.armR, before)
+})
+
+test('a gesture from before the page was loaded does not play again', () => {
+  const actor = performer()
+  actor.set({ x: 0, z: 0, yaw: 0, gesture: { name: 'wave', serial: 4 } }, 0)
+  assert.ok(actor.at(.7).pose.armR[1] < 20)
 })

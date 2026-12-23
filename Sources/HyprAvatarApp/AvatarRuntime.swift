@@ -48,7 +48,7 @@ import HyprIPC
     }
     try desk.load()
     do { try load() } catch { configError = error.localizedDescription }
-    try show(settings.start(desk.addons))
+    try show(saved() ?? settings.start(desk.addons))
     try watcher.start(environment.config) { [weak self] in
       _ = try? self?.execute([AvatarCommand.reload.rawValue])
     }
@@ -89,6 +89,22 @@ import HyprIPC
   private func show(_ next: StageState) {
     state = next
     present(next)
+    save(next)
+  }
+
+  /// The scene from the last run. A damaged or outdated file is ignored.
+  private func saved() -> StageState? {
+    guard let data = try? Data(contentsOf: environment.scene),
+      var state = try? JSONDecoder().decode(StageState.self, from: data)
+    else { return nil }
+    state.restore(settings.lights, desk.addons)
+    return state
+  }
+
+  private func save(_ state: StageState) {
+    do { try JSONEncoder().encode(state).write(to: environment.scene, options: .atomic) } catch {
+      NSLog("%@", error.localizedDescription)
+    }
   }
 
   /// Keep the previous configuration unless every declaration and shortcut works.

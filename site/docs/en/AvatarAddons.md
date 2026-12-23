@@ -178,6 +178,7 @@ Therefore:
 - Do not count from frame to frame. Calculate the position from `since`.
 - Treat `since === Infinity` as a finished movement. `ease` and
   `Math.min(since / 4, 1)` do so by themselves.
+- After a reload the last call counts as finished. Draw its final state then.
 - A call with the same values plays the movement again.
 
 ## What the module receives
@@ -381,8 +382,9 @@ are blocked. Put everything you need into the folder.
 
 ## Set up permanently
 
-Placed props stay until the app quits or until `avatar_scene_reset`. To have
-them at every launch, the user adds them to `~/.config/hypravatar/config.lua`:
+HyprAvatar restores placed props after a restart. Only `avatar_scene_reset`
+returns to the scene of the user. Whatever should always be part of it, they add
+to `~/.config/hypravatar/config.lua`:
 
 ```lua
 option("avatar", "tin-robot")

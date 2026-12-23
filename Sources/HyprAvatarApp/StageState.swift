@@ -94,6 +94,12 @@ package struct StageState: Codable, Equatable, Sendable {
     props = props.compactMap { prop in addons[prop.addon].map(prop.updated) }
   }
 
+  /// Bring a saved scene up to date with the lights and add-ons of today.
+  package mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
+    if let name = light, let current = try? lights.room(name) { room = current }
+    refresh(addons)
+  }
+
   private mutating func use(_ id: String, _ addons: [String: Addon]) throws {
     if id == Source.axo.addon {
       figure = .axo

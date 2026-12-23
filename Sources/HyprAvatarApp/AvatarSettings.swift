@@ -16,7 +16,7 @@ package struct AvatarSettings: Equatable, Sendable {
 
   package init() {}
 
-  /// The scene at launch and after a reset.
+  /// The scene at the first launch and after a reset.
   package func start(_ addons: [String: Addon] = [:]) throws -> StageState {
     var state = try StageState(light: light, camera: camera, lights: lights)
     let commands =

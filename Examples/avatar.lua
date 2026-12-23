@@ -2,11 +2,12 @@
 -- Optional app language (de, en, fr, es, it). Omit to follow macOS.
 -- option("language", "en")
 
--- Light and camera at launch and after avatar.scene.reset.
+-- Light and camera at the first launch and after avatar.scene.reset. Later launches
+-- continue with the last scene.
 option("light", "day") -- day, studio, evening, stage, night or an own light
 option("camera", "auto") -- auto (figure and props), full, half, close, wide or side
 
--- Installed add-ons that are on the stage from the start.
+-- Installed add-ons that belong to this first scene.
 -- option("avatar", "tin-robot")
 -- option("room", "gallery")
 -- prop("lucky-wheel", { x = 1.2, z = -0.3, yaw = -14 })

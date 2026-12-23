@@ -32,3 +32,24 @@ func theBundledStageDrawsTheFigureInFrontOfTheBackdrop() async throws {
   try night.apply(["avatar.light", "night"], lights: lights)
   #expect(try await colors(night).corner.brightnessComponent < 0.2)
 }
+
+/// WebKit can reload the page at any time, also from its context menu.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theSceneReturnsAfterThePageWasReloaded() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  stage.show(try StageState(light: "night", camera: .full, lights: LightTable()))
+  func ready() async throws {
+    while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  }
+  try await ready()
+  stage.view.reload()
+  while stage.phase == .ready { try await Task.sleep(for: .milliseconds(5)) }
+  try await ready()
+  #expect(stage.phase == .ready)
+  let isDrawing = try await stage.view.callAsyncJavaScript(
+    "return avatar.running", contentWorld: .page)
+  #expect(isDrawing as? Bool == true)
+  try await Task.sleep(for: .seconds(2.6))
+  let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
+  #expect(try #require(picture.colorAt(x: 4, y: 4)).brightnessComponent < 0.2)
+}

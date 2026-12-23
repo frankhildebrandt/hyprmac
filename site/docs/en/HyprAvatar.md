@@ -38,7 +38,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | --- | --- |
 | `avatar.status` | Read the scene, figure, camera, available lights, tiling state and errors. |
 | `avatar.scene.set <scene>` | Change light, backdrop and spotlights in one step. |
-| `avatar.scene.reset` | Return to the light, camera and position used at launch. |
+| `avatar.scene.reset` | Return to the scene from the Lua file. |
 | `avatar.light <light>` | Choose a named light. It replaces the previous light completely. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
 | `avatar.move <x> <z>` | Walk to a mark. |
@@ -70,6 +70,13 @@ on the figure.
 
 Drag anywhere on the stage to move the window. This also works when it is tiled
 without a title bar, and without activating the window first.
+
+### Reload and restart
+
+HyprAvatar remembers the scene with its light, figure, room, position, camera
+and all props with their last values. After a restart or reload, everything is
+back. Gestures and movements don't play again. `avatar.scene.reset` returns to
+the scene from the Lua file.
 
 ### Change the scene
 
@@ -156,7 +163,8 @@ appears in the menu and the status, and `avatar.light` can select it. While it
 is on stage, every saved change shows immediately.
 
 With `option("avatar", "tin-robot")`, `option("room", "gallery")` and
-`prop("lucky-wheel", { x = 1.2 })`, installed add-ons are ready at launch.
+`prop("lucky-wheel", { x = 1.2 })`, installed add-ons are part of the first scene. It
+applies at the first launch and after `avatar.scene.reset`.
 
 A plain `bind` works only in the active stage window. With `{ global = … }` the
 shortcut works in every app while HyprAvatar is running. Without `bind`, all

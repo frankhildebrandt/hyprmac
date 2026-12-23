@@ -101,6 +101,11 @@ import WebKit
     phase = .failed(detail ?? error.localizedDescription)
   }
 
+  /// A reload clears the page. Its drawing and the scene start again when it has finished.
+  package func webView(
+    _ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!
+  ) { phase = .loading }
+
   package func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     Task { await start() }
   }

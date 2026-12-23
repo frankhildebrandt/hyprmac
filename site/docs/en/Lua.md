@@ -458,7 +458,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.move", -1.5, 0` | Walk to a mark in metres. |
 | `"avatar.turn", 30` | Turn the figure in degrees. `0` faces the audience. |
 | `"avatar.scene.set", '{"ambient":0.5}'` | Change single values of the [scene](HyprAvatar.md#change-the-scene) as JSON. |
-| `"avatar.scene.reset"` | Return to the light, camera and position used at launch. |
+| `"avatar.scene.reset"` | Return to the scene from HyprAvatar’s Lua file. |
 | `"avatar.use", "axo"` | Show an installed figure or room. `"axo"` and `"construct"` are built in. |
 | `"avatar.prop.list"` | Read the props with their prompts and functions. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Place or move a [prop](HyprAvatar.md#add-ons). |

@@ -42,11 +42,16 @@ package struct Prop: Codable, Equatable, Sendable {
     calls[name] = call
   }
 
-  /// The same place with a new version of the add-on. Its functions may have changed.
+  /// The same prop with another version of the add-on. Values that no longer fit start again.
   package func updated(to addon: Addon) -> Prop {
     guard addon.source != source else { return self }
     var next = Prop(id: id, addon: addon)
     for field in Self.numbers { next[keyPath: field.path] = self[keyPath: field.path] }
+    for (name, function) in addon.manifest.functions {
+      if let call = calls[name], function.accepts(call.values), function.accepts(call.previous) {
+        next.calls[name] = call
+      }
+    }
     return next
   }
 }

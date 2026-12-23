@@ -179,6 +179,8 @@ Deshalb gilt:
 - Zähle nichts von Bild zu Bild hoch. Berechne die Stellung aus `since`.
 - Behandle `since === Infinity` als fertige Bewegung. `ease` und
   `Math.min(since / 4, 1)` tun das von selbst.
+- Nach einem Neuladen gilt der letzte Aufruf als abgeschlossen. Zeichne dann den
+  Endzustand.
 - Ein Aufruf mit denselben Werten spielt die Bewegung erneut ab.
 
 ## Was das Modul erhält
@@ -382,9 +384,9 @@ sind gesperrt. Lege alles, was du brauchst, in den Ordner.
 
 ## Dauerhaft einrichten
 
-Aufgestellte Requisiten gelten bis zum Ende der App oder bis
-`avatar_scene_reset`. Für jeden Start trägt der Benutzer sie in
-`~/.config/hypravatar/config.lua` ein:
+HyprAvatar stellt aufgestellte Requisiten nach einem Neustart wieder her. Erst
+`avatar_scene_reset` kehrt zur Szene des Benutzers zurück. Was darin immer
+stehen soll, trägt er in `~/.config/hypravatar/config.lua` ein:
 
 ```lua
 option("avatar", "tin-robot")

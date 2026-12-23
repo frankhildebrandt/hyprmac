@@ -167,3 +167,57 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   let spin = try #require((wheel["functions"] as? [String: Message])?["spin"])
   #expect((spin["parameters"] as? [String: Message])?["field"]?["maximum"] as? Int == 8)
 }
+
+@MainActor @Test func theSceneIsBackAfterARestart() throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  let examples = URL(filePath: #filePath).deletingLastPathComponent()
+    .appending(path: "../../Examples/avatar-addons").standardized
+  let wheel = examples.appending(path: "lucky-wheel").path
+  try fixture.runtime.execute(["avatar.addon.install", wheel])
+  fixture.questions.removeFirst().answer(true)
+  for args in [
+    ["avatar.light", "stage"], ["avatar.move", "-1", "0.5"], ["avatar.camera", "wide"],
+    ["avatar.prop.set", #"{"id":"left","addon":"lucky-wheel","x":-2}"#],
+    ["avatar.prop.call", "left", "spin", #"{"field":3}"#],
+  ] { try fixture.runtime.execute(args) }
+  let before = try #require(fixture.shown.last)
+  fixture.restart()
+  try fixture.runtime.start()
+  let after = try #require(fixture.shown.last)
+  #expect(after.room == before.room && after.light == "stage" && after.camera == .wide)
+  #expect(after.avatar == before.avatar)
+  #expect(after.props.map(\.x) == [-2] && after.props[0].calls == before.props[0].calls)
+}
+
+@MainActor @Test func aRestartUsesTheCurrentLightAndSkipsRemovedAddons() throws {
+  let fixture = try started(#"light("mine", { ambient = 0.5 })"#)
+  defer { fixture.close() }
+  try fixture.install("robot", "avatar")
+  try fixture.runtime.execute(["avatar.use", "robot"])
+  try fixture.runtime.execute(["avatar.light", "mine"])
+  fixture.restart()
+  try fixture.write(#"light("mine", { ambient = 0.9 })"#)
+  try FileManager.default.removeItem(at: fixture.environment.addons.appending(path: "robot"))
+  try fixture.runtime.start()
+  #expect(fixture.shown.last?.room.ambient == 0.9 && fixture.shown.last?.figure == .axo)
+}
+
+@MainActor @Test func anUnreadableSavedSceneFallsBackToTheConfiguration() throws {
+  let fixture = try started(#"option("light", "night")"#)
+  defer { fixture.close() }
+  fixture.restart()
+  try "{".write(to: fixture.environment.scene, atomically: true, encoding: .utf8)
+  try fixture.runtime.start()
+  #expect(fixture.shown.last?.light == "night")
+}
+
+@MainActor @Test func aResetForgetsTheSavedScene() throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  try fixture.runtime.execute(["avatar.light", "stage"])
+  try fixture.runtime.execute(["avatar.scene.reset"])
+  fixture.restart()
+  try fixture.runtime.start()
+  #expect(fixture.shown.last?.light == "day")
+}
