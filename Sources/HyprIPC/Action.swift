@@ -5,7 +5,7 @@ package struct Action: Sendable {
   package let fields: [String]
   package let description: String
   package let stringFields: Set<String>
-  /// JSON schemas for fields that need more than a plain type. These fields also accept objects.
+  /// Explicit field schemas take precedence over string declarations and default types.
   package let schemas: [String: String]
   private let choices: [String: [String]]
 
@@ -30,6 +30,8 @@ package struct Action: Sendable {
         properties[field] = try? Wire.decode(schema)
       } else if let values = choices[field] {
         properties[field] = ["type": "string", "enum": values] as Message
+      } else if stringFields.contains(field) {
+        properties[field] = ["type": "string"]
       } else {
         properties[field] = Self.property(field)
       }

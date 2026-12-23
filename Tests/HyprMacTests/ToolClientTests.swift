@@ -4,6 +4,26 @@ import Testing
 
 @testable import HyprMacKit
 
+@Test func explicitStringFieldsOverrideTheOldTypeOfAnUnchangedParameterName() throws {
+  let fixture = try ToolFixture()
+  let directory = Endpoint.voice.directory(session: fixture.session)
+  let command = Action(
+    "voice.update.automatic", ["enabled"], "Select the update policy", stringFields: ["enabled"])
+  let server = try LocalServer(directory: directory) { line in
+    Wire.reply(line, commands: [command], app: .voice) { args in
+      #expect(args == ["voice.update.automatic", "manual"])
+      return ["ok": true]
+    }
+  }
+  defer { server.stop() }
+  let cli = try fixture.run(["voice", "update", "automatic", "manual"])
+  #expect(cli.status == 0)
+  let mcp = try fixture.call("voice_update_automatic", arguments: ["enabled": "manual"])
+  #expect(mcp["result"] != nil)
+  let old = try fixture.call("voice_update_automatic", arguments: ["enabled": true])
+  #expect((old["error"] as? Message)?["code"] as? Int == -32602)
+}
+
 @Test func anInvalidTestIdentifierNeverSelectsTheLiveDesktop() throws {
   #expect(throws: CommandError.self) {
     try ToolDiscovery(environment: ["HYPRMAC_TEST_SESSION": "invalid"])
