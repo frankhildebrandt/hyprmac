@@ -48,3 +48,21 @@ export function photographer(renderer, scene, camera) {
     view.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
   }
 }
+
+/** A floating display may extend through a wall. Keep the room's depth for the figure and props. */
+export function present(renderer, scene, camera, foreground) {
+  if (!foreground?.visible) return renderer.render(scene, camera)
+  const { autoClear, shadowMap } = renderer, { autoUpdate } = shadowMap
+  try {
+    foreground.visible = false
+    renderer.render(scene, camera)
+    foreground.visible = true
+    renderer.autoClear = shadowMap.autoUpdate = false
+    renderer.clearDepth()
+    renderer.render(foreground, camera)
+  } finally {
+    foreground.visible = true
+    renderer.autoClear = autoClear
+    shadowMap.autoUpdate = autoUpdate
+  }
+}

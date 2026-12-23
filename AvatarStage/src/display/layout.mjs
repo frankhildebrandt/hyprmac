@@ -1,7 +1,7 @@
 /** Where the display stands and which part of the slide it shows. Units are metres. */
 import { MathUtils, Vector3 } from 'three'
 
-const { clamp, lerp } = MathUtils
+const { clamp, lerp, smoothstep } = MathUtils
 /** The glass reaches this far beyond the slide. */
 export const border = .075
 
@@ -26,7 +26,7 @@ export function place(aspect, ratio, side, figureHeight, name = 'normal') {
   const center = above
     ? new Vector3(0, figureHeight + .34 + height / 2, -.1)
     : new Vector3(sign * (reach + width / 2), Math.max(size.middle * figureHeight, size.bottom + height / 2), size.back)
-  return { center, width, height, sign, above, margin: size.margin ?? 1.14, yaw: above ? 0 : -sign * .072 }
+  return { center, width, height, sign, above, lift: Number(above), margin: size.margin ?? 1.14, yaw: above ? 0 : -sign * .072 }
 }
 
 const names = Object.keys(sizes)
@@ -41,10 +41,19 @@ export function placeAt(step, aspect, ratio, side, figureHeight) {
 /** The shape of a picture. */
 export const ratioOf = ({ image }) => image.width / image.height
 
-export const between = (a, b, t) => ({
-  ...b, center: a.center.clone().lerp(b.center, t),
-  ...Object.fromEntries(['width', 'height', 'margin'].map(key => [key, lerp(a[key], b[key], t)])),
-})
+/** Lift the glass and projector before crossing the head, also on the reverse path. */
+export function between(a, b, t) {
+  const change = a.above !== b.above
+  const side = !change ? t : b.above ? smoothstep(t, .28, 1) : smoothstep(t, 0, .72)
+  const rise = !change ? t : b.above ? smoothstep(t, 0, .72) : smoothstep(t, .28, 1)
+  const height = lerp(a.height, b.height, t)
+  const center = a.center.clone().lerp(b.center, side)
+  center.y = lerp(a.center.y - a.height / 2, b.center.y - b.height / 2, rise) + height / 2
+  return {
+    ...b, center, height, lift: lerp(a.lift, b.lift, rise), yaw: lerp(a.yaw, b.yaw, side),
+    width: lerp(a.width, b.width, t), margin: lerp(a.margin, b.margin, t),
+  }
+}
 
 /** The visible square share of a slide, measured from its top left. */
 export function viewOf(point, zoom) {

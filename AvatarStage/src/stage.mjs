@@ -53,7 +53,7 @@ export function stage(canvas, report, measured) {
   const acting = performer(), special = effects(set.scene)
   const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
-  let photo, isAuto, home, idle, resident
+  let photo, isAuto, home, idle, resident, roomSpace
   prepareStage()
 
   function prepare(root, predecessor, source) {
@@ -75,6 +75,7 @@ export function stage(canvas, report, measured) {
   function show(state, time) {
     photo = state.photo
     isAuto = state.camera === 'auto'
+    roomSpace = isAuto ? state.place.space : undefined
     set.set(state.room, photo)
     home = state.avatar
     set.wall.stand(home, time)
@@ -130,9 +131,9 @@ export function stage(canvas, report, measured) {
     return { step, pose: attend(towardsAudience(pose, step.yaw - walked.yaw, aim?.look ?? 0), aim, height) }
   }
 
-  /** What notices and words cover. Below a display or in a tall window the words would stand in front of the figure. */
+  /** Keep spoken words clear of the projector, and of the figure in a narrow window. */
   function covered(time, aspect) {
-    const isBelow = isAuto && (aspect < 1 || screen.attention?.above)
+    const isBelow = isAuto && (aspect < 1 || !screen.space.isEmpty())
     return { ...news.covered(time, aspect), bottom: isBelow ? speaking.at(time) * footing(aspect) : 0 }
   }
 
@@ -144,13 +145,13 @@ export function stage(canvas, report, measured) {
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     /** The display does not follow a figure that is still on its way back to it. */
-    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, aspect, height)
+    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, aspect, height, roomSpace)
     if (!scenery.isLoading) set.change(time, scenery.isLeaving && !place.isLeaving ? place.body : undefined)
     scenery.advance(time)
     scenery.update(scenery.calls(time), time)
     furniture.draw(time)
     const boxes = furniture.boxes()
-    const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: `display ${screen.side}`, box: screen.space, margin: screen.margin }]
+    const seen = [...boxes, ...screen.boxes()]
     tall.go(height, time)
     const around = step.isRoaming ? [{ id: 'way', box: surroundings(home, wandering(), height) }] : []
     frame.place(step.isRoaming ? home : mark.position, time, aspect, tall.at(time), [...seen, ...around], Boolean(photo), covered(time, aspect))
@@ -162,6 +163,7 @@ export function stage(canvas, report, measured) {
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
     set.draw(time, shades.filter(shade => !shade.isEmpty()), {
+      foreground: screen.foreground,
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(accompany(room, mark.position), time, subject),
     })
   }

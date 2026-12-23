@@ -3,6 +3,7 @@ import {
   AdditiveBlending, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import { blend, effects } from './blend.mjs'
+import { projector } from './projector.mjs'
 import { border, onGlass, ratioOf } from './layout.mjs'
 
 const vertexShader = `
@@ -97,16 +98,16 @@ const glass = `
     #include <colorspace_fragment>
   }`
 
-/** Light from below the glass, as if a projector stood on the floor. */
+/** The fan widens from the lens to the full width of the glass. */
 const rays = `
   varying vec2 v;
-  uniform float seconds, alpha;
+  uniform float seconds, alpha, aperture;
   void main() {
-    float x = (v.x - .5) / (.11 + v.y * .89);
+    float x = (v.x - .5) / mix(aperture, 1., v.y);
     float edge = 1. - smoothstep(.38, .5, abs(x));
     float streak = pow(max(0., cos(240.*x + sin(11.*x + seconds))), 14.);
     float flare = pow(1. - v.y, 12.) * exp(-abs(x) * 7.);
-    float intensity = edge * (.11*exp(-abs(x) * 4.) + .067*streak + .62*flare + .085*pow(v.y, 5.));
+    float intensity = edge * (.14*exp(-abs(x) * 3.) + .093*streak + .62*flare + .085*pow(v.y, 5.));
     gl_FragColor = vec4(.11, .88, 1., intensity * alpha);
     #include <colorspace_fragment>
   }`
@@ -121,7 +122,7 @@ export function glassPlate() {
     ratios: { value: new Vector2(1, 1) }, fraction: { value: 1 }, effect: { value: 0 }, size: { value: new Vector2() },
     mark: { value: new Vector2() }, extent: { value: new Vector2() }, origin: { value: new Vector2() },
     seconds: { value: 0 }, alpha: { value: 0 }, glow: { value: 0 },
-    progress: { value: 0 }, talking: { value: 0 },
+    progress: { value: 0 }, talking: { value: 0 }, aperture: { value: 0 },
   }
   const layer = (fragmentShader, options) => new Mesh(new PlaneGeometry(), new ShaderMaterial({
     uniforms, vertexShader, fragmentShader, side: DoubleSide, transparent: true, toneMapped: false,
@@ -129,16 +130,19 @@ export function glassPlate() {
   }))
   const screen = layer(glass), beam = layer(rays, { blending: AdditiveBlending, depthWrite: false })
   screen.renderOrder = beam.renderOrder = 2
+  screen.name = 'Glass'
+  beam.name = 'Light fan'
   panel.add(screen, beam)
+  const light = projector(panel, beam, layer)
 
-  function place({ center, yaw, width, height, sign, above }, { x, z }) {
+  function place(frame, { x, z }, outside) {
+    const { center, yaw, width, height, sign, above } = frame
     panel.position.set(center.x + x, center.y, center.z + z)
     panel.rotation.y = yaw
     uniforms.size.value.set(width, height)
     uniforms.origin.value.set(above ? .5 : sign > 0 ? 0 : 1, above ? 1 : .68)
     screen.scale.set(width + border * 2, height + border * 2, 1)
-    beam.scale.set(width, .26, 1)
-    beam.position.set(0, -height / 2 - .147, -.015)
+    uniforms.aperture.value = light.place(frame, outside)
   }
 
   function show({ texture, view, outgoing, fraction, effect, alpha, mark, markView, glow, progress, talking }, time) {
@@ -153,6 +157,7 @@ export function glassPlate() {
     uniforms.effect.value = effects[effect]
     uniforms.seconds.value = time
     uniforms.alpha.value = alpha
+    light.show(alpha)
     uniforms.progress.value = progress
     uniforms.talking.value = talking
     uniforms.glow.value = mark ? glow : 0
@@ -162,5 +167,5 @@ export function glassPlate() {
     uniforms.extent.value.set(
       width * (mark.width ?? 0) / (2 * markView.size), height * (mark.height ?? 0) / (2 * markView.size))
   }
-  return { panel, place, show }
+  return { panel, device: light.device, place, show }
 }

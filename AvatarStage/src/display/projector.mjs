@@ -1,0 +1,85 @@
+/** The projector in metres, from its foot to the top of the cyan lens. */
+import { AdditiveBlending, Color, Float32BufferAttribute, LatheGeometry, Mesh, MeshBasicMaterial, MathUtils, Vector2 } from 'three'
+
+const height = .122, aperture = .112
+const profile = [
+  [0, 0, 0x030913], [.145, 0, 0x030913], [.168, .013, 0x091625], [.17, .024, 0x101e31],
+  [.194, .032, 0x192e42], [.202, .041, 0x385567], [.202, .049, 0x12273a], [.199, .053, 0x06101c],
+  [.198, .056, 0x184966], [.198, .060, 0x46bcdb], [.198, .064, 0x0e2939], [.201, .067, 0x192b3e],
+  [.201, .079, 0x1d334a], [.196, .086, 0x708298], [.181, .091, 0x2d5168], [.161, .091, 0x183853],
+  [.14, .089, 0x122039], [.124, .088, 0x080e20], [.097, .086, 0x122741], [.087, .093, 0x6a859b],
+  [.08, .101, 0x3b586e], [.078, .103, 0x122336], [.068, .105, 0x004064], [.059, .109, 0x00cbfb],
+  [aperture / 2, .116, 0x0ae7ff], [.047, .119, 0x24f8ff], [0, height, 0x66ffff],
+]
+
+/** A pair of soft reflections on the casing keeps the rim legible in any light. */
+function casing() {
+  const segments = 48
+  const body = new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), segments)
+  const colours = []
+  for (let i = 0; i <= segments; i++) {
+    const a = 2 * Math.PI * i / segments
+    const light = .73 + .33 * Math.cos(a + .48) + .62 * Math.cos(a + 1.14) ** 18 + .4 * Math.cos(a - .93) ** 36
+    for (const [radius, , tint] of profile) {
+      const colour = new Color(tint)
+      if (radius > .07) colour.multiplyScalar(light)
+      colours.push(...colour.toArray())
+    }
+  }
+  body.setAttribute('color', new Float32BufferAttribute(colours, 3))
+  return body
+}
+
+const shade = `
+  varying vec2 v;
+  uniform float alpha;
+  void main() {
+    float cover = 1. - smoothstep(.2, .48, length(v - .5));
+    gl_FragColor = vec4(.001, .009, .018, alpha * .77 * cover);
+  }`
+
+const glint = `
+  varying vec2 v;
+  uniform float alpha;
+  void main() {
+    vec2 p = (v - .5) * 2.;
+    float glow = exp(-length(p * vec2(4., 3.))) + .73 * exp(-abs(p.x)*3. - abs(p.y)*23.);
+    gl_FragColor = vec4(.025, .89, 1., alpha * .91 * glow * (1. - smoothstep(.68, 1., length(p))));
+  }`
+
+export function projector(panel, fan, layer) {
+  const material = new MeshBasicMaterial({ vertexColors: true, transparent: true, toneMapped: false, fog: false })
+  const device = new Mesh(casing(), material)
+  device.name = 'Projector'
+  device.renderOrder = 1
+  const shadow = layer(shade, { depthWrite: false })
+  shadow.name = 'Contact shadow'
+  shadow.rotation.x = -Math.PI / 2
+  const glow = layer(glint, { depthWrite: false, blending: AdditiveBlending })
+  glow.name = 'Lens glow'
+  glow.renderOrder = 3
+  panel.add(device, shadow, glow)
+
+  /** The cone meets the luminous line around the lower edge of the slide. */
+  function place({ center, width, height: tall, lift }, outside) {
+    const hanging = Math.max(lift, outside)
+    const scale = MathUtils.lerp(MathUtils.clamp(.83 + .069 * width, .92, 1.34), .9 - .18 * lift, hanging)
+    const y = MathUtils.lerp(-center.y, -tall / 2 - .23, hanging)
+    const source = y + height * scale, rim = -tall / 2 - .014
+    device.position.set(0, y, 0)
+    device.scale.set(scale, scale, .72 * scale)
+    fan.position.set(0, (source + rim) / 2, 0)
+    fan.scale.set(width, rim - source, 1)
+    shadow.visible = hanging === 0
+    shadow.position.set(0, y + .003, 0)
+    shadow.scale.set(.64 * scale, .48 * scale, 1)
+    glow.position.set(0, source, .048 * scale)
+    glow.scale.set(.69 * scale, .26 * scale, 1)
+    return aperture * scale / width
+  }
+  function show(alpha) {
+    device.visible = alpha >= .001
+    material.opacity = alpha
+  }
+  return { device, place, show }
+}

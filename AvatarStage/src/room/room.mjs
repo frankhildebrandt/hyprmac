@@ -4,7 +4,7 @@ import { backdrop, holodeck, panel } from './backdrop.mjs'
 import { pictures } from '../pictures.mjs'
 import { uploading } from '../texture.mjs'
 import { floorShadow } from './shadow.mjs'
-import { photographer } from './shot.mjs'
+import { photographer, present } from './shot.mjs'
 import { softboxes } from './softbox.mjs'
 import { spots } from './spots.mjs'
 import { change as blend } from './transition.mjs'
@@ -73,7 +73,7 @@ export function room(renderer, camera, root, report) {
     shades = boxes
     wall.portray()
     shadow.cast(sun, shades)
-    renderer.render(scene, camera)
+    present(renderer, scene, camera, show.foreground)
   }
 
   return { scene, wall, set, change, draw, settled: photos.settled }
