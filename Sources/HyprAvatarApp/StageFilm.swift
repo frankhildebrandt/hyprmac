@@ -71,19 +71,37 @@ extension StageView {
       })
   }
 
-  /// Run a script of the film. Loading the page anew ends one that is still running.
+  /// Run a script of the film. Whoever cancels gets an answer at once, and loading the page anew ends the script.
   private func film(_ script: String, _ values: Message = [:]) async throws -> Any? {
     try Task.checkCancellation()
-    do {
-      return try await withTaskCancellationHandler {
-        try await view.callAsyncJavaScript(
-          "const { film } = avatar; " + script, arguments: values, contentWorld: .page)
-      } onCancel: {
-        Task { @MainActor in self.load() }
+    let answer = PageAnswer()
+    await withTaskCancellationHandler {
+      await withCheckedContinuation { continuation in
+        answer.arrived = { continuation.resume() }
+        view.callAsyncJavaScript(
+          "const { film } = avatar; " + script, arguments: values, in: nil, in: .page
+        ) { answer.give($0) }
       }
-    } catch {
-      try Task.checkCancellation()
-      throw CommandError(Self.reason(error))
+    } onCancel: {
+      Task { @MainActor in
+        answer.give(.failure(CancellationError()))
+        load()
+      }
     }
+    try Task.checkCancellation()
+    do { return try answer.result?.get() } catch { throw CommandError(Self.reason(error)) }
+  }
+}
+
+/// The first answer to a script counts. WebKit may give its own much later, because it notices that a script will
+/// never end only when it cleans up the page.
+@MainActor private final class PageAnswer {
+  private(set) var result: Result<Any, any Error>?
+  var arrived: () -> Void = {}
+
+  func give(_ result: Result<Any, any Error>) {
+    guard self.result == nil else { return }
+    self.result = result
+    arrived()
   }
 }
