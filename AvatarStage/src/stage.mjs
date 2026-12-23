@@ -4,10 +4,10 @@ import {
 } from 'three'
 import { beam } from './addon/beam.mjs'
 import { blame } from './addon/blame.mjs'
-import { curtain } from './addon/curtain.mjs'
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
+import { venue } from './addon/venue.mjs'
 import { across, body, framing, usualHeight } from './camera.mjs'
 import { display } from './display/display.mjs'
 import { effects } from './effects/effects.mjs'
@@ -29,7 +29,6 @@ export function stage(canvas, report) {
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
-  renderer.localClippingEnabled = true
   const camera = new PerspectiveCamera()
   const addons = loader()
   const { create } = addons
@@ -37,7 +36,7 @@ export function stage(canvas, report) {
   mark.name = 'Presenter'
   const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const set = room(renderer, camera, mark, report)
-  const sweep = curtain(set.scene), scenery = holder({ create, report, parent: sweep.body, light: sweep })
+  const place = venue(set.scene, set.wall), scenery = holder({ create, report, parent: place.body, light: place })
   const furniture = props(set.scene, { create, report })
   const screen = display(set.scene, report)
   const news = notices(set.scene)
@@ -55,7 +54,7 @@ export function stage(canvas, report) {
   function show(state, time) {
     photo = state.photo
     isAuto = state.camera === 'auto'
-    set.set(state.room, photo, time)
+    set.set(state.room, photo)
     acting.set(state.avatar, time, state.speech)
     speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
     frame.set(state.camera, time, state.place.space?.cameraDistance)
@@ -104,6 +103,7 @@ export function stage(canvas, report) {
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     screen.draw(time, mark.position, aspect, height)
+    if (!scenery.isLoading) set.change(time, scenery.isLeaving && !place.isLeaving ? place.body : undefined)
     scenery.advance(time)
     scenery.update(scenery.calls(time), time)
     furniture.draw(time)

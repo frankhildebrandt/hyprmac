@@ -1,59 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Scene, Texture } from 'three'
-import { backdrop } from '../src/room/backdrop.mjs'
+import { backdrop, falling } from '../src/room/backdrop.mjs'
 
-/** A wall that already shows plain white. */
-function wall() {
-  const sheet = backdrop(new Scene())
-  sheet.set({ backdrop: '#ffffff', duration: 0 }, -9)
-  sheet.tick(-9, 1)
-  return sheet
-}
-
-test('the wall starts as an empty holodeck', () => {
-  const sheet = backdrop(new Scene())
-  sheet.tick(0, 1)
-  assert.ok(sheet.visible && !sheet.sweeping && sheet.uniforms.grid.value === 1)
-})
-
-test('a new colour sweeps for the requested time', () => {
-  const sheet = wall()
-  sheet.set({ backdrop: '#102030', duration: 2 }, 10)
-  sheet.tick(11, 1)
-  assert.equal(sheet.uniforms.progress.value, .5)
-  assert.equal(sheet.sweeping, true)
-  sheet.tick(12, 1)
-  assert.equal(sheet.sweeping, false)
-})
-
-test('a request during a sweep starts after it', () => {
-  const sheet = wall()
-  sheet.set({ backdrop: '#102030', duration: 2 }, 0)
-  sheet.set({ backdrop: '#aa0000', duration: 1 }, 1)
-  sheet.tick(2.5, 1)
-  assert.equal(sheet.uniforms.progress.value, .5)
-  assert.equal('#' + sheet.uniforms.base.value.getHexString(), '#aa0000')
-})
-
-test('a change without duration applies at once, even during a sweep', () => {
-  const sheet = wall()
-  sheet.set({ backdrop: '#102030', duration: 2 }, 0)
-  sheet.set({ backdrop: '#aa0000', duration: 0 }, 1)
-  sheet.tick(1, 1)
-  assert.equal(sheet.sweeping, false)
-  assert.equal('#' + sheet.uniforms.base.value.getHexString(), '#aa0000')
-})
-
-test('returning to the shown colour cancels the waiting one', () => {
-  const sheet = wall()
-  sheet.set({ backdrop: '#102030', duration: 2 }, 0)
-  sheet.set({ backdrop: '#aa0000', duration: 1 }, 1)
-  sheet.set({ backdrop: '#102030', duration: 1 }, 1.5)
-  sheet.tick(2.5, 1)
-  assert.equal(sheet.sweeping, false)
-})
-
+const holo = { backdrop: 'holodeck', duration: 2 }
 const white = { backdrop: '#ffffff', duration: 1 }
 const picture = (source, crop = {}) => ({ source, x: .5, y: .5, zoom: 1, duration: 2, texture: textures(source), ...crop })
 const known = new Map()
@@ -62,82 +12,145 @@ function textures(source) {
   return known.get(source)
 }
 
-test('a photo arrives behind the grid and leaves the same way', () => {
-  const sheet = wall(), bay = picture('bay')
-  sheet.set(white, 0, bay)
-  sheet.tick(1, 1)
-  assert.equal(sheet.sweeping, true)
-  assert.equal(sheet.uniforms.progress.value, .5)
-  sheet.tick(2, 1)
-  assert.equal(sheet.sweeping, false)
-  assert.equal(sheet.uniforms.photo.value, bay.texture)
-  assert.deepEqual(sheet.uniforms.crop.value.toArray(), [.5, .5, 1, 1.6])
-  sheet.set(white, 3)
-  sheet.tick(4, 1)
-  assert.ok(sheet.sweeping && sheet.uses(bay.texture))
-  sheet.tick(6, 1)
-  assert.ok(!sheet.sweeping && !sheet.uses(bay.texture) && !sheet.uniforms.photo.value)
+/** A wall and everything that it has photographed before it fell. */
+function wall(look = { ...white, duration: 0 }) {
+  const shots = [], sheet = backdrop(new Scene(), undefined, keep => shots.push(keep))
+  sheet.set(look, -9)
+  sheet.tick(-9, 1)
+  const at = time => {
+    sheet.tick(time, 1)
+    const { fall, progress, grid, base, photo } = sheet.uniforms
+    return { fall: fall.value, progress: progress.value, grid: grid.value, photo: photo.value, base: '#' + base.value.getHexString() }
+  }
+  return { ...sheet, sheet, shots, at }
+}
+const standing = -1
+
+test('the wall starts as an empty holodeck', () => {
+  const sheet = backdrop(new Scene())
+  sheet.tick(0, 1)
+  assert.ok(sheet.visible && !sheet.isChanging && sheet.uniforms.grid.value === 1)
 })
 
-test('another crop of the same photo glides without a grid', () => {
-  const sheet = wall()
-  sheet.set(white, 0, picture('bay'))
+test('the empty holodeck is there at once, only the last look falls apart in front of it', () => {
+  for (const [look, photo] of [[white], [white, picture('bay', { duration: 0 })]]) {
+    const { sheet, set, shots, at } = wall()
+    set({ ...look, duration: 0 }, 0, photo)
+    set(holo, 10)
+    assert.equal(shots.length, 1)
+    const begins = at(10), half = at(10 + falling / 2), over = at(10 + falling)
+    assert.deepEqual([begins.fall, begins.grid, begins.progress, begins.photo], [0, 1, 1, null])
+    assert.ok(half.fall === .5 && half.progress === 1 && sheet.visible)
+    assert.ok(over.fall === standing && !sheet.isChanging)
+  }
+})
+
+test('a new look builds up in front of the holodeck, where nothing has to fall', () => {
+  const { sheet, set, shots, at } = wall({ ...holo, duration: 0 })
+  set({ backdrop: '#102030', duration: 2 }, 10)
+  const half = at(11)
+  assert.deepEqual([half.fall, half.progress, half.base, shots.length], [standing, .5, '#102030', 0])
+  at(12)
+  assert.equal(sheet.isChanging, false)
+})
+
+test('a new look follows as soon as the last one has fallen, within the requested time', () => {
+  const { sheet, set, shots, at, clearAt } = wall()
+  set({ backdrop: '#102030', duration: 2 }, 10)
+  assert.equal(shots.length, 1)
+  const fallen = clearAt()
+  assert.ok(fallen > 10.8 && fallen < 11.4)
+  assert.equal(at(fallen - .01).progress, 0)
+  assert.ok(at(fallen).fall === standing && at(fallen + .3).progress > 0)
+  assert.ok(sheet.isChanging)
+  at(12)
+  assert.equal(sheet.isChanging, false)
+})
+
+test('another choice during the fall only replaces what follows', () => {
+  const { sheet, set, shots, at, clearAt } = wall()
+  set({ backdrop: '#102030', duration: 2 }, 0)
+  const fallen = clearAt()
+  set({ backdrop: '#aa0000', duration: 2 }, .5)
+  assert.deepEqual([shots.length, clearAt()], [1, fallen])
+  assert.equal(at(3).base, '#aa0000')
+  assert.equal(sheet.isChanging, false)
+})
+
+test('a look that is still building up falls as well', () => {
+  const { set, shots, at } = wall({ ...holo, duration: 0 })
+  set({ backdrop: '#102030', duration: 2 }, 0)
+  at(1)
+  set(holo, 1)
+  assert.equal(shots.length, 1)
+  assert.deepEqual([at(1.1).grid, at(1.1).progress], [1, 1])
+})
+
+test('a change without duration applies at once, even during a change', () => {
+  const { sheet, set, at } = wall()
+  set({ backdrop: '#102030', duration: 2 }, 0)
+  set({ backdrop: '#aa0000', duration: 0 }, 1)
+  assert.deepEqual([at(1).base, at(1).progress, at(1).fall, sheet.isChanging], ['#aa0000', 1, standing, false])
+})
+
+test('a room falls together with the wall, even if the wall stays the same', () => {
+  const { set, shots, at, clearAt } = wall({ ...holo, duration: 0 }), room = {}
+  set({ ...holo, duration: 0 }, 5, undefined, room)
+  assert.deepEqual(shots, [room])
+  assert.deepEqual([at(5).fall, clearAt()], [0, 5 + falling])
+  set({ ...holo, duration: 0 }, 5.1)
+  assert.equal(shots.length, 1)
+  assert.ok(at(5.2).fall > 0)
+})
+
+test('a wall that stays the same builds up again after a room has fallen in front of it', () => {
+  const { sheet, set, at, clearAt } = wall()
+  set({ ...white, duration: 0 }, 5, undefined, {})
+  assert.equal(at(clearAt()).progress, 0)
+  assert.ok(at(clearAt() + .3).progress < 1)
+  at(clearAt() + 1)
+  assert.equal(sheet.isChanging, false)
+})
+
+test('a photo is free as soon as it falls', () => {
+  const { sheet, set, uses, at } = wall(), bay = picture('bay')
+  set(white, 0, bay)
+  assert.deepEqual([at(2).photo, sheet.isChanging], [bay.texture, false])
+  assert.deepEqual(sheet.uniforms.crop.value.toArray(), [.5, .5, 1, 1.6])
+  set(white, 3)
+  assert.ok(!uses(bay.texture) && at(3.1).fall > 0)
+})
+
+test('another crop of the same photo glides without a fall', () => {
+  const { sheet, set, shots } = wall()
+  set(white, 0, picture('bay'))
   sheet.tick(2, 1)
-  sheet.set(white, 4, picture('bay', { zoom: 2, y: .2 }))
+  set(white, 4, picture('bay', { zoom: 2, y: .2 }))
   sheet.tick(5, 1)
-  assert.equal(sheet.sweeping, false)
   assert.equal(sheet.uniforms.crop.value.z, 1.5)
   sheet.tick(6, 1)
   assert.deepEqual(sheet.uniforms.crop.value.toArray(), [.5, .8, 2, 1.6])
+  assert.ok(shots.length === 1 && !sheet.isChanging)
 })
 
-test('light and colour change under a photo without a grid', () => {
-  const sheet = wall()
-  sheet.set(white, 0, picture('bay'))
+test('light and colour change under a photo without a fall', () => {
+  const { sheet, set, shots } = wall()
+  set(white, 0, picture('bay'))
   sheet.tick(2, 1)
-  sheet.set({ backdrop: '#102030', duration: 1 }, 3, picture('bay'))
+  set({ backdrop: '#102030', duration: 1 }, 3, picture('bay'))
   sheet.tick(3.5, .4)
-  assert.equal(sheet.sweeping, false)
+  assert.equal(shots.length, 1)
   assert.equal(sheet.uniforms.level.value, .4)
-  sheet.set({ backdrop: '#102030', duration: 1 }, 4)
+  set({ backdrop: '#102030', duration: 1 }, 4)
   sheet.tick(4, 1)
   assert.equal('#' + sheet.uniforms.base.value.getHexString(), '#102030')
 })
 
 test('of several quick photos the last one stays', () => {
-  const sheet = wall(), [a, b, c] = ['a', 'b', 'c'].map(name => picture(name))
-  sheet.set(white, 0, a)
-  sheet.set(white, .5, b)
-  sheet.set(white, 1, c)
-  sheet.tick(1, 1)
-  assert.ok(sheet.uses(a.texture) && !sheet.uses(b.texture) && sheet.uses(c.texture))
-  sheet.tick(3, 1)
-  assert.equal(sheet.uniforms.progress.value, .5)
-  sheet.tick(4, 1)
-  assert.ok(!sheet.uses(a.texture) && sheet.uniforms.photo.value === c.texture)
-})
-
-test('the empty holodeck stays after the change', () => {
-  const sheet = wall()
-  sheet.set({ backdrop: 'holodeck', duration: 2 }, 0)
-  sheet.tick(1, 1)
-  assert.equal(sheet.sweeping, true)
-  sheet.tick(3, 1)
-  assert.ok(!sheet.sweeping && sheet.visible)
-  assert.equal(sheet.uniforms.grid.value, 1)
-})
-
-test('a photo builds up directly from the standing grid', () => {
-  const sheet = wall()
-  sheet.set({ backdrop: 'holodeck', duration: 0 }, 0)
-  sheet.tick(0, 1)
-  sheet.set({ backdrop: 'holodeck', duration: 0 }, 5, picture('bay'))
-  sheet.tick(5, 1)
-  assert.ok(sheet.sweeping && sheet.uniforms.progress.value >= .4)
-  assert.deepEqual([sheet.uniforms.priorGrid.value, sheet.uniforms.grid.value], [1, 0])
-  sheet.tick(7, 1)
-  assert.equal(sheet.sweeping, false)
-  sheet.set({ backdrop: 'holodeck', duration: 0 }, 8)
-  sheet.tick(20, 1)
-  assert.ok(sheet.uniforms.grid.value === 1 && !sheet.uniforms.photo.value)
+  const { sheet, set, uses, at } = wall(), [a, b, c] = ['a', 'b', 'c'].map(name => picture(name))
+  set(white, 0, a)
+  set(white, .3, b)
+  set(white, .6, c)
+  assert.ok(!uses(a.texture) && !uses(b.texture) && uses(c.texture))
+  assert.ok(at(4).photo === c.texture && !sheet.isChanging)
 })

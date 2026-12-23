@@ -134,7 +134,7 @@ hyprmacctl avatar scene set '{
 | Feld | Bedeutung |
 | --- | --- |
 | `ambient` | Grundlicht von `0` bis `1.5`. |
-| `backdrop` | Farbe von Wand und Boden, etwa `#142f4d`, oder `holodeck` für das leere Raster. Ein Foto verdeckt sie. Beim Wechsel baut die Holowand kurz ein Raster auf. |
+| `backdrop` | Farbe von Wand und Boden, etwa `#142f4d`, oder `holodeck` für das leere Raster. Ein Foto verdeckt sie. Beim Wechsel zerbricht die alte Farbe, und die neue baut sich vor dem Holodeck auf. |
 | `spots` | Bis zu drei Scheinwerfer. Eine bekannte `id` ändert den vorhandenen, eine neue fügt einen hinzu. |
 | `removeSpots` | IDs der Scheinwerfer, die ausgehen sollen. |
 | `duration` | Dauer des Übergangs von `0` bis `5` Sekunden. Ohne Angabe 1, bei neuer Farbe 2,4 Sekunden. |
@@ -149,8 +149,13 @@ Scheinwerfer auf die Mitte, geht er mit der Figur mit.
 ### Holodeck
 
 HyprAvatar startet im leeren Holodeck: ein leuchtendes Raster auf Boden und
-Rückwand, ohne jede Projektion. Ab und zu läuft ein Licht durch die Linien. Farben und Fotos bauen sich daraus auf. Mit der
-Lichtstimmung `holodeck` kehrst du jederzeit dorthin zurück, ein Foto
+Rückwand, ohne jede Projektion. Ab und zu läuft ein Licht durch die Linien.
+
+Das Holodeck steht immer. Farben, Fotos und Räume sind Projektionen davor. Endet eine,
+zerbricht sie in Kacheln und stürzt ab, dahinter kommt das Holodeck zum Vorschein. Folgt
+eine neue, baut sie sich danach vom Boden her auf.
+
+Mit der Lichtstimmung `holodeck` kehrst du jederzeit dorthin zurück, ein Foto
 verschwindet dabei. Für eigenes Licht nimm das Raster als Hintergrund:
 
 ```sh
@@ -170,10 +175,8 @@ hyprmacctl avatar photo set '{ "x": 0.6, "y": 0.4, "zoom": 1.3 }'
 hyprmacctl avatar photo remove
 ```
 
-Der Wechsel läuft wie auf einem Holodeck ab: Der alte Hintergrund löst sich in
-Lichtpartikel auf, es wird kurz dunkel, dann erscheint ein Raster auf Boden und
-Rückwand und das Foto baut sich von unten auf. Figur und Requisiten bleiben
-dabei stehen.
+Der alte Hintergrund zerbricht und fällt, dann baut sich das Foto hinter einer Lichtlinie
+vom Boden her auf. Figur und Requisiten bleiben dabei stehen.
 
 | Feld | Bedeutung |
 | --- | --- |
@@ -185,7 +188,7 @@ dabei stehen.
 Ein Video läuft in einer Schleife und ohne Ton. Am schönsten wirkt eines, dessen Ende
 zum Anfang passt.
 
-Ein anderer Ausschnitt desselben Fotos gleitet ohne Raster an seinen Platz. Eine
+Ein anderer Ausschnitt desselben Fotos gleitet direkt an seinen Platz. Eine
 neue Lichtstimmung behält das Foto und macht es heller oder dunkler. HyprAvatar
 legt eine auf 4K verkleinerte Kopie in `~/.hypravatar/photos` ab und behält nur
 die des aktuellen Fotos. Bei geschützten Ordnern wie **Downloads** fragt macOS
@@ -616,8 +619,8 @@ weder das Netz noch deine Dateien. Sie liegen in `~/.hypravatar/addons`.
 `avatar.prop.set` nimmt ein JSON-Objekt mit `id`, `addon`, `x`, `y`, `z`, `yaw`
 und `scale` an. Ohne `addon` gilt die `id` als Name des Add-ons. Dieselbe
 Requisite kann unter verschiedenen IDs mehrfach auf der Bühne stehen. Requisiten kommen
-und gehen in einem Lichtstrahl, ebenso wechseln Figuren. Räume baut ein Vorhang aus Licht
-auf und ab.
+und gehen in einem Lichtstrahl, ebenso wechseln Figuren. Räume bauen sich vor dem
+[Holodeck](#holodeck) auf und zerbrechen, wenn sie gehen.
 
 Auch Figuren und Räume können eigene Funktionen haben, etwa besondere Gesten. Sie
 gelten, solange die Figur oder der Raum auf der Bühne ist:

@@ -221,3 +221,20 @@ test('an add-on that breaks the drawing is hidden and named', () => {
   assert.equal(good.error, undefined)
   assert.throws(() => blame([good], () => { throw new Error('other') }, new Error('other')), /other/)
 })
+
+test('a place tells while it waits for an item, until that one has loaded or failed', async () => {
+  const waiting = {}
+  const load = loader(source => new Promise((resolve, reject) => { waiting[source] = { open: () => resolve({ default: item() }), reject } }))
+  const place = holder({ create: load.create, parent: new Group(), report: () => {} })
+  use(place, 'a')
+  assert.equal(place.isLoading, true)
+  use(place, 'b')
+  waiting.a.open()
+  await new Promise(setImmediate)
+  assert.equal(place.isLoading, true)
+  waiting.b.reject(new Error('no model'))
+  await load.settled()
+  assert.equal(place.isLoading, false)
+  use(place, undefined)
+  assert.equal(place.isLoading, false)
+})

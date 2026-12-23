@@ -132,7 +132,7 @@ hyprmacctl avatar scene set '{
 | Field | Meaning |
 | --- | --- |
 | `ambient` | Ambient light from `0` to `1.5`. |
-| `backdrop` | Color of the wall and floor, such as `#142f4d`, or `holodeck` for the empty grid. A photo covers it. The holo wall briefly builds a grid when it changes. |
+| `backdrop` | Color of the wall and floor, such as `#142f4d`, or `holodeck` for the empty grid. A photo covers it. When it changes, the old color falls apart and the new one builds up in front of the holodeck. |
 | `spots` | Up to three spotlights. A known `id` changes the existing one, a new `id` adds one. |
 | `removeSpots` | IDs of spotlights to switch off. |
 | `duration` | Length of the transition from `0` to `5` seconds. The default is 1, or 2.4 seconds for a new color. |
@@ -146,8 +146,13 @@ the audience. A spotlight that targets the centre goes along with the figure.
 ### Holodeck
 
 HyprAvatar starts in the empty holodeck: a glowing grid on the floor and the
-rear wall, without any projection. Now and then a light runs through the lines. Colors and photos build up from it. The light
-`holodeck` brings you back at any time and takes a photo away. For your own
+rear wall, without any projection. Now and then a light runs through the lines.
+
+The holodeck always stands. Colors, photos and rooms are projections in front of it. When
+one ends, it breaks into tiles and falls, and the holodeck appears behind it. If a new one
+follows, it then builds up from the floor.
+
+The light `holodeck` brings you back at any time and takes a photo away. For your own
 light, use the grid as the backdrop:
 
 ```sh
@@ -166,10 +171,8 @@ hyprmacctl avatar photo set '{ "x": 0.6, "y": 0.4, "zoom": 1.3 }'
 hyprmacctl avatar photo remove
 ```
 
-The change works like a holodeck: the old backdrop dissolves into particles of
-light, the stage goes dark for a moment, then a grid appears on the floor and
-the rear wall and the photo builds up from below. The figure and the props stay
-in place.
+The old backdrop breaks and falls, then the photo builds up from the floor behind a line
+of light. The figure and the props stay in place.
 
 | Field | Meaning |
 | --- | --- |
@@ -181,7 +184,7 @@ in place.
 A movie runs in a loop and without sound. One whose end leads back to its start looks
 best.
 
-Another crop of the same photo glides into place without a grid. A new light
+Another crop of the same photo glides straight into place. A new light
 keeps the photo and makes it brighter or darker. HyprAvatar stores a copy,
 reduced to 4K, in `~/.hypravatar/photos` and keeps only the current one. For
 protected folders such as **Downloads**, macOS asks once whether HyprAvatar may
@@ -608,8 +611,8 @@ nor your files. They are stored in `~/.hypravatar/addons`.
 `avatar.prop.set` takes a JSON object with `id`, `addon`, `x`, `y`, `z`, `yaw`
 and `scale`. Without `addon`, the `id` is the name of the add-on. The same prop
 can stand on the stage several times under different IDs. Props come and go in a beam
-of light, and so do figures when they change. A curtain of light builds up rooms and takes
-them down.
+of light, and so do figures when they change. Rooms build up in front of the
+[holodeck](#holodeck) and fall apart when they leave.
 
 Figures and rooms can have functions of their own too, such as special gestures.
 They are available while the figure or room is on the stage:
