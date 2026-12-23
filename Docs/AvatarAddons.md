@@ -98,9 +98,11 @@ beiden Aufrufe nacheinander.
 
 Stelle das Rad vor dem Vortrag oder auf einer früheren Folie auf. Beim ersten
 Erscheinen zeigt die Bühne schon die Endstellung. Verwende in `commands` nur
-feste Ziele mit `spin`. `draw` ist ein Live-Aufruf. Bei gleicher Belegung bleibt
-eine Live-Auswahl nach dem Vortrag erhalten. Mit einer anderen Folienbelegung
-kehrt das ursprüngliche Rad mit seinem bisherigen Ziel zurück.
+feste Ziele mit `spin`. Gib `field` und `turns` für eine reproduzierbare Drehung
+explizit an. `draw` ist ein Live-Aufruf. Bei gleicher Belegung bleibt eine
+Live-Auswahl nach dem Vortrag erhalten. Mit einer anderen Folienbelegung kehrt
+das ursprüngliche Rad mit seinem bisherigen Ziel zurück. Ein erst im Vortrag
+aufgestelltes Rad verschwindet beim Schließen.
 
 `fill` und danach `spin` dürfen auf derselben Folie stehen. Alle Befehle einer
 Folie beginnen gleichzeitig. Plane nach `spin` mindestens vier Sekunden bis zur

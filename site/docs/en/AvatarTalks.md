@@ -444,6 +444,9 @@ When a talk opens, HyprAvatar tries all commands on a copy of the scene and name
 `problems` what will not work. If you go back or jump, the stage looks again as it
 belongs to the slide. Gestures, effects and notices of skipped slides are left out.
 
+For automatic page turns, `avatar.status` lists up to ten recent distinct messages
+in `problems`. Ending or replacing the talk clears this list.
+
 With `autoplay`, the talk runs without you. A slide stays for as long as the figure
 speaks. Without `say` and `seconds`, the number of entries decides:
 

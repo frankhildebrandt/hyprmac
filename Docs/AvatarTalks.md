@@ -449,6 +449,10 @@ und nennt in `problems`, was nicht klappen wird. Blätterst du zurück oder spri
 steht die Bühne wieder so da, wie sie zu der Folie gehört. Gesten, Effekte und Hinweise
 übersprungener Folien bleiben aus.
 
+Für automatisch umgeblätterte Folien nennt `avatar.status` unter `problems` bis zu
+zehn verschiedene aktuelle Meldungen. Beim Beenden oder Ersetzen des Vortrags
+leert HyprAvatar die Liste.
+
 Mit `autoplay` läuft der Vortrag ohne dich. Eine Folie bleibt so lange stehen, wie
 die Figur spricht. Ohne `say` und `seconds` richtet sich die Dauer nach der Zahl der
 Einträge:

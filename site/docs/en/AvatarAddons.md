@@ -96,9 +96,10 @@ and `values` in `avatar_prop_call` are JSON objects. Send these calls in order.
 
 Place the wheel before the talk or on an earlier slide. The stage shows the
 final position when the wheel first appears. Use `spin` with a fixed target in
-`commands`. `draw` is a live call. A live choice persists after the talk if the
-entries match. If a slide uses different entries, the original wheel returns
-with its previous target.
+`commands`. Set both `field` and `turns` explicitly for a reproducible spin.
+`draw` is a live call. A live choice persists after the talk if the entries
+match. If a slide uses different entries, the original wheel returns with its
+previous target. A wheel first placed by the talk disappears when it closes.
 
 A slide may call `fill` followed by `spin`. All commands on one slide start at
 the same time. Allow at least four seconds after a spin before the next change.
