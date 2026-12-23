@@ -65,6 +65,37 @@ already open. The socket carries no terminal text, clipboard data or keystrokes.
 [HyprKeepr](HyprKeepr.md#cli-and-mcp) runs without an IPC server. The program
 has its own CLI commands and its own MCP server, started with `hyprkeepr mcp`.
 
+## Tool discovery
+
+For `--help`, CLI calls, `tools/list` and `tools/call`, `hyprmacctl` first
+requests `tools/catalog` with empty parameters on the five apps' private
+sockets. Discovery reads only tool metadata. It starts no apps and needs
+neither focus nor status data. HyprTerm requires a unique running process
+ID. Even when a development build advertises tools, terminal actions still
+require an installation at `/Applications/HyprTerm.app` and, depending on
+the command, focus.
+
+The running server supplies the catalog even if its build was removed or
+replaced. For closed apps the client checks known bundles in `/Applications`
+first, then `~/Applications`. If an older app lacks a catalog or returns
+`-32601` (method not found), the client uses that app's built-in commands.
+The same applies to a known running app without a reachable socket. Invalid
+catalogs, interrupted replies and timeouts hide the affected app's tools.
+
+[Catalog version 1](Architecture.md#tool-catalogs) contains the bundle ID
+and each command's method name, description, field order and input schemas.
+A valid catalog replaces all previous commands for that app. The client
+accepts up to 512 KiB and 256 commands per app, restricted to its own
+domains and supported schema types. New domains or incompatible formats
+require a client update. The app executing a command still checks arguments
+and requires local confirmations.
+
+The stdio server advertises `tools.listChanged: true` during `initialize`.
+After `notifications/initialized`, it checks catalogs about once per second
+even when input is idle. When tools change, it sends
+`notifications/tools/list_changed`. The client can then refresh with
+`tools/list`. Reconnect clients that keep a cached list.
+
 ## App updates
 
 [Apps from the DMG](GettingStarted.md#updates-with-sparkle) support three
@@ -611,9 +642,10 @@ accepts only methods registered for it. A connection carries one line of
 [JSON-RPC 2.0](https://www.jsonrpc.org/specification) and at most one response. Notifications
 receive no response. Event subscriptions on the same connection are planned for later.
 
-The desktop, browser and dictation endpoints are `~/.hyprmac/control.sock`,
-`~/.hyprbrowser/control.sock` and `~/.hyprvoice/control.sock`. Each process
-locks its own directory. The current user owns it and group and other access are disabled. The
+The desktop, browser, dictation and stage use `control.sock` under
+`~/.hyprmac`, `~/.hyprbrowser`, `~/.hyprvoice` and `~/.hypravatar`.
+HyprTerm uses `/private/tmp/hyprterm-<UID>-<PID>/control.sock`.
+Each process locks its own directory. The current user owns it and group and other access are disabled. The
 socket mode is `0600`. The server checks the client's user ID. This cannot distinguish different
 programs running as the same user.
 

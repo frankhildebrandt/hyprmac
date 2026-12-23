@@ -419,6 +419,16 @@ for [troubleshooting](Lua.md#troubleshooting) hints.
 Menu actions, key bindings, and both external interfaces use the same
 [commands](../../../Sources/HyprMacKit/Command.swift). The CLI returns results as JSON.
 
+`hyprmacctl --help` and `hyprmacctl mcp` show tools from apps that are running
+or installed in `/Applications` or `~/Applications`. The running version takes
+precedence even after an update on disk. The app must be running to execute
+its commands. Discovery opens no windows.
+
+Replace an older CLI without [tool discovery](Control.md#tool-discovery) once
+at the path used by your MCP client. The same CLI then picks up new commands
+and changed arguments from compatible app updates. If your MCP client still
+shows the previous list, reconnect it.
+
 ```sh
 ctl=.build/release/hyprmacctl
 "$ctl" --help

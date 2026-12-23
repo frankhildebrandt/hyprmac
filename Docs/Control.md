@@ -69,6 +69,39 @@ funktionieren unabhängig davon.
 [HyprKeepr](HyprKeepr.md#cli-und-mcp) läuft ohne IPC-Server. Das Programm
 bringt eigene CLI-Befehle und mit `hyprkeepr mcp` einen eigenen MCP-Server mit.
 
+## Werkzeugerkennung
+
+Für `--help`, CLI-Aufrufe, `tools/list` und `tools/call` fragt `hyprmacctl`
+zuerst die privaten Sockets der fünf Apps nach `tools/catalog` mit leeren
+Parametern. Die Abfrage liest ausschließlich Werkzeugdaten. Sie startet
+keine App und benötigt weder Fokus noch Statusdaten. HyprTerm braucht
+eine eindeutige laufende Prozess-ID. Auch wenn ein Entwicklungsbuild seine
+Werkzeuge meldet, setzen Terminalaktionen weiterhin die Installation unter
+`/Applications/HyprTerm.app` und je nach Befehl den Fokus voraus.
+
+Der laufende Server bestimmt den Katalog, selbst wenn sein Build gelöscht
+oder ersetzt wurde. Bei geschlossenen Apps prüft der Client die bekannten
+Bundles zuerst in `/Applications`, dann in `~/Applications`. Fehlt einer
+älteren App der Katalog oder antwortet sie mit `-32601` (Methode unbekannt),
+gelten die eingebauten Befehle dieser App. Das gilt auch für eine bekannte
+laufende App ohne erreichbaren Socket. Ungültige Kataloge, abgebrochene
+Antworten und Zeitüberschreitungen blenden den betroffenen Bereich aus.
+
+[Katalogversion 1](Architecture.md#werkzeugkataloge) enthält die Bundle-ID
+und pro Befehl den Methodennamen, die Beschreibung, die Feldreihenfolge und
+die Eingabeschemata. Ein gültiger Katalog ersetzt alle bisherigen Befehle
+seiner App. Der Client akzeptiert höchstens 512 KiB und 256 Befehle pro App,
+nur die zugeordneten Domains und die unterstützten Schematypen. Neue
+Domains oder inkompatible Formate erfordern ein Client-Update. Die
+ausführende App prüft die Argumente und verlangt weiterhin lokale Bestätigungen.
+
+Der stdio-Server meldet `tools.listChanged: true` bei `initialize`. Nach
+`notifications/initialized` prüft er die Kataloge auch bei ruhender Eingabe
+etwa einmal pro Sekunde. Bei einer Änderung sendet er
+`notifications/tools/list_changed`. Der Client kann dann mit `tools/list`
+neu einlesen. Bei Clients mit dauerhaft gespeicherter Liste hilft ein
+erneutes Verbinden.
+
 ## App-Updates
 
 Für die [Apps aus der DMG](GettingStarted.md#updates-mit-sparkle) stehen
@@ -667,8 +700,9 @@ transportiert eine Zeile [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 und höchstens eine Antwort. Eine Notification hat keine Antwort.
 Ereignisabonnements auf derselben Verbindung sind ein späterer Ausbau.
 
-Die Endpunkte für Desktop, Browser und Diktat sind `~/.hyprmac/control.sock`,
-`~/.hyprbrowser/control.sock` und `~/.hyprvoice/control.sock`.
+Desktop, Browser, Diktat und Bühne verwenden `control.sock` unter
+`~/.hyprmac`, `~/.hyprbrowser`, `~/.hyprvoice` und `~/.hypravatar`.
+HyprTerm verwendet `/private/tmp/hyprterm-<UID>-<PID>/control.sock`.
 Jeder Prozess sperrt sein eigenes Verzeichnis. Dieses gehört dem aktuellen
 Benutzer und lässt keine Gruppen- oder Fremdzugriffe zu. Der Socket hat Modus
 `0600`. Der Server prüft die Benutzer-ID des Clients. Das unterscheidet

@@ -467,6 +467,16 @@ Alle Menüaktionen, die Tastenbelegungen und beide externen Zugänge
 verwenden dieselben [Befehle](../Sources/HyprMacKit/Command.swift).
 Die CLI gibt Ergebnisse als JSON aus.
 
+`hyprmacctl --help` und `hyprmacctl mcp` zeigen die Werkzeuge der laufenden
+oder unter `/Applications` oder `~/Applications` installierten Apps.
+Die laufende Version hat Vorrang, auch nach einem Update auf der Festplatte.
+Zum Ausführen muss die zuständige App laufen. Die Erkennung öffnet kein Fenster.
+
+Ersetze eine ältere CLI ohne [Werkzeugerkennung](Control.md#werkzeugerkennung)
+einmal am Pfad, den dein MCP-Client verwendet. Danach übernimmt dieselbe CLI
+auch neue Befehle und geänderte Argumente aus kompatiblen App-Updates.
+Zeigt dein MCP-Client noch die alte Liste, verbinde ihn erneut.
+
 ```sh
 ctl=.build/release/hyprmacctl
 "$ctl" --help
