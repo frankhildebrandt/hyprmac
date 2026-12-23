@@ -10,10 +10,10 @@ export const areas = (context, { columns }, box) => {
   return columns.map((_, i) => ({ x: box.x + i * (width + gap), y: box.y, width, height: box.height }))
 }
 
-/** All columns share the height of a point, so that they can be compared line by line. */
+/** All columns share the height of a point, so that they can be compared line by line. Few points get more of it. */
 function lineHeight({ columns }, box) {
   const top = columns.some(column => column.title) ? head : padding * .6
-  return { top, height: Math.min(150, (box.height - top - padding * .6) / Math.max(...columns.map(column => column.items.length))) }
+  return { top, height: Math.min(230, (box.height - top - padding * .6) / Math.max(...columns.map(column => column.items.length))) }
 }
 
 function bullet(context, rating, colour, place, radius, progress) {
@@ -46,8 +46,8 @@ export function paint(context, card, box, now) {
         rise(context, name, { x: x + padding, y: y + 62 - heightOf(name) / 2, colour, progress: arrival })
       }
       items.forEach((text, k) => {
-        const middle = y + top + (k + .5) * height, radius = Math.min(24, height * .24)
-        const size = Math.min(48, height * .42), left = x + padding + radius * 2 + 28
+        const middle = y + top + (k + .5) * height, radius = Math.min(34, height * .22)
+        const size = Math.min(70, height * (height > 120 ? .38 : .42)), left = x + padding + radius * 2 + 28
         const words = fit(context, text, { width: x + width - padding - left, lines: height > 84 ? 2 : 1, size, least: size * .55, weight: 500 })
         const progress = Math.min(1, Math.max(0, now.enter(3 + i + k)))
         bullet(context, rating, colour, [x + padding + radius, middle], radius, progress)
