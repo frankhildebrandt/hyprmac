@@ -1,8 +1,10 @@
 /** Text that fits its place and rises line by line. */
 import { apart, font } from './style.mjs'
 
-/** Break between words. The context already has the font. */
-export function wrap(context, text, width) {
+/** Break between words and where the text itself does. The context already has the font. */
+export const wrap = (context, text, width) => text.split('\n').flatMap(line => wrapped(context, line, width))
+
+function wrapped(context, text, width) {
   const lines = []
   for (const word of text.split(/\s+/).filter(Boolean)) {
     const longer = lines.length ? lines.at(-1) + ' ' + word : word
@@ -22,8 +24,9 @@ function balanced(context, text, lines, width) {
   }
 }
 
-/** The largest size between two limits at which the text needs no more than the given lines. */
-export function fit(context, text, { width, lines: most = 1, size, least = size * .5, weight }) {
+/** The largest size between two limits at which the text needs no more than the given lines. Its own breaks stay if there is room for them. */
+export function fit(context, content, { width, lines: most = 1, size, least = size * .5, weight }) {
+  const text = content.split('\n').length > most ? content.replaceAll('\n', ' ') : content
   for (let now = size; ; now *= .94) {
     context.font = font(now, weight)
     const lines = wrap(context, text, width)

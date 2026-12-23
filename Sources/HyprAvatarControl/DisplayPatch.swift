@@ -7,6 +7,7 @@ package struct DisplayPatch {
   package let file: String?
   private let card: Card?
   package var hasCard: Bool { card != nil }
+  var title: String? { card?.title }
   private let shown: Int?
   private let focus: Int?
   private let side: Display.Side?

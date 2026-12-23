@@ -12,16 +12,19 @@ enum MarkdownTalk {
   }
 
   private static func slides(_ lines: ArraySlice<Substring>) throws -> [Message] {
-    var slides = [MarkdownSlide()]
-    for block in MarkdownReader(lines) {
-      if block.beginsSlide, slides.last?.isEmpty == false { slides.append(MarkdownSlide()) }
-      if block == .rule { continue }
-      do { try slides[slides.count - 1].add(block) } catch let error as CommandError {
-        throw CommandError("In slide \(slides.count): " + error.message)
-      }
+    let blocks = MarkdownReader(lines).reduce(into: [[MarkdownBlock]]()) { slides, block in
+      if slides.isEmpty || block.beginsSlide { slides.append([]) }
+      slides[slides.count - 1].append(block)
+    }.filter { $0.contains { $0 != .rule && $0 != .blank } }
+    return try SlideFaults.map(blocks, title: \.title) { blocks in
+      var slide = MarkdownSlide()
+      for block in blocks { try slide.add(block) }
+      return slide.fields
     }
-    return slides.filter { !$0.isEmpty }.map(\.fields)
   }
+
+  /// Many editors keep these facts about a document at its head. A talk does not need them.
+  private static let ignored = ["title", "author", "date"]
 
   /// Lines such as "size: normal" between two rules at the beginning.
   private static func head(
@@ -35,7 +38,7 @@ enum MarkdownTalk {
       line.wholeMatch(of: /(\w+):\s*(.+?)\s*/).map { (String($0.1), value($0.2)) }
     }
     return fields.isEmpty || fields.count < entries.count
-      ? nil : (fields, lines[end...].dropFirst())
+      ? nil : (fields.filter { !ignored.contains($0.0) }, lines[end...].dropFirst())
   }
 
   private static func value(_ text: Substring) -> Any {
@@ -47,5 +50,12 @@ enum MarkdownTalk {
 extension MarkdownBlock {
   fileprivate var beginsSlide: Bool {
     if case .heading = self { true } else { self == .rule }
+  }
+}
+
+extension [MarkdownBlock] {
+  fileprivate var title: String? {
+    lazy.compactMap { if case .heading(let text) = $0 { MarkdownText.plain(text) } else { nil } }
+      .first
   }
 }

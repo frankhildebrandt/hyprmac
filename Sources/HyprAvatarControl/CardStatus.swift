@@ -63,6 +63,7 @@ extension Card {
   /// One side of a comparison.
   package struct Column: Codable, Equatable, Sendable {
     static let range = 2...3
+    static let titleLimit = 60
     static let maxItems = 6
 
     package struct Point: Codable, Equatable, Sendable {
@@ -99,7 +100,7 @@ extension Card {
 
     init(_ value: Any) throws {
       var fields = try ObjectFields(value, in: "columns")
-      title = try fields.text("title", limit: 60)
+      title = try fields.text("title", limit: Self.titleLimit)
       let rating: Rating? = try fields.choice("rating")
       guard let items = fields.take("items") else {
         throw CommandError("Expected items of columns")

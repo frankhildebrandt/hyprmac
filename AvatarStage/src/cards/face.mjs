@@ -25,13 +25,20 @@ function heading(context, text, room) {
   return fit(context, capitals, { width: room - spacing * capitals.length, size: 40, least: 24, weight: 700 })
 }
 
-/** The places of the heading, the caption and the content between them. */
+/** A title usually has two lines, a very long one takes a third. */
+function headline(context, { title, image }, isTitle, room) {
+  const limits = { width: room, lines: isTitle || image ? 3 : 2, size: isTitle ? 170 : 98, least: isTitle ? 90 : 60, weight: 700 }
+  const usual = fit(context, title, limits)
+  return usual.isCut ? fit(context, title, { ...limits, lines: 3, least: isTitle ? 60 : 48 }) : usual
+}
+
+/** The places of the heading, the introduction, the caption and the content between them. */
 function layout(context, card) {
   const body = bodyOf(card), inner = side.roomBeside(card), label = card.label && heading(context, card.label, inner)
-  const isTitle = !body && !card.text
-  const title = card.title && fit(context, card.title,
-    { width: inner, lines: isTitle || card.image ? 3 : 2, size: isTitle ? 170 : 98, least: isTitle ? 90 : 60, weight: 700 })
-  const above = (label ? 78 : 0) + (title ? heightOf(title) : 0)
+  const title = card.title && headline(context, card, !body && !card.text, inner)
+  const lead = card.lead && fit(context, card.lead, { width: inner, lines: 2, size: 54, least: 38, weight: 400 })
+  const below = (label ? 78 : 0) + (title ? heightOf(title) : 0), leadTop = below && lead ? below + 14 : below
+  const above = leadTop + (lead ? heightOf(lead) : 0)
   const text = card.text && fit(context, card.text, body
     ? { width: inner, lines: 2, size: 54, least: 38, weight: 400 }
     : { width: inner, lines: title ? 7 : 5, size: title ? 78 : 130, least: 40, weight: title ? 400 : 600 })
@@ -40,7 +47,7 @@ function layout(context, card) {
   const top = body ? margin - 20 : (height - content) / 2
   const start = top + above + (above ? card.chart ? 74 : 52 : 0)
   const box = { x: margin, y: start, width: inner, height: height - margin + 30 - start - (caption ? caption + 40 : 0) }
-  return { body, label, title, text, top, box, captionTop: body ? height - margin + 30 - caption : top + content - caption }
+  return { body, label, title, lead, text, top, box, leadTop: top + leadTop, captionTop: body ? height - margin + 30 - caption : top + content - caption }
 }
 
 /** The numbers of a card that glide to new ones. */
@@ -73,7 +80,7 @@ function background(context, colour) {
 
 export function face(context, plain, now, locale) {
   const card = { accent, ...plain }
-  const { body, label, title, text, top, box, captionTop } = layout(context, card)
+  const { body, label, title, lead, text, top, box, leadTop, captionTop } = layout(context, card)
   context.globalAlpha = 1
   background(context, card.accent)
   side.paint(context, card, now)
@@ -83,6 +90,7 @@ export function face(context, plain, now, locale) {
     context.letterSpacing = '0px'
   }
   if (title) rise(context, title, { x: margin, y: top + (label ? 78 : 0), colour: ink, progress: now.enter(1) })
+  if (lead) rise(context, lead, { x: margin, y: leadTop, colour: soft, progress: now.enter(2) })
   if (body) body.paint(context, card, box, now, locale)
   if (text) rise(context, text, { x: margin, y: captionTop, colour: title || body ? soft : ink, progress: body ? now.caption : now.enter(2) })
   context.font = font(40)
