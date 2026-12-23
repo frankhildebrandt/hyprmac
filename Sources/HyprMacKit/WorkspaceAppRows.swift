@@ -1,4 +1,11 @@
 extension Workspace {
+  /// A restored tree can still carry row dividers even after the Lua declaration was removed.
+  mutating func configureApps(_ rule: WorkspaceApps?) {
+    let previous = appRule
+    appRule = rule
+    if rule == nil || previous?.rows != rule?.rows { arrangeApps() }
+  }
+
   /// The Dwindle tree keeps each placed window before its siblings in the overflow area.
   /// Master can reorder its own list without changing that choice.
   private var occupiedRows: [(ids: [String], weight: Double)] {
@@ -49,7 +56,7 @@ extension Workspace {
     }
     if let rest = occupied.flatMap(\.ids).reduce(tree, { $0?.removing($1) }) {
       let mean = rows.reduce(0) { $0 + $1.1 } / Double(rows.count)
-      rows.append((rest, mean))
+      rows.append((rest.ungrouped, mean))
     }
     let next = Split.join(rows, horizontal: false)
     if tree?.defaults != next?.defaults { tree = next }

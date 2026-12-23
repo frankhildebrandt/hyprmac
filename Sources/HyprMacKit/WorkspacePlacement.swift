@@ -48,9 +48,7 @@ extension Desktop {
       vacate(source, last: last, incoming: arriving[display] != nil)
     }
     for (display, name) in arriving { selectWorkspace(name, on: display) }
-    for (name, space) in spaces where space.appRule != rules[name]?.apps {
-      spaces[name]?.appRule = rules[name]?.apps
-    }
+    for name in spaces.keys { spaces[name]?.configureApps(rules[name]?.apps) }
   }
 
   /// A simultaneous swap needs no spare workspace on either display.

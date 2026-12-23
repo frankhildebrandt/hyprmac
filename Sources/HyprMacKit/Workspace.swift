@@ -23,9 +23,7 @@ struct Workspace: Codable, Equatable {
   var tree: Split?
   var order: [String] = []
   var floating: [String: CGRect] = [:]
-  var appRule: WorkspaceApps? {
-    didSet { if oldValue?.rows != appRule?.rows { arrangeApps() } }
-  }
+  var appRule: WorkspaceApps?
   var appBundles: [String: String]?
   var bundles: [String: String] {
     get { appBundles ?? [:] }

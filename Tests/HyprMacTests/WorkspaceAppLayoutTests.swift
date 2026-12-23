@@ -11,6 +11,23 @@ private func openingOrders(_ apps: [String]) -> [[String]] {
 }
 
 extension WorkspaceAppTests {
+  @Test func narrowingTheRuleTurnsFormerPlacesIntoEditableRestorableTiles() throws {
+    var desktop = Desktop()
+    try connect(&desktop)
+    try desktop.execute(["workspace.focus", "6"])
+    for id in ["a", "b", "c"] { open(id, in: &desktop) }
+    try connect(&desktop, rows: "b")
+    let before = desktop.frames(gap: 12)
+    #expect(before["b"] == CGRect(x: 1212, y: 12, width: 776, height: 582))
+    try desktop.execute(["window.swap", "a", "down"], frames: before)
+    let after = desktop.frames(gap: 12)
+    #expect(after["a"] == before["c"])
+    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
+    desktop = try Snapshot.read(data, session: "boot").desktop
+    try connect(&desktop, rows: "b")
+    #expect(desktop.frames(gap: 12) == after)
+  }
+
   @Test(arguments: [false, true])
   func removingTheRuleLeavesAnEditableAndRestorableTree(_ restart: Bool) throws {
     var desktop = Desktop()
@@ -22,6 +39,10 @@ extension WorkspaceAppTests {
       desktop = try Snapshot.read(data, session: "boot").desktop
     }
     desktop.connect(displays, primary: "main", native: native, rules: [:])
+    try desktop.drop("b", at: CGPoint(x: 1220, y: 120), frames: desktop.frames(gap: 12))
+    #expect(desktop.frames(gap: 12)["b"]?.width == 382)
+    _ = try Snapshot.read(
+      Snapshot(desktop: desktop, session: "boot", minimized: []).data(), session: "boot")
     desktop.current.remove("b")
     let before = desktop.frames(gap: 12)
     try desktop.execute(["window.swap", "a", "down"], frames: before)
