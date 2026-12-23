@@ -3,7 +3,7 @@ import HyprIPC
 /// A message that floats in front of the stage for a while.
 package struct Notice: Codable, Equatable, Sendable {
   package enum Kind: String, CaseIterable, Codable, Sendable {
-    case info, success, warning, error, reminder
+    case info, success, warning, error, reminder, message
   }
 
   package static let limit = 4

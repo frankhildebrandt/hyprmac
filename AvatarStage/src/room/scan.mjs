@@ -28,6 +28,8 @@ const projection = `
 /** A complete grid separates the old scene from the incoming sweep. It can also stay as the backdrop. */
 const lattice = `
   uniform float grid, priorGrid, pulse, house, seconds;
+  /** Side of the upper corner from -1 to 1, age and strength. */
+  uniform vec3 ripple, rippleTint;
   const vec3 cyan = vec3(.11,.79,1.);
 
   /** The place on the floor or on the far wall in metres, for the lines and for distances. */
@@ -76,12 +78,23 @@ const lattice = `
     return vec3(.3,.9,1.) * (traffic(p.x, p.y, width.x) + traffic(p.y + 40., p.x, width.y));
   }
 
+  /** A wave of colour that runs along the lines, away from the corner where a notice has arrived. */
+  vec3 wave(vec2 p) {
+    if (ripple.y < 0. || ripple.z <= 0.) return vec3(0.);
+    vec2 edge = abs(fract(p - .5) - .5) / max(fwidth(p), vec2(.0001));
+    float wire = 1. - smoothstep(.1, 1.8, min(edge.x, edge.y));
+    vec2 way = (screen - vec2(.5 + .42 * ripple.x, .9)) * vec2(aspect, 1.);
+    float behind = ripple.y * .95 - length(way);
+    float glow = behind < 0. ? exp(behind * 30.) : exp(-behind * 3.4);
+    return rippleTint * ripple.z * glow * exp(-ripple.y * .8) * (1. - smoothstep(2., 3., ripple.y)) * (.14 + 1.5 * wire);
+  }
+
   /** The empty holodeck. Its lines are brightest where the figure stands. */
   vec3 holodeck(float strength) {
     vec2 p = surface() * 2.;
     vec2 middle = (screen - vec2(.5, .34)) * vec2(aspect, 1.);
     vec3 lines = lattice(p, hash(floor(p)), strength * (.2 + .5 * exp(-dot(middle, middle) * 3.)), 1.);
-    return (lines + life(p) * .75) * house;
+    return (lines + life(p) * .75 + wave(p)) * house;
   }
 
   /** Three rings run from the figure over the floor and up the wall. The grid lights up behind them. */

@@ -30,6 +30,8 @@ function look({ backdrop, duration }, photo) {
   }
 }
 
+const quiet = { side: 0, age: -1, strength: 0, colour: '#000000' }
+
 export function backdrop(scene, anchor) {
   const uniforms = {
     priorBase: { value: new Color() }, base: { value: new Color() }, level: { value: 1 },
@@ -38,6 +40,7 @@ export function backdrop(scene, anchor) {
     priorCrop: { value: cropOf() }, crop: { value: cropOf() },
     anchor: { value: anchor ?? new Vector3() }, progress: { value: 1 }, reveal: { value: 0 },
     pulse: { value: -1 }, house: { value: 1 }, seconds: { value: 0 },
+    ripple: { value: new Vector3(0, -1, 0) }, rippleTint: { value: new Color() },
   }
   const { priorBase, base, level, priorPhoto, photo, priorCrop, crop, priorGrid, grid, progress, reveal } = uniforms
   const sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
@@ -96,14 +99,17 @@ export function backdrop(scene, anchor) {
 
   /**
    * The sheet carries the light level too, so a dimmed room keeps its look during the sweep. The pulse is
-   * its age or -1. The house light dims the glowing grid.
+   * its age or -1. The house light dims the glowing grid. A ripple
+   * colours the lines of a standing grid from an upper corner.
    */
-  function tick(time, ambient, pulse = -1, house = 1) {
+  function tick(time, ambient, pulse = -1, house = 1, ripple = quiet) {
     advance(time)
     base.value.set(current.color).multiplyScalar(ambient)
     level.value = ambient
     uniforms.pulse.value = pulse
     uniforms.house.value = house
+    uniforms.ripple.value.set(ripple.side, ripple.age, ripple.strength)
+    uniforms.rippleTint.value.set(ripple.colour)
     uniforms.seconds.value = time
     sheet.visible = Boolean(photo.value || grid.value) || progress.value < 1 || pulse >= 0
   }

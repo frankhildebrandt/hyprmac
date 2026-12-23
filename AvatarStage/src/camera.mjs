@@ -86,6 +86,46 @@ const blend = (a, b, t) => ({
   ...Object.fromEntries(['distance', 'side', 'above', 'slope'].map(key => [key, lerp(a[key], b[key], t)])),
 })
 
+/** How far the picture moves so that a figure alone does not stand behind the covered side. It never leaves the picture. */
+function evasion(side, { subject, figureHeight, aspect }, view) {
+  const { min, max } = body(subject, figureHeight)
+  const half = (max.x - min.x) / 2 / (view.slope * aspect * view.distance), room = Math.max(0, .97 - half)
+  return Math.sign(side) * Math.min(room, Math.max(0, half + Math.abs(side) - 1))
+}
+
+/** The lower and upper end of the group in the picture, from -1 to 1. */
+function heights(view, up, { subject, figureHeight, props }) {
+  const toCamera = direction(view)
+  const all = [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners).map(corner => {
+    const p = corner.sub(view.focus)
+    return p.dot(up) / view.slope / (view.distance - p.dot(toCamera))
+  })
+  return [Math.min(...all), Math.max(...all)]
+}
+
+/** The lowest place for feet in the picture. */
+const ground = -.9
+
+/**
+ * Make room for notices: a figure alone steps aside. A group and a narrow picture sink to the lower
+ * edge and only shrink if that is not enough.
+ */
+function yielding(view, { side, top }, scene) {
+  const right = new Vector3(0, 1, 0).cross(direction(view)).normalize(), up = direction(view).cross(right)
+  const focus = view.focus.clone()
+  if (!scene.props.length && scene.aspect >= 1) {
+    const step = evasion(side, scene, view) * view.slope * scene.aspect * view.distance
+    return { ...view, focus: focus.addScaledVector(right, step) }
+  }
+  const [low, high] = heights(view, up, scene), free = 1 - 2 * top
+  if (!top || high <= free) return view
+  const scale = Math.max(1, (high - low) / Math.max(.2, free - Math.min(low, ground)))
+  const slope = Math.min(widest, view.slope * scale), drop = high * view.slope / slope - free
+  return { ...view, slope, focus: focus.addScaledVector(up, drop * slope * view.distance) }
+}
+
+const uncovered = { side: 0, top: 0 }
+
 export function framing(camera) {
   let name = 'full', members = 'false', limit = Infinity, start = -change, from, shown
 
@@ -103,7 +143,7 @@ export function framing(camera) {
     depart(time)
   }
 
-  function place(subject, time, aspect, figureHeight = usualHeight, props = [], hasPhoto = false) {
+  function place(subject, time, aspect, figureHeight = usualHeight, props = [], hasPhoto = false, covered = uncovered) {
     const present = [hasPhoto, ...props.map(({ id }) => id).sort()].join()
     if (name === 'auto' && present !== members) depart(time)
     members = present
@@ -112,12 +152,13 @@ export function framing(camera) {
     const target = isGroup ? inside(group(shots.auto, scene), limit, scene)
       : inside(portrait(shots[name], scene), limit, { ...scene, props: [] })
     shown = from ? blend(from, target, smootherstep(time - start, 0, change)) : target
-    camera.position.copy(direction(shown)).multiplyScalar(shown.distance).add(shown.focus)
-    camera.fov = 2 * radToDeg(Math.atan(shown.slope))
+    const view = yielding(shown, covered, { ...scene, props: isGroup ? props : [] })
+    camera.position.copy(direction(view)).multiplyScalar(view.distance).add(view.focus)
+    camera.fov = 2 * radToDeg(Math.atan(view.slope))
     camera.aspect = aspect
     camera.near = .05
     camera.far = 120
-    camera.lookAt(shown.focus)
+    camera.lookAt(view.focus)
     camera.updateProjectionMatrix()
   }
   return { set, place }
