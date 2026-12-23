@@ -44,7 +44,7 @@ export function body({ x, z }, height) {
   return new Box3(new Vector3(x - .42 * size, 0, z - .25 * size), new Vector3(x + .42 * size, height, z + .25 * size))
 }
 
-const corners = ({ min, max }) => [min.x, max.x].flatMap(x =>
+export const corners = ({ min, max }) => [min.x, max.x].flatMap(x =>
   [min.y, max.y].flatMap(y => [min.z, max.z].map(z => new Vector3(x, y, z))))
 
 /** The left and right end of a box in the picture, from -1 to 1. */

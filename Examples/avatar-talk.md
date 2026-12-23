@@ -44,9 +44,22 @@ struct Talk {
 }
 ```
 
+# Zwei Wege zum Vortrag
+
+Eingerückte Punkte werden zu Spalten.
+
+- Text
+  - Schnell geändert
+  - Läuft überall
+- Folien als JSON
+  - Jedes Detail in der Hand
+  - Werte und Diagramme
+
 ---
 
 > Eine Trennlinie beginnt eine Folie ohne Titel.
+>
+> — Axo, Bühnenfigur
 
 # Danke!
 

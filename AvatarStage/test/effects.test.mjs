@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PerspectiveCamera, Scene, Vector3 } from 'three'
+import { Box3, PerspectiveCamera, Scene, Vector3 } from 'three'
+import { pageOf } from '../src/effects/page.mjs'
 import { durations, effects } from '../src/effects/effects.mjs'
 import { spotlight } from '../src/effects/spotlight.mjs'
 
@@ -46,6 +47,14 @@ test('another effect may start while the last one is still playing', () => {
   assert.equal(particles(2.5), 2)
   set(cue('fireworks', 3), 3)
   assert.equal(particles(3.2), 3)
+})
+
+test('paper knows where the display stands in the picture', () => {
+  const box = new Box3(new Vector3(.5, .5, -.1), new Vector3(1.5, 1.5, 0))
+  const [left, bottom, right, top] = pageOf(box, camera)
+  assert.ok(left > 0 && left < right && right < 1 && Math.abs(bottom + top) < 1e-9 && top > .3)
+  const [far, , near] = pageOf(new Box3(), camera)
+  assert.ok(far > near)
 })
 
 test('the pulse only has an age while it runs', () => {

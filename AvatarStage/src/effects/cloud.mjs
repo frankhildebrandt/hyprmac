@@ -1,8 +1,9 @@
 /** Particles whose whole flight is a function of their seed and their age. The graphics card moves them. */
 import {
   BufferAttribute, BufferGeometry, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh,
-  PlaneGeometry, Points, ShaderMaterial,
+  PlaneGeometry, Points, ShaderMaterial, Vector4,
 } from 'three'
+import { overPage } from './page.mjs'
 
 /** The same four random numbers per particle at every run, so that a film can repeat the picture. */
 export function seeds(count) {
@@ -20,9 +21,10 @@ function finish(object, material, geometry) {
   object.frustumCulled = false
   object.renderOrder = 3
   const { uniforms } = material
-  function draw(age, pixels) {
+  function draw(age, pixels, page) {
     uniforms.age.value = age
     uniforms.pixels.value = pixels
+    if (page) uniforms.page?.value.fromArray(page)
   }
   function dispose() {
     geometry.dispose()
@@ -75,13 +77,17 @@ export function papers(count, uniforms, flight) {
   geometry.instanceCount = count
   geometry.setAttribute('seed', new InstancedBufferAttribute(seeds(count), 4))
   const material = new ShaderMaterial({
-    uniforms: { ...clock(), ...uniforms }, transparent: true, side: 2, toneMapped: false,
+    uniforms: { ...clock(), page: { value: new Vector4(1, 1, -1, -1) }, ...uniforms }, transparent: true, side: 2, toneMapped: false,
     vertexShader: `
       attribute vec4 seed;
       varying vec4 tint;
       uniform float age, pixels;
+      ${overPage}
       ${flight}
-      void main() { gl_Position = projectionMatrix * viewMatrix * vec4(fly(), 1.); }`,
+      void main() {
+        gl_Position = projectionMatrix * viewMatrix * vec4(fly(), 1.);
+        tint.a *= beside(gl_Position.xy / gl_Position.w);
+      }`,
     fragmentShader: `
       varying vec4 tint;
       void main() {

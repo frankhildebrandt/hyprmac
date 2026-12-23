@@ -521,7 +521,7 @@ hyprmacctl avatar effect confetti
 
 | Effekt | Wirkung |
 | --- | --- |
-| `confetti` | Zwei Kanonen schießen Papier ins Bild, das langsam herabflattert. |
+| `confetti` | Zwei Kanonen schießen Papier ins Bild, das langsam herabflattert. Vor der Anzeige ist es fast durchsichtig, die Folie bleibt lesbar. |
 | `fireworks` | Raketen steigen auf, der Raum wird dunkler. |
 | `sparkle` | Licht steigt um die Figur herum auf. Gut für einen Auftritt. |
 | `pulse` | Drei Wellen laufen von der Figur durch das Raster. Vor einer Farbe oder einem Foto scheint es dabei kurz durch. Ein Raum-Add-on verdeckt sie. |

@@ -102,7 +102,7 @@ export function stage(canvas, report) {
     actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }
-    special.draw(time, camera, subject, canvas.height)
+    special.draw(time, camera, subject, canvas.height, screen.space)
     set.draw(time, shades.filter(shade => !shade.isEmpty()), {
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(room, time, subject),
     })

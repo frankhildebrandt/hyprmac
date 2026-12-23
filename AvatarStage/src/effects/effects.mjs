@@ -1,7 +1,9 @@
 /** Show effects. Each request plays once, and several can overlap. Every picture follows from the clock. */
+import { Box3 } from 'three'
 import { cues } from '../motion/cue.mjs'
 import { confetti } from './confetti.mjs'
 import { fireworks } from './fireworks.mjs'
+import { pageOf } from './page.mjs'
 import { snow, snowing } from './snow.mjs'
 import { sparkle } from './sparkle.mjs'
 import { dusk, spotlight } from './spotlight.mjs'
@@ -31,8 +33,8 @@ export function effects(scene) {
 
   const isOver = (effect, time) => time >= effect.start + durations[effect.name]
 
-  /** A cloud of particles is made for the framing in which it starts. */
-  function draw(time, camera, subject, pixels) {
+  /** A cloud of particles is made for the framing in which it starts. The screen is the room that the display takes. */
+  function draw(time, camera, subject, pixels, screen = new Box3()) {
     for (const effect of running.filter(effect => isOver(effect, time))) end(effect)
     running = running.filter(effect => !isOver(effect, time))
     for (const effect of running) {
@@ -42,7 +44,7 @@ export function effects(scene) {
         effect.cloud = create(camera, subject)
         scene.add(effect.cloud.object)
       }
-      effect.cloud.draw(time - effect.start, pixels)
+      effect.cloud.draw(time - effect.start, pixels, pageOf(screen, camera))
     }
   }
 
