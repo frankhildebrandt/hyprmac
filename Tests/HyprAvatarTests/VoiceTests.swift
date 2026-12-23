@@ -173,7 +173,7 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   ]
   let reply = try await fixture.call("avatar.deck.open", ["deck": deck])["result"] as? Message
   #expect(google.texts == ["Guten Tag.", "Und jetzt Schluss."])
-  #expect(reply?["seconds"] as? Double == (1 + 1.2 + 1.8 + 1.2).rounded())
+  #expect(reply?["seconds"] as? Double == (1 + 1.2 + 1.8 + 1.2 + 5).rounded())
   try fixture.runtime.execute(["avatar.deck.go", "next"])
   #expect(fixture.shown.last?.speech?.seconds == 1.8 && fixture.sounds.count == 2)
 }

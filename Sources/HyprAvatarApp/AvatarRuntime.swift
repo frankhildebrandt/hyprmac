@@ -137,10 +137,11 @@ import HyprIPC
     case .resetScene: try show(settings.start(desk.addons))
     case .setPhoto:
       let patch = try PhotoPatch(args[1])
-      next.photo = try patch.applied(to: next.photo, source: patch.file.map(files.photos.take))
+      let photo = try patch.applied(to: next.photo, source: patch.file.map(files.photos.take))
+      next.keep { $0.photo = photo }
       show(next)
     case .removePhoto:
-      next.photo = nil
+      next.keep { $0.photo = nil }
       show(next)
     case .setDisplay:
       let patch = try DisplayPatch(args[1])
@@ -164,8 +165,7 @@ import HyprIPC
       return turn(&next, to: deck, isNew: isNew)
     case .closeDeck:
       timers.cancel("deck")
-      (next.deck, next.opening, next.speech) = (nil, nil, nil)
-      next.show(nil)
+      next.close(desk.addons)
       show(next)
     case .setNotice:
       let notice = try next.notify(NoticePatch(args[1]))
@@ -185,7 +185,7 @@ import HyprIPC
       .removeProp,
       .callProp,
       .callAddon, .removeNotice:
-      try next.apply(args, lights: settings.lights, addons: desk.addons)
+      try next.keep { try $0.apply(args, lights: settings.lights, addons: desk.addons) }
       show(next)
     }
     return ["accepted": true]
@@ -203,12 +203,19 @@ import HyprIPC
   /// A talk that plays by itself also tells its length, because nobody has to turn its pages.
   private func begin(_ deck: Deck, on next: inout StageState) -> Message {
     let problems = next.rehearse(deck, lights: settings.lights, addons: desk.addons)
-    next.open(deck)
+    next.open(desk.addons)
     next.prepare(deck, after: -1, lights: settings.lights, addons: desk.addons)
     var reply = turn(&next, to: deck, isNew: true)
     reply["problems"] = problems.isEmpty ? nil : problems
-    reply["seconds"] = deck.isPlaying ? deck.length(voice.lengths).rounded() : nil
+    reply["seconds"] = deck.isPlaying ? (deck.length(voice.lengths) + Deck.farewell).rounded() : nil
     return reply
+  }
+
+  /// The time of the current slide is over. After the last one the talk ends.
+  func playOn() {
+    let isOver = state?.deck?.isAtEnd == true
+    _ = try? execute(
+      isOver ? [AvatarCommand.closeDeck.rawValue] : [AvatarCommand.goDeck.rawValue, "next"])
   }
 
   /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
@@ -230,9 +237,7 @@ import HyprIPC
       timer: hasOwnCard ? .again : isNew && deck.isAtFirstSlide ? .againWhenOver : .goesOn)
     if isNew, let text = deck.slide.say { say(text, on: &next) } else { show(next) }
     if deck.isPlaying {
-      timers.set("deck", after: deck.duration(voice.lengths)) { [weak self] in
-        _ = try? self?.execute([AvatarCommand.goDeck.rawValue, "next"])
-      }
+      timers.set("deck", after: deck.duration(voice.lengths)) { [weak self] in self?.playOn() }
     } else {
       timers.cancel("deck")
     }
@@ -282,7 +287,7 @@ import HyprIPC
   /// The stage has built an add-on and knows its size.
   package func measured(_ source: String, _ box: Box) {
     guard var next = state else { return }
-    next.measure(source, box)
+    next.keep { $0.measure(source, box) }
     if next != state { show(next) }
   }
 

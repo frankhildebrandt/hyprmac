@@ -150,7 +150,7 @@ private let agenda =
   )
   #expect(reply["playing"] as? Bool == true)
   #expect(talk.fixture.shown.last?.speech?.phrases.first?.text == "Hallo zusammen.")
-  #expect(await eventually { place?["slide"] as? Int == 3 && place?["playing"] == nil })
+  #expect(await eventually { place?["slide"] as? Int == 3 && place?["last"] as? Bool == true })
   let steps = talk.fixture.shown.compactMap { $0.deck?.summary["slide"] as? Int }
   #expect(steps == steps.sorted() && steps.contains(2))
 }
@@ -166,7 +166,7 @@ private let agenda =
   #expect(place?["slide"] as? Int == 1 && place?["playing"] == nil)
   try talk.go("play")
   #expect(place?["playing"] as? Bool == true)
-  #expect(await eventually { place?["slide"] as? Int == 2 && place?["playing"] == nil })
+  #expect(await eventually { place?["slide"] as? Int == 2 })
 }
 
 @MainActor @Test func aSlideDirectsTheWholeStage() throws {
@@ -308,7 +308,7 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
     try deck.go("next")
     durations.append(deck.duration())
   }
-  #expect(durations == [64, 6, 2])
+  #expect(durations == [64, 6, 7])
 }
 
 @Test func aSlideNeedsWordsToSay() {
@@ -364,7 +364,7 @@ func aFaultyDeckNamesItsFault(_ json: String, _ reason: String) {
   defer { talk.fixture.close() }
   let slides =
     #""seconds":4,"slides":[{"card":{"items":["a","b"]},"shown":1},{"card":{"timer":{"seconds":60}}}]"#
-  #expect(try talk.open(#"{"autoplay":true,\#(slides)}"#)["seconds"] as? Double == 68)
+  #expect(try talk.open(#"{"autoplay":true,\#(slides)}"#)["seconds"] as? Double == 73)
   #expect(try talk.open("{\(slides)}")["seconds"] == nil)
 }
 

@@ -70,7 +70,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.display.remove` | Close the display. |
 | `avatar.deck.open <deck>` | Start a talk from a PDF, a Markdown file or your own slides. |
 | `avatar.deck.go <slide>` | Turn the pages: `next`, `previous`, `first`, `last` or a number. `play` and `pause` control a talk that runs by itself. |
-| `avatar.deck.close` | End the talk and close the display. |
+| `avatar.deck.close` | End the talk and tidy up the stage. |
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
 | `avatar.notice.remove <notice>` | Take a notice away early. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` or `surprise`. |
@@ -331,6 +331,10 @@ hyprmacctl avatar deck close
 
 `next` and `previous` turn the pages, `first`, `last` or a number jump.
 
+`close` tidies up the stage: Everything that the slides changed about light, camera, figure,
+props and notices is as it was before the talk. What you change yourself in the meantime
+stays. A new talk also begins on the tidy stage.
+
 #### Talks from Markdown
 
 You can also write a talk as text and open the file in the same way:
@@ -441,8 +445,7 @@ hyprmacctl avatar deck open '{ "slides": [
 If a command fails, for example because a prop is missing, the talk goes on anyway.
 When a talk opens, HyprAvatar tries all commands on a copy of the scene and names in
 `problems` what will not work. If you go back or jump, the stage looks again as it
-belongs to the slide. Gestures, effects and notices of skipped slides are left out. After
-the end, light, camera and props stay as the slides left them.
+belongs to the slide. Gestures, effects and notices of skipped slides are left out.
 
 With `autoplay`, the talk runs without you. A slide stays for as long as the figure
 speaks. Without `say` and `seconds`, the number of entries decides:
@@ -465,10 +468,10 @@ hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
 `playing` in the reply shows that the talk is running, and `seconds` tells its length when
-it opens. It stops on the last slide and
-after a restart. With `"loop": true` it begins again instead and runs until you stop it.
-If you turn a page yourself, it continues from there. `play` on the last slide starts
-the talk over.
+it opens. Five seconds after the last slide it ends by itself and tidies up the stage. With
+`pause` it stops, and so it does after a restart. With `"loop": true` it begins again instead
+and runs until you stop it. If you turn a page yourself, it continues from there. `play` on
+the last slide starts the talk over.
 
 The reply names the place in the talk with `slide`, `of` and `notes`, and so does
 `scene.deck` in `avatar.status`. While a slide reveals its entries one by one, `step`

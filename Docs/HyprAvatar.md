@@ -70,7 +70,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.display.remove` | Die Anzeige schließen. |
 | `avatar.deck.open <deck>` | Einen Vortrag aus einem PDF, einer Markdown-Datei oder eigenen Folien beginnen. |
 | `avatar.deck.go <slide>` | Blättern: `next`, `previous`, `first`, `last` oder eine Zahl. `play` und `pause` steuern den Ablauf von selbst. |
-| `avatar.deck.close` | Den Vortrag beenden und die Anzeige schließen. |
+| `avatar.deck.close` | Den Vortrag beenden und die Bühne aufräumen. |
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
 | `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` oder `surprise`. |
@@ -337,6 +337,10 @@ hyprmacctl avatar deck close
 
 `next` und `previous` blättern, `first`, `last` oder eine Zahl springen.
 
+`close` räumt die Bühne auf: Alles, was die Folien an Licht, Kamera, Figur, Requisiten und
+Hinweisen verändert haben, ist wieder wie vor dem Vortrag. Was du währenddessen selbst
+änderst, bleibt. Auch ein neuer Vortrag beginnt auf der aufgeräumten Bühne.
+
 #### Vorträge aus Markdown
 
 Du kannst einen Vortrag auch als Text schreiben und die Datei genauso öffnen:
@@ -447,8 +451,7 @@ Klappt ein Befehl nicht, etwa weil eine Requisite fehlt, geht der Vortrag trotzd
 weiter. Schon beim Öffnen probiert HyprAvatar alle Befehle auf einer Kopie der Szene
 und nennt in `problems`, was nicht klappen wird. Blätterst du zurück oder springst du,
 steht die Bühne wieder so da, wie sie zu der Folie gehört. Gesten, Effekte und Hinweise
-übersprungener Folien bleiben aus. Nach dem Ende bleiben Licht, Kamera und
-Requisiten so, wie die Folien sie hinterlassen.
+übersprungener Folien bleiben aus.
 
 Mit `autoplay` läuft der Vortrag ohne dich. Eine Folie bleibt so lange stehen, wie
 die Figur spricht. Ohne `say` und `seconds` richtet sich die Dauer nach der Zahl der
@@ -472,10 +475,10 @@ hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
 `playing` in der Antwort zeigt, dass der Vortrag läuft, `seconds` beim Öffnen nennt seine
-Länge. Er hält auf der letzten Folie
-an, ebenso nach einem Neustart. Mit `"loop": true` beginnt er stattdessen von vorn und
-läuft, bis du ihn anhältst. Blätterst du selbst, läuft er von dort weiter. `play` auf
-der letzten Folie startet den Vortrag noch einmal.
+Länge. Fünf Sekunden nach der letzten Folie endet er von selbst und räumt die Bühne auf.
+Mit `pause` bleibt er stehen, ebenso nach einem Neustart. Mit `"loop": true` beginnt er
+stattdessen von vorn und läuft, bis du ihn anhältst. Blätterst du selbst, läuft er von dort
+weiter. `play` auf der letzten Folie startet den Vortrag noch einmal.
 
 Die Antwort nennt mit `slide`, `of` und `notes` die Stelle im Vortrag, ebenso
 `scene.deck` in `avatar.status`. Deckt eine Folie ihre Einträge nacheinander auf, kommen
