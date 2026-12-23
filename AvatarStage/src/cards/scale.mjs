@@ -7,12 +7,15 @@ const edge = 26
 /** Around the usual distance there is always a round one: 1, 2, 5, 10, 20 and so on. */
 const steps = distance => [-1, 0, 1, 2].flatMap(more => [1, 2, 5].map(digit => digit * 10 ** (Math.floor(Math.log10(distance)) + more)))
 
-/** Values lie between from and to. The marks also reach the margin beyond them, and are at least room apart. */
-export function scaleOf(values, from, to, room, margin = 0) {
-  const low = Math.min(...values), high = Math.max(...values), span = Math.max(high - low, Math.abs(high) * .05) || 1
+/** The distance between the lowest and the highest value, or nothing if all are equal. */
+export const spanOf = values => Math.max(...values) - Math.min(...values)
+
+/** Values lie between from and to. The marks also reach the margin beyond them, and are at least room apart. span is the least distance that the scale shows. */
+export function scaleOf(values, from, to, room, { margin = 0, span: least = 0 } = {}) {
+  const low = Math.min(...values), high = Math.max(...values), span = Math.max(high - low, least) || Math.abs(high) * .1 || 1
   const middle = (low + high) / 2, perUnit = (to - from) / span, at = value => (from + to) / 2 + (value - middle) * perUnit
   const ends = [from - Math.sign(perUnit) * margin, to + Math.sign(perUnit) * margin].map(place => middle + (place - (from + to) / 2) / perUnit)
-  const isOpen = step => smoothstep(step * Math.abs(perUnit), room, room * 1.12)
+  const isOpen = step => smoothstep(step * Math.abs(perUnit), room, room * 1.03)
 
   /** Every step counts as far as the next finer one is still too narrow. A mark of several steps adds up their shares. */
   function marks() {

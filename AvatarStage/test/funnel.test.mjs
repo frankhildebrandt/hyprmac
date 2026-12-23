@@ -66,3 +66,42 @@ test('the figure points at a whole step', () => {
   const [first, second] = entries(surface().context, shop)
   assert.ok(first.width > .8 && second.y > first.y && first.x - first.width / 2 >= 0 && first.x + first.width / 2 <= 1)
 })
+
+/** All pictures of the way to new values, a 200th of a second apart. */
+const way = (before, next, more) => Array.from({ length: 320 }, (_, step) => drawn(content(next, more), { time: step / 200, before: content(before, more) }))
+const shares = ({ written }) => written.filter(({ text, alpha }) => text.endsWith('%') && alpha > .02).map(({ text }) => parseFloat(text.replace(/[^\d.]/g, '')))
+
+test('shares stay sensible and bars shrink while steps fall to nothing', () => {
+  for (const [before, next] of [[[1000, 400, 100], [0, 0, 0]], [[1000, 400, 100], [0, 400, 100]], [[0, 0, 0], [1000, 400, 100]]]) {
+    const pictures = way(before, next)
+    for (const picture of pictures) for (const share of shares(picture)) assert.ok(share <= 100, `${before} ${next}: ${share}`)
+    assert.ok(shares(pictures.at(-1)).length === (next[0] ? 2 : 1 - Number(!next[1])))
+  }
+  const last = way([1000, 400, 100], [0, 0, 0]).map(({ bars }) => bars[2]?.width ?? 0)
+  assert.ok(Math.max(...last) <= last[0] * 1.15, `${last[0]} ${Math.max(...last)}`)
+})
+
+test('bars glide when the amounts get more or fewer digits, and never cover them', () => {
+  for (const [before, next] of [[[950, 400, 100], [1050, 420, 110]], [[1000000, 400000, 100000], [900, 300, 100]], [[900, 300, 100], [1000000, 400000, 100000]]]) {
+    const pictures = way(before, next)
+    /** For a moment another bar may be the widest one. */
+    const edge = ({ bars }) => Math.max(...bars.map(({ x, width }) => x + width))
+    pictures.forEach((picture, i) => {
+      const { bars: [{ x, width }], written } = picture, former = edge(pictures[Math.max(0, i - 1)])
+      assert.ok(Math.abs(edge(picture) - former) < 20, `${before} ${i}: ${former} ${edge(picture)}`)
+      const amount = written.find(({ align }) => align === 'right')
+      assert.ok(amount.x - amount.text.length * amount.size / 2 > x + width - 20, `${before} ${i}: ${amount.text}`)
+    })
+  }
+})
+
+test('a tiny share does not look like nothing, and a loss does not look like none', () => {
+  assert.ok(drawn(content([100000, 40])).words.includes('< 0.1 %'))
+  assert.ok(drawn(content([1000, 996])).words.includes('99.6 %'))
+})
+
+test('a long funnel stays readable below a long heading', () => {
+  const card = { ...content([128, 64, 32, 16, 8, 4, 2, 1]), label: 'Vertrieb', title: 'Von der ersten Anzeige bis zur Empfehlung an andere Menschen', text: 'Am meisten geht gleich am Anfang verloren.' }
+  const { written } = drawn(card), names = written.filter(({ text }) => text.startsWith('Stufe'))
+  assert.ok(names.length === 8 && names.every(({ size }) => size >= 20), String(names[0].size))
+})

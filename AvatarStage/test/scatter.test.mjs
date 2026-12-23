@@ -100,3 +100,37 @@ test('a scale also works for equal, negative and tiny numbers', () => {
     assert.ok(shown.every(({ share }) => share > 0 && share <= 1.0001))
   }
 })
+
+const xs = ({ points }) => points.map(({ x }) => x)
+
+test('years and other numbers that lie close together fill the axis', () => {
+  const years = content([2019, 2021, 2023, 2025].map((year, i) => ['Y' + i, year, 101325 + i * 100]))
+  const { points, of } = drawn(years)
+  assert.ok(points.at(-1).x - points[0].x > 1200 && points[0].y - points.at(-1).y > 200)
+  assert.ok(of('2019') || of('2020') || of('2021'))
+})
+
+test('points glide away from equal values, back to them, and past each other', () => {
+  const flat = [['A', 0, 0], ['B', 0, 0], ['C', 0, 0]], wide = [['A', 10, 3], ['B', 40, 5], ['C', 90, 1]]
+  for (const [before, next] of [[flat, wide], [wide, flat], [[['A', -2, 1], ['B', 3, 2]], [['A', 4, 1], ['B', -1, 2]]]]) {
+    let last
+    for (let time = 0; time < 1.8; time += 1 / 400) {
+      const now = xs(drawn(content(next), { time, before: content(before) }))
+      if (last) now.forEach((x, i) => assert.ok(Math.abs(x - last[i]) < 24, `${before} ${time}: ${last[i]} ${x}`))
+      last = now
+    }
+  }
+})
+
+test('below a long heading a larger value still stands clearly higher', () => {
+  const full = { ...content([['A', 1, 1, 5], ['B', 2, 2, 9], ['C', 3, 3, 2]], ['x', 'y', 'z']), label: 'Vertrieb', title: 'Warum lange Wartezeiten die Zufriedenheit unserer Kunden senken', lead: 'Drei Bereiche zeigen über das ganze Jahr hinweg dasselbe Bild, und zwar unabhängig von der Größe der Teams und vom Ort.', text: 'Wer lange wartet, ist unzufrieden, auch wenn am Ende alles stimmt und der Preis niedriger ist als bei allen anderen.' }
+  const ys = drawn(full).points.map(({ y }) => y).sort((a, b) => b - a), { of, points } = drawn(full)
+  assert.ok(ys[0] - ys[2] > 90, ys.join())
+  assert.ok(points.every(({ y, radius }) => y - radius > of('↑ y').y && y + radius < of('x →').y))
+})
+
+test('the chosen point tells small numbers exactly and large ones short', () => {
+  assert.ok(drawn(content([['A', .0012, .0003], ['B', .0045, .0007]]), { focus: 1 }).of('0.0012'))
+  assert.ok(drawn(content([['A', 1500000000, 49], ['B', 4e12, 80]]), { focus: 1 }).of('1.5B'))
+  assert.ok(drawn(content([['A', 1, 49], ['B', 4, 80]]), { focus: 1 }).of('49'))
+})
