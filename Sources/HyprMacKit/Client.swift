@@ -42,15 +42,8 @@ public enum Client {
   public static func run(_ args: [String]) throws {
     let discovery = try ToolDiscovery(environment: ProcessInfo.processInfo.environment)
     if args == ["mcp"] {
-      while let line = readLine() {
-        let commands = discovery.commands()
-        let response = RPC.reply(line, mcp: true, commands: commands) { args in
-          try call(args, session: discovery.session, commands: commands)
-        }
-        if let result = response {
-          try FileHandle.standardOutput.write(contentsOf: Data((result + "\n").utf8))
-        }
-      }
+      var server = MCPServer(discovery: discovery)
+      try server.run()
     } else if args.isEmpty || args == ["--help"] {
       print("hyprmacctl mcp   (MCP over stdio)")
       for command in discovery.commands() {
