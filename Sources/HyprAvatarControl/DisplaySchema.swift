@@ -7,11 +7,11 @@ extension DisplayPatch {
     fields["loop"] = ["type": "boolean", "description": "Play the movie again and again."]
     fields["card"] = Card.schema
     fields["shown"] = [
-      "type": "integer", "minimum": 0, "maximum": Card.maxValues,
+      "type": "integer", "minimum": 0, "maximum": Card.maxEntries,
       "description": "How many entries of the card are visible. Raise it while you talk.",
     ]
     fields["focus"] = [
-      "type": "integer", "minimum": 0, "maximum": Card.maxValues,
+      "type": "integer", "minimum": 0, "maximum": Card.maxEntries,
       "description":
         "The entry of the card that the figure points at, counted from 1. 0 ends that.",
     ]

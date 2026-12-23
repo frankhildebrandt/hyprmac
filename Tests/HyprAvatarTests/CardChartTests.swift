@@ -1,0 +1,43 @@
+import HyprAvatarControl
+import HyprIPC
+import Testing
+
+private func card(_ json: String) throws -> Card {
+  let patch = try DisplayPatch(#"{"card":{"chart":\#(json)}}"#)
+  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
+}
+
+@Test func aChartCanHaveSeveralSeries() throws {
+  let card = try card(
+    #"{"kind":"bars","series":["2025","2026"],"stacked":true,"values":[{"label":"Q1","values":[2,3]},{"label":"Q2","values":[4,1.5]}]}"#
+  )
+  #expect(card.entries == 2 && card.chart?.stacked == true)
+  #expect(card.chart?.values.map(\.values) == [[2, 3], [4, 1.5]])
+}
+
+@Test func aChartWithSeriesStaysTheSameWhileItsNumbersChange() throws {
+  let chart = { (numbers: String) in
+    try card(#"{"kind":"line","series":["a","b"],"values":[\#(numbers)]}"#).source
+  }
+  let first = try chart(#"{"label":"x","values":[1,2]},{"label":"y","values":[3,4]}"#)
+  #expect(try chart(#"{"label":"x","values":[9,2]},{"label":"y","values":[3,0]}"#) == first)
+  #expect(try chart(#"{"label":"x","values":[1,2]},{"label":"z","values":[3,4]}"#) != first)
+}
+
+@Test(arguments: [
+  (#"{"kind":"bars","series":["a"],"values":[{"label":"x","values":[1]}]}"#, "2 to 5 names"),
+  (#"{"kind":"bars","series":["a","b"],"values":[{"label":"x","values":[1]}]}"#, "x as 2 numbers"),
+  (#"{"kind":"bars","series":["a","b"],"values":[{"label":"x","value":1}]}"#, "x as 2 numbers"),
+  (#"{"kind":"bars","values":[{"label":"x","value":1,"values":[1,2]}]}"#, "needs series"),
+  (#"{"kind":"bars","values":[{"label":"x","values":[1,2]}]}"#, "needs series"),
+  (#"{"kind":"ring","series":["a","b"],"values":[{"label":"x","values":[1,2]}]}"#, "one series"),
+  (#"{"kind":"bars","stacked":true,"values":[{"label":"x","value":1}]}"#, "stacked needs series"),
+  (
+    #"{"kind":"bars","stacked":true,"series":["a","b"],"values":[{"label":"x","values":[1,-2]}]}"#,
+    "from 0"
+  ),
+])
+func aFaultyChartNamesItsFault(_ json: String, _ reason: String) {
+  let error = #expect(throws: CommandError.self) { try card(json) }
+  #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
+}

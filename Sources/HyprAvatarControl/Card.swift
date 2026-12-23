@@ -9,25 +9,14 @@ package struct Card: Codable, Equatable, Sendable {
     package var unit: String?
   }
 
-  package struct Entry: Codable, Equatable, Sendable {
-    package let label: String
-    package var value: Double
-  }
-
-  package struct Chart: Codable, Equatable, Sendable {
-    package enum Kind: String, CaseIterable, Codable, Sendable { case bars, line, ring }
-    package let kind: Kind
-    package var values: [Entry]
-    package let unit: String?
-  }
-
   static let contents =
     "items, number, chart, tiles, steps, columns, table, flow, code, timer and pictures"
   static let maxItems = 8
   static let itemLimit = 160
   static let maxTitle = 160
   static let maxLink = 500
-  static let maxValues = 31
+  /// A long line has the most entries of all contents.
+  static let maxEntries = Chart.Kind.line.limit
 
   /// A short line above the title.
   package private(set) var label: String?
@@ -73,7 +62,7 @@ package struct Card: Codable, Equatable, Sendable {
     items = try fields.take("items").map(Self.items)
     bullets = try fields.flag("bullets") ? true : nil
     number = try fields.take("number").map(Self.amount)
-    chart = try fields.take("chart").map(Self.chart)
+    chart = try fields.take("chart").map(Chart.init)
     tiles = try fields.take("tiles").map { try Self.list("tiles", 1...Tile.limit, $0, Tile.init) }
     steps = try fields.take("steps").map { try Self.list("steps", 1...Step.limit, $0, Step.init) }
     columns = try fields.take("columns").map {
@@ -125,7 +114,7 @@ package struct Card: Codable, Equatable, Sendable {
   private var withoutLiveParts: Self {
     var card = self
     card.number?.value = 0
-    for index in card.chart?.values.indices ?? 0..<0 { card.chart?.values[index].value = 0 }
+    card.chart = chart?.withoutLiveParts
     for index in card.tiles?.indices ?? 0..<0 {
       card.tiles?[index].value = 0
       card.tiles?[index].trend = nil
@@ -154,32 +143,5 @@ package struct Card: Codable, Equatable, Sendable {
     let amount = try Amount(value: fields.number("value"), unit: fields.text("unit", limit: 24))
     try fields.finish()
     return amount
-  }
-
-  private static func chart(_ value: Any) throws -> Chart {
-    var fields = try ObjectFields(value, in: "chart")
-    let name = try fields.text("kind", limit: 10) ?? ""
-    guard let kind = Chart.Kind(rawValue: name) else {
-      let known = Chart.Kind.allCases.map(\.rawValue).joined(separator: ", ")
-      throw CommandError("Expected kind of the chart as one of \(known)")
-    }
-    let limit = kind == .line ? maxValues : kind == .bars ? 12 : 8
-    guard let list = fields.take("values") as? [Any], (kind == .line ? 2 : 1)...limit ~= list.count
-    else { throw CommandError("Expected values as a list of up to \(limit) entries") }
-    let values = try list.map(entry)
-    guard kind != .ring || values.allSatisfy({ $0.value >= 0 }) else {
-      throw CommandError("A ring shows only values from 0")
-    }
-    let chart = try Chart(kind: kind, values: values, unit: fields.text("unit", limit: 24))
-    try fields.finish()
-    return chart
-  }
-
-  private static func entry(_ value: Any) throws -> Entry {
-    var fields = try ObjectFields(value, in: "values")
-    let entry = try Entry(
-      label: fields.text("label", limit: 40) ?? "", value: fields.number("value"))
-    try fields.finish()
-    return entry
   }
 }

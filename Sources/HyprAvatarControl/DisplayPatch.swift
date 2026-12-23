@@ -87,7 +87,7 @@ package struct DisplayPatch {
   private static func count(_ name: String, from fields: inout Message) throws -> Int? {
     guard let value = fields.removeValue(forKey: name) else { return nil }
     guard case .number(let number)? = AddonValue(value), let count = Int(exactly: number),
-      0...Card.maxValues ~= count
+      0...Card.maxEntries ~= count
     else { throw CommandError("Expected \(name) as a whole number from 0") }
     return count
   }
