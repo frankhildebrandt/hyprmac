@@ -115,6 +115,22 @@ func anAgentLearnsWhichChartFitsItsQuestion(_ kind: Card.Chart.Kind) throws {
     schema = try #require((schema["properties"] as? Object)?[name] as? Object)
   }
   let help = try #require(schema["description"] as? String)
-  let line = try #require(help.split(separator: "\n").first { $0.hasPrefix("\(kind.rawValue): ") })
-  #expect(line.contains("up to \(kind.limit)") && line.count > 80, "\(line)")
+  #expect(help.contains("\(kind.rawValue) (up to \(kind.limit) "), "\(help)")
+}
+
+/// One longer text and a client rejects the tools of the whole app.
+@Test func aCatalogOfToolsAcceptsEveryText() {
+  func texts(_ value: Any) -> [String] {
+    if let list = value as? [Any] { return list.flatMap(texts) }
+    guard let fields = value as? Object else { return [] }
+    return fields.flatMap { key, value in
+      key == "description" ? (value as? String).map { [$0] } ?? texts(value) : texts(value)
+    }
+  }
+  let found = Command.all.filter { $0.name.hasPrefix("avatar.") }.flatMap { texts($0.schema) }
+  #expect(found.count > 100)
+  for text in found {
+    #expect(1...1024 ~= text.utf8.count, "\(text)")
+    #expect(text.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil, "\(text)")
+  }
 }

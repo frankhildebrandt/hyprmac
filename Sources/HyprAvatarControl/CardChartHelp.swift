@@ -1,27 +1,32 @@
 extension Card.Chart.Kind {
-  /// Tells an agent which chart answers its question.
+  /// Tells an agent which chart answers its question. One line of at most 1024 bytes, as clients reject longer texts.
   static var help: String {
-    allCases.map { "\($0.rawValue): \($0.purpose) Takes up to \($0.limit) entries." }
-      .joined(separator: "\n")
+    allCases.map { "\($0.rawValue) (up to \($0.limit) \($0.entries)): \($0.purpose)." }
+      .joined(separator: " ")
   }
 
-  /// When to choose this chart, and which one fits better otherwise.
+  private var entries: String {
+    switch self {
+    case .bars, .waterfall: "bars"
+    case .line, .scatter: "points"
+    case .ring: "parts"
+    case .heatmap: "rows"
+    case .funnel: "steps"
+    }
+  }
+
+  /// When to choose this chart, and which one fits better otherwise. Details belong to the fields of the chart.
   private var purpose: String {
     switch self {
-    case .bars:
-      "Compare amounts, such as sales by region. With series several bars for each entry. For a course over many dates take line."
-    case .line:
-      "A course over time, such as visitors by day. With series several lines. For a few separate things take bars."
-    case .ring:
-      "Shares of one whole, with their sum in the middle. No values below 0. To compare amounts that are no parts of a whole take bars."
-    case .waterfall:
-      "How changes lead from one amount to another, such as from sales to profit. Every value is a change, negative for a loss, total shows a sum. For shares take ring."
-    case .heatmap:
-      "Where something stands out in a table of numbers, such as calls by day and hour. A row for every entry, a column for every series. For exact reading of a few numbers take the field table of the card."
+    case .bars: "compare amounts, for a course over many dates take line"
+    case .line: "a course over time, for a few separate things take bars"
+    case .ring: "parts of one whole as plain amounts, never negative, otherwise take bars"
+    case .waterfall: "changes that lead from one amount to another, for shares take ring"
+    case .heatmap: "a grid such as days and hours in colours, for exact reading take a table"
     case .funnel:
-      "How many go on from step to step, such as from visits to orders, with the share that goes on between the steps. Every value is what is left at this step, not a change. No values below 0. For gains and losses take waterfall."
+      "how many remain from step to step, never negative, for gains and losses take waterfall"
     case .scatter:
-      "Whether two numbers belong together and what stands out, such as price and rating of products. Every entry is a point. series names the axis to the right, the one upwards and, if points have a size, what it means. values holds these two or three numbers, sizes from 0. Units belong to the names. Crowded points lose their name until focus chooses them. For a course over time take line."
+      "whether two numbers of every entry belong together and which entry is odd, for a course take line"
     }
   }
 }
