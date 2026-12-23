@@ -123,6 +123,8 @@ camera and all props with their last values. After a restart or reload, everythi
 back. Gestures and movements don't play again. `avatar.scene.reset` returns to
 the scene from the Lua file.
 
+## Shape stage and figure
+
 ### Change the scene
 
 `avatar.scene.set` takes a JSON object. Only the values you pass change. If one
@@ -246,7 +248,7 @@ hyprmacctl avatar effect confetti
 Paper, sparks and flakes are almost transparent in front of the display, so the
 slide stays readable.
 
-### Notices
+## Notices
 
 Notices float in front of the stage and keep their size with every camera. They
 swing in from the side and stack up. The camera makes room, so that they cover nothing.
@@ -275,7 +277,7 @@ hyprmacctl avatar notice remove upload
 At most four notices are visible at the same time, and another one pushes out the
 oldest. Errors stay the longest. They don't return after a restart.
 
-#### Notices from programs
+### Notices from programs
 
 Two scripts in [Examples](../../../Examples) call on the stage. Both need `hyprmacctl` in the
 search path. While HyprAvatar is not running, there is just no notice.

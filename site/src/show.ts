@@ -14,7 +14,11 @@ const de = {
       text: 'aus PDF oder Markdown, auf Wunsch mit Stimme über Google Cloud',
       guide: 'AvatarTalks.md#vorträge',
     },
-    { name: 'Hinweise', text: 'aus Skripten und Claude Code', guide: 'HyprAvatar.md#hinweise' },
+    {
+      name: 'Hinweise',
+      text: 'aus Skripten und von deinen AI Agents',
+      guide: 'HyprAvatar.md#hinweise',
+    },
     { name: 'Filme', text: 'speichern einen Vortrag als MP4', guide: 'AvatarTalks.md#film' },
     {
       name: 'Add-ons',
@@ -39,7 +43,7 @@ const en: typeof de = {
       text: 'from a PDF or Markdown, with an optional Google Cloud voice',
       guide: 'AvatarTalks.md#talks',
     },
-    { name: 'Notices', text: 'from scripts and Claude Code', guide: 'HyprAvatar.md#notices' },
+    { name: 'Notices', text: 'from scripts and your AI agents', guide: 'HyprAvatar.md#notices' },
     { name: 'Films', text: 'that save a talk as an MP4', guide: 'AvatarTalks.md#film' },
     {
       name: 'Add-ons',

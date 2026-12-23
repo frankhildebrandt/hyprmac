@@ -125,6 +125,8 @@ allen Requisiten samt ihren zuletzt gesetzten Werten. Nach einem Neustart oder
 Neuladen steht alles wieder da. Gesten und Bewegungen laufen dabei nicht erneut
 ab. `avatar.scene.reset` kehrt zur Szene aus der Lua-Datei zurück.
 
+## Bühne und Figur gestalten
+
 ### Szene ändern
 
 `avatar.scene.set` nimmt ein JSON-Objekt an. Angegebene Werte ändern sich,
@@ -252,7 +254,7 @@ hyprmacctl avatar effect confetti
 Papier, Funken und Flocken sind vor der Anzeige fast durchsichtig, die Folie
 bleibt lesbar.
 
-### Hinweise
+## Hinweise
 
 Hinweise schweben vor der Bühne und bleiben bei jeder Kamera gleich groß. Sie
 schwenken von der Seite herein und stapeln sich. Die Kamera macht Platz, damit sie
@@ -282,7 +284,7 @@ hyprmacctl avatar notice remove upload
 Es sind höchstens vier Hinweise gleichzeitig zu sehen, ein weiterer verdrängt den
 ältesten. Fehler bleiben dabei am längsten. Nach einem Neustart kommen sie nicht wieder.
 
-#### Hinweise von Programmen
+### Hinweise von Programmen
 
 Zwei Skripte in [Examples](../Examples) melden sich auf der Bühne. Beide brauchen
 `hyprmacctl` im Suchpfad. Läuft HyprAvatar nicht, bleibt der Hinweis einfach aus.

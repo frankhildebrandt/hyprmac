@@ -29,8 +29,10 @@ und die Texte in [ui.ts](src/ui.ts) an, sobald sich das ändert.
 ## Kapitel pflegen
 
 Lege jedes Kapitel in [Docs](../Docs) auf Deutsch und in [docs/en](docs/en)
-unter demselben Dateinamen auf Englisch an. Die erste Überschrift liefert
-den Titel für die Navigation. `GettingStarted.md` belegt in beiden Sprachen
+unter demselben Dateinamen auf Englisch an. Trage es mit einem kurzen Namen in
+[outline.ts](src/outline.ts) ein. Dort stehen Gruppen und Reihenfolge der linken
+Gliederung, ohne Eintrag bricht der Build ab. Die rechte Gliederung entsteht
+aus den Überschriften der zweiten und dritten Ebene. `GettingStarted.md` belegt in beiden Sprachen
 den Einstieg unter `docs/`. Für die übrigen Kapitel bestimmt der Dateiname
 den Pfad.
 
