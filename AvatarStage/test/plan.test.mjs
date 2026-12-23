@@ -66,3 +66,13 @@ test('the words of a link and of its way back stand on different sides', () => {
   const [there, back] = planned(flow).links
   assert.equal(there.side, -back.side)
 })
+
+test('a long word gets a wide box instead of small texts everywhere', () => {
+  const texts = ['Webshop', 'Bestell-API', 'Bezahlt?', 'Lager', 'Zahlungserinnerung']
+  const flow = { nodes: texts.map((text, i) => ({ id: 'n' + i, text, note: 'per E-Mail' })), links: linked([0, 1, 'HTTPS'], [1, 2], [2, 3, 'ja'], [2, 4, 'nein']) }
+  const { boxes } = planned(flow), short = planned({ ...flow, nodes: flow.nodes.map(node => ({ ...node, text: node.text.slice(0, 7) })) }).boxes
+  assert.ok(boxes[4].width > boxes[0].width * 1.4, `${boxes[4].width} ${boxes[0].width}`)
+  assert.ok(boxes[4].text.size > short[4].text.size * .65, `${boxes[4].text.size} ${short[4].text.size}`)
+  assert.ok(boxes[3].width === boxes[4].width)
+  for (const { width, height } of boxes) assert.ok(width > height * 1.2, `${width} ${height}`)
+})
