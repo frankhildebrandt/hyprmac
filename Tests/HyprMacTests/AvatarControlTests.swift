@@ -92,6 +92,9 @@ import Testing
     #expect(instructions.contains(tool))
     #expect(Command.all.contains { $0.tool == tool })
   }
+  #expect(instructions.contains("Read the status of an app before you change it."))
+  #expect(instructions.contains("writable board"))
+  #expect(instructions.contains("available formats"))
   #expect(instructions.utf8.count < 1000)
 }
 

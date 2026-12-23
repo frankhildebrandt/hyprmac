@@ -3,15 +3,15 @@ extension RPC {
   private static let instructions = """
     Control the windows, browser, terminal, dictation and stage of this Mac. Read the status of an \
     app before you change it.
-    HyprAvatar is a stage with a presenter. Props can stand next to the figure and have functions \
-    of their own, such as a wheel that spins. When you present or explain something on the stage, \
-    read avatar_prop_list once: it says what each prop is for. Place a prop \
-    with avatar_prop_set, then use its functions with avatar_prop_call. Figures and rooms can have \
-    functions too: avatar_addon_list describes them, avatar_addon_call uses them. Show text, \
-    lists, numbers, charts, diagrams of a process or an architecture, and pictures with \
-    avatar_display_set; the figure points at them. \
-    avatar_say lets it speak. avatar_deck_open starts a talk of several slides. avatar_notice_set \
-    shows a message or progress. avatar_effect marks a highlight.
+    HyprAvatar is a stage with a presenter. Use avatar_display_set for a visual explanation \
+    beside the figure. Check its description for the available formats. The figure can point \
+    at details. Before presenting, read avatar_prop_list once for installed objects and their \
+    functions. For a writable board, a gauge or a spinning wheel, check what each prop can do. \
+    Place one with avatar_prop_set and operate it with avatar_prop_call. Figures and rooms \
+    can have functions too. Discover them with avatar_addon_list and use avatar_addon_call. \
+    Use avatar_say for speech, avatar_effect for a highlight and avatar_deck_open for a talk \
+    with several slides. Use avatar_notice_set for messages or background progress without \
+    replacing the slide.
     """
 
   static func discovery(_ method: String, params: Object) -> Object? {

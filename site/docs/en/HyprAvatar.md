@@ -59,6 +59,17 @@ The last command starts a show that runs by itself and shows almost everything o
 The app must be running. MCP tools use the command name with underscores, so
 `avatar.scene.set` becomes `avatar_scene_set`. Read `avatar.status` first.
 
+The description of `avatar_display_set` in `tools/list` helps you choose a
+[card](AvatarTalks.md#cards). For a single result such as 75%, use `number`
+with `{"value":75,"unit":"%"}`. For several metrics, use `tiles`. For a background
+job, `avatar_notice_set` with `progress` set to `0.75` shows the same percentage
+without replacing the slide. For a writable board, check the functions of
+installed props with `avatar_prop_list`.
+
+In `deck.slides`, the first slide needs `file` or `card`. Each subsequent slide needs
+at least one display field such as `zoom`. Up to twelve commands in `commands` run
+when the slide appears. Use dotted names here, e.g. `["avatar.light", "stage"]`.
+
 | Action | Effect |
 | --- | --- |
 | `avatar.status` | Read the scene, figure, camera, available lights, tiling state and errors. |
