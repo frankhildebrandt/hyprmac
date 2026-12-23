@@ -3,7 +3,7 @@ import { MathUtils } from 'three'
 import { counting, decimals, format } from './number.mjs'
 import { ratings } from './rating.mjs'
 import { apart, glowing, ink, soft } from './style.mjs'
-import { fit, rise } from './text.mjs'
+import { alike, fit, rise } from './text.mjs'
 
 const { clamp } = MathUtils
 const gap = 34, points = 24, padding = 44
@@ -82,8 +82,17 @@ function spark(context, places, bottom, colour, progress) {
   })
 }
 
+/** The value that a tile reaches, and the room that its unit leaves. */
+function goalOf({ value, unit }, width, size, locale) {
+  const text = format(value, decimals([value], unit), locale)
+  return { text, limits: { width: width * (unit ? .72 : 1), size, least: 30, weight: 700 } }
+}
+
 export function paint(context, card, box, now, locale) {
   const places = areas(context, card, box), hasHistory = card.tiles.some(tile => tile.history)
+  const { width, height } = places[0], inner = width - 2 * padding, labelSize = Math.min(44, height * .15)
+  const usual = Math.min(150, height * (hasHistory ? .34 : .44)), goals = card.tiles.map(tile => goalOf(tile, inner, usual, locale))
+  const sizes = alike(context, goals).map(({ size }) => size), largest = Math.max(...sizes)
   card.tiles.forEach((tile, i) => {
     const arrival = now.arrival(i), area = places[i], colour = ratings[tile.rating] ?? card.accent
     if (!arrival) return
@@ -91,19 +100,19 @@ export function paint(context, card, box, now, locale) {
       context.globalAlpha = arrival * now.light(i)
       context.translate(0, (1 - arrival) * 60)
       pane(context, area, colour)
-      const { x, y, width, height } = area, inner = width - 2 * padding, labelSize = Math.min(44, height * .15)
-      const size = Math.min(150, height * (hasHistory ? .34 : .44)), top = hasHistory ? y + height * .3 : y + height * .36
+      const { x, y } = area, top = y + height * (hasHistory ? .3 : .36)
       const taken = tile.trend === undefined ? 0 : 20 + trendLine(context, tile.trend, {
         right: x + width - padding, y: y + padding * .7, width: inner * .5, size: labelSize, colour: tile.rating ? colour : soft, progress: arrival, locale,
       })
       const label = fit(context, tile.label, { width: inner - taken, size: labelSize, weight: 600 })
       rise(context, label, { x: x + padding, y: y + padding * .7, colour: soft, progress: arrival })
-      const digits = decimals([tile.value], tile.unit), limit = inner * (tile.unit ? .72 : 1)
-      const amount = counting(context, format(now.value(i), digits, locale), format(tile.value, digits, locale), { width: limit, size, least: 30, weight: 700 })
-      rise(context, amount, { x: x + padding, y: top, colour: ink, progress: arrival })
+      const { text: goal, limits } = goals[i], digits = decimals([tile.value], tile.unit)
+      const amount = counting(context, format(now.value(i), digits, locale), goal, { ...limits, size: sizes[i] })
+      const high = top + (usual - largest) / 2 + (largest - amount.size) * .92
+      rise(context, amount, { x: x + padding, y: high, colour: ink, progress: arrival })
       if (tile.unit) {
         const unit = fit(context, tile.unit, { width: inner - amount.width - 18, size: Math.max(34, amount.size * .42), least: 22, weight: 500 })
-        rise(context, unit, { x: x + padding + amount.width + 18, y: top + (amount.size - unit.size) * .92, colour: soft, progress: arrival })
+        rise(context, unit, { x: x + padding + amount.width + 18, y: high + (amount.size - unit.size) * .92, colour: soft, progress: arrival })
       }
       if (tile.history) spark(context, line(tile.history, i, card.tiles.length, area, now), y + height - 8, colour, arrival)
     })

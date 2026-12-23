@@ -298,3 +298,14 @@ test('the points of all columns have one size, unless a single one is very long'
   const [short, ...long] = sizes(['kurz'], ['Donaudampfschifffahrtsgesellschaftskapitän'])
   assert.ok(short > 1.2 * long[0], `${short} ${long}`)
 })
+
+test('the values of all tiles stand on one line and have one size, unless a single one is very long', () => {
+  const values = (...tiles) => written({ title: 'Stand', tiles: tiles.map(([value, unit]) => ({ label: 'Name', value, unit })) })
+    .filter(({ text, size }) => /^[\d.,]+$/.test(text) && size > 30)
+  const even = values([12840], [82, 'ms'], [7])
+  assert.equal(even.length, 3)
+  assert.equal(new Set(even.map(({ size }) => size)).size, 1)
+  const uneven = values([7], [125e12])
+  assert.ok(uneven[0].size > 1.2 * uneven[1].size, JSON.stringify(uneven))
+  for (const row of [even, uneven]) assert.ok(row.every(({ y }) => Math.abs(y - row[0].y) < 1e-6), JSON.stringify(row))
+})
