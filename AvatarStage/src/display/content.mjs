@@ -2,11 +2,16 @@
 import { sourceOf } from '../cards/aside.mjs'
 import { card } from '../cards/card.mjs'
 import { pictures } from '../pictures.mjs'
+import { loadTexture } from '../texture.mjs'
+import { album, albumOf } from './album.mjs'
 
-export function contents(report, load, createCard = card) {
-  const slides = pictures(report, load), cards = new Map()
+/** The addresses of everything that a card needs, as one. */
+const neededBy = card => card.pictures ? albumOf(card.pictures.map(({ file }) => file)) : sourceOf(card)
+
+export function contents(report, load = loadTexture, createCard = card) {
+  const slides = pictures(report, album(load)), cards = new Map()
   let wanted
-  const picture = () => wanted?.card ? sourceOf(wanted.card) : wanted?.source
+  const picture = () => wanted?.card ? neededBy(wanted.card) : wanted?.source
 
   function set(next) {
     wanted = next
@@ -14,10 +19,10 @@ export function contents(report, load, createCard = card) {
   }
 
   /** The card of a source lives on while its values change. */
-  function painted(time, image) {
+  function painted(time, { image, images } = {}) {
     if (!cards.has(wanted.source)) cards.set(wanted.source, createCard())
     const shown = cards.get(wanted.source)
-    shown.set({ ...wanted, image }, time)
+    shown.set({ ...wanted, image, images }, time)
     return { ...wanted, texture: shown.texture, point: shown.area(wanted.focus) ?? wanted.point }
   }
 
@@ -25,7 +30,7 @@ export function contents(report, load, createCard = card) {
   function ready(time) {
     const source = picture(), texture = source && slides.get(source)
     if (source && !texture) return undefined
-    if (wanted?.card) return painted(time, texture?.image)
+    if (wanted?.card) return painted(time, texture)
     return texture && { ...wanted, texture }
   }
 

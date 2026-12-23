@@ -13,7 +13,7 @@ enum MarkdownBlock: Equatable {
   /// The text continues the previous list item.
   case continuation(String)
   case row([String])
-  case picture(String)
+  case picture(String, label: String)
   case code(String, language: String)
   case comment(String)
 }
@@ -81,10 +81,10 @@ struct MarkdownReader: Sequence, IteratorProtocol {
       return .heading(String(match.1))
     }
     if let match = text.wholeMatch(of: /(?i)<img\s[^>]*?src=["'](.+?)["'][^>]*>/) {
-      return .picture(String(match.1))
+      return .picture(String(match.1), label: "")
     }
-    if let match = text.wholeMatch(of: /!\[.*?\]\(<?(.+?)>?(\s+".*")?\)/) {
-      return .picture(String(match.1))
+    if let match = text.wholeMatch(of: /!\[(.*?)\]\(<?(.+?)>?(\s+".*")?\)/) {
+      return .picture(String(match.2), label: String(match.1))
     }
     if text.hasPrefix("|") { return .row(cells(text)) }
     if text.hasPrefix(">") { return block(text.dropFirst().trimmingCharacters(in: .whitespaces)) }

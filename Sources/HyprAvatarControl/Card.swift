@@ -21,7 +21,8 @@ package struct Card: Codable, Equatable, Sendable {
     package let unit: String?
   }
 
-  static let contents = "items, number, chart, tiles, steps, columns, table, code and timer"
+  static let contents =
+    "items, number, chart, tiles, steps, columns, table, code, timer and pictures"
   static let maxItems = 8
   static let itemLimit = 160
   static let maxTitle = 160
@@ -45,18 +46,19 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var table: Table?
   package private(set) var code: String?
   package private(set) var timer: Timer?
+  package internal(set) var pictures: [Picture]?
   /// Stands beside the other parts. First the path of the file, then the address of the copy.
   package internal(set) var picture: String?
   /// The text of a QR code, beside the other parts or alone.
   package private(set) var qr: String?
   package private(set) var accent: String?
 
-  /// List items, values, tiles, steps, columns, rows of a table or lines of code. The figure can point at each of them.
+  /// List items, values, tiles, steps, columns, rows of a table, lines of code or pictures. The figure can point at each of them.
   package var entries: Int {
     let lines = code?.split(separator: "\n", omittingEmptySubsequences: false)
     return [
       items?.count, chart?.values.count, tiles?.count, steps?.count, columns?.count,
-      table?.rows.count, lines?.count,
+      table?.rows.count, lines?.count, pictures?.count,
     ].compactMap(\.self).first ?? 0
   }
 
@@ -79,13 +81,21 @@ package struct Card: Codable, Equatable, Sendable {
     table = try fields.take("table").map(Table.init)
     code = try fields.take("code").map(Self.code)
     timer = try fields.take("timer").map(Timer.init)
+    pictures = try fields.take("pictures").map {
+      try Self.list("pictures", Picture.range, $0, Picture.init)
+    }
     picture = try fields.path("picture", of: "a picture")
     qr = try fields.text("qr", limit: Self.maxLink)
     try fields.finish()
     guard picture == nil || qr == nil else {
       throw CommandError("A card shows either picture or qr")
     }
-    let contents = [items as Any?, number, chart, tiles, steps, columns, table, code, timer].count {
+    guard pictures == nil || (picture == nil && qr == nil) else {
+      throw CommandError("A card with pictures has no room for picture or qr")
+    }
+    let contents = [
+      items as Any?, number, chart, tiles, steps, columns, table, code, timer, pictures,
+    ].count {
       $0 != nil
     }
     guard contents < 2 else { throw CommandError("A card holds only one of " + Self.contents) }

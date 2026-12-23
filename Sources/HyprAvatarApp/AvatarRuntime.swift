@@ -105,7 +105,7 @@ import HyprIPC
       let patch = try DisplayPatch(args[1])
       next.show(
         try patch.applied(
-          to: next.display, source: patch.file.map(files.slides.take), side: next.freeSide),
+          to: next.display, sources: patch.files.map(files.slides.take), side: next.freeSide),
         timer: patch.hasCard ? .againWhenOver : .goesOn)
       show(next)
     case .removeDisplay:

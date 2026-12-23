@@ -9,7 +9,7 @@ struct MarkdownSlide {
   private var list = MarkdownList()
   private var rows: [[String]] = []
   private var code: String?
-  private var picture: String?
+  private var pictures: [Message] = []
   private var notes: [String] = []
   private var words: [String] = []
   private var extras: Message = [:]
@@ -34,9 +34,12 @@ struct MarkdownSlide {
       if !cells.allSatisfy({ $0.wholeMatch(of: /:?-+:?/) != nil }) {
         rows.append(cells.map(MarkdownText.plain))
       }
-    case .picture(let file) where file.contains("://"):
+    case .picture(let file, _) where file.contains("://"):
       throw CommandError("Save the picture on this Mac first and name the file: " + file)
-    case .picture(let file): try Self.set(&picture, file, "picture")
+    case .picture(let file, let label):
+      var picture: Message = ["file": file]
+      picture["label"] = label.isEmpty ? nil : MarkdownText.plain(label)
+      pictures.append(picture)
     case .code(let text, language: "slide"):
       extras.merge(try Self.decoded(text)) { $1 }
     case .code(let text, _): try Self.set(&code, text, "block of source code")
@@ -44,13 +47,14 @@ struct MarkdownSlide {
     }
   }
 
-  /// The points, the table and the source code. A card accepts only one of them.
+  /// The points, the table, the source code and several pictures. A card accepts only one of them.
   private var content: Message {
     var content = list.fields
     if let columns = rows.first {
       content["table"] = ["columns": columns, "rows": Array(rows.dropFirst())]
     }
     content["code"] = code
+    content["pictures"] = pictures.count > 1 ? pictures : nil
     return content
   }
 
@@ -67,6 +71,7 @@ struct MarkdownSlide {
     slide["say"] = words.isEmpty ? nil : words.joined(separator: " ")
     slide["shown"] = list.revealsPoints ? 1 : nil
     slide.merge(extras) { $1 }
+    let picture = pictures.count == 1 ? pictures[0]["file"] : nil
     if !card.isEmpty {
       card["picture"] = card["picture"] ?? picture
       slide["card"] = card

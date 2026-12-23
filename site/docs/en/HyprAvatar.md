@@ -261,12 +261,14 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `code` | Source code with up to 20 lines, in colors. |
 | `timer` | Countdown of `seconds`, at most 24 hours. |
+| `pictures` | 2 to 4 pictures side by side, such as before and after. Each one is an absolute path or an object with `file` and `label`. |
 | `picture` | Absolute path of a picture that stands to the right of the other parts. |
 | `qr` | Link or text of up to 500 characters as a QR code, beside the other parts or alone. |
 | `accent` | Color, such as `#46d6ff`. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `columns`,
-`table`, `code` and `timer`, and also either `picture` or `qr`. With `focus` the
+`table`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+no room for these beside `pictures`. With `focus` the
 figure points at an entry, such as a point, a tile or a line of code, and the others
 step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
 
@@ -275,6 +277,9 @@ hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table":
   "columns": ["Team", "2025", "2026"],
   "rows": [["Nord", "4,1", "5,6"], ["Süd", "3,0", "2,9"]] } } }'
 hyprmacctl avatar display set '{ "card": { "title": "Kaffeepause", "timer": { "seconds": 600 } } }'
+hyprmacctl avatar display set '{ "card": { "title": "Die neue Suche", "pictures": [
+  { "file": "/Users/me/Slides/before.png", "label": "Vorher" },
+  { "file": "/Users/me/Slides/after.png", "label": "Nachher" }] } }'
 hyprmacctl avatar display set '{ "card": { "title": "Fragen?", "qr": "https://example.com/fragen" } }'
 ```
 
@@ -369,6 +374,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | `- [x]` and `- [ ]` | Finished and open steps. |
 | Table, code block | Table and source code on the card. |
 | `![](picture.png)` | Alone, the picture or movie fills the display. Otherwise the picture stands on the card beside the text. The path starts at the folder of the file. |
+| Several pictures | 2 to 4 stand side by side. The text in `![Before](a.png)` is the label. |
 | `<!-- text -->` | Notes for you. |
 | `<!-- say: text -->` | The figure [speaks](#speech) this text. |
 | Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |

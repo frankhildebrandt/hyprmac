@@ -52,7 +52,7 @@ package struct Deck: Codable, Equatable, Sendable {
   /// The first slide always has content of its own.
   package var isAtFirstSlide: Bool { steps[step].slide == 0 }
 
-  package var pictures: [String] { slides.compactMap(\.display.picture) }
+  package var pictures: [String] { slides.flatMap(\.display.pictures) }
 
   /// The place in the talk and the notes for it. A slide that reveals its entries also tells the step.
   package var summary: Message {

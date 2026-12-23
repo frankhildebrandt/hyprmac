@@ -13,7 +13,7 @@ struct SavedScene {
     state.restore(lights, addons)
     if let photo = state.photo, !files.photos.store.contains(photo.source) { state.photo = nil }
     let hasSlide = files.slides.store.contains
-    if let picture = state.display?.picture, !hasSlide(picture) { state.show(nil) }
+    if let display = state.display, !display.pictures.allSatisfy(hasSlide) { state.show(nil) }
     state.deck?.pause()
     if let deck = state.deck, !deck.pictures.allSatisfy(hasSlide) { state.deck = nil }
     return state
