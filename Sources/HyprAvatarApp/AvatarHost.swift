@@ -32,10 +32,11 @@ import HyprWindowing
   private var monitor: Any?
   private var shown: AvatarSettings?
   private var knowsKeychain = false
-  private var listed: [AddonManifest]?
   private var focused: FocusedKeys?
   private let loudspeaker = Loudspeaker()
-  private lazy var menu = AvatarMenu { [weak self] in self?.runtime.run($0) }
+  private lazy var menu = AvatarMenu(
+    sections: { [weak self] in self?.runtime.actions.map(MenuSection.all) ?? [] },
+    send: { [weak self] in self?.runtime.run($0) })
   private lazy var microphone = Microphone(
     heard: { [weak self] in self?.window.stage.hear($0) },
     failed: { [weak self] in self?.report($0) })
@@ -123,14 +124,13 @@ import HyprWindowing
   }
 
   private func present(_ state: StageState) {
-    if shown != runtime.settings || listed != runtime.addons {
+    if shown != runtime.settings {
       if shown != nil { unlockVoice() }
-      (shown, listed) = (runtime.settings, runtime.addons)
+      shown = runtime.settings
       focused = try? FocusedKeys(runtime.settings.shortcuts.local)
-      menu.update(runtime.settings, addons: runtime.addons)
+      NSApp.mainMenu = menu.bar()
     }
     window.stage.show(state)
-    menu.isListening = state.microphone == true
     microphone.listen(state.microphone == true)
   }
 

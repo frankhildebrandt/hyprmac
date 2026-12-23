@@ -34,7 +34,7 @@ package typealias FilmShoot =
     (self.shoot, self.ended) = (shoot, ended)
   }
 
-  private var isRunning: Bool { job?.phase == .running }
+  var isRunning: Bool { job?.phase == .running }
 
   /// The pictures that the film still needs, even if the live stage has already forgotten them.
   var slides: Set<String> { isRunning ? Set(job?.talk.deck.pictures ?? []) : [] }

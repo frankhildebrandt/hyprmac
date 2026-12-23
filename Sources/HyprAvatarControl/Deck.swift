@@ -61,6 +61,8 @@ package struct Deck: Codable, Equatable, Sendable {
   /// A loop has no end.
   package var isAtEnd: Bool { step == steps.count - 1 && loop != true }
 
+  package var isAtStart: Bool { step == 0 }
+
   /// The first slide always has content of its own.
   package var isAtFirstSlide: Bool { index == 0 }
 

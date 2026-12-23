@@ -10,7 +10,7 @@ beschrieben. Dort findest du auch [Effekte](HyprAvatar.md#effekte) und
 
 Eine Glasplatte neben der Figur zeigt Folien, Diagramme und Screenshots in ihren
 eigenen Farben. In einem hochkanten Fenster schwebt sie über der Figur. Wähle im
-Menü **Szene** den Eintrag **Folie zeigen …** oder nenne den absoluten Pfad:
+Menü **Vortrag** den Eintrag **Folie zeigen …** oder nenne den absoluten Pfad:
 
 ```sh
 hyprmacctl avatar display set '{ "file": "/Users/me/Slides/sales.png" }'
@@ -319,7 +319,7 @@ In einem Vortrag mit `autoplay` wartet die Folie, bis er abgelaufen ist.
 ## Vorträge
 
 Ein Vortrag ist eine Reihe von Folien auf einer großen Anzeige. Am einfachsten
-nimmst du ein PDF, etwa aus Keynote oder PowerPoint: Wähle im Menü **Szene** den
+nimmst du ein PDF, etwa aus Keynote oder PowerPoint: Wähle im Menü **Vortrag** den
 Eintrag **Vortrag öffnen …** oder nenne den absoluten Pfad. Jede Seite wird eine
 Folie. Eine Linie unter der Anzeige zeigt, wie weit du bist.
 
@@ -527,7 +527,7 @@ der Bühne. Erst dann liegt die Datei an ihrem Platz.
 - Es entsteht immer nur ein Film oder PDF. Beendest du die App, geht der halbe verloren.
 
 Auf einem Apple-Silicon-Mac dauert der Export in 1920 × 1080 mit 30 Bildern je Sekunde etwa
-halb so lange wie der Vortrag. Im Menü findest du ihn unter **Szene → Als Film exportieren…**.
+halb so lange wie der Vortrag. Im Menü findest du ihn unter **Vortrag → Als Film exportieren…**.
 
 ## Folien als PDF
 
@@ -554,7 +554,7 @@ Antwort mit `pages` die Zahl der Seiten. Auch `avatar.status`, der Hinweis am En
 - `say`, `notes` und `commands` stehen nicht im PDF. Der Export wartet deshalb auch nicht auf
   die Stimme.
 
-Im Menü findest du ihn unter **Szene → Folien als PDF exportieren…**.
+Im Menü findest du ihn unter **Vortrag → Folien als PDF exportieren…**.
 
 ## Sprechen
 
@@ -573,7 +573,7 @@ Text löst den alten ab. Währenddessen kannst du Gesten, Folien und Effekte abs
 ### Selbst durch die Figur sprechen
 
 Die Figur kann die Lippen auch zu deiner eigenen Stimme bewegen, etwa in einer
-Videokonferenz oder Aufnahme. Wähle im Menü **HyprAvatar → Lippen folgen dem Mikrofon**
+Videokonferenz oder Aufnahme. Wähle im Menü **Figur → Lippen folgen dem Mikrofon**
 oder rufe den Befehl auf:
 
 ```sh

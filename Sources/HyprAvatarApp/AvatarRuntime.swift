@@ -39,6 +39,13 @@ import HyprIPC
 
   package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
 
+  /// Missing until the first scene is there.
+  var actions: StageActions? {
+    state.map {
+      StageActions(state: $0, settings: settings, addons: addons, isExporting: films.isRunning)
+    }
+  }
+
   package init(
     environment: AvatarEnvironment, voice: VoiceDesk, play: @escaping @MainActor (Data?) -> Void,
     register: @escaping ([String: [String]]) throws -> Void,

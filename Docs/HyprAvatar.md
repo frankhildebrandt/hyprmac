@@ -108,6 +108,18 @@ Bewegung läuft danach noch. `stage` im Status meldet `loading`, `ready` oder
 Folien, Karten, Vorträge, Sprache und Film beschreibt das Kapitel
 [Vorträge mit HyprAvatar](AvatarTalks.md).
 
+### Menü
+
+Das Menü ist nach den Dingen auf der Bühne geordnet. Es liest beim Öffnen den aktuellen
+Zustand: Ein Häkchen zeigt, was gerade gilt, und was gerade nicht geht, ist grau.
+
+| Menü | Inhalt |
+| --- | --- |
+| **HyprAvatar** | Add-ons installieren, Schlüssel für die Stimme, Konfiguration, Beenden. |
+| **Bühne** | Licht, Kamera, Raum, Requisiten, Effekte, Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
+| **Figur** | Aussehen, Stimmung, Gesten, Mikrofon und Sprechen beenden. |
+| **Vortrag** | Öffnen, blättern, abspielen, beenden, einzelne Folien, Design und Export. |
+
 ### Kamera und Fenster
 
 `auto` ist die Voreinstellung. Der Ausschnitt richtet sich nach der Größe der
@@ -178,7 +190,7 @@ hyprmacctl avatar scene set '{ "backdrop": "holodeck", "ambient": 0.3 }'
 ### Foto als Hintergrund
 
 Ein Foto füllt Wand und Boden hinter der Szene, ohne sich zu verzerren. Wähle im
-Menü **Szene** den Eintrag **Foto als Hintergrund …** oder nenne den absoluten
+Menü **Bühne** den Eintrag **Foto als Hintergrund …** oder nenne den absoluten
 Pfad:
 
 ```sh
@@ -320,7 +332,7 @@ Trage das Skript mit seinem ganzen Pfad in `~/.claude/settings.json` ein:
 
 Ein Add-on ist eine Figur, ein Raum oder eine Requisite. Im Repository liegen
 drei [Beispiele](../Examples/avatar-addons): ein Glücksrad, ein Blechroboter und
-eine Galerie. Wähle im Menü **Add-ons** den Eintrag **Add-on installieren …**
+eine Galerie. Wähle im Menü **HyprAvatar** den Eintrag **Add-on installieren …**
 oder nenne den absoluten Pfad des Ordners:
 
 ```sh
