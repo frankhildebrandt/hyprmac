@@ -56,13 +56,16 @@ test('solid bars only emerge after the reveal and sink before the glass breaks u
 test('the lens lights first and remains after fan and glass', async () => {
   const scene = new Scene()
   const screen = display(scene, assert.fail, async () => ({ image: { width: 160, height: 90 }, dispose() {} }))
+  const lamp = scene.getObjectByName('Lens glow').material.uniforms.lamp
+  const fan = scene.getObjectByName('Light fan')
+  const glass = scene.getObjectByName('Glass')
   const draw = time => {
     screen.draw(time, new Vector3(), 1.6, 1.5)
-    return ['Lens glow', 'Light fan', 'Glass'].map(name => scene.getObjectByName(name).visible)
+    return [lamp.value > .1, fan.visible, glass.visible]
   }
   screen.set(slide('scan'))
   await screen.settled()
-  draw(0)
+  assert.deepEqual(draw(0), [false, false, false])
   assert.deepEqual(draw(.08), [true, false, false])
   assert.ok(scene.getObjectByName('Projector').material.opacity > .1)
   assert.deepEqual(draw(.18), [true, true, false])
@@ -71,6 +74,7 @@ test('the lens lights first and remains after fan and glass', async () => {
   draw(2)
   assert.deepEqual(draw(2.94), [true, true, false])
   assert.deepEqual(draw(3.03), [true, false, false])
+  assert.deepEqual(draw(3.09), [false, false, false])
 })
 
 test('film and live begin a ready slide at the cue even between frames', async () => {
