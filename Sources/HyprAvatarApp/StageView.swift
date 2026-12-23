@@ -84,7 +84,7 @@ import WebKit
     return data
   }
 
-  private func load() {
+  func load() {
     phase = .loading
     if let page = StageFiles.page { view.load(URLRequest(url: page)) }
   }
@@ -107,8 +107,13 @@ import WebKit
   }
 
   private func fail(_ error: any Error) {
+    phase = .failed(Self.reason(error))
+  }
+
+  /// What the script says is more helpful than that it has failed.
+  static func reason(_ error: any Error) -> String {
     let detail = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String
-    phase = .failed(detail ?? error.localizedDescription)
+    return detail ?? error.localizedDescription
   }
 
   /// A reload clears the page. Its drawing and the scene start again when it has finished.

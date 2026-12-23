@@ -1,0 +1,181 @@
+import AVFoundation
+import AppKit
+import HyprAvatarControl
+import HyprIPC
+import Testing
+
+@testable import HyprAvatarApp
+
+private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
+
+/// Makes real films in WebKit without a window. Run through scripts/check-avatar-stage.sh.
+@MainActor private final class Location {
+  let folder = FileManager.default.temporaryDirectory.appending(path: "film-" + UUID().uuidString)
+  var file: URL { folder.appending(path: "film.mp4") }
+  private var addons: URL { folder.appending(path: "addons") }
+  private(set) var progress: [Double] = []
+
+  init() throws {
+    try FileManager.default.createDirectory(
+      at: folder.appending(path: "slides"), withIntermediateDirectories: true)
+    for (name, color) in [("red", NSColor.red), ("blue", NSColor.blue)] {
+      try plain(color).write(to: folder.appending(path: "slides/\(name).png"))
+    }
+  }
+
+  /// A prop with this module lies in the folder of the installed add-ons.
+  func install(_ id: String, module: String) throws {
+    let prop = addons.appending(path: id)
+    try FileManager.default.createDirectory(at: prop, withIntermediateDirectories: true)
+    let manifest =
+      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"prop","main":"main.js","prompt":"A \#(id)"}"#
+    try manifest.write(to: prop.appending(path: "addon.json"), atomically: true, encoding: .utf8)
+    try module.write(to: prop.appending(path: "main.js"), atomically: true, encoding: .utf8)
+  }
+
+  /// The commands prepare the stage before the talk.
+  func shoot(
+    _ deck: String, _ format: FilmFormat, on commands: [[String]] = [], isSilent: Bool = false
+  ) async throws -> FilmReader {
+    let voice = VoiceDesk(
+      send: { _ in
+        (try JSONEncoder().encode(["audioContent": hum.wav.base64EncodedString()]), 200)
+      }, listen: { _, _ in [] })
+    voice.use(try GoogleVoice("de-DE-Chirp3-HD-Kore"))
+    if !isSilent { voice.unlock("secret") }
+    let lights = LightTable()
+    var store = AddonStore(addons)
+    _ = try store.load()
+    var stage = try StageState(light: "holodeck", camera: .auto, lights: lights)
+    for args in commands { try stage.apply(args, lights: lights, addons: store.addons) }
+    let talk = FilmTalk(
+      deck: try DeckPlan(deck).deck(pages: [], side: .right) { $0 }.film(), stage: stage,
+      voice: voice, lights: lights, addons: store.addons)
+    try await talk.waitForVoice()
+    let studio = FilmStudio(
+      files: URL(filePath: try #require(files)), addons: addons, pictures: folder)
+    try await studio.shoot(talk, format, file) { progress.append($0) }
+    return try await FilmReader(file)
+  }
+
+  func close() { try? FileManager.default.removeItem(at: folder) }
+}
+
+/// One second of a low tone.
+private let hum = Recording(
+  samples: (0..<24000).reduce(into: Data()) { data, index in
+    let level = Int16(12000 * sin(Double(index) * 2 * .pi * 220 / 24000 + .pi / 2))
+    withUnsafeBytes(of: level.littleEndian) { data.append(contentsOf: $0) }
+  }, rate: 24000)
+
+private func plain(_ color: NSColor) throws -> Data {
+  let picture = try #require(
+    NSBitmapImageRep(
+      bitmapDataPlanes: nil, pixelsWide: 160, pixelsHigh: 90, bitsPerSample: 8, samplesPerPixel: 4,
+      hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+  NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: picture)
+  color.set()
+  NSRect(x: 0, y: 0, width: 160, height: 90).fill()
+  return try #require(picture.representation(using: .png, properties: [:]))
+}
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aFilmHasItsShapeItsSlidesAndItsSoundAtTheRightTime() async throws {
+  let set = try Location()
+  defer { set.close() }
+  let film = try await set.shoot(
+    #"{"transition":"cut","slides":[{"file":"/slides/red.png","seconds":3},{"file":"/slides/blue.png","say":"Guten Tag."}]}"#,
+    FilmFormat(width: 640, height: 360, fps: 25))
+
+  #expect(film.size == CGSize(width: 640, height: 360) && abs(film.seconds - 5.2) < 0.05)
+  let times = try film.times()
+  #expect(times.count == 130)
+  #expect(zip(times, times.dropFirst()).allSatisfy { abs($1 - $0 - 0.04) < 1e-6 })
+  #expect(set.progress == set.progress.sorted() && set.progress.last == 1)
+
+  let (first, second) = (try await film.picture(at: 2.9), try await film.picture(at: 3.5))
+  let before = try #require(first.colorAt(x: 450, y: 170))
+  let after = try #require(second.colorAt(x: 450, y: 170))
+  #expect(before.redComponent > 0.8 && before.blueComponent < 0.2, "\(before)")
+  #expect(after.blueComponent > 0.8 && after.redComponent < 0.2, "\(after)")
+  #expect(abs(try #require(try film.soundBegins()) - 3) < 0.03)
+  let speaking = try await film.picture(at: 3.4)
+  #expect(subtitle(first) == 0 && subtitle(speaking) > 60)
+}
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aFilmWithoutAVoiceHasASilentTrack() async throws {
+  let set = try Location()
+  defer { set.close() }
+  let film = try await set.shoot(
+    #"{"slides":[{"card":{"title":"a"},"say":"Guten Tag.","seconds":2}]}"#,
+    FilmFormat(width: 240, height: 320, fps: 12), isSilent: true)
+  #expect(film.size == CGSize(width: 240, height: 320) && film.seconds >= 2)
+  #expect(try film.soundBegins() == nil)
+}
+
+/// The prop takes its time, but the film waits for it.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func everyAddonIsThereInTheFirstPicture() async throws {
+  let set = try Location()
+  defer { set.close() }
+  try set.install(
+    "crate",
+    module: """
+      export default async ({ THREE }) => {
+        await new Promise((done) => setTimeout(done, 700))
+        const root = new THREE.Group()
+        root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xff00ff })))
+        root.children[0].position.y = 0.5
+        return { root }
+      }
+      """)
+  let film = try await set.shoot(
+    #"{"slides":[{"card":{"title":"a"},"seconds":1}]}"#,
+    FilmFormat(width: 480, height: 320, fps: 12), on: [["avatar.prop.set", #"{"id":"crate"}"#]])
+  let magenta = try await film.picture(at: 0).count { $0 > 0.7 && $1 < 0.5 && $2 > 0.7 }
+  #expect(magenta > 300)
+}
+
+/// An add-on that never finishes must not hold up whoever cancels.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aCancelledFilmEndsAtOnceAndLeavesNoFile() async throws {
+  let set = try Location()
+  defer { set.close() }
+  try set.install("sloth", module: "export default () => new Promise(() => {})")
+  let format = FilmFormat(width: 480, height: 320, fps: 12)
+  let deck = #"{"slides":[{"card":{"title":"a"},"seconds":60}]}"#
+  let stuck = Task {
+    try await set.shoot(deck, format, on: [["avatar.prop.set", #"{"id":"sloth"}"#]])
+  }
+  try await Task.sleep(for: .seconds(2))
+  stuck.cancel()
+  await #expect(throws: CancellationError.self) { try await stuck.value }
+  let running = Task { try await set.shoot(deck, format) }
+  #expect(await eventually { !set.progress.isEmpty })
+  #expect(FileManager.default.fileExists(atPath: set.file.path))
+  running.cancel()
+  await #expect(throws: CancellationError.self) { try await running.value }
+  #expect(!FileManager.default.fileExists(atPath: set.file.path))
+}
+
+/// How many points beside the feet of the figure are as bright as the words of a subtitle.
+@MainActor private func subtitle(_ picture: NSBitmapImageRep) -> Int {
+  picture.count(left: 0.5, top: 0.8) { min($0, $1, $2) > 0.7 }
+}
+
+extension NSBitmapImageRep {
+  /// Count the points whose red, green and blue fulfil a condition, right of and below these parts of the picture.
+  fileprivate func count(
+    left: Double = 0, top: Double = 0, where fits: (CGFloat, CGFloat, CGFloat) -> Bool
+  ) -> Int {
+    let columns = Int(Double(pixelsWide) * left)..<pixelsWide
+    return (Int(Double(pixelsHigh) * top)..<pixelsHigh).reduce(0) { sum, y in
+      sum
+        + columns.count { x in
+          guard let color = colorAt(x: x, y: y) else { return false }
+          return fits(color.redComponent, color.greenComponent, color.blueComponent)
+        }
+    }
+  }
+}
