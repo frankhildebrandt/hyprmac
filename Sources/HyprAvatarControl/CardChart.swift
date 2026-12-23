@@ -4,13 +4,21 @@ extension Card {
   /// One or several values for each label.
   package struct Chart: Codable, Equatable, Sendable {
     package enum Kind: String, CaseIterable, Codable, Sendable {
-      case bars, line, ring, waterfall
+      case bars, line, ring, waterfall, heatmap
 
       var limit: Int {
         switch self {
-        case .bars, .waterfall: 12
+        case .bars, .waterfall, .heatmap: 12
         case .line: 31
         case .ring: 8
+        }
+      }
+
+      var maxSeries: Int {
+        switch self {
+        case .bars, .line: 5
+        case .heatmap: 24
+        case .ring, .waterfall: 1
         }
       }
     }
@@ -59,7 +67,6 @@ extension Card {
       }
     }
 
-    static let maxSeries = 5
     static let seriesLimit = 40
 
     package let kind: Kind
@@ -77,7 +84,7 @@ extension Card {
         let known = Kind.allCases.map(\.rawValue).joined(separator: ", ")
         throw CommandError("Expected kind of the chart as one of \(known)")
       }
-      let series = try fields.take("series").map(Self.names)
+      let series = try fields.take("series").map { try Self.names($0, for: kind) }
       let stacked = try fields.flag("stacked")
       guard let list = fields.take("values") as? [Any],
         (kind == .line ? 2 : 1)...kind.limit ~= list.count
@@ -104,44 +111,15 @@ extension Card {
       }
     }
 
-    private static func names(_ value: Any) throws -> [String] {
-      guard let names = value as? [String], 2...maxSeries ~= names.count,
+    private static func names(_ value: Any, for kind: Kind) throws -> [String] {
+      let limit = max(2, kind.maxSeries)
+      guard let names = value as? [String], 2...limit ~= names.count,
         names.allSatisfy({ 1...seriesLimit ~= $0.count })
       else {
         throw CommandError(
-          "Expected series as 2 to \(maxSeries) names of up to \(seriesLimit) characters")
+          "Expected series as 2 to \(limit) names of up to \(seriesLimit) characters")
       }
       return names
-    }
-
-    private func check() throws {
-      guard solid == nil || [.bars, .waterfall].contains(kind) else {
-        throw CommandError("Only bars and a waterfall can be solid")
-      }
-      guard series == nil || [.bars, .line].contains(kind) else {
-        throw CommandError("A \(kind.rawValue) shows only one series")
-      }
-      try checkTotals()
-      if kind == .ring {
-        guard values.allSatisfy({ $0.value >= 0 }) else {
-          throw CommandError("A ring shows only values from 0")
-        }
-      }
-      guard stacked == nil || series != nil else { throw CommandError("stacked needs series") }
-      guard stacked == nil || values.allSatisfy({ $0.values?.allSatisfy { $0 >= 0 } ?? true })
-      else { throw CommandError("Only values from 0 can be stacked") }
-    }
-
-    private func checkTotals() throws {
-      guard kind == .waterfall else {
-        guard values.allSatisfy({ $0.total == nil }) else {
-          throw CommandError("Only a waterfall has a total")
-        }
-        return
-      }
-      guard values.first?.total == nil else {
-        throw CommandError("A waterfall begins with a value, not with a total")
-      }
     }
 
     /// All numbers change while the chart is visible.

@@ -93,7 +93,8 @@ extension Card {
       [
         "label": text(Chart.Entry.labelLimit), "value": ["type": "number"],
         "values": list(
-          1...Chart.maxSeries, ["type": "number"], "Instead of value, one number for each series"),
+          1...Chart.Kind.heatmap.maxSeries, ["type": "number"],
+          "Instead of value, one number for each series"),
         "total": [
           "type": "boolean",
           "description": "Instead of value, the sum of a waterfall up to here",
@@ -105,8 +106,8 @@ extension Card {
         "values": list(1...Chart.Kind.line.limit, entry),
         "unit": text(24, "Such as % or km"),
         "series": list(
-          2...Chart.maxSeries, text(Chart.seriesLimit),
-          "Names of several bars or lines, such as this year and last year. Each entry then has values."
+          2...Chart.Kind.heatmap.maxSeries, text(Chart.seriesLimit),
+          "Names of up to \(Chart.Kind.bars.maxSeries) bars or lines, such as this year and last year, or of the columns of a heatmap, such as hours. Each entry then has values."
         ),
         "stacked": [
           "type": "boolean",
@@ -119,7 +120,7 @@ extension Card {
             "Bars come out of the display as blocks of light in 3D, also with series or stacked. Only for bars and waterfall.",
         ],
       ], ["kind", "values"],
-      "Up to \(Chart.Kind.bars.limit) entries for bars, \(Chart.Kind.line.limit) for the points of a line or \(Chart.Kind.ring.limit) for the shares of a ring. A waterfall leads from one amount to another, such as from sales to profit: every value is a change, negative for a loss, total shows a sum."
+      "Up to \(Chart.Kind.bars.limit) entries for bars, \(Chart.Kind.line.limit) for the points of a line or \(Chart.Kind.ring.limit) for the shares of a ring. A waterfall leads from one amount to another, such as from sales to profit: every value is a change, negative for a loss, total shows a sum. A heatmap colours a table with a row for every entry and a column for every series, such as days and hours."
     )
   }
 

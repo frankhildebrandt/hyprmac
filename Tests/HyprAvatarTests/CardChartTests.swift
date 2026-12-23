@@ -24,6 +24,15 @@ private func card(_ json: String) throws -> Card {
   #expect(try chart(#"{"label":"x","values":[1,2]},{"label":"z","values":[3,4]}"#) != first)
 }
 
+@Test func aHeatmapHasOneColumnForEverySeries() throws {
+  let hours = (0..<24).map { "\"\($0)\"" }.joined(separator: ",")
+  let numbers = (0..<24).map(String.init).joined(separator: ",")
+  let day =
+    #"{"kind":"heatmap","series":[\#(hours)],"values":[{"label":"Mo","values":[\#(numbers)]}]}"#
+  let card = try card(day)
+  #expect(card.entries == 1 && card.chart?.series?.count == 24)
+}
+
 @Test func barsCanBeSolid() throws {
   let chart = { (more: String) in
     try card(#"{"kind":"bars","values":[{"label":"x","value":1}]\#(more)}"#).chart?.solid
@@ -53,6 +62,15 @@ private func card(_ json: String) throws -> Card {
   (#"{"kind":"ring","series":["a","b"],"values":[{"label":"x","values":[1,2]}]}"#, "one series"),
   (#"{"kind":"line","solid":true,"values":[{"value":1},{"value":2}]}"#, "Only bars"),
   (#"{"kind":"bars","values":[{"label":"x","total":true}]}"#, "Only a waterfall"),
+  (#"{"kind":"heatmap","values":[{"label":"x","value":1}]}"#, "heatmap needs series"),
+  (
+    #"{"kind":"heatmap","stacked":true,"series":["a","b"],"values":[{"label":"x","values":[1,2]}]}"#,
+    "cannot be stacked"
+  ),
+  (
+    #"{"kind":"bars","series":["a","b","c","d","e","f"],"values":[{"label":"x","values":[1,2,3,4,5,6]}]}"#,
+    "2 to 5 names"
+  ),
   (#"{"kind":"waterfall","values":[{"label":"x","total":true}]}"#, "begins with a value"),
   (
     #"{"kind":"waterfall","values":[{"label":"x","value":1},{"label":"y","value":1,"total":true}]}"#,

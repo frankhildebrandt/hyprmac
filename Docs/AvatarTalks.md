@@ -71,7 +71,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | Ein einleitender Satz zwischen Titel und Inhalt. |
 | `items` | Nummerierte Liste mit bis zu 8 Punkten. Mit `"bullets": true` stehen Punkte statt Zahlen davor. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
-| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. `waterfall` zeigt bis zu 12 [Schritte von einem Betrag zum anderen](#wasserfall). In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
+| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. `waterfall` zeigt bis zu 12 [Schritte von einem Betrag zum anderen](#wasserfall), `heatmap` eine [Tabelle aus Farben](#heatmap). In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
@@ -174,6 +174,24 @@ hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Vom Umsatz
 Jeder `value` ist eine Veränderung. Sein Balken beginnt dort, wo der vorige aufhört: grün nach
 oben, rot nach unten. Ein Eintrag mit `"total": true` hat keinen `value`. Er zeigt die Summe bis
 dahin und steht wieder auf der Grundlinie. Ändert sich ein Betrag, wandern alle folgenden mit.
+
+#### Heatmap
+
+`heatmap` färbt eine Tabelle ein. So fällt auf, wo etwas Besonderes ist, etwa zu welcher Stunde
+viele Anrufe kommen:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Wann ist viel los?",
+  "chart": { "kind": "heatmap", "unit": "Anrufe", "series": ["8 Uhr", "11 Uhr", "14 Uhr", "17 Uhr"], "values": [
+    { "label": "Montag", "values": [12, 48, 31, 9] },
+    { "label": "Mittwoch", "values": [8, 35, 40, 14] },
+    { "label": "Freitag", "values": [15, 52, 18, 3] }] } } }'
+```
+
+Jeder Eintrag ist eine Zeile, `series` nennt 2 bis 24 Spalten. Bis zu 12 Zeilen haben Platz. Je
+heller eine Zelle, desto höher ihr Wert. Die Skala darüber reicht vom kleinsten bis zum größten.
+Bei sehr vielen Zellen entfallen die Zahlen, und nur manche Spalten tragen einen Namen. `focus` und
+`shown` zählen die Zeilen.
 
 #### Abläufe und Architektur
 
