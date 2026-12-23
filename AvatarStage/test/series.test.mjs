@@ -59,3 +59,23 @@ test('many entries and long names stay on the card', () => {
     assert.ok(left >= 0 && left + width <= 1920, text)
   }
 })
+
+test('long amounts of the chosen entry stay before the next name', () => {
+  const long = [1234567, 2345678, 3456789, 4567891, 5678912]
+  for (const picture of [{}, { picture: '/a.png', image: { width: 900, height: 1200 } }]) {
+    const content = { ...picture, chart: { kind: 'bars', series: ['Nord', 'Süd', 'West', 'Ost', 'Mitte'], values: [{ label: 'Q1', values: long }, { label: 'Q2', values: long }] } }
+    const written = shown(content, { focus: 1 }), names = content.chart.series.map(name => written.find(({ text }) => text.startsWith(name.slice(0, 2))))
+    const amounts = written.filter(({ y }) => Math.abs(y - names[0].y) < 14).filter(({ text }) => /^\d/.test(text))
+    assert.ok(amounts.length >= 5)
+    amounts.slice(0, 4).forEach(({ x, text, size }, i) => assert.ok(x + text.length * size / 2 < names[i + 1].x - 40, `${text} ends at ${x + text.length * size / 2}, ${names[i + 1].x}`))
+  }
+})
+
+test('a part without a value leaves no trace in a stack', () => {
+  const { context } = surface(), drawn = [], content = chart('bars', [[2, 0, 4], [0, 0, 0]], { stacked: true })
+  const recorder = new Proxy(context, { get: (target, name) => name === 'roundRect' ? (...args) => drawn.push(args) : target[name], set: (target, name, value) => { target[name] = value; return true } })
+  const now = moment()
+  now.set({ values: values(content), count: 2 }, 0)
+  face(recorder, content, now.at(30), 'de')
+  assert.ok(drawn.every(([, , , height]) => height > 0), JSON.stringify(drawn))
+})
