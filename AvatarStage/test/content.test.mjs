@@ -267,3 +267,16 @@ test('a short unit stands beside every amount, a long one once above them', () =
     assert.ok(long.includes('Mio. €') && long.includes('95'))
   }
 })
+
+const twelve = kind => ({ title: 'x', chart: { kind, unit: 'km', values: ['Januar', 'Mai', 'September', 'Oktober'].flatMap(label => [0, 1, 2].map(i => ({ label, value: 1200 + i }))) } })
+
+test('with many columns even a short unit stands once above them', () => {
+  const texts = settled(twelve('bars'))
+  assert.equal(texts.filter(text => text.includes('km')).length, 1)
+})
+
+test('all names below the columns have the same size', () => {
+  const sizes = written(twelve('bars')).filter(({ text }) => /^(Jan|Mai|Sep|Okt)/.test(text)).map(({ size }) => size)
+  assert.ok(sizes.length > 6 && sizes[0] > 0, sizes.join())
+  assert.equal(new Set(sizes).size, 1)
+})
