@@ -320,6 +320,7 @@ import HyprIPC
 
   private func status(_ state: StageState) throws -> Message {
     var message = activity()
+    if let issues = director?.playbackProblems, !issues.isEmpty { message["problems"] = issues }
     message["scene"] = try state.message()
     message["overlaps"] = state.overlaps.isEmpty ? nil : state.overlaps
     message["lights"] = settings.lights.names

@@ -105,3 +105,20 @@ func aSkippedSpinShowsItsResultAndLeavesTheWheelIdle(_ seconds: Double) throws {
   let spin = try #require(director.state.props.first?.calls["spin"])
   #expect(spin.serial > 0 && spin.values["field"] == .number(4))
 }
+
+@MainActor @Test func statusRetainsOnlyTenDistinctAutoplayProblems() throws {
+  let show = try WheelShow()
+  let clock = FilmClock()
+  let director = try show.director(clock)
+  let slides = Array(repeating: turning, count: 13).joined(separator: ",")
+  let deck = try talk(still, slides, loop: true)
+  _ = director.begin(deck)
+  var stage = director.state
+  _ = try stage.keep(draw, lights: show.lights, addons: show.addons, now: clock.now) { _ in 5 }
+  director.show(stage)
+  for _ in 0..<13 { director.playOn() }
+  let issues = director.playbackProblems
+  #expect(issues.count == 10 && Set(issues).count == 10)
+  #expect(issues.first?.hasPrefix("In slide 5:") == true)
+  #expect(issues.last?.hasPrefix("In slide 14:") == true)
+}

@@ -97,6 +97,33 @@ private func theDrawReplyAndTheWheelAgreeOnLunch(_ adapter: Adapter) async throw
   #expect(fixture.shown.last?.props.first?.calls["spin"]?.serial == 0)
 }
 
+@MainActor @Test func statusReportsAnAutoplayConflictOnlyForTheCurrentTalk() throws {
+  let fixture = try placedWheel()
+  defer { fixture.close() }
+  let deck = #"""
+    {"autoplay":true,"seconds":60,"slides":[
+      {"card":{"title":"First"}},
+      {"card":{"title":"Next"},"commands":[["avatar.prop.call","lunch","fill",{"entries":"A\nB"}]]}
+    ]}
+    """#
+  let runtime = fixture.runtime
+  #expect(try runtime.execute(["avatar.deck.open", deck])["problems"] == nil)
+  try runtime.execute(["avatar.prop.call", "lunch", "draw", "{}"])
+  let winner = fixture.shown.last?.props.first?.calls["spin"]
+  let director = try #require(runtime.director)
+  director.playOn()
+  let status = try runtime.execute(["avatar.status"])
+  let issues = try #require(status["problems"] as? [String])
+  #expect(issues.count == 1 && issues[0].hasPrefix("In slide 2:") && issues[0].contains("busy"))
+  #expect(fixture.shown.last?.props.first?.calls["spin"] == winner)
+  try runtime.execute(["avatar.deck.open", deck])
+  #expect(try runtime.execute(["avatar.status"])["problems"] == nil)
+  director.playOn()
+  #expect(try runtime.execute(["avatar.status"])["problems"] as? [String] == issues)
+  try runtime.execute(["avatar.deck.close"])
+  #expect(try runtime.execute(["avatar.status"])["problems"] == nil)
+}
+
 @MainActor @Test(arguments: Adapter.allCases)
 private func aTargetedSpinRejectsChangesUntilItStopsButKeepsItsLights(_ adapter: Adapter)
   async throws

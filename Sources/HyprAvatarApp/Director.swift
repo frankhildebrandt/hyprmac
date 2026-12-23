@@ -7,6 +7,8 @@ import HyprIPC
   typealias Equipment = (lights: LightTable, addons: [String: Addon])
 
   private(set) var state: StageState
+  /// Autoplay has no caller to receive failures of a page turn.
+  private(set) var playbackProblems: [String] = []
   private let clock: any StageClock
   private let voice: VoiceDesk
   private let equipment: () -> Equipment
@@ -34,6 +36,7 @@ import HyprIPC
   }
 
   func show(_ next: StageState) {
+    if next.deck == nil { playbackProblems = [] }
     if next.timer != state.timer { watch(next.timer) }
     if next.speech == nil, state.speech != nil { play(nil) }
     state = next
@@ -47,6 +50,7 @@ import HyprIPC
 
   /// A talk that plays by itself also tells its length, because nobody has to turn its pages.
   func begin(_ deck: Deck) -> Message {
+    playbackProblems = []
     var next = state
     next.open(equipment().addons)
     var reply = turn(&next, to: deck, after: -1, isNew: true)
@@ -73,7 +77,13 @@ import HyprIPC
 
   /// The time of the current slide is over. After the last one the talk ends.
   func playOn() {
-    if state.deck?.isAtEnd == true { close() } else { _ = try? go("next") }
+    if state.deck?.isAtEnd == true { return close() }
+    guard let issues = try? go("next")["problems"] as? [String] else { return }
+    for issue in issues {
+      playbackProblems.removeAll { $0 == issue }
+      playbackProblems.append(issue)
+      if playbackProblems.count > 10 { playbackProblems.removeFirst() }
+    }
   }
 
   /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
