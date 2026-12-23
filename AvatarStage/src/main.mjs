@@ -12,23 +12,34 @@ const now = () => performance.now() / 1000
 
 const fit = () => live.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2))
 
+let drawn = 0
+function draw(time) {
+  drawn = time
+  live.draw(time)
+}
+
 function loop() {
-  live.draw(now())
+  draw(now())
   requestAnimationFrame(loop)
 }
 
 /** A movie needs a moment to find the picture of this time. */
 async function complete(time) {
-  live.draw(time)
+  draw(time)
   await live.settled()
-  live.draw(time)
+  draw(time)
 }
 
 /** A covered window has no drawing loop. Changes still begin as soon as everything has loaded. */
 async function show(state) {
   live.show(state, now())
   await live.settled()
-  live.draw(now())
+  draw(now())
+}
+
+/** Go through the time without a drawing loop, because one change can only begin when another has ended. */
+function catchUp(time) {
+  for (let missed = Math.max(drawn, time - 6) + .3; missed < time; missed += .3) live.draw(missed)
 }
 
 globalThis.avatar = {
@@ -42,17 +53,19 @@ globalThis.avatar = {
   },
   /** The current picture as a PNG data URL. */
   async picture() {
-    await complete(now())
+    const time = now()
+    catchUp(time)
+    await complete(time)
     return canvas.toDataURL('image/png')
   },
   /** Draw states at fixed times, then return the last picture as a PNG data URL. */
   async still(states, seconds, width, height) {
     live.resize(width, height)
     for (const [state, time] of states) {
-      live.draw(time)
+      draw(time)
       live.show(state, time)
       await live.settled()
-      live.draw(time)
+      draw(time)
     }
     await complete(seconds)
     return canvas.toDataURL('image/png')

@@ -22,7 +22,7 @@ function shown(content, time = 30) {
 const words = written => written.map(({ text }) => text).join(' ')
 
 test('tiles show their value, unit and trend', () => {
-  assert.match(words(shown({ title: 'Heute', tiles })), /Heute.*Besuche.*12,5.*1\.280.*Fehler.*0,4.*%.*Antwortzeit.*4.*82.*ms/)
+  assert.match(words(shown({ title: 'Heute', tiles })), /Heute.*12,5.*Besuche.*1\.280.*Fehler.*0,4.*%.*4.*Antwortzeit.*82.*ms/)
 })
 
 test('steps show their texts and notes, columns all of their points', () => {

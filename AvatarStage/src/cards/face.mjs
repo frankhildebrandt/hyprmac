@@ -17,20 +17,28 @@ import * as timer from './timer.mjs'
 const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, code, timer }
 const bodyOf = card => charts[card.chart?.kind] ?? contents[Object.keys(contents).find(name => card[name])]
 
+const spacing = 5
+
+/** One line in widely spaced capitals. */
+function heading(context, text, room) {
+  const capitals = text.toUpperCase()
+  return fit(context, capitals, { width: room - spacing * capitals.length, size: 40, least: 24, weight: 700 })
+}
+
 /** The places of the heading, the caption and the content between them. */
 function layout(context, card) {
-  const body = bodyOf(card), inner = side.roomBeside(card), label = card.label && { lines: [card.label.toUpperCase()], size: 40, weight: 700 }
+  const body = bodyOf(card), inner = side.roomBeside(card), label = card.label && heading(context, card.label, inner)
   const isTitle = !body && !card.text
   const title = card.title && fit(context, card.title,
     { width: inner, lines: isTitle || card.image ? 3 : 2, size: isTitle ? 170 : 98, least: isTitle ? 90 : 60, weight: 700 })
-  const heading = (label ? 78 : 0) + (title ? heightOf(title) : 0)
+  const above = (label ? 78 : 0) + (title ? heightOf(title) : 0)
   const text = card.text && fit(context, card.text, body
     ? { width: inner, lines: 2, size: 54, least: 38, weight: 400 }
     : { width: inner, lines: title ? 7 : 5, size: title ? 78 : 130, least: 40, weight: title ? 400 : 600 })
   const caption = text ? heightOf(text) : 0
-  const content = body ? 0 : heading + caption + (text && heading ? 46 : 0)
+  const content = body ? 0 : above + caption + (text && above ? 46 : 0)
   const top = body ? margin - 20 : (height - content) / 2
-  const start = top + heading + (heading ? card.chart ? 74 : 52 : 0)
+  const start = top + above + (above ? card.chart ? 74 : 52 : 0)
   const box = { x: margin, y: start, width: inner, height: height - margin + 30 - start - (caption ? caption + 40 : 0) }
   return { body, label, title, text, top, box, captionTop: body ? height - margin + 30 - caption : top + content - caption }
 }
@@ -70,7 +78,7 @@ export function face(context, plain, now, locale) {
   background(context, card.accent)
   side.paint(context, card, now)
   if (label) {
-    context.letterSpacing = '5px'
+    context.letterSpacing = spacing + 'px'
     rise(context, label, { x: margin, y: top, colour: card.accent, progress: now.enter(0) })
     context.letterSpacing = '0px'
   }

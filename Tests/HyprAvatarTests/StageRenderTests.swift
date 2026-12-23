@@ -180,7 +180,7 @@ func theDisplayPlaysAMovieByTheClock() async throws {
 }
 
 /// macOS stops the drawing loop of a covered window. An agent still wants to see its slide,
-/// here a movie that has turned blue in the meantime.
+/// here a movie that has turned blue in the meantime. The camera has found the new place, too.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aPictureOfACoveredStageShowsTheCurrentSlide() async throws {
   let pictures = FileManager.default.temporaryDirectory.appending(
@@ -196,16 +196,25 @@ func aPictureOfACoveredStageShowsTheCurrentSlide() async throws {
   while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
   _ = try await stage.view.callAsyncJavaScript(
     "globalThis.requestAnimationFrame = () => 0", contentWorld: .page)
-  state.show(Display(source: source, side: .right))
+  state.show(
+    try DisplayPatch(#"{"card":{"title":"a"}}"#).applied(to: nil, source: nil, side: .left))
+  stage.show(state)
+  try await Task.sleep(for: .seconds(1))
+  state.show(nil)
+  stage.show(state)
+  state.show(
+    try DisplayPatch(#"{"file":"/a.mp4","size":"large"}"#).applied(
+      to: nil, source: source, side: .right))
   stage.show(state)
   try await Task.sleep(for: .seconds(3))
   let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
   let y = picture.pixelsHigh * 230 / 540
-  let blue = try (0..<picture.pixelsWide).count { x in
+  let blue = try (0..<picture.pixelsWide).filter { x in
     let color = try #require(picture.colorAt(x: x, y: y))
     return color.blueComponent > 0.9 && color.redComponent < 0.1
   }
-  #expect(blue > 150)
+  #expect(blue.count > 150)
+  #expect(try #require(blue.last) < picture.pixelsWide - 10)
 }
 
 /// Bars in green grow on a card that needs no picture. They reach further up for a higher value.
