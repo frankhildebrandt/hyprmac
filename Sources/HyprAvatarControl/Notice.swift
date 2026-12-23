@@ -15,8 +15,8 @@ package struct Notice: Codable, Equatable, Sendable {
   package let progress: Double?
   /// How long the notice stays. 0 keeps it until it is removed.
   package let seconds: Double
-  /// A new number begins the time again, even if everything else stays.
-  package let serial: Int
+  /// A new number begins the time again, even if everything else stays. Older files have none.
+  package let serial: Int?
 
   fileprivate var isRunning: Bool { Self.isRunning(progress) }
   fileprivate static func isRunning(_ progress: Double?) -> Bool {
@@ -51,7 +51,7 @@ package struct NoticePatch {
   }
 
   /// A notice with progress stays by itself until it is complete.
-  package func applied(to notice: Notice?, id: String) throws -> Notice {
+  package func applied(to notice: Notice?, id: String, serial: Int) throws -> Notice {
     guard let title = title ?? notice?.title else {
       throw CommandError("There is no notice \(id). A new one needs a title.")
     }
@@ -61,7 +61,7 @@ package struct NoticePatch {
     let usual = isRunning ? 0 : lasting ?? 8
     return Notice(
       id: id, title: title, text: text ?? notice?.text, kind: kind ?? notice?.kind ?? .info,
-      progress: progress, seconds: seconds ?? usual, serial: (notice?.serial ?? 0) + 1)
+      progress: progress, seconds: seconds ?? usual, serial: serial)
   }
 }
 

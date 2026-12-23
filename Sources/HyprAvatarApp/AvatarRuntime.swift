@@ -106,7 +106,7 @@ import HyprIPC
       next.show(
         try patch.applied(
           to: next.display, source: patch.file.map(files.slides.take), side: next.freeSide),
-        isSentAgain: patch.hasCard)
+        timer: patch.hasCard ? .againWhenOver : .goesOn)
       show(next)
     case .removeDisplay:
       next.show(nil)
@@ -168,15 +168,19 @@ import HyprIPC
   private func turn(_ next: inout StageState, to deck: Deck, isNew: Bool) -> Message {
     var problems: [String] = []
     if isNew {
-      problems = next.direct(deck.slide, lights: settings.lights, addons: desk.addons)
+      problems = next.direct(
+        deck.slide.commands ?? [], lights: settings.lights, addons: desk.addons)
       let visible = state?.notices ?? []
       next.notices?.filter { !visible.contains($0) }.forEach(expire)
       if deck.slide.say == nil, next.deck?.slide.say != nil { next.speech = nil }
       deck.slide.gesture.map { next.play($0) }
       deck.slide.effect.map { next.play($0) }
     }
+    let hasOwnCard = isNew && deck.display.card != next.display?.card
     next.deck = deck
-    next.show(deck.display, isSentAgain: isNew && deck.isAtFirstSlide)
+    next.show(
+      deck.display,
+      timer: hasOwnCard ? .again : isNew && deck.isAtFirstSlide ? .againWhenOver : .goesOn)
     if isNew, let text = deck.slide.say { say(text, on: &next) } else { show(next) }
     if deck.isPlaying {
       timers.set("deck", after: deck.duration) { [weak self] in
