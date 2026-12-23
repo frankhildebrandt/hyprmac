@@ -54,8 +54,8 @@ export function stage(canvas, report) {
   }
 
   /**
-   * What the figure attends to from its own point of view. While it
-   * points at the display, it does not look away.
+   * What the figure attends to from its own point of view. While it points at the display, it
+   * does not look away.
    */
   function attention(busy, { stride }) {
     const aim = screen.attention?.strength ? screen.attention : news.attention ?? screen.attention
@@ -87,4 +87,3 @@ export function stage(canvas, report) {
   /** Wait until every requested add-on and picture is there or has failed. */
   const settled = () => Promise.all([addons.settled(), set.settled(), screen.settled()])
   return { show, draw, resize, settled }
-}
