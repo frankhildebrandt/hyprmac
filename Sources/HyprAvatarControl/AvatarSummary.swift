@@ -28,11 +28,11 @@ extension AvatarCommand {
       "Show a slide or screenshot on the glass display beside the figure, or point at a detail of it."
     case .removeDisplay: "Close the display"
     case .openDeck:
-      "Start a talk from slides, a PDF or a Markdown file. The reply names the slide and its notes, avatar.deck.go turns the pages. problems lists commands of slides that will not work, seconds is the length with autoplay."
+      "Start a talk from slides, a PDF or a Markdown file. The reply names the slide and its notes, avatar.deck.go turns the pages. problems lists commands of slides that will not work, seconds is the length with autoplay, after which the talk ends by itself. Without autoplay, end it with avatar.deck.close."
     case .goDeck:
       "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card, play and pause control autoplay. The reply holds the notes to speak and, while a card reveals its entries, step and steps. last tells that nothing follows."
     case .closeDeck:
-      "End the talk and close the display. Light, camera and props stay as the slides left them, avatar.scene.reset returns to the usual ones."
+      "End the talk and close the display. What the slides changed on the stage is undone. Your own changes during the talk stay, so put everything that belongs to the talk into commands of its slides."
     case .setNotice:
       "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it. \(Notice.limit) fit on the stage. A further one pushes out the oldest, errors go last."
     case .removeNotice: "Take a notice away before its time is over"

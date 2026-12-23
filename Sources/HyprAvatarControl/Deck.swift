@@ -18,9 +18,11 @@ package struct Deck: Codable, Equatable, Sendable {
   }
 
   package static let limit = 200
+  /// The seconds after the last slide of a talk that plays by itself, until the stage is tidied up.
+  package static let farewell = 5.0
   package let slides: [Slide]
   private var step = 0
-  /// Turns its own pages until the last slide.
+  /// Turns its own pages and ends a moment after the last slide.
   package private(set) var isPlaying: Bool
   /// The first slide follows the last one.
   private let loop: Bool?
@@ -34,7 +36,9 @@ package struct Deck: Codable, Equatable, Sendable {
   package mutating func pause() { isPlaying = false }
 
   /// The time of the current step. A slide without its own time waits for its timer or movie, for the words or for a quick reader. lengths holds the seconds of recorded sentences.
-  package func duration(_ lengths: [String: Double] = [:]) -> Double { slide.pace(lengths) }
+  package func duration(_ lengths: [String: Double] = [:]) -> Double {
+    slide.pace(lengths) + (isAtEnd ? Self.farewell : 0)
+  }
 
   /// The time of the whole talk when it plays by itself.
   package func length(_ lengths: [String: Double] = [:]) -> Double {
@@ -54,6 +58,9 @@ package struct Deck: Codable, Equatable, Sendable {
   package var slide: Slide { slides[index] }
   package var display: Display { steps[step].display }
 
+  /// A loop has no end.
+  package var isAtEnd: Bool { step == steps.count - 1 && loop != true }
+
   /// The first slide always has content of its own.
   package var isAtFirstSlide: Bool { index == 0 }
 
@@ -66,7 +73,7 @@ package struct Deck: Codable, Equatable, Sendable {
     let parts = steps.indices.filter { steps[$0].slide == index }
     if parts.count > 1 { (message["step"], message["steps"]) = (step - parts[0] + 1, parts.count) }
     if isPlaying { message["playing"] = true }
-    if step == steps.count - 1, loop != true { message["last"] = true }
+    if isAtEnd { message["last"] = true }
     return message
   }
 
@@ -91,7 +98,6 @@ package struct Deck: Codable, Equatable, Sendable {
       }
       step = index
     }
-    if step == steps.count - 1, loop != true { isPlaying = false }
     return startsOver || steps[step].slide != steps[last].slide
   }
 

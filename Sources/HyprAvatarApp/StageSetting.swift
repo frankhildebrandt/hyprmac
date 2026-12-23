@@ -35,9 +35,38 @@ extension StageState {
     }
   }
 
-  /// Remember the stage at the beginning of a talk whose slides change it.
-  mutating func open(_ deck: Deck) {
-    opening = deck.slides.contains { $0.commands != nil } ? setting : nil
+  /// Change the stage for longer than the current talk, which otherwise undoes the change at its end.
+  mutating func keep(_ change: (inout StageState) throws -> Void) rethrows {
+    try change(&self)
+    guard let opening else { return }
+    var before = self
+    before.setting = opening
+    before.show(nil)
+    if (try? change(&before)) != nil { self.opening = before.setting }
+  }
+
+  /// Remember the stage at the beginning of a talk. It ends the last one.
+  mutating func open(_ addons: [String: Addon]) {
+    tidy(addons)
+    opening = setting
+  }
+
+  /// End the talk and leave the stage as it was before.
+  mutating func close(_ addons: [String: Addon]) {
+    tidy(addons)
+    (deck, opening, speech) = (nil, nil, nil)
+    show(nil)
+  }
+
+  /// Undo what the slides did on the stage. Everything else stays.
+  private mutating func tidy(_ addons: [String: Addon]) {
+    guard let opening else { return }
+    setting = opening
+    refresh(addons)
+    for command in deck?.slides.flatMap({ $0.commands ?? [] }) ?? []
+    where command[0] == AvatarCommand.setNotice.rawValue {
+      if let id = try? NoticePatch(command[1]).id { _ = dismiss(id) }
+    }
   }
 
   /// Bring the stage to where the slides before this one leave it, unless it follows the current one. A way
@@ -46,7 +75,8 @@ extension StageState {
     _ deck: Deck, after last: Int, lights: LightTable, addons: [String: Addon]
   ) {
     let next = deck.index
-    guard next != last + 1, let opening else { return }
+    guard next != last + 1, let opening, deck.slides.contains(where: { $0.commands != nil })
+    else { return }
     let isBack = next <= last
     if isBack {
       setting = opening

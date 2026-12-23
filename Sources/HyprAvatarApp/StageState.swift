@@ -31,7 +31,7 @@ package struct StageState: Codable, Equatable, Sendable {
   package private(set) var display: Display?
   package private(set) var timer: Countdown?
   package var deck: Deck?
-  /// The stage before the first slide, as long as a talk with commands is open.
+  /// The stage before the first slide, as long as a talk is open.
   var opening: StageSetting?
   /// The newest one is last.
   package private(set) var notices: [Notice]? = nil

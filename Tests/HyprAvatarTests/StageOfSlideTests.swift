@@ -74,7 +74,7 @@ private let third = ["day", "wide", "1.0", "happy"]
   #expect(try show.stage == start)
   try show.run("avatar.deck.go", "3")
   try show.run("avatar.deck.close")
-  #expect(try show.stage == third)
+  #expect(try show.stage == start)
 }
 
 @MainActor @Test func theFirstStageOutlivesARestartWithItsPhoto() throws {
@@ -108,4 +108,70 @@ private let third = ["day", "wide", "1.0", "happy"]
   try show.run("avatar.light", "day")
   try show.run("avatar.deck.go", "previous")
   #expect(try show.stage[0] == "day")
+}
+
+@MainActor @Test func afterATalkTheStageIsAsItWasBefore() throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  func run(_ args: String...) throws { try fixture.runtime.execute(args) }
+  func scene() throws -> StageState { try #require(fixture.shown.last) }
+  try fixture.runtime.start()
+  try run("avatar.light", "evening")
+  try run("avatar.notice.set", #"{"id":"mail","title":"Post","seconds":0}"#)
+  try run(
+    "avatar.deck.open",
+    #"""
+    {"slides":[{"card":{"title":"a"},"say":"Hallo.","commands":[["avatar.mood","happy"],["avatar.light","day"],
+    ["avatar.notice.set","{\"id\":\"build\",\"title\":\"Läuft\",\"progress\":0.5}"]]}]}
+    """#)
+  #expect(try scene().notices?.count == 2 && scene().light == "day")
+  try run("avatar.deck.close")
+  let after = try scene()
+  #expect(after.light == "evening" && after.avatar.mood == nil && after.display == nil)
+  #expect(after.notices?.map(\.id) == ["mail"] && after.speech == nil && after.opening == nil)
+}
+
+@MainActor @Test func theNextTalkBeginsOnTheStageBeforeTheLastOne() throws {
+  let show = try Show()
+  defer { show.fixture.close() }
+  try show.run("avatar.deck.go", "3")
+  try show.run("avatar.deck.open", #"{"slides":[{"card":{"title":"a"}}]}"#)
+  #expect(try show.stage == start)
+}
+
+/// The slides only undo their own changes, on the way back and at the end.
+@MainActor @Test func whatSomebodyChangesDuringATalkStays() throws {
+  let show = try Show()
+  defer { show.fixture.close() }
+  try show.run("avatar.deck.go", "3")
+  try show.run("avatar.camera", "full")
+  let own = ["holodeck", "full", "0.0", ""]
+  try show.run("avatar.deck.go", "first")
+  #expect(try show.stage == own)
+  try show.run("avatar.deck.go", "3")
+  try show.run("avatar.deck.close")
+  #expect(try show.stage == own)
+}
+
+@MainActor @Test func aTalkThatPlaysByItselfTidiesUpAfterItsLastSlide() throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  try fixture.runtime.execute([
+    "avatar.deck.open",
+    #"{"autoplay":true,"seconds":60,"slides":[{"card":{"title":"a"}},{"card":{"title":"b"}}]}"#,
+  ])
+  fixture.runtime.playOn()
+  #expect(fixture.shown.last?.deck?.summary["slide"] as? Int == 2)
+  fixture.runtime.playOn()
+  #expect(fixture.shown.last?.deck == nil && fixture.shown.last?.display == nil)
+}
+
+@Test func theLastSlideStaysALittleLonger() throws {
+  var deck = try DeckPlan(
+    #"{"autoplay":true,"seconds":2,"slides":[{"card":{"title":"a"}},{"card":{"title":"b"}}]}"#
+  ).deck(pages: [], side: .right) { $0 }
+  #expect(deck.duration() == 2 && !deck.isAtEnd)
+  try deck.go("next")
+  #expect(deck.duration() == 7 && deck.isAtEnd && deck.isPlaying)
 }
