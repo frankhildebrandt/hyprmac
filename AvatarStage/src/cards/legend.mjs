@@ -3,10 +3,10 @@ import { apart, colourOf, ink, soft } from './style.mjs'
 import { format } from './number.mjs'
 import { fit, rise } from './text.mjs'
 
-const chip = 30, gap = 18, distance = 56
+const chip = 30, gap = 18, usual = 56
 
 export function legend(context, { chart: { series, values, unit }, accent }, box, now, { digits, locale }) {
-  const count = series.length, measure = text => context.measureText(text).width
+  const count = series.length, distance = Math.min(usual, box.width / count * .15), measure = text => context.measureText(text).width
   const widest = series.map((_, s) => values.map(entry => format(entry.values[s], digits, locale)).reduce((a, b) => a.length < b.length ? b : a))
   /** All names share a size at which they and their largest amounts fit into the line. */
   const layout = size => {
@@ -14,7 +14,7 @@ export function legend(context, { chart: { series, values, unit }, accent }, box
     const limit = (box.width - noteWidth) / count - chip - 2 * gap - distance
     let x = box.x
     const items = series.map((name, s) => {
-      const amount = fit(context, widest[s], { width: limit * .45, size, weight: 700 }), amountWidth = measure(amount.lines[0])
+      const amount = fit(context, widest[s], { width: limit * .45, size, least: 10, weight: 700 }), amountWidth = measure(amount.lines[0])
       const text = fit(context, name, { width: limit - amountWidth, size, least: 22, weight: 500 }), width = measure(text.lines[0])
       const item = { x, text, amountSize: amount.size, end: x + chip + gap + width }
       x = item.end + gap + amountWidth + distance
