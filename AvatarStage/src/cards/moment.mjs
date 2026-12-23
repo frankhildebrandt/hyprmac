@@ -91,8 +91,6 @@ export function moment() {
     caption: renewed === undefined ? enterAt(time, 5) : smootherstep(time - renewed, 0, .8),
     arrival: i => arrivals[i] ? arrivalAt(time, arrivals[i]) : 0,
     value: i => valueAt(time, i),
-    /** The value before the last change, if there was one. */
-    former: i => before.values[i],
     /** What measure makes of all values, on its way to the next ones together with the i-th value. mix gets the state before, if it still counts. */
     glide: (measure, i = 0, mix = (from, to, share) => lerp(from ?? to, to, share)) => glideAt(time, measure, i, mix),
     light: i => lightAt(time, i),
