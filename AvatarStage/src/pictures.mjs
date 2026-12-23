@@ -12,7 +12,7 @@ export function pictures(report, load = loadTexture) {
       ready = texture
       textures.add(texture)
     } catch (error) {
-      if (source === wanted) report(source, error)
+      if (source === wanted) report(error.source ?? source, error)
     }
   }
 

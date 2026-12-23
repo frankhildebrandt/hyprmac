@@ -3,8 +3,8 @@ import HyprIPC
 
 /// Another slide, another detail of the shown one, or both.
 package struct DisplayPatch {
-  /// The picture that the caller copies, for the whole display or for the card.
-  package let file: String?
+  /// The pictures that the caller copies, for the whole display or for the card.
+  package let files: [String]
   private let card: Card?
   package var hasCard: Bool { card != nil }
   var title: String? { card?.title }
@@ -29,7 +29,7 @@ package struct DisplayPatch {
     let picture = try PictureFile.take(from: &fields)
     card = try fields.removeValue(forKey: "card").map(Card.init)
     guard picture == nil || card == nil else { throw CommandError("Expected either file or card") }
-    file = picture ?? card?.picture
+    files = picture.map { [$0] } ?? card?.files ?? []
     shown = try Self.count("shown", from: &fields)
     focus = try Self.count("focus", from: &fields)
     side = try ObjectFields.choice("side", from: &fields)
@@ -43,20 +43,18 @@ package struct DisplayPatch {
   }
 
   /// Without them the patch only changes what is already visible.
-  var hasContent: Bool { file != nil || hasCard }
+  var hasContent: Bool { !files.isEmpty || hasCard }
 
-  /// A different slide starts complete and without a detail. Side and size stay until they are named again.
+  /// The sources are the copies of the files. A different slide starts complete and without a detail. Side and size stay until they are named again.
   package func applied(
-    to display: Display?, source: String?, side usual: Display.Side, size: Display.Size? = nil
+    to display: Display?, sources: [String], side usual: Display.Side, size: Display.Size? = nil
   ) throws -> Display {
     var card = card
-    if let source, card != nil {
-      guard MovieSource.seconds(source) == nil else {
-        throw CommandError("A card shows only pictures. Name the movie in file.")
-      }
-      card?.picture = source
+    guard card == nil || sources.allSatisfy({ MovieSource.seconds($0) == nil }) else {
+      throw CommandError("A card shows only pictures. Name the movie in file.")
     }
-    guard let source = card?.source ?? source ?? display?.source else {
+    card?.use(sources)
+    guard let source = card?.source ?? sources.first ?? display?.source else {
       throw CommandError(
         "The display shows nothing yet. Name a picture in file or describe a card.")
     }

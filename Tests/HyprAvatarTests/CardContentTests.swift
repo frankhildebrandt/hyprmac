@@ -8,7 +8,7 @@ import Testing
 
 private func card(_ json: String) throws -> Card {
   let patch = try DisplayPatch(#"{"card":\#(json)}"#)
-  return try #require(try patch.applied(to: nil, source: nil, side: .right).card)
+  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
 }
 
 @Test func everyRowOfATableIsAnEntry() throws {

@@ -41,6 +41,11 @@ package enum TalkFile {
     complete("file", in: &slide)
     if var card = slide["card"] as? Message {
       complete("picture", in: &card)
+      card["pictures"] = (card["pictures"] as? [Any])?.map { value in
+        var picture = value as? Message ?? ["file": value]
+        complete("file", in: &picture)
+        return picture
+      }
       slide["card"] = card
     }
     return slide

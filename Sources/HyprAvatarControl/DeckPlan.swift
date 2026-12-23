@@ -45,7 +45,7 @@ package struct DeckPlan {
   }
 
   /// The pictures and movies of all slides.
-  var files: [String] { slides.compactMap(\.patch.file) }
+  var files: [String] { slides.flatMap(\.patch.files) }
 
   /// A slide without a file or card continues the previous one, for example with a detail. Others start
   /// with the size and the side of the talk.
@@ -73,9 +73,9 @@ package struct DeckPlan {
             "The first slide needs a file or a card. In Markdown, begin with a heading, a text or a picture."
           )
         }
-        let source = try slide.patch.file.map(picture)
+        let sources = try slide.patch.files.map(picture)
         var display = try slide.patch.applied(
-          to: slide.patch.hasContent ? nil : previous, source: source, side: side, size: size)
+          to: slide.patch.hasContent ? nil : previous, sources: sources, side: side, size: size)
         display.transition = display.transition ?? transition
         previous = display
         previous?.shown = nil

@@ -34,8 +34,8 @@ package struct Display: Codable, Equatable, Sendable {
   /// How this slide replaced the previous one.
   package var transition: Transition?
 
-  /// The copy of a picture that the slide needs.
-  package var picture: String? { card == nil ? source : card?.picture }
+  /// The copies of all pictures that the slide needs.
+  package var pictures: [String] { card?.files ?? [source] }
 
   package init(source: String, side: Side) { (self.source, self.side) = (source, side) }
 }

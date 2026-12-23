@@ -165,7 +165,7 @@ func theDisplayPlaysAMovieByTheClock() async throws {
     var state = empty
     state.show(
       try DisplayPatch(#"{"loop":\#(loop)}"#).applied(
-        to: Display(source: source, side: .right), source: nil, side: .right))
+        to: Display(source: source, side: .right), sources: [], side: .right))
     let data = try await stage.still(
       [(empty, seconds: start - 5), (state, seconds: start)], at: start + seconds,
       width: 640, height: 360)
@@ -197,14 +197,14 @@ func aPictureOfACoveredStageShowsTheCurrentSlide() async throws {
   _ = try await stage.view.callAsyncJavaScript(
     "globalThis.requestAnimationFrame = () => 0", contentWorld: .page)
   state.show(
-    try DisplayPatch(#"{"card":{"title":"a"}}"#).applied(to: nil, source: nil, side: .left))
+    try DisplayPatch(#"{"card":{"title":"a"}}"#).applied(to: nil, sources: [], side: .left))
   stage.show(state)
   try await Task.sleep(for: .seconds(1))
   state.show(nil)
   stage.show(state)
   state.show(
     try DisplayPatch(#"{"file":"/a.mp4","size":"large"}"#).applied(
-      to: nil, source: source, side: .right))
+      to: nil, sources: [source], side: .right))
   stage.show(state)
   try await Task.sleep(for: .seconds(3))
   let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
@@ -229,7 +229,7 @@ func aCardDrawsItsValuesAndMovesToNewOnes() async throws {
     state.show(
       try DisplayPatch(
         ##"{"card":{"accent":"#00ff00","chart":{"kind":"bars","values":[{"label":"a","value":\##(value)},{"label":"b","value":10}]}}}"##
-      ).applied(to: nil, source: nil, side: .right))
+      ).applied(to: nil, sources: [], side: .right))
     return state
   }
   var green: [Int] = []
@@ -294,7 +294,7 @@ func movingPicturesTakeTheFastWayToTheGraphicsCard() async throws {
     """, contentWorld: .page)
   state.show(
     try DisplayPatch(#"{"card":{"number":{"value":7}}}"#)
-      .applied(to: nil, source: nil, side: .right))
+      .applied(to: nil, sources: [], side: .right))
   _ = try state.notify(NoticePatch(#"{"title":"Tea"}"#))
   state.speech = Speech("Hello there", after: nil)
   for seconds in [10.2, 10.6, 11.0] {

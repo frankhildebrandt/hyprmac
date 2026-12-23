@@ -3,6 +3,7 @@ import * as side from './aside.mjs'
 import * as bars from './bars.mjs'
 import * as code from './code.mjs'
 import * as columns from './columns.mjs'
+import * as gallery from './gallery.mjs'
 import * as items from './items.mjs'
 import * as line from './line.mjs'
 import * as number from './number.mjs'
@@ -15,7 +16,7 @@ import { fit, heightOf, rise } from './text.mjs'
 import * as tiles from './tiles.mjs'
 import * as timer from './timer.mjs'
 
-const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, code, timer }
+const charts = { bars, line, ring }, contents = { items, number, tiles, steps, columns, table, code, timer, pictures: gallery }
 const bodyOf = card => charts[card.chart?.kind] ?? contents[Object.keys(contents).find(name => card[name])]
 
 const spacing = 5

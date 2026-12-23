@@ -265,12 +265,14 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `code` | Quelltext mit bis zu 20 Zeilen, farbig hervorgehoben. |
 | `timer` | Countdown über `seconds`, höchstens 24 Stunden. |
+| `pictures` | 2 bis 4 Bilder nebeneinander, etwa Vorher und Nachher. Jedes ist ein absoluter Pfad oder ein Objekt aus `file` und `label`. |
 | `picture` | Absoluter Pfad eines Bildes, das rechts neben den übrigen Teilen steht. |
 | `qr` | Link oder Text bis 500 Zeichen als QR-Code, neben den übrigen Teilen oder allein. |
 | `accent` | Farbe, etwa `#46d6ff`. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
-`columns`, `table`, `code` und `timer`, dazu entweder `picture` oder `qr`. Mit `focus`
+`columns`, `table`, `code`, `timer` und `pictures`, dazu entweder `picture` oder `qr`.
+Neben `pictures` ist dafür kein Platz. Mit `focus`
 zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
 die anderen treten zurück. Mit `"shown": 1`, dann `2` und so weiter deckst du sie beim
 Erzählen auf.
@@ -280,6 +282,9 @@ hyprmacctl avatar display set '{ "card": { "title": "Umsatz nach Team", "table":
   "columns": ["Team", "2025", "2026"],
   "rows": [["Nord", "4,1", "5,6"], ["Süd", "3,0", "2,9"]] } } }'
 hyprmacctl avatar display set '{ "card": { "title": "Kaffeepause", "timer": { "seconds": 600 } } }'
+hyprmacctl avatar display set '{ "card": { "title": "Die neue Suche", "pictures": [
+  { "file": "/Users/me/Slides/before.png", "label": "Vorher" },
+  { "file": "/Users/me/Slides/after.png", "label": "Nachher" }] } }'
 hyprmacctl avatar display set '{ "card": { "title": "Fragen?", "qr": "https://example.com/fragen" } }'
 ```
 
@@ -374,6 +379,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | `- [x]` und `- [ ]` | Erledigte und offene Schritte. |
 | Tabelle, Codeblock | Tabelle und Quelltext auf der Karte. |
 | `![](bild.png)` | Allein füllt das Bild oder Video die Anzeige, sonst steht das Bild auf der Karte neben dem Text. Der Pfad gilt ab dem Ordner der Datei. |
+| Mehrere Bilder | 2 bis 4 stehen nebeneinander. Der Text in `![Vorher](a.png)` ist die Beschriftung. |
 | `<!-- Text -->` | Notizen für dich. |
 | `<!-- say: Text -->` | Diesen Text [spricht](#sprechen) die Figur. |
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |

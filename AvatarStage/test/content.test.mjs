@@ -99,6 +99,45 @@ test('the card with a picture waits until the picture is there', async () => {
   assert.ok(shown.ready(3).texture)
 })
 
+test('pictures side by side stay whole, large and apart', () => {
+  const wide = { width: 1600, height: 900 }, tall = { width: 900, height: 1600 }
+  for (const images of [[wide, wide], [tall, tall, tall], [wide, tall, wide], [wide, wide, wide, wide]]) {
+    const content = { title: 'New', text: 'It is faster', pictures: images.map((_, i) => ({ file: 'x', label: 'Label ' + i })), images }
+    const areas = entries(surface().context, content)
+    areas.forEach(({ x, y, width, height }, i) => {
+      assert.ok(Math.abs(width * 1920 / (height * 1080) - images[i].width / images[i].height) < 1e-6)
+      assert.ok(x - width / 2 >= 0 && x + width / 2 <= 1 && y - height / 2 >= 0 && y + height / 2 <= 1)
+      for (const other of areas.slice(0, i)) {
+        assert.ok(Math.abs(x - other.x) >= (width + other.width) / 2 || Math.abs(y - other.y) >= (height + other.height) / 2)
+      }
+    })
+    if (images.length === 3) assert.ok(areas.every(({ height }) => Math.abs(height - areas[0].height) < 1e-9))
+    assert.ok(areas.reduce((sum, { width, height }) => sum + width * height, 0) > .15, JSON.stringify(areas))
+    assert.deepEqual(written(content).filter(({ text }) => text.startsWith('Label')).length, images.length)
+  }
+})
+
+test('a comparison waits until all of its pictures are there', async () => {
+  const waiting = [], freed = [], failed = [], seen = []
+  const load = source => new Promise((resolve, reject) => waiting.push(() => source === 'bad' ? reject(new Error('gone')) : resolve({ image: source, dispose: () => freed.push(source) })))
+  const createCard = () => ({ texture: {}, set: next => seen.push(next.images), area() {}, draw() {}, dispose() {} })
+  const shown = contents((source, error) => failed.push([source, error.message]), load, createCard)
+  const show = (source, ...files) => shown.set({ source, card: { pictures: files.map(file => ({ file })) } })
+  show('a', '1', '2')
+  waiting[0]()
+  await Promise.resolve()
+  assert.equal(shown.ready(0), undefined)
+  waiting[1]()
+  await shown.settled()
+  assert.ok(shown.ready(1))
+  assert.deepEqual(seen, [['1', '2']])
+  show('b', '3', 'bad')
+  waiting[2](), waiting[3]()
+  await shown.settled()
+  assert.deepEqual(failed, [['bad', 'gone']])
+  assert.deepEqual(freed, ['3'])
+})
+
 test('a few entries grow until they fill most of the card', () => {
   const steps = ['a', 'b', 'c'].map(text => ({ text, state: 'open' })), rows = [['a', '1'], ['b', '2'], ['c', '3']]
   for (const content of [{ items: ['a', 'b', 'c'] }, { steps }, { table: { columns: ['x', 'y'], rows } }]) {

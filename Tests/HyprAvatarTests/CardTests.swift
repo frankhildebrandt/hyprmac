@@ -10,7 +10,7 @@ private let sales =
 private func display(_ changes: String..., from start: Display? = nil) throws -> Display {
   var display = start
   for change in changes {
-    display = try DisplayPatch(change).applied(to: display, source: nil, side: .right)
+    display = try DisplayPatch(change).applied(to: display, sources: [], side: .right)
   }
   return try #require(display)
 }

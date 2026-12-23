@@ -8,6 +8,7 @@ extension Card {
     let point = object(
       ["text": text(Column.Point.limit), "rating": rating], ["text"],
       "A point with its own rating. Text alone takes the one of the column.")
+    let path: Message = ["type": "string", "pattern": "^/"]
     var schema = object([
       "label": text(60, "Short line above the title"), "title": text(maxTitle),
       "text": text(
@@ -66,6 +67,14 @@ extension Card {
         ],
         ["seconds"],
         "A countdown, for example for a break. At its end a pulse runs through the room."),
+      "pictures": list(
+        Picture.range,
+        [
+          "anyOf": [
+            path, object(["file": path, "label": text(60, "Such as before")], ["file"]),
+          ]
+        ],
+        "Absolute paths of pictures that stand side by side, such as before and after"),
       "picture": [
         "type": "string", "pattern": "^/",
         "description":
