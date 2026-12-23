@@ -2,11 +2,12 @@
 import { MathUtils } from 'three'
 import { amountOf, isBeside, unitText } from './axis.mjs'
 import { bar } from './bar.mjs'
+import { held } from './moment.mjs'
 import { decimals, format } from './number.mjs'
 import { apart, ink, soft } from './style.mjs'
 import { fit, heightOf, rise, widthOf } from './text.mjs'
 
-const { clamp, lerp } = MathUtils
+const { lerp } = MathUtils
 /** The space between two bars as a share of their height, the largest height of a step, and the least width of a bar that shows something. */
 const between = .75, highest = 190, thinnest = 6
 const space = 40
@@ -28,20 +29,14 @@ const amounts = ({ chart }, locale) => {
   return value => amountOf(value, digits, chart, locale)
 }
 
-/** How far the largest amount is on its way from the former number of digits to the next one. */
-function digitsOf(former, next, now) {
-  const [from, to, at] = [former, next, next.map((_, i) => now.value(i))].map(list => Math.log10(Math.max(1, ...list)))
-  return from === to ? now.settled(0) : clamp((at - from) / (to - from), 0, 1)
-}
-
-/** The room of the amounts. It grows and shrinks together with their digits. */
-function amountRoom(context, card, box, written, high, now) {
-  const next = values(card), former = next.map((value, i) => now?.former(i) ?? value), share = now ? digitsOf(former, next, now) : 1
-  const [from, to] = [former, next].map(list => {
-    const texts = common(context, list.map(written), { width: box.width * .25, size: Math.min(58, high * .84), least: 22, weight: 700 })
-    return { size: texts[0].size, wide: Math.max(...texts.map(text => widthOf(context, text))) }
+/** The room for amounts up to this one. It grows with their digits, but without a jump at 10, 100 and so on. */
+function amountRoom(context, box, written, high, largest) {
+  const digits = Math.log10(Math.max(1, largest)), less = Math.floor(digits)
+  const [from, to] = [less, less + 1].map(more => {
+    const [text] = common(context, [written(Math.round(8 / 9 * 10 ** (more + 1)))], { width: box.width * .25, size: Math.min(58, high * .84), least: 22, weight: 700 })
+    return { size: text.size, wide: widthOf(context, text) }
   })
-  return { size: lerp(from.size, to.size, share), wide: lerp(from.wide, to.wide, share) }
+  return { size: lerp(from.size, to.size, digits - less), wide: lerp(from.wide, to.wide, digits - less) }
 }
 
 /** Names on the left, amounts on the right and the bars between them. */
@@ -50,7 +45,7 @@ function layout(context, card, box, locale, now) {
   const pitch = Math.min(highest, room / (steps.length - between / (1 + between))), high = pitch / (1 + between)
   const top = box.y + above + (room - pitch * steps.length + pitch - high) / 2, written = amounts(card, locale)
   const names = common(context, steps.map(({ label }) => label), { width: box.width * .25, size: Math.min(48, high * .74), least: 22, weight: 500 })
-  const amount = amountRoom(context, card, box, written, high, now), left = Math.max(...names.map(text => widthOf(context, text))) + space, right = amount.wide + space
+  const amount = amountRoom(context, box, written, high, Math.max(...now ? steps.map((_, i) => now.value(i)) : values(card))), left = Math.max(...names.map(text => widthOf(context, text))) + space, right = amount.wide + space
   return { high, gap: pitch - high, names, size: amount.size, written, middle: box.x + (left + box.width - right) / 2, width: box.width - left - right, y: i => top + i * pitch }
 }
 
@@ -71,29 +66,27 @@ function slope(context, middle, [top, bottom], [from, to], colour) {
 const percent = (share, goal, locale) => share > 0 && share < .001 ? `< ${format(.1, 1, locale)} %`
   : format(share * 100, goal < .01 && goal > 0 || goal > .99 && goal < 1 ? 1 : 0, locale) + ' %'
 
-/** Which share of the step before goes on. It moves from the former to the next share itself, as two moving amounts give any number. */
-function shareOf(i, steps, now) {
-  const share = value => value(i - 1) > 0 ? value(i) / value(i - 1) : undefined
-  const next = share(k => steps[k].value), former = share(k => now.former(k) ?? steps[k].value), settled = now.settled(i)
-  if (next === undefined && former === undefined) return
-  return { share: lerp(former ?? next, next ?? former, settled), goal: next ?? former, opacity: next === undefined ? 1 - settled : former === undefined ? settled : 1 }
+/** A share moves to the next one itself, as two moving amounts give any number. Without a step before it fades. */
+function fading(from, goal, share) {
+  if (goal === undefined) return from && { ...from, opacity: from.opacity * (1 - share) }
+  return from ? { share: lerp(from.share, goal, share), goal, opacity: lerp(from.opacity, 1, share) } : { share: goal, goal, opacity: share }
 }
 
-/** The value of the widest bar. Bars that fall to nothing keep the former scale. */
-function scaleOf(steps, now) {
-  const next = Math.max(...steps.map(({ value }) => value)), former = Math.max(...steps.map(({ value }, i) => now.former(i) ?? value))
-  return Math.max(1e-9, now.range.high, lerp(former || next, next || former, now.settled(0)))
-}
+/** Which share of the step before goes on. */
+const shareOf = (i, now) => now.glide(list => list[i - 1] > 0 ? list[i] / list[i - 1] : undefined, i, fading)
+
+/** The value of the widest bar. */
+const scaleOf = now => Math.max(1e-9, now.range.high, now.glide(list => Math.max(...list), 0, held))
 
 export function paint(context, card, box, now, locale) {
   const { chart: { values: steps }, accent } = card, { high, gap, names, size, written, middle, width, y } = layout(context, card, box, locale, now)
   unitText(context, card, box, now)
-  const most = scaleOf(steps, now), wide = i => now.value(i) && Math.max(thinnest, width * now.value(i) / most) * now.arrival(i)
+  const most = scaleOf(now), wide = i => now.value(i) && Math.max(thinnest, width * now.value(i) / most) * now.arrival(i)
   steps.forEach((_, i) => {
     const progress = now.arrival(i), opacity = now.light(i)
     if (!progress) return
     if (i) {
-      const going = shareOf(i, steps, now)
+      const going = shareOf(i, now)
       apart(context, () => {
         context.globalAlpha = progress * Math.max(opacity, now.light(i - 1))
         slope(context, middle, [y(i) - gap, y(i)], [wide(i - 1), wide(i)], accent)

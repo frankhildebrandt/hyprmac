@@ -61,3 +61,56 @@ test('an amount never hides behind its bar', () => {
     }
   }
 })
+
+test('new values on the way continue from what is visible', () => {
+  const steps = [[3, 6, 4], [3, -5, 4], [2, 5, -4], [-3, -1, 6]]
+  for (const [kind, lists, more] of [['bars', steps], ['line', steps], ['bars', steps.map(list => list.map(value => [value, -value])), { series: ['Nord', 'Süd'] }]]) {
+    for (let early = .1; early < 1.4; early += .1) {
+      const now = moment(), cards = lists.map(list => chart(kind, list, more)), set = (card, at) => now.set({ values: values(card), count: 3 }, at)
+      const seen = (card, at) => { const { context, written } = surface(); face(context, card, now.at(at), 'en'); return written.filter(({ text }) => /^-?[\d.,]+$/.test(text)) }
+      set(cards[0], -30)
+      cards.slice(1).forEach((card, k) => {
+        const before = k && seen(cards[k], k * early)
+        set(card, k * early)
+        if (before) seen(card, k * early).forEach(({ y, alpha }, i) => {
+          near(alpha, before[i].alpha, fastest, `${kind}, light of amount ${i} at ${k} times ${early}`)
+          if (alpha > fastest) near(y, before[i].y, most, `${kind}, amount ${i} at ${k} times ${early}`)
+        })
+      })
+    }
+  }
+})
+
+test('the amount of a valley stays above the names while a line enters', () => {
+  const card = chart('line', [90, 40, 70, 30, 80])
+  for (let time = .4; time < 2.5; time += .01) {
+    const now = moment(), { context, written } = surface()
+    now.set({ values: values(card), count: 5 }, 0)
+    face(context, card, now.at(time), 'en')
+    const names = written.filter(({ text }) => text.startsWith('Tag')), amounts = written.filter(({ text }) => /^-?\d+$/.test(text))
+    assert.equal(names.length, amounts.length)
+    amounts.forEach(({ text, y, alpha }, i) => assert.ok(alpha < .02 || y < names[i].y - names[i].size * .75, `${text} at ${time}: ${y} ${names[i].y}`))
+  }
+})
+
+test('the parts of a ring glide when its sum changes', () => {
+  const [small, large] = [[30, 20, 10], [130, 20, 10]].map(list => chart('ring', list))
+  for (const [from, to] of [[small, large], [large, small]]) {
+    const now = moment(), set = (card, at) => now.set({ values: values(card), count: 3 }, at)
+    const seen = (card, time) => {
+      const ends = [], { context } = surface()
+      context.arc = (x, y, radius, start, end) => ends.push(end)
+      face(context, card, now.at(time), 'en')
+      return ends.slice(0, 3)
+    }
+    set(from, -30)
+    let last = seen(from, 0)
+    set(to, 0)
+    for (let time = 0; time < 2; time += 1 / 200) {
+      const next = seen(to, time)
+      next.forEach((end, i) => near(end, last[i], .06, `part ${i} at ${time}`))
+      last = next
+    }
+    near(last[2], 1.5 * Math.PI, .1, 'the whole ring')
+  }
+})

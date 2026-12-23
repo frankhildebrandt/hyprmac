@@ -17,7 +17,7 @@ const code = { code: 'let name = "Axo" // hello\n\nprint(name)' }
 
 function written(content, now = {}) {
   const { context, written } = surface(), shown = moment()
-  shown.set({ values: [], count: 9 }, 0)
+  shown.set({ values: values(content), count: 9 }, 0)
   face(context, content, { ...shown.at(30), ...now }, 'de')
   return written
 }
