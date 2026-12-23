@@ -73,7 +73,8 @@ export function room(renderer, camera, root, report) {
     shades = boxes
     wall.portray()
     shadow.cast(sun, shades)
-    present(renderer, scene, camera, show.foreground)
+    const scenery = show.behindDisplay
+    present(renderer, scene, camera, scenery?.visible && [scenery, wall.mesh, shadow.floor, lamps.bank])
   }
 
   return { scene, wall, set, change, draw, settled: photos.settled }

@@ -53,5 +53,5 @@ export function spots(scene, tint) {
   function light(cues, seconds) {
     floor.visible = lamps.map((set, i) => set(cues[i], seconds)).includes(true)
   }
-  return { light }
+  return { light, bank }
 }

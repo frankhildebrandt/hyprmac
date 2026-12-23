@@ -163,7 +163,7 @@ export function stage(canvas, report, measured) {
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
     set.draw(time, shades.filter(shade => !shade.isEmpty()), {
-      foreground: screen.foreground,
+      behindDisplay: screen.foreground && place.body,
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(accompany(room, mark.position), time, subject),
     })
   }

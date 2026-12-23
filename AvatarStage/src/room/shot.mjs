@@ -3,17 +3,28 @@ import { FramebufferTexture, LinearFilter, Vector2 } from 'three'
 
 const isDrawable = part => part.isMesh || part.isPoints || part.isLine || part.isSprite
 
-/** Hide everything that is drawn outside of the kept parts. Lights stay, because the room needs them. */
-export function hideOthers(scene, kept) {
-  const hidden = []
+/**
+ * Keep the lights. For a live room the spotlights also need the shadow casters. Their shadow materials
+ * still write to the shadow maps while their regular materials leave the room picture untouched.
+ */
+export function hideOthers(scene, kept, keepShadows = false) {
+  const hidden = [], casters = new Map()
   const visit = part => {
-    if (kept.includes(part)) return
-    if (isDrawable(part) && part.visible) hidden.push(part)
+    if (!part.visible || kept.includes(part)) return
+    if (keepShadows && part.castShadow && isDrawable(part)) {
+      for (const material of Array.isArray(part.material) ? part.material : [part.material]) {
+        casters.set(material, { colorWrite: material.colorWrite, depthWrite: material.depthWrite })
+      }
+    } else if (isDrawable(part)) hidden.push(part)
     part.children.forEach(visit)
   }
   visit(scene)
   for (const part of hidden) part.visible = false
-  return () => { for (const part of hidden) part.visible = true }
+  for (const material of casters.keys()) material.colorWrite = material.depthWrite = false
+  return () => {
+    for (const part of hidden) part.visible = true
+    for (const [material, writes] of casters) Object.assign(material, writes)
+  }
 }
 
 /**
@@ -49,19 +60,28 @@ export function photographer(renderer, scene, camera) {
   }
 }
 
-/** A floating display may extend through a wall. Keep the room's depth for the figure and props. */
-export function present(renderer, scene, camera, foreground) {
-  if (!foreground?.visible) return renderer.render(scene, camera)
+/** Draw a tight room first. Everyone on stage then shares depth with the display, including pointing hands. */
+export function present(renderer, scene, camera, scenery) {
+  if (!scenery) return renderer.render(scene, camera)
   const { autoClear, shadowMap } = renderer, { autoUpdate } = shadowMap
+  const { background } = scene
+  const show = hideOthers(scene, scenery, true)
   try {
-    foreground.visible = false
     renderer.render(scene, camera)
-    foreground.visible = true
+  } finally {
+    show()
+  }
+  const room = []
+  for (const root of scenery) root.traverseVisible(part => { if (isDrawable(part)) room.push(part) })
+  try {
+    for (const part of room) part.visible = false
+    scene.background = null
     renderer.autoClear = shadowMap.autoUpdate = false
     renderer.clearDepth()
-    renderer.render(foreground, camera)
+    renderer.render(scene, camera)
   } finally {
-    foreground.visible = true
+    for (const part of room) part.visible = true
+    scene.background = background
     renderer.autoClear = autoClear
     shadowMap.autoUpdate = autoUpdate
   }
