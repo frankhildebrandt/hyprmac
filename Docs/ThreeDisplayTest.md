@@ -1,6 +1,6 @@
 # Live-Test mit drei Monitoren
 
-[Animationen](Animations.md) · [Layoutgrenzen](Workspaces.md#mindestgrößen) · [App-Test](GettingStarted.md#prüfen)
+[Animationen](Animations.md) · [Layoutgrenzen](Workspaces.md#mindestgrößen) · [App-Test](Development.md#prüfen)
 
 Am 16. Dezember 2026 lief die lokal signierte Release-App auf Apple Silicon
 mit macOS 26.6.2 und aktiviertem

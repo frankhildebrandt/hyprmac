@@ -6,8 +6,8 @@ Zeilen direkt am Eingabefeld. Die Welle folgt der Lautstärke. Mit **×** verwir
 du das Diktat. Das Kürzel gilt nach Aktivierung der Vorlage.
 
 HyprVoice läuft in der Menüleiste auf Apple Silicon ab macOS 26.
-[HyprMac](GettingStarted.md), [HyprBrowser](BrowserGettingStarted.md) und
-[HyprTerm](HyprTerm.md) kannst du unabhängig davon bauen und verwenden.
+[HyprMac](GettingStarted.md), [HyprBrowser](BrowserGettingStarted.md),
+[HyprTerm](HyprTerm.md) und [HyprAvatar](HyprAvatar.md) kannst du unabhängig davon bauen und verwenden.
 
 ## Bauen und starten
 

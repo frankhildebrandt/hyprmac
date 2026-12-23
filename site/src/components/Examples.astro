@@ -3,6 +3,7 @@ import { Code } from 'astro:components'
 import guide from '../agents.json'
 import { examples } from '../examples'
 import { type Language, projectLink } from '../links'
+import { commandLine } from '../shell'
 import Picker from './Picker.astro'
 import Inline from './Inline.astro'
 import { agentText } from '../agentText'
@@ -33,7 +34,7 @@ const text = agentText[lang]
         <span class:list={{ readOnly }}>{effect}</span>
       </div>
       <div class="cli">
-        <Code code={[guide.cli.executable, ...cli].join(' ')} lang="sh" theme="rose-pine-moon" />
+        <Code code={commandLine([guide.cli.executable, ...cli])} lang="sh" theme="rose-pine-moon" />
       </div>
       <div class="mcp">
         <Code code={JSON.stringify(mcp, null, 2)} lang="json" theme="rose-pine-moon" />

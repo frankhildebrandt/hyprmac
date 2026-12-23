@@ -6,8 +6,8 @@ next to the field. The waveform responds to your voice. Select **×** to
 discard the dictation. The shortcut takes effect when you enable the template.
 
 HyprVoice runs in the menu bar on Apple silicon with macOS 26 or later.
-You can build and run [HyprMac](GettingStarted.md), [HyprBrowser](BrowserGettingStarted.md)
-and [HyprTerm](HyprTerm.md) independently.
+You can build and run [HyprMac](GettingStarted.md), [HyprBrowser](BrowserGettingStarted.md),
+[HyprTerm](HyprTerm.md) and [HyprAvatar](HyprAvatar.md) independently.
 
 ## Build and launch
 
