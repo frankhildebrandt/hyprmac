@@ -36,6 +36,21 @@ struct Desktop {
     return layoutArea(on: display)
   }
 
+  /// Older snapshots have window IDs but no bundle IDs. Identify residents before new arrivals.
+  func orderedForDiscovery<Window>(_ windows: [Window], by id: KeyPath<Window, String>) -> [Window]
+  {
+    var restored = Set<String>()
+    for space in spaces.values where space.appRule != nil {
+      restored.formUnion(space.order.filter { space.bundles[$0] == nil })
+    }
+    return windows.sorted {
+      let a = $0[keyPath: id]
+      let b = $1[keyPath: id]
+      if restored.contains(a) != restored.contains(b) { return restored.contains(a) }
+      return a < b
+    }
+  }
+
   mutating func discover(
     _ id: String, on display: String, bundle: String, title: String, frame: CGRect, rules: [Rule],
     native: NativeDesktop? = nil

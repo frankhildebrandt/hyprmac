@@ -104,7 +104,7 @@ extension Host {
       minimums[id] = nil
       suspended.remove(id)
     }
-    for window in windows.sorted(by: { $0.id < $1.id }) {
+    for window in desktop.orderedForDiscovery(windows, by: \.id) {
       accept(window, stable: hidden.contains(window.pid) ? nil : stable[window.id])
     }
     if let missionControl {

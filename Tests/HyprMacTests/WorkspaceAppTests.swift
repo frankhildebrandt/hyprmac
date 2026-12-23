@@ -98,11 +98,14 @@ struct WorkspaceAppTests {
     let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
     desktop = try Snapshot.read(data, session: "boot").desktop
     try connect(&desktop)
-    open("elsewhere", in: &desktop, bundle: "b")
-    open("first", in: &desktop, bundle: "a", on: "side")
-    open("second", in: &desktop, bundle: "a")
+    let scan = desktop.orderedForDiscovery(["first", "elsewhere", "another"], by: \.self)
+    for id in scan {
+      open(
+        id, in: &desktop, bundle: id == "elsewhere" ? "b" : "a", on: id == "first" ? "side" : "main"
+      )
+    }
     #expect(desktop.owner(of: "elsewhere") == "1")
     #expect(desktop.owner(of: "first") == "6")
-    #expect(desktop.owner(of: "second") == "1")
+    #expect(desktop.owner(of: "another") == "1")
   }
 }
