@@ -71,10 +71,14 @@ struct Desktop {
     guard let area = areas[display],
       let front = native.map({ workspace(on: $0) }) ?? visible[display]
     else { return }
-    let claim = !exception && place?.value.hasTile(for: bundle) == false
-    let rule = claim ? nil : match.map { rules[$0] }
-    let requested = claim ? place?.key : rule?.workspace
-    let target = requested.flatMap { isAvailable(front) && isAvailable($0) ? $0 : nil } ?? front
+    func available(_ name: String) -> String? {
+      isAvailable(front) && isAvailable(name) ? name : nil
+    }
+    let claim = place.flatMap {
+      exception || $0.value.hasTile(for: bundle) ? nil : available($0.key)
+    }
+    let rule = claim == nil ? match.map { rules[$0] } : nil
+    let target = claim ?? rule?.workspace.flatMap(available) ?? front
     bind(target, like: front)
     expectRelocation(
       id, from: spaces[front]?.location?.screen, to: spaces[target]?.location?.screen)

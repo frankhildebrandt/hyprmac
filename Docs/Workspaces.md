@@ -70,7 +70,8 @@ zum momentan aktiven regulären Schreibtisch des Zielmonitors.
 Mit [`apps` in Lua](Lua.md#feste-app-plätze) gibst du einem Workspace
 eine feste Reihenfolge. Das erste passende Fenster pro Bundle-ID erhält
 einen freien Platz. Dafür müssen Quell- und Zielschreibtisch aktiv sein.
-Alle weiteren Fenster folgen den normalen Fensterregeln. Bereits bekannte
+Ist der Platz belegt oder unerreichbar, gelten die normalen Fensterregeln
+einschließlich Floating. Bereits bekannte
 Fenster bleiben beim Neuladen auf ihrem bisherigen Workspace.
 
 - **Dwindle** ordnet die belegten Reihen von oben nach unten und die Fenster

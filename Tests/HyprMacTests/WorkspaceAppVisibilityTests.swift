@@ -4,6 +4,18 @@ import Testing
 @testable import HyprMacKit
 
 extension WorkspaceAppTests {
+  @Test(arguments: [["main": "work", "side": "elsewhere"], ["main": "work"]])
+  func anUnavailablePlaceLeavesTheFloatingRuleInEffect(_ screens: [String: String]) throws {
+    var settings = Settings()
+    try settings.apply(["workspace", "6", "portrait", "dwindle", "a,b"])
+    try settings.apply(["rule", "a", "", "true"])
+    var desktop = Desktop()
+    try connect(&desktop, rows: "a,b")
+    desktop.connect(displays, primary: "main", native: screens, rules: settings.workspaceRules)
+    desktop.discover("a", on: "main", bundle: "a", title: "", frame: wide, rules: settings.rules)
+    #expect(desktop.current.floating["a"] == wide)
+  }
+
   @Test func aTemporarilyUnreadableOrInactiveSourceDoesNotSurrenderItsWindow() throws {
     var desktop = Desktop()
     try connect(&desktop)

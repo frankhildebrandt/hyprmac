@@ -61,8 +61,8 @@ desktop on the destination display.
 
 Use [`apps` in Lua](Lua.md#fixed-app-positions) to set the order for a workspace.
 The first matching window for each bundle ID takes a vacant position. Both the source
-and destination macOS desktops must be active. Additional windows follow the usual
-window rules. Reloading leaves known windows on their current workspaces.
+and destination macOS desktops must be active. If the position is occupied or
+unavailable, the usual window rules apply, including floating. Reloading leaves known windows on their current workspaces.
 
 - **Dwindle** arranges occupied rows from top to bottom and windows in each row from
   left to right. Rows divide the height left after gaps according to `weights`. Columns in
