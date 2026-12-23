@@ -147,6 +147,32 @@ func theDisplayShowsTheSlideInItsOwnColours() async throws {
   #expect(try #require(blue.max()) < 950)
 }
 
+/// macOS stops the drawing loop of a covered window. An agent still wants to see its slide.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aPictureOfACoveredStageShowsTheCurrentSlide() async throws {
+  let pictures = FileManager.default.temporaryDirectory.appending(
+    path: "pictures-" + UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: pictures) }
+  try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
+  let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
+  stage.view.frame.size = CGSize(width: 960, height: 540)
+  var state = try StageState(light: "day", camera: .auto, lights: LightTable())
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  try await stage.view.callAsyncJavaScript(
+    "globalThis.requestAnimationFrame = () => 0", contentWorld: .page)
+  state.display = Display(source: "/slides/a.png", side: .right)
+  stage.show(state)
+  try await Task.sleep(for: .seconds(3))
+  let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
+  let y = picture.pixelsHigh * 230 / 540
+  let blue = try (0..<picture.pixelsWide).count { x in
+    let color = try #require(picture.colorAt(x: x, y: y))
+    return color.blueComponent > 0.97 && color.redComponent < 0.03
+  }
+  #expect(blue > 150)
+}
+
 /// Bars in green grow on a card that needs no picture. They reach further up for a higher value.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aCardDrawsItsValuesAndMovesToNewOnes() async throws {

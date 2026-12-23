@@ -280,7 +280,7 @@ Einträge:
 hyprmacctl avatar deck open '{ "autoplay": true, "seconds": 6, "slides": [
   { "card": { "title": "Unser Jahr" }, "say": "Willkommen! Hier ist unser Jahr in einer Minute.", "gesture": "wave" },
   { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
-  { "card": { "value": "4,8", "caption": "Sterne" }, "say": "Und so zufrieden seid ihr.", "effect": "sparkle" }] }'
+  { "card": { "title": "Eure Bewertung", "number": { "value": 4.8, "unit": "Sterne" } }, "say": "Und so zufrieden seid ihr.", "effect": "sparkle" }] }'
 hyprmacctl avatar deck go pause
 hyprmacctl avatar deck go play
 ```
