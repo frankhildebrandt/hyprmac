@@ -91,7 +91,7 @@ function words(context, title, text, room) {
     const isLast = scale * .96 < least
     const head = block(title, 62 * scale, 700, 2), body = text && block(text, 44 * scale, 400, isLast ? 4 : 9)
     const high = heightOf(head) + (body ? 8 + heightOf(body) : 0)
-    if (isLast || high <= room && !head.isCut) return { head, body, high }
+    if (isLast || high <= room && !head.isCut && !body?.isCut) return { head, body, high }
   }
 }
 

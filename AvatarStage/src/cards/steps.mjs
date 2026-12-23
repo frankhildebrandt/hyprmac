@@ -48,8 +48,9 @@ export function paint(context, card, box, now) {
   const list = rows(card, box), breath = .5 - .5 * Math.cos(now.seconds * 2.6)
   list.forEach(({ text, note, state, x, y, width, height }, i) => {
     const arrival = now.arrival(i), done = now.value(i), hasFailed = state === 'failed'
-    /** A step that is tried again leaves with the sign of its failure. */
-    const isBad = hasFailed || state !== 'done' && now.value(list.length + i) > 0
+    /** A step that is tried again leaves with the sign of its failure. If it is done at once, that one goes before the tick comes. */
+    const failure = now.value(list.length + i), isBad = hasFailed || failure > (state === 'done' ? .5 : 0)
+    const drawn = state === 'done' ? Math.abs(failure * 2 - 1) : 1
     if (!arrival) return
     const radius = Math.min(46, height * .25), indent = radius * 3.4, place = [x + radius, y + height / 2], next = list[i + 1]
     apart(context, () => {
@@ -58,7 +59,7 @@ export function paint(context, card, box, now) {
       context.globalAlpha = arrival * now.light(i)
       const ended = Math.max(0, done * 2 - 1)
       if (ended < 1) ring(context, place, radius, card.accent, Math.min(1, done * 2), breath)
-      seal(context, isBad ? 'bad' : 'good', place, radius, ended)
+      seal(context, isBad ? 'bad' : 'good', place, radius, ended * drawn)
       const size = Math.min(76, height * .46), end = x + width
       const remark = note && fit(context, note, { width: width * .28, size: size * .8, weight: 500 })
       const room = width - indent - (remark ? context.measureText(remark.lines[0]).width + 50 : 0)

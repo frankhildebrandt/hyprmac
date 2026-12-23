@@ -203,6 +203,16 @@ test('a long notice becomes smaller instead of losing its end', () => {
     assert.ok(long.length > 3 && long.every(({ text }) => !text.includes('…')), long.map(({ text }) => text).join('|'))
     assert.ok(long.every(({ y, size }) => y - size > 34 && y < height - (extra.progress ? 82 : 34)))
   }
+  const path = '/Users/me/projects/stage/Sources/App/main.swift'
+  assert.ok(lines({ title: 'Fehler', text: path, kind: 'error' }).some(({ text }) => text === path))
   const [title, text] = lines({ title: 'Tee ist fertig', text: 'In der Küche', kind: 'info' })
   assert.deepEqual([title.size, text.size], [62, 44])
+})
+
+test('the same notice begins its time again when it returns while it leaves', () => {
+  const show = board()
+  show.set([note('a', { seconds: 4 })], 0)
+  show.set([], 4)
+  show.set([note('a', { seconds: 4 })], 4.2)
+  assert.ok(show.at(5.2)[0].left > .7)
 })

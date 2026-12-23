@@ -6,6 +6,8 @@ import { fit, rise } from './text.mjs'
 const head = 78, foot = 74
 /** With more points the amounts no longer stand side by side. */
 const crowded = 12
+/** The size of the names if some are missing, and of an amount that stands alone. */
+const thinned = 36, single = 50
 
 /** The middle of every column, and the vertical place of a value between the texts. A low box has less room for them. */
 export function axis({ chart: { values } }, box, range) {
@@ -22,14 +24,30 @@ export function axis({ chart: { values } }, box, range) {
 
 export const values = ({ chart }) => chart.values.map(entry => entry.value)
 
-/** The part of a column that belongs to its value, with both texts. Among many points it is wider than the column. */
+/** The middle of a text that would otherwise leave the box at its side. */
+function inside(context, { lines, size, weight }, x, box) {
+  context.font = font(size, weight)
+  const half = context.measureText(lines[0]).width / 2
+  return Math.min(box.x + box.width - half, Math.max(box.x + half, x))
+}
+
+/** The left and right end of a point with its name and its amount, which are wider than its column. */
+function reach(context, { label, value }, middle, digits, box) {
+  const ends = [{ lines: [label], size: thinned, weight: 500 }, { lines: [format(value, digits)], size: single, weight: 700 }].map(text => {
+    const x = inside(context, text, middle, box), half = context.measureText(text.lines[0]).width / 2
+    return [x - half, x + half]
+  })
+  return [Math.min(...ends.map(([from]) => from)) - 14, Math.max(...ends.map(([, to]) => to)) + 14]
+}
+
+/** The part of a column that belongs to its value, with both texts. */
 export function areas(context, card, box) {
-  const values = card.chart.values.map(entry => entry.value)
-  const { slot, level, middle } = axis(card, box, { low: Math.min(0, ...values), high: Math.max(0, ...values) })
-  const width = values.length > crowded ? Math.max(slot, 160) : slot * .88
-  return values.map((value, i) => {
-    const top = Math.min(level(value), level(0)) - head
-    return { x: middle(i) - width / 2, y: top, width, height: box.y + box.height - top }
+  const { values, unit } = card.chart, amounts = values.map(entry => entry.value), digits = decimals(amounts, unit)
+  const { slot, level, middle } = axis(card, box, { low: Math.min(0, ...amounts), high: Math.max(0, ...amounts) })
+  return values.map((entry, i) => {
+    const top = Math.min(level(entry.value), level(0)) - head
+    const [from, to] = values.length > crowded ? reach(context, entry, middle(i), digits, box) : [-.44, .44].map(share => middle(i) + share * slot)
+    return { x: from, y: top, width: to - from, height: box.y + box.height - top }
   })
 }
 
@@ -39,11 +57,14 @@ function amountSize(context, amounts, slot) {
   return Math.min(...amounts.map(amount => fit(context, amount, limits).size))
 }
 
-/** Every how many points a line has a name, so that the names stay readable. Bars always have one. */
+/**
+ * Every how many points a line has a name, so that the names stay readable. The first and the last one
+ * may move inwards by half of their width. Bars always have a name.
+ */
 function rhythm(context, { kind, values }, slot) {
-  if (kind !== 'line') return 1
-  context.font = font(30, 500)
-  return Math.max(1, Math.ceil(Math.max(...values.map(({ label }) => context.measureText(label).width)) / slot / .9))
+  context.font = font(thinned, 500)
+  const widest = Math.max(...values.map(({ label }) => context.measureText(label).width))
+  return kind !== 'line' || widest < slot ? 1 : Math.max(2, Math.ceil(1.55 * widest / slot - .5))
 }
 
 /** The chosen point keeps its name, the ones around it make room. */
@@ -57,18 +78,18 @@ const counted = (i, count, now) => count <= crowded ? 1
 export function texts(context, { chart }, box, now, locale, { slot, middle, level }) {
   const { values, unit } = chart, count = values.length, step = rhythm(context, chart, slot)
   const digits = decimals(values.map(entry => entry.value), unit), amounts = values.map(entry => format(entry.value, digits, locale))
-  const size = count > crowded ? 50 : amountSize(context, amounts, slot)
+  const size = count > crowded ? single : amountSize(context, amounts, slot)
   values.forEach(({ label }, i) => {
     const progress = now.arrival(i), opacity = now.light(i), value = now.value(i)
     const isNamed = named(i, step, count, now), isCounted = counted(i, count, now)
     if (isNamed) {
-      const name = fit(context, label, { width: slot * step * .94, size: step > 1 ? 36 : 44, least: 24, weight: 500 })
-      rise(context, name, { x: middle(i), y: box.y + box.height - 58, colour: soft, progress, align: 'center', opacity: opacity * isNamed })
+      const name = fit(context, label, { width: slot * step * .94, size: step > 1 ? thinned : 44, least: 24, weight: 500 })
+      rise(context, name, { x: inside(context, name, middle(i), box), y: box.y + box.height - 58, colour: soft, progress, align: 'center', opacity: opacity * isNamed })
     }
     if (!isCounted) return
     const amount = { lines: [format(value, digits, locale)], size, weight: 700 }
     const y = value < 0 ? level(value) + 12 : level(value) - size * 1.35
-    rise(context, amount, { x: middle(i), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted, halo: '#0a1a27' })
+    rise(context, amount, { x: inside(context, amount, middle(i), box), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted, halo: '#0a1a27' })
   })
 }
 

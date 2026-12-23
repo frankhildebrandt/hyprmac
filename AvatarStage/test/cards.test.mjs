@@ -129,3 +129,23 @@ test('a chart with many points is complete soon', () => {
   now.set({ values: Array(31).fill(1), count: 31 }, 0)
   assert.equal(now.at(3).arrival(30), 1)
 })
+
+test('no value leaves the scale, wherever the old and the new highest one stand', () => {
+  const now = moment()
+  now.set({ values: [10, 20, 30, 40, 50, 60, 70, 80, 100], count: 9 }, 0)
+  now.set({ values: [50, 40, 30, 20, 10, 5, 5, 5, 5], count: 9 }, 20)
+  for (let time = 20; time < 23; time += .1) {
+    const { range, value } = now.at(time)
+    for (let i = 0; i < 9; i++) assert.ok(value(i) <= range.high + 1e-9, `${value(i)} of ${range.high}`)
+  }
+})
+
+test('new values do not interrupt the way to a chosen entry', () => {
+  const now = moment()
+  now.set({ values: [1, 2], count: 2 }, 0)
+  now.set({ values: [1, 2], count: 2, focus: 1 }, 10)
+  const before = [now.at(10.2).chosen(0), now.at(10.2).light(1)]
+  now.set({ values: [3, 2], count: 2, focus: 1 }, 10.2)
+  assert.deepEqual([now.at(10.2).chosen(0), now.at(10.2).light(1)], before)
+  assert.deepEqual([now.at(15).chosen(0), now.at(15).light(1)], [1, .5])
+})

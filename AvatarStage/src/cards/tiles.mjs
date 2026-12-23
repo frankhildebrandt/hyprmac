@@ -1,6 +1,6 @@
 /** A dashboard. Every tile holds one value with its change and a small line of earlier values. */
 import { MathUtils } from 'three'
-import { decimals, format, steadyWidth } from './number.mjs'
+import { counting, decimals, format } from './number.mjs'
 import { ratings } from './rating.mjs'
 import { apart, glowing, ink, soft } from './style.mjs'
 import { fit, rise } from './text.mjs'
@@ -99,12 +99,11 @@ export function paint(context, card, box, now, locale) {
       const label = fit(context, tile.label, { width: inner - taken, size: labelSize, weight: 600 })
       rise(context, label, { x: x + padding, y: y + padding * .7, colour: soft, progress: arrival })
       const digits = decimals([tile.value], tile.unit), limit = inner * (tile.unit ? .72 : 1)
-      const amount = fit(context, format(tile.value, digits, locale), { width: limit, size, least: 30, weight: 700 })
-      const visible = format(now.value(i), digits, locale), wide = Math.min(limit, steadyWidth(context, visible))
-      rise(context, { ...amount, lines: [visible] }, { x: x + padding, y: top, colour: ink, progress: arrival })
+      const amount = counting(context, format(now.value(i), digits, locale), format(tile.value, digits, locale), { width: limit, size, least: 30, weight: 700 })
+      rise(context, amount, { x: x + padding, y: top, colour: ink, progress: arrival })
       if (tile.unit) {
-        const unit = fit(context, tile.unit, { width: inner - wide - 18, size: Math.max(34, amount.size * .42), least: 22, weight: 500 })
-        rise(context, unit, { x: x + padding + wide + 18, y: top + (amount.size - unit.size) * .92, colour: soft, progress: arrival })
+        const unit = fit(context, tile.unit, { width: inner - amount.width - 18, size: Math.max(34, amount.size * .42), least: 22, weight: 500 })
+        rise(context, unit, { x: x + padding + amount.width + 18, y: top + (amount.size - unit.size) * .92, colour: soft, progress: arrival })
       }
       if (tile.history) spark(context, line(tile.history, i, card.tiles.length, area, now), y + height - 8, colour, arrival)
     })

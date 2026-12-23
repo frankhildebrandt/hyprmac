@@ -36,7 +36,7 @@ export function board() {
       const item = shown.get(notice.id)
       if (item.notice.kind !== notice.kind || item.gone) item.called = time
       if (item.gone) item.progress = follow(notice.progress ?? 0, .8)
-      if (!isSame(item.notice, notice)) item.changed = time
+      if (item.gone || !isSame(item.notice, notice)) item.changed = time
       item.notice = notice
       item.gone = undefined
       item.presence.go(1, time, arriving)

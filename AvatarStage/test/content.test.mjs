@@ -149,12 +149,13 @@ test('bars keep their direction in a low card', () => {
 
 /** A line over many days with long names. */
 const month = { chart: { kind: 'line', unit: 'Stück', values: Array.from({ length: 30 }, (_, i) => ({ label: `${i + 1}. Nov.`, value: 100 + i })) } }
-const settled = (content, focus) => {
+const focused = (content, focus) => {
   const { context, written } = surface(), now = moment()
   now.set({ values: values(content), count: 30, focus }, 0)
   face(context, content, now.at(30), 'de')
-  return written.filter(({ alpha }) => alpha > .05).map(({ text }) => text)
+  return written.filter(({ alpha }) => alpha > .05)
 }
+const settled = (content, focus) => focused(content, focus).map(({ text }) => text)
 
 test('a long line names only as many points as are readable', () => {
   const labels = settled(month).filter(text => text.includes('.'))
@@ -163,9 +164,14 @@ test('a long line names only as many points as are readable', () => {
 })
 
 test('the frame around a chosen point holds its amount and its name', () => {
-  const [first, ...others] = entries(surface().context, month)
-  for (const { width } of [first, ...others]) assert.ok(width * 1920 >= 150)
-  assert.ok(first.x - first.width / 2 >= 0 && others.at(-1).x + first.width / 2 <= 1)
+  const frames = entries(surface().context, month)
+  for (const chosen of [1, 14, 30]) {
+    const { x, width } = frames[chosen - 1], left = (x - width / 2) * 1920, right = left + width * 1920
+    for (const text of [`${chosen}. Nov.`, String(99 + chosen)]) {
+      const [from, to] = reach(focused(month, chosen).find(entry => entry.text === text))
+      assert.ok(left < from && to < right, `${text}: ${left} ${from} ${to} ${right}`)
+    }
+  }
 })
 
 test('a long line shows the amount of its last or its chosen point', () => {
@@ -192,4 +198,24 @@ test('a long point beside a QR code keeps its end', () => {
   const items = ['Code mit der Kamera scannen', 'Fehler gleich hier melden, damit wir sie noch vor dem Wochenende beheben können.']
   const texts = written({ title: 'Neue Suche', items: [...items, items[1]], qr: 'x', image: { width: 9, height: 9 } }).map(({ text }) => text)
   assert.ok(texts.every(text => !text.includes('…')), texts.join('|'))
+})
+
+test('names and amounts at both ends of a long line stay on the card', () => {
+  const values = Array.from({ length: 31 }, (_, i) => ({ label: `Donnerstag, ${i + 1}. Januar`, value: 1234567.89 + i }))
+  for (const focus of [1, 31]) for (const beside of [{}, { qr: 'x', image: { width: 9, height: 9 } }]) {
+    const content = { chart: { kind: 'line', values }, ...beside }, { context, written: texts } = surface(), now = moment()
+    now.set({ values: values.map(({ value }) => value), count: 31, focus }, 0)
+    face(context, content, now.at(30), 'de')
+    for (const [from, to] of texts.map(reach)) assert.ok(from >= 90 && to <= (beside.qr ? 1170 : 1830), `${from} to ${to}`)
+    const names = texts.filter(({ text, alpha }) => /Januar/.test(text) && alpha > .05).map(reach)
+    for (let i = 1; i < names.length; i++) assert.ok(names[i - 1][1] < names[i][0], names.join(' | '))
+  }
+})
+
+test('a number that shrinks never runs into its unit', () => {
+  for (const content of [{ number: { value: 5, unit: 'Euro' } }, { tiles: [{ label: 'x', value: 5, unit: 'Euro' }, { label: 'y', value: 5 }] }]) {
+    const texts = written(content, { value: () => 1250000 })
+    const [amount, unit] = ['1.250.000', 'Euro'].map(wanted => reach(texts.find(({ text }) => text === wanted)))
+    assert.ok(amount[1] < unit[0] && unit[1] < 1830, `${amount} | ${unit}`)
+  }
 })
