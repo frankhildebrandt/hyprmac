@@ -1,6 +1,6 @@
 /** The parts of a job one below the other. A line between them fills as the work goes on. */
-import { ratings, seal } from './rating.mjs'
-import { apart, densest, glowing, ink, soft } from './style.mjs'
+import { seal } from './rating.mjs'
+import { apart, densest, glowing, ink, ratings, soft } from './style.mjs'
 import { fit, heightOf, rise } from './text.mjs'
 
 const progressOf = { open: 0, active: .5, done: 1, failed: 1 }

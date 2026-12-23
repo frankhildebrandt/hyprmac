@@ -35,7 +35,8 @@ import UniformTypeIdentifiers
     add(scene, text("Previous Slide"), .goDeck, "previous")
     add(scene, text("End Presentation"), .closeDeck)
     choose(scene, text("Export as Film…"), #selector(chooseFilm), for: .exportFilm)
-    add(scene, text("Cancel Film Export"), .cancelFilm)
+    choose(scene, text("Export Slides as PDF…"), #selector(chooseSlides), for: .exportFilm)
+    add(scene, text("Cancel Export"), .cancelFilm)
     scene.addItem(.separator())
     choose(scene, text("Photo as Backdrop…"), #selector(chooseMedium), for: .setPhoto)
     add(scene, text("Remove Photo"), .removePhoto)
@@ -68,6 +69,7 @@ import UniformTypeIdentifiers
     section.addItem(.separator())
     add(section, "Axo", .use, "axo")
     add(section, text("Empty Stage"), .use, "construct")
+    add(section, text("Hologram"), .use, StageDesign.usual)
     for addon in addons {
       if addon.kind == .prop {
         add(section, addon.name, .setProp, #"{"id":"\#(addon.id)"}"#)
@@ -100,10 +102,13 @@ import UniformTypeIdentifiers
     invoke(item, value)
   }
 
+  @objc private func chooseFilm(_ item: NSMenuItem) { save(.mpeg4Movie, for: item) }
+  @objc private func chooseSlides(_ item: NSMenuItem) { save(.pdf, for: item) }
+
   /// The panel has already asked before it returns an existing file.
-  @objc private func chooseFilm(_ item: NSMenuItem) {
+  private func save(_ type: UTType, for item: NSMenuItem) {
     let panel = NSSavePanel()
-    panel.allowedContentTypes = [.mpeg4Movie]
+    panel.allowedContentTypes = [type]
     guard panel.runModal() == .OK, let file = panel.url,
       let value = try? Wire.encode(["file": file.path, "replace": true])
     else { return }

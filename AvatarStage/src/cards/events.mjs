@@ -2,7 +2,7 @@
 import { MathUtils } from 'three'
 import { nameOf, today as wordForToday } from './dates.mjs'
 import { separate } from './separate.mjs'
-import { apart, glowing, ink, soft } from './style.mjs'
+import { apart, glowing, ground, ink, legible, soft } from './style.mjs'
 import { alike, fit, heightOf, leading, rise, widthOf } from './text.mjs'
 
 const { lerp } = MathUtils
@@ -70,7 +70,7 @@ function point(context, [x, y], size, colour, openness) {
   glowing(context, colour, 28, faint => {
     context.beginPath()
     context.arc(x, y, size, 0, 7)
-    context.fillStyle = faint('#0a1a27')
+    context.fillStyle = faint(ground)
     context.fill()
     Object.assign(context, { fillStyle: faint(colour, 1 - openness), strokeStyle: faint(colour), lineWidth: 6 })
     context.fill()
@@ -96,12 +96,12 @@ export function paint(context, card, box, now, { days: { today }, glide, looks, 
       context.fillRect(place.point - 1.5, place.isAbove ? y - stem * arrival : y, 3, stem * arrival)
       point(context, [place.point, y], radius * arrival, colour, openness)
       let top = place.y
-      for (const [block, tone] of [[place.date, colour], [place.name, ink], [place.note, soft]]) {
+      for (const [block, tone] of [[place.date, legible(colour)], [place.name, ink], [place.note, soft]]) {
         if (!block) continue
         rise(context, block, { x: place.x, y: top, colour: tone, progress: arrival, align: 'center' })
         top += heightOf(block)
       }
     })
   })
-  if (today) rise(context, { lines: [wordForToday(locale)], size: 28, weight: 700 }, { x: Math.min(box.x + box.width - 40, Math.max(box.x + 40, until)), y: y + 16, colour: accent, progress: now.enter(4), align: 'center', halo: '#0a1a27' })
+  if (today) rise(context, { lines: [wordForToday(locale)], size: 28, weight: 700 }, { x: Math.min(box.x + box.width - 40, Math.max(box.x + 40, until)), y: y + 16, colour: legible(accent), progress: now.enter(4), align: 'center', halo: ground })
 }

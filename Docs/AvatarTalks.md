@@ -1,7 +1,7 @@
 # Vorträge mit HyprAvatar
 
 Dieses Kapitel zeigt, wie die Figur von [HyprAvatar](HyprAvatar.md) etwas vorträgt: von einer
-einzelnen Folie über einen ganzen Vortrag mit Stimme bis zum fertigen Film. Bühne, Licht und
+einzelnen Folie über einen ganzen Vortrag mit Stimme bis zum fertigen Film oder PDF. Bühne, Licht und
 Kamera steuerst du wie im Kapitel [HyprAvatar](HyprAvatar.md#mit-cli-und-mcp-steuern)
 beschrieben. Dort findest du auch [Effekte](HyprAvatar.md#effekte) und
 [Hinweise](HyprAvatar.md#hinweise).
@@ -83,7 +83,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `pictures` | 2 bis 4 Bilder nebeneinander, etwa Vorher und Nachher. Jedes ist ein absoluter Pfad oder ein Objekt aus `file` und `label`. |
 | `picture` | Absoluter Pfad eines Bildes, das rechts neben den übrigen Teilen steht. |
 | `qr` | Link oder Text bis 500 Zeichen als QR-Code, neben den übrigen Teilen oder allein. |
-| `accent` | Farbe, etwa `#46d6ff`. |
+| `accent` | Farbe, etwa `#46d6ff`. Mit einem [Firmendesign](AvatarAddons.md#ein-firmendesign) gelten dessen Farben. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
 `columns`, `table`, `flow`, `timeline`, `code`, `timer` und `pictures`, dazu entweder
@@ -391,7 +391,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |
 
 Zwischen zwei `---` am Anfang der Datei stehen Angaben für den ganzen Vortrag, je
-Zeile eine: `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. `title`,
+Zeile eine: `design`, `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. `title`,
 `author` und `date` dürfen dort auch stehen und haben keine Wirkung. Eine Karte zeigt
 nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Auf eine Folie passen bis zu
 8 Punkte mit je 160 Zeichen, 8 Schritte mit je 100 Zeichen, 8 Tabellenzeilen mit
@@ -426,6 +426,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say`, Countdown und Video und lässt sich je Folie setzen. Punkte, die nacheinander erscheinen, teilen sich die Zeit. |
 | `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. Eine Folie kann für sich eine andere Größe haben. |
 | `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
+| `design` | ID eines installierten [Firmendesigns](AvatarAddons.md#ein-firmendesign) mit Farben, Logo und Schrift für alle Karten des Vortrags. `hologram` ist das gewohnte Aussehen. |
 
 - Beginnt eine Karte mit `"shown": 1`, deckt `next` erst ihre übrigen Einträge auf.
   Die Figur zeigt dabei auf den neuen Eintrag.
@@ -507,7 +508,7 @@ hyprmacctl avatar film cancel
 
 | Feld | Bedeutung |
 | --- | --- |
-| `file` | Absoluter Pfad der neuen Datei mit der Endung `.mp4`. Der Ordner muss schon da sein. |
+| `file` | Absoluter Pfad der neuen Datei mit der Endung `.mp4`, für [Folien](#folien-als-pdf) `.pdf`. Der Ordner muss schon da sein. |
 | `deck` | Ein Vortrag mit den Feldern von `avatar.deck.open`. Ohne Angabe wird der offene Vortrag von der ersten Folie an gefilmt. |
 | `width`, `height` | Größe in Bildpunkten, gerade Zahlen von 240 bis 3840. Ohne Angabe 1920 × 1080. |
 | `fps` | Bilder je Sekunde, 12 bis 60. Ohne Angabe 30. |
@@ -527,10 +528,37 @@ der Bühne. Erst dann liegt die Datei an ihrem Platz.
 - Mit einer [Stimme](#stimme) wartet der Export, bis alle Sätze da sind. Fehlt einer, bricht
   er mit dem Grund ab. Ohne Stimme bekommt der Film eine stumme Tonspur.
 - Videos auf dem Display laufen mit, aber wie auf der Bühne ohne Ton.
-- Es entsteht immer nur ein Film. Beendest du die App, geht der halbe verloren.
+- Es entsteht immer nur ein Film oder PDF. Beendest du die App, geht der halbe verloren.
 
 Auf einem Apple-Silicon-Mac dauert der Export in 1920 × 1080 mit 30 Bildern je Sekunde etwa
 halb so lange wie der Vortrag. Im Menü findest du ihn unter **Szene → Als Film exportieren…**.
+
+## Folien als PDF
+
+Endet `file` auf `.pdf`, schreibt derselbe Befehl die Folien des Vortrags in ein PDF:
+
+```sh
+hyprmacctl avatar film export '{ "file": "/Users/me/Documents/jahr.pdf" }'
+hyprmacctl avatar film export '{ "file": "/Users/me/Documents/jahr.pdf", "replace": true,
+  "deck": { "file": "/Users/me/Slides/jahr.md" } }'
+```
+
+Jede Folie bekommt eine Seite im Format 16:9, ohne Figur und Raum. `deck` und `replace`
+gelten wie beim Film, `width`, `height` und `fps` gibt es nur dort. Statt `seconds` nennt die
+Antwort mit `pages` die Zahl der Seiten. Auch `avatar.status`, der Hinweis am Ende und
+`avatar.film.cancel` arbeiten wie beim Film.
+
+- Eine Karte zeigt alle ihre Einträge auf einmal und in voller Helligkeit, auch wenn der
+  Vortrag sie mit `shown` nacheinander aufdeckt oder mit `focus` einen hervorhebt.
+- Folien, die nur ein weiteres Detail derselben Folie zeigen, teilen sich eine Seite. Ändern
+  sich die Werte einer Karte oder das Design, bekommt der neue Stand seine eigene.
+- Ein Bild erscheint ganz, auch wenn der Vortrag hineinzoomt. Von einem Video bleibt das erste
+  Bild, ein Timer zeigt seine volle Zeit.
+- Der Text der Karten lässt sich im PDF suchen und kopieren.
+- `say`, `notes` und `commands` stehen nicht im PDF. Der Export wartet deshalb auch nicht auf
+  die Stimme.
+
+Im Menü findest du ihn unter **Szene → Folien als PDF exportieren…**.
 
 ## Sprechen
 

@@ -505,10 +505,11 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.deck.go", "next"` | Weiterblättern, auch `previous`, `first`, `last`, `play`, `pause` oder eine Zahl. |
 | `"avatar.deck.close"` | Den Vortrag beenden. |
 | `"avatar.film.export", '{"file":"/Users/me/talk.mp4"}'` | Den offenen Vortrag als [Film](AvatarTalks.md#film) speichern. |
-| `"avatar.film.cancel"` | Den laufenden Film abbrechen. |
+| `"avatar.film.export", '{"file":"/Users/me/talk.pdf"}'` | Die Folien des offenen Vortrags als [PDF](AvatarTalks.md#folien-als-pdf) speichern. |
+| `"avatar.film.cancel"` | Den laufenden Export abbrechen. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Einen [Hinweis](HyprAvatar.md#hinweise) einblenden. |
 | `"avatar.notice.remove", "n1"` | Einen Hinweis wegnehmen. |
-| `"avatar.use", "axo"` | Installierte Figur oder Raum zeigen. Eingebaut sind `"axo"` und `"construct"`. |
+| `"avatar.use", "axo"` | Installierte Figur, Raum oder Firmendesign zeigen. Eingebaut sind `"axo"`, `"construct"` und `"hologram"`. |
 | `"avatar.prop.list"` | Requisiten mit Prompt und Funktionen lesen. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Eine [Requisite](HyprAvatar.md#add-ons) aufstellen oder verschieben. |
 | `"avatar.prop.call", "lucky-wheel", "spin", '{"field":3}'` | Eine Funktion einer Requisite aufrufen. |

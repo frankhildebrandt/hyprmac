@@ -1,20 +1,22 @@
 import HyprIPC
 
-/// The checked content of addon.json. One add-on is one figure, one room or one prop.
+/// The checked content of addon.json. One add-on is one figure, one room, one prop or one design.
 package struct AddonManifest: Equatable, Sendable {
-  package enum Kind: String, CaseIterable, Sendable { case avatar, room, prop }
+  package enum Kind: String, CaseIterable, Sendable { case avatar, room, prop, design }
 
-  package static let builtIn = ["axo", "construct"]
+  package static let builtIn = ["axo", "construct", "hologram"]
   static let idPattern = "^[a-z0-9][a-z0-9-]{0,47}$"
   static let filePattern = "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.m?js$"
   static let maxFunctions = 32
   private static let fields: Set = [
     "format", "id", "name", "kind", "main", "prompt", "functions", "scene", "space", "behavior",
+    "design",
   ]
 
   package let id: String
   package let name: String
   package let kind: Kind
+  /// The module. A design has none.
   package let main: String
   package let functions: [String: AddonFunction]
   let isWheel: Bool
@@ -22,6 +24,7 @@ package struct AddonManifest: Equatable, Sendable {
   package let prompt: String
   /// The walls of a room. Without them the whole floor is free.
   package let space: RoomSpace?
+  package let design: Design?
   private let scene: String?
   private let json: String
 
@@ -34,15 +37,24 @@ package struct AddonManifest: Equatable, Sendable {
     id = try Self.text("id", in: fields, matching: Self.idPattern)
     guard !Self.builtIn.contains(id) else { throw CommandError("The id \(id) is reserved") }
     name = try Self.text("name", in: fields, matching: "^[^\\p{Cc}]{1,60}$")
-    main = try Self.text("main", in: fields, matching: Self.filePattern)
     prompt = try Self.text("prompt", in: fields, matching: "^[^\\p{Cc}]{1,400}$")
     guard let kind = Kind(rawValue: fields["kind"] as? String ?? "") else {
-      throw CommandError("Expected avatar, room or prop as kind")
+      throw CommandError("Expected avatar, room, prop or design as kind")
     }
     self.kind = kind
     isWheel = fields["behavior"] as? String == "wheel"
     guard fields["behavior"] == nil || (kind == .prop && isWheel) else {
       throw CommandError("Only a prop can declare behavior \"wheel\"")
+    }
+    if kind == .design {
+      try Manifest.expect(
+        fields, only: ["format", "id", "name", "kind", "prompt", "design"], in: "a design")
+      design = try Design(fields["design"] ?? Message())
+      main = ""
+    } else {
+      guard fields["design"] == nil else { throw CommandError("Only a design can declare design") }
+      design = nil
+      main = try Self.text("main", in: fields, matching: Self.filePattern)
     }
     let entries = try Manifest.objects(fields["functions"], in: "functions")
     guard entries.count <= Self.maxFunctions else {
@@ -59,6 +71,9 @@ package struct AddonManifest: Equatable, Sendable {
     self.json = json
     _ = try light()
   }
+
+  /// What the folder of the add-on must contain.
+  package var files: [String] { design?.files ?? [main] }
 
   /// The light that a room brings along.
   package func light() throws -> Room? {

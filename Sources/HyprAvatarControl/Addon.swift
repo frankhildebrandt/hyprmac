@@ -8,5 +8,8 @@ package struct Addon: Equatable, Sendable {
     self.revision = revision
   }
 
-  package var source: String { "/addons/\(manifest.id)/\(revision)/\(manifest.main)" }
+  package var source: String { address(manifest.main) }
+
+  /// Where the page finds a file of the add-on.
+  package func address(_ file: String) -> String { "/addons/\(manifest.id)/\(revision)/\(file)" }
 }

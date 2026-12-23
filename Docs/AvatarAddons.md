@@ -2,20 +2,21 @@
 
 Diese Anleitung richtet sich an **AI-Agents**. Sie beschreibt, wie du für die
 Bühne von [HyprAvatar](HyprAvatar.md) eine Requisite mit eigenen Funktionen,
-eine Figur oder einen Raum erzeugst und einspielst. Der Code auf dieser Seite
+eine Figur, einen Raum oder ein Design für Folien erzeugst und einspielst. Der Code auf dieser Seite
 ist mit den [Beispielen im Repository](../Examples/avatar-addons) identisch und
 wird bei jeder Prüfung der Bühne im echten Lader ausgeführt.
 
 ## Auf einen Blick
 
-Ein Add-on ist ein Ordner mit `addon.json` und einem JavaScript-Modul. Es ist
-genau eines von dreien:
+Ein Add-on ist ein Ordner mit `addon.json` und einem JavaScript-Modul. Nur ein
+Design kommt ohne Code aus. Ein Add-on ist genau eines von vieren:
 
 | `kind` | Ergebnis | Benutzen |
 | --- | --- | --- |
 | `prop` | Requisite mit eigenen Funktionen, auch mehrfach auf der Bühne | `avatar_prop_set`, `avatar_prop_call` |
 | `avatar` | Figur, die alle Gesten und Wege übernimmt, auch mit eigenen Funktionen | `avatar_use`, `avatar_addon_call` |
 | `room` | Kulisse mit eigenem Licht, auch mit eigenen Funktionen | `avatar_use`, `avatar_addon_call` |
+| `design` | [Firmendesign](#ein-firmendesign) für alle Karten: Farben, Logo und Schrift | `design` in `avatar_deck_open`, `avatar_use` |
 
 Das Modul exportiert eine Funktion und liefert `{ root, update }`. `root` ist
 ein Three.js-Objekt, `update` zeichnet den Zustand zu einer bestimmten Zeit.
@@ -159,13 +160,14 @@ Blätterns. Ein neuer Vortrag oder das Schließen löscht diese Liste.
 | `format` | Immer `1`. |
 | `id` | Kleinbuchstaben, Ziffern und `-`, bis 48 Zeichen. Bleibt bei neuen Versionen gleich. |
 | `name` | Name für Menschen, bis 60 Zeichen. |
-| `kind` | `prop`, `avatar` oder `room`. |
+| `kind` | `prop`, `avatar`, `room` oder `design`. |
 | `behavior` | Optional. `wheel` aktiviert die Regeln des Glücksrads für eine Requisite. |
 | `main` | Pfad des Moduls im Ordner, `.js` oder `.mjs`. |
 | `prompt` | Kurzer Prompt bis 400 Zeichen: Was ist es, was kann es und wann passt es? |
-| `functions` | Bis zu 32 Funktionen, bei jeder Art erlaubt. |
+| `functions` | Bis zu 32 Funktionen, bei jeder Art mit Code erlaubt. |
 | `scene` | Nur bei `room`: das Licht, mit dem der Raum erscheint. |
 | `space` | Nur bei `room`: der [freie Platz](#enge-räume) zwischen Wänden und Möbeln. |
+| `design` | Nur bei `design`, dann ohne `main` und `functions`: das [Aussehen der Karten](#ein-firmendesign). |
 
 Schreibe `prompt` für ein Modell, das die Requisite noch nie gesehen hat. Es
 entscheidet allein anhand dieses Textes, der Funktionen und ihrer Werte, ob und
@@ -645,6 +647,61 @@ Holowand: Es baut sich auf oder zerbricht. Das klappt mit jedem Material, auch m
 eigenen `ShaderMaterial`. Teile, die näher an der Kamera stehen als die Figur, liegen
 während dieser Zeit hinter ihr.
 
+## Ein Firmendesign
+
+Ein Design gibt allen [Karten](AvatarTalks.md#karten) das Aussehen einer Firma. Es
+besteht nur aus `addon.json`, dem Logo und bei Bedarf Schriften. Weil es keinen Code
+enthält, installiert HyprAvatar es ohne Rückfrage. Dateien, die `design` nicht nennt,
+werden nicht mitinstalliert. Das Beispiel gehört zu einer erfundenen Firma:
+
+```json
+{
+  "format": 1,
+  "id": "nordlicht",
+  "name": "Nordlicht",
+  "kind": "design",
+  "prompt": "The corporate design of Nordlicht, an invented energy company: deep green and orange on white. Use it for every talk in the name of Nordlicht.",
+  "design": {
+    "colors": ["#0b7a5b", "#f28c28", "#123c4a"],
+    "background": ["#ffffff"],
+    "logo": "logo.svg",
+    "font": "Avenir Next",
+    "footer": "Nordlicht Energie · 2027"
+  }
+}
+```
+
+| Feld in `design` | Bedeutung |
+| --- | --- |
+| `colors` | 1 bis 8 Farben der Firma, die wichtigste zuerst. Sie färbt Überschriften, Nummern und einfache Diagramme. Hat ein Diagramm mehr Teile, entstehen passende hellere und dunklere Töne. |
+| `background` | Eine Farbe oder zwei für einen Verlauf. Ohne Angabe Weiß. |
+| `ink`, `soft` | Farbe des Textes und der leisen Texte. Ohne Angabe passend zum Hintergrund. |
+| `logo` | `svg`, `png`, `jpg` oder `webp` im Ordner. Es muss sich vom Hintergrund abheben. Ein `svg` darf kein `foreignObject` enthalten. |
+| `font` | Name einer Schrift von macOS oder eine Datei im Ordner (`woff2`, `woff`, `ttf`, `otf`). |
+| `boldFont` | Eigene Datei für Titel und andere fette Texte. |
+| `footer` | Eine Zeile am unteren Rand, bis 80 Zeichen. |
+
+- Texte bleiben lesbar: Hebt sich eine Farbe zu wenig vom Hintergrund ab, benutzt die
+  Bühne für Texte einen dunkleren oder helleren Ton davon. Flächen behalten die genaue Farbe.
+- Auf einer Eröffnung, also einer Karte nur mit Titel und höchstens einem kurzen Text,
+  steht das Logo groß über dem Titel, sonst klein unten rechts.
+- `accent` einer Karte wirkt mit einem Design nicht. Grün, Gelb und Rot für gut,
+  Warnung und schlecht bleiben, auf hellem Grund etwas dunkler.
+- Fertige Bilder und PDF-Seiten bleiben, wie sie sind.
+- Lässt sich eine Datei des Designs nicht laden, geht ein Vortrag ohne sie weiter und
+  `addonErrors` nennt sie. Film und PDF brechen mit einer Meldung ab.
+
+```sh
+hyprmacctl avatar addon install "$PWD/nordlicht"
+hyprmacctl avatar deck open '{ "design": "nordlicht", "file": "/Users/me/Slides/jahr.md" }'
+hyprmacctl avatar use nordlicht
+hyprmacctl avatar use hologram
+```
+
+`design` in einem Vortrag gilt nur für ihn, auch im [Film](AvatarTalks.md#film) und im
+[PDF](AvatarTalks.md#folien-als-pdf). `avatar_use` gilt, bis ein anderes Design kommt.
+`hologram` ist das gewohnte Aussehen.
+
 ## Vor dem ersten Bild
 
 Die Bühne lädt alle Texturen und Shader deines Add-ons im Hintergrund auf die
@@ -674,24 +731,25 @@ Add-ons laufen abgeschottet. Netz, andere Dateien, `eval`, Worker und Frames
 sind gesperrt. Lege alles, was du brauchst, in den Ordner.
 
 - Bis zu 256 Dateien und 64 MiB. Erlaubt sind `js`, `mjs`, `json`, `glb`, `png`,
-  `jpg`, `jpeg`, `webp`, `md` und `txt`. Verknüpfungen werden abgelehnt.
+  `jpg`, `jpeg`, `webp`, `svg`, `woff2`, `woff`, `ttf`, `otf`, `md` und `txt`. Verknüpfungen werden abgelehnt.
 - Bis zu 24 Requisiten stehen gleichzeitig auf der Bühne.
 - Ein Fehler in `update` hält nur dieses Add-on an und erscheint in
   `addonErrors`. Lässt es sich danach nicht zeichnen, etwa ohne Material, blendet
   die Bühne es aus und meldet es ebenso. Eine Endlosschleife hält die ganze Bühne an. Entferne das
   Add-on dann mit `avatar_addon_remove` und starte HyprAvatar neu.
-- Verwende nur Modelle und Bilder, die der Benutzer nutzen darf.
+- Verwende nur Modelle, Bilder, Logos und Schriften, die der Benutzer nutzen darf.
 
 ## Dauerhaft einrichten
 
-HyprAvatar stellt Figur, Raum und Requisiten samt ihren letzten Aufrufen nach
-einem Neustart wieder her. Erst
+HyprAvatar stellt Figur, Raum, Design und Requisiten samt ihren letzten Aufrufen
+nach einem Neustart wieder her. Erst
 `avatar_scene_reset` kehrt zur Szene des Benutzers zurück. Was darin immer
 stehen soll, trägt er in `~/.config/hypravatar/config.lua` ein:
 
 ```lua
 option("avatar", "tin-robot")
 option("room", "gallery")
+option("design", "nordlicht")
 prop("lucky-wheel", { x = 1.2, z = -0.3, yaw = -14 })
 bind("cmd+r", "avatar.prop.call", "lucky-wheel", "spin", '{"field":3}')
 ```

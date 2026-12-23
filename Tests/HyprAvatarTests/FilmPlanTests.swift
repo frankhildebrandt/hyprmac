@@ -19,11 +19,17 @@ import Testing
   #expect(plan.replace && plan.deck != nil)
 }
 
+@Test func aPDFShowsTheSlidesInsteadOfAFilm() throws {
+  let plan = try FilmPlan(#"{"file":"/tmp/Talk.PDF","deck":{"file":"/tmp/talk.md"}}"#)
+  #expect(plan.format == nil && plan.deck != nil)
+}
+
 @Test(arguments: [
   "{}", #"{"file":"talk.mp4"}"#, #"{"file":"/tmp/talk.mov"}"#, #"{"file":"/tmp/a.mp4","fps":5}"#,
   #"{"file":"/tmp/a.mp4","fps":29.97}"#, #"{"file":"/tmp/a.mp4","width":1921}"#,
   #"{"file":"/tmp/a.mp4","height":8000}"#, #"{"file":"/tmp/a.mp4","deck":{}}"#,
   #"{"file":"/tmp/a.mp4","deck":"talk"}"#, #"{"file":"/tmp/a.mp4","size":1}"#,
+  #"{"file":"/tmp/a.pdf","fps":30}"#, #"{"file":"/tmp/a.pdf","width":1920}"#,
 ])
 func anImpossibleFilmIsRejected(_ json: String) {
   #expect(throws: CommandError.self) { try AvatarCommand.validated(["avatar.film.export", json]) }
@@ -48,6 +54,6 @@ func anImpossibleFilmIsRejected(_ json: String) {
     "avatar.film.export", #"{"file":"/tmp/a.mp4","fps":24,"deck":{"file":"\#(file.path)"}}"#,
   ])
   let plan = try FilmPlan(args[1])
-  #expect(plan.format.fps == 24)
+  #expect(plan.format?.fps == 24)
   #expect(try plan.deck?.deck(pages: [], side: .right) { $0 }.slides.count == 2)
 }

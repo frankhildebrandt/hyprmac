@@ -1,8 +1,7 @@
 /** A dashboard. Every tile holds one value with its change and a small line of earlier values. */
 import { MathUtils } from 'three'
 import { counting, decimals, format } from './number.mjs'
-import { ratings } from './rating.mjs'
-import { apart, glowing, ink, soft } from './style.mjs'
+import { apart, glowing, ink, ratings, soft } from './style.mjs'
 import { alike, fit, rise } from './text.mjs'
 
 const { clamp } = MathUtils

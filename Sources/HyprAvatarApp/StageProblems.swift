@@ -15,9 +15,15 @@ import WebKit
 
   /// Only the shown versions count. A corrected add-on has a new source.
   func current(in state: StageState?) -> [String: String] {
-    (state?.sources ?? []).reduce(into: [:]) { problems, item in
+    guard let state else { return [:] }
+    var problems: [String: String] = [:]
+    for item in state.sources {
       if let source = item.source, let message = messages[source] { problems[item.addon] = message }
     }
+    if let design = state.design {
+      problems[design.addon] = design.look.files.compactMap { messages[$0] }.first
+    }
+    return problems
   }
 
   func userContentController(

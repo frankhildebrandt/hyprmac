@@ -88,7 +88,7 @@ import Testing
   for tool in [
     "avatar_prop_list", "avatar_prop_set", "avatar_prop_call", "avatar_display_set",
     "avatar_notice_set", "avatar_deck_open", "avatar_say",
-    "avatar_addon_list", "avatar_addon_call",
+    "avatar_addon_list", "avatar_addon_call", "avatar_film_export",
   ] {
     #expect(instructions.contains(tool))
     #expect(Command.all.contains { $0.tool == tool })

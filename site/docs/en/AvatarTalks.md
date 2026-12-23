@@ -81,7 +81,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `pictures` | 2 to 4 pictures side by side, such as before and after. Each one is an absolute path or an object with `file` and `label`. |
 | `picture` | Absolute path of a picture that stands to the right of the other parts. |
 | `qr` | Link or text of up to 500 characters as a QR code, beside the other parts or alone. |
-| `accent` | Color, such as `#46d6ff`. |
+| `accent` | Color, such as `#46d6ff`. With a [company design](AvatarAddons.md#a-company-design), its colours apply. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `columns`,
 `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
@@ -386,7 +386,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
 
 Between two `---` at the beginning of the file you set values for the whole talk, one
-per line: `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. `title`,
+per line: `design`, `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. `title`,
 `author` and `date` may stand there too and have no effect. A card shows only one kind
 of content, for example a list or a table. A slide holds up to 8 points of 160
 characters each, 8 steps of 100 characters each, 8 table rows with 6 columns, 20 lines
@@ -421,6 +421,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. Points that appear one by one share the time. |
 | `size` | `normal`, `large` or `cinema`. The default is `large`. A slide can have its own size. |
 | `side`, `transition` | As for the presentation display, for all slides without their own value. |
+| `design` | ID of an installed [company design](AvatarAddons.md#a-company-design) with colours, logo and font for all cards of the talk. `hologram` is the usual look. |
 
 - If a card starts with `"shown": 1`, `next` first reveals its other entries. The
   figure points at the new entry.
@@ -500,7 +501,7 @@ hyprmacctl avatar film cancel
 
 | Field | Meaning |
 | --- | --- |
-| `file` | Absolute path of the new file, ending in `.mp4`. Its folder must exist. |
+| `file` | Absolute path of the new file, ending in `.mp4`, or in `.pdf` for [slides](#slides-as-a-pdf). Its folder must exist. |
 | `deck` | A talk with the fields of `avatar.deck.open`. Without it, the open talk is filmed from its first slide. |
 | `width`, `height` | Size in pixels, even numbers from 240 to 3840. 1920 × 1080 by default. |
 | `fps` | Pictures per second, 12 to 60. 30 by default. |
@@ -520,10 +521,36 @@ is the file in its place.
 - With a [voice](#voice), the export waits until every sentence is there. If one fails, it
   stops and tells the reason. Without a voice, the film gets a silent audio track.
 - Movies on the display play along, but without sound, as on the stage.
-- Only one film is made at a time. If you quit the app, the unfinished one is lost.
+- Only one film or PDF is made at a time. If you quit the app, the unfinished one is lost.
 
 On an Apple Silicon Mac, an export in 1920 × 1080 with 30 pictures per second takes about half
 as long as the talk. In the menu it is under **Scene → Export as Film…**.
+
+## Slides as a PDF
+
+If `file` ends in `.pdf`, the same command writes the slides of the talk into a PDF:
+
+```sh
+hyprmacctl avatar film export '{ "file": "/Users/me/Documents/jahr.pdf" }'
+hyprmacctl avatar film export '{ "file": "/Users/me/Documents/jahr.pdf", "replace": true,
+  "deck": { "file": "/Users/me/Slides/jahr.md" } }'
+```
+
+Every slide gets a page in 16:9, without the figure and the room. `deck` and `replace` work as
+for a film, while `width`, `height` and `fps` only exist there. Instead of `seconds`, the reply
+tells the number of `pages`. `avatar.status`, the notice at the end and `avatar.film.cancel`
+also work as for a film.
+
+- A card shows all its entries at once and in full brightness, even if the talk reveals them
+  one by one with `shown` or highlights one with `focus`.
+- Slides that only show another detail of the same slide share a page. If the values of a card
+  or the design change, the new state gets a page of its own.
+- A picture appears as a whole, even if the talk zooms in. A movie leaves its first picture, and
+  a timer shows its full time.
+- The text of the cards can be searched and copied in the PDF.
+- `say`, `notes` and `commands` are not in the PDF, so the export does not wait for the voice.
+
+In the menu it is under **Scene → Export Slides as PDF…**.
 
 ## Speech
 

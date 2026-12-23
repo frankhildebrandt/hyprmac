@@ -39,3 +39,12 @@ package struct Display: Codable, Equatable, Sendable {
 
   package init(source: String, side: Side) { (self.source, self.side) = (source, side) }
 }
+
+extension Display {
+  /// The slide with all its entries, none of which stands out.
+  package var whole: Display {
+    var whole = self
+    (whole.shown, whole.focus) = (nil, nil)
+    return whole
+  }
+}

@@ -12,6 +12,7 @@ the app menu.
 - [Present](AvatarTalks.md#talks): a PDF, Markdown or slides of your own, also by itself with
   [speech](AvatarTalks.md#speech) and stage directions
 - [Film](AvatarTalks.md#film): save a talk as an MP4 with sound
+- [Share slides](AvatarTalks.md#slides-as-a-pdf): save the slides of a talk as a PDF
 - [Notify](#notices): notices with progress, also from scripts and Claude Code
 - [Equip](#add-ons): further figures, rooms and props with functions of their own
 
@@ -72,8 +73,8 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.deck.open <deck>` | Start a talk from a PDF, a Markdown file or your own slides. |
 | `avatar.deck.go <slide>` | Turn the pages: `next`, `previous`, `first`, `last` or a number. `play` and `pause` control a talk that runs by itself. |
 | `avatar.deck.close` | End the talk and tidy up the stage. |
-| `avatar.film.export <film>` | Save the open talk or a given one as a [film](AvatarTalks.md#film). |
-| `avatar.film.cancel` | Cancel the running film and delete its unfinished file. |
+| `avatar.film.export <film>` | Save the open talk or a given one as a [film](AvatarTalks.md#film), or its slides as a [PDF](AvatarTalks.md#slides-as-a-pdf). |
+| `avatar.film.cancel` | Cancel the running export and delete its unfinished file. |
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
 | `avatar.notice.remove <notice>` | Take a notice away early. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` or `surprise`. |
@@ -85,12 +86,12 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
 | `avatar.camera <shot>` | Choose a framing: `auto`, `full`, `half`, `close`, `wide` or `side`. |
-| `avatar.use <addon>` | Show an installed figure or room. `axo` and `construct` are built in. |
+| `avatar.use <addon>` | Show an installed figure, room or [company design](AvatarAddons.md#a-company-design). `axo`, `construct` and `hologram` are built in. |
 | `avatar.prop.list` | Read all props with a short prompt, functions, values and the IDs on the stage. |
 | `avatar.prop.set <prop>` | Place or move a prop. |
 | `avatar.prop.call <prop> <function> <values>` | Call a function of a prop. |
 | `avatar.prop.remove <prop>` | Take a prop off the stage. |
-| `avatar.addon.list` | Read the installed figures, rooms and props, with the functions of figures and rooms. |
+| `avatar.addon.list` | Read the installed figures, rooms, props and designs, with the functions of figures and rooms. |
 | `avatar.addon.call <addon> <function> <values>` | Call a function of the figure or room on the stage. |
 | `avatar.addon.install <folder>` | Install or update an add-on from a folder. |
 | `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |
@@ -394,7 +395,7 @@ replaces a built-in one: `holodeck`, `day`, `studio`, `evening`, `stage` and `ni
 appears in the menu and the status, and `avatar.light` can select it. While it
 is on stage, every saved change shows immediately.
 
-With `option("avatar", "tin-robot")`, `option("room", "gallery")` and
+With `option("avatar", "tin-robot")`, `option("room", "gallery")`, `option("design", "nordlicht")` and
 `prop("lucky-wheel", { x = 1.2 })`, installed add-ons are part of the first scene. It
 applies at the first launch and after `avatar.scene.reset`.
 
@@ -419,14 +420,15 @@ network or to files. Add-ons run in the same page under the same rules.
 `AddonDesk` checks and copies them, and the stage only loads their modules. Each picture follows from the state and the clock alone,
 so the same code also makes a film frame by frame: `Director` plays the talk through in advance
 with a film clock, a second stage without a window draws and compresses the pictures, and
-`FilmFile` puts them into the MP4 together with the sound.
+`FilmFile` puts them into the MP4 together with the sound. For a PDF, the same stage only paints
+the cards, and `SlideDocument` lays their words invisibly over each page.
 
 ```sh
 bash scripts/check-avatar-stage.sh
 ```
 
 This command tests the stage, bundles it and lets WebKit render it
-with the example add-ons and without a window. It also films short talks and reads the files again. `swift test` covers the scene, configuration and socket.
+with the example add-ons and without a window. It also makes short films and a PDF and reads the files again. `swift test` covers the scene, configuration and socket.
 Neither opens a window.
 
 ## Still to come

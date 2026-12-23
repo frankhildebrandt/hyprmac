@@ -12,6 +12,7 @@ option("camera", "auto") -- auto (figure and props), full, half, close, wide or 
 -- Installed add-ons that belong to this first scene.
 -- option("avatar", "tin-robot")
 -- option("room", "gallery")
+-- option("design", "nordlicht") -- the colours, the logo and the font of a company on all cards
 -- prop("lucky-wheel", { x = 1.2, z = -0.3, yaw = -14 })
 
 -- An own light has the same fields as avatar.scene.set. Positions are in metres:
@@ -40,6 +41,7 @@ bind("pagedown", "avatar.deck.go", "next")
 bind("pageup", "avatar.deck.go", "previous")
 -- bind("cmd+r", "avatar.prop.call", "lucky-wheel", "spin", '{"field":3}')
 -- bind("cmd+shift+e", "avatar.film.export", '{"file":"/Users/me/Movies/talk.mp4"}') -- the open talk
+-- bind("cmd+shift+p", "avatar.film.export", '{"file":"/Users/me/Documents/talk.pdf"}') -- its slides
 bind("cmd+0", "avatar.scene.reset")
 bind("cmd+q", "avatar.quit")
 

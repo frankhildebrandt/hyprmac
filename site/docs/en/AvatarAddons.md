@@ -1,21 +1,22 @@
 # Build add-ons for HyprAvatar
 
 This guide is written for **AI agents**. It explains how to create and install a
-prop with functions of its own, a figure or a room for the
+prop with functions of its own, a figure, a room or a design for slides for the
 [HyprAvatar](HyprAvatar.md) stage. The code on this page is identical to the
 [examples in the repository](../../../Examples/avatar-addons) and runs in the
 real loader whenever the stage is tested.
 
 ## At a glance
 
-An add-on is a folder with `addon.json` and a JavaScript module. It is exactly
-one of three things:
+An add-on is a folder with `addon.json` and a JavaScript module. Only a design
+needs no code. An add-on is exactly one of four things:
 
 | `kind` | Result | Use |
 | --- | --- | --- |
 | `prop` | A prop with its own functions, also several times on the stage | `avatar_prop_set`, `avatar_prop_call` |
 | `avatar` | A figure that takes over all gestures and walks, also with its own functions | `avatar_use`, `avatar_addon_call` |
 | `room` | Scenery with its own light, also with its own functions | `avatar_use`, `avatar_addon_call` |
+| `design` | A [company design](#a-company-design) for all cards: colours, logo and font | `design` in `avatar_deck_open`, `avatar_use` |
 
 The module exports a function and returns `{ root, update }`. `root` is a
 Three.js object, `update` draws the state at a given time. The app owns the
@@ -155,13 +156,14 @@ distinct autoplay problems. Closing the talk or starting a new one clears them.
 | `format` | Always `1`. |
 | `id` | Lowercase letters, digits and `-`, up to 48 characters. Stays the same in new versions. |
 | `name` | A name for people, up to 60 characters. |
-| `kind` | `prop`, `avatar` or `room`. |
+| `kind` | `prop`, `avatar`, `room` or `design`. |
 | `behavior` | Optional. `wheel` enables the rules of the lucky wheel for a prop. |
 | `main` | Path of the module in the folder, `.js` or `.mjs`. |
 | `prompt` | A short prompt of up to 400 characters: what is it, what can it do and when does it fit? |
-| `functions` | Up to 32 functions, allowed for every kind. |
+| `functions` | Up to 32 functions, allowed for every kind with code. |
 | `scene` | Only for `room`: the light in which the room appears. |
 | `space` | Only for `room`: the [free space](#small-rooms) between walls and furniture. |
+| `design` | Only for `design`, then without `main` and `functions`: the [look of the cards](#a-company-design). |
 
 Write `prompt` for a model that has never seen the prop. From this text, the
 functions and their values alone, it decides whether and how to use the prop.
@@ -638,6 +640,61 @@ half seconds, where it builds up or falls apart. This works with every material,
 a `ShaderMaterial` of your own. Parts that are closer to the camera than the figure lie
 behind it during that time.
 
+## A company design
+
+A design gives all [cards](AvatarTalks.md#cards) the look of a company. It consists only
+of `addon.json`, the logo and, if needed, fonts. Because it contains no code, HyprAvatar
+installs it without asking. Files that `design` does not name are not installed. The
+example belongs to an invented company:
+
+```json
+{
+  "format": 1,
+  "id": "nordlicht",
+  "name": "Nordlicht",
+  "kind": "design",
+  "prompt": "The corporate design of Nordlicht, an invented energy company: deep green and orange on white. Use it for every talk in the name of Nordlicht.",
+  "design": {
+    "colors": ["#0b7a5b", "#f28c28", "#123c4a"],
+    "background": ["#ffffff"],
+    "logo": "logo.svg",
+    "font": "Avenir Next",
+    "footer": "Nordlicht Energie · 2027"
+  }
+}
+```
+
+| Field in `design` | Meaning |
+| --- | --- |
+| `colors` | 1 to 8 colours of the company, the most important one first. It colours headings, numbers and simple charts. If a chart has more parts, matching lighter and darker tones follow. |
+| `background` | One colour, or two for a gradient. White by default. |
+| `ink`, `soft` | Colour of the text and of quiet texts. By default they match the background. |
+| `logo` | `svg`, `png`, `jpg` or `webp` in the folder. It has to stand out from the background. An `svg` must not contain `foreignObject`. |
+| `font` | Name of a macOS font or a file in the folder (`woff2`, `woff`, `ttf`, `otf`). |
+| `boldFont` | A file of its own for titles and other bold texts. |
+| `footer` | A line at the bottom, up to 80 characters. |
+
+- Texts stay readable: if a colour is too close to the background, the stage uses a darker
+  or lighter tone of it for texts. Areas keep the exact colour.
+- On an opening slide, a card with only a title and at most a short text, the logo is large
+  above the title, otherwise small at the bottom right.
+- `accent` of a card has no effect with a design. Green, yellow and red for good, warning
+  and bad remain, a little darker on a light background.
+- Finished pictures and PDF pages stay as they are.
+- If a file of the design cannot be loaded, a talk goes on without it and `addonErrors`
+  names it. Films and PDFs stop with a message.
+
+```sh
+hyprmacctl avatar addon install "$PWD/nordlicht"
+hyprmacctl avatar deck open '{ "design": "nordlicht", "file": "/Users/me/Slides/jahr.md" }'
+hyprmacctl avatar use nordlicht
+hyprmacctl avatar use hologram
+```
+
+`design` in a talk applies only to that talk, also in its [film](AvatarTalks.md#film) and
+[PDF](AvatarTalks.md#slides-as-a-pdf). `avatar_use` applies until another design follows.
+`hologram` is the usual look.
+
 ## Before the first picture
 
 The stage loads all textures and shaders of your add-on onto the graphics card in the
@@ -666,24 +723,25 @@ Add-ons run in isolation. The network, other files, `eval`, workers and frames
 are blocked. Put everything you need into the folder.
 
 - Up to 256 files and 64 MiB. Allowed types are `js`, `mjs`, `json`, `glb`,
-  `png`, `jpg`, `jpeg`, `webp`, `md` and `txt`. Links are refused.
+  `png`, `jpg`, `jpeg`, `webp`, `svg`, `woff2`, `woff`, `ttf`, `otf`, `md` and `txt`. Links are refused.
 - Up to 24 props can stand on the stage at the same time.
 - An error in `update` stops only this add-on and appears in `addonErrors`. If it
   cannot be drawn afterwards, for example without a material, the stage hides it and
   reports it as well. An endless loop stops the whole stage. Remove the add-on with
   `avatar_addon_remove` and restart HyprAvatar.
-- Use only models and pictures that the user is allowed to use.
+- Use only models, pictures, logos and fonts that the user is allowed to use.
 
 ## Set up permanently
 
-HyprAvatar restores the figure, the room and the props with their last calls after
-a restart. Only `avatar_scene_reset`
+HyprAvatar restores the figure, the room, the design and the props with their last
+calls after a restart. Only `avatar_scene_reset`
 returns to the scene of the user. Whatever should always be part of it, they add
 to `~/.config/hypravatar/config.lua`:
 
 ```lua
 option("avatar", "tin-robot")
 option("room", "gallery")
+option("design", "nordlicht")
 prop("lucky-wheel", { x = 1.2, z = -0.3, yaw = -14 })
 bind("cmd+r", "avatar.prop.call", "lucky-wheel", "spin", '{"field":3}')
 ```

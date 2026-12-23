@@ -1,8 +1,7 @@
 /** Source code in colours. Its lines are the entries of the card. */
-import { apart, ink, mono, soft } from './style.mjs'
+import { apart, code as colours, ink, mono, soft } from './style.mjs'
 import { tokens } from './syntax.mjs'
 
-const colours = { word: '#ff8fb8', text: '#9be6a8', number: '#ffc46b', note: '#7189a0' }
 const gutter = 3.2, leading = 1.5, letter = .62
 
 /** Type is as large as the longest line and the number of lines allow. */

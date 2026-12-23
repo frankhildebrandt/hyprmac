@@ -136,9 +136,9 @@ erklärt die Zugriffe auf Mikrofon und Bedienungshilfen. Über
 Die [Bühne](Docs/HyprAvatar.md) stellt eine 3D-Figur ins Holodeck. Axo hält
 [Vorträge](Docs/AvatarTalks.md#vorträge) aus PDF, Markdown oder eigenen Folien und blendet
 [Hinweise](Docs/HyprAvatar.md#hinweise) aus Skripten und von deinen AI Agents ein. Einen Vortrag kannst du
-als [MP4](Docs/AvatarTalks.md#film) speichern. Untertitel gibt es immer, eine hörbare
+als [MP4](Docs/AvatarTalks.md#film) oder [PDF](Docs/AvatarTalks.md#folien-als-pdf) speichern. Untertitel gibt es immer, eine hörbare
 [Stimme](Docs/AvatarTalks.md#stimme) über Google Cloud nur mit eigenem Schlüssel. Der gesprochene
-Text geht dann an Google. Weitere Figuren, Räume und Requisiten baust du oder dein Agent als
+Text geht dann an Google. Weitere Figuren, Räume, Requisiten und Firmendesigns baust du oder dein Agent als
 [Add-ons](Docs/AvatarAddons.md). Die [Lua-Vorlage](Examples/avatar.lua) enthält Lichtstimmungen und
 Kürzel.
 

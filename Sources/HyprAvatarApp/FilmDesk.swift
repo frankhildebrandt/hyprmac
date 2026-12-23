@@ -2,13 +2,13 @@ import Foundation
 import HyprAvatarControl
 import HyprIPC
 
-/// Draws a talk into a new file and tells from 0 to 1 how far it is. A cancelled task ends with an error.
+/// Draws a talk into a new file, without a format as the pages of a PDF, and tells from 0 to 1 how far it is. A cancelled task ends with an error.
 package typealias FilmShoot =
   @MainActor (
-    _ talk: FilmTalk, _ format: FilmFormat, _ file: URL, _ progress: @escaping (Double) -> Void
+    _ talk: FilmTalk, _ format: FilmFormat?, _ file: URL, _ progress: @escaping (Double) -> Void
   ) async throws -> Void
 
-/// Makes one film at a time. Until it is complete, it lies hidden beside its place.
+/// Makes one film or PDF at a time. Until it is complete, it lies hidden beside its place.
 @MainActor final class FilmDesk {
   private struct Job {
     enum Phase: String { case running, done, failed, cancelled }
@@ -19,7 +19,8 @@ package typealias FilmShoot =
     var error: String?
 
     var draft: URL {
-      file.deletingLastPathComponent().appending(path: ".\(file.lastPathComponent).partial.mp4")
+      file.deletingLastPathComponent().appending(
+        path: ".\(file.lastPathComponent).partial.\(file.pathExtension)")
     }
   }
 
@@ -51,7 +52,7 @@ package typealias FilmShoot =
 
   func start(_ talk: FilmTalk, _ plan: FilmPlan) throws {
     guard !isRunning else {
-      throw CommandError("HyprAvatar is already making a film. Stop it with avatar.film.cancel.")
+      throw CommandError("HyprAvatar is already exporting a talk. Stop it with avatar.film.cancel.")
     }
     let file = URL(filePath: plan.file)
     var isFolder: ObjCBool = false
@@ -70,7 +71,7 @@ package typealias FilmShoot =
   }
 
   func cancel() throws {
-    guard isRunning else { throw CommandError("HyprAvatar is not making a film") }
+    guard isRunning else { throw CommandError("HyprAvatar is not exporting a talk") }
     job?.phase = .cancelled
     task?.cancel()
   }
@@ -85,13 +86,13 @@ package typealias FilmShoot =
   private func make(_ talk: FilmTalk, _ plan: FilmPlan) async {
     guard let job else { return }
     let activity = ProcessInfo.processInfo.beginActivity(
-      options: .userInitiated, reason: "Making a film")
+      options: .userInitiated, reason: "Exporting a talk")
     defer { ProcessInfo.processInfo.endActivity(activity) }
     var error: String?
     do {
       try Task.checkCancellation()
       try? FileManager.default.removeItem(at: job.draft)
-      try await talk.waitForVoice()
+      if plan.format != nil { try await talk.waitForVoice() }
       try await shoot(talk, plan.format, job.draft) { [weak self] in self?.job?.progress = $0 }
       try Task.checkCancellation()
       try publish(job, replace: plan.replace)

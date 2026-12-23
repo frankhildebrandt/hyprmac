@@ -4,7 +4,7 @@ import { turning } from './axis.mjs'
 import { beside, placed } from './labels.mjs'
 import { held } from './moment.mjs'
 import { scaleOf, spanOf } from './scale.mjs'
-import { apart, glowing, ink, soft } from './style.mjs'
+import { apart, glowing, ground, ink, soft } from './style.mjs'
 import { fit, heightOf, rise, widthOf } from './text.mjs'
 
 /** The room for the marks and names of the axes, and for the largest point at the edge. */
@@ -12,7 +12,7 @@ const left = 150, head = 62, foot = 108, inset = 62
 const usual = 15, largest = 58, smallest = 9
 /** From here on, numbers are written short, such as 12 Mio. */
 const long = 1e7
-const halo = '#0a1a27', type = { size: 30, weight: 500 }, heading = { size: 36, least: 22, weight: 500 }
+const type = { size: 30, weight: 500 }, heading = { size: 36, least: 22, weight: 500 }
 
 export const values = ({ chart }) => chart.values.flatMap(entry => entry.values)
 /** The points are at their place from the beginning and only appear one after the other. */
@@ -76,7 +76,7 @@ function mark(context, { plot, isUpright, place, text, colour, line, progress, o
 function marks(context, { plot, points, ...scales }, now, locale) {
   for (const key of ['x', 'y']) for (const { value, place, share } of scales[key].marks()) {
     const room = key === 'x' ? 140 : 44, hidden = points.reduce((sum, point, i) => sum + (Math.abs(point[key] - place) < room ? now.chosen(i) : 0), 0)
-    mark(context, { plot, isUpright: key === 'x', place, text: written(value, locale), colour: soft, line: '#9db4c62e', progress: now.enter(2), opacity: share * Math.max(0, 1 - hidden) })
+    mark(context, { plot, isUpright: key === 'x', place, text: written(value, locale), colour: soft, line: soft + '2e', progress: now.enter(2), opacity: share * Math.max(0, 1 - hidden) })
   }
 }
 
@@ -138,6 +138,6 @@ export function paint(context, card, box, now, locale) {
   })
   texts.forEach((text, i) => {
     const { side: { side, hasRoom }, opacity } = now.glide(all => placesOf(all)[i], i * many + many - 1, turning), { left: x, top: y } = beside(points[i], text, side)
-    rise(context, text, { x, y, colour: ink, progress: now.arrival(i), opacity: now.light(i) * opacity * Math.max(hasRoom, now.chosen(i)), halo })
+    rise(context, text, { x, y, colour: ink, progress: now.arrival(i), opacity: now.light(i) * opacity * Math.max(hasRoom, now.chosen(i)), halo: ground })
   })
 }

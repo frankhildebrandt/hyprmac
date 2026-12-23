@@ -6,7 +6,7 @@ import HyprIPC
 package typealias AddonConsent =
   @MainActor ([AddonManifest], _ answer: @escaping @MainActor (Bool) -> Void) -> Void
 
-/// Installs add-ons. A new one waits for the user, an update of a known one does not.
+/// Installs add-ons. A new one waits for the user, an update of a known one or a design without any code does not.
 @MainActor final class AddonDesk {
   private var store: AddonStore
   /// What the open question is about.
@@ -36,7 +36,7 @@ package typealias AddonConsent =
       var message = addon.introduction
       message["kind"] = addon.kind.rawValue
       if addon.kind != .prop {
-        message["functions"] = try addon.declaredFunctions()
+        if addon.kind != .design { message["functions"] = try addon.declaredFunctions() }
         message["onStage"] = stage.contains(addon.id)
       }
       return message
@@ -60,8 +60,8 @@ package typealias AddonConsent =
   func install(_ folder: String) throws -> Message {
     let delivery = try store.take(URL(filePath: folder))
     let id = delivery.manifest.id
-    let known = addons[id] != nil
-    if known {
+    let isHarmless = addons[id] != nil || delivery.manifest.kind == .design
+    if isHarmless {
       try finish(delivery)
     } else {
       waiting.filter { $0.manifest.id == id }.forEach(store.discard)
@@ -69,7 +69,7 @@ package typealias AddonConsent =
       waiting.append(delivery)
       ask()
     }
-    return ["accepted": true, "addon": id, "confirmationRequired": !known]
+    return ["accepted": true, "addon": id, "confirmationRequired": !isHarmless]
   }
 
   func remove(_ id: String) throws {

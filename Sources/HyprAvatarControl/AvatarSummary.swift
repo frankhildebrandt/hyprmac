@@ -2,10 +2,11 @@ extension AvatarCommand {
   /// Shown in the command line help and to MCP clients.
   var summary: String {
     switch self {
-    case .status: "Read the scene, the figure, the camera, available lights and errors"
+    case .status:
+      "Read the scene, the figure, the design, the display, the camera, available lights and errors"
     case .setScene: "Change ambient light, backdrop and spotlights in one step"
     case .resetScene:
-      "Clear the stage and return to the configured scene, light and camera. The display, a talk and notices close too."
+      "Clear the stage and return to the configured scene, light, camera and design. The display, a talk and notices close too."
     case .light: "Replace the light by a named mood. avatar.status lists the available names."
     case .gesture: "Play a gesture once"
     case .mood:
@@ -32,15 +33,15 @@ extension AvatarCommand {
     case .goDeck:
       "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card, play and pause control autoplay. The reply holds the notes to speak and, while a card reveals its entries, step and steps. last tells that nothing follows."
     case .closeDeck:
-      "End the talk and close the display. What the slides changed on the stage is undone. Your own changes during the talk stay, so put everything that belongs to the talk into commands of its slides."
+      "End the talk and close the display, also a card from before the talk. What the slides changed on the stage is undone. Your own changes during the talk stay, so put everything that belongs to the talk into commands of its slides."
     case .exportFilm:
-      "Make an MP4 film with sound of a whole talk, in the background and faster than it plays. The reply comes at once, seconds is the length. avatar.status shows film with its state, progress and file. A slide stays as long as with autoplay. A talk that has ended is no longer open, so pass its deck again."
-    case .cancelFilm: "Stop making the film and remove the unfinished file"
+      "Export a whole talk in the background: as an MP4 film with sound, or as a PDF with its slides if file ends in .pdf. A PDF has one page per slide with the complete card, without the figure and the room, and its text can be searched. The reply comes at once with the seconds of the film or the pages of the PDF. avatar.status shows film with its state, progress and file. A talk that has ended is no longer open, so pass its deck again."
+    case .cancelFilm: "Stop the export of a film or PDF and remove the unfinished file"
     case .setNotice:
       "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it. \(Notice.limit) fit on the stage. A further one pushes out the oldest, errors go last."
     case .removeNotice: "Take a notice away before its time is over"
     case .use:
-      "Show an installed figure or room by its ID. axo and construct are the built-in ones."
+      "Show an installed figure, room or design by its ID. A design gives all cards the colours, the logo and the fonts of a company until another one follows. axo, construct and hologram are the built-in ones, hologram ends a design."
     case .listProps:
       "Read which props are available, what each one is for and how to call its functions"
     case .setProp:
@@ -49,11 +50,11 @@ extension AvatarCommand {
     case .callProp:
       "Call a function of a prop. avatar.prop.list describes them. Omitted values keep their last setting."
     case .listAddons:
-      "Read the installed figures, rooms and props, and how to call the functions of figures and rooms"
+      "Read the installed figures, rooms, props and designs, and how to call the functions of figures and rooms"
     case .callAddon:
       "Call a function of the figure or room on the stage. avatar.addon.list describes them. Omitted values keep their last setting."
     case .installAddon:
-      "Install or update an add-on from a local folder. The user confirms a new one on the Mac. "
+      "Install or update an add-on from a local folder. The user confirms a new one on the Mac. A design for the cards of a company holds no code and needs no confirmation. It consists of addon.json with colours, background and fonts, and a logo. "
         + "Guide: https://frankhildebrandt.github.io/hyprmac/en/agents/avatar-addons.md"
     case .removeAddon: "Uninstall an add-on and take it off the stage"
     case .picture:

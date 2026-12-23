@@ -1,9 +1,8 @@
 /** Events on a line, or a plan with a row for every period. */
 import { dayOf } from './dates.mjs'
 import * as events from './events.mjs'
-import { ratings } from './rating.mjs'
 import * as schedule from './schedule.mjs'
-import { blend, soft } from './style.mjs'
+import { blend, ratings, soft } from './style.mjs'
 
 const states = ['open', 'active', 'done', 'failed'], fields = 2 + states.length
 const lookOf = ({ timeline: { entries } }) => entries.some(entry => entry.to) ? schedule : events
