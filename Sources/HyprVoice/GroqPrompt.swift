@@ -1,4 +1,5 @@
 import Foundation
+import HyprDictation
 import HyprIPC
 
 extension VoiceProfile {
@@ -6,7 +7,12 @@ extension VoiceProfile {
   func groqPrompt(context: String?) -> String {
     var prompt = ""
     let line = cloudContext(context)
-    let matches = line.map(matchedSpellings) ?? []
+    let matches: Set<String> =
+      line.map { line in
+        let clipped =
+          context?.utf16.count == FieldReader.utf16Limit && context?.first?.isWhitespace == false
+        return matchedSpellings(in: line, clipped: clipped)
+      } ?? []
     func rank(_ word: VoiceWord) -> (Int, Int, Int) {
       (
         matches.contains(word.spelling) ? 1 : 0, word.bundle == "*" ? 0 : 1,
@@ -14,15 +20,21 @@ extension VoiceProfile {
       )
     }
     let ranked = cloudEntries.sorted { rank($0) > rank($1) }
-    let reserved = line.map { min(96, $0.utf8.count) + 1 } ?? 0
+    let tail = sentenceEnd(line, fitting: 96)
+    let reserved = tail.isEmpty ? 0 : tail.utf8.count + 1
     for entry in ranked {
       let word = entry.spelling
       let next = prompt.isEmpty ? word : ", " + word
       if prompt.utf8.count + next.utf8.count <= 224 - reserved { prompt += next }
     }
-    guard let line else { return prompt }
     let separator = prompt.isEmpty ? "" : "\n"
-    var bytes = 224 - prompt.utf8.count - separator.utf8.count
+    let suffix = sentenceEnd(line, fitting: 224 - prompt.utf8.count - separator.utf8.count)
+    return suffix.isEmpty ? prompt : prompt + separator + suffix
+  }
+
+  private func sentenceEnd(_ line: String?, fitting limit: Int) -> String {
+    guard let line else { return "" }
+    var bytes = limit
     var start = line.endIndex
     while start > line.startIndex {
       let previous = line.index(before: start)
@@ -31,6 +43,6 @@ extension VoiceProfile {
       start = previous
     }
     let suffix = line[start...].trimmingCharacters(in: .whitespaces)
-    return suffix.isEmpty ? prompt : prompt + separator + suffix
+    return start != line.startIndex && suffix.count == 1 ? "" : suffix
   }
 }

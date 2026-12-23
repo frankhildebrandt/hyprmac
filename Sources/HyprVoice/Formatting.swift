@@ -17,7 +17,7 @@ extension VoiceProfile {
     return try? NSRegularExpression(pattern: pattern, options: .caseInsensitive)
   }
 
-  func matchedSpellings(in text: String) -> Set<String> {
+  func matchedSpellings(in text: String, clipped: Bool = false) -> Set<String> {
     var approved: [String: String] = [:]
     for entry in cloudEntries {
       for phrase in entry.phrases { approved[phrase] = entry.spelling }
@@ -27,6 +27,7 @@ extension VoiceProfile {
     let source = text as NSString
     var found = Set<String>()
     for match in words.matches(in: text, range: NSRange(location: 0, length: source.length)) {
+      if clipped && match.range.location == 0 { continue }
       let key = Self.vocabularyKey(source.substring(with: match.range))
       if let spelling = approved[key] { found.insert(spelling) }
     }

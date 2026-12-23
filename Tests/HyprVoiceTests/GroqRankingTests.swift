@@ -66,3 +66,36 @@ func groqReserves96BytesAndReturnsUnusedSpace(_ model: VoiceModel) async throws 
   #expect(profile.cloudWords == ["Editor", "First", "Favorite"])
   #expect(throws: (any Error).self) { try config(#"word("*","X",{}, {favorite=1})"#) }
 }
+
+@Test func groqSkipsOnlyPotentiallyClippedLeadingMatches() async throws {
+  let profile = try config(
+    """
+    app("editor", {model="groq-whisper-large-v3", context="cloud"})
+    word("*", "First", {}, {cloud=true})
+    word("*", "LumenKit", {}, {cloud=true})
+    """
+  ).profile(for: "editor")
+  let end = String(repeating: "x", count: 490)
+  let full = "LumenKit " + end
+  try await expectPrompt(
+    profile, context: full + "x",
+    expected: "First, LumenKit\n" + String(end.prefix(208)))
+  for known in [full, " " + full] {
+    try await expectPrompt(
+      profile, context: known,
+      expected: "LumenKit, First\n" + String(end.prefix(208)))
+  }
+}
+
+@Test func groqReturnsUnusableUnicodeBudgetToWholeSpellings() async throws {
+  let word = String(repeating: "ä", count: 100)
+  let profile = try config(
+    """
+    app("editor", {model="groq-whisper-large-v3", context="cloud"})
+    word("*", "\(word)", {}, {cloud=true})
+    """
+  ).profile(for: "editor")
+  let giant = "a" + String(repeating: "\u{0309}", count: 200)
+  try await expectPrompt(profile, context: giant, expected: word)
+  try await expectPrompt(profile, context: giant + "z", expected: word)
+}
