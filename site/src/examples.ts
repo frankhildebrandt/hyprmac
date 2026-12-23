@@ -12,7 +12,11 @@ const english: Record<string, string> = {
   'Licht dimmen und einen warmen Scheinwerfer setzen': 'Dim the light and add a warm spotlight',
   'Verfügbare Requisiten mit ihren Funktionen lesen': 'Read available props and their functions',
   'Glücksrad rechts neben die Figur stellen': 'Place the lucky wheel to the right of the figure',
-  'Glücksrad auf Feld 3 drehen': 'Spin the lucky wheel to field 3',
+  'Glücksrad mit fünf Gerichten befüllen': 'Fill the lucky wheel with five meals',
+  'Ein Gericht auslosen und Feldnummer und Text erhalten':
+    'Draw a meal and get its field number and text',
+  'Nach vier Sekunden das Glücksrad auf Feld 3 drehen':
+    'After four seconds, spin the lucky wheel to field 3',
   'Desktopstatus lesen': 'Read desktop status',
   'Ereignisse seit dem Start lesen': 'Read events since startup',
   'Tiling einschalten': 'Enable tiling',

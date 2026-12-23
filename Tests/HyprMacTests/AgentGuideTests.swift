@@ -34,6 +34,19 @@ func agentGuideStartsEachAppWithAReadOnlyStatus(_ domain: String) throws {
   }
 }
 
+@Test func theAgentGuideFillsTheWheelBeforeDrawing() throws {
+  let calls = try agentExamples().compactMap { example -> Object? in
+    guard let tool = example["mcp"] as? Object, tool["name"] as? String == "avatar_prop_call",
+      let args = tool["arguments"] as? Object, args["prop"] as? String == "lucky-wheel"
+    else { return nil }
+    #expect(example["readOnly"] as? Bool == false)
+    return args
+  }
+  #expect(calls.compactMap { $0["function"] as? String } == ["fill", "draw", "spin"])
+  let values = try #require(calls.first?["values"] as? Object)
+  #expect(values["entries"] as? String == "Pizza\nSushi\nBurger\nSalat\nPasta")
+}
+
 @Test func theAgentGuideMarksPinActionsAsWritesAndCoversBothScopes() throws {
   let examples = try agentExamples().filter { example in
     guard let cli = example["cli"] as? [String], cli.count >= 3,
