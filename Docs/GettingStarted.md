@@ -114,6 +114,8 @@ Die Datei enthält nur den Zertifikatsnamen. Der Schlüssel bleibt im Schlüssel
 Mit `HYPRMAC_SIGN_IDENTITY=- bash scripts/build.sh` erstellst du einen
 ad hoc signierten Test-Build. Eine ungültige Auswahl bricht den Build ab.
 Das Skript signiert für lokale Nutzung ohne Zeitstempel und ohne Notarisierung.
+Mit einer Developer ID signiert es auch das eingebettete Sparkle. Sonst würde
+macOS die App beim Start beenden.
 
 Der optionale Pfad beim Prüfen bezeichnet eine bereits mit Developer ID
 signierte Version. HyprMac prüft dann zusätzlich, ob die neue App die
@@ -168,6 +170,7 @@ Hast du schon eine eigene Datei, übernimm aus der Vorlage nur die fehlenden Bel
 | Ctrl + Option + D oder M | Dwindle oder Master auswählen |
 | Ctrl + Option + Return | Fenster temporär maximieren oder wiederherstellen |
 | Ctrl + Option + N | Nächstes Fenster fokussieren |
+| Ctrl + Option + Cmd + P | [Globale Suche](#globale-suche) öffnen oder schließen |
 | Cmd + Ctrl + Option + → | Rechten Schreibtischrand freigeben oder schließen |
 
 Pfeil rechts vergrößert die Breite, links verkleinert sie. Pfeil runter
@@ -189,6 +192,34 @@ Die ersten automatischen Workspaces werden von links nach rechts nummeriert.
 In Lua reservierte Nummern bleiben dabei frei. Ohne Monitorregel öffnet ein
 neuer Name einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten
 vier Nummern und die vorhandenen Workspaces der aktiven Schreibtische erreichbar.
+
+### Globale Suche
+
+**Ctrl + Option + Cmd + P** öffnet eine Suche über alle Apps. Ohne Eingabe
+siehst du deine Fenster und deine [Lua-Aktionen](Lua.md#aktionen-für-die-suche).
+Das zuletzt benutzte andere Fenster steht oben. Mit **Return** springst du
+also direkt dorthin zurück. Sobald du tippst, durchsucht HyprMac auch den Rest.
+
+| Eintrag | Bei Return |
+| --- | --- |
+| Fenster | Nach vorn holen, auch minimiert, ausgeblendet oder aus einem anderen Workspace |
+| Lua-Aktion | Die mit `action` definierten Befehle ausführen |
+| Browser-Tab | Den Tab in HyprBrowser auswählen, sofern der Browser läuft |
+| Lua-Kürzel | Den mit `bind` belegten Befehl ausführen |
+| Workspace und Menübefehl | Wechseln, Layout wählen, Tiling pausieren und mehr |
+| App | Öffnen oder nach vorn holen |
+| Im Web suchen | Den Text in einem offenen HyprBrowser-Fenster suchen |
+
+Mit den Pfeiltasten wählst du aus, **Esc** oder ein Klick daneben schließt
+die Suche. Jedes Wort muss im Titel oder im App-Namen vorkommen. Groß- und
+Kleinschreibung und Akzente spielen keine Rolle. Rechts steht der Workspace
+oder das passende Kürzel.
+
+Bei pausiertem Tiling sind alle Kürzel frei. Dann öffnest du die Suche im
+Menü über **Suchen …** oder mit `hyprmacctl launcher show`.
+Fenster auf einem anderen macOS-Schreibtisch erscheinen, wenn HyprMac sie
+schon einmal gesehen hat. Alle übrigen, etwa Vollbildfenster, erreichst du über
+den Eintrag ihrer App.
 
 ## Fenster anordnen
 

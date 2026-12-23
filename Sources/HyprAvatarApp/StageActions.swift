@@ -6,6 +6,7 @@ struct StageActions {
   let state: StageState
   let settings: AvatarSettings
   let addons: [AddonManifest]
+  let voice: Voice?
   let isExporting: Bool
   let isConsoleOpen: Bool
 

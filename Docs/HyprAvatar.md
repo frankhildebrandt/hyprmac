@@ -82,7 +82,9 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.say <text>` | Die Figur mit [Untertiteln](AvatarTalks.md#sprechen) sprechen lassen. |
 | `avatar.silence` | Das Sprechen beenden. |
 | `avatar.microphone <mode>` | Die Lippen mit `on` deiner [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen, mit `off` damit aufhören. `toggle` wechselt. |
-| `avatar.voice.key` | Am Mac nach dem Schlüssel für die [Stimme](AvatarTalks.md#stimme) fragen. |
+| `avatar.voice.list` | Modelle, Stimmen und Sprachen lesen, dazu die [Regieanweisungen](AvatarTalks.md#regieanweisungen). |
+| `avatar.voice.set <voice>` | Modell, [Stimme](AvatarTalks.md#stimme), Sprache und gewohnte Sprechweise wählen. |
+| `avatar.voice.key` | Am Mac nach dem [Schlüssel](AvatarTalks.md#schlüssel) für das gewählte Modell fragen. |
 | `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
@@ -116,9 +118,10 @@ Zustand: Ein Häkchen zeigt, was gerade gilt, und was gerade nicht geht, ist gra
 
 | Menü | Inhalt |
 | --- | --- |
-| **HyprAvatar** | Add-ons installieren, Schlüssel für die Stimme, Konfiguration, Beenden. |
+| **HyprAvatar** | Add-ons installieren, Konfiguration, Beenden. |
 | **Bühne** | [Regie](#regie), Licht, Kamera, Raum, Requisiten, Effekte, Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
 | **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, Mikrofon und Sprechen beenden. |
+| **Stimme** | [Modell, Sprache und Stimme](AvatarTalks.md#stimme) wählen, Schlüssel eingeben. |
 | **Vortrag** | Öffnen, blättern, abspielen, beenden, einzelne Folien, Design und Export. |
 
 Gesten, Stimmungen und Einstellungen von Räumen und Requisiten kommen aus den Add-ons, die
@@ -432,7 +435,7 @@ light("showroom", {
 })
 
 bind("cmd+g", "avatar.gesture", "wave")
-bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
+bind({ global = "ctrl+alt+cmd+g" }, "avatar.gesture", "present")
 ```
 
 `light` legt eine eigene Lichtstimmung mit denselben Feldern wie
@@ -445,6 +448,8 @@ Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
 `option("room", "gallery")`, `option("design", "nordlicht")` und
 `prop("lucky-wheel", { x = 1.2 })` schon in der
 ersten Szene bereit. Sie gilt beim ersten Start und nach `avatar.scene.reset`.
+
+`voice({ … })` wählt [Modell, Stimme, Sprache und Sprechweise](AvatarTalks.md#stimme).
 
 Ein einfaches `bind` gilt nur im aktiven Bühnenfenster und in der [Regie](#regie), dort aber
 nicht, während du Text eingibst. Mit `{ global = … }`

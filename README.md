@@ -45,6 +45,7 @@ und [festen Monitorregeln](Docs/GettingStarted.md#workspaces-monitoren-zuordnen)
 [Anordnen und Größenänderungen mit Vorschau](Docs/GettingStarted.md#tiling-vorschau),
 einen [Kurzbefehl für Schreibtischsymbole](Docs/GettingStarted.md#schreibtischsymbole-freilegen),
 [Tastatursteuerung und temporäres Maximieren](Docs/GettingStarted.md#tastatursteuerung),
+eine [globale Suche](Docs/GettingStarted.md#globale-suche) für Fenster, Lua-Aktionen, Browser-Tabs und Apps,
 Floating, Regeln, Mausfokus und Animationen. CLI und MCP steuern
 dieselben Aktionen. Die App benötigt Zugriff auf Bedienungshilfen.
 Für einzelne Apps lassen sich [SCStream-Vorschauen](Docs/GettingStarted.md#scstream-pro-app)
@@ -137,8 +138,8 @@ Die [Bühne](Docs/HyprAvatar.md) stellt eine 3D-Figur ins Holodeck. Axo hält
 [Vorträge](Docs/AvatarTalks.md#vorträge) aus PDF, Markdown oder eigenen Folien und blendet
 [Hinweise](Docs/HyprAvatar.md#hinweise) aus Skripten und von deinen AI Agents ein. Einen Vortrag kannst du
 als [MP4](Docs/AvatarTalks.md#film) oder [PDF](Docs/AvatarTalks.md#folien-als-pdf) speichern. Untertitel gibt es immer, eine hörbare
-[Stimme](Docs/AvatarTalks.md#stimme) über Google Cloud nur mit eigenem Schlüssel. Der gesprochene
-Text geht dann an Google. Weitere Figuren, Räume, Requisiten und Firmendesigns baust du oder dein Agent als
+[Stimme](Docs/AvatarTalks.md#stimme) von Google nur mit eigenem Schlüssel, mit Gemini auch nach
+[Regieanweisungen](Docs/AvatarTalks.md#regieanweisungen). Der gesprochene Text geht dann an Google. Weitere Figuren, Räume, Requisiten und Firmendesigns baust du oder dein Agent als
 [Add-ons](Docs/AvatarAddons.md). Die [Lua-Vorlage](Examples/avatar.lua) enthält Lichtstimmungen und
 Kürzel.
 

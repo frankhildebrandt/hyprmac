@@ -36,12 +36,12 @@ package struct Deck: Codable, Equatable, Sendable {
   package mutating func pause() { isPlaying = false }
 
   /// The time of the current step. A slide without its own time waits for its timer or movie, for the words or for a quick reader. lengths holds the seconds of recorded sentences.
-  package func duration(_ lengths: [String: Double] = [:]) -> Double {
+  package func duration(_ lengths: [Line: Double] = [:]) -> Double {
     slide.pace(lengths) + (isAtEnd ? Self.farewell : 0)
   }
 
   /// The time of the whole talk when it plays by itself.
-  package func length(_ lengths: [String: Double] = [:]) -> Double {
+  package func length(_ lengths: [Line: Double] = [:]) -> Double {
     slides.reduce(0) { $0 + $1.pace(lengths) * Double($1.display.steps.count) }
   }
 
@@ -120,7 +120,7 @@ package struct Deck: Codable, Equatable, Sendable {
 
 extension Deck.Slide {
   /// The time of each step in seconds.
-  fileprivate func pace(_ lengths: [String: Double]) -> Double {
+  fileprivate func pace(_ lengths: [Line: Double]) -> Double {
     let count = Double(display.steps.count)
     let words = say.map { Speech($0, after: nil, lengths: lengths).seconds + 1.2 }
     let timer = display.card?.timer.map { $0.seconds + 4 }

@@ -13,7 +13,7 @@ import Testing
 }
 
 @MainActor @Test func theMenuFollowsTheThingsOnTheStage() throws {
-  #expect(try plan().map(\.title) == ["HyprAvatar", "Stage", "Figure", "Presentation"])
+  #expect(try plan().map(\.title) == ["HyprAvatar", "Stage", "Figure", "Voice", "Presentation"])
 }
 
 /// An entry that asks for a file has everything but its last value.
@@ -41,8 +41,10 @@ private func translated() throws -> Set<String> {
 }
 
 @MainActor @Test func everyMenuTitleIsTranslated() throws {
-  let names: Set = ["HyprAvatar", "Axo"]
-  #expect(try Set(plan().flatMap(\.titles)).subtracting(names).subtracting(translated()) == [])
+  let sections = try plan()
+  let voices = sections.flatMap(\.actions).filter { $0.args[0] == AvatarCommand.setVoice.rawValue }
+  let names = Set(["HyprAvatar", "Axo"] + voices.map(\.title))
+  #expect(try Set(sections.flatMap(\.titles)).subtracting(names).subtracting(translated()) == [])
 }
 
 @Test func everyTextInTheCodeIsTranslated() throws {

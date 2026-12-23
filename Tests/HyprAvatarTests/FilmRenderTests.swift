@@ -51,8 +51,8 @@ private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
       send: { _ in
         (try JSONEncoder().encode(["audioContent": hum.wav.base64EncodedString()]), 200)
       }, listen: { _, _ in [] })
-    voice.use(try GoogleVoice("de-DE-Chirp3-HD-Kore"))
-    if !isSilent { voice.unlock("secret") }
+    voice.use(try Voice("de-DE-Chirp3-HD-Kore"))
+    if !isSilent { voice.unlock([.cloud: "secret"]) }
     let lights = LightTable()
     var store = AddonStore(addons)
     _ = try store.load()

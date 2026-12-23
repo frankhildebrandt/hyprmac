@@ -45,6 +45,8 @@ package struct StageState: Codable, Equatable, Sendable {
   package internal(set) var design: StageDesign?
   package private(set) var effect: Cue<Effect>?
   package var speech: Speech?
+  /// The voice that was chosen while the app was running. Missing for the one in the configuration.
+  package var voice: Voice?
   /// The figure follows the voice in the microphone. Missing while it is off.
   package var microphone: Bool?
   package internal(set) var camera: CameraShot
@@ -94,7 +96,8 @@ package struct StageState: Codable, Equatable, Sendable {
     case .setNotice: _ = try notify(NoticePatch(args[1]))
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
-    case .status, .say, .silence, .microphone, .console, .askForVoiceKey, .resetScene, .setPhoto,
+    case .status, .say, .silence, .microphone, .console, .listVoices, .setVoice, .askForVoiceKey, .resetScene,
+      .setPhoto,
       .removePhoto,
       .setDisplay,
       .removeDisplay,
@@ -245,7 +248,7 @@ package struct StageState: Codable, Equatable, Sendable {
   /// The page and a client only need the place in the talk, not all of its slides. A card brings its design.
   package func message(now: Date = .now) throws -> Message {
     var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
-    message["opening"] = nil
+    (message["opening"], message["voice"]) = (nil, nil)
     message["deck"] = deck?.summary
     message["timer"] = timer?.message(now)
     message["design"] = design?.addon
