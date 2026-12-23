@@ -4,6 +4,47 @@ import Testing
 @testable import HyprMacKit
 
 extension WorkspaceAppTests {
+  @Test(arguments: ["9:a,b", "37:a,37:b,26:c+d"])
+  func repeatedReturnsRespectTheEditedVisibleProportions(_ rows: String) throws {
+    var desktop = Desktop()
+    var settings = Settings()
+    try settings.apply(["workspace", "6", "portrait", "dwindle", rows])
+    let area = CGRect(x: 0, y: 0, width: 1440, height: 2530)
+    desktop.connect(
+      ["side": area], primary: "side", native: ["side": "chat"], rules: settings.workspaceRules)
+    try desktop.execute(["workspace.focus", "6"])
+    let pair = rows.hasPrefix("37")
+    let ids = pair ? ["a", "b", "c", "d", "extra"] : ["a", "b", "extra"]
+    for id in ids { open(id, in: &desktop, on: "side") }
+    let before = desktop.frames(gap: 8)
+    desktop.hidden = ["a"]
+    let visible = desktop.frames(gap: 8)
+    try desktop.execute(["layout.ratio", "0.6"], frames: visible, gap: 8)
+    let edited = desktop.frames(gap: 8)
+    #expect(edited["b"]?.height == (pair ? 1499 : 1504))
+    for _ in 0..<3 {
+      desktop.hidden = []
+      let restored = desktop.frames(gap: 8)
+      #expect(restored["a"] == before["a"])
+      #expect(restored["b"]?.height == (pair ? 1079 : 599))
+      desktop.hidden = ["a"]
+      #expect(desktop.frames(gap: 8) == edited)
+    }
+  }
+
+  @Test func aWeightedRowReclaimsItsShareAfterResizingAgainstAnExtra() throws {
+    var desktop = Desktop()
+    try connect(&desktop, rows: "3:a,b")
+    try desktop.execute(["workspace.focus", "6"])
+    for id in ["a", "b", "extra"] { open(id, in: &desktop, on: "side") }
+    #expect(desktop.frames(gap: 0)["a"]?.height == 600)
+    desktop.hidden = ["a"]
+    try desktop.execute(["layout.ratio", "0.6"])
+    #expect(desktop.frames(gap: 0)["b"]?.height == 720)
+    desktop.hidden = []
+    #expect(desktop.frames(gap: 0)["a"]?.height == 600)
+  }
+
   @Test func aVisibleTenthCanBeLessThanATenthInTheCompleteTree() throws {
     var desktop = Desktop()
     try connect(&desktop, rows: "a,b,c")
