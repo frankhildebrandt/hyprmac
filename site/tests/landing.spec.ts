@@ -185,6 +185,7 @@ test('the command line tools lead to their guides on desktop and mobile', async 
       await page.goto(root)
       const tools = page.getByRole('navigation', { name, exact: true })
       await expect(tools.getByRole('link')).toHaveCount(2)
+      await expect(page.locator('main > :last-child')).toHaveAccessibleName(name)
       await tools.getByRole('link', { name: /hyprmacctl/ }).click()
       await expect(page).toHaveURL(new RegExp('/docs/control/$'))
       await page.goBack()
