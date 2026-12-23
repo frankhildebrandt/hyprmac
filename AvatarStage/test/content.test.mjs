@@ -258,3 +258,12 @@ test('a number that shrinks never runs into its unit', () => {
     assert.ok(amount[1] < unit[0] && unit[1] < 1830, `${amount} | ${unit}`)
   }
 })
+
+test('a short unit stands beside every amount, a long one once above them', () => {
+  const chart = (kind, unit) => ({ title: 'x', chart: { kind, unit, values: [{ label: 'a', value: 95 }, { label: 'b', value: 60 }] } })
+  for (const kind of ['bars', 'line']) {
+    assert.deepEqual(settled(chart(kind, 's')).filter(text => / s$|^s$/.test(text)), ['95 s', '60 s'])
+    const long = settled(chart(kind, 'Mio. €'))
+    assert.ok(long.includes('Mio. €') && long.includes('95'))
+  }
+})
