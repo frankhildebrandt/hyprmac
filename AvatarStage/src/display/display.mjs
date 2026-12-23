@@ -22,14 +22,17 @@ export function display(scene, report, load, createCard) {
   plate.panel.visible = false
   plate.panel.add(blocks.mesh)
   scene.add(plate.panel)
-  let frame, attention, grown, suspension, deck, side, foreground, housing
+  let requestedAt, frame, attention, grown, suspension, deck, side, foreground, housing
   const progress = follow(0, .9), talking = follow(0, .9)
   const space = new Box3(), base = new Box3()
 
   /** The previous slide stays until the next one has loaded. */
   function request(time) {
     const slide = content.ready(time)
-    if (slide || content.isEmpty) shown.set(slide, time)
+    if (slide || content.isEmpty) {
+      shown.set(slide, requestedAt ?? time)
+      requestedAt = undefined
+    }
   }
 
   /** The place of a point of the slide in the room. */
@@ -55,6 +58,8 @@ export function display(scene, report, load, createCard) {
 
   /** A timer names the seconds that are left. */
   function set(slide, talk, timer, time) {
+    requestedAt = time
+    if (!slide && time !== undefined) shown.set(undefined, time)
     content.set(slide && timer ? { ...slide, ends: time + timer.remaining } : slide)
     deck = talk
   }

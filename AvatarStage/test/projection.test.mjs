@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { film } from '../src/film/film.mjs'
+import { Scene, Vector3 } from 'three'
+import { display } from '../src/display/display.mjs'
+import { standing } from '../src/display/solid.mjs'
+import { track } from '../src/display/track.mjs'
+
+const slide = (projection, side = 'right') => ({ source: 'a', side, zoom: 1, projection })
+
+test('only an actual opening selects a projection, including the latest queued slide', () => {
+  const show = track()
+  show.set(slide('tiles'), 0)
+  show.set({ ...slide('line'), point: { x: .3, y: .2 }, zoom: 2, size: 'large' }, .3)
+  show.set({ ...slide('scan'), source: 'b', transition: 'wipe' }, .5)
+  assert.equal(show.at(.6).projection, 'tiles')
+  assert.equal(show.at(.6).effect, 'wipe')
+  show.set(undefined, .7)
+  show.set(slide('line'), .8)
+  show.set(slide('scan'), .9)
+  assert.equal(show.at(1.7).projection, 'tiles')
+  assert.equal(show.at(1.81).projection, 'scan')
+})
+
+test('closing freezes the opening mask at every interruption and runs its own clock', () => {
+  for (const style of ['unfold', 'scan', 'tiles', 'line']) {
+    for (const time of [0, .05, .3, .81, 1.49, 1.6, 3]) {
+      const show = track()
+      show.set(slide(style), 0)
+      const before = show.at(time)
+      assert.equal(before.reveal, Math.min(time / 1.6, 1))
+      show.set(slide('line', 'left'), time)
+      assert.equal(show.at(time).retire, 0)
+      const middle = show.at(time + .55)
+      assert.equal(middle.reveal, before.reveal)
+      assert.equal(middle.projection, style)
+      assert.ok(Math.abs(middle.retire - .5) < 1e-8)
+      assert.equal(show.at(time + 1.1).reveal, 0)
+    }
+  }
+})
+
+test('solid bars only emerge after the reveal and sink before the glass breaks up', () => {
+  const show = track()
+  show.set(slide('tiles'), 0)
+  const depth = time => standing(show.at(time)).emerged
+  assert.equal(depth(1.2), 0)
+  assert.ok(depth(1.48) > 0)
+  assert.equal(depth(1.6), 1)
+  show.set(undefined, 2)
+  assert.equal(depth(2), 1)
+  assert.ok(depth(2.1) > 0 && depth(2.1) < 1)
+  assert.equal(depth(2.2), 0)
+})
+
+test('the lens lights first and remains after fan and glass', async () => {
+  const scene = new Scene()
+  const screen = display(scene, assert.fail, async () => ({ image: { width: 160, height: 90 }, dispose() {} }))
+  const draw = time => {
+    screen.draw(time, new Vector3(), 1.6, 1.5)
+    return ['Lens glow', 'Light fan', 'Glass'].map(name => scene.getObjectByName(name).visible)
+  }
+  screen.set(slide('scan'))
+  await screen.settled()
+  draw(0)
+  assert.deepEqual(draw(.08), [true, false, false])
+  assert.deepEqual(draw(.18), [true, true, false])
+  assert.deepEqual(draw(.4), [true, true, true])
+  screen.set(undefined)
+  draw(2)
+  assert.deepEqual(draw(2.94), [true, true, false])
+  assert.deepEqual(draw(3.03), [true, false, false])
+})
+
+test('film and live begin a ready slide at the cue even between frames', async () => {
+  for (const fps of [12, 30, 60]) {
+    const scene = new Scene()
+    const screen = display(scene, assert.fail, async () => ({ image: { width: 160, height: 90 }, dispose() {} }))
+    const live = {
+      resize() {},
+      draw: time => screen.draw(time, new Vector3(), 1.6, 1.5),
+      show: (state, time) => screen.set(state, undefined, undefined, time),
+      settled: screen.settled,
+    }
+    const camera = film(live, () => ({ add() {}, take() {} }))
+    await camera.open(undefined, { width: 640, height: 400, fps })
+    await camera.shoot([[slide('scan'), .23]], 0, fps + 1)
+    const power = scene.getObjectByName('Projector').material.opacity
+    live.show(undefined, 20)
+    live.draw(20)
+    live.draw(25)
+    live.show(slide('scan'), 25.23)
+    await live.settled()
+    live.draw(25.23)
+    live.draw(26)
+    assert.ok(Math.abs(scene.getObjectByName('Projector').material.opacity - power) < 1e-8, fps + ' fps')
+  }
+})
+
+test('remove and set between consecutive draws still finish the old projection', async () => {
+  const scene = new Scene()
+  const screen = display(scene, assert.fail, async () => ({ image: { width: 160, height: 90 }, dispose() {} }))
+  const draw = time => screen.draw(time, new Vector3(), 1.6, 1.5)
+  screen.set(slide('unfold'), undefined, undefined, 0)
+  await screen.settled()
+  draw(0)
+  draw(2)
+  screen.set(undefined, undefined, undefined, 2.01)
+  screen.set(slide('line'), undefined, undefined, 2.02)
+  await screen.settled()
+  draw(2.56)
+  assert.ok(Math.abs(scene.getObjectByName('Projector').material.opacity - .5) < 1e-8)
+  draw(3.12)
+  assert.equal(scene.getObjectByName('Glass').visible, false)
+})

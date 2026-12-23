@@ -33,7 +33,7 @@ function bodyAt(from, point, t, fade) {
 }
 
 export function track() {
-  let current, waiting, requested, opened = 0, closed
+  let current, waiting, requested, projection, opened = 0, closed
 
   const fadeAt = time => closed ? 1 - smootherstep(time - closed.time, 0, closing) : 1
   const alphaAt = time => (closed?.alpha ?? smootherstep(time - opened, 0, opening)) * fadeAt(time)
@@ -48,7 +48,9 @@ export function track() {
     const { mark, glow, isOld } = outline(from, point, t, sameSlide)
     const rest = 1 - (point ? .65 : 1) * smootherstep(age, 2, 3)
     return {
-      source, texture, side, size, view, mark, outgoing, effect: current.effect, alpha: alphaAt(time),
+      source, texture, side, size, projection, view, mark, outgoing, effect: current.effect, alpha: alphaAt(time),
+      reveal: MathUtils.clamp(((closed?.time ?? time) - opened) / opening, 0, 1),
+      retire: closed ? MathUtils.clamp((time - closed.time) / closing, 0, 1) : 0,
       takesRoom: Boolean(waiting) || fade > visible,
       markView: isOld ? from.view : view, glow: glow * fade,
       fraction: outgoing ? smootherstep(age, 0, current.duration) : 1,
@@ -61,7 +63,10 @@ export function track() {
 
   function begin(slide, time) {
     const from = current && sample(time)
-    if (!current) opened = time
+    if (!current) {
+      opened = time
+      projection = slide.projection ?? 'unfold'
+    }
     const effect = slide.transition ?? 'dissolve'
     const duration = from && from.source !== slide.source ? durations[effect] : 0
     const outgoing = duration ? { texture: from.texture, view: from.view } : undefined
@@ -87,7 +92,10 @@ export function track() {
 
   function set(slide, time) {
     const key = slide && JSON.stringify([slide.source, slide.side, slide.size, slide.zoom, slide.point])
-    if (key === requested) return
+    if (key === requested) {
+      if (waiting) waiting = slide
+      return
+    }
     requested = key
     advance(time)
     waiting = undefined

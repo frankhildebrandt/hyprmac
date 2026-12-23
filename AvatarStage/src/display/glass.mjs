@@ -1,6 +1,6 @@
 /** A luminous glass plate. The slide keeps its own colours, light only plays around it. */
 import {
-  AdditiveBlending, Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3,
+  AdditiveBlending, Color, DoubleSide, Group, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import { blend, effects } from './blend.mjs'
 import { projector } from './projector.mjs'
@@ -101,7 +101,7 @@ const glass = `
 /** The fan widens from the lens to the full width of the glass. */
 const rays = `
   varying vec2 v;
-  uniform float seconds, alpha, aperture;
+  uniform float seconds, power, aperture;
   uniform vec3 tint;
   void main() {
     float x = (v.x - .5) / mix(aperture, 1., v.y);
@@ -109,7 +109,7 @@ const rays = `
     float streak = pow(max(0., cos(240.*x + sin(11.*x + seconds))), 14.);
     float flare = pow(1. - v.y, 12.) * exp(-abs(x) * 7.);
     float intensity = edge * (.14*exp(-abs(x) * 3.) + .093*streak + .62*flare + .085*pow(v.y, 5.));
-    gl_FragColor = vec4(tint, intensity * alpha);
+    gl_FragColor = vec4(tint, intensity * power);
     #include <colorspace_fragment>
   }`
 
@@ -124,7 +124,7 @@ export function glassPlate() {
     ratios: { value: new Vector2(1, 1) }, fraction: { value: 1 }, effect: { value: 0 }, size: { value: new Vector2() },
     mark: { value: new Vector2() }, extent: { value: new Vector2() }, origin: { value: new Vector2() },
     seconds: { value: 0 }, alpha: { value: 0 }, glow: { value: 0 },
-    progress: { value: 0 }, talking: { value: 0 }, aperture: { value: 0 },
+    progress: { value: 0 }, talking: { value: 0 }, aperture: { value: 0 }, power: { value: 0 },
   }
   const layer = (fragmentShader, options) => new Mesh(new PlaneGeometry(), new ShaderMaterial({
     uniforms, vertexShader, fragmentShader, side: DoubleSide, transparent: true, toneMapped: false,
@@ -147,7 +147,7 @@ export function glassPlate() {
     uniforms.aperture.value = light.place(frame, outside, projector)
   }
 
-  function show({ texture, view, outgoing, fraction, effect, alpha, mark, markView, glow, progress, talking }, time) {
+  function show({ texture, view, outgoing, fraction, effect, alpha, reveal, retire, mark, markView, glow, progress, talking }, time) {
     const { x: width, y: height } = uniforms.size.value
     uniforms.slide.value = texture
     uniforms.outgoing.value = outgoing?.texture ?? null
@@ -159,6 +159,10 @@ export function glassPlate() {
     uniforms.effect.value = effects[effect]
     uniforms.seconds.value = time
     uniforms.alpha.value = alpha
+    const power = MathUtils.smoothstep(reveal, .06, .25) * (1 - MathUtils.smoothstep(retire, .75, .93))
+    beam.visible = power > 0
+    uniforms.power.value = power
+    screen.visible = reveal > .12 && retire < .84
     light.show(alpha)
     uniforms.progress.value = progress
     uniforms.talking.value = talking
