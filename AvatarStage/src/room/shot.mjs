@@ -1,30 +1,19 @@
 /** Photograph the wall and a room without everything that stands in it, exactly as the last picture showed them. */
-import { FramebufferTexture, LinearFilter, Vector2 } from 'three'
+import { FramebufferTexture, LinearFilter, Object3D, Vector2 } from 'three'
 
 const isDrawable = part => part.isMesh || part.isPoints || part.isLine || part.isSprite
 
-/**
- * Keep the lights. For a live room the spotlights also need the shadow casters. Their shadow materials
- * still write to the shadow maps while their regular materials leave the room picture untouched.
- */
-export function hideOthers(scene, kept, keepShadows = false) {
-  const hidden = [], casters = new Map()
+/** Hide everything outside the kept parts. Lights stay, because the room needs them. */
+export function hideOthers(scene, kept) {
+  const hidden = []
   const visit = part => {
     if (!part.visible || kept.includes(part)) return
-    if (keepShadows && part.castShadow && isDrawable(part)) {
-      for (const material of Array.isArray(part.material) ? part.material : [part.material]) {
-        casters.set(material, { colorWrite: material.colorWrite, depthWrite: material.depthWrite })
-      }
-    } else if (isDrawable(part)) hidden.push(part)
+    if (isDrawable(part)) hidden.push(part)
     part.children.forEach(visit)
   }
   visit(scene)
   for (const part of hidden) part.visible = false
-  for (const material of casters.keys()) material.colorWrite = material.depthWrite = false
-  return () => {
-    for (const part of hidden) part.visible = true
-    for (const [material, writes] of casters) Object.assign(material, writes)
-  }
+  return () => { for (const part of hidden) part.visible = true }
 }
 
 /**
@@ -60,28 +49,58 @@ export function photographer(renderer, scene, camera) {
   }
 }
 
-/** Draw a tight room first. Everyone on stage then shares depth with the display, including pointing hands. */
-export function present(renderer, scene, camera, scenery) {
-  if (!scenery) return renderer.render(scene, camera)
-  const { autoClear, shadowMap } = renderer, { autoUpdate } = shadowMap
-  const { background } = scene
-  const show = hideOthers(scene, scenery, true)
-  try {
-    renderer.render(scene, camera)
-  } finally {
-    show()
+/**
+ * Rebuild just the depth of the presenters and props. Keep their usual cutouts and depth settings,
+ * but skip the extra views that mirrors and transmissive materials take of the complete scene.
+ */
+function depthOnly(actors) {
+  const materials = new Set(), mirrors = new Map(), glass = new Map()
+  actors.traverseVisible(part => {
+    if (!isDrawable(part)) return
+    if (part.onBeforeRender !== Object3D.prototype.onBeforeRender) mirrors.set(part, part.onBeforeRender)
+    for (const material of Array.isArray(part.material) ? part.material : [part.material]) {
+      if (material.colorWrite) materials.add(material)
+      if (material.transmission > 0) glass.set(material, material.transmission)
+    }
+  })
+  for (const material of materials) material.colorWrite = false
+  for (const material of glass.keys()) material.transmission = 0
+  for (const part of mirrors.keys()) part.onBeforeRender = Object3D.prototype.onBeforeRender
+  return () => {
+    for (const material of materials) material.colorWrite = true
+    for (const [material, amount] of glass) material.transmission = amount
+    for (const [part, reflect] of mirrors) part.onBeforeRender = reflect
   }
-  const room = []
-  for (const root of scenery) root.traverseVisible(part => { if (isDrawable(part)) room.push(part) })
+}
+
+/** Finish the depth buffer before drawing even the opaque chart bars, regardless of material order. */
+function occlude(renderer, scene, camera, actors) {
+  const { background } = scene
+  const restore = depthOnly(actors), show = hideOthers(scene, [actors])
   try {
-    for (const part of room) part.visible = false
     scene.background = null
-    renderer.autoClear = shadowMap.autoUpdate = false
     renderer.clearDepth()
     renderer.render(scene, camera)
   } finally {
-    for (const part of room) part.visible = true
     scene.background = background
+    show()
+    restore()
+  }
+}
+
+/** Only the display and overlays may paint over the room. Keep all other depth relations in the first picture. */
+export function present(renderer, scene, camera, actors, presentation) {
+  if (!presentation) return renderer.render(scene, camera)
+  const { autoClear, shadowMap } = renderer, { autoUpdate } = shadowMap
+  try {
+    presentation.visible = false
+    renderer.render(scene, camera)
+    renderer.autoClear = shadowMap.autoUpdate = false
+    occlude(renderer, scene, camera, actors)
+    presentation.visible = true
+    renderer.render(presentation, camera)
+  } finally {
+    presentation.visible = true
     renderer.autoClear = autoClear
     shadowMap.autoUpdate = autoUpdate
   }

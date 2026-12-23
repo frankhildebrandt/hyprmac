@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Box3, BoxGeometry, Color, Fog, Group, Matrix4, Mesh, PerspectiveCamera, PointLight, Raycaster, Scene, Vector3 } from 'three'
+import {
+  Box3, BoxGeometry, Color, Fog, Group, Matrix4, Mesh, MeshPhysicalMaterial, PerspectiveCamera, PointLight, Raycaster, Scene, Vector3,
+} from 'three'
 import { hideOthers, photographer, present } from '../src/room/shot.mjs'
 import { framing } from '../src/camera.mjs'
 import { display } from '../src/display/display.mjs'
+import { spots } from '../src/room/spots.mjs'
 
 test('only the kept parts are photographed, under all lights', () => {
   const scene = new Scene(), wall = new Mesh(), room = new Group(), figure = new Group()
@@ -31,32 +34,35 @@ test('a room is photographed in its own fog', () => {
   assert.deepEqual([...seen, scene.fog], [room.fog, null, null])
 })
 
-test('only an obstructed display needs a second pass in front of the scenery', () => {
+test('only an obstructed display needs a separate depth pass', () => {
   const panel = new Mesh(), room = new Mesh(), scene = new Scene(), camera = new PerspectiveCamera()
-  scene.add(panel, room)
+  const actors = new Group()
+  scene.add(panel, room, actors)
   const tint = scene.background = new Color()
   const seen = []
   const renderer = {
     autoClear: true, shadowMap: { autoUpdate: true },
     render(root, view) {
       assert.equal(view, camera)
-      seen.push([room.visible, panel.visible, root.background === tint, this.autoClear, this.shadowMap.autoUpdate])
+      seen.push([root === scene && room.visible, panel.visible, root.background === tint, this.autoClear, this.shadowMap.autoUpdate])
     },
     clearDepth() { seen.push('depth') },
   }
   present(renderer, scene, camera)
-  present(renderer, scene, camera, [room])
+  present(renderer, scene, camera, actors, panel)
   assert.deepEqual(seen, [
-    [true, true, true, true, true], [true, false, true, true, true], 'depth', [false, true, false, false, false],
+    [true, true, true, true, true], [true, false, true, true, true], 'depth',
+    [false, false, false, false, false], [false, true, false, false, false],
   ])
   renderer.render = root => { if (!root.background) throw new Error('render failed') }
-  assert.throws(() => present(renderer, scene, camera, [room]), /render failed/)
+  assert.throws(() => present(renderer, scene, camera, actors, panel), /render failed/)
   assert.ok(room.visible && panel.visible && scene.background === tint && renderer.autoClear && renderer.shadowMap.autoUpdate)
 })
 
 test('a gallery plinth yields to the cinema slide while a prop in front stays visible', async () => {
   const scene = new Scene(), camera = new PerspectiveCamera(), lens = framing(camera)
-  const screen = display(scene, assert.fail, async () => ({ image: { width: 1920, height: 1080 }, dispose() {} }))
+  const actors = new Group(), presentation = new Group()
+  const screen = display(presentation, assert.fail, async () => ({ image: { width: 1920, height: 1080 }, dispose() {} }))
   screen.set({ source: 'slide', size: 'cinema', side: 'right', zoom: 1 })
   await screen.settled()
   const mark = new Vector3(), gallery = { minX: -5, maxX: 5, minZ: -1 }
@@ -66,11 +72,15 @@ test('a gallery plinth yields to the cinema slide while a prop in front stays vi
   const prop = new Mesh(new BoxGeometry(.65, 1.5, .15))
   prop.position.set(1.5, .75, 0)
   prop.castShadow = true
-  scene.add(room.add(plinth), prop)
+  const left = plinth.clone(), hidden = new Mesh(new BoxGeometry(.09, .27, .11))
+  left.position.x = -1.7
+  hidden.position.set(-1.7, .34, -2)
+  scene.add(room.add(plinth, left), actors.add(prop, hidden), presentation)
   lens.set('auto', 0)
-  lens.place(mark, 2, 16 / 9, 1.5, [...screen.boxes(), { id: 'wheel', box: new Box3().setFromObject(prop) }])
+  const props = [prop, hidden].map(mesh => ({ id: mesh.id, box: new Box3().setFromObject(mesh) }))
+  lens.place(mark, 2, 16 / 9, 1.5, [...screen.boxes(), ...props])
   camera.updateMatrixWorld()
-  const glass = scene.getObjectByName('Glass')
+  const glass = presentation.getObjectByName('Glass')
 
   /** Sample the depth buffer along a camera ray, respecting clears between passes. */
   function sample(point, separate = true) {
@@ -87,7 +97,7 @@ test('a gallery plinth yields to the cinema slide while a prop in front stays vi
         }
         root.updateMatrixWorld()
         root.traverseVisible(mesh => {
-          if (![prop, glass, plinth].includes(mesh)) return
+          if (![prop, glass, plinth, left, hidden].includes(mesh)) return
           const hit = ray.intersectObject(mesh, false)[0]
           if (!hit || hit.distance > nearest) return
           if (mesh.material.depthWrite) nearest = hit.distance
@@ -95,26 +105,84 @@ test('a gallery plinth yields to the cinema slide while a prop in front stays vi
         })
       },
     }
-    present(renderer, scene, camera, separate && screen.foreground && [room])
+    present(renderer, scene, camera, actors, separate && screen.foreground && presentation)
     return visible
   }
   assert.ok(sample(plinth.position, false) === plinth, 'the plinth intersects the glass')
+  assert.ok(sample(hidden.position, false) === left, 'the left plinth hides the small prop without a display pass')
+  assert.ok(sample(hidden.position) === left, 'a slide on the right leaves the left plinth intact')
   assert.ok(sample(prop.position) === prop, 'the prop covers the slide')
   assert.ok(sample(plinth.position) === glass, 'the slide covers the plinth')
 })
 
 test('the presenter casts shadows on the room even if drawing it fails', () => {
   const scene = new Scene(), room = new Mesh(), presenter = new Mesh()
-  scene.add(room, presenter)
+  const panel = new Group()
+  scene.add(room, presenter, panel)
   presenter.castShadow = true
   const renderer = {
     autoClear: true, shadowMap: { autoUpdate: true },
     render() {
       assert.ok(presenter.visible && this.shadowMap.autoUpdate, 'the presenter still casts a shadow')
-      assert.ok(!presenter.material.colorWrite && !presenter.material.depthWrite)
+      assert.ok(presenter.material.colorWrite && presenter.material.depthWrite)
       throw new Error('room failed')
     },
   }
-  assert.throws(() => present(renderer, scene, new PerspectiveCamera(), [room]), /room failed/)
-  assert.ok(presenter.visible && presenter.material.colorWrite && presenter.material.depthWrite)
+  assert.throws(() => present(renderer, scene, new PerspectiveCamera(), presenter, panel), /room failed/)
+  assert.ok(panel.visible && presenter.visible && presenter.material.colorWrite && presenter.material.depthWrite)
+})
+
+test('light shafts, mirrors and transmission see the whole scene only once', () => {
+  const scene = new Scene(), actors = new Group(), presentation = new Group()
+  const mirror = new Mesh(), glass = new Mesh(new BoxGeometry(), new MeshPhysicalMaterial({ transmission: .9 }))
+  const room = new Mesh(), figure = new Mesh()
+  scene.add(room, actors.add(figure, mirror, glass), presentation)
+  spots(scene, new Color()).light([{ id: 'key', x: 0, y: 3, z: 1, targetX: 0, targetY: 0, targetZ: 0,
+    angle: 40, intensity: 1, color: '#ffffff', beam: 1 }], 0)
+  const shaft = scene.getObjectByName('Spot_key_Haze')
+  const seen = []
+  const reflect = () => seen.push('mirror')
+  mirror.onBeforeRender = reflect
+  const renderer = {
+    autoClear: true, shadowMap: { autoUpdate: true }, clearDepth() {},
+    render(root) {
+      root.traverseVisible(part => {
+        if (!part.isMesh) return
+        if (part === shaft) {
+          assert.ok(room.visible && figure.material.depthWrite)
+          seen.push('shaft')
+        }
+        part.onBeforeRender()
+        if (part.material.transmission > 0) seen.push('transmission')
+      })
+      if (!this.autoClear) throw new Error('display failed')
+    },
+  }
+  assert.throws(() => present(renderer, scene, new PerspectiveCamera(), actors, presentation), /display failed/)
+  assert.deepEqual(seen, ['mirror', 'transmission', 'shaft'])
+  assert.equal(mirror.onBeforeRender, reflect)
+  assert.equal(glass.material.transmission, .9)
+  assert.ok(shaft.visible && glass.material.colorWrite && figure.material.colorWrite)
+})
+
+test('a foreground prop covers opaque chart bars regardless of material order', () => {
+  const panel = new Group().add(new Mesh()), actors = new Group().add(new Mesh())
+  const scene = new Scene().add(panel, actors)
+  let depth = Infinity, visible
+  const renderer = {
+    autoClear: true, shadowMap: { autoUpdate: true },
+    clearDepth() { depth = Infinity },
+    render(root) {
+      const meshes = []
+      root.traverseVisible(part => { if (part.isMesh) meshes.push(part) })
+      for (const mesh of meshes.sort((a, b) => a.material.id - b.material.id)) {
+        const distance = mesh.parent === actors ? 2 : 3
+        if (distance > depth) continue
+        if (mesh.material.depthWrite) depth = distance
+        if (mesh.material.colorWrite) visible = mesh.parent
+      }
+    },
+  }
+  present(renderer, scene, new PerspectiveCamera(), actors, panel)
+  assert.ok(visible === actors)
 })

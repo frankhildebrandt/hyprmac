@@ -1,5 +1,5 @@
 /** Seamless white stage. State changes run on the clock that the caller passes in. */
-import { Color, DirectionalLight, Scene } from 'three'
+import { Color, DirectionalLight, Group, Scene } from 'three'
 import { backdrop, holodeck, panel } from './backdrop.mjs'
 import { pictures } from '../pictures.mjs'
 import { uploading } from '../texture.mjs'
@@ -23,7 +23,8 @@ export function room(renderer, camera, root, report) {
   front.intensity = 2.3
   const fill = new DirectionalLight(0xffffff, .28)
   fill.position.set(-1.6, 6, 2.8)
-  scene.add(root, fill)
+  const actors = new Group().add(root), presentation = new Group()
+  scene.add(actors, presentation, fill)
   const house = scene.children.filter(light => light.isLight).map(light => [light, light.intensity])
   const exposure = scene.environmentIntensity
   const shadow = floorShadow(scene, renderer, front)
@@ -73,9 +74,8 @@ export function room(renderer, camera, root, report) {
     shades = boxes
     wall.portray()
     shadow.cast(sun, shades)
-    const scenery = show.behindDisplay
-    present(renderer, scene, camera, scenery?.visible && [scenery, wall.mesh, shadow.floor, lamps.bank])
+    present(renderer, scene, camera, actors, show.behindDisplay?.visible && presentation)
   }
 
-  return { scene, wall, set, change, draw, settled: photos.settled }
+  return { scene, actors, presentation, wall, set, change, draw, settled: photos.settled }
 }
