@@ -86,6 +86,22 @@ test('the figure looks at a change and then back to the audience', () => {
   assert.ok(show.at(20).look > 0 && show.at(20).look < .5)
 })
 
+test('the arm shows a new slide for a moment, but not a new value or a smaller detail', () => {
+  const shown = track(), first = { source: 'a', side: 'right' }
+  shown.set(first, 0)
+  assert.equal(shown.at(0).strength, 0)
+  const raised = shown.at(1.4).strength
+  assert.ok(raised > .3 && raised < .8)
+  assert.equal(shown.at(4).strength, 0)
+  shown.set({ ...first, size: 'large' }, 5)
+  assert.equal(shown.at(6.4).strength, 0)
+  shown.set({ ...first, source: 'b' }, 8)
+  assert.ok(shown.at(9.4).strength > .3)
+  shown.set({ ...first, source: 'b', point: { x: .5, y: .5 } }, 9.4)
+  for (let time = 9.4; time < 11; time += .02) assert.ok(shown.at(time + .02).strength >= shown.at(time).strength - 1e-9)
+  assert.equal(shown.at(11).strength, 1)
+})
+
 test('the display keeps clear of the figure, beside it or above it', () => {
   for (const ratio of [.6, 1, 16 / 9, 3]) for (const height of [.9, 1.5, 1.9]) {
     for (const side of ['left', 'right']) {
