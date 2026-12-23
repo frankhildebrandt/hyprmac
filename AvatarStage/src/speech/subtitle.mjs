@@ -1,11 +1,19 @@
-/** The spoken words at the lower edge of the picture. They light up one after the other. */
+/**
+ * The spoken words at the lower edge of the picture. They light up one after the other. If the figure stands
+ * near an edge, they stand beside it.
+ */
 import { Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { liveTexture } from '../live.mjs'
+import { follow } from '../follow.mjs'
 import { font, ink } from '../cards/style.mjs'
 import { fit, leading } from '../cards/text.mjs'
 
 const { degToRad, smoothstep } = MathUtils
 const width = 1720, height = 420, foot = 30, size = 62
+/** The largest text in a wide window, beside the figure and in a narrow window. */
+const layouts = { wide: { width: 1560, lines: 2 }, beside: { width: 1060, lines: 2 }, narrow: { width: 940, lines: 4 } }
+/** The share of the window that the words need beside the figure. */
+const enough = .58
 
 function plate(context, { lines, size }) {
   const wide = Math.max(...lines.map(line => context.measureText(line).width)) + 110
@@ -21,9 +29,9 @@ function plate(context, { lines, size }) {
 }
 
 /** The word that is spoken is bright, the coming ones wait in the background. */
-function paint(context, { text, word, isNarrow }) {
+function paint(context, { text, word }, layout) {
   context.clearRect(0, 0, width, height)
-  const block = fit(context, text, { width: isNarrow ? 940 : width - 160, lines: isNarrow ? 4 : 2, size, least: 40, weight: 600 })
+  const block = fit(context, text, { ...layouts[layout], size, least: 40, weight: 600 })
   context.font = font(block.size, 600)
   const top = plate(context, block)
   context.textBaseline = 'alphabetic'
@@ -47,7 +55,7 @@ export function subtitle(scene, createCanvas = browserCanvas) {
   const group = new Group()
   group.name = 'Subtitle'
   scene.add(group)
-  let mesh, context, last
+  let mesh, context, last, beside, target = 0
 
   function create() {
     const canvas = createCanvas(), texture = liveTexture(canvas)
@@ -60,31 +68,45 @@ export function subtitle(scene, createCanvas = browserCanvas) {
     group.add(mesh)
   }
 
+  /** The middle of the larger free side of the figure, as a share of the window from its middle. */
+  function sidestep(aspect, [left, right], time) {
+    const room = Math.max(1 + left, 1 - right) / 2, isBeside = aspect >= 1 && room >= enough
+    if (isBeside) target = Math.sign(left + right) * (room - 1) / 2
+    beside ??= follow(Number(isBeside), .8)
+    beside.go(Number(isBeside), time)
+    return { layout: aspect < 1 ? 'narrow' : isBeside ? 'beside' : 'wide', x: beside.at(time) * target }
+  }
+
   /** It keeps its size, whatever the camera shows. Units are shares of the height of the window. */
-  function place(camera, { presence, seconds, index }, isNarrow) {
+  function place(camera, { presence, seconds, index }, x) {
+    const isNarrow = camera.aspect < 1
     const high = Math.min(.29, (isNarrow ? 1.62 : .96) * camera.aspect * height / width)
     const arriving = index ? 1 : smoothstep(seconds, 0, .35)
     group.position.copy(camera.position)
     group.quaternion.copy(camera.quaternion)
     group.scale.setScalar(2 * Math.tan(degToRad(camera.fov / 2)))
     group.translateZ(-1)
-    mesh.position.set(0, -.5 + high / 2 + .012 - (1 - arriving) * .03, 0)
+    mesh.position.set(x * camera.aspect, -.5 + high / 2 + .012 - (1 - arriving) * .03, 0)
     mesh.scale.setScalar(high)
     mesh.material.opacity = arriving * presence
     group.updateMatrixWorld(true)
   }
 
-  function draw(words, camera) {
+  /** The figure reaches from its left to its right end in the picture, each from -1 to 1. */
+  function draw(words, camera, figure, time) {
     group.visible = Boolean(words)
-    if (!words) return
+    if (!words) {
+      beside = undefined
+      return
+    }
     if (!mesh) create()
-    const isNarrow = camera.aspect < 1, key = [words.text, words.word, isNarrow].join()
+    const { layout, x } = sidestep(camera.aspect, figure, time), key = [words.text, words.word, layout].join()
     if (key !== last) {
-      paint(context, { ...words, isNarrow })
+      paint(context, words, layout)
       mesh.material.map.needsUpdate = true
       last = key
     }
-    place(camera, words, isNarrow)
+    place(camera, words, x)
   }
   return { draw }
 }

@@ -5,7 +5,7 @@ import {
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
-import { body, framing, usualHeight } from './camera.mjs'
+import { across, body, framing, usualHeight } from './camera.mjs'
 import { display } from './display/display.mjs'
 import { effects } from './effects/effects.mjs'
 import { figure } from './figure/figure.mjs'
@@ -79,7 +79,7 @@ export function stage(canvas, report) {
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space, margin: screen.margin }]
     frame.place(mark.position, time, aspect, height, seen, Boolean(photo), news.covered(time, aspect))
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right')
-    captions.draw(words, camera)
+    captions.draw(words, camera, across(body(mark.position, height), camera), time)
     actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }
