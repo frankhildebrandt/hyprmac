@@ -17,6 +17,11 @@ extension AvatarCommand {
     case .setDisplay:
       "Show a slide or screenshot on the glass display beside the figure, or point at a detail of it."
     case .removeDisplay: "Close the display"
+    case .openDeck:
+      "Start a talk from slides or a PDF. The reply names the slide and its notes, avatar.deck.go turns the pages."
+    case .goDeck:
+      "Show the next, previous, first or last slide or the one with this number. next first reveals the entries of a card. The reply holds the notes to speak."
+    case .closeDeck: "End the talk and close the display"
     case .setNotice:
       "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it."
     case .removeNotice: "Take a notice away before its time is over"

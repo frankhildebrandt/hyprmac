@@ -38,6 +38,34 @@ struct ObjectFields {
     return number
   }
 
+  /// The app reads the file. Relative paths would depend on the caller.
+  mutating func path(_ name: String, of content: String) throws -> String? {
+    guard let value = take(name) else { return nil }
+    guard let file = value as? String, file.hasPrefix("/") else {
+      throw CommandError("Expected the absolute path of \(content) in \(name)")
+    }
+    return file
+  }
+
+  mutating func choice<Value: RawRepresentable & CaseIterable>(_ name: String) throws -> Value?
+  where Value.RawValue == String {
+    try Self.choice(name, from: &fields)
+  }
+
+  static func choice<Value: RawRepresentable & CaseIterable>(
+    _ name: String, from fields: inout Message
+  ) throws -> Value? where Value.RawValue == String {
+    guard let value = fields.removeValue(forKey: name) else { return nil }
+    guard let choice = (value as? String).flatMap(Value.init(rawValue:)) else {
+      let known = Value.allCases.map(\.rawValue).joined(separator: ", ")
+      throw CommandError("Expected \(name) as one of \(known)")
+    }
+    return choice
+  }
+
+  /// The fields that nobody has read yet.
+  var rest: Message { fields }
+
   func finish() throws {
     if let name = fields.keys.min() { throw CommandError("Unknown field \(name) in \(owner)") }
   }

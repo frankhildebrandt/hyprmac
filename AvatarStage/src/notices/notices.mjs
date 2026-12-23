@@ -1,6 +1,7 @@
 /** Notices float in front of everything and keep their size, whatever the camera shows. */
 import { Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three'
-import { board, glide } from './board.mjs'
+import { follow } from '../follow.mjs'
+import { board } from './board.mjs'
 import { height, plate, width } from './plate.mjs'
 
 const { degToRad, lerp, smoothstep } = MathUtils
@@ -10,7 +11,7 @@ export function notices(scene, createPlate = plate) {
   const group = new Group(), shown = board(), plates = new Map()
   group.name = 'Notices'
   scene.add(group)
-  let attention, side = glide(1, .8)
+  let attention, side = follow(1, .8)
 
   function create(id) {
     const face = createPlate()
@@ -57,7 +58,7 @@ export function notices(scene, createPlate = plate) {
   /** Notices take the side that the display leaves free, the first one at once. */
   function draw(time, camera, free) {
     const visible = shown.at(time)
-    if (!plates.size) side = glide(free === 'left' ? -1 : 1, .8)
+    if (!plates.size) side = follow(free === 'left' ? -1 : 1, .8)
     side.go(free === 'left' ? -1 : 1, time)
     for (const id of plates.keys()) if (!visible.some(item => item.id === id)) remove(id)
     group.position.copy(camera.position)

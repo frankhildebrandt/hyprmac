@@ -1,4 +1,5 @@
 import Foundation
+import HyprConfig
 import HyprIPC
 import Testing
 
@@ -56,12 +57,24 @@ private func load(_ source: String) throws -> AvatarSettings {
   #expect(settings.shortcuts.global == ["ctrl+alt+w": ["avatar.gesture", "wave"]])
 }
 
+@Test func theStageWindowAlsoTakesTheBareKeysOfAPresenterRemote() throws {
+  let settings = try load(
+    #"""
+    bind("pagedown", "avatar.deck.go", "next")
+    bind("left", "avatar.deck.go", "previous")
+    """#)
+  let keys = try FocusedKeys(settings.shortcuts.local)
+  #expect(keys.match(121, flags: [.function]) == ["avatar.deck.go", "next"])
+  #expect(keys.match(123, flags: [.function, .numericPad]) == ["avatar.deck.go", "previous"])
+  #expect(keys.match(123, flags: [.command]) == nil)
+}
+
 @Test(arguments: [
   #"option("light", "missing")"#, #"option("camera", "back")"#, #"option("volume", 3)"#,
   #"light("two words", { ambient = 1 })"#, #"light("x", { ambient = 4 })"#, #"light("x", {})"#,
   #"light("x", { ambient = 0/0 })"#, #"light("x", { backdrop = "\"" })"#, #"light("x")"#,
   #"light("x", { ambient = 1 }) light("x", { ambient = 1 })"#,
-  #"bind("cmd+q", "avatar.dance")"#, #"bind("q", "avatar.quit")"#,
+  #"bind("cmd+q", "avatar.dance")"#, #"bind({ global = "q" }, "avatar.quit")"#,
   #"bind("cmd+q", "avatar.quit") bind({ global = "cmd+q" }, "avatar.quit")"#,
   #"bind("cmd+q", "voice.quit")"#,
 ])

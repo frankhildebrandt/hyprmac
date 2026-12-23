@@ -22,6 +22,7 @@ package struct StageState: Codable, Equatable, Sendable {
   /// Stays when the light changes.
   package var photo: Photo?
   package var display: Display?
+  package var deck: Deck?
   /// The newest one is last.
   package private(set) var notices: [Notice]? = nil
   package private(set) var avatar = Presenter()
@@ -73,7 +74,7 @@ package struct StageState: Codable, Equatable, Sendable {
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
     case .status, .resetScene, .setNotice, .setPhoto, .removePhoto, .setDisplay, .removeDisplay,
-      .listProps,
+      .openDeck, .goDeck, .closeDeck, .listProps,
       .listAddons, .installAddon,
       .removeAddon, .picture, .activate, .reload, .quit:
       break
@@ -189,7 +190,13 @@ package struct StageState: Codable, Equatable, Sendable {
     [figure, place] + props.map { StageSource(addon: $0.addon, source: $0.source) }
   }
 
+  /// The pictures of the display and of the whole talk.
+  var slides: Set<String> { Set((deck?.sources ?? []) + [display?.source].compactMap(\.self)) }
+
+  /// The page and a client only need the place in the talk, not all of its slides.
   package func message() throws -> Message {
-    try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
+    var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
+    message["deck"] = deck?.summary
+    return message
   }
 }

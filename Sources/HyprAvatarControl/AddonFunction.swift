@@ -45,9 +45,9 @@ package struct AddonFunction: Equatable, Sendable {
   }
 
   @discardableResult
-  static func decode(_ json: String) throws -> Message {
-    guard json.utf8.count <= 16_384, let values = try? Wire.decode(json) else {
-      throw CommandError("Expected the values as a JSON object of up to 16 KiB")
+  static func decode(_ json: String, kibibytes: Int = 16) throws -> Message {
+    guard json.utf8.count <= kibibytes << 10, let values = try? Wire.decode(json) else {
+      throw CommandError("Expected the values as a JSON object of up to \(kibibytes) KiB")
     }
     return values
   }

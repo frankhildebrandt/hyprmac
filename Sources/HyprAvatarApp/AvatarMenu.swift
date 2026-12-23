@@ -2,6 +2,7 @@ import AppKit
 import HyprAvatarControl
 import HyprConfig
 import HyprIPC
+import UniformTypeIdentifiers
 
 /// Every entry sends the same command as the command line. Key equivalents belong to Lua.
 @MainActor final class AvatarMenu: NSObject {
@@ -27,6 +28,11 @@ import HyprIPC
     scene.addItem(.separator())
     choose(scene, text("Show Slide…"), #selector(choosePicture), for: .setDisplay)
     add(scene, text("Close Display"), .removeDisplay)
+    scene.addItem(.separator())
+    choose(scene, text("Present PDF…"), #selector(chooseDocument), for: .openDeck)
+    add(scene, text("Next Slide"), .goDeck, "next")
+    add(scene, text("Previous Slide"), .goDeck, "previous")
+    add(scene, text("End Presentation"), .closeDeck)
     scene.addItem(.separator())
     choose(scene, text("Photo as Backdrop…"), #selector(choosePicture), for: .setPhoto)
     add(scene, text("Remove Photo"), .removePhoto)
@@ -68,13 +74,16 @@ import HyprIPC
     invoke(item, folder.path)
   }
 
-  @objc private func choosePicture(_ item: NSMenuItem) {
+  @objc private func choosePicture(_ item: NSMenuItem) { chooseFile(.image, for: item) }
+  @objc private func chooseDocument(_ item: NSMenuItem) { chooseFile(.pdf, for: item) }
+
+  private func chooseFile(_ type: UTType, for item: NSMenuItem) {
     let panel = NSOpenPanel()
-    panel.allowedContentTypes = [.image]
+    panel.allowedContentTypes = [type]
     guard panel.runModal() == .OK, let file = panel.url,
-      let picture = try? Wire.encode(["file": file.path])
+      let value = try? Wire.encode(["file": file.path])
     else { return }
-    invoke(item, picture)
+    invoke(item, value)
   }
 
   private static func title(of shot: CameraShot) -> String {

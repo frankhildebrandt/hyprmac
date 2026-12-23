@@ -6,7 +6,10 @@ package struct AppShortcuts: Equatable, Sendable {
   package private(set) var global: [String: [String]] = [:]
   private var used = Set<Shortcut>()
 
-  package init() {}
+  private let allowsBareKeys: Bool
+
+  /// Bare keys only work in the app's own window.
+  package init(allowsBareKeys: Bool = false) { self.allowsBareKeys = allowsBareKeys }
 
   /// Provides bind(key, command...) and bind({global=key}, command...) to the Lua file.
   package static let declaration = #"""
@@ -26,7 +29,8 @@ package struct AppShortcuts: Equatable, Sendable {
   package mutating func bind(_ fields: [String], validate: ([String]) throws -> Void) throws {
     guard fields.count >= 4 else { throw CommandError("Expected a shortcut and a command") }
     let key = fields[2].lowercased()
-    guard try used.insert(Shortcut(key)).inserted else {
+    let isBare = allowsBareKeys && fields[1] == "local"
+    guard try used.insert(Shortcut(key, allowsBareKey: isBare)).inserted else {
       throw CommandError("Duplicate shortcut " + key)
     }
     let args = Array(fields.dropFirst(3))

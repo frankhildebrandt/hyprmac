@@ -1,13 +1,13 @@
 import AppKit
 import Carbon
 
-/// Finds the command for a key press inside the app's own window.
+/// Finds the command for a key press inside the app's own window. The settings have checked the keys.
 package struct FocusedKeys {
   private let bindings: [Shortcut: [String]]
 
   package init(_ shortcuts: [String: [String]]) throws {
     var keys: [Shortcut: [String]] = [:]
-    for (key, args) in shortcuts { keys[try Shortcut(key)] = args }
+    for (key, args) in shortcuts { keys[try Shortcut(key, allowsBareKey: true)] = args }
     bindings = keys
   }
 

@@ -1,5 +1,6 @@
 /** The presentation display. It stands beside the figure and tells it where to look and point. */
 import { Box3, MathUtils, Vector3 } from 'three'
+import { follow } from '../follow.mjs'
 import { contents } from './content.mjs'
 import { glassPlate } from './glass.mjs'
 import { between, border, onGlass, place, ratioOf } from './layout.mjs'
@@ -12,7 +13,8 @@ export function display(scene, report, load, createCard) {
   const plate = glassPlate(), shown = track()
   plate.panel.visible = false
   scene.add(plate.panel)
-  let frame, attention
+  let frame, attention, grown, deck
+  const progress = follow(0, .9), talking = follow(0, .9)
   const space = new Box3()
 
   /** The previous slide stays until the next one has loaded. */
@@ -28,6 +30,26 @@ export function display(scene, report, load, createCard) {
       new Vector3((clamp(x, 0, 1) - .5) * frame.width, (.5 - clamp(y, 0, 1)) * frame.height, .01))
   }
 
+  /** A new display opens in its size, an open one grows or shrinks. */
+  function grow(size, time) {
+    const goal = size === 'large' ? 1 : 0
+    grown ??= follow(goal, 1.2)
+    grown.go(goal, time)
+    return grown.at(time)
+  }
+
+  /** The line below the slide shows how far the talk has come. */
+  function advance(time) {
+    talking.go(deck ? 1 : 0, time)
+    if (deck) progress.go(deck.slide / deck.of, time)
+    return { progress: progress.at(time), talking: talking.at(time) }
+  }
+
+  function set(slide, talk) {
+    content.set(slide)
+    deck = talk
+  }
+
   function draw(time, mark, aspect, figureHeight) {
     request(time)
     const now = shown.at(time)
@@ -35,12 +57,17 @@ export function display(scene, report, load, createCard) {
     plate.panel.visible = Boolean(now)
     attention = undefined
     space.makeEmpty()
-    if (!now) return
-    const target = place(aspect, ratioOf(now.texture), now.side, figureHeight)
-    frame = now.outgoing
-      ? between(place(aspect, ratioOf(now.outgoing.texture), now.side, figureHeight), target, now.fraction) : target
+    if (!now) {
+      grown = undefined
+      return
+    }
+    const large = grow(now.size, time)
+    const standing = texture => between(...['normal', 'large'].map(size =>
+      place(aspect, ratioOf(texture), now.side, figureHeight, size)), large)
+    const target = standing(now.texture)
+    frame = now.outgoing ? between(standing(now.outgoing.texture), target, now.fraction) : target
     plate.place(frame, mark)
-    plate.show(now, time)
+    plate.show({ ...now, ...advance(time) }, time)
     plate.panel.updateMatrixWorld()
     const { sign, above } = frame
     attention = { goal: locate(now.goal, now.view), sign, above, strength: now.strength, look: now.look }
@@ -53,5 +80,5 @@ export function display(scene, report, load, createCard) {
     space.setFromCenterAndSize(center.clone().add(new Vector3(x, 0, z)), size)
   }
 
-  return { set: content.set, draw, space, settled: content.settled, get attention() { return attention }, get side() { return shown.side } }
+  return { set, draw, space, settled: content.settled, get attention() { return attention }, get side() { return shown.side } }
 }

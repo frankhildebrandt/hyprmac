@@ -99,7 +99,11 @@ import HyprWindowing
   private func perform(_ command: AvatarCommand) {
     switch command {
     case .activate: window.activate()
-    case .quit: Task { NSApp.terminate(nil) }
+    case .quit:
+      Task {
+        window.withdrawQuestion()
+        NSApp.terminate(nil)
+      }
     default: break
     }
   }

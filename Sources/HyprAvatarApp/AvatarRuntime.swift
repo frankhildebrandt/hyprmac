@@ -89,6 +89,16 @@ import HyprIPC
     case .removeDisplay:
       next.display = nil
       show(next)
+    case .openDeck: return try turn(&next, to: open(args[1], side: next.freeSide))
+    case .goDeck:
+      guard var deck = next.deck else {
+        throw CommandError("There is no deck. Start one with avatar.deck.open.")
+      }
+      try deck.go(args[1])
+      return turn(&next, to: deck)
+    case .closeDeck:
+      (next.deck, next.display) = (nil, nil)
+      show(next)
     case .setNotice:
       let notice = try next.notify(NoticePatch(args[1]))
       show(next)
@@ -105,6 +115,19 @@ import HyprIPC
       show(next)
     }
     return ["accepted": true]
+  }
+
+  private func open(_ plan: String, side: Display.Side) throws -> Deck {
+    let plan = try DeckPlan(plan)
+    return try plan.deck(
+      pages: plan.document.map(slides.takePages) ?? [], side: side, picture: slides.take)
+  }
+
+  /// Show the current slide of the deck and tell what belongs to it.
+  private func turn(_ next: inout StageState, to deck: Deck) -> Message {
+    (next.deck, next.display) = (deck, deck.display)
+    show(next)
+    return deck.summary.merging(["accepted": true]) { $1 }
   }
 
   private func expire(_ notice: Notice) {
@@ -128,8 +151,8 @@ import HyprIPC
     state = next
     present(next)
     save(next)
-    photos.keep(only: next.photo?.source)
-    slides.keep(only: next.display?.source)
+    photos.keep(only: Set([next.photo?.source].compactMap(\.self)))
+    slides.keep(only: next.slides)
   }
 
   /// The scene from the last run. A damaged or outdated file is ignored.
@@ -141,6 +164,11 @@ import HyprIPC
     if let photo = state.photo, !photos.contains(photo.source) { state.photo = nil }
     if let slide = state.display, slide.card == nil, !slides.contains(slide.source) {
       state.display = nil
+    }
+    if let deck = state.deck,
+      !deck.slides.allSatisfy({ $0.display.card != nil || slides.contains($0.display.source) })
+    {
+      state.deck = nil
     }
     return state
   }

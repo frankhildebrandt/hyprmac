@@ -106,6 +106,7 @@ modifiers `ctrl`, `alt`, or `cmd` and use each modifier at most once.
 | ⇧ Shift | `shift`, only with another modifier |
 | Letters and digits | `a` through `z`, `0` through `9` |
 | Arrows | `left`, `right`, `up`, `down` |
+| Paging | `pageup`, `pagedown` |
 | Return, Tab, Space | `return`, `tab`, `space` |
 
 Letters use **US keyboard positions**. On a German QWERTZ keyboard, `y` matches the key labeled
@@ -463,6 +464,9 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.photo.remove"` | Return to the backdrop without a photo. |
 | `"avatar.display.set", '{"file":"/Users/me/sales.png"}'` | Show a slide on the [presentation display](HyprAvatar.md#presentation-display). |
 | `"avatar.display.remove"` | Close the display. |
+| `"avatar.deck.open", '{"file":"/Users/me/talk.pdf"}'` | Start a [talk](HyprAvatar.md#talks). |
+| `"avatar.deck.go", "next"` | Turn the page, also `previous`, `first`, `last` or a number. |
+| `"avatar.deck.close"` | End the talk. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Show a [notice](HyprAvatar.md#notices). |
 | `"avatar.notice.remove", "n1"` | Take a notice away. |
 | `"avatar.use", "axo"` | Show an installed figure or room. `"axo"` and `"construct"` are built in. |
