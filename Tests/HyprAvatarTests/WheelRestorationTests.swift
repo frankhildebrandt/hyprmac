@@ -122,3 +122,58 @@ func aSkippedSpinShowsItsResultAndLeavesTheWheelIdle(_ seconds: Double) throws {
   #expect(issues.first?.hasPrefix("In slide 5:") == true)
   #expect(issues.last?.hasPrefix("In slide 14:") == true)
 }
+
+@MainActor @Test(arguments: ["previous", "loop", "begin", "replace"])
+func aRecreatedWheelPlaysANewSpinEvenIfThePageKeepsItsClock(_ action: String) throws {
+  let clock = FilmClock()
+  var show = try WheelShow()
+  try show.stage.apply(["avatar.prop.remove", "lunch"], lights: show.lights, addons: show.addons)
+  let director = try show.director(clock)
+  let place = #"["avatar.prop.set",{"id":"lunch","addon":"lucky-wheel"}]"#
+  let spin = #"["avatar.prop.call","lunch","spin",{"field":3}]"#
+  let placed = #"{"card":{"title":"Wheel"},"commands":[\#(place)]}"#
+  let both = #"{"card":{"title":"Spin"},"commands":[\#(place),\#(spin)]}"#
+  let replace = #"""
+    {"card":{"title":"New"},"commands":[["avatar.prop.remove","lunch"],\#(place),\#(spin)]}
+    """#
+  switch action {
+  case "loop": _ = try director.begin(talk(both, still, loop: true))
+  case "replace": _ = try director.begin(talk(both, still, replace))
+  default:
+    _ = try director.begin(talk(placed, turning, still))
+    _ = try director.go("next")
+  }
+  let first = try #require(director.state.props.first?.calls["spin"])
+  #expect(first.serial == 1)
+  _ = try director.go("next")
+  #expect(director.state.props.first?.calls["spin"] == first)
+  clock.set("ready", after: 4) {}
+  try #require(clock.step())
+  switch action {
+  case "begin": _ = try director.begin(talk(both))
+  case "previous": _ = try director.go("previous")
+  default: _ = try director.go("next")
+  }
+  let second = try #require(director.state.props.first?.calls["spin"])
+  #expect(second.serial > first.serial && second.values == first.values)
+}
+
+@MainActor @Test func aRecreatedWheelDoesNotPlayASkippedSpinThatLooksLikeThePreviousOne() throws {
+  let clock = FilmClock()
+  var show = try WheelShow()
+  try show.stage.apply(["avatar.prop.remove", "lunch"], lights: show.lights, addons: show.addons)
+  let director = try show.director(clock)
+  let both = #"""
+    {"card":{"title":"First"},"seconds":1,"commands":[
+      ["avatar.prop.set",{"id":"lunch","addon":"lucky-wheel"}],
+      ["avatar.prop.call","lunch","spin",{"field":3}]
+    ]}
+    """#
+  _ = try director.begin(talk(both, still, still))
+  _ = try director.go("last")
+  _ = try director.go("previous")
+  let result = try #require(director.state.props.first?.calls["spin"])
+  #expect(result.serial == 0 && result.values["field"] == .number(3))
+  var stage = director.state
+  _ = try stage.keep(draw, lights: show.lights, addons: show.addons, now: clock.now)
+}

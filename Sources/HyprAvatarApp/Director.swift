@@ -94,7 +94,8 @@ import HyprIPC
     if isNew {
       let (lights, addons) = equipment()
       problems = next.direct(
-        deck, after: last, lights: lights, addons: addons, now: clock.now, lengths: voice.lengths)
+        deck, after: last, lights: lights, addons: addons, now: clock.now, lengths: voice.lengths,
+        visible: state.props)
       let visible = state.notices ?? []
       next.notices?.filter { !visible.contains($0) }.forEach(expire)
       if deck.slide.say == nil, next.deck?.slide.say != nil { next.speech = nil }

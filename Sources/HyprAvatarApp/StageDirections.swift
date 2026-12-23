@@ -7,18 +7,18 @@ extension StageState {
   /// The current slide starts now. Rehearsal and skipped slides use the same planned times as a film.
   mutating func direct(
     _ deck: Deck, after last: Int, lights: LightTable, addons: [String: Addon], now: Date,
-    lengths: [String: Double]
+    lengths: [String: Double], visible: [Prop]
   ) -> [String] {
     var problems: [String] = []
     let index = deck.index
-    let visible = props
     if last < 0 || index != last + 1 {
       let starts = deck.starts(at: now, lengths: lengths)
       if last < 0 { problems = rehearse(deck, starts: starts, lights: lights, addons: addons) }
       problems += prepare(deck, after: last, starts: starts, lights: lights, addons: addons)
     }
     problems += direct(
-      deck.slides[index].commands ?? [], on: index, lights: lights, addons: addons, now: now)
+      deck.slides[index].commands ?? [], on: index, lights: lights, addons: addons, now: now,
+      visible: visible)
     if index != last + 1 { settleProps(after: visible, addons: addons, exceptAt: now) }
     var seen = Set<String>()
     return problems.filter { seen.insert($0).inserted }
@@ -26,10 +26,13 @@ extension StageState {
 
   /// Run the commands of a slide. The answer names the ones that fail, they do not hold up the talk.
   mutating func direct(
-    _ commands: [[String]], on index: Int, lights: LightTable, addons: [String: Addon], now: Date
+    _ commands: [[String]], on index: Int, lights: LightTable, addons: [String: Addon], now: Date,
+    visible: [Prop] = []
   ) -> [String] {
     commands.compactMap { command in
-      do { try apply(command, lights: lights, addons: addons, now: now) } catch {
+      do {
+        try apply(command, lights: lights, addons: addons, now: now, visible: visible)
+      } catch {
         let reason = (error as? CommandError)?.message ?? error.localizedDescription
         return "In slide \(index + 1): \(command[0]): \(reason)"
       }

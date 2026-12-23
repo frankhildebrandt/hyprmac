@@ -16,6 +16,11 @@ package struct AddonCall: Codable, Equatable, Sendable {
     lastPlayed = nil
   }
 
+  /// The page keeps its clock when a slide recreates the same prop in one frame.
+  mutating func follow(_ visible: AddonCall) {
+    serial = max(serial, visible.sequence + 1)
+  }
+
   /// A reset and the next call can arrive together in a single frame.
   mutating func reset(_ next: [String: AddonValue], after visible: AddonCall? = nil) {
     let last = max(sequence, visible?.sequence ?? 0)
