@@ -16,7 +16,7 @@ const roomy = 8
 
 /** A short unit such as % or km stands beside the amounts, unless many of them stand side by side. */
 const isBeside = ({ unit, values: { length } }) => Boolean(unit) && unit.length <= 3 && (length <= roomy || length > crowded)
-const amountOf = (value, digits, chart, locale) => format(value, digits, locale) + (isBeside(chart) ? ' ' + chart.unit : '')
+export const amountOf = (value, digits, chart, locale) => format(value, digits, locale) + (isBeside(chart) ? ' ' + chart.unit : '')
 
 /** The middle of every column, and the vertical place of a value between the texts. A low box has less room for them. */
 export function axis({ chart: { values, solid } }, box, range) {

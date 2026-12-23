@@ -32,6 +32,18 @@ private func card(_ json: String) throws -> Card {
   #expect(try chart(#","solid":false"#) == nil && chart("") == nil)
 }
 
+@Test func aWaterfallAddsUpItsTotals() throws {
+  let chart = { (tax: Int) in
+    try card(
+      #"{"kind":"waterfall","solid":true,"values":[{"label":"Sales","value":100},{"label":"Costs","value":-60},{"label":"Profit","total":true},{"label":"Tax","value":\#(tax)},{"label":"Rest","total":true}]}"#
+    )
+  }
+  let first = try chart(-10)
+  #expect(first.chart?.values.map(\.value) == [100, -60, 40, -10, 30])
+  #expect(first.chart?.values.map(\.total) == [nil, nil, true, nil, true])
+  #expect(try chart(-15).source == first.source)
+}
+
 @Test(arguments: [
   (#"{"kind":"bars","series":["a"],"values":[{"label":"x","values":[1]}]}"#, "2 to 5 names"),
   (#"{"kind":"bars","series":["a","b"],"values":[{"label":"x","values":[1]}]}"#, "x as 2 numbers"),
@@ -40,6 +52,16 @@ private func card(_ json: String) throws -> Card {
   (#"{"kind":"bars","values":[{"label":"x","values":[1,2]}]}"#, "needs series"),
   (#"{"kind":"ring","series":["a","b"],"values":[{"label":"x","values":[1,2]}]}"#, "one series"),
   (#"{"kind":"line","solid":true,"values":[{"value":1},{"value":2}]}"#, "Only bars"),
+  (#"{"kind":"bars","values":[{"label":"x","total":true}]}"#, "Only a waterfall"),
+  (#"{"kind":"waterfall","values":[{"label":"x","total":true}]}"#, "begins with a value"),
+  (
+    #"{"kind":"waterfall","values":[{"label":"x","value":1},{"label":"y","value":1,"total":true}]}"#,
+    "y takes no value"
+  ),
+  (
+    #"{"kind":"waterfall","series":["a","b"],"values":[{"label":"x","values":[1,2]}]}"#,
+    "one series"
+  ),
   (#"{"kind":"bars","stacked":true,"values":[{"label":"x","value":1}]}"#, "stacked needs series"),
   (
     #"{"kind":"bars","stacked":true,"series":["a","b"],"values":[{"label":"x","values":[1,-2]}]}"#,

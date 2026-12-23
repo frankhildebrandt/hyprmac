@@ -69,7 +69,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | An introductory sentence between title and content. |
 | `items` | Numbered list with up to 8 points. `"bullets": true` shows dots instead of numbers. |
 | `number` | One large number with `value` and `unit`. |
-| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. With `series` it shows [several series](#several-series), with `solid` the [bars stand in space](#bars-in-space). |
+| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. `waterfall` shows up to 12 [steps from one amount to another](#waterfall). Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. With `series` it shows [several series](#several-series), with `solid` the [bars stand in space](#bars-in-space). |
 | `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
 | `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
@@ -154,6 +154,22 @@ hyprmacctl avatar display set '{ "size": "cinema", "card": { "title": "Umsatz je
 
 While you enlarge a detail with `zoom` or change the slide, the blocks sink back into the
 glass and come out again afterwards. Lines and rings stay flat.
+
+#### Waterfall
+
+`waterfall` shows how one amount becomes another, such as sales becoming profit:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Vom Umsatz zum Gewinn",
+  "chart": { "kind": "waterfall", "solid": true, "unit": "Mio. €", "values": [
+    { "label": "Umsatz", "value": 120 }, { "label": "Material", "value": -48 },
+    { "label": "Personal", "value": -31 }, { "label": "Förderung", "value": 9 },
+    { "label": "Gewinn", "total": true }] } } }'
+```
+
+Every `value` is a change. Its bar begins where the last one ends: green for up, red for down. An
+entry with `"total": true` has no `value`. It shows the sum up to there and stands on the base line
+again. When an amount changes, all that follow move with it.
 
 #### Processes and architecture
 
