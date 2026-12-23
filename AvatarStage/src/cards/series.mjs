@@ -53,8 +53,8 @@ function bars(context, { chart, accent }, scale, now, { digits, locale }) {
           bar(context, shape)
           blocks.push({ ...shape, light })
         }
-        const goal = chart.values[i].values[s], k = i * series.length + s, side = turning((now.former(k) ?? goal) < 0, goal < 0, now.settled(k))
-        if (!stacked && size >= 18) write(to, x + width / 2 - 3, beside(end, size, side.isBelow), { progress: arrival, opacity: side.opacity })
+        const goal = chart.values[i].values[s], k = i * series.length + s, { side, opacity } = turning((now.former(k) ?? goal) < 0, goal < 0, now.settled(k))
+        if (!stacked && size >= 18) write(to, x + width / 2 - 3, beside(end, size, side), { progress: arrival, opacity })
       })
       const top = list.at(-1)[1]
       if (stacked) write(top, scale.middle(i), scale.level(0) + (scale.level(top) - scale.level(0)) * arrival - size * 1.35, { progress: arrival })

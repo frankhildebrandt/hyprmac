@@ -53,6 +53,16 @@ private func card(_ json: String) throws -> Card {
   #expect(try chart(-15).source == first.source)
 }
 
+@Test func aScatterPlacesPointsByTwoOrThreeNumbers() throws {
+  let chart = { (note: Double) in
+    try card(
+      #"{"kind":"scatter","series":["Price","Rating","Sales"],"values":[{"label":"A","values":[200,-3,40]},{"label":"B","values":[600,\#(note),25]}]}"#
+    )
+  }
+  #expect(try chart(4).chart?.values.map(\.values) == [[200, -3, 40], [600, 4, 25]])
+  #expect(try chart(4).source == chart(5).source)
+}
+
 @Test func aFunnelShowsHowManyGoOn() throws {
   let chart = { (orders: Int) in
     try card(
@@ -72,6 +82,22 @@ private func card(_ json: String) throws -> Card {
   (#"{"kind":"ring","series":["a","b"],"values":[{"label":"x","values":[1,2]}]}"#, "one series"),
   (#"{"kind":"funnel","values":[{"label":"x","value":1}]}"#, "2 to 8 entries"),
   (#"{"kind":"funnel","values":[{"label":"x","value":1},{"label":"y","value":-1}]}"#, "from 0"),
+  (
+    #"{"kind":"scatter","values":[{"label":"x","value":1},{"label":"y","value":1}]}"#,
+    "scatter needs series"
+  ),
+  (
+    #"{"kind":"scatter","unit":"km","series":["a","b"],"values":[{"label":"x","values":[1,2]},{"label":"y","values":[1,2]}]}"#,
+    "units of a scatter"
+  ),
+  (
+    #"{"kind":"scatter","stacked":true,"series":["a","b"],"values":[{"label":"x","values":[1,2]},{"label":"y","values":[1,2]}]}"#,
+    "cannot be stacked"
+  ),
+  (
+    #"{"kind":"scatter","series":["a","b","c"],"values":[{"label":"x","values":[1,2,-1]},{"label":"y","values":[1,2,3]}]}"#,
+    "size of x"
+  ),
   (#"{"kind":"line","solid":true,"values":[{"value":1},{"value":2}]}"#, "Only bars"),
   (#"{"kind":"bars","values":[{"label":"x","total":true}]}"#, "Only a waterfall"),
   (#"{"kind":"heatmap","values":[{"label":"x","value":1}]}"#, "heatmap needs series"),

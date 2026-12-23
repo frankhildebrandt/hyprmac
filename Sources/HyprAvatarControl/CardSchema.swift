@@ -110,7 +110,7 @@ extension Card {
         "unit": text(24, "Such as % or km"),
         "series": list(
           2...Chart.Kind.heatmap.maxSeries, text(Chart.seriesLimit),
-          "Names of up to \(Chart.Kind.bars.maxSeries) bars or lines, such as this year and last year, or of the columns of a heatmap, such as hours. Each entry then has values."
+          "Names of up to \(Chart.Kind.bars.maxSeries) bars or lines, such as this year and last year, of the columns of a heatmap, such as hours, or of the axes of a scatter. Each entry then has values."
         ),
         "stacked": [
           "type": "boolean",

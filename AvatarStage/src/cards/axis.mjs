@@ -87,7 +87,7 @@ export const beside = (end, size, isBelow) => isBelow ? end + 18 : end - size * 
 /** An amount that changes its side fades out at the old one and appears at the new one, so that it never crosses its bar. */
 export function turning(was, is, settled) {
   const share = was === is ? 1 : settled
-  return { isBelow: share < .5 ? was : is, opacity: Math.abs(1 - 2 * share) }
+  return { side: share < .5 ? was : is, opacity: Math.abs(1 - 2 * share) }
 }
 
 /** Whether an amount stands below its value. That is also where a line comes only from above, so that it would cross the amount. */
@@ -121,8 +121,8 @@ export function texts(context, card, box, now, locale, scale) {
     const progress = now.arrival(i), opacity = now.light(i), value = now.value(i), isCounted = counted(i, count, now)
     if (!isCounted) return
     const amount = { lines: [amountOf(value, digits, chart, locale)], size, weight: 700 }
-    const side = turning(...[former, goal].map(list => isBelow(card, box, list, i, size)), now.settled(i)), y = beside(level(value), size, side.isBelow)
-    rise(context, amount, { x: inside(context, amount, middle(i), box), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted * side.opacity, halo: '#0a1a27' })
+    const { side, opacity: shown } = turning(...[former, goal].map(list => isBelow(card, box, list, i, size)), now.settled(i)), y = beside(level(value), size, side)
+    rise(context, amount, { x: inside(context, amount, middle(i), box), y, colour: ink, progress, align: 'center', opacity: opacity * isCounted * shown, halo: '#0a1a27' })
   })
 }
 

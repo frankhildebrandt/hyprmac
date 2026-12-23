@@ -69,7 +69,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | An introductory sentence between title and content. |
 | `items` | Numbered list with up to 8 points. `"bullets": true` shows dots instead of numbers. |
 | `number` | One large number with `value` and `unit`. |
-| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. `waterfall` shows up to 12 [steps from one amount to another](#waterfall), `heatmap` a [table of colours](#heatmap), `funnel` with up to 8 steps a [funnel](#funnel). See below [which chart fits which question](#the-right-chart). Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. With `series` it shows [several series](#several-series), with `solid` the [bars stand in space](#bars-in-space). |
+| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. `waterfall` shows up to 12 [steps from one amount to another](#waterfall), `heatmap` a [table of colours](#heatmap), `funnel` with up to 8 steps a [funnel](#funnel) and `scatter` up to 24 [points between two axes](#scatter-plot). See below [which chart fits which question](#the-right-chart). Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. With `series` it shows [several series](#several-series), with `solid` the [bars stand in space](#bars-in-space). |
 | `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
 | `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
@@ -133,6 +133,7 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
 | How does one amount become another? | `waterfall` | it is about shares: `ring` |
 | Where does something stand out? | `heatmap` | a few numbers are to be read exactly: `table` |
 | How many remain from step to step? | `funnel` | there are gains and losses: `waterfall` |
+| Do two quantities belong together? | `scatter` | one of them is time: `line` |
 
 Agents find the same help with the limits over MCP in the description of `kind`.
 
@@ -215,6 +216,22 @@ hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Vom Besuch
 
 Every `value` is the amount at this step, not the change. Between two steps stands which share goes
 on. A funnel has 2 to 8 steps and only values from 0.
+
+#### Scatter plot
+
+`scatter` shows whether two quantities belong together and what stands out, such as price and rating:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Teuer heißt nicht besser",
+  "chart": { "kind": "scatter", "series": ["Preis in €", "Bewertung", "Verkäufe"], "values": [
+    { "label": "Alpha", "values": [199, 3.1, 420] }, { "label": "Beta", "values": [349, 3.9, 310] },
+    { "label": "Gamma", "values": [499, 4.4, 280] }, { "label": "Delta", "values": [1199, 3.2, 60] }] } } }'
+```
+
+Every entry is a point, there is room for 2 to 24. `series` names the axis to the right first, then the
+one upwards. A third name is optional: its number from 0 is the area of the point. Units belong to the
+names, there is no `unit` here. If it gets crowded, some names are left out. With `focus`, the name of
+the chosen point is always visible, and its values stand at both axes.
 
 #### Processes and architecture
 
