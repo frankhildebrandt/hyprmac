@@ -42,8 +42,8 @@ export function stage(canvas, report) {
     set.set(state.room, photo, time)
     acting.set(state.avatar, time)
     frame.set(state.camera, time)
-    actor.use(state.figure.source)
-    scenery.use(state.place.source)
+    actor.set(state.figure, time)
+    scenery.set(state.place, time)
     furniture.set(state.props, time)
     screen.set(state.display)
   }
@@ -62,8 +62,8 @@ export function stage(canvas, report) {
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     screen.draw(time, mark.position, aspect, height)
-    actor.update({ pose: attend(pose, attention(busy, step), height), step }, time)
-    scenery.update({}, time)
+    actor.update({ pose: attend(pose, attention(busy, step), height), step, calls: actor.calls(time) }, time)
+    scenery.update(scenery.calls(time), time)
     furniture.draw(time)
     const boxes = furniture.boxes()
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: 'display', box: screen.space }]

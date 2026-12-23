@@ -168,6 +168,43 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   #expect((spin["parameters"] as? [String: Message])?["field"]?["maximum"] as? Int == 8)
 }
 
+/// Figures and rooms describe their functions in the list of add-ons and keep the last call.
+@MainActor @Test func aFigureIsIntroducedCalledAndBackAfterARestart() async throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  let robot = URL(filePath: #filePath).deletingLastPathComponent()
+    .appending(path: "../../Examples/avatar-addons/tin-robot").standardized
+  try fixture.runtime.execute(["avatar.addon.install", robot.path])
+  fixture.questions.removeFirst().answer(true)
+  func listed() async throws -> Message? {
+    let reply = try await fixture.call("avatar.addon.list")
+    return ((reply["result"] as? Message)?["addons"] as? [Message])?.first
+  }
+  let hidden = try #require(try await listed())
+  #expect(hidden["onStage"] as? Bool == false)
+  #expect((hidden["functions"] as? [String: Message])?["glow"]?["description"] != nil)
+  try fixture.runtime.execute(["avatar.use", "tin-robot"])
+  #expect(try await listed()?["onStage"] as? Bool == true)
+  try fixture.runtime.execute(["avatar.addon.call", "tin-robot", "glow", #"{"level":0.2}"#])
+  let before = try #require(fixture.shown.last?.figure)
+  fixture.restart()
+  try fixture.runtime.start()
+  let after = try #require(fixture.shown.last?.figure)
+  #expect(after.addon == "tin-robot" && after.calls == before.calls)
+  #expect(after.calls?["glow"]?.values == ["level": .number(0.2)])
+}
+
+/// Scenes from before figures had functions.
+@MainActor @Test func aSavedSceneWithoutCallsIsStillReadable() throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  try fixture.runtime.execute(["avatar.light", "stage"])
+  #expect(!(try String(contentsOf: fixture.environment.scene, encoding: .utf8)).contains("calls"))
+  fixture.restart()
+  try fixture.runtime.start()
+  #expect(fixture.shown.last?.light == "stage")
+}
+
 @MainActor @Test func theSceneIsBackAfterARestart() throws {
   let fixture = try started()
   defer { fixture.close() }

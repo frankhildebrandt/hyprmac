@@ -6,26 +6,10 @@ const { degToRad, lerp, smoothstep } = MathUtils
 const glide = .6
 const channels = ['x', 'y', 'z', 'yaw', 'scale']
 
-/** Remember when a call arrived. Calls from before the first sight count as finished. */
-function clock() {
-  const serials = {}, starts = {}
-  function set(calls, time) {
-    for (const [name, { serial }] of Object.entries(calls)) {
-      if (serial === serials[name]) continue
-      starts[name] = name in serials ? time : -Infinity
-      serials[name] = serial
-    }
-  }
-  const at = (calls, time) => Object.fromEntries(Object.entries(calls).map(
-    ([name, { values, previous }]) => [name, { values, previous, since: time - starts[name] }]))
-  return { set, at }
-}
-
 function prop(scene, options) {
   const group = new Group()
   scene.add(group)
   const place = holder({ ...options, parent: group })
-  const calls = clock()
   let state, from, start = 0
   const shown = time => {
     const t = smoothstep(time - start, 0, glide)
@@ -39,8 +23,7 @@ function prop(scene, options) {
     }
     state = next
     group.name = next.id
-    calls.set(next.calls, time)
-    place.use(next.source)
+    place.set(next, time)
   }
 
   function draw(time) {
@@ -48,7 +31,7 @@ function prop(scene, options) {
     group.position.set(x, y, z)
     group.rotation.y = degToRad(yaw)
     group.scale.setScalar(scale)
-    place.update(calls.at(state.calls, time), time)
+    place.update(place.calls(time), time)
   }
   /** The space on the stage, empty until the add-on has loaded. */
   function box() {

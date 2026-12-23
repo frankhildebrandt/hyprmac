@@ -14,9 +14,9 @@ private func catalog() throws -> [String: Addon] {
   let on =
     #","functions":{"switch":{"description":"Switch it","parameters":{"on":{"type":"boolean","default":false}}}}"#
   return [
-    "lamp": try addon("lamp", "prop", on), "robot": try addon("robot", "avatar"),
+    "lamp": try addon("lamp", "prop", on), "robot": try addon("robot", "avatar", on),
     "loft": try addon("loft", "room", #","scene":{"ambient":0.4}"#),
-    "shed": try addon("shed", "room"),
+    "shed": try addon("shed", "room", on),
   ]
 }
 
@@ -56,7 +56,7 @@ private func state(after commands: [[String]]) throws -> StageState {
   let used = try state(after: [
     ["avatar.move", "1", "0"], ["avatar.use", "robot"], ["avatar.use", "loft"],
   ])
-  #expect(used.figure == .init(addon: "robot", source: "/addons/robot/3/main.js"))
+  #expect(used.figure.addon == "robot" && used.figure.source == "/addons/robot/3/main.js")
   #expect(used.place.addon == "loft" && used.room.ambient == 0.4 && used.light == nil)
   #expect(used.avatar.x == 1)
   #expect(try state(after: [["avatar.use", "shed"]]).light == "day")
@@ -72,6 +72,8 @@ private func state(after commands: [[String]]) throws -> StageState {
   ["avatar.prop.set", #"{"id":"lamp","addon":"robot"}"#],
   ["avatar.prop.set", #"{"id":"lamp","x":99}"#],
   ["avatar.prop.set", #"{"id":"lamp","color":"red"}"#], ["avatar.prop.remove", "missing"],
+  ["avatar.addon.call", "robot", "switch", "{}"], ["avatar.addon.call", "axo", "switch", "{}"],
+  ["avatar.addon.call", "lamp", "switch", "{}"],
   ["avatar.prop.call", "lamp", "explode", "{}"], ["avatar.prop.call", "missing", "switch", "{}"],
 ])
 func aFaultyAddonCommandLeavesTheStageUntouched(_ args: [String]) throws {
@@ -114,4 +116,38 @@ func aFaultyAddonCommandLeavesTheStageUntouched(_ args: [String]) throws {
     try stage.apply(
       ["avatar.prop.set", #"{"id":"lamp"}"#], lights: LightTable(), addons: catalog())
   }
+}
+
+@Test func aFigureAndARoomRememberTheirOwnCalls() throws {
+  var stage = try state(after: [
+    ["avatar.use", "robot"], ["avatar.use", "shed"],
+    ["avatar.addon.call", "robot", "switch", #"{"on":true}"#],
+  ])
+  let figure = try #require(stage.figure.calls?["switch"])
+  #expect(figure.serial == 1 && figure.values == ["on": .bool(true)])
+  #expect(stage.place.calls?["switch"]?.serial == 0)
+  try stage.apply(
+    ["avatar.addon.call", "shed", "switch", #"{"on":true}"#], lights: LightTable(),
+    addons: catalog())
+  #expect(stage.place.calls?["switch"]?.values == ["on": .bool(true)])
+  let robot = try #require(try catalog()["robot"])
+  stage.refresh(["robot": Addon(manifest: robot.manifest, revision: 4)])
+  #expect(stage.figure.source == "/addons/robot/4/main.js")
+  #expect(stage.figure.calls?["switch"] == figure)
+}
+
+@Test func choosingTheSameFigureAgainKeepsItsCalls() throws {
+  let on = ["avatar.addon.call", "robot", "switch", #"{"on":true}"#]
+  let again = try state(after: [["avatar.use", "robot"], on, ["avatar.use", "robot"]])
+  #expect(again.figure.calls?["switch"]?.serial == 1)
+}
+
+@Test(arguments: [("robot", "avatar.use"), ("lamp", "avatar.prop.call")])
+func aCallToTheWrongPlaceNamesTheRightCommand(_ addon: String, _ hint: String) throws {
+  var stage = try state(after: [])
+  let error = #expect(throws: CommandError.self) {
+    try stage.apply(
+      ["avatar.addon.call", addon, "switch", "{}"], lights: LightTable(), addons: catalog())
+  }
+  #expect(error?.message.contains(hint) == true, "\(error?.message ?? "")")
 }

@@ -38,9 +38,6 @@ package struct AddonManifest: Equatable, Sendable {
     }
     self.kind = kind
     let entries = try Manifest.objects(fields["functions"], in: "functions")
-    guard kind == .prop || entries.isEmpty else {
-      throw CommandError("Only a prop can declare functions")
-    }
     guard entries.count <= Self.maxFunctions else {
       throw CommandError("Expected up to \(Self.maxFunctions) functions")
     }

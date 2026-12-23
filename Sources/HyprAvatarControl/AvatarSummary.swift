@@ -25,7 +25,10 @@ extension AvatarCommand {
     case .removeProp: "Take a prop off the stage"
     case .callProp:
       "Call a function of a prop. avatar.prop.list describes them. Omitted values keep their last setting."
-    case .listAddons: "Read the installed figures, rooms and props"
+    case .listAddons:
+      "Read the installed figures, rooms and props, and how to call the functions of figures and rooms"
+    case .callAddon:
+      "Call a function of the figure or room on the stage. avatar.addon.list describes them. Omitted values keep their last setting."
     case .installAddon:
       "Install or update an add-on from a local folder. The user confirms a new one on the Mac. "
         + "Guide: https://frankhildebrandt.github.io/hyprmac/en/agents/avatar-addons.md"

@@ -2,19 +2,6 @@ import HyprIPC
 
 /// An object on the stage. Its calls hold the last values of each declared function.
 package struct Prop: Codable, Equatable, Sendable {
-  package struct Call: Codable, Equatable, Sendable {
-    /// A new number plays the same call again. 0 means that nobody has called it yet.
-    package private(set) var serial = 0
-    package private(set) var values: [String: AddonValue]
-    package private(set) var previous: [String: AddonValue]
-
-    init(_ defaults: [String: AddonValue]) { (values, previous) = (defaults, defaults) }
-
-    mutating func play(_ next: [String: AddonValue]) {
-      (serial, previous, values) = (serial + 1, values, next)
-    }
-  }
-
   package static let limit = 24
 
   package let id: String
@@ -25,21 +12,17 @@ package struct Prop: Codable, Equatable, Sendable {
   package var z = 0.0
   package var yaw = 0.0
   package var scale = 1.0
-  package private(set) var calls: [String: Call]
+  package private(set) var calls: AddonCalls
 
   package init(id: String, addon: Addon) {
     self.id = id
     self.addon = addon.manifest.id
     source = addon.source
-    calls = addon.manifest.functions.mapValues { Call($0.defaults) }
+    calls = AddonCalls(of: addon)
   }
 
   package mutating func call(_ name: String, _ values: String, of addon: Addon) throws {
-    guard let function = addon.manifest.functions[name], var call = calls[name] else {
-      throw CommandError("\(id) has no function \(name)")
-    }
-    call.play(try function.values(values, keeping: call.values))
-    calls[name] = call
+    try calls.play(name, values, of: addon)
   }
 
   /// The same prop with another version of the add-on. Values that no longer fit start again.
@@ -47,11 +30,7 @@ package struct Prop: Codable, Equatable, Sendable {
     guard addon.source != source else { return self }
     var next = Prop(id: id, addon: addon)
     for field in Self.numbers { next[keyPath: field.path] = self[keyPath: field.path] }
-    for (name, function) in addon.manifest.functions {
-      if let call = calls[name], function.accepts(call.values), function.accepts(call.previous) {
-        next.calls[name] = call
-      }
-    }
+    next.calls = calls.carried(to: addon)
     return next
   }
 }

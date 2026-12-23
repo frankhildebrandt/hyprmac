@@ -4,5 +4,13 @@
   "name": "Tin robot",
   "kind": "avatar",
   "main": "main.js",
-  "prompt": "A small tin robot with glowing eyes, as a calm and technical presenter."
+  "prompt": "A small tin robot with glowing eyes, as a calm and technical presenter. Its lights can glow brighter or go out.",
+  "functions": {
+    "glow": {
+      "description": "Change the brightness of the eyes, the mouth and the chest lamp",
+      "parameters": {
+        "level": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.6, "description": "0 is off" }
+      }
+    }
+  }
 }

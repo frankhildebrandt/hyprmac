@@ -9,6 +9,7 @@ import { props } from '../src/addon/props.mjs'
 /** Modules by source. A deferred one resolves when the test calls open. */
 const library = modules => source => Promise.resolve(modules[source]).then(create => ({ default: create }))
 const item = changes => () => ({ root: new Group(), ...changes })
+const use = (place, source) => place.set({ addon: source, source }, 0)
 const collect = () => {
   const problems = []
   return { problems, report: (source, error) => problems.push([source, error.message]) }
@@ -34,9 +35,9 @@ test('the previous item stays until the next one has loaded', async () => {
   const waiting = new Promise(done => { open = done })
   const load = loader(library({ a: () => ({ root: first }), b: () => waiting.then(() => ({ root: second })) }))
   const place = holder({ create: load.create, parent, report: assert.fail })
-  place.use('a')
+  use(place, 'a')
   await load.settled()
-  place.use('b')
+  use(place, 'b')
   assert.deepEqual(parent.children, [first])
   open()
   await load.settled()
@@ -49,8 +50,8 @@ test('a late item does not replace a newer choice', async () => {
   const waiting = new Promise(done => { open = done })
   const load = loader(library({ slow: () => waiting.then(item()), quick: () => ({ root: newer }) }))
   const place = holder({ create: load.create, parent, report: assert.fail })
-  place.use('slow')
-  place.use('quick')
+  use(place, 'slow')
+  use(place, 'quick')
   open()
   await load.settled()
   assert.deepEqual(parent.children, [newer])
@@ -63,16 +64,16 @@ test('an add-on that fails is reported once and the stage continues', async () =
     later: item({ update() { throw new Error('bad frame') } }),
   }))
   const place = holder({ create: load.create, parent: new Group(), report })
-  place.use('broken')
+  use(place, 'broken')
   await load.settled()
-  place.use('later')
+  use(place, 'later')
   await load.settled()
   place.update({}, 1)
   place.update({}, 2)
   assert.deepEqual(problems, [['broken', 'no model'], ['later', 'bad frame']])
 })
 
-const lamp = changes => ({ id: 'lamp', source: 'lamp', x: 1, y: 0, z: 2, yaw: 90, scale: 1, calls: {}, ...changes })
+const lamp = changes => ({ id: 'lamp', addon: 'lamp', source: 'lamp', x: 1, y: 0, z: 2, yaw: 90, scale: 1, calls: {}, ...changes })
 const call = (serial, on, before) => ({ switch: { serial, values: { on }, previous: { on: before } } })
 
 /** A stage with one add-on that records every update. */
@@ -132,10 +133,10 @@ test('without a source the built-in item returns, or nothing', async () => {
   const own = new Group(), parent = new Group(), empty = new Group()
   const figure = holder({ create: load.create, parent, report: assert.fail, initial: { root: own } })
   const room = holder({ create: load.create, parent: empty, report: assert.fail })
-  for (const place of [figure, room]) place.use('a')
+  for (const place of [figure, room]) use(place, 'a')
   await load.settled()
   assert.equal(empty.children.length, 1)
-  for (const place of [figure, room]) await place.use(undefined)
+  for (const place of [figure, room]) await place.set({ addon: 'built-in' }, 1)
   assert.deepEqual([parent.children, empty.children], [[own], []])
 })
 
@@ -150,4 +151,58 @@ test('a prop reports the space it takes up at its place and size', async () => {
   const [{ id, box }] = set.boxes()
   assert.equal(id, 'lamp')
   assert.deepEqual([box.min.toArray(), box.max.toArray()], [[0, 0, 1], [2, 4, 3]])
+})
+
+/** A figure on the stage whose modules record the calls that they receive. */
+function stagedFigure(modules) {
+  const seen = []
+  const record = name => item({ update: ({ calls }) => seen.push([name, calls]) })
+  const load = loader(library(Object.fromEntries(
+    Object.entries(modules).map(([name, wait]) => [name, () => Promise.resolve(wait).then(record(name))]))))
+  const place = holder({ create: load.create, parent: new Group(), report: assert.fail })
+  const draw = time => { place.update({ calls: place.calls(time) }, time); return seen.at(-1) }
+  return { load, place, draw }
+}
+
+test('a figure sees its own calls, and another figure starts without them', async () => {
+  const { load, place, draw } = stagedFigure({ robot: undefined, fox: undefined })
+  const robot = calls => ({ addon: 'robot', source: 'robot', calls })
+  place.set(robot(call(0, false, false)), 0)
+  await load.settled()
+  place.set(robot(call(1, true, false)), 4)
+  assert.deepEqual(draw(4.5), ['robot', { switch: { values: { on: true }, previous: { on: false }, since: .5 } }])
+  place.set({ addon: 'fox', source: 'fox', calls: call(0, false, false) }, 5)
+  await load.settled()
+  assert.deepEqual(draw(6), ['fox', { switch: { values: { on: false }, previous: { on: false }, since: Infinity } }])
+})
+
+test('a figure keeps its own calls until the next one has loaded', async () => {
+  let open
+  const { load, place, draw } = stagedFigure({ robot: undefined, fox: new Promise(done => { open = done }) })
+  place.set({ addon: 'robot', source: 'robot', calls: call(0, true, true) }, 0)
+  await load.settled()
+  place.set({ addon: 'fox', source: 'fox' }, 1)
+  assert.deepEqual(draw(2)[1].switch.values, { on: true })
+  open()
+  await load.settled()
+  assert.deepEqual(draw(3), ['fox', {}])
+})
+
+test('an updated figure does not repeat its last call', async () => {
+  const { load, place, draw } = stagedFigure({ old: undefined, new: undefined })
+  place.set({ addon: 'robot', source: 'old', calls: call(0, false, false) }, 0)
+  place.set({ addon: 'robot', source: 'old', calls: call(1, true, false) }, 1)
+  place.set({ addon: 'robot', source: 'new', calls: call(1, true, false) }, 5)
+  await load.settled()
+  assert.deepEqual([draw(6)[0], draw(6)[1].switch.since], ['new', 5])
+})
+
+test('after a reset the default look returns without a movement', async () => {
+  const { seen, load, set } = await stagedProps()
+  set.set([lamp({ calls: call(0, false, false) })], 0)
+  await load.settled()
+  set.set([lamp({ calls: call(2, true, false) })], 1)
+  set.set([lamp({ calls: call(0, false, false) })], 2)
+  set.draw(2)
+  assert.equal(seen.at(-1)[0].since, Infinity)
 })

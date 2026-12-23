@@ -53,7 +53,8 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.prop.set <prop>` | Place or move a prop. |
 | `avatar.prop.call <prop> <function> <values>` | Call a function of a prop. |
 | `avatar.prop.remove <prop>` | Take a prop off the stage. |
-| `avatar.addon.list` | Read the installed figures, rooms and props. |
+| `avatar.addon.list` | Read the installed figures, rooms and props, with the functions of figures and rooms. |
+| `avatar.addon.call <addon> <function> <values>` | Call a function of the figure or room on the stage. |
 | `avatar.addon.install <folder>` | Install or update an add-on from a folder. |
 | `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |
 | `avatar.picture` | Save the current picture as PNG and return the path. |
@@ -204,11 +205,20 @@ nor your files. They are stored in `~/.hypravatar/addons`.
 and `scale`. Without `addon`, the `id` is the name of the add-on. The same prop
 can stand on the stage several times under different IDs.
 
+Figures and rooms can have functions of their own too, such as special gestures.
+They are available while the figure or room is on the stage:
+
+```sh
+hyprmacctl avatar use tin-robot
+hyprmacctl avatar addon call tin-robot glow '{ "level": 0.2 }'
+```
+
 ### Props for agents
 
 When a model connects, the MCP server tells it that props exist.
 `avatar_prop_list` then introduces each one with a short prompt and describes
-its functions with all values and limits. The few tools stay the same, even with
+its functions with all values and limits. `avatar_addon_list` does the same for
+figures and rooms. The few tools stay the same, even with
 many props.
 
 The [add-on guide](AvatarAddons.md) explains how an agent builds its own

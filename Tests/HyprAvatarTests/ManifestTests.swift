@@ -34,6 +34,12 @@ private func manifest(replacing old: String, with new: String) throws -> AddonMa
     ])
 }
 
+@Test(arguments: ["avatar", "room"])
+func figuresAndRoomsDeclareFunctionsLikeProps(_ kind: String) throws {
+  let manifest = try manifest(replacing: #""kind": "prop""#, with: #""kind": "\#(kind)""#)
+  #expect(manifest.functions["spin"]?.defaults["field"] == .number(1))
+}
+
 @Test(arguments: [
   (#""format": 1"#, #""format": 2"#, "format"),
   (#""id": "lucky-wheel""#, #""id": "Lucky Wheel""#, "id"),
@@ -53,7 +59,6 @@ private func manifest(replacing old: String, with new: String) throws -> AddonMa
   (#""type": "number""#, #""type": "object""#, "speed"),
   (#""minimum": 1"#, #""minimum": "1""#, "minimum"),
   (#""enum": ["calm", "wild"]"#, #""enum": "calm""#, "enum"),
-  (#""kind": "prop""#, #""kind": "room""#, "functions"),
 ])
 func aFaultyManifestNamesItsFault(_ change: (old: String, new: String, reason: String)) throws {
   let error = #expect(throws: CommandError.self) {

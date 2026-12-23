@@ -1,9 +1,9 @@
-export default function tinRobot({ THREE, shape }) {
+export default function tinRobot({ THREE, shape, ease }) {
   const { joint, oval, part } = shape
   const rad = THREE.MathUtils.degToRad
   const tin = new THREE.MeshStandardMaterial({ color: '#b9c6cf', roughness: .34, metalness: .7 })
   const dark = new THREE.MeshStandardMaterial({ color: '#2b3440', roughness: .5, metalness: .4 })
-  const glow = new THREE.MeshStandardMaterial({ color: '#0a2a30', emissive: '#5df2ff', emissiveIntensity: 2 })
+  const glow = new THREE.MeshStandardMaterial({ color: '#0a2a30', emissive: '#5df2ff' })
   const rod = (length, radius) => new THREE.CapsuleGeometry(radius, length, 8, 24).translate(0, -length / 2, 0)
 
   const root = new THREE.Group()
@@ -41,8 +41,9 @@ export default function tinRobot({ THREE, shape }) {
   }
   const [right, left] = [arm(-1), arm(1)], legs = [leg(-1), leg(1)]
 
-  function update({ pose, step }) {
+  function update({ pose, step, calls }) {
     const [x, y, z] = pose.hips, [open, width] = pose.mouth, [closed] = pose.lids
+    glow.emissiveIntensity = 3.4 * ease(calls.glow, 'level', .6)
     hips.position.set(x, .5 + y, z)
     spine.rotation.set(...pose.spine.map(rad))
     head.rotation.set(...pose.head.map(rad))

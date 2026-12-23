@@ -86,12 +86,13 @@ import HyprIPC
     case .removeDisplay:
       next.display = nil
       show(next)
-    case .listAddons: return desk.list()
+    case .listAddons: return try desk.list(on: [next.figure.addon, next.place.addon])
     case .listProps: return try desk.props(on: next.props)
     case .installAddon: return try desk.install(args[1])
     case .removeAddon: try desk.remove(args[1])
     case .picture: throw CommandError("A picture is only available over the socket")
-    case .setScene, .light, .gesture, .move, .turn, .camera, .use, .setProp, .removeProp, .callProp:
+    case .setScene, .light, .gesture, .move, .turn, .camera, .use, .setProp, .removeProp, .callProp,
+      .callAddon:
       try next.apply(args, lights: settings.lights, addons: desk.addons)
       show(next)
     }

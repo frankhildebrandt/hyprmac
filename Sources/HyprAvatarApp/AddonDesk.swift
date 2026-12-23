@@ -26,9 +26,16 @@ package typealias AddonConsent =
 
   var sorted: [Addon] { addons.values.sorted { $0.manifest.id < $1.manifest.id } }
 
-  func list() -> Message {
-    let addons = sorted.map(\.manifest).map { addon in
-      addon.introduction.merging(["kind": addon.kind.rawValue]) { $1 }
+  /// Every add-on with its prompt. Figures and rooms also describe their functions here.
+  func list(on stage: [String]) throws -> Message {
+    let addons = try sorted.map(\.manifest).map { addon in
+      var message = addon.introduction
+      message["kind"] = addon.kind.rawValue
+      if addon.kind != .prop {
+        message["functions"] = try addon.declaredFunctions()
+        message["onStage"] = stage.contains(addon.id)
+      }
+      return message
     }
     return ["addons": addons, "damaged": store.damaged]
   }

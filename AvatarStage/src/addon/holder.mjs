@@ -1,15 +1,20 @@
-/** One place for an exchangeable item. A failing add-on is reported and never stops the stage. */
+/**
+ * One place for an exchangeable item and the calls of its functions. A failing add-on is reported
+ * and never stops the stage.
+ */
 import { Box3 } from 'three'
 import { castOnFloor } from '../room/shadow.mjs'
+import { callClock } from './calls.mjs'
 
 export function holder({ create, parent, report, initial }) {
-  let wanted, item = initial, failed = false
+  let wanted, shown, item = initial, failed = false
   const bounds = new Box3(), shade = new Box3()
   show(initial)
 
   function show(next) {
     item?.root.removeFromParent()
     item = next
+    shown = wanted
     failed = false
     bounds.makeEmpty()
     shade.makeEmpty()
@@ -19,16 +24,26 @@ export function holder({ create, parent, report, initial }) {
     parent.add(item.root)
   }
 
-  async function use(source) {
-    if (source === wanted) return
-    wanted = source
+  async function load(source) {
     try {
       const next = source ? await create(source) : initial
-      if (source === wanted) show(next)
+      if (source === wanted.source) show(next)
     } catch (error) {
       report(source, error)
     }
   }
+
+  /** Versions of the same add-on share their calls. The shown item keeps its own until the next has loaded. */
+  function set({ addon, source, calls = {} }, time) {
+    const last = wanted
+    const clock = last?.addon === addon ? last.clock : callClock()
+    clock.set(calls, time)
+    wanted = { addon, source, calls, clock }
+    if (shown?.source === source) shown = wanted
+    if (last?.source !== source) return load(source)
+  }
+
+  const calls = time => shown ? shown.clock.at(shown.calls, time) : {}
 
   /** After an error the item keeps its last look. */
   function update(input, time) {
@@ -37,8 +52,8 @@ export function holder({ create, parent, report, initial }) {
       item.update(input, time)
     } catch (error) {
       failed = true
-      report(wanted, error)
+      report(shown.source, error)
     }
   }
-  return { use, update, bounds, shade, get item() { return item } }
+  return { set, calls, update, bounds, shade, get item() { return item } }
 }
