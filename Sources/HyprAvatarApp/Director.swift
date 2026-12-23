@@ -87,7 +87,8 @@ import HyprIPC
     var problems: [String] = []
     if isNew {
       let (lights, addons) = equipment()
-      problems = next.direct(deck.slide.commands ?? [], lights: lights, addons: addons)
+      problems = next.direct(
+        deck.slide.commands ?? [], lights: lights, addons: addons, now: clock.now)
       let visible = state.notices ?? []
       next.notices?.filter { !visible.contains($0) }.forEach(expire)
       if deck.slide.say == nil, next.deck?.slide.say != nil { next.speech = nil }

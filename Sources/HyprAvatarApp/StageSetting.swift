@@ -1,3 +1,4 @@
+import Foundation
 import HyprAvatarControl
 import HyprIPC
 
@@ -38,20 +39,20 @@ extension StageState {
 
   /// Resolve chance only once, even when the opening of a talk gets the same command.
   mutating func keep(
-    _ args: [String], lights: LightTable, addons: [String: Addon],
+    _ args: [String], lights: LightTable, addons: [String: Addon], now: Date = .now,
     choosing pick: (ClosedRange<Int>) -> Int = { Int.random(in: $0) }
   ) throws -> Message {
     var command = args
     var reply: Message = ["accepted": true]
     if args.first == AvatarCommand.callProp.rawValue, args.count == 4,
       let prop = props.first(where: { $0.id == args[1] }), let addon = addons[prop.addon],
-      let winner = try prop.draw(args[2], args[3], of: addon, choosing: pick)
+      let winner = try prop.draw(args[2], args[3], of: addon, at: now, choosing: pick)
     {
       command = [args[0], prop.id, "spin", try Wire.encode(["field": winner.field])]
       reply["field"] = winner.field
       reply["text"] = winner.text
     }
-    try keep { try $0.apply(command, lights: lights, addons: addons) }
+    try keep { try $0.apply(command, lights: lights, addons: addons, now: now) }
     return reply
   }
 

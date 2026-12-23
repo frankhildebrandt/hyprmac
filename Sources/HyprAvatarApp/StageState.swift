@@ -55,7 +55,7 @@ package struct StageState: Codable, Equatable, Sendable {
 
   /// Apply one validated command. An error leaves the state unchanged.
   package mutating func apply(
-    _ args: [String], lights: LightTable, addons: [String: Addon] = [:]
+    _ args: [String], lights: LightTable, addons: [String: Addon] = [:], now: Date? = nil
   ) throws {
     let command = try AvatarCommand.validated(args)
     switch command {
@@ -85,7 +85,7 @@ package struct StageState: Codable, Equatable, Sendable {
     case .callProp:
       let index = try index(of: args[1])
       guard let addon = addons[props[index].addon] else { return }
-      try props[index].call(args[2], args[3], of: addon)
+      try props[index].call(args[2], args[3], of: addon, at: now)
     case .callAddon: try call(args[1], args[2], args[3], addons)
     case .setNotice: _ = try notify(NoticePatch(args[1]))
     case .removeNotice:

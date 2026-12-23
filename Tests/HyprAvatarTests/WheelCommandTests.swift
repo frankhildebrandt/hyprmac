@@ -83,6 +83,39 @@ private func theDrawReplyAndTheWheelAgreeOnLunch(_ adapter: Adapter) async throw
   #expect(fixture.shown.last?.props.first?.calls["draw"]?.serial == 0)
   try fixture.runtime.execute(["avatar.deck.go", "next"])
   #expect(fixture.shown.last?.props.first?.calls["spin"]?.values["field"] == .number(3))
+  let busy = #expect(throws: CommandError.self) {
+    try fixture.runtime.execute(["avatar.prop.call", "lunch", "draw", "{}"])
+  }
+  #expect(busy?.message.contains("busy") == true)
   try fixture.runtime.execute(["avatar.deck.go", "first"])
   #expect(fixture.shown.last?.props.first?.calls["spin"]?.serial == 0)
+}
+
+@MainActor @Test(arguments: Adapter.allCases)
+private func aTargetedSpinRejectsChangesUntilItStopsButKeepsItsLights(_ adapter: Adapter)
+  async throws
+{
+  let fixture = try placedWheel()
+  defer { fixture.close() }
+  let entries: Message = ["entries": meals.joined(separator: "\n")]
+  _ = try await adapter.call("fill", entries, on: fixture)
+  func refused(_ function: String, _ values: Message, _ hint: String) async {
+    let frames = fixture.shown.count
+    let error = await #expect(throws: CommandError.self) {
+      _ = try await adapter.call(function, values, on: fixture)
+    }
+    #expect(error?.message.contains(hint) == true, "\(error?.message ?? "")")
+    #expect(fixture.shown.count == frames)
+  }
+  await refused("fill", ["entries": "Sushi\n \nPasta"], "line 2")
+  await refused("spin", ["field": 6], "1 to 5")
+  _ = try await adapter.call("spin", ["field": 3, "turns": 2], on: fixture)
+  await refused("fill", ["entries": "🍜\n🥦"], "busy")
+  await refused("draw", [:], "busy")
+  await refused("spin", ["field": 4], "busy")
+  _ = try await adapter.call("light", ["on": true], on: fixture)
+  let calls = try #require(fixture.shown.last?.props.first?.calls)
+  #expect(calls["light"]?.values["on"] == .bool(true))
+  #expect(calls["spin"]?.values == ["field": .number(3), "turns": .number(2)])
+  #expect(calls["fill"]?.values["entries"] == .text(meals.joined(separator: "\n")))
 }

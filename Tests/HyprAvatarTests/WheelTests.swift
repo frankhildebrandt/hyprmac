@@ -182,3 +182,35 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
   #expect(stage.props.first?.calls == calls)
   #expect(draws == [1...5])
 }
+
+@Test func aSpinLocksOnlyItsOwnWheelForFourSecondsOfLiveTime() throws {
+  let lights = LightTable()
+  let addons = ["lucky-wheel": try wheel()]
+  var stage = try StageState(light: "day", camera: .auto, lights: lights)
+  let now = Date.now
+  for id in ["one", "two"] {
+    let place = ["avatar.prop.set", #"{"id":"\#(id)","addon":"lucky-wheel"}"#]
+    try stage.apply(place, lights: lights, addons: addons)
+  }
+  var draws = 0
+  func draw(_ id: String, after seconds: Double) throws {
+    _ = try stage.keep(
+      ["avatar.prop.call", id, "draw", "{}"], lights: lights, addons: addons,
+      now: now.addingTimeInterval(seconds)
+    ) { range in
+      draws += 1
+      return range.lowerBound
+    }
+  }
+  try draw("one", after: 0)
+  try draw("two", after: 1)
+  #expect(throws: CommandError.self) { try draw("one", after: 3.999) }
+  #expect(draws == 2)
+  try draw("one", after: 4)
+  #expect(draws == 3)
+  var replay = stage.beforeTalk(lights, addons)
+  let spin = ["avatar.prop.call", "one", "spin", #"{"field":8}"#]
+  try replay.apply(
+    spin, lights: lights, addons: addons, now: Date(timeIntervalSinceReferenceDate: 0))
+  #expect(replay.props.first?.calls["spin"]?.values["field"] == .number(8))
+}

@@ -1,3 +1,4 @@
+import Foundation
 import HyprAvatarControl
 import HyprIPC
 
@@ -5,10 +6,10 @@ import HyprIPC
 extension StageState {
   /// Run the commands of a slide. The answer names the ones that fail, they do not hold up the talk.
   mutating func direct(
-    _ commands: [[String]], lights: LightTable, addons: [String: Addon]
+    _ commands: [[String]], lights: LightTable, addons: [String: Addon], now: Date? = nil
   ) -> [String] {
     commands.compactMap { command in
-      do { try apply(command, lights: lights, addons: addons) } catch {
+      do { try apply(command, lights: lights, addons: addons, now: now) } catch {
         return "\(command[0]): \((error as? CommandError)?.message ?? error.localizedDescription)"
       }
       return nil

@@ -47,9 +47,11 @@ struct Wheel {
 extension Prop {
   /// Resolve a live draw before applying the same spin to the stage and the opening of a talk.
   package func draw(
-    _ name: String, _ values: String, of addon: Addon, choosing pick: (ClosedRange<Int>) -> Int
+    _ name: String, _ values: String, of addon: Addon, at now: Date,
+    choosing pick: (ClosedRange<Int>) -> Int
   ) throws -> (field: Int, text: String)? {
     guard addon.manifest.isWheel && name == "draw" else { return nil }
+    try requireIdle(at: now)
     guard try AddonFunction.decode(values).isEmpty else {
       throw CommandError("Use draw with {} for a random choice or spin with a field to choose it")
     }
