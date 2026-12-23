@@ -478,6 +478,7 @@ hyprmacctl avatar effect confetti
 | `sparkle` | Light rises around the figure. Good for an entrance. |
 | `pulse` | Three waves run from the figure through the grid. In front of a color or a photo, the grid shines through for a moment. A room add-on covers them. |
 | `spotlight` | The lights go out, two spotlights search for the figure and find it. |
+| `beam` | The figure disappears in a beam of light and comes back out of it, for example for its entrance. |
 
 ### Notices
 
@@ -527,7 +528,8 @@ nor your files. They are stored in `~/.hypravatar/addons`.
 
 `avatar.prop.set` takes a JSON object with `id`, `addon`, `x`, `y`, `z`, `yaw`
 and `scale`. Without `addon`, the `id` is the name of the add-on. The same prop
-can stand on the stage several times under different IDs.
+can stand on the stage several times under different IDs. Props come and go in a beam
+of light, and so do figures when they change.
 
 Figures and rooms can have functions of their own too, such as special gestures.
 They are available while the figure or room is on the stage:

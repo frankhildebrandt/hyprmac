@@ -9,14 +9,17 @@ import { dusk, spotlight } from './spotlight.mjs'
 const particles = { confetti, fireworks, sparkle }
 /** The light that is left while something glows. */
 const dusks = { fireworks: .42, sparkle: .6 }
-export const durations = { confetti: 7, fireworks: 6.5, sparkle: 4.5, pulse: 3.6, spotlight: 6.4 }
+export const durations = { confetti: 7, fireworks: 6.5, sparkle: 4.5, pulse: 3.6, spotlight: 6.4, beam: 1 }
 
 export function effects(scene) {
   const isNew = cues()
   let running = []
 
+  /** Returns the name of an effect that begins now. */
   function set(cue, time) {
-    if (isNew(cue)) running.push({ name: cue.name, start: time })
+    if (!isNew(cue)) return undefined
+    running.push({ name: cue.name, start: time })
+    return cue.name
   }
 
   function end({ cloud }) {
