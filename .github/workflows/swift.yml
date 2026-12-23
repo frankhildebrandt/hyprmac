@@ -1,0 +1,46 @@
+name: Test the Swift package
+
+# The tests also read the examples, the texts of the apps and the commands in these guides.
+on:
+  pull_request:
+    paths: &paths
+      - Package.swift
+      - 'Sources/**'
+      - 'Tests/**'
+      - 'Examples/**'
+      - 'scripts/**'
+      - '*/Localizable.xcstrings'
+      - Docs/AvatarAddons.md
+      - Docs/AvatarTalks.md
+      - Docs/BrowserGettingStarted.md
+      - Docs/HyprAvatar.md
+      - Docs/Lua.md
+      - site/docs/en/AvatarAddons.md
+      - site/docs/en/AvatarTalks.md
+      - site/docs/en/HyprAvatar.md
+      - site/src/agents.json
+      - .github/workflows/swift.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install luajit
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+      - run: swift build
+      # On shared runners unrelated suites can starve timed IPC and MainActor tests.
+      - run: swift test --no-parallel
