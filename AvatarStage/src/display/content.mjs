@@ -31,6 +31,7 @@ export function contents(report, load, createCard = card) {
 
   function draw(time, isShown) {
     slides.release(isShown)
+    slides.play(time, Boolean(wanted?.loop))
     for (const [source, shown] of cards) {
       if (source === wanted?.source || isShown(shown.texture)) shown.draw(time)
       else {

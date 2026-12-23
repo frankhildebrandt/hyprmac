@@ -181,7 +181,8 @@ gesture or on the way to another mark, the figure takes its arm back.
 
 | Field | Meaning |
 | --- | --- |
-| `file` | Absolute path of a picture, such as PNG, JPEG or HEIC. |
+| `file` | Absolute path of a picture, such as PNG, JPEG or HEIC, or of a video, such as MP4 or MOV. |
+| `loop` | `true` plays a video again and again. |
 | `card` | A [card](#cards) from text and values instead of a picture. |
 | `focus` | Entry of the card that the figure points at, from `1`. `0` ends that. |
 | `shown` | How many entries of the card are visible. By default all of them. |
@@ -190,6 +191,11 @@ gesture or on the way to another mark, the figure takes its arm back.
 | `side` | `left` or `right`. By default the display opens where fewer props stand and then stays on its side. |
 | `size` | `normal` or `large`. The large display is a screen for [talks](#talks). |
 | `transition` | Change to the next slide: `dissolve`, `wipe`, `slide` or `cut`. The default is `dissolve`. |
+
+A video starts as soon as it appears and then keeps showing its last frame. It has no
+sound yet. In a talk with `autoplay`, the slide waits for its end. Videos in H.264 are
+ready at once, HyprAvatar first converts other formats to Full HD. If that takes
+longer, the reply asks for another try after a few seconds.
 
 Positions always refer to the whole slide, even when it is magnified. Another
 slide starts without a detail or magnification. HyprAvatar stores a copy, reduced

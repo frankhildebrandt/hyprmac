@@ -7,7 +7,7 @@ export function pictures(report, load = loadTexture) {
 
   async function fetch(source) {
     try {
-      const texture = await load(source)
+      const texture = await load(source, error => report(source, error))
       if (source !== wanted || ready) return texture.dispose()
       ready = texture
       textures.add(texture)
@@ -31,5 +31,19 @@ export function pictures(report, load = loadTexture) {
     }
   }
 
-  return { use, release, get: source => source === wanted ? ready : undefined, settled: () => loading }
+  /** Every loaded movie shows its picture of this time. */
+  function play(time, loops) {
+    for (const texture of textures) {
+      if (!texture.play) continue
+      texture.start ??= time
+      texture.play(time - texture.start, loops)
+    }
+  }
+
+  async function settled() {
+    await loading
+    await Promise.all([...textures].map(texture => texture.settled?.()))
+  }
+
+  return { use, release, play, get: source => source === wanted ? ready : undefined, settled }
 }

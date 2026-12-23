@@ -11,6 +11,7 @@ package struct DisplayPatch {
   private let side: Display.Side?
   private let size: Display.Size?
   private let transition: Display.Transition?
+  private let loop: Bool?
   private let point: Display.Point?
   private let changesPoint: Bool
   private let numbers: Message
@@ -29,6 +30,7 @@ package struct DisplayPatch {
     side = try ObjectFields.choice("side", from: &fields)
     size = try ObjectFields.choice("size", from: &fields)
     transition = try ObjectFields.choice("transition", from: &fields)
+    loop = try ObjectFields.flag("loop", from: &fields)
     changesPoint = fields["point"] != nil
     point = try fields.removeValue(forKey: "point").flatMap(Self.point)
     numbers = fields
@@ -40,7 +42,12 @@ package struct DisplayPatch {
     to display: Display?, source: String?, side usual: Display.Side, size: Display.Size? = nil
   ) throws -> Display {
     var card = card
-    if let source { card?.picture = source }
+    if let source, card != nil {
+      guard MovieSource.seconds(source) == nil else {
+        throw CommandError("A card shows only pictures. Name the movie in file.")
+      }
+      card?.picture = source
+    }
     guard let source = card?.source ?? source ?? display?.source else {
       throw CommandError(
         "The display shows nothing yet. Name a picture in file or describe a card.")
@@ -63,6 +70,7 @@ package struct DisplayPatch {
     next.side = side ?? next.side
     next.size = size ?? next.size
     next.transition = transition
+    if let loop { next.loop = loop ? true : nil }
     next.shown = shown ?? next.shown
     if changesPoint { (next.point, next.focus) = (point, nil) }
     if let focus { (next.point, next.focus) = (nil, focus == 0 ? nil : focus) }

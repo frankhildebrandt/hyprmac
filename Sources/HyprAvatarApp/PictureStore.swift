@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import HyprAvatarControl
 import HyprIPC
 import ImageIO
 import UniformTypeIdentifiers
@@ -9,7 +10,9 @@ struct PictureStore: Sendable {
   /// The folders below the common directory, one for each place that shows a picture.
   enum Place: String, CaseIterable { case photos, slides }
 
-  static let types = ["jpg": "image/jpeg", "png": "image/png"]
+  static let types = [
+    "jpg": "image/jpeg", "png": "image/png", MovieSource.type: "application/octet-stream",
+  ]
   private static let maxPixels = 3840
   private static let maxBytes = 200 << 20
 
@@ -22,12 +25,32 @@ struct PictureStore: Sendable {
   }
 
   /// Copy a picture upright and at most in 4K. Screenshots stay free of losses. The same picture always gets the same source.
-  func take(_ path: String) throws -> String {
+  func takePicture(_ path: String) throws -> String {
     guard let data = Self.read(path), let (image, isLossless) = Self.decode(data) else {
       throw CommandError("Cannot read a picture in " + path)
     }
     let type: UTType = Self.isOpaque(image) && !isLossless ? .jpeg : .png
     return try save(image, as: type, Self.digest(data))
+  }
+
+  /// A picture as it is or a movie as a clip. The same unchanged movie is read only once.
+  func take(_ path: String) throws -> String {
+    guard MovieClip.isMovie(path) else { return try takePicture(path) }
+    let file = URL(filePath: path).resolvingSymlinksInPath()
+    guard FileManager.default.fileExists(atPath: file.path) else {
+      throw CommandError("Cannot read a movie in " + path)
+    }
+    let values = try file.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+    let version =
+      "\(path)|\(values.fileSize ?? 0)|\(values.contentModificationDate ?? .distantPast)"
+    let id = Self.digest(Data(version.utf8))
+    let known = try? FileManager.default.contentsOfDirectory(atPath: directory.path)
+    if let name = known?.first(where: { $0.hasPrefix(id) }) { return prefix + name }
+    let clip = try MovieClip(file)
+    let name = MovieSource.name(id, seconds: clip.header.seconds)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    try clip.write(to: directory.appending(path: name))
+    return prefix + name
   }
 
   func save(_ image: CGImage, as type: UTType, _ name: String) throws -> String {
@@ -53,12 +76,20 @@ struct PictureStore: Sendable {
     return FileManager.default.fileExists(atPath: directory.appending(path: name).path)
   }
 
+  /// Remove what nobody shows. A fresh clip may still wait for its command.
   func keep(only sources: Set<String>) {
     let files = FileManager.default
     for name in (try? files.contentsOfDirectory(atPath: directory.path)) ?? []
-    where !sources.contains(prefix + name) {
+    where !sources.contains(prefix + name) && !isFreshClip(name) {
       try? files.removeItem(at: directory.appending(path: name))
     }
+  }
+
+  private func isFreshClip(_ name: String) -> Bool {
+    guard name.hasSuffix("." + MovieSource.type) else { return false }
+    let file = directory.appending(path: name)
+    let made = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate
+    return (made ?? .distantPast).timeIntervalSinceNow > -600
   }
 
   private static func decode(_ data: Data) -> (CGImage, isLossless: Bool)? {

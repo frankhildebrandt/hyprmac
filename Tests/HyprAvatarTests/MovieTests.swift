@@ -1,0 +1,94 @@
+import Foundation
+import HyprAvatarControl
+import HyprIPC
+import Synchronization
+import Testing
+
+@testable import HyprAvatarApp
+
+@MainActor private func stage(_ work: (RuntimeFixture, _ movie: String) throws -> Void) throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  let movie = fixture.environment.root.appending(path: "work/clip.mp4")
+  try FileManager.default.createDirectory(
+    at: movie.deletingLastPathComponent(), withIntermediateDirectories: true)
+  try redThenBlue.write(to: movie)
+  try work(fixture, movie.path)
+}
+
+@MainActor @Test func theDisplayShowsAMovie() throws {
+  try stage { fixture, movie in
+    try fixture.runtime.execute(["avatar.display.set", #"{"file":"\#(movie)","loop":true}"#])
+    let display = try #require(fixture.shown.last?.display)
+    #expect(display.source.hasSuffix(".clip") && display.loop == true)
+    #expect(abs(try #require(display.movieSeconds) - 2) < 0.05)
+    let first = display.source
+    try fixture.runtime.execute(["avatar.display.set", #"{"file":"\#(movie)"}"#])
+    #expect(fixture.shown.last?.display?.source == first)
+    try fixture.runtime.execute(["avatar.display.set", #"{"loop":false}"#])
+    #expect(fixture.shown.last?.display?.loop == nil)
+  }
+}
+
+@MainActor @Test func theClipHoldsEveryFrameInTheOrderOfDecoding() throws {
+  try stage { fixture, movie in
+    let clip = try MovieClip(URL(filePath: movie))
+    #expect(clip.header.codec.hasPrefix("avc1.") && clip.header.samples.count == 20)
+    #expect(clip.header.width == 64 && clip.header.height == 36)
+    #expect(clip.header.samples.map(\.time).min() == 0 && clip.header.samples[0].isKey)
+    #expect(clip.header.samples.map(\.size).reduce(0, +) == clip.data.count)
+  }
+}
+
+@MainActor @Test func aPlayingDeckShowsTheWholeMovie() throws {
+  try stage { fixture, movie in
+    let plan = try DeckPlan(
+      #"{"autoplay":true,"slides":[{"file":"\#(movie)"},{"card":{"title":"a"}}]}"#)
+    let deck = try plan.deck(
+      pages: [], side: .right, picture: PictureStore(fixture.environment.root, .slides).take)
+    #expect(deck.duration > 2 && deck.duration < 3)
+  }
+}
+
+@MainActor @Test func aMovieBelongsOnTheDisplayAndMustBeReadable() throws {
+  try stage { fixture, movie in
+    #expect(throws: CommandError.self) {
+      try fixture.runtime.execute(["avatar.photo.set", #"{"file":"\#(movie)"}"#])
+    }
+    #expect(throws: CommandError.self) {
+      try fixture.runtime.execute([
+        "avatar.display.set", #"{"card":{"title":"a","picture":"\#(movie)"}}"#,
+      ])
+    }
+    try Data("no movie".utf8).write(to: URL(filePath: movie))
+    #expect(throws: CommandError.self) {
+      try fixture.runtime.execute(["avatar.display.set", #"{"file":"\#(movie)"}"#])
+    }
+  }
+}
+
+@Test func theMoviesOfACommandAreKnownBeforeItRuns() {
+  #expect(AvatarCommand.files(["avatar.display.set", #"{"file":"/a.mov"}"#]) == ["/a.mov"])
+  let deck = #"{"slides":[{"file":"/a.mp4"},{"card":{"title":"a","picture":"/b.png"}},{"zoom":2}]}"#
+  #expect(AvatarCommand.files(["avatar.deck.open", deck]) == ["/a.mp4", "/b.png"])
+  #expect(AvatarCommand.files(["avatar.gesture", "wave"]).isEmpty)
+}
+
+@Test func aLongMovieIsPreparedInTheBackgroundOnlyOnce() async throws {
+  let queue = MovieQueue()
+  let reads = Mutex(0)
+  let gate = DispatchSemaphore(value: 0)
+  @Sendable func ask(_ patience: Duration) throws {
+    try queue.prepare(["/long.mov"], patience: patience) { _ in
+      reads.withLock { $0 += 1 }
+      gate.wait()
+    }
+  }
+  let error = #expect(throws: CommandError.self) { try ask(.milliseconds(300)) }
+  #expect(error?.message.contains("again") == true)
+  #expect(throws: CommandError.self) { try ask(.milliseconds(30)) }
+  #expect(reads.withLock(\.self) == 1)
+  for _ in 0..<2 { gate.signal() }
+  try await Task.detached { try ask(.seconds(10)) }.value
+}

@@ -147,28 +147,63 @@ func theDisplayShowsTheSlideInItsOwnColours() async throws {
   #expect(try #require(blue.max()) < 950)
 }
 
-/// macOS stops the drawing loop of a covered window. An agent still wants to see its slide.
+/// The clock decides which frame is visible, also when it jumps back.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theDisplayPlaysAMovieByTheClock() async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: "movie-" + UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: folder) }
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  let movie = folder.appending(path: "clip.mp4")
+  try redThenBlue.write(to: movie)
+  let source = try PictureStore(folder, .slides).take(movie.path)
+  let stage = StageView(files: URL(filePath: try #require(files)), pictures: folder)
+  let empty = try StageState(light: "day", camera: .auto, lights: LightTable())
+  stage.show(empty)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  /// The redness of the middle of the display.
+  func red(at seconds: Double, from start: Double, loop: Bool = false) async throws -> CGFloat {
+    var state = empty
+    state.show(
+      try DisplayPatch(#"{"loop":\#(loop)}"#).applied(
+        to: Display(source: source, side: .right), source: nil, side: .right))
+    let data = try await stage.still(
+      [(empty, seconds: start - 5), (state, seconds: start)], at: start + seconds,
+      width: 640, height: 360)
+    let picture = try #require(NSBitmapImageRep(data: data))
+    let color = try #require(picture.colorAt(x: 430, y: 150))
+    return color.redComponent - color.blueComponent
+  }
+  #expect(try await red(at: 0.95, from: 10) > 0.5)
+  #expect(try await red(at: 1.5, from: 30) < -0.5)
+  #expect(try await red(at: 9, from: 50) < -0.5)
+  #expect(try await red(at: 8.9, from: 70, loop: true) > 0.5)
+}
+
+/// macOS stops the drawing loop of a covered window. An agent still wants to see its slide,
+/// here a movie that has turned blue in the meantime.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aPictureOfACoveredStageShowsTheCurrentSlide() async throws {
   let pictures = FileManager.default.temporaryDirectory.appending(
     path: "pictures-" + UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: pictures) }
-  try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
+  try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
+  try redThenBlue.write(to: pictures.appending(path: "clip.mp4"))
+  let source = try PictureStore(pictures, .slides).take(pictures.appending(path: "clip.mp4").path)
   let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
   stage.view.frame.size = CGSize(width: 960, height: 540)
   var state = try StageState(light: "day", camera: .auto, lights: LightTable())
   stage.show(state)
   while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
-  try await stage.view.callAsyncJavaScript(
+  _ = try await stage.view.callAsyncJavaScript(
     "globalThis.requestAnimationFrame = () => 0", contentWorld: .page)
-  state.show(Display(source: "/slides/a.png", side: .right))
+  state.show(Display(source: source, side: .right))
   stage.show(state)
   try await Task.sleep(for: .seconds(3))
   let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
   let y = picture.pixelsHigh * 230 / 540
   let blue = try (0..<picture.pixelsWide).count { x in
     let color = try #require(picture.colorAt(x: x, y: y))
-    return color.blueComponent > 0.97 && color.redComponent < 0.03
+    return color.blueComponent > 0.9 && color.redComponent < 0.1
   }
   #expect(blue > 150)
 }
