@@ -280,3 +280,11 @@ test('all names below the columns have the same size', () => {
   assert.ok(sizes.length > 6 && sizes[0] > 0, sizes.join())
   assert.equal(new Set(sizes).size, 1)
 })
+
+test('the title of an opening slide stands out from its short line below', () => {
+  const sizeOf = card => written(card).find(({ text }) => text.startsWith('Ein')).size
+  const plain = sizeOf({ title: 'Ein Vortrag', text: 'Wort '.repeat(40) }), opening = sizeOf({ title: 'Ein Vortrag', text: 'Aus einer Datei' })
+  assert.ok(opening >= 1.3 * plain, `${opening} ${plain}`)
+  const longest = written({ label: 'x', title: 'Ein Titel mit sehr vielen Worten '.repeat(4), text: 'Wort '.repeat(24) })
+  assert.ok(longest.every(({ y, size }) => y - size > 40 && y < 1040), JSON.stringify(longest))
+})
