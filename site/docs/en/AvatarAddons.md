@@ -299,19 +299,35 @@ export default function tinRobot({ THREE, shape, ease }) {
   }
   const [right, left] = [arm(-1), arm(1)], legs = [leg(-1), leg(1)]
 
+  /** What the robot does while nobody needs it. It draws both acts itself. */
+  const pastime = {
+    wait: [150, 300],
+    ways: [
+      [{ act: 'scan', seconds: [8, 14] }, { at: [0, 0], act: 'recharge', seconds: [40, 70] }],
+      [{ act: 'scan', seconds: [8, 14] }, { act: 'scan', seconds: [8, 14] }],
+    ],
+    greetings: ['nod'],
+  }
+  const idle = { time: 0, amount: 0 }
+  const during = (act, name) => act?.name === name ? act : idle
+
   function update({ pose, step, calls }) {
     const [x, y, z] = pose.hips, [open, width] = pose.mouth, [closed] = pose.lids
-    glow.emissiveIntensity = 3.4 * ease(calls.glow, 'level', .6)
+    const scan = during(step.act, 'scan'), recharge = during(step.act, 'recharge')
+    const level = ease(calls.glow, 'level', .6), pulse = .12 + .1 * Math.sin(2 * recharge.time)
+    glow.emissiveIntensity = 3.4 * THREE.MathUtils.lerp(level, pulse, recharge.amount)
     hips.position.set(x, .5 + y, z)
     spine.rotation.set(...pose.spine.map(rad))
     head.rotation.set(...pose.head.map(rad))
+    head.rotation.x += rad(24) * recharge.amount
+    head.rotation.y += rad(60) * scan.amount * Math.sin(1.1 * scan.time)
     right(pose.armR)
     left(pose.armL)
     for (const move of legs) move(step)
     for (const eye of eyes) eye.scale.y = .034 * Math.max(.1, 1 - closed)
     mouth.scale.set(.05 * width, .006 + .03 * open, .008)
   }
-  return { root, update, height: 1.32 }
+  return { root, update, pastime, height: 1.32 }
 }
 ```
 
@@ -340,12 +356,53 @@ figure, which lies at negative `x`.
 | `gills`, `tail` | expression of Axo: lift and flare, sway and lift |
 
 `step` contains `phase` (angle of the step in radians) and `stride` (0 when
-standing, 1 when walking). If your figure can sit down, also return `sits: true` next to
-`root`. While it rests, `step` then contains `sit` from 0 (standing) to 1 (sitting): The
-thighs point forward, the seat is 32 cm above the floor, and the feet can dangle with
-`phase`. Without `sits` it only walks about. The stage moves and turns the figure itself, for example
+standing, 1 when walking). The stage moves and turns the figure itself, for example
 towards its display, so do not move or turn `root`. `height` is the size in metres. The camera framings follow it. The
 default is 1.5.
+
+### Pastime
+
+A figure brings along what it does after a long time without work. Return `pastime` next to
+`root` for that. Without it the figure stays at its place.
+
+```js
+const pastime = {
+  wait: [120, 240],
+  ways: [
+    [{}, { act: 'think' }, { act: 'sit', seconds: [60, 120] }],
+    [{ at: [.6, -.4], act: 'scan', seconds: [8, 14] }],
+    [{ at: [0, 0], act: 'recharge', seconds: [40, 70] }],
+  ],
+  greetings: ['wave', 'nod'],
+}
+return { root, update, pastime }
+```
+
+| Field | Content |
+| --- | --- |
+| `wait` | It waits this many seconds before every way, at least and at most. 120 to 240 by default. |
+| `ways` | Its ways, one after the other. Each is a list of stops, and then it returns to its place. |
+| `greetings` | Gestures with which it greets the audience afterwards, with a smile |
+
+Every stop has up to three fields. An empty stop `{}` is a pause.
+
+| Field | Content |
+| --- | --- |
+| `at` | A place as `[x, z]` in metres from its own. `[0, 0]` is its own place, where the camera stays close. By default the stage finds a free one. |
+| `act` | `sit`, a gesture or an act of your own with its own name |
+| `seconds` | It stays this long, at least and at most. Required for an act of your own. |
+
+You draw an act of your own yourself. `step.act` then holds `name`, `time` in seconds and
+`amount`. `amount` rises from 0 to 1 and falls again at the end. Multiply your movement by
+it, so that it begins and ends softly, even when the figure is called. This is how the tin
+robot above scans the stage and recharges.
+
+With `sit` the stage lets a cube of light grow, and `step.sit` rises from 0 (standing) to 1
+(sitting). The thighs then point forward, the seat is 32 cm above the floor, and the feet can
+dangle with `phase`.
+
+The ways lead around props and stay within the room. If a place is not free, the stop is left
+out. Every change of the scene calls the figure back.
 
 ## A room
 

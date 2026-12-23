@@ -8,13 +8,13 @@ import { head } from './head.mjs'
 import { hipHeight, legs, sink } from './legs.mjs'
 import { mouth } from './mouth.mjs'
 import { palette } from './palette.mjs'
+import { pastime } from './pastime.mjs'
 import { tail } from './tail.mjs'
 import { torso } from './torso.mjs'
 
 const { degToRad } = MathUtils
 export const standing = { phase: 0, stride: 0 }
 
-/** sits tells that it follows step.sit and can sit down on a seat. */
 export function figure() {
   const root = new Group()
   root.name = 'Axo'
@@ -44,5 +44,5 @@ export function figure() {
     wag(pose.tail)
     walk(step, pose.hips)
   }
-  return { root, update, sits: true }
+  return { root, update, pastime }
 }

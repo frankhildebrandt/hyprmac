@@ -301,19 +301,35 @@ export default function tinRobot({ THREE, shape, ease }) {
   }
   const [right, left] = [arm(-1), arm(1)], legs = [leg(-1), leg(1)]
 
+  /** What the robot does while nobody needs it. It draws both acts itself. */
+  const pastime = {
+    wait: [150, 300],
+    ways: [
+      [{ act: 'scan', seconds: [8, 14] }, { at: [0, 0], act: 'recharge', seconds: [40, 70] }],
+      [{ act: 'scan', seconds: [8, 14] }, { act: 'scan', seconds: [8, 14] }],
+    ],
+    greetings: ['nod'],
+  }
+  const idle = { time: 0, amount: 0 }
+  const during = (act, name) => act?.name === name ? act : idle
+
   function update({ pose, step, calls }) {
     const [x, y, z] = pose.hips, [open, width] = pose.mouth, [closed] = pose.lids
-    glow.emissiveIntensity = 3.4 * ease(calls.glow, 'level', .6)
+    const scan = during(step.act, 'scan'), recharge = during(step.act, 'recharge')
+    const level = ease(calls.glow, 'level', .6), pulse = .12 + .1 * Math.sin(2 * recharge.time)
+    glow.emissiveIntensity = 3.4 * THREE.MathUtils.lerp(level, pulse, recharge.amount)
     hips.position.set(x, .5 + y, z)
     spine.rotation.set(...pose.spine.map(rad))
     head.rotation.set(...pose.head.map(rad))
+    head.rotation.x += rad(24) * recharge.amount
+    head.rotation.y += rad(60) * scan.amount * Math.sin(1.1 * scan.time)
     right(pose.armR)
     left(pose.armL)
     for (const move of legs) move(step)
     for (const eye of eyes) eye.scale.y = .034 * Math.max(.1, 1 - closed)
     mouth.scale.set(.05 * width, .006 + .03 * open, .008)
   }
-  return { root, update, height: 1.32 }
+  return { root, update, pastime, height: 1.32 }
 }
 ```
 
@@ -342,12 +358,53 @@ Figur, sie liegt bei negativem `x`.
 | `gills`, `tail` | Ausdruck von Axo: Heben und Spreizen, Schwingen und Heben |
 
 `step` enthält `phase` (Winkel des Schritts in Radiant) und `stride` (0 im
-Stand, 1 im Gehen). Kann sich deine Figur hinsetzen, gib neben `root` auch `sits: true`
-zurück. Dann enthält `step` in Ruhepausen `sit` von 0 (steht) bis 1 (sitzt): Die
-Oberschenkel zeigen nach vorn, die Sitzfläche liegt 32 cm über dem Boden, und die Füße
-können mit `phase` baumeln. Ohne `sits` geht sie nur umher. Die Bühne bewegt und dreht die Figur selbst, etwa zu ihrer Anzeige.
+Stand, 1 im Gehen). Die Bühne bewegt und dreht die Figur selbst, etwa zu ihrer Anzeige.
 Verschiebe und drehe `root` daher nicht. `height` ist die Größe in Metern, danach
 richten sich die Kameraausschnitte. Ohne Angabe gilt 1,5.
+
+### Zeitvertreib
+
+Was eine Figur tut, wenn sie lange nichts zu tun hat, bringt sie selbst mit. Gib dafür
+neben `root` auch `pastime` zurück. Ohne diese Angabe bleibt sie an ihrem Platz.
+
+```js
+const pastime = {
+  wait: [120, 240],
+  ways: [
+    [{}, { act: 'think' }, { act: 'sit', seconds: [60, 120] }],
+    [{ at: [.6, -.4], act: 'scan', seconds: [8, 14] }],
+    [{ at: [0, 0], act: 'recharge', seconds: [40, 70] }],
+  ],
+  greetings: ['wave', 'nod'],
+}
+return { root, update, pastime }
+```
+
+| Feld | Inhalt |
+| --- | --- |
+| `wait` | So viele Sekunden wartet sie vor jedem Weg, mindestens und höchstens. Ohne Angabe 120 bis 240. |
+| `ways` | Ihre Wege, einer nach dem anderen. Jeder ist eine Liste von Stationen, danach geht sie an ihren Platz zurück. |
+| `greetings` | Gesten, mit denen sie danach das Publikum begrüßt. Dabei lächelt sie. |
+
+Jede Station hat bis zu drei Felder. Eine leere Station `{}` ist eine Pause.
+
+| Feld | Inhalt |
+| --- | --- |
+| `at` | Ort als `[x, z]` in Metern von ihrem Platz. `[0, 0]` ist der Platz selbst, dort bleibt auch die Kamera nah. Ohne Angabe sucht die Bühne einen freien Ort. |
+| `act` | `sit`, eine Geste oder eine eigene Beschäftigung mit eigenem Namen |
+| `seconds` | So lange bleibt sie, mindestens und höchstens. Für eine eigene Beschäftigung ist das Pflicht. |
+
+Eine eigene Beschäftigung zeichnest du selbst. `step.act` enthält dann `name`, `time` in
+Sekunden und `amount`. `amount` steigt von 0 auf 1 und fällt am Ende wieder. Multipliziere
+deine Bewegung damit, dann beginnt und endet sie weich, auch wenn die Figur gerufen wird.
+Der Blechroboter oben sucht so die Bühne ab und lädt sich auf.
+
+Bei `sit` lässt die Bühne einen Würfel aus Licht wachsen, und `step.sit` steigt von 0
+(steht) bis 1 (sitzt). Die Oberschenkel zeigen dann nach vorn, die Sitzfläche liegt 32 cm
+über dem Boden, und die Füße können mit `phase` baumeln.
+
+Die Wege führen um Requisiten herum und bleiben im Raum. Ist ein Ort nicht frei, entfällt
+die Station. Jede Änderung an der Szene ruft die Figur zurück.
 
 ## Ein Raum
 

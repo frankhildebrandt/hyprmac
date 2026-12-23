@@ -18,6 +18,7 @@ import { follow } from './follow.mjs'
 import { attend, yielding } from './motion/attend.mjs'
 import { facing, towardsAudience } from './motion/facing.mjs'
 import { isClear } from './motion/paths.mjs'
+import { hasTime } from './motion/pastime.mjs'
 import { performer } from './motion/performer.mjs'
 import { notices } from './notices/notices.mjs'
 import { accompany } from './room/accompany.mjs'
@@ -51,7 +52,7 @@ export function stage(canvas, report, measured) {
   const acting = performer(), special = effects(set.scene)
   const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
-  let photo, isAuto, home
+  let photo, isAuto, home, idle, resident
   prepareStage()
 
   function prepare(root, predecessor, source) {
@@ -76,11 +77,13 @@ export function stage(canvas, report, measured) {
     set.set(state.room, photo)
     home = state.avatar
     set.wall.stand(home, time)
-    acting.set(state.avatar, time, state.speech, hasWork(state) ? undefined : ground(state))
+    acting.set(state.avatar, time, state.speech)
     speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
     frame.set(state.camera, time, state.place.space?.cameraDistance)
     frame.ride(Boolean(state.deck), time)
     actor.set(state.figure, time)
+    idle = hasTime(state) ? state : undefined
+    if (idle) rest(time)
     scenery.set(state.place, time)
     furniture.set(state.props, time)
     screen.set(state.display, state.deck, state.timer, time)
@@ -88,14 +91,17 @@ export function stage(canvas, report, measured) {
     if (special.set(state.effect, time) === 'beam') actor.again()
   }
 
-  /** Only in the usual framing, because a figure would walk out of the others. */
-  const hasWork = ({ speech, display, notices, camera }) => Boolean(speech || display || notices?.length || camera !== 'auto')
+  /** Without work every figure follows its own pastime. */
+  function rest(time) {
+    resident = actor.item
+    acting.roam(ground(idle), time)
+  }
 
-  /** Where a figure without work may walk. A narrow window shows less of the stage. */
+  /** What a figure without work likes to do and where it may walk. A narrow window shows less of the stage. */
   const ground = ({ place }) => ({
+    pastime: actor.item.pastime,
     space: place.space,
     get width() { return wandering() },
-    get sits() { return Boolean(actor.item?.sits) },
     isClear: (from, to) => isClear(from, to, furniture.boxes().map(({ box }) => box)),
   })
   const wandering = () => MathUtils.clamp(.75 * canvas.width / canvas.height, .4, 1.1)
@@ -131,6 +137,7 @@ export function stage(canvas, report, measured) {
 
   function paint(time) {
     actor.advance(time)
+    if (idle && resident !== actor.item) rest(time)
     const { height = usualHeight } = actor.item, aspect = canvas.width / canvas.height
     const { pose, step, busy, words } = acting.at(time, news.feeling(time))
     mark.position.set(step.x, 0, step.z)
@@ -145,7 +152,7 @@ export function stage(canvas, report, measured) {
     const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: `display ${screen.side}`, box: screen.space, margin: screen.margin }]
     tall.go(height, time)
     const around = step.isRoaming ? [{ id: 'way', box: surroundings(home, wandering(), height) }] : []
-    frame.place(mark.position, time, aspect, tall.at(time), [...seen, ...around], Boolean(photo), covered(time, aspect))
+    frame.place(step.isRoaming ? home : mark.position, time, aspect, tall.at(time), [...seen, ...around], Boolean(photo), covered(time, aspect))
     cube.draw(step.seat, time)
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', isAuto && seen.length > 0)
     captions.draw(words, camera, across(body(mark.position, height), camera), time)

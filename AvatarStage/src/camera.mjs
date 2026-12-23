@@ -1,5 +1,6 @@
 /** Named framings. Wide windows keep the height, narrow ones step back. */
 import { Box3, MathUtils, Vector3 } from 'three'
+import { depth } from './motion/pastime.mjs'
 import { ride } from './ride.mjs'
 
 const { degToRad, lerp, radToDeg, smootherstep } = MathUtils
@@ -45,7 +46,8 @@ export function body({ x, z }, height) {
 }
 
 /** The part of the stage in which a figure without work wanders about. */
-export const surroundings = ({ x, z }, width, height) => body({ x: x - width, z }, height).union(body({ x: x + width, z }, height))
+export const surroundings = ({ x, z }, width, height) =>
+  body({ x: x - width, z: z + depth[0] }, height).union(body({ x: x + width, z: z + depth[1] }, height))
 
 export const corners = ({ min, max }) => [min.x, max.x].flatMap(x =>
   [min.y, max.y].flatMap(y => [min.z, max.z].map(z => new Vector3(x, y, z))))

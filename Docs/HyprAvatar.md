@@ -556,12 +556,15 @@ Vortrag gehört die Stimmung in `commands`, etwa `["avatar.mood", "serious"]`.
 Wartet die Figur, verlagert sie ab und zu ihr Gewicht, sieht sich um oder legt
 den Kopf schief. Beim Sprechen, Gehen und bei Gesten lässt sie das sein.
 
-Hat sie rund zwölf Sekunden nichts zu tun, geht sie los: Sie schlendert über die Bühne,
-sieht sich um und setzt sich für eine Weile auf einen Würfel aus Licht. Danach kommt sie an
-ihren Platz zurück und begrüßt dich mit einem Lächeln. Nach einer Pause beginnt sie von
-vorn. Um Requisiten geht sie herum, und in einem Raum bleibt sie in dessen Grenzen. Jede
-Änderung an der Szene ruft sie zurück. Solange sie spricht oder eine Anzeige oder ein
-Hinweis zu sehen ist, bleibt sie da, ebenso bei jedem anderen Bildausschnitt als `auto`.
+Hat Axo mehrere Minuten nichts zu tun, geht die Figur los: Sie schlendert über die Bühne,
+denkt nach und setzt sich für eine Weile auf einen Würfel aus Licht. Danach kommt sie an ihren
+Platz zurück und begrüßt dich mit einem Lächeln. Um Requisiten geht sie herum, und in einem
+Raum bleibt sie in dessen Grenzen. Jede Änderung an der Szene ruft sie zurück. Solange sie
+spricht oder eine Anzeige oder ein Hinweis zu sehen ist, bleibt sie da, ebenso bei jedem
+anderen Bildausschnitt als `auto`.
+
+Andere Figuren bringen ihren eigenen [Zeitvertreib](AvatarAddons.md#zeitvertreib) mit oder
+bleiben an ihrem Platz.
 
 ### Effekte
 
