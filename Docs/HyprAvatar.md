@@ -254,7 +254,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | --- | --- |
 | `label` | Kurze Zeile über dem Titel. |
 | `title` | Titel. Allein ergibt er eine Titelfolie. |
-| `text` | Allein ein Zitat, mit Titel ein Absatz, unter anderem Inhalt eine Bildunterschrift. Zeilenumbrüche bleiben erhalten, wenn Platz ist. |
+| `text` | Allein ein Zitat, mit Titel ein Absatz, unter anderem Inhalt eine Bildunterschrift. Zeilenumbrüche bleiben erhalten, wenn Platz ist. Beginnt bei einem Zitat die letzte Zeile mit `—`, steht dort klein, von wem es ist. |
 | `lead` | Ein einleitender Satz zwischen Titel und Inhalt. |
 | `items` | Nummerierte Liste mit bis zu 8 Punkten. Mit `"bullets": true` stehen Punkte statt Zahlen davor. |
 | `number` | Eine große Zahl mit `value` und `unit`. |

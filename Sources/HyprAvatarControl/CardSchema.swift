@@ -10,7 +10,10 @@ extension Card {
       "A point with its own rating. Text alone takes the one of the column.")
     var schema = object([
       "label": text(60, "Short line above the title"), "title": text(maxTitle),
-      "text": text(500, "Alone a quote, below other content a caption. Line breaks stay."),
+      "text": text(
+        500,
+        "Alone a quote, below other content a caption. Line breaks stay. A last line such as — Ada names the author of a quote."
+      ),
       "lead": text(300, "A sentence between the title and the content"),
       "items": list(1...maxItems, text(160), "A numbered list"),
       "bullets": ["type": "boolean", "description": "Dots instead of the numbers of items"],

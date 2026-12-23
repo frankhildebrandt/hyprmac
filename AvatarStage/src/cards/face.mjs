@@ -6,6 +6,7 @@ import * as columns from './columns.mjs'
 import * as items from './items.mjs'
 import * as line from './line.mjs'
 import * as number from './number.mjs'
+import * as quote from './quote.mjs'
 import * as ring from './ring.mjs'
 import * as steps from './steps.mjs'
 import { accent, font, height, ink, margin, soft, width } from './style.mjs'
@@ -39,15 +40,18 @@ function layout(context, card) {
   const lead = card.lead && fit(context, card.lead, { width: inner, lines: 2, size: 54, least: 38, weight: 400 })
   const below = (label ? 78 : 0) + (title ? heightOf(title) : 0), leadTop = below && lead ? below + 14 : below
   const above = leadTop + (lead ? heightOf(lead) : 0)
-  const text = card.text && fit(context, card.text, body
+  const { words, author: name } = card.text && !body && !title ? quote.credited(card.text) : { words: card.text }
+  const text = words && fit(context, words, body
     ? { width: inner, lines: 2, size: 54, least: 38, weight: 400 }
     : { width: inner, lines: title ? 7 : 5, size: title ? 78 : 130, least: 40, weight: title ? 400 : 600 })
   const caption = text ? heightOf(text) : 0
-  const content = body ? 0 : above + caption + (text && above ? 46 : 0)
+  const author = name && quote.authorOf(context, name, { width: inner, size: text.size }), mark = author && !above && text.lines.length < 4 ? quote.markHeight : 0
+  const content = body ? 0 : above + mark + caption + (text && above ? 46 : 0) + quote.roomFor(author)
   const top = body ? margin - 20 : (height - content) / 2
   const start = top + above + (above ? card.chart ? 74 : 52 : 0)
   const box = { x: margin, y: start, width: inner, height: height - margin + 30 - start - (caption ? caption + 40 : 0) }
-  return { body, label, title, lead, text, top, box, leadTop: top + leadTop, captionTop: body ? height - margin + 30 - caption : top + content - caption }
+  const captionTop = body ? height - margin + 30 - caption : top + content - quote.roomFor(author) - caption
+  return { body, label, title, lead, text, author, mark, top, box, leadTop: top + leadTop, captionTop, authorTop: top + content - (author ? heightOf(author) : 0) }
 }
 
 /** The numbers of a card that glide to new ones. */
@@ -80,7 +84,7 @@ function background(context, colour) {
 
 export function face(context, plain, now, locale) {
   const card = { accent, ...plain }
-  const { body, label, title, lead, text, top, box, leadTop, captionTop } = layout(context, card)
+  const { body, label, title, lead, text, author, mark, top, box, leadTop, captionTop, authorTop } = layout(context, card)
   context.globalAlpha = 1
   background(context, card.accent)
   side.paint(context, card, now)
@@ -92,6 +96,8 @@ export function face(context, plain, now, locale) {
   if (title) rise(context, title, { x: margin, y: top + (label ? 78 : 0), colour: ink, progress: now.enter(1) })
   if (lead) rise(context, lead, { x: margin, y: leadTop, colour: soft, progress: now.enter(2) })
   if (body) body.paint(context, card, box, now, locale)
+  if (mark) quote.paintMark(context, { x: margin, y: top, colour: card.accent, progress: now.enter(1) })
+  if (author) rise(context, author, { x: margin, y: authorTop, colour: soft, progress: now.enter(5) })
   if (text) rise(context, text, { x: margin, y: captionTop, colour: title || body ? soft : ink, progress: body ? now.caption : now.enter(2) })
   context.font = font(40)
 }
