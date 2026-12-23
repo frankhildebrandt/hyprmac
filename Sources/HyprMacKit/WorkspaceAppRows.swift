@@ -1,8 +1,14 @@
 extension Workspace {
+  /// The Dwindle tree keeps each placed window before its siblings in the overflow area.
+  /// Master can reorder its own list without changing that choice.
   private var occupiedRows: [(ids: [String], weight: Double)] {
-    guard let appRule else { return [] }
+    guard let appRule, let tree else { return [] }
+    var first: [String: String] = [:]
+    for id in tree.ids {
+      if let bundle = bundles[id], first[bundle] == nil { first[bundle] = id }
+    }
     return appRule.rows.compactMap { row in
-      let ids = row.apps.compactMap { bundle in order.first { bundles[$0] == bundle } }
+      let ids = row.apps.compactMap { first[$0] }
       return ids.isEmpty ? nil : (ids, row.weight)
     }
   }
@@ -10,7 +16,11 @@ extension Workspace {
   var insertionTarget: String? {
     let fixed = Set(occupiedRows.flatMap(\.ids))
     if let focus, order.contains(focus), !fixed.contains(focus) { return focus }
-    return order.last { !fixed.contains($0) } ?? order.last
+    return order.last { !fixed.contains($0) } ?? tree?.ids.last
+  }
+
+  func canReorder(_ id: String, with target: String) -> Bool {
+    layout != .dwindle || !occupiedRows.contains { $0.ids.contains(id) || $0.ids.contains(target) }
   }
 
   mutating func arrangeApps() {

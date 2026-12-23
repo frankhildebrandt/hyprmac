@@ -37,14 +37,17 @@ extension Desktop {
     let floating = spaces[source]?.floating[id]
     let crossing = source != destination
     if crossing {
+      if spaces[source]?.appRule != nil || space.appRule != nil {
+        expectRelocation(id, from: spaces[source]?.location?.screen, to: space.location?.screen)
+      }
       space.bundles[id] = spaces[source]?.bundles[id]
       spaces[source]?.remove(id)
     }
     if let floating {
       let centered = floating.offsetBy(dx: point.x - floating.midX, dy: point.y - floating.midY)
       space.setFloating(id, frame: (observedFrame ?? centered).fitting(area))
-    } else {
-      space.dropTile(id, at: point, frames: frames, area: area, arriving: crossing)
+    } else if !space.dropTile(id, at: point, frames: frames, area: area, arriving: crossing) {
+      return
     }
     space.maximized = false
     space.focus = id
@@ -54,9 +57,10 @@ extension Desktop {
 }
 
 extension Workspace {
+  /// A protected target still accepts arrivals from other workspaces in their normal position.
   fileprivate mutating func dropTile(
     _ id: String, at point: CGPoint, frames: [String: CGRect], area: CGRect, arriving: Bool
-  ) {
+  ) -> Bool {
     let target = order.compactMap { key in
       frames[key].map { (id: key, distance: $0.distance(to: point)) }
     }.min { $0.distance < $1.distance }?.id
@@ -64,12 +68,15 @@ extension Workspace {
       if let target { focus = target }
       insert(id, in: area)
     }
-    guard let target, target != id, let frame = frames[target] else { return }
+    guard let target, let frame = frames[target] else { return true }
+    guard canReorder(id, with: target) else { return arriving }
+    guard target != id else { return true }
     if let edge = DropEdge(point, in: frame) {
       insert(id, beside: target, edge: edge)
     } else if !arriving {
       swap(id, with: target)
     }
+    return true
   }
 
   private mutating func insert(_ id: String, beside target: String, edge: DropEdge) {
