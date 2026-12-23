@@ -72,6 +72,18 @@ test('the command line tools share one group', async ({ page }) => {
   )
 })
 
+test('tests and releases have their own chapter apart from first steps', async ({ page }) => {
+  await page.goto('docs/')
+  await expect(page.getByRole('heading', { name: 'Prüfen' })).toHaveCount(0)
+  await page.locator('.prose').getByRole('link', { name: 'Entwicklung' }).click()
+  await expect(page).toHaveURL(/\/docs\/development\/$/)
+  for (const name of ['Prüfen', 'Gemeinsame DMG erstellen']) {
+    await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
+  }
+  const group = page.locator('.group', { hasText: 'Technik' })
+  await expect(group.locator('a[aria-current="page"]')).toHaveText('Entwicklung')
+})
+
 test('the outline nests subsections and follows the reader', async ({ page }) => {
   await page.goto('docs/hypr-avatar/')
   const sections = page.getByRole('navigation', { name: 'Auf dieser Seite' })
