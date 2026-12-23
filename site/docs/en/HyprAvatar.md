@@ -11,10 +11,9 @@ the app menu.
   numbers, charts, tables or source code
 - [Present](#talks): a PDF, Markdown or slides of your own, also by itself with
   [speech](#speech) and stage directions
+- [Film](#film): save a talk as an MP4 with sound
 - [Notify](#notices): notices with progress, also from scripts and Claude Code
 - [Equip](#add-ons): further figures, rooms and props with functions of their own
-
-The export as a film follows in a [separate step](#still-to-come).
 
 The app runs on Apple Silicon with macOS 26 or later and needs no other app.
 When [HyprMac](GettingStarted.md) is active and tiles the window, the title
@@ -71,6 +70,8 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.deck.open <deck>` | Start a talk from a PDF, a Markdown file or your own slides. |
 | `avatar.deck.go <slide>` | Turn the pages: `next`, `previous`, `first`, `last` or a number. `play` and `pause` control a talk that runs by itself. |
 | `avatar.deck.close` | End the talk and tidy up the stage. |
+| `avatar.film.export <film>` | Save the open talk or a given one as a [film](#film). |
+| `avatar.film.cancel` | Cancel the running film and delete its unfinished file. |
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
 | `avatar.notice.remove <notice>` | Take a notice away early. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` or `surprise`. |
@@ -487,6 +488,45 @@ bind("pagedown", "avatar.deck.go", "next")
 Inside the stage window, keys also work without a modifier. Most presenter remotes
 send `pagedown` and `pageup`.
 
+### Film
+
+`avatar.film.export` turns a talk into an MP4 with picture and sound (H.264 and AAC):
+
+```sh
+hyprmacctl avatar film export '{ "file": "/Users/me/Movies/jahr.mp4" }'
+hyprmacctl avatar film export '{ "file": "/Users/me/Movies/hochformat.mp4", "width": 1080, "height": 1920, "fps": 60,
+  "deck": { "file": "/Users/me/Slides/jahr.md" } }'
+hyprmacctl avatar status
+hyprmacctl avatar film cancel
+```
+
+| Field | Meaning |
+| --- | --- |
+| `file` | Absolute path of the new file, ending in `.mp4`. Its folder must exist. |
+| `deck` | A talk with the fields of `avatar.deck.open`. Without it, the open talk is filmed from its first slide. |
+| `width`, `height` | Size in pixels, even numbers from 240 to 3840. 1920 × 1080 by default. |
+| `fps` | Pictures per second, 12 to 60. 30 by default. |
+| `replace` | `true` replaces an existing file. Otherwise HyprAvatar rejects the request. |
+
+The film is made in the background on a stage of its own that has no window. You can keep using
+the visible stage meanwhile. The command replies at once. `seconds` tells the length and
+`problems` lists the commands of the slides that won't work. After that, `film` in
+`avatar.status` shows `state` (`running`, `done`, `failed` or `cancelled`), `progress` from 0
+to 1, `file` and, after a failure, `error`. At the end, a notice appears on the stage. Only then
+is the file in its place.
+
+- In a film the talk always runs by itself, even without `autoplay`, and only once, even with
+  `loop`. The time of each slide follows the same rules as live.
+- The film begins with the room, the light and the props that were on stage before the talk.
+  Open notices stay out of it. It ends with the last slide.
+- With a [voice](#voice), the export waits until every sentence is there. If one fails, it
+  stops and tells the reason. Without a voice, the film gets a silent audio track.
+- Movies on the display play along, but without sound, as on the stage.
+- Only one film is made at a time. If you quit the app, the unfinished one is lost.
+
+On an Apple Silicon Mac, an export in 1920 × 1080 with 30 pictures per second takes about half
+as long as the talk. In the menu it is under **Scene → Export as Film…**.
+
 ### Speech
 
 The figure speaks with moving lips and small gestures. The text appears sentence by
@@ -738,17 +778,18 @@ The stage in `AvatarStage/` uses [Three.js](https://threejs.org) in WebKit. It
 loads from the app bundle through its own URL scheme and has no access to the
 network or to files. Add-ons run in the same page under the same rules.
 `AddonDesk` checks and copies them, and the stage only loads their modules. Each picture follows from the state and the clock alone,
-so the same code can later produce a film frame by frame.
+so the same code also makes a film frame by frame: `Director` plays the talk through in advance
+with a film clock, a second stage without a window draws and compresses the pictures, and
+`FilmFile` puts them into the MP4 together with the sound.
 
 ```sh
 bash scripts/check-avatar-stage.sh
 ```
 
 This command tests the stage, bundles it and lets WebKit render it
-with the example add-ons and without a window. `swift test` covers the scene, configuration and socket.
+with the example add-ons and without a window. It also films short talks and reads the files again. `swift test` covers the scene, configuration and socket.
 Neither opens a window.
 
 ## Still to come
 
-- Film export
 - Updates and inclusion in the shared DMG

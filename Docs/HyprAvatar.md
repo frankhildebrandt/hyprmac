@@ -11,10 +11,9 @@ CLI, Lua oder das App-Menü.
   Listen, Zahlen, Diagrammen, Tabellen oder Quelltext
 - [Vortragen](#vorträge): PDF, Markdown oder eigene Folien, auch von selbst mit
   [Sprache](#sprechen) und Regie
+- [Filmen](#film): einen Vortrag als MP4 mit Ton speichern
 - [Benachrichtigen](#hinweise): Hinweise mit Fortschritt, auch aus Skripten und Claude Code
 - [Ausstatten](#add-ons): weitere Figuren, Räume und Requisiten mit eigenen Funktionen
-
-Der Export als Film folgt in einem [eigenen Schritt](#noch-offen).
 
 Die App läuft auf Apple Silicon ab macOS 26 und braucht keine andere App.
 Ist [HyprMac](GettingStarted.md) aktiv und kachelt das Fenster, verschwindet
@@ -71,6 +70,8 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.deck.open <deck>` | Einen Vortrag aus einem PDF, einer Markdown-Datei oder eigenen Folien beginnen. |
 | `avatar.deck.go <slide>` | Blättern: `next`, `previous`, `first`, `last` oder eine Zahl. `play` und `pause` steuern den Ablauf von selbst. |
 | `avatar.deck.close` | Den Vortrag beenden und die Bühne aufräumen. |
+| `avatar.film.export <film>` | Den offenen oder einen angegebenen Vortrag als [Film](#film) speichern. |
+| `avatar.film.cancel` | Den laufenden Film abbrechen und seine halbe Datei löschen. |
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
 | `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` oder `surprise`. |
@@ -494,6 +495,45 @@ bind("pagedown", "avatar.deck.go", "next")
 Im Bühnenfenster gehen auch Tasten ohne Zusatztaste. `pagedown` und `pageup`
 senden die meisten Presenter-Klicker.
 
+### Film
+
+`avatar.film.export` macht aus einem Vortrag ein MP4 mit Bild und Ton (H.264 und AAC):
+
+```sh
+hyprmacctl avatar film export '{ "file": "/Users/me/Movies/jahr.mp4" }'
+hyprmacctl avatar film export '{ "file": "/Users/me/Movies/hochformat.mp4", "width": 1080, "height": 1920, "fps": 60,
+  "deck": { "file": "/Users/me/Slides/jahr.md" } }'
+hyprmacctl avatar status
+hyprmacctl avatar film cancel
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `file` | Absoluter Pfad der neuen Datei mit der Endung `.mp4`. Der Ordner muss schon da sein. |
+| `deck` | Ein Vortrag mit den Feldern von `avatar.deck.open`. Ohne Angabe wird der offene Vortrag von der ersten Folie an gefilmt. |
+| `width`, `height` | Größe in Bildpunkten, gerade Zahlen von 240 bis 3840. Ohne Angabe 1920 × 1080. |
+| `fps` | Bilder je Sekunde, 12 bis 60. Ohne Angabe 30. |
+| `replace` | `true` ersetzt eine vorhandene Datei. Sonst lehnt HyprAvatar den Auftrag ab. |
+
+Der Film entsteht auf einer eigenen Bühne im Hintergrund, die kein Fenster hat. Die sichtbare
+Bühne kannst du währenddessen weiter benutzen. Der Befehl antwortet sofort und nennt mit
+`seconds` die Länge und in `problems`, welche Befehle der Folien nicht klappen werden.
+`film` in `avatar.status` zeigt danach `state` (`running`, `done`, `failed` oder `cancelled`),
+`progress` von 0 bis 1, `file` und bei einem Fehler `error`. Am Ende erscheint ein Hinweis auf
+der Bühne. Erst dann liegt die Datei an ihrem Platz.
+
+- Der Vortrag läuft im Film immer von selbst, auch ohne `autoplay`, und nur einmal, auch
+  mit `loop`. Wie lange eine Folie steht, richtet sich nach denselben Regeln wie live.
+- Der Film beginnt mit dem Raum, dem Licht und den Requisiten, die vor dem Vortrag auf der
+  Bühne standen. Offene Hinweise kommen nicht hinein. Er endet mit der letzten Folie.
+- Mit einer [Stimme](#stimme) wartet der Export, bis alle Sätze da sind. Fehlt einer, bricht
+  er mit dem Grund ab. Ohne Stimme bekommt der Film eine stumme Tonspur.
+- Videos auf dem Display laufen mit, aber wie auf der Bühne ohne Ton.
+- Es entsteht immer nur ein Film. Beendest du die App, geht der halbe verloren.
+
+Auf einem Apple-Silicon-Mac dauert der Export in 1920 × 1080 mit 30 Bildern je Sekunde etwa
+halb so lange wie der Vortrag. Im Menü findest du ihn unter **Szene → Als Film exportieren…**.
+
 ### Sprechen
 
 Die Figur spricht mit Lippenbewegung und kleinen Gesten. Der Text erscheint Satz für
@@ -753,17 +793,18 @@ Sie wird aus dem App-Bundle über ein eigenes URL-Schema geladen und hat
 keinen Zugriff auf Netz oder Dateien. Add-ons laufen in derselben Seite unter
 denselben Regeln. `AddonDesk` prüft und kopiert sie, die Bühne lädt nur ihre
 Module. Jedes Bild folgt allein aus Zustand und
-Uhrzeit. Deshalb kann später derselbe Code einen Film Bild für Bild erzeugen.
+Uhrzeit. Deshalb erzeugt derselbe Code auch einen Film Bild für Bild: `Director` spielt den
+Vortrag mit einer Filmuhr vorab durch, eine zweite Bühne ohne Fenster zeichnet und
+komprimiert die Bilder, `FilmFile` legt sie mit dem Ton in das MP4.
 
 ```sh
 bash scripts/check-avatar-stage.sh
 ```
 
 Der Befehl testet die Bühne, bündelt sie und lässt WebKit sie mit den
-Beispiel-Add-ons ohne Fenster rendern. `swift test` prüft Szene, Konfiguration und Socket. Beide
+Beispiel-Add-ons ohne Fenster rendern. Er filmt auch kurze Vorträge und liest die Dateien wieder ein. `swift test` prüft Szene, Konfiguration und Socket. Beide
 öffnen kein Fenster.
 
 ## Noch offen
 
-- Export als Film
 - Updates und Aufnahme in die gemeinsame DMG

@@ -184,7 +184,7 @@ Werte und Grenzen.
 mit seinen Grenzwerten. CLI und Lua übergeben dasselbe Objekt als JSON-Text
 mit höchstens 16 KiB. Ein ungültiger Wert verwirft die ganze Änderung.
 Dasselbe gilt für `photo` in `avatar.photo.set`, `display` in `avatar.display.set`,
-`deck` in `avatar.deck.open` (bis 256 KiB), `prop` in `avatar.prop.set` und
+`deck` in `avatar.deck.open` und `film` in `avatar.film.export` (je bis 256 KiB), `prop` in `avatar.prop.set` und
 `values` in `avatar.prop.call` und `avatar.addon.call`.
 
 Der MCP-Server beschreibt sich beim Verbinden mit einem kurzen Hauptprompt
