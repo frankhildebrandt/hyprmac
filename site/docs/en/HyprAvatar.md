@@ -1,11 +1,20 @@
 # HyprAvatar
 
-HyprAvatar is a stage for a 3D figure that is built to speak. **Axo**, an
-axolotl in a hoodie, stands in a seamless room. Control the light, spotlights,
-backdrop, slides, gestures, position and camera through MCP, the CLI, Lua or the app
-menu. Install further figures, rooms and props with functions of their own as
-[add-ons](#add-ons). Voice and films follow in
-[separate steps](#still-to-come).
+HyprAvatar is a stage for talks, notices and small shows. **Axo**, an axolotl in a
+hoodie, stands in the holodeck, speaks with subtitles, points at slides and charts and
+reacts to what happens. You or your agent control everything through MCP, the CLI, Lua or
+the app menu.
+
+![Axo points at a line chart, a notice floats at the top left](../../../assets/avatar-stage.jpg)
+
+- [Show](#presentation-display): pictures, movies and drawn [cards](#cards) with lists,
+  numbers, charts, tables or source code
+- [Present](#talks): a PDF, Markdown or slides of your own, also by itself with
+  [speech](#speech) and stage directions
+- [Notify](#notices): notices with progress, also from scripts and Claude Code
+- [Equip](#add-ons): further figures, rooms and props with functions of their own
+
+An audible voice and the export as a film follow in [separate steps](#still-to-come).
 
 The app runs on Apple Silicon with macOS 26 or later and needs no other app.
 When [HyprMac](GettingStarted.md) is active and tiles the window, the title
@@ -28,6 +37,21 @@ Only the build needs Node.js. The finished app contains the bundled stage.
 Unpack `.build/HyprAvatar-arm64.zip` and move `HyprAvatar.app` to
 **Applications**. The archive also contains `hyprmacctl`, the German guide and
 `avatar.lua`.
+
+### Try it out
+
+Start the app, change to the folder of the repository and send Axo on stage:
+
+```sh
+hyprmacctl avatar say "Hallo! Ich bin Axo."
+hyprmacctl avatar notice set '{ "title": "Tee ist fertig", "kind": "reminder" }'
+hyprmacctl avatar display set '{ "card": { "title": "Heute", "items": ["Bauen", "Testen", "Feiern"] } }'
+hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
+```
+
+The last command starts a show that runs by itself and shows almost everything once.
+`hyprmacctl avatar deck close` ends it. After the build, `hyprmacctl` is in
+`.build/release`.
 
 ## Control through CLI and MCP
 

@@ -26,7 +26,7 @@ und tägliche Prüfungen einschalten. Du entscheidest über die Installation.
 | <img src="assets/browser.png" width="44" height="44" alt=""> **HyprBrowser** | Im WebKit-Browser Profile und Tabs trennen | [HyprBrowser bauen](Docs/BrowserGettingStarted.md#installierte-app-oder-eigener-build) |
 | <img src="assets/terminal.png" width="44" height="44" alt=""> **HyprTerm** | Terminals und Werkzeuge im Hintergrund ausführen (Prototyp) | [HyprTerm bauen](Docs/HyprTerm.md#bauen-und-starten) |
 | <img src="assets/voice.png" width="44" height="44" alt=""> **HyprVoice** | Text mit Live-Vorschau und Regeln pro App diktieren | [HyprVoice bauen](Docs/HyprVoice.md#bauen-und-starten) |
-| <img src="assets/avatar.png" width="44" height="44" alt=""> **HyprAvatar** | Eine 3D-Figur auf einer Bühne mit Licht und Gesten steuern | [HyprAvatar bauen](Docs/HyprAvatar.md#bauen-und-starten) |
+| <img src="assets/avatar.png" width="44" height="44" alt=""> **HyprAvatar** | Mit einer 3D-Figur auf dem Holodeck vortragen, zeigen und benachrichtigen | [HyprAvatar bauen](Docs/HyprAvatar.md#bauen-und-starten) |
 | **HyprKeepr** | Liegen gebliebene Arbeit in lokalen Git-Repositories finden und fertige Worktrees entfernen (Terminalprogramm in Rust) | [HyprKeepr bauen](Docs/HyprKeepr.md#bauen-und-starten) |
 
 [Lua-Konfiguration](Docs/Lua.md)

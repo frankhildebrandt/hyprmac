@@ -1,11 +1,20 @@
 # HyprAvatar
 
-HyprAvatar ist eine Bühne für eine sprechfähige 3D-Figur. **Axo**, ein
-Axolotl im Hoodie, steht in einem nahtlosen Raum. Licht, Scheinwerfer,
-Hintergrund, Folien, Gesten, Position und Kamera steuerst du über MCP, CLI, Lua oder
-das App-Menü. Weitere Figuren, Räume und Requisiten mit eigenen Funktionen
-spielst du als [Add-on](#add-ons) ein. Stimme und Filme
-folgen in [eigenen Schritten](#noch-offen).
+HyprAvatar ist eine Bühne für Vorträge, Hinweise und kleine Shows. **Axo**, ein
+Axolotl im Hoodie, steht im Holodeck, spricht mit Untertiteln, zeigt auf Folien und
+Diagramme und reagiert auf das, was passiert. Du oder dein Agent steuern alles über MCP,
+CLI, Lua oder das App-Menü.
+
+![Axo zeigt auf ein Liniendiagramm, oben links steht ein Hinweis](../assets/avatar-stage.jpg)
+
+- [Zeigen](#präsentationsdisplay): Bilder, Videos und gezeichnete [Karten](#karten) mit
+  Listen, Zahlen, Diagrammen, Tabellen oder Quelltext
+- [Vortragen](#vorträge): PDF, Markdown oder eigene Folien, auch von selbst mit
+  [Sprache](#sprechen) und Regie
+- [Benachrichtigen](#hinweise): Hinweise mit Fortschritt, auch aus Skripten und Claude Code
+- [Ausstatten](#add-ons): weitere Figuren, Räume und Requisiten mit eigenen Funktionen
+
+Eine hörbare Stimme und der Export als Film folgen in [eigenen Schritten](#noch-offen).
 
 Die App läuft auf Apple Silicon ab macOS 26 und braucht keine andere App.
 Ist [HyprMac](GettingStarted.md) aktiv und kachelt das Fenster, verschwindet
@@ -28,6 +37,21 @@ Node.js ist nur für den Build nötig. Die fertige App enthält die gebündelte
 Bühne. Entpacke `.build/HyprAvatar-arm64.zip` und ziehe `HyprAvatar.app` nach
 **Programme**. Das Archiv enthält auch `hyprmacctl`, diese Anleitung und
 `avatar.lua`.
+
+### Kurz ausprobieren
+
+Starte die App, wechsle in den Ordner des Repositorys und schicke Axo auf die Bühne:
+
+```sh
+hyprmacctl avatar say "Hallo! Ich bin Axo."
+hyprmacctl avatar notice set '{ "title": "Tee ist fertig", "kind": "reminder" }'
+hyprmacctl avatar display set '{ "card": { "title": "Heute", "items": ["Bauen", "Testen", "Feiern"] } }'
+hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
+```
+
+Der letzte Befehl startet eine Show, die von selbst läuft und fast alles einmal zeigt.
+`hyprmacctl avatar deck close` beendet sie. `hyprmacctl` liegt nach dem Build in
+`.build/release`.
 
 ## Mit CLI und MCP steuern
 
