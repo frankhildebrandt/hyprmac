@@ -71,3 +71,14 @@ test('every entry has a place of its own on the card', () => {
     if (i) assert.ok(x > areas[i - 1].x)
   }
 })
+
+test('an amount that stays the same does not count while others change', () => {
+  const next = content([['Umsatz', 100], ['Material', -95], ['Zuschuss', 20], ['Gewinn', 25, true]])
+  for (const time of [.2, .4, .6, .8, 1]) assert.ok(drawn(next, { time, before: profit }).words.includes('+20'), `${time}`)
+})
+
+test('an amount does not jump when its bar sinks below zero', () => {
+  const next = content([['Umsatz', 100], ['Material', -130], ['Zuschuss', 20], ['Gewinn', -10, true]])
+  const heights = Array.from({ length: 800 }, (_, k) => drawn(next, { time: k / 400, before: profit }).written.at(-6).y)
+  for (const [i, y] of heights.entries()) if (i) assert.ok(Math.abs(y - heights[i - 1]) < 8, `${i} ${heights[i - 1]} ${y}`)
+})

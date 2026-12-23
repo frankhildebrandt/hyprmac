@@ -8,20 +8,28 @@ import { fit, rise } from './text.mjs'
 
 const head = 78
 
-/** The amount that every entry leads to. */
-export const values = ({ chart }) => chart.values.reduce((levels, { value, total }) => [...levels, total ? value : (levels.at(-1) ?? 0) + value], [])
+/** Only the changes glide. The totals follow from them. */
+export const values = ({ chart }) => chart.values.map(({ value, total }) => total ? 0 : value)
 
 /** A bar grows out of the end of the last one, so the amounts are there from the beginning. */
 export const origins = values
 
 const isSum = (chart, i) => i === 0 || Boolean(chart.values[i].total)
-/** A total always has the amount of the entry before it, also while that one still moves. */
-const source = (chart, i) => i && chart.values[i].total ? source(chart, i - 1) : i
-const spans = (chart, level) => chart.values.map((_, i) => [isSum(chart, i) ? 0 : level(source(chart, i - 1)), level(source(chart, i))])
+
+/** Where every bar begins and ends, and the range of all of them. */
+function spans(chart, change) {
+  let level = 0
+  const bars = chart.values.map((_, i) => {
+    const from = isSum(chart, i) ? 0 : level
+    level += change(i)
+    return [from, level]
+  })
+  return { bars, range: { low: Math.min(0, ...bars.flat()), high: Math.max(0, ...bars.flat()) } }
+}
 
 export function areas(context, card, box) {
-  const levels = values(card), scale = axis(card, box, { low: Math.min(0, ...levels), high: Math.max(0, ...levels) })
-  return spans(card.chart, i => levels[i]).map((ends, i) => {
+  const changes = values(card), { bars, range } = spans(card.chart, i => changes[i]), scale = axis(card, box, range)
+  return bars.map((ends, i) => {
     const top = Math.max(box.y, scale.level(Math.max(...ends)) - head)
     return { x: scale.middle(i) - scale.slot * .44, y: top, width: scale.slot * .88, height: box.y + box.height - top }
   })
@@ -34,25 +42,24 @@ function link(context, y, from, to, progress) {
 }
 
 export function paint(context, card, box, now, locale) {
-  const { chart, accent } = card, scale = axis(card, box, now.range), width = Math.min(scale.slot * .7, 240), blocks = []
+  const { chart, accent } = card, { bars, range } = spans(chart, now.value), scale = axis(card, box, range), width = Math.min(scale.slot * .7, 240), blocks = []
   const digits = decimals(chart.values.map(({ value }) => value), chart.unit)
   const written = (amount, i) => (isSum(chart, i) || amount <= 0 ? '' : '+') + amountOf(amount, digits, chart, locale)
   const size = Math.min(...chart.values.map(({ value }, i) => fit(context, written(value, i), { width: scale.slot * .94, size: Math.min(56, scale.slot * .3), least: 16, weight: 700 }).size))
   baseline(context, box, scale.level(0), now.enter(1))
-  spans(chart, now.value).forEach(([from, to], i) => {
+  bars.forEach(([from, to], i) => {
     const arrival = now.arrival(i)
     if (!arrival) return
     const [start, end] = [from, from + (to - from) * arrival].map(scale.level), light = Math.min(1, arrival * 2) * now.light(i)
     const shape = { x: scale.middle(i) - width / 2, y: Math.min(start, end), width, height: Math.abs(end - start), light }
     shape.colour = isSum(chart, i) ? accent : to < from ? ratings.bad : ratings.good
-    if (i) link(context, scale.level(now.value(source(chart, i - 1))), scale.middle(i - 1) + width / 2, shape.x, Math.min(1, arrival * 2))
+    if (i) link(context, scale.level(bars[i - 1][1]), scale.middle(i - 1) + width / 2, shape.x, Math.min(1, arrival * 2))
     apart(context, () => {
       context.globalAlpha = light
       bar(context, { ...shape, corners: 8 })
     })
     blocks.push(shape)
-    const isBelow = Math.max(from, to) <= 0, y = isBelow ? shape.y + shape.height + 14 : shape.y - size * 1.35
-    rise(context, { lines: [written(to - from, i)], size, weight: 700 }, { x: scale.middle(i), y, colour: ink, progress: arrival, align: 'center', opacity: now.light(i), halo: '#0a1a27' })
+    rise(context, { lines: [written(to - from, i)], size, weight: 700 }, { x: scale.middle(i), y: shape.y - size * 1.35, colour: ink, progress: arrival, align: 'center', opacity: now.light(i), halo: '#0a1a27' })
   })
   names(context, card, box, now, scale)
   unitText(context, card, box, now)
