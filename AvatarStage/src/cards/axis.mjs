@@ -4,6 +4,8 @@ import { decimals, format } from './number.mjs'
 import { fit, rise } from './text.mjs'
 
 const head = 78, foot = 74
+/** A block comes towards the audience and covers a little of what is below it. */
+const depth = 28
 /** With more points the amounts no longer stand side by side. */
 const crowded = 12
 /** The size of the names if some are missing, and of an amount that stands alone. */
@@ -17,10 +19,10 @@ const isBeside = ({ unit, values: { length } }) => Boolean(unit) && unit.length 
 const amountOf = (value, digits, chart, locale) => format(value, digits, locale) + (isBeside(chart) ? ' ' + chart.unit : '')
 
 /** The middle of every column, and the vertical place of a value between the texts. A low box has less room for them. */
-export function axis({ chart: { values } }, box, range) {
+export function axis({ chart: { values, solid } }, box, range) {
   const slot = box.width / values.length
   const most = box.height / 4, over = Math.min(head, most)
-  const top = box.y + over, bottom = box.y + box.height - Math.min(foot, most)
+  const top = box.y + over, bottom = box.y + box.height - Math.min(foot + (solid ? depth : 0), most)
   const least = range.low < 0 ? bottom - over : bottom
   const span = range.high - range.low || 1
   return {

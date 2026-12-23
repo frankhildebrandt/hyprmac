@@ -60,6 +60,8 @@ extension Card {
     package let series: [String]?
     /// The parts of an entry add up.
     package let stacked: Bool?
+    /// The bars come out of the display as blocks.
+    package let solid: Bool?
 
     init(_ value: Any) throws {
       var fields = try ObjectFields(value, in: "chart")
@@ -77,6 +79,7 @@ extension Card {
       unit = try fields.text("unit", limit: 24)
       self.series = series
       self.stacked = stacked ? true : nil
+      solid = try fields.flag("solid") ? true : nil
       try fields.finish()
       try check()
     }
@@ -92,6 +95,7 @@ extension Card {
     }
 
     private func check() throws {
+      guard solid == nil || kind == .bars else { throw CommandError("Only bars can be solid") }
       if kind == .ring {
         guard series == nil else { throw CommandError("A ring shows only one series") }
         guard values.allSatisfy({ $0.value >= 0 }) else {

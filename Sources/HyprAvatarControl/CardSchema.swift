@@ -108,6 +108,10 @@ extension Card {
           "description":
             "The parts of series add up: bars on top of each other, or areas for a line",
         ],
+        "solid": [
+          "type": "boolean",
+          "description": "Bars come out of the display as blocks of light in 3D",
+        ],
       ], ["kind", "values"],
       "Up to \(Chart.Kind.bars.limit) bars, \(Chart.Kind.line.limit) points of a line or \(Chart.Kind.ring.limit) shares of a ring"
     )

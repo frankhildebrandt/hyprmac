@@ -71,7 +71,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | Ein einleitender Satz zwischen Titel und Inhalt. |
 | `items` | Nummerierte Liste mit bis zu 8 Punkten. Mit `"bullets": true` stehen Punkte statt Zahlen davor. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
-| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen). |
+| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
@@ -143,6 +143,21 @@ Ohne `stacked` stehen die Balken nebeneinander, mit `"stacked": true` übereinan
 ihrer Summe. Linien werden damit zu gestapelten Flächen. Über dem Diagramm stehen die Namen
 in ihren Farben. Mit `focus` wählst du einen Eintrag, dann nennt jeder Name auch seinen
 Betrag. Gestapelte Werte beginnen bei 0, und ein Ring hat nur eine Reihe.
+
+#### Balken im Raum
+
+Mit `"solid": true` treten die Balken als leuchtende Quader aus dem Glas heraus, auch mit
+mehreren Reihen oder gestapelt. Am besten wirkt das auf einer großen Anzeige:
+
+```sh
+hyprmacctl avatar display set '{ "size": "cinema", "card": { "title": "Umsatz je Quartal",
+  "chart": { "kind": "bars", "solid": true, "unit": "Mio. €", "values": [
+    { "label": "Q1", "value": 2.1 }, { "label": "Q2", "value": 2.6 },
+    { "label": "Q3", "value": 2.4 }, { "label": "Q4", "value": 4.3 }] } } }'
+```
+
+Beim Vergrößern mit `zoom` und beim Wechsel der Folie sinken die Quader ins Glas zurück und
+kommen danach wieder hervor. Linien und Ringe bleiben flach.
 
 #### Abläufe und Architektur
 

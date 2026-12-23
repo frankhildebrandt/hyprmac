@@ -12,7 +12,7 @@ export function card(createCanvas = browserCanvas, paint = face) {
   const texture = liveTexture(canvas, { isOpaque: true })
   texture.anisotropy = 8
   const now = moment()
-  let content, areas = [], isFinished = false, wanted, timer, tick
+  let content, areas = [], blocks = [], isFinished = false, wanted, timer, tick
 
   /** shown is the number of visible entries, focus the entry that stands out. ends is the time at which a timer is over, image and images the loaded pictures of the card. */
   function set({ card: plain, image, images, shown, focus, ends }, time) {
@@ -40,8 +40,8 @@ export function card(createCanvas = browserCanvas, paint = face) {
   function draw(time) {
     if (!ticks(time) && isFinished) return
     isFinished = !now.moves(time)
-    paint(context, content, { ...now.at(time), remaining: timer === undefined ? undefined : timer - time })
+    blocks = paint(context, content, { ...now.at(time), remaining: timer === undefined ? undefined : timer - time })
     texture.needsUpdate = true
   }
-  return { texture, set, draw, area: entry => areas[entry - 1], dispose: () => texture.dispose() }
+  return { texture, set, draw, area: entry => areas[entry - 1], dispose: () => texture.dispose(), get blocks() { return blocks } }
 }

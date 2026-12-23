@@ -24,6 +24,14 @@ private func card(_ json: String) throws -> Card {
   #expect(try chart(#"{"label":"x","values":[1,2]},{"label":"z","values":[3,4]}"#) != first)
 }
 
+@Test func barsCanBeSolid() throws {
+  let chart = { (more: String) in
+    try card(#"{"kind":"bars","values":[{"label":"x","value":1}]\#(more)}"#).chart?.solid
+  }
+  #expect(try chart(#","solid":true"#) == true)
+  #expect(try chart(#","solid":false"#) == nil && chart("") == nil)
+}
+
 @Test(arguments: [
   (#"{"kind":"bars","series":["a"],"values":[{"label":"x","values":[1]}]}"#, "2 to 5 names"),
   (#"{"kind":"bars","series":["a","b"],"values":[{"label":"x","values":[1]}]}"#, "x as 2 numbers"),
@@ -31,6 +39,7 @@ private func card(_ json: String) throws -> Card {
   (#"{"kind":"bars","values":[{"label":"x","value":1,"values":[1,2]}]}"#, "needs series"),
   (#"{"kind":"bars","values":[{"label":"x","values":[1,2]}]}"#, "needs series"),
   (#"{"kind":"ring","series":["a","b"],"values":[{"label":"x","values":[1,2]}]}"#, "one series"),
+  (#"{"kind":"line","solid":true,"values":[{"value":1},{"value":2}]}"#, "Only bars"),
   (#"{"kind":"bars","stacked":true,"values":[{"label":"x","value":1}]}"#, "stacked needs series"),
   (
     #"{"kind":"bars","stacked":true,"series":["a","b"],"values":[{"label":"x","values":[1,-2]}]}"#,

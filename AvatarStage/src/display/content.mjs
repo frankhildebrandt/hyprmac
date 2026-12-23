@@ -45,5 +45,7 @@ export function contents(report, load = loadTexture, createCard = card) {
       }
     }
   }
-  return { set, ready, draw, settled: slides.settled, get isEmpty() { return !wanted } }
+  /** What stands out of the slide with this texture. */
+  const blocks = texture => [...cards.values()].find(card => card.texture === texture)?.blocks ?? []
+  return { set, ready, draw, blocks, settled: slides.settled, get isEmpty() { return !wanted } }
 }
