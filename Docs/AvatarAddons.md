@@ -217,6 +217,8 @@ KTX2-Texturen werden nicht unterstützt.
   Position, Drehung und Größe setzt die Bühne auf einer Gruppe um `root`.
 - Axo ist 1,5 Meter groß und steht beim Start in der Mitte. Ohne Angabe
   erscheint eine Requisite bei `x = 1`.
+- Baue eine Requisite in ihrer echten Größe. Die Kamera misst sie nach dem
+  Laden und nimmt sie mit ins Bild.
 - `castShadow = true` erzeugt weiche Bodenschatten bis etwa zwei Meter um die
   Figur. `shape.part`, `shape.oval` und `load.model` setzen es für deckende
   Körper selbst.
@@ -357,6 +359,8 @@ export default function gallery({ THREE, shape }) {
 
 - Lege den Boden auf `y = -0.005` und setze `castShadow = false` bei Boden und
   Wänden. Die Bühne zeichnet Schatten und Lichtflecken bei `y = 0`.
+- Bei der Voreinstellung `auto` richtet sich die Kamera nach Figur und
+  Requisiten, nicht nach der Kulisse.
 - Halte die Mitte und die Seite zum Publikum frei. Dort steht die Kamera, bei
   `wide` rund sieben Meter vor der Figur, in schmalen Fenstern weiter weg.
 - `update({}, time)` ist optional, etwa für Wasser oder Wolken.

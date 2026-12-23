@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Group, Mesh } from 'three'
+import { BoxGeometry, Group, Mesh } from 'three'
 import { loader } from '../src/addon/loader.mjs'
 import { holder } from '../src/addon/holder.mjs'
 import { ease } from '../src/addon/ease.mjs'
@@ -137,4 +137,17 @@ test('without a source the built-in item returns, or nothing', async () => {
   assert.equal(empty.children.length, 1)
   for (const place of [figure, room]) await place.use(undefined)
   assert.deepEqual([parent.children, empty.children], [[own], []])
+})
+
+test('a prop reports the space it takes up at its place and size', async () => {
+  const mesh = new Mesh(new BoxGeometry(1, 2, 1).translate(0, 1, 0))
+  const load = loader(library({ lamp: () => ({ root: new Group().add(mesh) }) }))
+  const set = props(new Group(), { create: load.create, report: assert.fail })
+  set.set([lamp({ yaw: 0, scale: 2 })], 0)
+  assert.deepEqual(set.boxes(), [])
+  await load.settled()
+  set.draw(5)
+  const [{ id, box }] = set.boxes()
+  assert.equal(id, 'lamp')
+  assert.deepEqual([box.min.toArray(), box.max.toArray()], [[0, 0, 1], [2, 4, 3]])
 })

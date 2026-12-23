@@ -48,7 +48,7 @@ test('a framing change ends in the requested shot', () => {
   view.set('wide', 10)
   view.place({ x: 0, z: 0 }, 20, 1)
   assert.ok(camera.position.length() > near * 2)
-  assert.deepEqual(Object.keys(shots), ['full', 'half', 'close', 'wide', 'side'])
+  assert.deepEqual(Object.keys(shots), ['auto', 'full', 'half', 'close', 'wide', 'side'])
 })
 
 test('the framing follows the height of another figure', () => {

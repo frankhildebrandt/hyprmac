@@ -1,15 +1,19 @@
 /** One place for an exchangeable item. A failing add-on is reported and never stops the stage. */
+import { Box3 } from 'three'
 import { castOnFloor } from '../room/shadow.mjs'
 
 export function holder({ create, parent, report, initial }) {
   let wanted, item = initial, failed = false
+  const bounds = new Box3()
   show(initial)
 
   function show(next) {
     item?.root.removeFromParent()
     item = next
     failed = false
+    bounds.makeEmpty()
     if (!item) return
+    bounds.setFromObject(item.root)
     castOnFloor(item.root)
     parent.add(item.root)
   }
@@ -35,5 +39,5 @@ export function holder({ create, parent, report, initial }) {
       report(wanted, error)
     }
   }
-  return { use, update, get item() { return item } }
+  return { use, update, bounds, get item() { return item } }
 }

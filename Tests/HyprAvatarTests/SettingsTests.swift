@@ -14,7 +14,7 @@ private func load(_ source: String) throws -> AvatarSettings {
 @Test func withoutAConfigurationNoShortcutIsTaken() throws {
   let settings = try AvatarSettings.read(URL(filePath: "/missing/config.lua"))
   #expect(settings.shortcuts.global.isEmpty && settings.shortcuts.local.isEmpty)
-  #expect(settings.light == "day" && settings.camera == .full && settings.language == nil)
+  #expect(settings.light == "day" && settings.camera == .auto && settings.language == nil)
 }
 
 @Test func theShippedExampleLoads() throws {

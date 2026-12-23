@@ -36,6 +36,7 @@ globalThis.avatar = {
       live.draw(time)
       live.show(state, time)
       await live.settled()
+      live.draw(time)
     }
     live.draw(seconds)
     return canvas.toDataURL('image/png')

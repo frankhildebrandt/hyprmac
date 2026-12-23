@@ -66,6 +66,7 @@ import HyprConfig
 
   private static func title(of shot: CameraShot) -> String {
     switch shot {
+    case .auto: "Figure and Props"
     case .full: "Full Figure"
     case .half: "Upper Body"
     case .close: "Face"

@@ -31,7 +31,7 @@ import WebKit
       WKUserScript(
         source: StageProblems.isolation, injectionTime: .atDocumentStart, forMainFrameOnly: false))
     configuration.userContentController.add(problems, name: StageProblems.name)
-    view = WKWebView(
+    view = StageWebView(
       frame: CGRect(x: 0, y: 0, width: 960, height: 640), configuration: configuration)
     super.init()
     view.navigationDelegate = self

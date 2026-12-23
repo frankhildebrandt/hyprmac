@@ -47,7 +47,7 @@ export function stage(canvas, report) {
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     scenery.update({}, time)
     furniture.draw(time)
-    frame.place(mark.position, time, canvas.width / canvas.height, actor.item.height)
+    frame.place(mark.position, time, canvas.width / canvas.height, actor.item.height, furniture.boxes())
     set.draw(time)
   }
   return { show, draw, resize, settled }

@@ -50,7 +50,12 @@ function prop(scene, options) {
     group.scale.setScalar(scale)
     place.update(calls.at(state.calls, time), time)
   }
-  return { set, draw, remove: () => group.removeFromParent() }
+  /** The space on the stage, empty until the add-on has loaded. */
+  function box() {
+    group.updateMatrix()
+    return place.bounds.clone().applyMatrix4(group.matrix)
+  }
+  return { set, draw, box, remove: () => group.removeFromParent() }
 }
 
 export function props(scene, options) {
@@ -71,5 +76,7 @@ export function props(scene, options) {
   function draw(time) {
     for (const item of shown.values()) item.draw(time)
   }
-  return { set, draw }
+
+  const boxes = () => [...shown].map(([id, item]) => ({ id, box: item.box() })).filter(({ box }) => !box.isEmpty())
+  return { set, draw, boxes }
 }

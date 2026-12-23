@@ -484,7 +484,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.activate"` | Die Bühne öffnen und nach vorn holen. Startet HyprAvatar bei Bedarf. |
 | `"avatar.light", "stage"` | Lichtstimmung wählen. Eingebaut sind `"day"`, `"studio"`, `"evening"`, `"stage"` und `"night"`. |
 | `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"` und `"bow"`. |
-| `"avatar.camera", "half"` | Bildausschnitt wählen. Weitere Werte sind `"full"`, `"close"`, `"wide"` und `"side"`. |
+| `"avatar.camera", "half"` | Bildausschnitt wählen. Weitere Werte sind `"auto"`, `"full"`, `"close"`, `"wide"` und `"side"`. |
 | `"avatar.move", -1.5, 0` | Zu einer Stelle in Metern gehen. |
 | `"avatar.turn", 30` | Die Figur in Grad drehen. `0` blickt ins Publikum. |
 | `"avatar.scene.set", '{"ambient":0.5}'` | Einzelne Werte der [Szene](HyprAvatar.md#szene-ändern) als JSON ändern. |

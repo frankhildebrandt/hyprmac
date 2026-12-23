@@ -6,7 +6,8 @@ package enum Gesture: String, CaseIterable, Codable, Sendable {
 }
 
 package enum CameraShot: String, CaseIterable, Codable, Sendable {
-  case full, half, close, wide, side
+  /// auto follows the size of the figure and of every prop on the stage.
+  case auto, full, half, close, wide, side
 }
 
 /// Everything that HyprAvatar can do. The command line, MCP, Lua and the menu share this list.

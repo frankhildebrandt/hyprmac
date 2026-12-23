@@ -5,7 +5,7 @@ import Testing
 @Test(arguments: [
   ["avatar.status"], ["avatar.scene.set", #"{"ambient":0.4}"#], ["avatar.scene.reset"],
   ["avatar.light", "stage"], ["avatar.gesture", "wave"], ["avatar.move", "-1.5", "2"],
-  ["avatar.turn", "-90"], ["avatar.camera", "half"], ["avatar.activate"], ["avatar.reload"],
+  ["avatar.turn", "-90"], ["avatar.camera", "half"], ["avatar.camera", "auto"], ["avatar.activate"], ["avatar.reload"],
   ["avatar.quit"], ["avatar.use", "robot"], ["avatar.prop.set", #"{"id":"lamp"}"#],
   ["avatar.prop.list"], ["avatar.prop.remove", "lamp"],
   ["avatar.prop.call", "lamp", "switch", "{}"],

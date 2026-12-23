@@ -4,7 +4,7 @@
 
 -- Light and camera at launch and after avatar.scene.reset.
 option("light", "day") -- day, studio, evening, stage, night or an own light
-option("camera", "full") -- full, half, close, wide or side
+option("camera", "auto") -- auto (figure and props), full, half, close, wide or side
 
 -- Installed add-ons that are on the stage from the start.
 -- option("avatar", "tin-robot")

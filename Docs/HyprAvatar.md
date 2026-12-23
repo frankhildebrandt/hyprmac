@@ -43,7 +43,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer` oder `bow`. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
-| `avatar.camera <shot>` | Bildausschnitt wählen: `full`, `half`, `close`, `wide` oder `side`. |
+| `avatar.camera <shot>` | Bildausschnitt wählen: `auto`, `full`, `half`, `close`, `wide` oder `side`. |
 | `avatar.use <addon>` | Eine installierte Figur oder einen Raum zeigen. Eingebaut sind `axo` und `construct`. |
 | `avatar.prop.list` | Alle Requisiten mit kurzem Prompt, Funktionen, Werten und aufgestellten IDs lesen. |
 | `avatar.prop.set <prop>` | Eine Requisite aufstellen oder verschieben. |
@@ -60,6 +60,16 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 `accepted` bestätigt, dass die Bühne den neuen Zustand übernommen hat. Eine
 Bewegung läuft danach noch. `stage` im Status meldet `loading`, `ready` oder
 `failed`, den Grund nennt `stageError`.
+
+### Kamera und Fenster
+
+`auto` ist die Voreinstellung. Der Ausschnitt richtet sich nach der Größe der
+Figur, nach allen Requisiten und nach der Form des Fensters. Kommt etwas dazu,
+wächst es oder wandert es, zieht die Kamera weich nach. Kulissen von Räumen
+zählen nicht mit. Alle anderen Ausschnitte bleiben bei der Figur.
+
+Du verschiebst das Fenster, indem du irgendwo auf der Bühne ziehst. Das geht
+auch gekachelt ohne Titelzeile und ohne das Fenster vorher zu aktivieren.
 
 ### Szene ändern
 

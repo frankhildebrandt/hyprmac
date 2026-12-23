@@ -8,7 +8,7 @@ package struct AvatarSettings: Equatable, Sendable {
   package private(set) var light = "day"
   /// An own choice wins over the light that a room brings along.
   private var chosenLight = false
-  package private(set) var camera = CameraShot.full
+  package private(set) var camera = CameraShot.auto
   package private(set) var lights = LightTable()
   private var cast: [String] = []
   private var props: [String] = []

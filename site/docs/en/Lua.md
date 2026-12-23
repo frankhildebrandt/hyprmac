@@ -454,7 +454,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.activate"` | Open the stage and bring it to the front. Launches HyprAvatar if needed. |
 | `"avatar.light", "stage"` | Choose a light. Built-in ones are `"day"`, `"studio"`, `"evening"`, `"stage"` and `"night"`. |
 | `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"` and `"bow"`. |
-| `"avatar.camera", "half"` | Choose a framing. Other values are `"full"`, `"close"`, `"wide"` and `"side"`. |
+| `"avatar.camera", "half"` | Choose a framing. Other values are `"auto"`, `"full"`, `"close"`, `"wide"` and `"side"`. |
 | `"avatar.move", -1.5, 0` | Walk to a mark in metres. |
 | `"avatar.turn", 30` | Turn the figure in degrees. `0` faces the audience. |
 | `"avatar.scene.set", '{"ambient":0.5}'` | Change single values of the [scene](HyprAvatar.md#change-the-scene) as JSON. |

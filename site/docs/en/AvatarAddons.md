@@ -216,6 +216,8 @@ not supported.
   position, rotation and size on a group around `root`.
 - Axo is 1.5 metres tall and starts in the middle. Without a position, a prop
   appears at `x = 1`.
+- Build a prop in its real size. The camera measures it after loading and
+  includes it in the picture.
 - `castShadow = true` gives soft floor shadows up to about two metres around the
   figure. `shape.part`, `shape.oval` and `load.model` set it for opaque bodies.
 - Use `MeshStandardMaterial` or `MeshPhysicalMaterial`. Lights and cameras do
@@ -355,6 +357,8 @@ export default function gallery({ THREE, shape }) {
 
 - Put the floor at `y = -0.005` and set `castShadow = false` on floor and walls.
   The stage draws shadows and pools of light at `y = 0`.
+- With the default framing `auto`, the camera follows the figure and the props,
+  not the scenery.
 - Keep the middle and the side towards the audience free. The camera stands
   there, about seven metres from the figure for `wide` and further away in narrow
   windows.

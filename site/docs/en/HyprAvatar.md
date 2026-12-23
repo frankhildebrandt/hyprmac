@@ -43,7 +43,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer` or `bow`. |
 | `avatar.move <x> <z>` | Walk to a mark. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
-| `avatar.camera <shot>` | Choose a framing: `full`, `half`, `close`, `wide` or `side`. |
+| `avatar.camera <shot>` | Choose a framing: `auto`, `full`, `half`, `close`, `wide` or `side`. |
 | `avatar.use <addon>` | Show an installed figure or room. `axo` and `construct` are built in. |
 | `avatar.prop.list` | Read all props with a short prompt, functions, values and the IDs on the stage. |
 | `avatar.prop.set <prop>` | Place or move a prop. |
@@ -60,6 +60,16 @@ The app must be running. MCP tools use the command name with underscores, so
 `accepted` confirms that the stage has taken over the new state. A movement
 continues after that. `stage` in the status is `loading`, `ready` or `failed`,
 and `stageError` gives the reason.
+
+### Camera and window
+
+`auto` is the default. The framing follows the size of the figure, all props and
+the shape of the window. When something is added, grows or moves, the camera
+follows smoothly. The scenery of rooms does not count. All other framings stay
+on the figure.
+
+Drag anywhere on the stage to move the window. This also works when it is tiled
+without a title bar, and without activating the window first.
 
 ### Change the scene
 
