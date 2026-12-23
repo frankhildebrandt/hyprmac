@@ -25,6 +25,9 @@ extension DisplayPatch {
       "description":
         "normal beside the figure, large as a wall for a talk, cinema as the largest one. It fills the picture and the figure is small.",
     ]
+    fields["projection"] = [
+      "type": "string", "enum": Display.Projection.allCases.map(\.rawValue),
+    ]
     fields["transition"] = [
       "type": "string", "enum": Display.Transition.allCases.map(\.rawValue),
       "description": "How a different slide arrives. dissolve by default.",

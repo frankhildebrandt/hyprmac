@@ -110,3 +110,12 @@ func anInvalidDisplayIsRejected(_ json: String) {
   try talk.fixture.runtime.start()
   #expect(talk.display == nil)
 }
+
+@Test(arguments: ["unfold", "scan", "tiles", "line"])
+func projectionAndSlideTransitionAreIndependent(_ projection: String) throws {
+  let json = #"{"card":{"title":"Hi"},"projection":"\#(projection)","transition":"slide"}"#
+  let slide = try DisplayPatch(json).applied(to: nil, sources: [], side: .right)
+  let fields = try Wire.decode(String(decoding: JSONEncoder().encode(slide), as: UTF8.self))
+  #expect(fields["projection"] as? String == projection)
+  #expect(slide.transition == .slide)
+}
