@@ -6,14 +6,6 @@ import Testing
 
 @testable import HyprBrowserApp
 
-@MainActor private func waitForIndex(_ search: T3Search) async throws {
-  let deadline = ContinuousClock.now + .seconds(2)
-  while search.loading {
-    try #require(ContinuousClock.now < deadline)
-    await Task.yield()
-  }
-}
-
 @Test @MainActor func theSameThreadStaysSelectedAcrossARefresh() async throws {
   try await withRuntime { runtime, client in
     try await runtime.perform(connectForSearch)
@@ -21,15 +13,13 @@ import Testing
     let session = try #require(runtime.session)
     let window = session.windows[0]
     var actions: [[String]] = []
-    let scene = BrowserScene(
-      window: window, settings: BrowserSettings(), profiles: session.workspaces
-    ) { actions.append($0) }
+    let scene = try BrowserScene(window.id, of: session) { actions.append($0) }
     scene.connections = runtime.connections
     let connection = try #require(scene.activeConnection)
     scene.showLocation(.new)
     scene.location?.input = "@t3"
     try await waitForDesktop(scene)
-    try await waitForIndex(connection.search)
+    try await waitUntil { !connection.search.loading }
     scene.moveLocation(by: 1)
     let selected = try #require(scene.selectedLocationID)
     let second = scene.threadMatches[1].thread
@@ -39,10 +29,10 @@ import Testing
     let response = try runtime.execute(searchThreads + ["@t3"], desktop: testDesktop)
     #expect(response["state"] as? String == "loading")
     #expect((response["threads"] as? [Message])?.isEmpty == true)
-    try await waitForIndex(connection.search)
+    try await waitUntil { !connection.search.loading }
     #expect(scene.threadMatches.map(\.title) == ["Revised"])
     #expect(scene.threadMatches.map(\.id) == [selected])
-    scene.update(window: window, settings: BrowserSettings(), profiles: session.workspaces)
+    try scene.update(window.id, of: session)
     scene.submitLocation()
     #expect(actions == [["browser.t3.open_web", window.id.uuidString, "new", selected.uuidString]])
     if let action = actions.first {
@@ -60,9 +50,7 @@ import Testing
     let session = try #require(runtime.session)
     let window = session.windows[0]
     var actions: [[String]] = []
-    let scene = BrowserScene(
-      window: window, settings: BrowserSettings(), profiles: session.workspaces
-    ) { actions.append($0) }
+    let scene = try BrowserScene(window.id, of: session) { actions.append($0) }
     scene.connections = runtime.connections
     let original = try #require(scene.activeConnection)
     scene.showLocation(.new)

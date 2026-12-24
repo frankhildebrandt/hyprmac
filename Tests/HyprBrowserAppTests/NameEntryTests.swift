@@ -7,10 +7,7 @@ import Testing
   var session = BrowserSession()
   let id = try session.activate("Work")
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: try session.window(id), settings: BrowserSettings(),
-    profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(id, of: session) { calls.append($0) }
   scene.beginNaming(.window)
   #expect(scene.nameEntry?.value == "Work")
   scene.nameEntry?.value = "  Project notes  "
@@ -23,10 +20,7 @@ import Testing
   var session = BrowserSession()
   let id = try session.activate("Work")
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: try session.window(id), settings: BrowserSettings(),
-    profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(id, of: session) { calls.append($0) }
   scene.beginNaming(.workspace)
   #expect(scene.nameEntry?.value == "")
   scene.nameEntry?.value = "Research"
@@ -39,10 +33,7 @@ import Testing
   var session = BrowserSession()
   let id = session.newWindow()
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: try session.window(id), settings: BrowserSettings(),
-    profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(id, of: session) { calls.append($0) }
   scene.beginNaming(.workspace)
   for input in ["  ", "current", UUID().uuidString, "default"] {
     scene.nameEntry?.value = input

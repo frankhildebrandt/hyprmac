@@ -8,9 +8,9 @@ import Testing
 @Test @MainActor func aThreadQueryOffersTheLocalEndpointWithoutStartingSignIn() async throws {
   try await withRuntime { runtime, client in
     let session = try #require(runtime.session)
-    let scene = BrowserScene(
-      window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
-    ) { _ in Issue.record("Typing or pressing Return must not start authentication") }
+    let scene = try BrowserScene(session.windows[0].id, of: session) { _ in
+      Issue.record("Typing or pressing Return must not start authentication")
+    }
     scene.connections = runtime.connections
     scene.showLocation(.new)
     scene.location?.input = "@t3"
@@ -30,9 +30,7 @@ import Testing
     let id = session.windows[0].id
     try session.createWorkspace("other")
     var calls: [[String]] = []
-    let scene = BrowserScene(
-      window: try session.window(id), settings: BrowserSettings(), profiles: session.workspaces
-    ) { calls.append($0) }
+    let scene = try BrowserScene(id, of: session) { calls.append($0) }
     scene.connections = runtime.connections
     scene.showLocation(.new)
     scene.location?.input = "@t3"
@@ -40,8 +38,7 @@ import Testing
     let entry = try #require(scene.location)
     await scene.connectForSearch(from: entry.id)
     try session.switchWorkspace("other", in: id)
-    try scene.update(
-      window: session.window(id), settings: BrowserSettings(), profiles: session.workspaces)
+    try scene.update(id, of: session)
     scene.showLocation(.new)
     scene.location?.input = "@t3"
     try await waitForDesktop(scene)

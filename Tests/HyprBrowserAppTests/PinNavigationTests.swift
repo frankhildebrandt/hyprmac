@@ -52,11 +52,7 @@ import Testing
 }
 
 @Test func onlyExplicitExternalGETLinksLeaveAPinForANewTab() throws {
-  var session = BrowserSession()
-  let window = session.newWindow()
-  let tab = try session.open("https://work.example", in: window)
-  try session.pin(tab, in: window, scope: .window)
-  let pin = try #require(try session.window(window).tabs.first?.pin)
+  let pin = try windowPin("https://work.example")
   let external = URL(string: "https://login.example/account")
   #expect(
     Navigation.route(
@@ -69,11 +65,7 @@ import Testing
 }
 
 @Test func aPopupCannotSwitchProfilesOrReplayAFormWithoutAnExplicitGETLink() throws {
-  var session = BrowserSession()
-  let window = session.newWindow()
-  let tab = try session.open("https://work.example", in: window)
-  try session.pin(tab, in: window, scope: .window)
-  let pin = try #require(try session.window(window).tabs.first?.pin)
+  let pin = try windowPin("https://work.example")
   let address = "https://login.example/account"
   let url = URL(string: address)
   #expect(Navigation.route(url, target: .newWindow, pin: pin) == .blocked)
@@ -129,11 +121,7 @@ import Testing
 }
 
 @Test func redirectsAndHistoryCannotDowngradeAnAlreadyUpgradedHTTPPin() throws {
-  var session = BrowserSession()
-  let window = session.newWindow()
-  let tab = try session.open("http://work.example", in: window)
-  try session.pin(tab, in: window, scope: .window)
-  let pin = try #require(try session.window(window).tabs.first?.pin)
+  let pin = try windowPin("http://work.example")
   let home = URL(string: "http://work.example")
   let secure = URL(string: "https://work.example/home")
   #expect(Navigation.route(secure, target: .main, pin: pin, source: home) == .allow)
@@ -143,11 +131,7 @@ import Testing
 }
 
 @Test func blockingANavigationKeepsTheHTTPSBoundaryUntilExplicitReload() throws {
-  var session = BrowserSession()
-  let window = session.newWindow()
-  let tab = try session.open("http://work.example", in: window)
-  try session.pin(tab, in: window, scope: .window)
-  let pin = try #require(try session.window(window).tabs.first?.pin)
+  let pin = try windowPin("http://work.example")
   var load = PageLoad(address: "https://work.example/dashboard")
   load.reject(.blocked, pinStart: pin.start)
   let downgrade = URL(string: "http://work.example/again")
@@ -163,11 +147,7 @@ import Testing
 }
 
 @Test func aLateRedirectOrResponseCannotResumeABlockedPinRequest() throws {
-  var session = BrowserSession()
-  let window = session.newWindow()
-  let tab = try session.open("work.example", in: window)
-  try session.pin(tab, in: window, scope: .window)
-  let pin = try #require(try session.window(window).tabs.first?.pin)
+  let pin = try windowPin("work.example")
   let destination = try #require(URL(string: "https://work.example/finish"))
   var load = PageLoad(address: pin.start)
   #expect(load.responsePolicy(destination, in: pin) == .allow)

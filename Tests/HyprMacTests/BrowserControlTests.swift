@@ -75,7 +75,7 @@ import Testing
   func startTestServer() async throws {
     launches += 1
     server = try LocalServer(directory: directory) { line in
-      Wire.reply(line, commands: Command.all) { args in ["accepted": args[1] == "Docs"] }
+      Wire.reply(line, commands: Command.all) { _ in [:] }
     }
   }
   await #expect(throws: CommandError.self) {

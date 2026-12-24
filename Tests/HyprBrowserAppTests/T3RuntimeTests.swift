@@ -43,11 +43,7 @@ private let status = ["browser.t3.status", "Docs"]
 }
 
 @MainActor func waitForT3(_ runtime: BrowserRuntime) async throws {
-  let deadline = ContinuousClock.now + .seconds(2)
-  while try runtime.execute(status)["busy"] as? Bool == true {
-    try #require(ContinuousClock.now < deadline)
-    await Task.yield()
-  }
+  try await waitUntil { try runtime.execute(status)["busy"] as? Bool != true }
 }
 
 @Test @MainActor func t3DisconnectWorksFromAWebPageAfterClosingTheLastThread() async throws {
@@ -61,11 +57,7 @@ private let status = ["browser.t3.status", "Docs"]
     #expect(before.windows.first?.tabs.map(\.address) == ["https://example.org"])
     #expect(await client.disconnections == 0)
     try runtime.execute(["browser.t3.disconnect", "Docs"])
-    let deadline = ContinuousClock.now + .seconds(2)
-    while await client.disconnections == 0 {
-      try #require(ContinuousClock.now < deadline)
-      await Task.yield()
-    }
+    try await waitUntil { await client.disconnections > 0 }
     #expect(await client.disconnections == 1)
     #expect(runtime.session == before)
     try runtime.execute(open)
@@ -321,7 +313,7 @@ private func handle(_ result: Message, _ field: String) throws -> String {
   }
 }
 
-@MainActor @Test func browserUpdateCommandsDoNotNavigateOrCreateWindows() async throws {
+@MainActor @Test func theUpdateStatusLeavesTheSessionUntouched() async throws {
   try await withRuntime { runtime, _ in
     let before = runtime.session
     let status = try runtime.execute(["browser.update.status"])

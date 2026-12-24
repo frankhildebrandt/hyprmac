@@ -30,11 +30,7 @@ import Testing
 
   private func perform(_ command: [String], in runtime: BrowserRuntime) async throws {
     try runtime.execute(command)
-    let deadline = ContinuousClock.now + .seconds(2)
-    while try runtime.execute(status)["busy"] as? Bool == true {
-      try #require(ContinuousClock.now < deadline)
-      await Task.yield()
-    }
+    try await waitForT3(runtime)
   }
 
   private func expireWithOutstandingWrite(in runtime: BrowserRuntime, resumable: Bool) async throws

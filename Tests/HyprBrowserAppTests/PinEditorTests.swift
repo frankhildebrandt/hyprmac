@@ -9,9 +9,7 @@ import Testing
   try session.pin(id, in: window, scope: .window)
   try session.open("example.com", in: window)
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: try session.window(window), settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(window, of: session) { calls.append($0) }
   scene.editPin(try #require(scene.matches.first))
   #expect(scene.pinEntry?.start == "https://swift.org")
   scene.pinEntry?.start = "swift.org/docs"
@@ -33,9 +31,9 @@ import Testing
   let window = session.newWindow()
   let id = try session.open("swift.org", in: window)
   try session.pin(id, in: window, scope: .workspace)
-  let scene = BrowserScene(
-    window: try session.window(window), settings: BrowserSettings(), profiles: session.workspaces
-  ) { _ in Issue.record("An invalid draft must remain local") }
+  let scene = try BrowserScene(window, of: session) { _ in
+    Issue.record("An invalid draft must remain local")
+  }
   let tab = try #require(scene.matches.first)
   for start in ["file:///tmp/secret", "about:blank", "other.example"] {
     scene.editPin(tab)
@@ -56,14 +54,13 @@ import Testing
   let window = session.newWindow()
   let id = try session.open("swift.org", in: window)
   try session.pin(id, in: window, scope: .window)
-  let scene = BrowserScene(
-    window: try session.window(window), settings: BrowserSettings(), profiles: session.workspaces
-  ) { _ in Issue.record("The stale pin draft must not be sent") }
+  let scene = try BrowserScene(window, of: session) { _ in
+    Issue.record("The stale pin draft must not be sent")
+  }
   scene.editPin(try #require(scene.matches.first))
   scene.pinEntry?.name = "Not saved"
   try session.pageChanged(id, in: window, address: "swift.org/docs", title: "Learn")
-  try scene.update(
-    window: session.window(window), settings: BrowserSettings(), profiles: session.workspaces)
+  try scene.update(window, of: session)
   #expect(scene.pinEntry?.name == "Not saved")
   switch change {
   case "profile":
@@ -77,8 +74,7 @@ import Testing
   case "naming": scene.beginNaming(.window)
   default: scene.focusAddress()
   }
-  try scene.update(
-    window: session.window(window), settings: BrowserSettings(), profiles: session.workspaces)
+  try scene.update(window, of: session)
   #expect(scene.pinEntry == nil)
   scene.submitPin()
 }
@@ -95,9 +91,9 @@ import Testing
   let otherPin = try session.open("other.example", in: another)
   try session.pin(otherPin, in: another, scope: .window)
   let foreign = try #require(try session.window(another).tabs.first)
-  let scene = BrowserScene(
-    window: try session.window(window), settings: BrowserSettings(), profiles: session.workspaces
-  ) { _ in Issue.record("The hidden pin must remain untouched") }
+  let scene = try BrowserScene(window, of: session) { _ in
+    Issue.record("The hidden pin must remain untouched")
+  }
   for tab in [hidden, foreign] {
     scene.editPin(tab)
     #expect(scene.pinEntry == nil)
