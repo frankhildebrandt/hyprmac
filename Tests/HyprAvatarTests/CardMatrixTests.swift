@@ -2,11 +2,6 @@ import HyprAvatarControl
 import HyprIPC
 import Testing
 
-private func card(_ json: String) throws -> Card {
-  let patch = try DisplayPatch(#"{"card":\#(json)}"#)
-  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
-}
-
 @Test func everyRowOfAMatrixIsAnEntry() throws {
   let matrix = try card(
     #"{"matrix":{"columns":["Tests","Lab"],"rows":[{"text":"Token","cells":["yes","open"]},{"text":"Networks","cells":["partial"]}]}}"#

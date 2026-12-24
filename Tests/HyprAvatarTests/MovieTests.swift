@@ -6,19 +6,8 @@ import Testing
 
 @testable import HyprAvatarApp
 
-@MainActor private func stage(_ work: (RuntimeFixture, _ movie: String) throws -> Void) throws {
-  let fixture = try RuntimeFixture()
-  defer { fixture.close() }
-  try fixture.runtime.start()
-  let movie = fixture.environment.root.appending(path: "work/clip.mp4")
-  try FileManager.default.createDirectory(
-    at: movie.deletingLastPathComponent(), withIntermediateDirectories: true)
-  try redThenBlue.write(to: movie)
-  try work(fixture, movie.path)
-}
-
 @MainActor @Test func theDisplayShowsAMovie() throws {
-  try stage { fixture, movie in
+  try withFile("clip.mp4", redThenBlue) { fixture, movie in
     try fixture.runtime.execute(["avatar.display.set", #"{"file":"\#(movie)","loop":true}"#])
     let display = try #require(fixture.shown.last?.display)
     #expect(display.source.hasSuffix(".clip") && display.loop == true)
@@ -32,7 +21,7 @@ import Testing
 }
 
 @MainActor @Test func theClipHoldsEveryFrameInTheOrderOfDecoding() throws {
-  try stage { fixture, movie in
+  try withFile("clip.mp4", redThenBlue) { fixture, movie in
     let clip = try MovieClip(URL(filePath: movie))
     #expect(clip.header.codec.hasPrefix("avc1.") && clip.header.samples.count == 20)
     #expect(clip.header.width == 64 && clip.header.height == 36)
@@ -42,7 +31,7 @@ import Testing
 }
 
 @MainActor @Test func aPlayingDeckShowsTheWholeMovie() throws {
-  try stage { fixture, movie in
+  try withFile("clip.mp4", redThenBlue) { fixture, movie in
     let plan = try DeckPlan(
       #"{"autoplay":true,"slides":[{"file":"\#(movie)"},{"card":{"title":"a"}}]}"#)
     let deck = try plan.deck(
@@ -52,7 +41,7 @@ import Testing
 }
 
 @MainActor @Test func aMovieAlsoFillsTheBackdropAndReturnsAfterARestart() throws {
-  try stage { fixture, movie in
+  try withFile("clip.mp4", redThenBlue) { fixture, movie in
     try fixture.runtime.execute(["avatar.photo.set", #"{"file":"\#(movie)","zoom":1.2}"#])
     let photo = try #require(fixture.shown.last?.photo)
     #expect(photo.source.hasPrefix("/photos/") && photo.source.hasSuffix(".clip"))
@@ -63,7 +52,7 @@ import Testing
 }
 
 @MainActor @Test func aCardShowsNoMovieAndAMovieMustBeReadable() throws {
-  try stage { fixture, movie in
+  try withFile("clip.mp4", redThenBlue) { fixture, movie in
     #expect(throws: CommandError.self) {
       try fixture.runtime.execute([
         "avatar.display.set", #"{"card":{"title":"a","picture":"\#(movie)"}}"#,
@@ -85,10 +74,9 @@ import Testing
   #expect(AvatarCommand.files(["avatar.gesture", "wave"]).isEmpty)
 }
 
-@MainActor @Test func aLongMovieIsPreparedInTheBackgroundOnlyOnce() async throws {
-  let fixture = try RuntimeFixture()
-  defer { fixture.close() }
-  let queue = PictureIntake(PictureStore(fixture.environment.root, .slides))
+/// The movie counts as read again for the last request, because its copy is not there.
+@Test func requestsShareTheRunningPreparationOfALongMovie() throws {
+  let queue = PictureIntake(PictureStore(URL(filePath: "/nowhere"), .slides))
   let reads = Mutex(0)
   let gate = DispatchSemaphore(value: 0)
   @Sendable func ask(_ patience: Duration) throws {
@@ -103,14 +91,12 @@ import Testing
   #expect(throws: CommandError.self) { try ask(.milliseconds(30)) }
   #expect(reads.withLock(\.self) == 1)
   for _ in 0..<2 { gate.signal() }
-  try await Task.detached { try ask(.seconds(10)) }.value
+  try ask(.seconds(10))
 }
 
 /// Reading a damaged movie again would only block the app, and nobody would ever learn the reason.
-@MainActor @Test func aMovieThatFailsLateNamesItsReasonToTheNextTry() async throws {
-  let fixture = try RuntimeFixture()
-  defer { fixture.close() }
-  let queue = PictureIntake(PictureStore(fixture.environment.root, .slides))
+@Test func aMovieThatFailsLateNamesItsReasonToTheNextTry() async throws {
+  let queue = PictureIntake(PictureStore(URL(filePath: "/nowhere"), .slides))
   let reads = Mutex(0)
   @Sendable func ask(_ patience: Duration) throws {
     try queue.prepare(["/damaged.mov"], patience: patience) { _ in

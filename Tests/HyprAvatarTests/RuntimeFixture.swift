@@ -4,6 +4,25 @@ import HyprIPC
 
 @testable import HyprAvatarApp
 
+/// The least that describes an add-on. More fields begin with a comma.
+func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -> String {
+  #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"\#(more)}"#
+}
+
+/// Run an app that finds a file with this content in its work folder.
+@MainActor func withFile(
+  _ name: String, _ content: Data, _ work: (RuntimeFixture, _ file: String) throws -> Void
+) throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  let file = fixture.environment.root.appending(path: "work/" + name)
+  try FileManager.default.createDirectory(
+    at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+  try content.write(to: file)
+  try work(fixture, file.path)
+}
+
 /// The camera of a test. It draws nothing.
 @MainActor final class Shoot {
   let talk: FilmTalk
@@ -91,9 +110,9 @@ import HyprIPC
   {
     let folder = environment.root.appending(path: "work/" + id)
     try? FileManager.default.removeItem(at: folder)
-    let manifest =
-      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"}"#
-    let content = ["addon.json": manifest, "main.js": "export default () => ({})"]
+    let content = [
+      "addon.json": addonManifest(id, kind), "main.js": "export default () => ({})",
+    ]
     for (name, text) in content.merging(files, uniquingKeysWith: { $1 }) where !text.isEmpty {
       let file = folder.appending(path: name)
       try FileManager.default.createDirectory(
@@ -105,7 +124,11 @@ import HyprIPC
 
   /// Install an add-on and let the user agree.
   func install(_ id: String, _ kind: String = "prop") throws {
-    try runtime.execute(["avatar.addon.install", addon(id, kind)])
+    try install(from: addon(id, kind))
+  }
+
+  func install(from folder: String) throws {
+    try runtime.execute(["avatar.addon.install", folder])
     if !questions.isEmpty { questions.removeFirst().answer(true) }
   }
 

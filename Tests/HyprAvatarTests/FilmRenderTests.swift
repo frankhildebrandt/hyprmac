@@ -25,9 +25,8 @@ import Testing
   func install(_ id: String, module: String) throws {
     let prop = addons.appending(path: id)
     try FileManager.default.createDirectory(at: prop, withIntermediateDirectories: true)
-    let manifest =
-      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"prop","main":"main.js","prompt":"A \#(id)"}"#
-    try manifest.write(to: prop.appending(path: "addon.json"), atomically: true, encoding: .utf8)
+    try addonManifest(id).write(
+      to: prop.appending(path: "addon.json"), atomically: true, encoding: .utf8)
     try module.write(to: prop.appending(path: "main.js"), atomically: true, encoding: .utf8)
   }
 

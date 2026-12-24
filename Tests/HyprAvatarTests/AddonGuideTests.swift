@@ -30,9 +30,7 @@ func theAgentGuideShowsTheTestedExamples(_ docs: String) throws {
   defer { fixture.close() }
   try fixture.runtime.start()
   for id in ["lucky-wheel", "tin-robot", "gallery", "nordlicht"] {
-    let folder = root.appending(path: "Examples/avatar-addons/" + id).path
-    try fixture.runtime.execute(["avatar.addon.install", folder])
-    if !fixture.questions.isEmpty { fixture.questions.removeFirst().answer(true) }
+    try fixture.install(from: root.appending(path: "Examples/avatar-addons/" + id).path)
   }
   #expect(try fixture.runtime.execute(["avatar.status"])["configError"] == nil)
   #expect(fixture.runtime.settings.shortcuts.local.count == 1)

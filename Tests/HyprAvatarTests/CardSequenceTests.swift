@@ -2,11 +2,6 @@ import HyprAvatarControl
 import HyprIPC
 import Testing
 
-private func card(_ json: String) throws -> Card {
-  let patch = try DisplayPatch(#"{"card":\#(json)}"#)
-  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
-}
-
 private func mermaid(_ lines: String...) throws -> Card.Sequence {
   let text = lines.joined(separator: "\n")
   return try #require(try card(Wire.encode(["sequence": text])).sequence)
@@ -61,10 +56,7 @@ func aFaultySequenceNamesItsFault(_ json: String, _ reason: String) {
 }
 
 private func slide(_ message: String) throws -> Card? {
-  let talk = try TalkFile.expanded(#"{"file":"/talks/a.md"}"#) { _ in
-    "# Sign-in\n\n```mermaid\nsequenceDiagram\n  \(message)\n```"
-  }
-  return try DeckPlan(talk).deck(pages: [], side: .right) { $0 }.slides.first?.display?.card
+  try slides("# Sign-in\n\n```mermaid\nsequenceDiagram\n  \(message)\n```").first?.display?.card
 }
 
 @Test func aSequenceDiagramInAMarkdownTalkIsDrawn() throws {
@@ -72,7 +64,7 @@ private func slide(_ message: String) throws -> Card? {
   #expect(card?.sequence?.messages.count == 1 && card?.code == nil)
 }
 
-/// Such a talk opened before the stage could draw sequence diagrams.
+/// A diagram that a card cannot draw must not keep the talk from opening.
 @Test(arguments: ["A->>B:", "A->>A: Alone", "participant A@{ \"type\": \"queue\" }"])
 func aSequenceDiagramWithoutRoomOnACardStaysSourceCode(_ message: String) throws {
   let card = try slide(message)

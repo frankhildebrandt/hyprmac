@@ -33,9 +33,8 @@ private let examples = URL(filePath: #filePath).deletingLastPathComponent()
     let folder = directory.appending(path: id)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let bounds = space.map { #","space":\#($0)"# } ?? ""
-    let manifest =
-      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"\#(bounds)}"#
-    try manifest.write(to: folder.appending(path: "addon.json"), atomically: true, encoding: .utf8)
+    try addonManifest(id, kind, bounds).write(
+      to: folder.appending(path: "addon.json"), atomically: true, encoding: .utf8)
     try module.write(to: folder.appending(path: "main.js"), atomically: true, encoding: .utf8)
     for (name, data) in files { try data.write(to: folder.appending(path: name)) }
     try install(folder)

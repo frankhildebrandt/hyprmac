@@ -102,10 +102,7 @@ func aFaultyManifestNamesItsFault(_ change: (old: String, new: String, reason: S
   #expect(try spin.values(#"{"field":5}"#, keeping: first)["mood"] == .text("wild"))
 }
 
-@Test(arguments: [
-  #"{"field":9}"#, #"{"field":1.5}"#, #"{"field":true}"#, #"{"sound":1}"#, #"{"mood":"angry"}"#,
-  #"{"force":1}"#, "[]", "",
-])
+@Test(arguments: [#"{"field":1.5}"#, #"{"field":true}"#, "[]", ""])
 func aCallOutsideTheDeclarationIsRefused(_ values: String) throws {
   let spin = try #require(try AddonManifest(wheel).functions["spin"])
   #expect(throws: CommandError.self) { try spin.values(values, keeping: spin.defaults) }

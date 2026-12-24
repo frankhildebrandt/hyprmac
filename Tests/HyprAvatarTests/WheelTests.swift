@@ -5,18 +5,10 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private let folder = WheelShow.folder
-
-private func wheel() throws -> Addon {
-  let json = try String(contentsOf: folder.appending(path: "addon.json"), encoding: .utf8)
-  return Addon(manifest: try AddonManifest(json), revision: 1)
-}
-
 private let lunch = "Pizza\nSushi\nBurger\nSalat\nPasta"
 
 @Test func onlyAPropWithTheWheelContractCanOptIn() throws {
-  let json = try String(contentsOf: folder.appending(path: "addon.json"), encoding: .utf8)
-  let manifest = try Wire.decode(json)
+  let manifest = try Wire.decode(WheelShow.manifest())
   for (key, value) in [("kind", "room"), ("behavior", "unknown")] {
     var changed = manifest
     changed[key] = value
@@ -42,7 +34,7 @@ private let lunch = "Pizza\nSushi\nBurger\nSalat\nPasta"
 func anIncompatibleWheelDeclarationNamesTheFault(_ old: String, _ new: String, _ hint: String)
   throws
 {
-  let json = try String(contentsOf: folder.appending(path: "addon.json"), encoding: .utf8)
+  let json = try WheelShow.manifest()
   let error = #expect(throws: CommandError.self) {
     try AddonManifest(json.replacingOccurrences(of: old, with: new))
   }
@@ -56,7 +48,7 @@ func anIncompatibleWheelDeclarationNamesTheFault(_ old: String, _ new: String, _
   ("Pizza\n1234567890123", "12 characters"),
 ])
 func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hint: String) throws {
-  let addon = try wheel()
+  let addon = try WheelShow.addon()
   var prop = Prop(id: "lunch", addon: addon)
   try prop.call("fill", Wire.encode(["entries": lunch]), of: addon)
   let before = prop
@@ -68,7 +60,7 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
 }
 
 @Test func aRefillKeepsWholeEmojiAndUsesOneLinePerFieldOnTheStage() throws {
-  let addon = try wheel()
+  let addon = try WheelShow.addon()
   var prop = Prop(id: "lunch", addon: addon)
   let row = String(repeating: "👩🏽‍💻", count: 12)
   for text in [lunch, " \t🍕  \r\n\(row) ", "🍕\r\(row)"] {
@@ -81,7 +73,7 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
 }
 
 @Test func fillRequiresVisibleEntriesWithinTheOriginalByteLimit() throws {
-  let addon = try wheel()
+  let addon = try WheelShow.addon()
   var prop = Prop(id: "lunch", addon: addon)
   let row = "👩🏽‍💻👩🏽‍💻👩🏽‍💻🍕"
   let text = Array(repeating: row, count: 10).joined(separator: "\n") + "x"
@@ -99,7 +91,7 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
 }
 
 @Test func aSpinChecksTheCurrentFieldCountOfItsOwnWheel() throws {
-  let addon = try wheel()
+  let addon = try WheelShow.addon()
   var first = Prop(id: "lunch", addon: addon)
   var second = Prop(id: "numbers", addon: addon)
   try first.call("fill", Wire.encode(["entries": lunch]), of: addon)
@@ -118,7 +110,7 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
 }
 
 @Test func refillingStartsAtOneWithoutPlayingAnotherSpinOrLosingTheSettings() throws {
-  let addon = try wheel()
+  let addon = try WheelShow.addon()
   var prop = Prop(id: "lunch", addon: addon)
   let rows = (1...12).map(String.init).joined(separator: "\n")
   try prop.call("fill", Wire.encode(["entries": rows]), of: addon)
@@ -135,8 +127,7 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
 }
 
 @Test func anUnmarkedPropOwnsItsFunctionsEvenUnderTheOldWheelID() throws {
-  let json = try String(contentsOf: folder.appending(path: "addon.json"), encoding: .utf8)
-  var plain = try Wire.decode(json)
+  var plain = try Wire.decode(WheelShow.manifest())
   plain["behavior"] = nil
   let old = Addon(manifest: try AddonManifest(Wire.encode(plain)), revision: 0)
   var prop = Prop(id: "lunch", addon: old)
@@ -144,17 +135,14 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
   try prop.call("spin", #"{"field":12}"#, of: old)
   try prop.call("draw", "{}", of: old)
   #expect(prop.calls["draw"]?.serial == 1 && prop.calls["spin"]?.values["field"] == .number(12))
-  let updated = prop.updated(to: try wheel())
+  let updated = prop.updated(to: try WheelShow.addon())
   #expect(updated.calls["fill"]?.values["entries"] == .text("1\n2\n3\n4\n5\n6\n7\n8"))
   #expect(updated.calls["spin"]?.values["field"] == .number(1))
 }
 
 @Test func aLiveDrawChoosesOnceForTheStageTheTalkAndTheSavedScene() throws {
-  let lights = LightTable()
-  let addons = ["lucky-wheel": try wheel()]
-  var stage = try StageState(light: "day", camera: .auto, lights: lights)
-  let place = ["avatar.prop.set", #"{"id":"lunch","addon":"lucky-wheel"}"#]
-  try stage.apply(place, lights: lights, addons: addons)
+  let show = try WheelShow()
+  var (stage, lights, addons) = (show.stage, show.lights, show.addons)
   stage.open(addons)
   let fill = ["avatar.prop.call", "lunch", "fill", try Wire.encode(["entries": lunch])]
   _ = try stage.keep(fill, lights: lights, addons: addons)
@@ -184,7 +172,7 @@ func invalidEntriesExplainTheProblemAndLeaveTheWheelIntact(_ text: String, _ hin
 
 @Test func aSpinLocksOnlyItsOwnWheelForFourSecondsOfLiveTime() throws {
   let lights = LightTable()
-  let addons = ["lucky-wheel": try wheel()]
+  let addons = ["lucky-wheel": try WheelShow.addon()]
   var stage = try StageState(light: "day", camera: .auto, lights: lights)
   let now = Date.now
   for id in ["one", "two"] {

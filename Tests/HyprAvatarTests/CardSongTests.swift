@@ -12,17 +12,6 @@ private let quietThenLoud: Data = {
   return Recording(samples: samples, rate: 8000).wav
 }()
 
-@MainActor private func stage(_ work: (RuntimeFixture, _ song: String) throws -> Void) throws {
-  let fixture = try RuntimeFixture()
-  defer { fixture.close() }
-  try fixture.runtime.start()
-  let song = fixture.environment.root.appending(path: "work/song.wav")
-  try FileManager.default.createDirectory(
-    at: song.deletingLastPathComponent(), withIntermediateDirectories: true)
-  try quietThenLoud.write(to: song)
-  try work(fixture, song.path)
-}
-
 private func command(_ song: String, _ rest: String = "") -> [String] {
   [
     "avatar.display.set",
@@ -41,7 +30,7 @@ private func command(_ song: String, _ rest: String = "") -> [String] {
 }
 
 @MainActor @Test func theDisplayShowsTheCourseOfASong() throws {
-  try stage { fixture, song in
+  try withFile("song.wav", quietThenLoud) { fixture, song in
     try fixture.runtime.execute(command(song))
     let first = try #require(fixture.shown.last?.display)
     #expect(first.card?.entries == 2 && first.card?.song?.file.hasSuffix(".wave") == true)
@@ -55,7 +44,7 @@ private func command(_ song: String, _ rest: String = "") -> [String] {
 }
 
 @MainActor @Test func onlyASongIsShownAsASong() throws {
-  try stage { fixture, song in
+  try withFile("song.wav", quietThenLoud) { fixture, song in
     let picture = fixture.environment.root.appending(path: "work/song.txt").path
     try "text".write(toFile: picture, atomically: true, encoding: .utf8)
     for faulty in [

@@ -85,11 +85,8 @@ func anUnknownChoiceIsRejected(_ choice: String) {
 
 @MainActor @Test func theChosenVoiceSpeaksAndSurvivesARestart() async throws {
   let google = FakeGoogle()
-  let fixture = try RuntimeFixture(
-    config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#, google: google)
+  let fixture = try speaking(google)
   defer { fixture.close() }
-  try fixture.runtime.start()
-  fixture.runtime.useVoiceKey("cloud", for: .cloud)
   fixture.runtime.useVoiceKey("gemini", for: .gemini)
   try fixture.runtime.execute(["avatar.voice.set", gemini])
   _ = try await fixture.call("avatar.say", ["text": "[laut] Guten Tag."])
@@ -120,11 +117,8 @@ func anUnknownChoiceIsRejected(_ choice: String) {
 
 @MainActor @Test func aTalkIsSpokenAnewByAnotherVoice() async throws {
   let google = FakeGoogle()
-  let fixture = try RuntimeFixture(
-    config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#, google: google)
+  let fixture = try speaking(google)
   defer { fixture.close() }
-  try fixture.runtime.start()
-  fixture.runtime.useVoiceKey("cloud", for: .cloud)
   let deck: Message = ["slides": [["card": ["title": "a"], "say": "Guten Tag."]]]
   _ = try await fixture.call("avatar.deck.open", ["deck": deck])
   try fixture.runtime.execute(["avatar.voice.set", #"{"voice":"Puck"}"#])
@@ -156,7 +150,7 @@ func anUnknownChoiceIsRejected(_ choice: String) {
   }
 }
 
-@MainActor @Test func theConfigurationChoosesModelVoiceLanguageAndStyle() throws {
+@Test func theConfigurationChoosesModelVoiceLanguageAndStyle() throws {
   let voice = try AvatarSettings.read(
     from: """
       voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "en-GB", style = "calm" })

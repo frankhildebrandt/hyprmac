@@ -35,43 +35,41 @@ private func run(
   return (process.terminationStatus, fields ?? [:])
 }
 
-@Suite struct ExampleScriptTests {
-  @Test func aQuestionOfClaudeCodeBecomesAMessage() throws {
-    let long = String(repeating: "Darf ich? ", count: 60)
-    let (code, notice) = try run(
+@Test func aQuestionOfClaudeCodeBecomesAMessage() throws {
+  let long = String(repeating: "Darf ich? ", count: 60)
+  let (code, notice) = try run(
+    "avatar-claude-hook.sh",
+    input: """
+      {"session_id":"ab-12","cwd":"/Users/me/tea \\"shop\\"","hook_event_name":"Notification",
+       "message":"\(long)"}
+      """)
+  #expect(code == 0)
+  #expect(notice["title"] as? String == "tea \"shop\"")
+  #expect(notice["kind"] as? String == "message")
+}
+
+/// The same notice changes, so that a finished session shows no old question.
+@Test func theEndOfATurnReplacesTheQuestion() throws {
+  func notice(_ event: String) throws -> [String: Any] {
+    try run(
       "avatar-claude-hook.sh",
-      input: """
-        {"session_id":"ab-12","cwd":"/Users/me/tea \\"shop\\"","hook_event_name":"Notification",
-         "message":"\(long)"}
-        """)
-    #expect(code == 0)
-    #expect(notice["title"] as? String == "tea \"shop\"")
-    #expect(notice["kind"] as? String == "message")
+      input: #"{"session_id":"ab-12","cwd":"/tea","hook_event_name":"\#(event)","message":"?"}"#
+    ).notice
   }
+  let end = try notice("Stop")
+  #expect(end["kind"] as? String == "success")
+  #expect(end["id"] as? String == (try notice("Notification")["id"] as? String))
+}
 
-  /// The same notice changes, so that a finished session shows no old question.
-  @Test func theEndOfATurnReplacesTheQuestion() throws {
-    func notice(_ event: String) throws -> [String: Any] {
-      try run(
-        "avatar-claude-hook.sh",
-        input: #"{"session_id":"ab-12","cwd":"/tea","hook_event_name":"\#(event)","message":"?"}"#
-      ).notice
-    }
-    let end = try notice("Stop")
-    #expect(end["kind"] as? String == "success")
-    #expect(end["id"] as? String == (try notice("Notification")["id"] as? String))
-  }
+@Test func aMissingStageDoesNotDisturbClaudeCode() throws {
+  let input = #"{"session_id":"ab","cwd":"/tea","hook_event_name":"Stop"}"#
+  #expect(try run("avatar-claude-hook.sh", input: input, stageCode: 2).code == 0)
+}
 
-  @Test func aMissingStageDoesNotDisturbClaudeCode() throws {
-    let input = #"{"session_id":"ab","cwd":"/tea","hook_event_name":"Stop"}"#
-    #expect(try run("avatar-claude-hook.sh", input: input, stageCode: 2).code == 0)
-  }
-
-  @Test(arguments: [("true", 0, "success"), ("false", 1, "error")])
-  func aCommandReportsItsEndAndKeepsItsCode(_ name: String, _ code: Int32, _ kind: String) throws {
-    let result = try run("avatar-run.sh", [name, "a \"b\""], stageCode: 2)
-    #expect(result.code == code)
-    #expect(result.notice["title"] as? String == "\(name) a \"b\"")
-    #expect(result.notice["kind"] as? String == kind)
-  }
+@Test(arguments: [("true", 0, "success"), ("false", 1, "error")])
+func aCommandReportsItsEndAndKeepsItsCode(_ name: String, _ code: Int32, _ kind: String) throws {
+  let result = try run("avatar-run.sh", [name, "a \"b\""], stageCode: 2)
+  #expect(result.code == code)
+  #expect(result.notice["title"] as? String == "\(name) a \"b\"")
+  #expect(result.notice["kind"] as? String == kind)
 }

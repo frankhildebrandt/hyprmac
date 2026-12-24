@@ -2,11 +2,6 @@ import HyprAvatarControl
 import HyprIPC
 import Testing
 
-private func card(_ json: String) throws -> Card {
-  let patch = try DisplayPatch(#"{"card":\#(json)}"#)
-  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
-}
-
 @Test func everyTaskOnABoardIsAnEntry() throws {
   let board = try card(
     #"{"board":{"lanes":["You","CI"],"entries":[{"text":"PR 564","lane":"CI","note":"Mac build","rating":"warning"},{"text":"PR 569","lane":"You"},{"text":"PR 566","lane":"You"}]}}"#

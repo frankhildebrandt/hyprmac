@@ -2,11 +2,6 @@ import HyprAvatarControl
 import HyprIPC
 import Testing
 
-private func card(_ json: String) throws -> Card {
-  let patch = try DisplayPatch(#"{"card":\#(json)}"#)
-  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
-}
-
 @Test func everyPeriodOfATimelineIsAnEntry() throws {
   let plan = try card(
     #"{"timeline":{"today":"2026-03-10","entries":[{"text":"Plan","from":"2026-01-12","to":"2026-02","state":"done","note":"5 weeks"},{"text":"Launch","from":"2026"}]}}"#

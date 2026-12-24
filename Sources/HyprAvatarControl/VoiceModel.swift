@@ -1,5 +1,3 @@
-import HyprIPC
-
 /// A speech model of Google. Older voices of Google Cloud have further ones, such as Neural2.
 package struct VoiceModel: RawRepresentable, Codable, Hashable, Sendable {
   package let rawValue: String

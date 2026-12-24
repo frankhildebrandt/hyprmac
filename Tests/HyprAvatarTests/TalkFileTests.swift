@@ -5,12 +5,6 @@ import Testing
 
 @testable import HyprAvatarApp
 
-/// The slides of a Markdown file as the display would show them.
-private func slides(_ markdown: String) throws -> [Deck.Slide] {
-  try DeckPlan(TalkFile.expanded(#"{"file":"/talks/year.md"}"#) { _ in markdown })
-    .deck(pages: [], side: .right) { $0 }.slides
-}
-
 @Test func headingsAndRulesBeginNewSlides() throws {
   let deck = try slides(
     """

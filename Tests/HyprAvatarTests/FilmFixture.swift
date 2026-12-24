@@ -1,6 +1,5 @@
 import Foundation
 import HyprAvatarControl
-import HyprIPC
 
 @testable import HyprAvatarApp
 
@@ -17,6 +16,14 @@ import HyprIPC
   try voice.prepare(talk.words, patience: .seconds(10))
   return FilmTalk(deck: talk, stage: stage, voice: voice, lights: lights, addons: addons)
     .script(sizes)
+}
+
+/// Directs an empty stage whose time only passes when the test moves its clock.
+@MainActor func director(_ clock: FilmClock) throws -> Director {
+  let lights = LightTable()
+  return Director(
+    try StageState(light: "day", camera: .auto, lights: lights), clock: clock,
+    voice: try spokenVoice(), equipment: { (lights, [:]) }, present: { _ in }, play: { _ in })
 }
 
 /// A talk whose voice is still missing.
