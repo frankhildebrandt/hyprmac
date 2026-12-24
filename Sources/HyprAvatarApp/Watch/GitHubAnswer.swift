@@ -21,6 +21,7 @@ struct GitHubAnswer {
   private struct Merged: Decodable {
     let number: Int
     let title: String
+    let headRefName: String
     let mergedAt: Date
   }
 
@@ -40,16 +41,19 @@ struct GitHubAnswer {
     repositories = parts.filter { $0.key != "viewer" }.sorted { $0.key < $1.key }.map(\.value)
   }
 
-  func report(now: Date) -> WorkReport {
+  /// The keys of the projects in Jira tell which words are tickets.
+  func report(now: Date, jira: [String]) -> WorkReport {
     var report = WorkReport()
     for repository in repositories {
       let name = repositories.count > 1 ? repository.name ?? "" : ""
       let open = repository.open?.nodes ?? []
-      report.items += open.map { $0.item(in: name, viewer: viewer) }
+      report.items += open.map { $0.item(in: name, viewer: viewer, jira: jira) }
       report.items += (repository.merged?.nodes ?? [])
         .filter { now.timeIntervalSince($0.mergedAt) < Self.day }
         .map {
-          WorkItem(id: "\(name)#\($0.number)", title: $0.title, lane: .done, updated: $0.mergedAt)
+          WorkItem(
+            id: "\(name)#\($0.number)", title: $0.title, lane: .done, updated: $0.mergedAt,
+            ticket: WorkLink.ticket(in: [$0.title, $0.headRefName], of: jira))
         }
       report.omitted += (repository.open?.totalCount ?? 0) - open.count
     }

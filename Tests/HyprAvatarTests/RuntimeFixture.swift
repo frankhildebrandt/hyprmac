@@ -36,7 +36,7 @@ import HyprIPC
   private let google: FakeGoogle
   private let listen: VoiceDesk.Listener
   private let limit: Int
-  let github: FakeGitHub
+  let github: FakeService
   private(set) lazy var runtime = launch()
 
   private func launch() -> AvatarRuntime {
@@ -44,7 +44,7 @@ import HyprIPC
     return AvatarRuntime(
       environment: environment,
       voice: VoiceDesk(limit: limit, send: { try google.send($0) }, listen: listen),
-      github: { try github.ask($0) },
+      service: { try github.ask($1) },
       play: { [weak self] in self?.sounds.append($0) }, register: { _ in },
       present: { [weak self] in self?.shown.append($0) },
       perform: { [weak self] in self?.actions.append($0) }, activity: { ["stage": "ready"] },
@@ -65,7 +65,7 @@ import HyprIPC
 
   init(
     config: String? = nil, google: FakeGoogle = FakeGoogle(), limit: Int = 256 << 20,
-    github: FakeGitHub = FakeGitHub(),
+    github: FakeService = FakeService(),
     listen: @escaping VoiceDesk.Listener = { _, _ in [] }
   ) throws {
     (self.google, self.limit, self.listen, self.github) = (google, limit, listen, github)

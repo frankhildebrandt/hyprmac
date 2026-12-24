@@ -7,7 +7,8 @@ import Testing
 private let now = GitHubFixture.now
 
 private func item(_ pull: String) throws -> WorkItem {
-  try #require(GitHubAnswer(GitHubFixture.answer(open: [pull])).report(now: now).items.first)
+  try #require(
+    GitHubAnswer(GitHubFixture.answer(open: [pull])).report(now: now, jira: []).items.first)
 }
 
 @Test(arguments: [
@@ -68,13 +69,13 @@ func aPullRequestOfSomebodyElseWaitsForMeOnlyIfAsked(
     GitHubFixture.merged(7, at: now.addingTimeInterval(-3600)),
     GitHubFixture.merged(6, at: now.addingTimeInterval(-90_000)),
   ])
-  let items = try GitHubAnswer(answer).report(now: now).items
+  let items = try GitHubAnswer(answer).report(now: now, jira: []).items
   #expect(items.map(\.title) == ["Pull 7"] && items.map(\.lane) == [.done])
 }
 
 @Test func aLongListTellsWhatIsMissing() throws {
   let answer = GitHubFixture.answer(open: [GitHubFixture.pull(1)], total: 61)
-  #expect(try GitHubAnswer(answer).report(now: now).omitted == 60)
+  #expect(try GitHubAnswer(answer).report(now: now, jira: []).omitted == 60)
 }
 
 @Test func onlySeveralRepositoriesNeedTheirNames() throws {
@@ -84,7 +85,8 @@ func aPullRequestOfSomebodyElseWaitsForMeOnlyIfAsked(
       #""viewer""#,
       with:
         #""r1":{"name":"cup","open":{"totalCount":0,"nodes":[]},"merged":{"nodes":[]}},"viewer""#)
-  #expect(try GitHubAnswer(Data(answer.utf8)).report(now: now).items.map(\.id) == ["tea#12"])
+  #expect(
+    try GitHubAnswer(Data(answer.utf8)).report(now: now, jira: []).items.map(\.id) == ["tea#12"])
 }
 
 /// A deleted account leaves its pull request behind.

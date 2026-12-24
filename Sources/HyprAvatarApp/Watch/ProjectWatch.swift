@@ -5,32 +5,27 @@ import HyprIPC
 
 /// Asks about one project again and again and draws its wall. It only reads.
 @MainActor final class ProjectWatch {
-  typealias GitHub = @Sendable (String) throws -> Data
-
-  private static let pause = 60.0
-  private static let longestPause = 900.0
-
   let plan: WatchPlan
   private let wall: ProjectWall
   private let clock: any StageClock
-  private let github: GitHub
+  private let service: WorkSource.Service
   private let draw: (Message) -> Void
-  /// The last answer and its time.
-  private var last: (report: WorkReport, taken: Date)?
-  /// So many questions in a row had no answer.
-  private var failures = 0
-  private var failure: String?
+  private var feeds: [WorkSource: WorkFeed]
+  /// These services still owe an answer.
+  private var asked: Set<WorkSource> = []
   private var isRunning = false
 
   init(
-    _ plan: WatchPlan, text: AppText, clock: any StageClock, github: @escaping GitHub,
-    draw: @escaping (Message) -> Void
+    _ plan: WatchPlan, text: AppText, clock: any StageClock,
+    service: @escaping WorkSource.Service, draw: @escaping (Message) -> Void
   ) {
     self.plan = plan
     wall = ProjectWall(project: plan.name, text: text)
     self.clock = clock
-    self.github = github
+    self.service = service
     self.draw = draw
+    let used = WorkSource.allCases.filter { $0.question(for: plan) != nil }
+    feeds = Dictionary(uniqueKeysWithValues: used.map { ($0, WorkFeed()) })
   }
 
   func start() {
@@ -43,43 +38,38 @@ import HyprIPC
     clock.cancel("watch")
   }
 
-  /// Which project it is, how old its news is and why there is no newer one.
+  /// Which project it is and what is known about every service.
   var status: Message {
-    var status: Message = ["project": plan.name]
-    status["updated"] = last?.taken.ISO8601Format()
-    status["error"] = failure
-    return status
+    let sources = feeds.map { ($0.key.rawValue.lowercased(), $0.value.status) }
+    return ["project": plan.name, "sources": Dictionary(uniqueKeysWithValues: sources)]
   }
 
+  /// Ask every service whose pause is over. A timer may be early by a moment.
   private func ask() {
-    let (query, github, now) = (GitHubQuery.text(for: plan), github, clock.now)
-    DispatchQueue.global(qos: .utility).async { [weak self] in
-      let answer = Result { try GitHubAnswer(github(query)).report(now: now) }
-      DispatchQueue.main.async { self?.arrive(answer) }
+    let (plan, service, now) = (plan, service, clock.now)
+    asked = Set(feeds.filter { $0.value.due < now + 1 }.keys)
+    for source in asked {
+      guard let question = source.question(for: plan) else { continue }
+      DispatchQueue.global(qos: .utility).async { [weak self] in
+        let answer = Result {
+          try source.report(service(source, question), for: plan, now: now)
+        }
+        DispatchQueue.main.async { self?.arrive(answer, from: source, asked: now) }
+      }
     }
   }
 
-  private func arrive(_ answer: Result<WorkReport, any Error>) {
+  /// The wall waits for all answers, so that it changes only once.
+  private func arrive(
+    _ answer: Result<WorkReport, any Error>, from source: WorkSource, asked now: Date
+  ) {
     guard isRunning else { return }
-    var news: String?
-    switch answer {
-    case .success(let report):
-      news = last.flatMap { report.news(since: $0.report) }
-      last = (report, clock.now)
-      (failures, failure) = (0, nil)
-    case .failure(let error):
-      failures += 1
-      failure = error.localizedDescription
+    feeds[source]?.arrive(answer, asked: now)
+    asked.remove(source)
+    guard asked.isEmpty, let due = feeds.values.map(\.due).min() else { return }
+    clock.set("watch", after: max(due.timeIntervalSince(clock.now), 1)) { [weak self] in
+      self?.ask()
     }
-    let pause = min(Self.pause * pow(2, Double(failures)), Self.longestPause)
-    clock.set("watch", after: pause) { [weak self] in self?.ask() }
-    draw(display(news))
-  }
-
-  /// One lost answer happens. The time on the wall tells the truth anyway.
-  private func display(_ news: String?) -> Message {
-    guard let last else { return wall.unknown }
-    return wall.display(
-      last.report, taken: last.taken, now: clock.now, isStale: failures > 1, news: news)
+    draw(wall.display(feeds, now: clock.now))
   }
 }

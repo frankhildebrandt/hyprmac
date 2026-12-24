@@ -14,7 +14,7 @@ the app menu.
 - [Film](AvatarTalks.md#film): save a talk as an MP4 with sound
 - [Share slides](AvatarTalks.md#slides-as-a-pdf): save the slides of a talk as a PDF
 - [Notify](#notices): notices with progress, also from scripts and Claude Code
-- [Watch](#watch-a-project): the state of your pull requests, which keeps itself up to date
+- [Watch](#watch-a-project): the state of your pull requests and tickets, which keeps itself up to date
 - [Equip](#add-ons): further figures, rooms and props with functions of their own
 
 The app runs on Apple Silicon with macOS 26 or later, independently of
@@ -373,19 +373,28 @@ the script with its whole path in `~/.claude/settings.json`:
 
 ## Watch a project
 
-HyprAvatar shows the state of your pull requests on GitHub and keeps it up to date by itself.
-That takes neither an agent nor a script. Install the [gh](https://cli.github.com) tool once and
-sign in:
+HyprAvatar shows the state of your pull requests on GitHub and your tickets in Jira and keeps it up
+to date by itself. That takes neither an agent nor a script. Install the tools
+[gh](https://cli.github.com) and [acli](https://developer.atlassian.com/cloud/acli/) once and sign
+in. If your project uses only one of the services, its tool is enough.
 
 ```sh
 brew install gh
 gh auth login
+
+brew tap atlassian/homebrew-acli
+brew install acli
+acli jira auth login
 ```
 
-Then name your project and its repositories in the [Lua file](#lua-configuration):
+Then name your project in the [Lua file](#lua-configuration), with its repositories and the keys of
+its Jira projects:
 
 ```lua
-watch("teashop", { github = { "octo/teashop", "octo/teashop-docs" } })
+watch("teashop", {
+  github = { "octo/teashop", "octo/teashop-docs" },
+  jira = { "TEA" },
+})
 ```
 
 ```sh
@@ -398,27 +407,34 @@ goes on watching the same project.
 
 ### What the project wall shows
 
-| Lane | Pull requests |
+| Lane | Tasks |
 | --- | --- |
-| **In Progress** | Drafts, and those of others that still need work. |
+| **In Progress** | Tickets in progress without an open pull request, drafts, and pull requests of others that still need work. |
 | **In Review** | The build is still running, or somebody else should review. |
 | **Waiting for You** | Your review is requested, or your own one is ready, has a conflict, a red build or requested changes. |
-| **Done** | Merged within the last 24 hours. |
+| **Done** | Finished or merged within the last 24 hours. |
 
-There is room for twelve. Every lane first gets its three most recently changed ones, the other
+If a pull request names a ticket such as `TEA-12` in its title or branch, both are one task on the
+wall. Number and title come from the ticket. Its most urgent open pull request decides about the
+lane. Once everything is merged, the status in Jira counts again. Tickets that nobody has begun yet
+are left out.
+
+There is room for twelve tasks. Every lane first gets its three most recently changed ones, the other
 places go to what waits for you. The line below the wall tells how many are missing.
 
 When a build fails or somebody else adds a review, the figure points at it for a minute.
 Otherwise the stage stays calm.
 
-The line below the wall always tells how old the news is. If HyprAvatar cannot reach GitHub several
-times, the wall turns grey and keeps its last state. HyprAvatar then asks less often, at least
-every 15 minutes. `avatar.status` names the reason under `watch`.
+The line below the wall always tells how old the news is. If HyprAvatar cannot reach a service
+several times, its last state stays. Its tasks lose their colour and show their time, while the other
+service stays current. If none of them answers, the whole wall turns grey. HyprAvatar then asks less
+often, at least every 15 minutes. `avatar.status` names the age of every service and the reason under
+`watch`.
 
 Your own displays and talks go first. When they are over, the wall returns with the next question.
 If you close the wall yourself, watching ends.
 
-HyprAvatar only reads and asks once a minute. Your sign-in stays with `gh`. The titles appear on
+HyprAvatar only reads and asks once a minute. Your sign-ins stay with `gh` and `acli`. The titles appear on
 the stage, but nobody speaks them.
 
 ## Add-ons

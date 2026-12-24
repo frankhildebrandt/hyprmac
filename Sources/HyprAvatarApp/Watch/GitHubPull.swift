@@ -23,6 +23,7 @@ struct GitHubPull: Decodable {
 
   private let number: Int
   private let title: String
+  private let headRefName: String
   private let isDraft: Bool
   private let mergeable: String
   private let updatedAt: Date
@@ -32,13 +33,14 @@ struct GitHubPull: Decodable {
   private let latestReviews: List<Review>
   private let commits: List<Tip>
 
-  func item(in repository: String, viewer: String) -> WorkItem {
+  func item(in repository: String, viewer: String, jira: [String]) -> WorkItem {
     let remark = remark(for: viewer)
     return WorkItem(
       id: "\(repository)#\(number)", title: title, lane: lane(for: viewer, remark), remark: remark,
       updated: updatedAt,
       reviewed: latestReviews.nodes.filter { $0.author?.login != viewer }
-        .compactMap(\.submittedAt).max())
+        .compactMap(\.submittedAt).max(),
+      ticket: WorkLink.ticket(in: [title, headRefName], of: jira))
   }
 
   /// The author acts on a problem, the reviewers on a request. Without either the author can merge.

@@ -87,7 +87,7 @@ extension AvatarCommand {
         + "Use the same id to update it. Up to \(Notice.limit) notices fit. A new one displaces the oldest, errors last."
     case .removeNotice: "Take a notice away before its time is over"
     case .watch:
-      "Watch a project of the Lua configuration without any further help. The display shows its pull requests on GitHub in lanes that say who has to act, asks again every minute and tells how old its news is. The figure points at a build that has just failed and at a new review. off ends it. avatar.status lists the names in watches and the running one in watch. Your own display or talk goes first, the wall returns afterwards."
+      "Watch a project of the Lua configuration without any further help. The display shows its pull requests on GitHub and its tickets in Jira in lanes that say who has to act, asks again every minute and tells how old its news is. The figure points at a build that has just failed and at a new review. off ends it. avatar.status lists the names in watches and the running one in watch. Your own display or talk goes first, the wall returns afterwards."
     case .use:
       """
       Choose an installed figure, room or company design by ID from avatar.addon.list. \
