@@ -11,6 +11,7 @@ final class FakeGoogle: Sendable {
     var requests: [URLRequest] = []
     var status = 200
     var delay = 0.0
+    var reason = "API key not valid."
   }
   private let state = Mutex(State())
 
@@ -21,8 +22,10 @@ final class FakeGoogle: Sendable {
     requests.compactMap { $0.value(forHTTPHeaderField: "X-Goog-Api-Key") }
   }
 
-  func answer(_ status: Int, after delay: Double = 0) {
-    state.withLock { ($0.status, $0.delay) = (status, delay) }
+  func answer(
+    _ status: Int, after delay: Double = 0, because reason: String = "API key not valid."
+  ) {
+    state.withLock { ($0.status, $0.delay, $0.reason) = (status, delay, reason) }
   }
 
   static func text(_ request: URLRequest) -> String? {
@@ -45,13 +48,13 @@ final class FakeGoogle: Sendable {
   }
 
   func send(_ request: URLRequest) throws -> (Data, Int) {
-    let (status, delay) = state.withLock {
+    let (status, delay, reason) = state.withLock {
       $0.requests.append(request)
-      return ($0.status, $0.delay)
+      return ($0.status, $0.delay, $0.reason)
     }
     Thread.sleep(forTimeInterval: delay)
     guard status == 200 else {
-      return (Data(#"{"error":{"code":403,"message":"API key not valid."}}"#.utf8), status)
+      return (Data(#"{"error":{"code":403,"message":"\#(reason)"}}"#.utf8), status)
     }
     let sound = Recording.silence(0.1 * Double(Self.text(request)?.count ?? 0)).wav
       .base64EncodedString()

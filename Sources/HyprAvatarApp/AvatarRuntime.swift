@@ -149,8 +149,8 @@ import HyprIPC
           guard let failure = voice.failure else {
             return try self?.execute([AvatarCommand.say.rawValue, greeting])
           }
-          let notice = try Wire.encode(["title": problem, "text": failure, "kind": "error"])
-          return try self?.execute([AvatarCommand.setNotice.rawValue, notice])
+          self?.notify(.error, problem, failure)
+          return nil
         }
       }
     }
@@ -303,11 +303,17 @@ import HyprIPC
     let text = AppText(settings.language)
     let isPDF = file?.pathExtension.lowercased() == "pdf"
     let title = isPDF ? text("The slides are ready") : text("The film is ready")
-    let notice: Message = [
-      "id": "film", "title": error == nil ? title : text("The export failed"),
-      "text": String((error ?? file?.lastPathComponent ?? "").prefix(240)),
-      "kind": (error == nil ? Notice.Kind.success : .error).rawValue,
+    notify(
+      error == nil ? .success : .error, error == nil ? title : text("The export failed"),
+      error ?? file?.lastPathComponent ?? "", id: "film")
+  }
+
+  /// A notice of the app itself. The end of a long reason is left out, because nobody would see a rejected notice.
+  private func notify(_ kind: Notice.Kind, _ title: String, _ text: String, id: String? = nil) {
+    var notice: Message = [
+      "title": title, "text": String(text.prefix(Notice.textLimit)), "kind": kind.rawValue,
     ]
+    notice["id"] = id
     log { try execute([AvatarCommand.setNotice.rawValue, Wire.encode(notice)]) }
   }
 
@@ -315,12 +321,7 @@ import HyprIPC
   package func microphoneFailed(_ reason: String) {
     let title = AppText(settings.language)("The microphone does not work")
     log { try execute([AvatarCommand.microphone.rawValue, "off"]) }
-    log {
-      let notice = try Wire.encode([
-        "id": "microphone", "title": title, "text": reason, "kind": "error",
-      ])
-      return try execute([AvatarCommand.setNotice.rawValue, notice])
-    }
+    notify(.error, title, reason, id: "microphone")
   }
 
   /// The stage has built an add-on and knows its size.

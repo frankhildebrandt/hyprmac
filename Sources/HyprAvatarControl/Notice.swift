@@ -7,6 +7,7 @@ package struct Notice: Codable, Equatable, Sendable {
   }
 
   package static let limit = 4
+  package static let textLimit = 240
 
   package let id: String
   package let title: String
@@ -39,7 +40,7 @@ package struct NoticePatch {
     var fields = try ObjectFields(AddonFunction.decode(json), in: "notice")
     id = try fields.text("id", limit: 48)
     title = try fields.text("title", limit: 120)
-    text = try fields.text("text", limit: 240)
+    text = try fields.text("text", limit: Notice.textLimit)
     kind = try fields.choice("kind")
     progress = try fields.optionalNumber("progress", in: 0...1)
     seconds = try fields.optionalNumber("seconds", in: Self.seconds)
@@ -75,7 +76,7 @@ extension NoticePatch {
         "type": "string", "pattern": ScenePatch.idPattern,
         "description": "Use the same ID again to update a visible notice.",
       ],
-      "title": text(120, "A few words"), "text": text(240, "One or two short lines"),
+      "title": text(120, "A few words"), "text": text(Notice.textLimit, "One or two short lines"),
       "kind": ["type": "string", "enum": Notice.Kind.allCases.map(\.rawValue)],
       "progress": [
         "type": "number", "minimum": 0, "maximum": 1,

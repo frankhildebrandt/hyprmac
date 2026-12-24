@@ -204,6 +204,20 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   #expect(voice?["voice"] as? String == "Kore" && voice?["hasKey"] as? Bool == true)
 }
 
+/// Google explains at length that an API is not enabled yet.
+@MainActor @Test func aLongReasonOfGoogleStillReachesTheStage() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  google.answer(403, because: String(repeating: "Enable the API. ", count: 25))
+  fixture.runtime.tryVoice("Hallo!", problem: "The voice does not work")
+  #expect(await eventually { fixture.shown.last?.notices?.isEmpty == false })
+  let notice = try #require(fixture.shown.last?.notices?.first)
+  #expect(notice.kind == .error && notice.title == "The voice does not work")
+  #expect(notice.text?.hasPrefix("Google: Enable the API.") == true)
+  #expect(notice.text?.count == Notice.textLimit)
+}
+
 @MainActor @Test func theVoiceFollowsTheConfiguration() throws {
   let off = try AvatarSettings.read(from: #"option("voice", "off")"#)
   #expect(off.voice == nil)
