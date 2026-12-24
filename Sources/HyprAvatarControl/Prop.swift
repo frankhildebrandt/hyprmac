@@ -115,14 +115,14 @@ package struct PropPatch {
   private let numbers: Message
 
   package init(_ json: String) throws {
-    var fields = try AddonFunction.decode(json)
-    guard let id = fields.removeValue(forKey: "id") as? String,
+    var fields = try ObjectFields(AddonFunction.decode(json), in: "prop")
+    guard let id = fields.take("id") as? String,
       ScenePatch.matches(id, ScenePatch.idPattern)
     else { throw CommandError("Every prop needs an ID of letters, digits, _ or -") }
     self.id = id
-    try ObjectFields.expect(fields, only: ScenePatch.names(in: Self.schema), in: "prop")
-    addon = fields.removeValue(forKey: "addon") as? String
-    numbers = fields
+    addon = try fields.text("addon", limit: 48)
+    try fields.finish(others: ScenePatch.names(in: Self.schema))
+    numbers = fields.rest
   }
 
   package func applied(to prop: Prop) throws -> Prop {

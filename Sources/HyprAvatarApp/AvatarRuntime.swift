@@ -13,7 +13,7 @@ import HyprIPC
   private let picture: @MainActor () async throws -> Data
   private let voices: VoiceDesk
   /// The keys from the keychain or the menu.
-  private var enteredKeys: [VoiceService: String] = [:]
+  private var enteredKeys: [VoiceService: VoiceKey] = [:]
   /// Without a sound it only stops the last one.
   private let play: @MainActor (Data?) -> Void
   private let watcher = ConfigWatch()
@@ -24,7 +24,12 @@ import HyprIPC
   private var configError: String?
   private lazy var desk = AddonDesk(
     directory: environment.addons, confirm: confirm,
-    changed: { [weak self] in self?.addonsChanged() })
+    changed: { [weak self] in self?.addonsChanged() },
+    failed: { [weak self] addon, reason in
+      guard let self else { return }
+      let title = AppText(settings.language)("The add-on “%@” could not be installed", addon.name)
+      notify(.error, title, reason)
+    })
   private let confirm: AddonConsent
   private let timers = Timers()
   private let shoot: FilmShoot
@@ -42,7 +47,8 @@ import HyprIPC
   /// Who speaks at the moment. Missing if the figure stays silent.
   package var voice: Voice? { state?.voice ?? settings.voice }
 
-  package var lacksVoiceKey: Bool { voice != nil && !voices.hasKey }
+  /// A key that the app only cannot read is not missing.
+  package var lacksVoiceKey: Bool { voice != nil && voices.lacksKey }
 
   package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
 
@@ -127,30 +133,39 @@ import HyprIPC
     }
   }
 
-  /// The user has entered a key, or the app has found it. An open talk gets its voice at once.
-  package func useVoiceKey(_ key: String?, for service: VoiceService) {
+  /// The user has entered a key, or macOS asks whether the app may read it. An open talk gets its voice at once.
+  package func useVoiceKey(_ key: VoiceKey?, for service: VoiceService) {
     enteredKeys[service] = key
     unlockVoice()
     voices.fetch(state?.deck?.words ?? [])
   }
 
-  /// A key in the configuration goes first.
-  private func unlockVoice() {
-    voices.unlock(enteredKeys.merging(settings.voiceKeys) { $1 })
+  /// The keychain may answer late. A key that the user has entered or removed meanwhile counts.
+  package func keychainAnswered(_ key: VoiceKey?, for service: VoiceService) {
+    guard enteredKeys[service] == .requested else { return }
+    useVoiceKey(key, for: service)
   }
 
-  /// Say something with a new key. If that fails, a notice names the reason.
-  package func tryVoice(_ greeting: String, problem: String) {
+  /// A key in the configuration goes first.
+  private func unlockVoice() {
+    voices.unlock(enteredKeys.merging(settings.voiceKeys.mapValues(VoiceKey.known)) { $1 })
+  }
+
+  /// Say something with a new key. If that fails, a notice names the reason. The usual patience is longer than that of
+  /// every request.
+  package func tryVoice(
+    _ greeting: String, problem: String, patience: Duration = .seconds(75)
+  ) {
     let voice = voices
+    let late = AppText(settings.language)("Google did not answer in time. Try again later.")
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-      try? voice.prepare([greeting], patience: .seconds(20))
+      let isLate = (try? voice.prepare([greeting], patience: patience)) == nil
       DispatchQueue.main.async {
-        self?.log {
-          guard let failure = voice.failure else {
-            return try self?.execute([AvatarCommand.say.rawValue, greeting])
-          }
-          let notice = try Wire.encode(["title": problem, "text": failure, "kind": "error"])
-          return try self?.execute([AvatarCommand.setNotice.rawValue, notice])
+        guard let self else { return }
+        if let reason = voice.failure ?? (isLate ? late : nil) {
+          self.notify(.error, problem, reason)
+        } else {
+          self.log { try self.execute([AvatarCommand.say.rawValue, greeting]) }
         }
       }
     }
@@ -279,9 +294,10 @@ import HyprIPC
     guard
       let deck = try plan.deck.map({ try open($0, side: stage.freeSide) }) ?? state.deck
     else { throw CommandError("There is no talk. Open one or name it in deck.") }
+    let shown = try deck.film(from: plan.deck == nil ? 1 : deck.index + 1)
     let talk = FilmTalk(
-      deck: try deck.film(from: plan.deck == nil ? 1 : deck.index + 1), stage: stage, voice: voices,
-      lights: settings.lights, addons: desk.addons)
+      deck: shown, stage: stage, voice: voices.forFilm(shown.words), lights: settings.lights,
+      addons: desk.addons)
     guard plan.format != nil || !talk.pages.isEmpty else {
       throw CommandError("No slide of the talk has a display that a PDF could show")
     }
@@ -303,11 +319,17 @@ import HyprIPC
     let text = AppText(settings.language)
     let isPDF = file?.pathExtension.lowercased() == "pdf"
     let title = isPDF ? text("The slides are ready") : text("The film is ready")
-    let notice: Message = [
-      "id": "film", "title": error == nil ? title : text("The export failed"),
-      "text": String((error ?? file?.lastPathComponent ?? "").prefix(240)),
-      "kind": (error == nil ? Notice.Kind.success : .error).rawValue,
+    notify(
+      error == nil ? .success : .error, error == nil ? title : text("The export failed"),
+      error ?? file?.lastPathComponent ?? "", id: "film")
+  }
+
+  /// A notice of the app itself. The end of a long reason is left out, because nobody would see a rejected notice.
+  private func notify(_ kind: Notice.Kind, _ title: String, _ text: String, id: String? = nil) {
+    var notice: Message = [
+      "title": title, "text": String(text.prefix(Notice.textLimit)), "kind": kind.rawValue,
     ]
+    notice["id"] = id
     log { try execute([AvatarCommand.setNotice.rawValue, Wire.encode(notice)]) }
   }
 
@@ -315,12 +337,7 @@ import HyprIPC
   package func microphoneFailed(_ reason: String) {
     let title = AppText(settings.language)("The microphone does not work")
     log { try execute([AvatarCommand.microphone.rawValue, "off"]) }
-    log {
-      let notice = try Wire.encode([
-        "id": "microphone", "title": title, "text": reason, "kind": "error",
-      ])
-      return try execute([AvatarCommand.setNotice.rawValue, notice])
-    }
+    notify(.error, title, reason, id: "microphone")
   }
 
   /// The stage has built an add-on and knows its size.
@@ -347,7 +364,8 @@ import HyprIPC
 
   /// Every new state goes to the stage and into its file. Another voice speaks an open talk anew.
   private func arrive(_ next: StageState) {
-    if voices.use(next.voice ?? settings.voice) { voices.fetch(next.deck?.words ?? []) }
+    let words = next.deck?.words ?? []
+    if voices.use(next.voice ?? settings.voice, for: words) { voices.fetch(words) }
     present(next)
     scene.save(next)
     files.photos.keep(only: next.photos.union(films.photos))

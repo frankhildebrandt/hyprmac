@@ -1,6 +1,7 @@
 import Foundation
 import HyprAvatarControl
 import HyprIPC
+import Security
 import Testing
 
 @testable import HyprAvatarApp
@@ -72,6 +73,25 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   #expect(desk.lengths.isEmpty)
 }
 
+/// A talk may be longer than what the desk keeps of earlier ones.
+@Test func aLongTalkKeepsAllItsSentences() throws {
+  let google = FakeGoogle()
+  let desk = VoiceDesk(limit: 2500, send: { try google.send($0) }, listen: { _, _ in [] })
+  desk.use(try Voice("de-DE-Chirp3-HD-Kore"))
+  desk.unlock([.cloud: "secret"])
+  let talk = ["Eins. Zwei. Drei. Vier."]
+  try desk.prepare(talk, patience: .seconds(10))
+  #expect(!desk.lacks(talk))
+  try desk.prepare(talk, patience: .seconds(10))
+  #expect(google.requests.count == 4)
+  for text in ["Neu.", "Noch eins.", "Moment."] {
+    try desk.prepare([text], patience: .seconds(10))
+    #expect(!desk.lacks(talk) && !desk.lacks([text]), "a client may still repeat its request")
+  }
+  try desk.prepare(["Schluss."], patience: .seconds(10))
+  #expect(desk.lacks(talk) && !desk.lacks(["Schluss."]))
+}
+
 @Test func aSentenceThatFailedIsStillMissing() throws {
   let google = FakeGoogle()
   let desk = try desk(google)
@@ -81,8 +101,6 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   google.answer(200)
   try desk.prepare(["Eins."], patience: .seconds(10))
   #expect(!desk.lacks(["Eins."]) && desk.lacks(["Eins. Zwei."]))
-  desk.unlock([:])
-  #expect(!desk.lacks(["Zwei."]))
 }
 
 @Test func withoutAKeyOrAVoiceNothingIsSent() throws {
@@ -204,6 +222,20 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   #expect(voice?["voice"] as? String == "Kore" && voice?["hasKey"] as? Bool == true)
 }
 
+/// Google explains at length that an API is not enabled yet.
+@MainActor @Test func aLongReasonOfGoogleStillReachesTheStage() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  google.answer(403, because: String(repeating: "Enable the API. ", count: 25))
+  fixture.runtime.tryVoice("Hallo!", problem: "The voice does not work")
+  #expect(await eventually { fixture.shown.last?.notices?.isEmpty == false })
+  let notice = try #require(fixture.shown.last?.notices?.first)
+  #expect(notice.kind == .error && notice.title == "The voice does not work")
+  #expect(notice.text?.hasPrefix("Google: Enable the API.") == true)
+  #expect(notice.text?.count == Notice.textLimit)
+}
+
 @MainActor @Test func theVoiceFollowsTheConfiguration() throws {
   let off = try AvatarSettings.read(from: #"option("voice", "off")"#)
   #expect(off.voice == nil)
@@ -263,4 +295,64 @@ func aFaultyConfigurationDoesNotRevealTheKey(_ config: String) throws {
 @Test(arguments: ["", "two words", "schlüssel", String(repeating: "a", count: 513)])
 func aKeyIsOnePrintableWord(_ key: String) {
   #expect(throws: CommandError.self) { try VoiceKeychain.validated(key) }
+}
+
+@Test func onlyAMissingEntryOfTheKeychainMeansThatThereIsNoKey() throws {
+  #expect(try VoiceKeychain.key(errSecItemNotFound, nil) == nil)
+  #expect(try VoiceKeychain.key(errSecSuccess, Data("secret".utf8)) == "secret")
+  #expect(throws: CommandError.self) { try VoiceKeychain.key(errSecUserCanceled, nil) }
+  let damaged = #expect(throws: CommandError.self) {
+    try VoiceKeychain.key(errSecSuccess, Data("two words".utf8))
+  }
+  #expect(damaged?.message.contains("two words") == false)
+}
+
+/// The app must not ask for a new key if one is stored that it only cannot read.
+@MainActor @Test func aKeyThatCannotBeReadIsNamedAndNotMissing() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  let runtime = fixture.runtime
+  runtime.useVoiceKey(nil, for: .cloud)
+  #expect(runtime.lacksVoiceKey)
+  runtime.useVoiceKey(.unreadable("Keychain: denied"), for: .cloud)
+  #expect(!runtime.lacksVoiceKey)
+  let voice = try #require(try runtime.execute(["avatar.status"])["voice"] as? Message)
+  #expect(voice["error"] as? String == "Keychain: denied" && voice["hasKey"] as? Bool == false)
+  runtime.tryVoice("Hallo!", problem: "The voice does not work")
+  #expect(await eventually { fixture.shown.last?.notices?.isEmpty == false })
+  #expect(fixture.shown.last?.notices?.first?.text == "Keychain: denied")
+  #expect(fixture.shown.last?.speech == nil && google.requests.isEmpty)
+  runtime.useVoiceKey("secret", for: .cloud)
+  #expect((try runtime.execute(["avatar.status"])["voice"] as? Message)?["error"] == nil)
+}
+
+/// macOS may answer long after the user has entered another key in the menu.
+@MainActor @Test func aLateAnswerOfTheKeychainDoesNotReplaceAnEnteredKey() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  let runtime = fixture.runtime
+  runtime.useVoiceKey(.requested, for: .cloud)
+  runtime.useVoiceKey("entered", for: .cloud)
+  runtime.keychainAnswered("old", for: .cloud)
+  _ = try await fixture.call("avatar.say", ["text": "Guten Tag."])
+  #expect(google.keys == ["entered"])
+  runtime.useVoiceKey(.requested, for: .cloud)
+  runtime.keychainAnswered("stored", for: .cloud)
+  _ = try await fixture.call("avatar.say", ["text": "Bis bald."])
+  #expect(google.keys.last == "stored")
+}
+
+@MainActor @Test func aVoiceThatDoesNotAnswerInTimeIsNamedOnTheStage() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  google.answer(200, after: 1)
+  fixture.runtime.tryVoice(
+    "Hallo!", problem: "The voice does not work", patience: .milliseconds(50))
+  #expect(await eventually { fixture.shown.last?.notices?.isEmpty == false })
+  let notice = try #require(fixture.shown.last?.notices?.first)
+  #expect(notice.text == "Google did not answer in time. Try again later.")
+  #expect(fixture.shown.last?.speech == nil)
 }

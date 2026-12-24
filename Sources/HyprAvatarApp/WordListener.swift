@@ -16,15 +16,25 @@ enum WordListener {
     let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".wav")
     try recording.wav.write(to: file)
     defer { try? FileManager.default.removeItem(at: file) }
-    let result = Mutex<[HeardWord]>([])
+    return try wait(patience) { try await words(in: file, language: language) }
+  }
+
+  /// What the work has found within this time. Its failure and a delay are errors.
+  static func wait(
+    _ seconds: Double, for work: @escaping @Sendable () async throws -> [HeardWord]
+  ) throws -> [HeardWord] {
+    let result = Mutex<Result<[HeardWord], any Error>>(
+      .failure(CommandError("macOS did not find the words in time")))
     let done = DispatchSemaphore(value: 0)
     let task = Task(priority: .utility) {
       defer { done.signal() }
-      let heard = try await words(in: file, language: language)
+      let heard: Result<[HeardWord], any Error>
+      do { heard = .success(try await work()) } catch { heard = .failure(error) }
       result.withLock { $0 = heard }
     }
-    if done.wait(timeout: .now() + patience) == .timedOut { task.cancel() }
-    return result.withLock { $0 }
+    let isLate = done.wait(timeout: .now() + seconds) == .timedOut
+    defer { if isLate { task.cancel() } }
+    return try result.withLock { try $0.get() }
   }
 
   private static func words(in file: URL, language: String) async throws -> [HeardWord] {

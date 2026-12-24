@@ -119,7 +119,9 @@ einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 
 `accepted` bestätigt, dass die Bühne den neuen Zustand übernommen hat. Eine
 Bewegung läuft danach noch. `stage` im Status meldet `loading`, `ready` oder
-`failed`, den Grund nennt `stageError`.
+`failed`, den Grund nennt `stageError`. Steht `stageError` neben `ready`, ließ sich nur die
+letzte Änderung nicht zeichnen. Die [Regie](#regie) zeigt das ebenfalls an, und die nächste
+Änderung beginnt neu.
 
 Folien, Karten, Vorträge, Sprache und Film beschreibt das Kapitel
 [Vorträge mit HyprAvatar](AvatarTalks.md).

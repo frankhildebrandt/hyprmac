@@ -1,43 +1,10 @@
 import Foundation
 import HyprAvatarControl
 import HyprIPC
+import Synchronization
 import Testing
 
 @testable import HyprAvatarApp
-
-/// A running app that films into its own folder. The camera waits until the test lets it go on.
-@MainActor private final class Studio {
-  let fixture: RuntimeFixture
-  let file: String
-  private let folder: URL
-
-  init(google: FakeGoogle = FakeGoogle(), config: String? = nil) throws {
-    fixture = try RuntimeFixture(config: config, google: google)
-    try fixture.runtime.start()
-    folder = fixture.environment.root.appending(path: "films")
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    file = folder.appending(path: "talk.mp4").path
-  }
-
-  var files: [String] {
-    get throws { try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() }
-  }
-
-  var status: Message? {
-    get throws { try fixture.runtime.execute(["avatar.status"])["film"] as? Message }
-  }
-
-  func has(_ state: String) -> Bool { (try? status?["state"] as? String) == state }
-
-  @discardableResult func export(_ fields: Message = [:]) throws -> Message {
-    let film: Message = ["file": file, "deck": ["slides": [["card": ["title": "a"]]]]]
-    return try fixture.runtime.execute([
-      "avatar.film.export", Wire.encode(film.merging(fields) { $1 }),
-    ])
-  }
-
-  func content() throws -> String { try String(contentsOfFile: file, encoding: .utf8) }
-}
 
 @MainActor @Test func aFilmIsMadeInTheBackgroundAndAnnounced() async throws {
   let studio = try Studio()
@@ -205,6 +172,115 @@ import Testing
   try studio.export(["deck": other, "replace": true])
   #expect(await eventually { studio.has("failed") })
   #expect(try studio.status?["error"] as? String == "Google: API key not valid.")
+}
+
+@MainActor @Test func anotherVoiceOnTheStageDoesNotChangeTheFilm() async throws {
+  let google = FakeGoogle()
+  let studio = try Studio.speaking(google)
+  defer { studio.fixture.close() }
+  google.answer(200, after: 0.2)
+  try studio.export(sentences("Guten Tag."))
+  try studio.fixture.runtime.execute(["avatar.voice.set", #"{"voice":"Puck"}"#])
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let film = studio.fixture.shoots[0].talk
+  #expect(film.script().sound.parts.count == 1)
+  #expect(google.voices == ["de-DE-Chirp3-HD-Kore"])
+  try studio.fixture.runtime.execute(["avatar.voice.set", #"{"model":"gemini-3.8-flash-tts"}"#])
+  #expect(film.script().sound.parts.count == 1)
+  studio.fixture.shoots[0].end(nil)
+}
+
+/// Every sentence costs money, so the stage and a film share what one of them already has.
+@MainActor @Test func aFilmAndTheStageSpeakEverySentenceOnlyOnce() async throws {
+  let google = FakeGoogle()
+  let studio = try Studio.speaking(google)
+  defer { studio.fixture.close() }
+  google.answer(200, after: 0.2)
+  let deck = try Wire.encode(["slides": [["card": ["title": "a"], "say": "Guten Tag."]]])
+  try studio.fixture.runtime.execute(["avatar.deck.open", deck])
+  studio.fixture.runtime.useVoiceKey("secret", for: .cloud)
+  try studio.fixture.runtime.execute(["avatar.film.export", Wire.encode(["file": studio.file])])
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  studio.fixture.shoots[0].end(nil)
+  #expect(await eventually { studio.has("done") })
+  try studio.export(sentences("Auf Wiedersehen.").merging(["replace": true]) { $1 })
+  #expect(await eventually { studio.fixture.shoots.count == 2 })
+  _ = try await studio.fixture.call("avatar.say", ["text": "Auf Wiedersehen."])
+  #expect(google.texts == ["Auf Wiedersehen.", "Guten Tag."])
+  studio.fixture.shoots[1].end(nil)
+}
+
+/// macOS may still listen to a sentence that the stage already speaks.
+@MainActor @Test func aFilmWaitsForTheWordTimesOfTheStage() async throws {
+  let hearings = Mutex(0)
+  let studio = try Studio.speaking(FakeGoogle()) { _, _ in
+    hearings.withLock { $0 += 1 }
+    Thread.sleep(forTimeInterval: 0.9)
+    return [
+      HeardWord(text: "guten", span: Span(start: 0, end: 0.7)),
+      HeardWord(text: "tag", span: Span(start: 0.7, end: 1)),
+    ]
+  }
+  defer { studio.fixture.close() }
+  _ = try await studio.fixture.call("avatar.say", ["text": "Guten Tag."])
+  try studio.export(sentences("Guten Tag."))
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  #expect(studio.fixture.shoots[0].talk.voice.words["Guten Tag."]?.map(\.start) == [0, 0.7])
+  #expect(hearings.withLock(\.self) == 1)
+  studio.fixture.shoots[0].end(nil)
+}
+
+/// The end of a film has to wait meanwhile.
+@MainActor private func blockMainThread(_ seconds: Double) {
+  Thread.sleep(forTimeInterval: seconds)
+}
+
+@MainActor @Test func aCancelledFilmAsksForNoFurtherSentences() async throws {
+  let google = FakeGoogle()
+  let studio = try Studio.speaking(google)
+  defer { studio.fixture.close() }
+  google.answer(200, after: 0.2)
+  try studio.export(sentences((1...300).map { "Satz \($0)." }.joined(separator: " ")))
+  #expect(await eventually { !google.requests.isEmpty })
+  try studio.cancel()
+  let count = google.requests.count
+  blockMainThread(0.7)
+  #expect(google.requests.count <= count + 8, "only what is already on its way")
+}
+
+/// macOS may still ask whether the app can read the key. Without an answer the film would be silent.
+@MainActor @Test func aFilmWaitsUntilTheKeyMayBeRead() async throws {
+  let studio = try Studio.speaking(FakeGoogle())
+  defer { studio.fixture.close() }
+  let runtime = studio.fixture.runtime
+  runtime.useVoiceKey(.requested, for: .cloud)
+  try studio.export(sentences("Guten Tag."))
+  try await Task.sleep(for: .milliseconds(500))
+  #expect(studio.fixture.shoots.isEmpty && studio.has("running"))
+  runtime.useVoiceKey("secret", for: .cloud)
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let shoot = try #require(studio.fixture.shoots.first)
+  #expect(shoot.talk.script().sound.parts.count == 1)
+  shoot.end(nil)
+}
+
+@MainActor @Test func aFilmWithoutWordsNeedsNoKey() async throws {
+  let studio = try Studio.speaking(FakeGoogle())
+  defer { studio.fixture.close() }
+  studio.fixture.runtime.useVoiceKey(.requested, for: .cloud)
+  try studio.export()
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  studio.fixture.shoots.first?.end(nil)
+}
+
+@MainActor @Test func aKeyThatCannotBeReadEndsTheFilmWithItsReason() async throws {
+  let studio = try Studio.speaking(FakeGoogle())
+  defer { studio.fixture.close() }
+  studio.fixture.runtime.useVoiceKey(.requested, for: .cloud)
+  try studio.export(sentences("Guten Tag."))
+  studio.fixture.runtime.useVoiceKey(.unreadable("Keychain: denied"), for: .cloud)
+  #expect(await eventually { studio.has("failed") || !studio.fixture.shoots.isEmpty })
+  #expect(try studio.status?["error"] as? String == "Keychain: denied")
 }
 
 /// Without a network an answer can come before the film looks for it the first time.

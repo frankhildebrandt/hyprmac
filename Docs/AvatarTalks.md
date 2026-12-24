@@ -727,7 +727,9 @@ der Bühne. Erst dann liegt die Datei an ihrem Platz.
 - Der Film beginnt mit dem Raum, dem Licht und den Requisiten, die vor dem Vortrag auf der
   Bühne standen. Offene Hinweise kommen nicht hinein. Er endet mit der letzten Folie.
 - Mit einer [Stimme](#stimme) wartet der Export, bis alle Sätze da sind. Fehlt einer, bricht
-  er mit dem Grund ab. Ohne Stimme bekommt der Film eine stumme Tonspur.
+  er mit dem Grund ab. Ohne Stimme bekommt der Film eine stumme Tonspur. Wählst du inzwischen
+  auf der Bühne eine andere Stimme, behält der Film die vom Beginn des Exports. Fragt macOS
+  noch, ob HyprAvatar den Schlüssel lesen darf, wartet der Film auf deine Antwort.
 - Videos auf dem Display laufen mit, aber wie auf der Bühne ohne Ton.
 - Es entsteht immer nur ein Film oder PDF. Beendest du die App, geht der halbe verloren.
 
@@ -885,8 +887,9 @@ Jeder der beiden Dienste braucht einen eigenen API-Schlüssel:
 3. Die Figur stellt sich mit ihrer Stimme vor. Klappt das nicht, nennt ein Hinweis den Grund.
 
 Bei eigenen Builds fragt macOS nach jedem Neustart, ob HyprAvatar den Schlüssel lesen
-darf. Das entfällt, wenn der Schlüssel in der Lua-Datei steht. Er gilt dann statt des
-Schlüssels aus dem Schlüsselbund und aus dem Menü:
+darf. Lehnst du ab oder lässt sich der Eintrag nicht lesen, nennt `avatar.status` unter
+`voice` den Grund in `error`. Die Frage entfällt, wenn der Schlüssel in der Lua-Datei steht.
+Er gilt dann statt des Schlüssels aus dem Schlüsselbund und aus dem Menü:
 
 ```lua
 option("voice_key", "AIza...") -- Google Cloud

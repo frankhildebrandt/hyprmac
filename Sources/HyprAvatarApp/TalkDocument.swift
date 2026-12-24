@@ -22,9 +22,8 @@ extension TalkFile {
   }
 
   private static func read(_ path: String) throws -> String {
-    guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
-      throw CommandError("Cannot read the talk " + path)
+    do { return try String(contentsOfFile: path, encoding: .utf8) } catch {
+      throw CommandError("Cannot read the talk \(path). \(error.localizedDescription)")
     }
-    return text
   }
 }

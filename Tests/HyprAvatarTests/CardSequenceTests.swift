@@ -99,4 +99,10 @@ func aSequenceDiagramWithoutRoomOnACardStaysSourceCode(_ message: String) throws
       #"{"board":{"lanes":["\#(composed)","b"],"entries":[{"text":"x","lane":"\#(separate)"}]}}"#
     ).board)
   #expect(board.entries[0].lane.utf8.elementsEqual(composed.utf8))
+  let flow = try #require(
+    card(
+      #"{"flow":{"nodes":["\#(composed)","b"],"links":[{"from":"\#(separate)","to":"b"},{"from":"b","to":"\#(separate)"}]}}"#
+    ).flow)
+  #expect(flow.links[0].from.utf8.elementsEqual(composed.utf8))
+  #expect(flow.links[1].to.utf8.elementsEqual(composed.utf8))
 }
