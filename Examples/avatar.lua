@@ -19,6 +19,10 @@ option("camera", "auto") -- auto (figure and props), full, half, close, wide or 
 -- option("design", "nordlicht") -- the colours, the logo and the font of a company on all cards
 -- prop("lucky-wheel", { x = 1.2, z = -0.3, yaw = -14 })
 
+-- The stage watches the pull requests of this project after avatar.watch. It needs gh, signed in
+-- with gh auth login, and only reads.
+-- watch("teashop", { github = { "octo/teashop", "octo/teashop-docs" } })
+
 -- An own light has the same fields as avatar.scene.set. Positions are in metres:
 -- +x right, +y up, +z towards the audience. A room has at most three spots.
 light("showroom", {

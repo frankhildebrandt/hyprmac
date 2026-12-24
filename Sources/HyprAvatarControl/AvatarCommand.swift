@@ -56,6 +56,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case cancelFilm = "avatar.film.cancel"
   case setNotice = "avatar.notice.set"
   case removeNotice = "avatar.notice.remove"
+  case watch = "avatar.watch"
   case use = "avatar.use"
   case listProps = "avatar.prop.list"
   case setProp = "avatar.prop.set"
@@ -88,6 +89,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .setNotice: [("notice", Self.json(NoticePatch.schema))]
     case .removeNotice: [("notice", Self.name(ScenePatch.idPattern))]
     case .light: [("light", Self.name(ScenePatch.idPattern))]
+    case .watch: [("project", Self.name(ScenePatch.idPattern))]
     case .gesture: [("gesture", Self.choice(Gesture.allCases.map(\.rawValue)))]
     case .mood: [("mood", Self.choice(Mood.allCases.map(\.rawValue)))]
     case .say:
@@ -179,7 +181,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       }
     case .setPhoto: _ = try PhotoPatch(values[0])
     case .setNotice: _ = try NoticePatch(values[0])
-    case .light, .removeProp, .removeNotice: try Self.check(values[0], ScenePatch.idPattern)
+    case .light, .watch, .removeProp, .removeNotice: try Self.check(values[0], ScenePatch.idPattern)
     case .use: try Self.check(values[0], AddonManifest.idPattern)
     case .removeAddon:
       try Self.check(values[0], AddonManifest.idPattern)

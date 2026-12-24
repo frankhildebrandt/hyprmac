@@ -25,7 +25,7 @@ import Testing
   ["avatar.display.set", #"{"file":"/tmp/one.png","side":"left"}"#], ["avatar.display.remove"],
   ["avatar.deck.open", #"{"file":"/tmp/talk.pdf"}"#], ["avatar.deck.go", "next"],
   ["avatar.deck.close"], ["avatar.film.export", #"{"file":"/tmp/talk.mp4"}"#],
-  ["avatar.film.cancel"],
+  ["avatar.film.cancel"], ["avatar.watch", "tea"], ["avatar.watch", "off"],
 ])
 func validAvatarCommandsAreAccepted(_ args: [String]) throws {
   #expect(try AvatarCommand.validated(args).rawValue == args[0])
@@ -37,6 +37,7 @@ func validAvatarCommandsAreAccepted(_ args: [String]) throws {
   ["avatar.effect", "rain"], ["avatar.silence", "now"], ["avatar.say", "[laut]"],
   ["avatar.microphone"], ["avatar.microphone", "loud"], ["avatar.console"],
   ["avatar.console", "open"],
+  ["avatar.watch"], ["avatar.watch", "octo/tea"],
   ["avatar.move", "6", "0"], ["avatar.move", "0"], ["avatar.move", "nan", "0"],
   ["avatar.turn", "400"], ["avatar.camera", "back"], ["avatar.light", "two words"],
   ["avatar.scene.set", "{}"], ["avatar.prop.set", "{}"], ["avatar.use", "../robot"],

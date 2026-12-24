@@ -17,6 +17,8 @@ package struct AvatarSettings: Equatable, Sendable {
   package private(set) var lights = LightTable()
   private var cast: [String] = []
   private var props: [String] = []
+  /// The projects that the stage can watch, in the order of the configuration.
+  package private(set) var watches: [WatchPlan] = []
   package private(set) var shortcuts = AppShortcuts(allowsBareKeys: true)
 
   package init() {}
@@ -59,6 +61,12 @@ package struct AvatarSettings: Equatable, Sendable {
       case ("voice", 2):
         guard settings.voiceChoice == nil else { throw CommandError("Duplicate voice") }
         settings.voiceChoice = try VoicePatch(fields[1])
+      case ("watch", 3):
+        let plan = try WatchPlan(fields[1], fields[2])
+        guard !settings.watches.contains(where: { $0.name == plan.name }) else {
+          throw CommandError("Two watches have the same name")
+        }
+        settings.watches.append(plan)
       case ("prop", 2): settings.props.append(fields[1])
       case ("bind", _): try settings.shortcuts.bind(fields) { try AvatarCommand.validated($0) }
       default: throw CommandError("Invalid avatar declaration")
