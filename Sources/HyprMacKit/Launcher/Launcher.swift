@@ -62,7 +62,9 @@ import HyprConfig
       if self.search === search { search.replace(.app, with: apps) }
     }
     Task {
-      let browser = try? await Task.detached { try BrowserTabs.read() }.value
+      let browser = try? await BrowserTabs.read {
+        try await Client.exchange($0, session: Paths.test)
+      }
       guard self.search === search, let browser else { return }
       search.browserWindow = browser.window
       search.replace(.tab, with: browser.entries)

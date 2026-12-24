@@ -4,22 +4,25 @@ struct BrowserTabs {
   let entries: [LauncherEntry]
 
   /// Selected tabs are left out because their windows are already in the search.
-  static func read(_ call: ([String]) throws -> Object = Client.call) throws -> BrowserTabs {
-    let windows = (try call(["browser.status"])["windows"] as? [Object] ?? [])
+  nonisolated(nonsending) static func read(_ call: ([String]) async throws -> Object) async throws
+    -> BrowserTabs
+  {
+    let windows = (try await call(["browser.status"])["windows"] as? [Object] ?? [])
       .filter { $0["open"] as? Bool == true }
     let current = windows.first { $0["current"] as? Bool == true } ?? windows.first
-    return BrowserTabs(
-      window: current?["id"] as? String, entries: try windows.flatMap { try tabs(of: $0, call) })
+    var entries: [LauncherEntry] = []
+    for window in windows { entries += try await tabs(of: window, call) }
+    return BrowserTabs(window: current?["id"] as? String, entries: entries)
   }
 
-  private static func tabs(
-    of window: Object, _ call: ([String]) throws -> Object
-  ) throws -> [LauncherEntry] {
+  nonisolated(nonsending) private static func tabs(
+    of window: Object, _ call: ([String]) async throws -> Object
+  ) async throws -> [LauncherEntry] {
     guard let id = window["id"] as? String else { return [] }
     var rows: [Object] = []
     var offset: Int? = 0
     while let start = offset, rows.count < 200 {
-      let page = try call(["browser.tab.list", id, String(start)])
+      let page = try await call(["browser.tab.list", id, String(start)])
       rows += page["tabs"] as? [Object] ?? []
       offset = page["next"] as? Int
     }

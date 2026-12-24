@@ -19,12 +19,22 @@ enum Paths {
 }
 
 public enum Client {
-  static func call(_ args: [String]) throws -> Object {
-    try call(args, session: Paths.test)
-  }
-
+  /// Blocks its thread until the app answers. Only the command line may wait like this.
   static func call(_ args: [String], session: UUID?, commands: [Command] = Command.all) throws
     -> Object
+  {
+    let (endpoint, line) = try request(args, session: session, commands: commands)
+    return try result(of: endpoint.call(line, session: session))
+  }
+
+  /// An app that hangs holds no thread of the Swift pool, which also moves the windows.
+  @concurrent static func exchange(_ args: [String], session: UUID?) async throws -> Object {
+    let (endpoint, line) = try request(args, session: session, commands: Command.all)
+    return try await result(of: endpoint.exchange(line, session: session))
+  }
+
+  private static func request(_ args: [String], session: UUID?, commands: [Command]) throws
+    -> (Endpoint, String)
   {
     let request = try ClientRequest(args, commands: commands)
     let method = request.command.name
@@ -34,7 +44,10 @@ public enum Client {
       pid = try session == nil ? TerminalLaunch.targetPID(for: method) : getpid()
     }
     guard let endpoint = app.endpoint(terminalPID: pid) else { throw CommandError("No endpoint") }
-    let response = try endpoint.call(request.line, session: session)
+    return (endpoint, request.line)
+  }
+
+  private static func result(of response: String) throws -> Object {
     let message = try RPC.decode(response)
     if let result = message["result"] as? Object { return result }
     let error = message["error"] as? Object
