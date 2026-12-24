@@ -35,7 +35,9 @@ package enum VoiceProposal: Identifiable {
 
 extension VoiceSetup {
   package func offer(_ args: [String]) throws {
-    guard proposal == nil, wordEditor == nil else { throw CommandError("Settings unavailable") }
+    guard proposal == nil, wordEditor == nil else {
+      throw CommandError("Finish the open change in the HyprVoice settings first")
+    }
     if args == ["voice.reset"] {
       proposal = .reset
     } else if args == ["voice.reset_usage"] {
