@@ -118,10 +118,10 @@ import WebKit
 
   /// The page does not make anybody wait for a cut. It reports later if it could not show the state.
   private func send(_ state: StageState) async {
-    problems.forgetScene()
     do {
       _ = try await view.callAsyncJavaScript(
-        "avatar.show(state)", arguments: ["state": state.message()], contentWorld: .page)
+        "avatar.show(state, number)",
+        arguments: ["state": state.message(), "number": problems.next()], contentWorld: .page)
     } catch { fail(error) }
   }
 

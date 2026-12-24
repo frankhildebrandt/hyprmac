@@ -3,8 +3,6 @@ import WebKit
 /// Collects what went wrong in an add-on or in a change of the scene. The page can send nothing but these short texts.
 @MainActor final class StageProblems: NSObject, WKScriptMessageHandler {
   static let name = "problem"
-  /// The source of a change that the page could not show.
-  private static let stage = "stage"
 
   /// Peer connections are the one way to the network that the content policy does not cover.
   static let isolation = """
@@ -14,13 +12,19 @@ import WebKit
     """
 
   private var messages: [String: String] = [:]
+  /// Counts the states that the page has got, because the failure of an earlier one may arrive late.
+  private var number = 0
   /// Why the page could not show the last state.
   private(set) var scene: String?
   /// Called with the reason if the page could not show a state.
   var failed: (String) -> Void = { _ in }
 
-  /// The page gets another state.
-  func forgetScene() { scene = nil }
+  /// The number of another state for the page.
+  func next() -> Int {
+    scene = nil
+    number += 1
+    return number
+  }
 
   /// Only the shown versions count. A corrected add-on has a new source.
   func current(in state: StageState?) -> [String: String] {
@@ -41,7 +45,8 @@ import WebKit
     guard let body = message.body as? [String: String], let source = body["source"],
       let text = body["message"].map({ String($0.prefix(1000)) })
     else { return }
-    if source == Self.stage {
+    if source.hasPrefix("stage ") {
+      guard source == "stage \(number)" else { return }
       scene = text
       failed(text)
     } else if messages[source] != nil || messages.count < 256 {

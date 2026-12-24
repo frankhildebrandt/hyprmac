@@ -62,16 +62,70 @@ func aSceneThatCannotBeShownIsReportedUntilTheNextOne() async throws {
   var reasons: [String] = []
   stage.failed = { reasons.append($0) }
   let day = try StageState(light: "day", camera: .full, lights: LightTable())
-  stage.show(day)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  try await start(stage, day)
   #expect(stage.problem == nil)
-  _ = try await stage.view.callAsyncJavaScript("avatar.show(null)", contentWorld: .page)
+  try await stage.run(
+    "globalThis.show = avatar.show; avatar.show = (_, scene) => show(null, scene)")
+  stage.show(day)
   #expect(await eventually { stage.problem != nil })
   #expect(reasons == [stage.problem] && stage.phase == .ready)
+  try await stage.run("avatar.show = show")
   stage.show(day)
   #expect(await eventually { stage.problem == nil })
   try await Task.sleep(for: .milliseconds(200))
   #expect(stage.problem == nil && reasons.count == 1)
+}
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aLateFailureOfAnEarlierSceneIsNoProblemOfTheNextOne() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  var reasons: [String] = []
+  stage.failed = { reasons.append($0) }
+  let day = try StageState(light: "day", camera: .full, lights: LightTable())
+  try await start(stage, day)
+  try await stage.run(
+    """
+    globalThis.show = avatar.show
+    avatar.show = (_, scene) => {
+      avatar.show = show
+      setTimeout(() => { show(null, scene); globalThis.isLate = true }, 200)
+    }
+    """)
+  stage.show(day)
+  try await Task.sleep(for: .milliseconds(50))
+  stage.show(day)
+  try await Task.sleep(for: .milliseconds(500))
+  #expect(try await stage.run("return globalThis.isLate") as? Bool == true)
+  #expect(stage.problem == nil && reasons.isEmpty)
+}
+
+/// The page tries the next picture anyway, so one report for each scene is enough.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aPictureThatCannotBeDrawnIsReportedOnce() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  var reasons: [String] = []
+  stage.failed = { reasons.append($0) }
+  try await start(stage, StageState(light: "day", camera: .full, lights: LightTable()))
+  try await stage.run(
+    """
+    globalThis.requestAnimationFrame = next => setTimeout(next, 10)
+    performance.now = () => { throw new Error('No clock') }
+    avatar.start()
+    """)
+  #expect(await eventually { stage.problem == "No clock" })
+  try await Task.sleep(for: .milliseconds(200))
+  #expect(reasons == ["No clock"] && stage.phase == .ready)
+}
+
+@MainActor private func start(_ stage: StageView, _ state: StageState) async throws {
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+}
+
+extension StageView {
+  @discardableResult fileprivate func run(_ script: String) async throws -> Any? {
+    try await view.callAsyncJavaScript(script, contentWorld: .page)
+  }
 }
 
 /// A usual change of the light takes its time. After a cut the page goes on drawing and still follows the next state.
