@@ -3,10 +3,7 @@ import TerminalWindow
 import Testing
 
 extension SessionTests {
-  @Test(
-    .enabled(
-      if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")),
-    .timeLimit(.minutes(1))) @MainActor
+  @Test(.enabled(if: luaIsInstalled), .timeLimit(.minutes(1))) @MainActor
   func copyingOnlyASelectionAndImmediatelyPastingRespectsEventOrder() async throws {
     let app = NSApplication.shared
     try #require(app.windows.isEmpty)

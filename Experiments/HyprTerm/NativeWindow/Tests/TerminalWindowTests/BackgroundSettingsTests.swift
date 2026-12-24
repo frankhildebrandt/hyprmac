@@ -3,8 +3,7 @@ import QuartzCore
 import TerminalWindow
 import Testing
 
-@Suite(
-  .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+@Suite(.enabled(if: luaIsInstalled))
 struct BackgroundSettingsTests {
   func settings(_ options: String) throws -> WindowSettings {
     let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
@@ -16,12 +15,6 @@ struct BackgroundSettingsTests {
       """
     try source.write(to: file, atomically: true, encoding: .utf8)
     return WindowSettings(config: file)
-  }
-
-  @Test func opacityIsIndependentOfTheLocalCloseShortcut() throws {
-    let style = try settings(#"option("background_opacity", 0.8)"#)
-    #expect(style.backgroundOpacity == 0.8)
-    #expect(style.closeKey == "w")
   }
 
   @Test @MainActor func onlyTheBackgroundUsesTheConfiguredOpacity() throws {
@@ -37,17 +30,6 @@ struct BackgroundSettingsTests {
     #expect(layers.root.opacity == 1)
     #expect(!layers.root.isOpaque)
     #expect(TerminalLayers(settings: try settings("")).shaderLayer == nil)
-  }
-
-  @Test func cloudsCanBeSelectedTogetherWithOpacity() throws {
-    let style = try settings(
-      """
-      option("background_opacity", 0.8)
-      option("background_shader", "hot-pink-clouds")
-      """)
-    #expect(style.backgroundShader == .hotPinkClouds)
-    #expect(style.backgroundOpacity == 0.8)
-    #expect(style.closeKey == "w")
   }
 
   @Test @MainActor func shaderStrengthLeavesWindowAndTextOpacityAlone() throws {

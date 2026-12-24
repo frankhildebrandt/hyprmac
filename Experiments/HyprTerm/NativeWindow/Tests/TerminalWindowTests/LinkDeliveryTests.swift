@@ -10,7 +10,7 @@ private func exampleLink(disguised: Bool = false) throws -> TerminalLink {
   let address = "https://example.net/path?x=3&y=abc#test"
   let label = disguised ? "\u{1B}]8;;\(address)\u{7}Click here\u{1B}]8;;\u{7}" : address
   terminal.write(Data(label.utf8))
-  let grid = try #require(Grid(width: 824, height: 500, scale: 1, cellWidth: 10, cellHeight: 20))
+  let grid = try testGrid()
   return try #require(try grid.link(x: 14, y: 12, in: terminal))
 }
 

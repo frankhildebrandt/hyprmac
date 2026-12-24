@@ -52,7 +52,7 @@ swift test --scratch-path .build/verify -j 3 -c release
 xcrun swift-format lint --strict -r Package.swift App Sources Tests
 bash build.sh
 HYPRTERM_TEST_APP="$PWD/.build/xcode/Build/Products/Release/HyprTerm.app" \
-  swift test --scratch-path .build/verify -j 3 --filter theInstalledWindowLaunchesAsAForegroundApplication
+  swift test --scratch-path .build/verify -j 3 --filter theBuiltAppIsNotMarkedAsABackgroundApplication
 ```
 
 Die [Vorbereitung](../GhosttyMetal/prepare.sh) lädt die festgelegten

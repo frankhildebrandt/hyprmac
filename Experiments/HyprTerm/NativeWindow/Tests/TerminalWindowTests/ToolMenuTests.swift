@@ -44,9 +44,7 @@ extension ToolSettingsTests {
     let keys = [NSPageUpFunctionKey, NSPageDownFunctionKey].compactMap(UnicodeScalar.init)
     #expect(tools.items.map(\.keyEquivalent) == keys.map(String.init))
   }
-}
 
-extension ToolSettingsTests {
   @Test func aLocalToolKeyMustExistAndNeverStealAnotherKey() throws {
     let tools = """
       tool("a", {program="btop"})

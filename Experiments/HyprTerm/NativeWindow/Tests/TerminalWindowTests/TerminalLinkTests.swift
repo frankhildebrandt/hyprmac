@@ -5,10 +5,7 @@ import VTSession
 
 private func surface(_ text: String, columns: Int = 80, rows: Int = 4) throws -> (Terminal, Grid) {
   let terminal = try Terminal()
-  let grid = try #require(
-    Grid(
-      width: columns * 10 + 24, height: rows * 20 + 20,
-      scale: 1, cellWidth: 10, cellHeight: 20))
+  let grid = try testGrid(columns: columns, rows: rows)
   try terminal.resize(columns: grid.columns, rows: grid.rows)
   terminal.write(Data(text.utf8))
   return (terminal, grid)

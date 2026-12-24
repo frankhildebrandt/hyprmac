@@ -1,5 +1,4 @@
 import Foundation
-import Metal
 import TerminalWindow
 import Testing
 import VTSession

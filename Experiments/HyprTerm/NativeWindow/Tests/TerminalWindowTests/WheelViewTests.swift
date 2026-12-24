@@ -1,5 +1,4 @@
 import AppKit
-import Metal
 import TerminalWindow
 import Testing
 

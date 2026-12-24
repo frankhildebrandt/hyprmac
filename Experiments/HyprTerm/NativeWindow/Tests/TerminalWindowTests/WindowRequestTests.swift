@@ -43,13 +43,8 @@ func aCloseRequestNeverForcesShutdownOrNamesAnotherWindow() async throws {
   let control = try TerminalControl(
     session: session, window: { requests.receive($0) }, request: { _ in false })
   defer { control.stop() }
-  let line = #"{"jsonrpc":"2.0","id":9,"method":"app.close_terminal","params":{"force":true}}"#
-  let response: String = try await withCheckedThrowingContinuation { reply in
-    DispatchQueue(label: "WindowRequestTests").async {
-      reply.resume(with: Result { try Endpoint.terminal(getpid()).call(line, session: session) })
-    }
-  }
-  #expect(try Wire.decode(response)["error"] != nil)
+  let reply = try await terminalReply("app.close_terminal", #"{"force":true}"#, session: session)
+  #expect(reply["error"] != nil)
   #expect(requests.received.isEmpty)
   try await TerminalWindowCommand.close.send(to: getpid(), session: session)
   #expect(requests.received == [.close])
@@ -87,13 +82,7 @@ func aToolRequestResolvesAnAliasWithoutAcceptingLaunchArguments() async throws {
     session: session, window: { requests.receive($0) }, request: { _ in false })
   defer { control.stop() }
   func request(_ arguments: String) async throws -> Message {
-    let line = #"{"jsonrpc":"2.0","id":9,"method":"app.open_terminal_tool","params":\#(arguments)}"#
-    let response: String = try await withCheckedThrowingContinuation { reply in
-      DispatchQueue(label: "ToolRequestTests").async {
-        reply.resume(with: Result { try Endpoint.terminal(getpid()).call(line, session: session) })
-      }
-    }
-    return try Wire.decode(response)
+    try await terminalReply("app.open_terminal_tool", arguments, session: session)
   }
   for invalid in [#"{"name":"/bin/sh"}"#, #"{"name":1}"#, #"{"name":"stats","args":[]}"#] {
     #expect(try await request(invalid)["error"] != nil)

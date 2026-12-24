@@ -1,11 +1,10 @@
 import Foundation
 import TerminalWindow
 import Testing
-import VTSession
 
 extension SessionTests {
   @Test func aMouseAwareProgramGetsWheelPressesAtTheVisibleCell() throws {
-    let grid = try #require(Grid(width: 824, height: 500, scale: 1, cellWidth: 10, cellHeight: 20))
+    let grid = try testGrid()
     let session = try start()
     let view = try session.attach()
     try session.send(TerminalInput("y", control: true))
@@ -20,11 +19,9 @@ extension SessionTests {
     try session.expect(Data("\u{1B}[<80;4;3M".utf8))
     #expect(try !view.followOutput())
   }
-}
 
-extension SessionTests {
   @Test func alternateScrollingUsesApplicationArrowsOnlyWhenRequested() throws {
-    let grid = try #require(Grid(width: 824, height: 500, scale: 1, cellWidth: 10, cellHeight: 20))
+    let grid = try testGrid()
     let session = try start()
     _ = try session.attach()
     try session.send(TerminalInput("y", control: true))

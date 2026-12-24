@@ -97,9 +97,7 @@ extension SessionTests {
     window.send(TerminalInput("d", control: true))
     #expect(ended.wait(timeout: .now() + 3) == .success)
   }
-}
 
-extension SessionTests {
   @Test(.timeLimit(.minutes(1)))
   func aNewWindowUsesItsFontAndColorsInTheFirstSnapshot() async throws {
     var look = TerminalAppearance()

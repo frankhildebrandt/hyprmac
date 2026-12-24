@@ -19,14 +19,9 @@ func scrollRequestsValidateTheirRangeAndRequireAnAvailableWindow() async throws 
     })
   defer { control.stop() }
   func accepted(_ rows: String) async throws -> Bool {
-    let line = #"{"jsonrpc":"2.0","id":9,"method":"terminal.scroll","params":{"rows":"\#(rows)"}}"#
-    let response: String = try await withCheckedThrowingContinuation { reply in
-      DispatchQueue(label: "ScrollRequestTests").async {
-        reply.resume(with: Result { try Endpoint.terminal(getpid()).call(line, session: token) })
-      }
-    }
-    let result = try Wire.decode(response)["result"] as? Message
-    return result?["accepted"] as? Bool == true
+    let reply = try await terminalReply(
+      "terminal.scroll", #"{"rows":"\#(rows)"}"#, session: token)
+    return (reply["result"] as? Message)?["accepted"] as? Bool == true
   }
   #expect(try await accepted("top"))
   #expect(try await accepted("-42"))

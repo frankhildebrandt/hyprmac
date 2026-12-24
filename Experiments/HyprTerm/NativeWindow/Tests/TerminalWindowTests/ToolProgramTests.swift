@@ -15,7 +15,7 @@ extension ToolSettingsTests {
         args = {"<%s>", "a b", "$HOME", "; echo", ""} })
       tool("read", { program = "/bin/cat", directory = "~/Test Project", args = {"literal file"} })
       """)
-    let grid = try #require(Grid(width: 824, height: 500, scale: 1, cellWidth: 10, cellHeight: 20))
+    let grid = try testGrid()
     try #require(settings.tools.count == 2)
     for (tool, output) in zip(settings.tools, ["<a b><$HOME><; echo><>", "ok"]) {
       let program = try #require(PTYProgram.tool(tool, home: home))
@@ -28,15 +28,13 @@ extension ToolSettingsTests {
       #expect(try session.waitForExit() == 0)
     }
   }
-}
 
-extension ToolSettingsTests {
   @Test func aRunningToolAloneOnItsPTYIsNeverAnIdleShell() throws {
     let home = FileManager.default.temporaryDirectory
     let config = try read(#"tool("reader", { program = "/bin/cat" })"#)
     let tool = try #require(config.tools.first)
     let program = try #require(PTYProgram.tool(tool, home: home))
-    let grid = try #require(Grid(width: 824, height: 500, scale: 1, cellWidth: 10, cellHeight: 20))
+    let grid = try testGrid()
     let session = try PTYSession(program: program, grid: grid)
     _ = try session.attach()
     try session.send(TerminalInput("ok\r"))
@@ -61,9 +59,7 @@ extension ToolSettingsTests {
       #expect(PTYProgram.tool(tool, home: home) == nil)
     }
   }
-}
 
-extension ToolSettingsTests {
   @Test func onlyAnExplicitNewShellMayFallBackToTheAccountShell() throws {
     let home = FileManager.default.temporaryDirectory
     let config = try read(#"tool("reader", { program = "/bin/cat" })"#)
@@ -77,9 +73,7 @@ extension ToolSettingsTests {
     #expect(shell.tool == nil)
     #expect(shell.program?.arguments.first?.hasPrefix("-") == true)
   }
-}
 
-extension ToolSettingsTests {
   @Test func aWorkingDirectoryCanBeASymbolicLinkToAProject() throws {
     let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     let target = home.appending(path: "Actual Folder")

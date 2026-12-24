@@ -64,7 +64,9 @@ extension SessionTests {
     let terminal = try Terminal()
     try terminal.resize(columns: grid.columns, rows: grid.rows)
     let stale = try testTexture(width: 641, height: 324)
-    #expect(throws: (any Error).self) { try surface.draw(terminal, grid: grid, into: stale) }
+    #expect(throws: TerminalSurface.SurfaceError.staleSize) {
+      try surface.draw(terminal, grid: grid, into: stale)
+    }
   }
 
   @Test func snapshotReachesTheCopiedImageBeforeTheFixtureContinues() throws {
