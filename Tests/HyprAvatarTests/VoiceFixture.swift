@@ -11,6 +11,8 @@ final class FakeGoogle: Sendable {
     var requests: [URLRequest] = []
     var status = 200
     var delay = 0.0
+    var reason = "API key not valid."
+    var gate: DispatchSemaphore?
   }
   private let state = Mutex(State())
 
@@ -21,8 +23,19 @@ final class FakeGoogle: Sendable {
     requests.compactMap { $0.value(forHTTPHeaderField: "X-Goog-Api-Key") }
   }
 
-  func answer(_ status: Int, after delay: Double = 0) {
-    state.withLock { ($0.status, $0.delay) = (status, delay) }
+  /// The voices of Google Cloud that had to speak.
+  var voices: Set<String> {
+    Set(requests.compactMap { (Self.body($0)?["voice"] as? Message)?["name"] as? String })
+  }
+
+  /// Each answer waits for a signal of the gate.
+  func answer(
+    _ status: Int, after delay: Double = 0, because reason: String = "API key not valid.",
+    gate: DispatchSemaphore? = nil
+  ) {
+    state.withLock {
+      ($0.status, $0.delay, $0.reason, $0.gate) = (status, delay, reason, gate)
+    }
   }
 
   static func text(_ request: URLRequest) -> String? {
@@ -45,13 +58,14 @@ final class FakeGoogle: Sendable {
   }
 
   func send(_ request: URLRequest) throws -> (Data, Int) {
-    let (status, delay) = state.withLock {
+    let (status, delay, reason, gate) = state.withLock {
       $0.requests.append(request)
-      return ($0.status, $0.delay)
+      return ($0.status, $0.delay, $0.reason, $0.gate)
     }
+    _ = gate?.wait(timeout: .now() + 20)
     Thread.sleep(forTimeInterval: delay)
     guard status == 200 else {
-      return (Data(#"{"error":{"code":403,"message":"API key not valid."}}"#.utf8), status)
+      return (Data(#"{"error":{"code":403,"message":"\#(reason)"}}"#.utf8), status)
     }
     let sound = Recording.silence(0.1 * Double(Self.text(request)?.count ?? 0)).wav
       .base64EncodedString()
@@ -73,6 +87,11 @@ extension Recording {
   static func silence(_ seconds: Double, rate: Int = 1000) -> Recording {
     Recording(samples: Data(count: 2 * Int((seconds * Double(rate)).rounded())), rate: rate)
   }
+}
+
+/// A key that somebody has entered.
+extension VoiceKey: ExpressibleByStringLiteral {
+  public init(stringLiteral key: String) { self = .known(key) }
 }
 
 /// A sentence without a direction.

@@ -11,7 +11,8 @@ struct AddonStore {
   }
 
   private(set) var addons: [String: Addon] = [:]
-  private(set) var damaged: [String] = []
+  /// Why an installed add-on cannot be used, by the name of its folder.
+  private(set) var damaged: [String: String] = [:]
   private let directory: URL
   private var revision = 0
   private var files: FileManager { .default }
@@ -24,7 +25,7 @@ struct AddonStore {
   mutating func load() throws -> [Delivery] {
     var deliveries: [String: Delivery] = [:]
     try files.createDirectory(at: directory, withIntermediateDirectories: true)
-    (addons, damaged) = ([:], [])
+    (addons, damaged) = ([:], [:])
     for name in try files.contentsOfDirectory(atPath: directory.path).sorted() {
       let folder = directory.appending(path: name)
       if name.hasPrefix(Self.waiting), let manifest = try? AddonFolder(folder).manifest,
@@ -33,13 +34,21 @@ struct AddonStore {
         deliveries[manifest.id] = Delivery(folder: folder, manifest: manifest)
       } else if name.hasPrefix(".") {
         try files.removeItem(at: folder)
-      } else if let manifest = try? AddonFolder(folder).manifest, manifest.id == name {
-        addons[name] = Addon(manifest: manifest, revision: revision)
       } else {
-        damaged.append(name)
+        do { addons[name] = try installed(name) } catch {
+          damaged[name] = error.localizedDescription
+        }
       }
     }
     return Array(deliveries.values)
+  }
+
+  private func installed(_ name: String) throws -> Addon {
+    let manifest = try AddonFolder(directory.appending(path: name)).manifest
+    guard manifest.id == name else {
+      throw CommandError("The folder is called \(name), but its add-on has the id \(manifest.id)")
+    }
+    return Addon(manifest: manifest, revision: revision)
   }
 
   /// Copy first and check the copy, so that later edits of the source change nothing.
@@ -70,15 +79,15 @@ struct AddonStore {
     }
     revision += 1
     addons[id] = Addon(manifest: delivery.manifest, revision: revision)
-    damaged.removeAll { $0 == id }
+    damaged[id] = nil
   }
 
   mutating func remove(_ id: String) throws {
-    guard addons[id] != nil || damaged.contains(id) else {
+    guard addons[id] != nil || damaged[id] != nil else {
       throw CommandError("Unknown add-on " + id)
     }
     try files.removeItem(at: directory.appending(path: id))
     addons[id] = nil
-    damaged.removeAll { $0 == id }
+    damaged[id] = nil
   }
 }

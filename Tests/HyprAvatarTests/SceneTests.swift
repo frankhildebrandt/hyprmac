@@ -53,3 +53,19 @@ private func room(_ json: String, from room: Room = Room()) throws -> Room {
 func anInvalidPatchIsRejected(_ json: String) {
   #expect(throws: CommandError.self) { try room(json) }
 }
+
+/// Whoever corrects one fault after the other should not see them in another order each time.
+@Test func ofSeveralFaultsTheSameOneIsAlwaysNamed() {
+  func check(_ names: [String], _ json: (_ faults: String) -> String) {
+    for start in names.indices {
+      let faults = names[start...].map { #""\#($0)":-9999"# }.joined(separator: ",")
+      let error = #expect(throws: CommandError.self) { try room(json(faults)) }
+      let message = error?.message ?? ""
+      #expect(message.contains("Expected \(names[start]) "), "\(message)")
+    }
+  }
+  check(["ambient", "duration"]) { #"{"backdrop":7,"spots":7,\#($0)}"# }
+  check(["x", "y", "z", "targetX", "targetY", "targetZ", "intensity", "angle", "beam"]) {
+    #"{"spots":[{"id":"a","color":7,\#($0)}]}"#
+  }
+}

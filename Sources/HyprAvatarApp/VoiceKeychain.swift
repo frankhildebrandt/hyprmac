@@ -24,15 +24,20 @@ enum VoiceKeychain {
     return key
   }
 
-  /// macOS may ask the user first, so this does not belong on the main thread.
-  static func load(_ service: VoiceService) -> String? {
+  /// The stored key, or nothing if there is none. macOS may ask the user first, so this does not belong on the main
+  /// thread.
+  static func load(_ service: VoiceService) throws -> String? {
     var query = item(service)
     query[kSecReturnData as String] = true
     var value: CFTypeRef?
-    guard SecItemCopyMatching(query as CFDictionary, &value) == errSecSuccess,
-      let data = value as? Data
-    else { return nil }
-    return try? validated(String(decoding: data, as: UTF8.self))
+    return try key(SecItemCopyMatching(query as CFDictionary, &value), value as? Data)
+  }
+
+  /// The answer of the keychain. Only a missing entry means that there is no key.
+  static func key(_ result: OSStatus, _ data: Data?) throws -> String? {
+    if result == errSecItemNotFound { return nil }
+    try check(result)
+    return try validated(String(decoding: data ?? Data(), as: UTF8.self))
   }
 
   static func save(_ key: String, for service: VoiceService) throws {

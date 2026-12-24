@@ -32,9 +32,10 @@ package struct AddonManifest: Equatable, Sendable {
   private let json: String
 
   package init(_ json: String) throws {
-    guard json.utf8.count <= 65_536, let fields = try? Wire.decode(json) else {
-      throw CommandError("Expected addon.json as a JSON object of up to 64 KiB")
+    guard json.utf8.count <= 65_536 else {
+      throw CommandError("Expected addon.json of up to 64 KiB")
     }
+    let fields = try WrittenJSON.object(json, in: "addon.json")
     try Manifest.expect(fields, only: Self.fields, in: "addon.json")
     guard fields["format"] as? Int == 1 else { throw CommandError("Expected format 1") }
     id = try Self.text("id", in: fields, matching: Self.idPattern)
@@ -75,7 +76,7 @@ package struct AddonManifest: Equatable, Sendable {
     gestures = try Self.names("gestures", in: fields)
     moods = try Self.names("moods", in: fields)
     space = try fields["space"].map(RoomSpace.init)
-    scene = try (fields["scene"] as? Message).map(Wire.encode)
+    scene = try fields["scene"].map { try Wire.encode(ObjectFields($0, in: "scene").rest) }
     self.json = json
     _ = try light()
   }

@@ -1,5 +1,6 @@
 import Foundation
 import HyprAvatarControl
+import HyprIPC
 import Speech
 import Testing
 
@@ -32,4 +33,22 @@ func macOSHearsTheWordsOfARecording() throws {
 @Test func withoutAModelOrASoundNothingIsHeard() throws {
   #expect(try WordListener.hear(.silence(0), language: "de-DE").isEmpty)
   #expect(try WordListener.hear(.silence(0.5), language: "xx-XX").isEmpty)
+}
+
+/// Without a reason nobody could see why the subtitles are only an estimate.
+@Test func aFailureOrADelayOfTheListenerIsAnError() async throws {
+  try await Task.detached {
+    let heard = HeardWord(text: "a", span: Span(start: 0, end: 1))
+    let words = try WordListener.wait(5) { [heard] }
+    #expect(words.map(\.text) == ["a"])
+    #expect(throws: CocoaError.self) {
+      try WordListener.wait(5) { throw CocoaError(.fileReadCorruptFile) }
+    }
+    #expect(throws: CommandError.self) {
+      try WordListener.wait(0.05) {
+        try await Task.sleep(for: .seconds(5))
+        return []
+      }
+    }
+  }.value
 }

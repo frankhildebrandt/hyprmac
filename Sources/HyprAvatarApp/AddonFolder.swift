@@ -23,16 +23,22 @@ struct AddonFolder {
   init(_ url: URL) throws {
     root = url.resolvingSymlinksInPath()
     let found = try Self.list(root)
-    guard found.contains("addon.json"),
-      let json = try? String(contentsOf: root.appending(path: "addon.json"), encoding: .utf8)
-    else { throw CommandError("Expected a readable addon.json in " + root.path) }
-    manifest = try AddonManifest(json)
+    guard found.contains("addon.json") else {
+      throw CommandError("Expected addon.json in " + root.path)
+    }
+    manifest = try AddonManifest(Self.text(of: root.appending(path: "addon.json")))
     if let missing = manifest.files.first(where: { !found.contains($0) }) {
       throw CommandError("Missing " + missing)
     }
     let named = Set(manifest.files + ["addon.json"])
     files = manifest.kind == .design ? found.filter(named.contains) : found
     if let logo = manifest.design?.logo { try Self.check(logo: root.appending(path: logo)) }
+  }
+
+  private static func text(of file: URL) throws -> String {
+    do { return try String(contentsOf: file, encoding: .utf8) } catch {
+      throw CommandError("Cannot read \(file.path). \(error.localizedDescription)")
+    }
   }
 
   /// WebKit does not hand out a picture on which it has drawn foreign content, so there would be no PDF.

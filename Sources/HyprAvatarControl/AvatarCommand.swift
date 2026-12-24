@@ -188,7 +188,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       }
     case .setProp: _ = try PropPatch(values[0])
     case .callProp, .callAddon:
-      try Self.check(values[0], ScenePatch.idPattern)
+      try Self.check(
+        values[0], self == .callAddon ? AddonManifest.idPattern : ScenePatch.idPattern)
       try Self.check(values[1], Manifest.namePattern)
       try AddonFunction.decode(values[2])
     case .installAddon:

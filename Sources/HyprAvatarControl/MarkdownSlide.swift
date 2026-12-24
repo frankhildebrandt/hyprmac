@@ -3,6 +3,9 @@ import HyprIPC
 
 /// Collects the blocks of one slide and describes it with the fields of avatar.deck.open.
 struct MarkdownSlide {
+  /// The block does not know its place in the file.
+  private static let block = "the slide block, whose lines count from its start"
+
   private var title: String?
   private var opening = MarkdownText()
   private var closing = MarkdownText()
@@ -45,7 +48,7 @@ struct MarkdownSlide {
       picture["label"] = label.isEmpty ? nil : MarkdownText.plain(label)
       pictures.append(picture)
     case .code(let text, language: "slide"):
-      extras.merge(try Self.decoded(text)) { $1 }
+      extras.merge(try WrittenJSON.object(text, in: Self.block)) { $1 }
     case .code(let text, language: "mermaid") where Mermaid.isFlowchart(text):
       try Self.set(&flow, text, "flowchart")
     case .code(let text, language: "mermaid") where MermaidSequence.fitsCard(text):
@@ -103,12 +106,5 @@ struct MarkdownSlide {
   private static func set(_ part: inout String?, _ value: String, _ name: String) throws {
     guard part == nil else { throw CommandError("A slide has only one \(name)") }
     part = value
-  }
-
-  private static func decoded(_ json: String) throws -> Message {
-    guard let fields = try? Wire.decode(json) else {
-      throw CommandError("Expected a JSON object in the slide block")
-    }
-    return fields
   }
 }

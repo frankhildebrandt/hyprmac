@@ -2,9 +2,15 @@ import Foundation
 import HyprIPC
 import Synchronization
 
-/// The way to a cloud service. It keeps no cookies and no cache.
+/// The way to a cloud service. It keeps no cookies and no cache and follows no redirect.
 enum Connection {
-  private static let session = URLSession(configuration: .ephemeral)
+  private static let session = {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.httpCookieStorage = nil
+    configuration.urlCredentialStorage = nil
+    configuration.urlCache = nil
+    return URLSession(configuration: configuration, delegate: Straight(), delegateQueue: nil)
+  }()
 
   /// Wait for the answer. This belongs on a background queue.
   @Sendable static func send(_ request: URLRequest) throws -> (Data, Int) {
@@ -19,4 +25,13 @@ enum Connection {
     guard let result = answer.withLock({ $0 }) else { throw CommandError("No answer") }
     return try result.get()
   }
+}
+
+/// Never forwards the key or the words to the target of a redirect.
+private final class Straight: NSObject, URLSessionTaskDelegate {
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+    completionHandler: @escaping @Sendable (URLRequest?) -> Void
+  ) { completionHandler(nil) }
 }

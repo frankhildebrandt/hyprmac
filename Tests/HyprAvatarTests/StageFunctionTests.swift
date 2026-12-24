@@ -51,3 +51,21 @@ private func manifest(_ id: String, _ kind: String) -> String {
     #expect(next.values == ["level": .number(7), "on": .bool(true)])
   }
 }
+
+/// Somebody corrects one value and should not have to enter the others again.
+@MainActor @Test func aRefusedCallKeepsWhatTheUserHasEntered() throws {
+  try withFunctions { fixture in
+    try fixture.runtime.execute(["avatar.prop.set", #"{"id":"lamp"}"#])
+    let glow = try #require(fixture.runtime.actions?.specials.first?.forms.first)
+    let console = Console { fixture.runtime.run($0, failed: $1) }
+    var changes: [String: AddonValue] = ["level": .number(12), "on": .bool(true)]
+    console.call(glow, &changes)
+    #expect(console.problem != nil && changes.count == 2)
+    changes["level"] = .number(9)
+    console.call(glow, &changes)
+    #expect(console.problem == nil && changes.isEmpty)
+    changes = ["level": .number(.infinity)]
+    console.call(glow, &changes)
+    #expect(console.problem != nil && changes.count == 1)
+  }
+}

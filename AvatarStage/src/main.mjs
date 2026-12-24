@@ -9,9 +9,19 @@ import { stage } from './stage.mjs'
 
 const canvas = document.querySelector('canvas'), waitFor = loadingSign(document.querySelector('#loading'))
 
-/** Tell HyprAvatar which add-on failed and why. */
+/** Tell HyprAvatar which add-on failed and why. The source "stage 7" stands for the seventh scene. */
 const report = (source, error) =>
   globalThis.webkit?.messageHandlers.problem.postMessage({ source, message: String(error?.message ?? error) })
+
+/** The number of the scene that HyprAvatar has sent last, and the last one that failed. */
+let scene, failed
+
+/** One report for each scene is enough, and nobody asks for an earlier one any more. */
+function fail(number, error) {
+  if (number !== scene || number === failed) return
+  failed = number
+  report(`stage ${number}`, error)
+}
 
 const measured = (source, size) => globalThis.webkit?.messageHandlers.size?.postMessage({ source, size })
 
@@ -39,7 +49,8 @@ function draw(time) {
 function loop() {
   if (!globalThis.avatar.running) return
   requestAnimationFrame(loop)
-  if (!cutting) draw(now())
+  if (cutting) return
+  try { draw(now()) } catch (error) { fail(scene, error) }
 }
 
 /** A movie needs a moment to find the picture of this time. */
@@ -99,7 +110,11 @@ globalThis.avatar = {
       return page(display)
     },
   },
-  show(state) { show(state) },
+  /** HyprAvatar does not wait for the change, so a failure has its own way back. */
+  show(state, number) {
+    scene = number
+    show(state).catch(error => fail(number, error))
+  },
   /** The mouth shapes that the microphone hears right now. They are not part of the state, because they change all the time. */
   hear(visemes) { live.hear(visemes, now()) },
   start() {

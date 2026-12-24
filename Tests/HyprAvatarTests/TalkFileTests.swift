@@ -184,3 +184,31 @@ func aHeadWithoutAUsualNumberIsAnError(_ value: String) throws {
   #expect(deck.slides.map(\.display?.projection) == [.tiles, .tiles])
   #expect(deck.slides.map(\.display?.transition) == [.slide, .slide])
 }
+
+@Test func aSyntaxErrorOfATalkNamesItsLine() {
+  let show = #expect(throws: CommandError.self) {
+    try TalkFile.expanded(#"{"file":"/talks/show.json"}"#) { _ in "{\n\"slides\": [\noops\n]}" }
+  }
+  #expect(show?.message.contains("/talks/show.json") == true)
+  #expect(show?.message.contains("line 3") == true, "\(show?.message ?? "")")
+  let block = #expect(throws: CommandError.self) {
+    try slides("# A\n\n```slide\n{\n  oops\n}\n```")
+  }
+  #expect(block?.message.contains("line 2") == true, "\(block?.message ?? "")")
+  #expect(block?.message.contains("count from its start") == true)
+}
+
+@MainActor @Test func aTalkThatCannotBeReadNamesTheReason() throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  let file = fixture.environment.root.appending(path: "talk.md")
+  try Data([0x23, 0x20, 0xFF, 0xFE, 0xFF]).write(to: file)
+  func reason(_ path: String) -> String {
+    let error = #expect(throws: CommandError.self) {
+      try fixture.runtime.execute(["avatar.deck.open", #"{"file":"\#(path)"}"#])
+    }
+    return error?.message.replacing(path, with: "") ?? ""
+  }
+  #expect(reason(file.path) != reason("/nowhere/talk.md"))
+}

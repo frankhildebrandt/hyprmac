@@ -712,7 +712,9 @@ is the file in its place.
 - The film begins with the room, the light and the props that were on stage before the talk.
   Open notices stay out of it. It ends with the last slide.
 - With a [voice](#voice), the export waits until every sentence is there. If one fails, it
-  stops and tells the reason. Without a voice, the film gets a silent audio track.
+  stops and tells the reason. Without a voice, the film gets a silent audio track. If you
+  choose another voice on the stage meanwhile, the film keeps the one from the start of the export.
+  While macOS still asks whether HyprAvatar may read the key, the film waits for your answer.
 - Movies on the display play along, but without sound, as on the stage.
 - Only one film or PDF is made at a time. If you quit the app, the unfinished one is lost.
 
@@ -865,7 +867,8 @@ Each of the two services needs its own API key:
 3. The figure introduces itself with its voice. If that fails, a notice names the reason.
 
 With your own builds, macOS asks after every restart whether HyprAvatar may read the key.
-It no longer does if the key is in the Lua file. That key then replaces the one from the
+If you deny it or the entry cannot be read, `avatar.status` gives the reason in `error` under `voice`.
+macOS no longer asks if the key is in the Lua file. That key then replaces the one from the
 keychain and the menu:
 
 ```lua

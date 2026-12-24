@@ -15,11 +15,17 @@ package typealias AddonConsent =
   private var waiting: [AddonStore.Delivery] = []
   private let confirm: AddonConsent
   private let changed: () -> Void
+  /// Called with the reason if an add-on does not come although the user has agreed to it.
+  private let failed: (AddonManifest, _ reason: String) -> Void
 
-  init(directory: URL, confirm: @escaping AddonConsent, changed: @escaping () -> Void) {
+  init(
+    directory: URL, confirm: @escaping AddonConsent, changed: @escaping () -> Void,
+    failed: @escaping (AddonManifest, _ reason: String) -> Void
+  ) {
     store = AddonStore(directory)
     self.confirm = confirm
     self.changed = changed
+    self.failed = failed
   }
 
   var addons: [String: Addon] { store.addons }
@@ -103,7 +109,7 @@ package typealias AddonConsent =
   }
 
   private func accept(_ delivery: AddonStore.Delivery) {
-    do { try finish(delivery) } catch { NSLog("%@", error.localizedDescription) }
+    do { try finish(delivery) } catch { failed(delivery.manifest, error.localizedDescription) }
   }
 
   private func finish(_ delivery: AddonStore.Delivery) throws {

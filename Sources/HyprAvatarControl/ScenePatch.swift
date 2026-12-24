@@ -26,15 +26,13 @@ package struct ScenePatch {
     var next = room
     next.duration = 1
     try removeSpots(from: &next)
-    for (name, value) in fields where name != "removeSpots" {
-      if let field = Room.numbers.first(where: { $0.name == name }) {
-        try field.write(value, to: &next)
-      } else if name == "backdrop" {
-        next.backdrop = value as? String == Room.holodeck ? Room.holodeck : try Self.color(value)
-      } else if name == "spots" {
-        try merge(value, into: &next)
-      }
+    for field in Room.numbers {
+      if let value = fields[field.name] { try field.write(value, to: &next) }
     }
+    if let value = fields["backdrop"] {
+      next.backdrop = value as? String == Room.holodeck ? Room.holodeck : try Self.color(value)
+    }
+    if let value = fields["spots"] { try merge(value, into: &next) }
     if fields["duration"] == nil && next.backdrop != room.backdrop { next.duration = 2.4 }
     return next
   }
@@ -69,13 +67,10 @@ package struct ScenePatch {
     var spot = spot
     let known = Spot.numbers.map(\.name) + ["id", "color"]
     try ObjectFields.expect(entry, only: known, in: "spots")
-    for (name, value) in entry where name != "id" {
-      if name == "color" {
-        spot.color = try color(value)
-      } else if let field = Spot.numbers.first(where: { $0.name == name }) {
-        try field.write(value, to: &spot)
-      }
+    for field in Spot.numbers {
+      if let value = entry[field.name] { try field.write(value, to: &spot) }
     }
+    if let value = entry["color"] { spot.color = try color(value) }
     guard [spot.x, spot.y, spot.z] != [spot.targetX, spot.targetY, spot.targetZ] else {
       throw CommandError("A spot and its target need different positions")
     }

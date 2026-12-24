@@ -79,6 +79,7 @@ import HyprWindowing
       NSLog("%@", error.localizedDescription)
       return NSApp.terminate(nil)
     }
+    window.stage.failed = { [weak self] in self?.console.report($0) }
     window.stage.measured = { [weak self] in self?.runtime.measured($0, $1) }
     window.show()
     tiling.start()
@@ -98,9 +99,13 @@ import HyprWindowing
     guard environment.session == nil, let service = runtime.voice?.service,
       runtime.settings.voiceKeys[service] == nil, unlocked.insert(service).inserted
     else { return }
+    runtime.useVoiceKey(.requested, for: service)
     keychain.async { [weak self] in
-      let key = VoiceKeychain.load(service)
-      DispatchQueue.main.async { self?.runtime.useVoiceKey(key, for: service) }
+      let key: VoiceKey?
+      do { key = try VoiceKeychain.load(service).map(VoiceKey.known) } catch {
+        key = .unreadable(error.localizedDescription)
+      }
+      DispatchQueue.main.async { self?.runtime.keychainAnswered(key, for: service) }
     }
   }
 
@@ -128,7 +133,7 @@ import HyprWindowing
       } else {
         try VoiceKeychain.remove(service)
       }
-      runtime.useVoiceKey(key, for: service)
+      runtime.useVoiceKey(key.map(VoiceKey.known), for: service)
       if key != nil { tryVoice() }
     } catch { NSAlert(error: error).runModal() }
   }

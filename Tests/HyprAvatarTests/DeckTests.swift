@@ -145,6 +145,20 @@ func aSlideThatChangesNothingOrAMissingDisplayIsRejected(_ json: String) {
   #expect(talk.display?.shown == 3)
 }
 
+/// A client asks again if a long document takes its time.
+@MainActor @Test func aDocumentIsDrawnOnlyOnce() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  let document = try talk.pdf(pages: 2)
+  try talk.open(document)
+  let source = try #require(talk.display?.source)
+  let page = talk.fixture.environment.root.appending(path: source)
+  try Data("drawn".utf8).write(to: page)
+  try talk.open(document)
+  #expect(talk.display?.source == source)
+  #expect(try Data(contentsOf: page) == Data("drawn".utf8))
+}
+
 @MainActor @Test func theDeckIsBackAfterARestartWithItsPictures() throws {
   let talk = try Talk()
   defer { talk.fixture.close() }

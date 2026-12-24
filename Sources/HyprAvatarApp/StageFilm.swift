@@ -14,9 +14,32 @@ struct FilmPicture: Sendable {
 
 /// What the stage has filmed since the last time.
 struct FilmPortion: Sendable {
-  /// What a decoder needs to know before the first picture.
+  /// What a decoder needs to know before the first picture. Empty as long as there is none.
   let setup: Data
   let pictures: [FilmPicture]
+}
+
+extension FilmPortion {
+  /// The answer of the page. A film with a missing picture would still count as complete, so every fault is an error.
+  init(_ answer: Any?) throws {
+    guard let answer = answer as? Message, let pictures = answer["pictures"] as? [Message]
+    else { throw CommandError("The stage returned no pictures") }
+    self.pictures = try pictures.map(FilmPicture.init)
+    let setup = (answer["setup"] as? String).flatMap { Data(base64Encoded: $0) }
+    guard setup?.isEmpty == false || pictures.isEmpty else {
+      throw CommandError("The stage returned pictures without their setup")
+    }
+    self.setup = setup ?? Data()
+  }
+}
+
+extension FilmPicture {
+  fileprivate init(_ answer: Message) throws {
+    guard let index = answer["index"] as? Int, let isKey = answer["isKey"] as? Bool,
+      let data = (answer["data"] as? String).flatMap({ Data(base64Encoded: $0) })
+    else { throw CommandError("The stage returned a damaged picture") }
+    self.init(index: index, isKey: isKey, data: data)
+  }
 }
 
 /// Film on a stage that has no window. Whoever cancels the task also stops the page.
@@ -63,17 +86,7 @@ extension StageView {
   func finishFilm() async throws -> FilmPortion { try await portion("return await film.finish()") }
 
   private func portion(_ script: String, _ values: Message = [:]) async throws -> FilmPortion {
-    guard let answer = try await film(script, values) as? Message,
-      let pictures = answer["pictures"] as? [Message]
-    else { throw CommandError("The stage returned no pictures") }
-    return FilmPortion(
-      setup: Data(base64Encoded: answer["setup"] as? String ?? "") ?? Data(),
-      pictures: pictures.compactMap { picture in
-        guard let index = picture["index"] as? Int, let isKey = picture["isKey"] as? Bool,
-          let data = (picture["data"] as? String).flatMap({ Data(base64Encoded: $0) })
-        else { return nil }
-        return FilmPicture(index: index, isKey: isKey, data: data)
-      })
+    try FilmPortion(await film(script, values))
   }
 
   /// Run a script of the film. Whoever cancels gets an answer at once, and loading the page anew ends the script.

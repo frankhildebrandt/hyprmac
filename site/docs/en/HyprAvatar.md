@@ -119,7 +119,9 @@ for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 
 `accepted` confirms that the stage has taken over the new state. A movement
 continues after that. `stage` in the status is `loading`, `ready` or `failed`,
-and `stageError` gives the reason.
+and `stageError` gives the reason. If `stageError` comes with `ready`, only the
+last change could not be drawn. The [director’s console](#directors-console) shows
+that as well, and the next change starts afresh.
 
 The chapter [Talks with HyprAvatar](AvatarTalks.md) covers slides, cards, talks, speech and films.
 
