@@ -70,9 +70,10 @@ import Testing
       ])
     }
     try Data("no movie".utf8).write(to: URL(filePath: movie))
-    #expect(throws: CommandError.self) {
+    let error = #expect(throws: CommandError.self) {
       try fixture.runtime.execute(["avatar.display.set", #"{"file":"\#(movie)"}"#])
     }
+    #expect(error?.message.contains("clip.mp4: ") == true)
   }
 }
 

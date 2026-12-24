@@ -38,17 +38,15 @@ func macOSHearsTheWordsOfARecording() throws {
 /// Without a reason nobody could see why the subtitles are only an estimate.
 @Test func aFailureOrADelayOfTheListenerIsAnError() async throws {
   try await Task.detached {
+    let late = CommandError("late")
     let heard = HeardWord(text: "a", span: Span(start: 0, end: 1))
-    let words = try WordListener.wait(5) { [heard] }
+    let words = try waitFor(patience: 5, orThrow: late) { [heard] }
     #expect(words.map(\.text) == ["a"])
     #expect(throws: CocoaError.self) {
-      try WordListener.wait(5) { throw CocoaError(.fileReadCorruptFile) }
+      try waitFor(patience: 5, orThrow: late) { throw CocoaError(.fileReadCorruptFile) }
     }
     #expect(throws: CommandError.self) {
-      try WordListener.wait(0.05) {
-        try await Task.sleep(for: .seconds(5))
-        return []
-      }
+      try waitFor(patience: 0.05, orThrow: late) { try await Task.sleep(for: .seconds(5)) }
     }
   }.value
 }
