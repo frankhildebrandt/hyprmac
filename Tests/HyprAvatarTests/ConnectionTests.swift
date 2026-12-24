@@ -17,7 +17,10 @@ private final class Detour: Sendable {
     listener = try NWListener(using: parameters)
     listener.newConnectionHandler = { [weak self] in self?.answer($0) }
     listener.start(queue: queue)
-    while listener.state != .ready { try await Task.sleep(for: .milliseconds(5)) }
+    for _ in 0..<1000 where listener.state != .ready {
+      try await Task.sleep(for: .milliseconds(5))
+    }
+    try #require(listener.state == .ready, "\(listener.state)")
   }
 
   deinit { listener.cancel() }
