@@ -93,7 +93,8 @@ The running server supplies the catalog even if its build was removed or
 replaced. For closed apps the client checks known bundles in `/Applications`
 first, then `~/Applications`. If an older app lacks a catalog or returns
 `-32601` (method not found), the client uses the built-in set of commands
-that predates catalogs. Later additions require a catalog. The same applies
+that predates catalogs. For HyprVoice these are the commands of the released
+version 0.2.0. Later additions require a catalog. The same applies
 to a known running app without a reachable socket. Invalid catalogs,
 interrupted replies and timeouts hide the affected app from the list.
 
