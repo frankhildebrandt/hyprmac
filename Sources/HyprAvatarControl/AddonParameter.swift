@@ -71,7 +71,7 @@ package struct AddonParameter: Equatable, Sendable {
       throw CommandError("Parameter \(name) needs a default")
     }
     self.kind = kind
-    description = fields["description"] as? String
+    description = try Self.optional("description", of: name, fields)
     minimum = try Self.optional("minimum", of: name, fields) ?? -.greatestFiniteMagnitude
     maximum = try Self.optional("maximum", of: name, fields) ?? .greatestFiniteMagnitude
     choices = try Self.optional("enum", of: name, fields)

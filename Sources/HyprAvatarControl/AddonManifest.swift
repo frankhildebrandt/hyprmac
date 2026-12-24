@@ -75,7 +75,7 @@ package struct AddonManifest: Equatable, Sendable {
     gestures = try Self.names("gestures", in: fields)
     moods = try Self.names("moods", in: fields)
     space = try fields["space"].map(RoomSpace.init)
-    scene = try (fields["scene"] as? Message).map(Wire.encode)
+    scene = try fields["scene"].map { try Wire.encode(ObjectFields($0, in: "scene").rest) }
     self.json = json
     _ = try light()
   }

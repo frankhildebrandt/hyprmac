@@ -59,6 +59,9 @@ func figuresAndRoomsDeclareFunctionsLikeProps(_ kind: String) throws {
   (#""type": "number""#, #""type": "object""#, "speed"),
   (#""minimum": 1"#, #""minimum": "1""#, "minimum"),
   (#""enum": ["calm", "wild"]"#, #""enum": "calm""#, "enum"),
+  (
+    #""type": "boolean""#, #""type": "boolean", "description": 5"#, "description of parameter sound"
+  ),
 ])
 func aFaultyManifestNamesItsFault(_ change: (old: String, new: String, reason: String)) throws {
   let error = #expect(throws: CommandError.self) {
