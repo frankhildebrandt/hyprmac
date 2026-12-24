@@ -73,7 +73,8 @@ import SwiftUI
         object: nil)
       if connecting == nil { finishSetup() }
     } catch {
-      NSLog("HyprVoice could not initialize its local controls.")
+      NSLog(
+        "HyprVoice could not initialize its local controls: %@", error.localizedDescription)
       NSApp.terminate(nil)
     }
   }
