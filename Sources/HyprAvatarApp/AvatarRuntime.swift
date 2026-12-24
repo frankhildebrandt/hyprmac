@@ -24,7 +24,12 @@ import HyprIPC
   private var configError: String?
   private lazy var desk = AddonDesk(
     directory: environment.addons, confirm: confirm,
-    changed: { [weak self] in self?.addonsChanged() })
+    changed: { [weak self] in self?.addonsChanged() },
+    failed: { [weak self] addon, reason in
+      guard let self else { return }
+      let title = AppText(settings.language)("The add-on “%@” could not be installed", addon.name)
+      notify(.error, title, reason)
+    })
   private let confirm: AddonConsent
   private let timers = Timers()
   private let shoot: FilmShoot

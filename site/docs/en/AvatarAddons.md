@@ -31,7 +31,8 @@ the module.
    confirms a new add-on on the Mac. Ask them to do so and wait as long as
    `avatar_status` names the ID in `pendingAddons`. You may install more in the
    meantime, the next question covers them together. A new version of an installed
-   ID applies at once.
+   ID applies at once. If the installation fails after the user has agreed, a notice
+   on the stage tells the reason.
 4. Check with `avatar_prop_list` how the prop is introduced to another model.
    Figures and rooms are in `avatar_addon_list`.
 5. Place the prop with `avatar_prop_set`, or show the figure or room with

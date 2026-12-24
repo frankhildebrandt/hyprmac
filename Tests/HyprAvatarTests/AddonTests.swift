@@ -326,6 +326,19 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   #expect(list.first { $0["addon"] as? String == "robot" }?["space"] == nil)
 }
 
+/// Whoever has agreed waits for the add-on and would never learn why it does not come.
+@MainActor @Test func anAddonThatFailsAfterTheAnswerIsNamedOnTheStage() throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  try fixture.runtime.execute(["avatar.addon.install", fixture.addon("foo", "avatar")])
+  try fixture.runtime.execute(["avatar.addon.install", fixture.addon("foo", "room")])
+  fixture.questions.removeFirst().answer(true)
+  #expect(fixture.runtime.addons.map(\.kind) == [.avatar])
+  let notice = try #require(fixture.shown.last?.notices?.first)
+  #expect(notice.kind == .error && notice.title.contains("foo"))
+  #expect(notice.text?.contains("installed as avatar") == true)
+}
+
 @MainActor @Test func aFolderWithoutAReadableManifestNamesTheReason() throws {
   let fixture = try started()
   defer { fixture.close() }

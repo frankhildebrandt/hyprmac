@@ -3675,6 +3675,41 @@
           }
         }
       }
+    },
+    "The add-on “%@” could not be installed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The add-on “%@” could not be installed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add-on „%@“ konnte nicht installiert werden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le module « %@ » n’a pas pu être installé"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo instalar el complemento «%@»"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile installare il componente aggiuntivo “%@”"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
