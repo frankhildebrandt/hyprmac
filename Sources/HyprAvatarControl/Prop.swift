@@ -127,7 +127,9 @@ package struct PropPatch {
 
   package func applied(to prop: Prop) throws -> Prop {
     guard addon == nil || addon == prop.addon else {
-      throw CommandError("\(id) already uses \(prop.addon). Remove it first or choose another ID.")
+      throw CommandError(
+        "\(id) already uses \(prop.addon). Remove it first or choose another ID.",
+        reason: "Two props have the same ID")
     }
     var prop = prop
     try Prop.numbers.write(numbers, to: &prop, owner: "prop")

@@ -31,7 +31,7 @@ package struct AppShortcuts: Equatable, Sendable {
     let key = fields[2].lowercased()
     let isBare = allowsBareKeys && fields[1] == "local"
     guard try used.insert(Shortcut(key, allowsBareKey: isBare)).inserted else {
-      throw CommandError("Duplicate shortcut " + key)
+      throw CommandError("Duplicate shortcut " + key, reason: "Duplicate shortcut")
     }
     let args = Array(fields.dropFirst(3))
     try validate(args)

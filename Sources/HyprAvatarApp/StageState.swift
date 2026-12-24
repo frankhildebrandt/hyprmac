@@ -188,7 +188,9 @@ struct StageState: Codable, Equatable, Sendable {
       design = nil
       return
     }
-    guard let addon = addons[id] else { throw CommandError("Unknown add-on " + id) }
+    guard let addon = addons[id] else {
+      throw CommandError("Unknown add-on " + id, reason: "Unknown add-on")
+    }
     switch addon.manifest.kind {
     case .avatar where figure.addon == id: break
     case .avatar: figure = StageSource(addon)
@@ -197,7 +199,9 @@ struct StageState: Codable, Equatable, Sendable {
       enter()
       if let own = addon.manifest.light { (room, light) = (own, nil) }
     case .design: design = StageDesign(addon)
-    case .prop: throw CommandError("\(id) is a prop. Place it with avatar.prop.set.")
+    case .prop:
+      throw CommandError(
+        "\(id) is a prop. Place it with avatar.prop.set.", reason: "Expected prop(id, { ... })")
     }
   }
 
@@ -231,7 +235,7 @@ struct StageState: Codable, Equatable, Sendable {
     }
     let name = patch.addon ?? patch.id
     guard let addon = addons[name], addon.manifest.kind == .prop else {
-      throw CommandError("Unknown prop " + name)
+      throw CommandError("Unknown prop " + name, reason: "Unknown prop")
     }
     guard props.count < Prop.limit else {
       throw CommandError("The stage has room for \(Prop.limit) props")

@@ -110,6 +110,7 @@ struct ObjectFields {
   static func expect(_ fields: Message, only known: [String], in owner: String) throws {
     guard let name = Set(fields.keys).subtracting(known).min() else { return }
     let names = Set(known).sorted().joined(separator: ", ")
-    throw CommandError("Unknown field \(name) in \(owner). Expected one of \(names)")
+    let hint = "in \(owner). Expected one of \(names)"
+    throw CommandError("Unknown field \(name) " + hint, reason: "Unknown field " + hint)
   }
 }

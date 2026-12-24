@@ -49,7 +49,12 @@ struct LightTable: Equatable, Sendable {
   }
 
   func room(_ name: String) throws -> Room {
-    guard let scene = scenes[name] else { throw CommandError("Unknown light " + name) }
+    guard let scene = scenes[name] else {
+      let known = Self.builtIn.joined(separator: ", ")
+      throw CommandError(
+        "Unknown light " + name,
+        reason: "Unknown light. Expected one of \(known) or a light of this file")
+    }
     return try ScenePatch(scene).applied(to: Room())
   }
 }

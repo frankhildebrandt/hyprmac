@@ -177,7 +177,7 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   let fixture = try started(#"option("avatar", "robot")"#)
   defer { fixture.close() }
   let error = try fixture.runtime.execute(["avatar.status"])["configError"] as? String
-  #expect(error?.contains("robot") == true)
+  #expect(error == "config.lua:1: Unknown add-on")
   try fixture.install("robot", "avatar")
   #expect(try fixture.runtime.execute(["avatar.status"])["configError"] == nil)
   try fixture.runtime.execute(["avatar.scene.reset"])

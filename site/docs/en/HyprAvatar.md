@@ -517,7 +517,9 @@ add-ons. Agents also find it through the agents page, `agents.json` and
 The app's own file is `~/.config/hypravatar/config.lua`. Copy the
 [template](../../../Examples/avatar.lua) there. Changes apply when you save.
 If the file contains an error, the last valid configuration stays active and
-`avatar.status` gives the reason in `configError`.
+`avatar.status` gives the line, the reason and the allowed values in
+`configError`. It never repeats text from the file, which may contain the key
+of the voice.
 
 ```lua
 option("light", "showroom")

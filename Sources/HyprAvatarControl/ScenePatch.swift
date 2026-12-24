@@ -50,7 +50,9 @@ package struct ScenePatch {
       guard let id = entry["id"] as? String, Self.matches(id, Self.idPattern) else {
         throw CommandError("Every spot needs an ID of letters, digits, _ or -")
       }
-      guard seen.insert(id).inserted else { throw CommandError("Duplicate spot " + id) }
+      guard seen.insert(id).inserted else {
+        throw CommandError("Duplicate spot " + id, reason: "Duplicate spot")
+      }
       let index = room.spots.firstIndex { $0.id == id }
       let spot = try Self.edit(index.map { room.spots[$0] } ?? Spot(id: id), with: entry)
       if let index { room.spots[index] = spot } else { room.spots.append(spot) }

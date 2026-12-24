@@ -527,7 +527,8 @@ Agents-Seite, `agents.json` und `llms.txt`.
 Die eigene Datei ist `~/.config/hypravatar/config.lua`. Kopiere die
 [Vorlage](../Examples/avatar.lua) dorthin. Änderungen gelten beim Speichern.
 Enthält die Datei einen Fehler, bleibt die letzte gültige Konfiguration aktiv
-und `avatar.status` nennt den Grund unter `configError`.
+und `avatar.status` nennt unter `configError` Zeile, Grund und erlaubte Werte.
+Text aus der Datei steht nie darin, denn sie kann den Schlüssel der Stimme enthalten.
 
 ```lua
 option("light", "showroom")

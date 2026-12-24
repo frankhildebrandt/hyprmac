@@ -13,7 +13,9 @@ struct CommandField: Sendable {
 
   static func name(_ name: String, _ pattern: String) -> Self {
     Self(name, ["type": "string", "pattern": pattern]) {
-      guard ScenePatch.matches($0, pattern) else { throw CommandError("Invalid name " + $0) }
+      guard ScenePatch.matches($0, pattern) else {
+        throw CommandError("Invalid name " + $0, reason: "Invalid name")
+      }
     }
   }
 

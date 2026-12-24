@@ -44,50 +44,75 @@ struct AvatarSettings: Equatable, Sendable {
     return state
   }
 
+  /// The file can hold a key and everybody can read the messages, so they must not repeat anything from it.
+  /// Lights go first, because an option may stand above the light that it chooses.
   static func read(_ url: URL, addons: [String: Addon] = [:]) throws -> Self {
     var settings = Self()
     guard FileManager.default.fileExists(atPath: url.path) else { return settings }
     var defined = Set<String>()
-    for fields in try LuaReader.read(url, declarations: declarations) {
-      switch (fields.first, fields.count) {
-      case ("option", 3): try settings.setOption(fields[1], fields[2])
-      case ("light", 3):
-        guard defined.insert(fields[1]).inserted else {
-          throw CommandError("Duplicate light " + fields[1])
-        }
-        try settings.lights.define(fields[1], scene: fields[2])
-      case ("voice", 2):
-        guard settings.voiceChoice == nil else { throw CommandError("Duplicate voice") }
-        settings.voiceChoice = try VoicePatch(fields[1])
-      case ("watch", 3):
-        let plan = try WatchPlan(fields[1], fields[2])
-        guard !settings.watches.contains(where: { $0.name == plan.name }) else {
-          throw CommandError("Two watches have the same name")
-        }
-        settings.watches.append(plan)
-      case ("prop", 2): settings.props.append(fields[1])
-      case ("bind", _): try settings.shortcuts.bind(fields) { try AvatarCommand.validated($0) }
-      default: throw CommandError("Invalid avatar declaration")
+    let rows = try LuaReader.read(url, declarations: declarations)
+    for row in rows.filter({ $0[1] == "light" }) + rows.filter({ $0[1] != "light" }) {
+      do {
+        try settings.add(Array(row.dropFirst()), &defined)
+        _ = try settings.start(addons)
+      } catch let error as CommandError {
+        throw LuaFault.at(row[0].isEmpty ? nil : row[0], error.reason)
       }
     }
-    _ = try settings.start(addons)
     return settings
   }
 
+  private mutating func add(_ fields: [String], _ defined: inout Set<String>) throws {
+    switch (fields[0], fields.count) {
+    case ("option", 3): try setOption(fields[1], fields[2])
+    case ("light", 3):
+      guard defined.insert(fields[1]).inserted else {
+        throw CommandError("Two lights have the same name")
+      }
+      try lights.define(fields[1], scene: fields[2])
+    case ("voice", 2):
+      guard voiceChoice == nil else { throw CommandError("Duplicate voice") }
+      voiceChoice = try VoicePatch(fields[1])
+    case ("watch", 3):
+      let plan = try WatchPlan(fields[1], fields[2])
+      guard !watches.contains(where: { $0.name == plan.name }) else {
+        throw CommandError("Two watches have the same name")
+      }
+      watches.append(plan)
+    case ("prop", 2): props.append(fields[1])
+    case ("bind", _):
+      try shortcuts.bind(fields) {
+        guard (try? AvatarCommand.validated($0)) != nil else {
+          throw CommandError("Expected a command of HyprAvatar with valid values")
+        }
+      }
+    default: throw CommandError("Invalid avatar declaration")
+    }
+  }
+
+  private enum Option: String, CaseIterable {
+    case language, light, avatar, room, design, camera, voice
+    case cloudKey = "voice_key"
+    case geminiKey = "gemini_key"
+  }
+
   private mutating func setOption(_ name: String, _ value: String) throws {
-    switch name {
-    case "language": language = try AppLanguage(value)
-    case "light": (light, chosenLight) = (value, true)
-    case "avatar", "room", "design": cast.append(value)
-    case "camera":
+    switch Option(rawValue: name) {
+    case .language: language = try AppLanguage(value)
+    case .light: (light, chosenLight) = (value, true)
+    case .avatar, .room, .design: cast.append(value)
+    case .camera:
       guard let shot = CameraShot(rawValue: value) else {
-        throw CommandError("Unknown camera " + value)
+        let names = CameraShot.allCases.map(\.rawValue).joined(separator: ", ")
+        throw CommandError("Expected camera as one of " + names)
       }
       camera = shot
-    case "voice": (isSilent, namedVoice) = value == "off" ? (true, nil) : (false, try Voice(value))
-    case "voice_key": voiceKeys[.cloud] = try VoiceKeychain.validated(value)
-    case "gemini_key": voiceKeys[.gemini] = try VoiceKeychain.validated(value)
-    default: throw CommandError("Unknown option " + name)
+    case .voice: (isSilent, namedVoice) = value == "off" ? (true, nil) : (false, try Voice(value))
+    case .cloudKey: voiceKeys[.cloud] = try VoiceKeychain.validated(value)
+    case .geminiKey: voiceKeys[.gemini] = try VoiceKeychain.validated(value)
+    case nil:
+      let names = Option.allCases.map(\.rawValue).joined(separator: ", ")
+      throw CommandError("Unknown option. Expected one of " + names)
     }
   }
 }
