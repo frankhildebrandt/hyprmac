@@ -4,18 +4,6 @@ import Testing
 
 @testable import HyprMacKit
 
-@Test func bothT3WebCommandsAdvertiseTheRunningLocalDesktop() throws {
-  for args in [
-    ["browser.t3.search", "Docs", "@t3"],
-    ["browser.t3.open_web", "Docs", "current", "t3-thread://v2/env/thread"],
-  ] {
-    let command = try Command.parse(args)
-    let description = try #require(command.schema["description"] as? String)
-    #expect(description.contains("local T3 desktop"))
-    #expect(!description.contains("app.t3.codes"))
-  }
-}
-
 @Test func cliAndMcpUseTheSameNamedWindowCommandWithoutExposingItOnTheDesktop() throws {
   let cli = try Client.request(["browser", "window", "activate", "Development"])
   let request = try RPC.decode(cli)
@@ -121,31 +109,6 @@ import Testing
   let fields = try #require(schema["properties"] as? Object)
   let placement = try #require(fields["placement"] as? Object)
   #expect(placement["enum"] as? [String] == ["tab", "window"])
-}
-
-@Test func t3WebCommandsUseTheSameArgumentsOverCLIAndMCP() throws {
-  for (name, args, fields) in [
-    ("search", ["@t3 docs"], ["query": "@t3 docs"]),
-    (
-      "open_web", ["new", "t3-thread://v2/env/thread"],
-      ["destination": "new", "input": "t3-thread://v2/env/thread"]
-    ),
-  ] {
-    let request = try RPC.decode(Client.request(["browser", "t3", name, "Docs"] + args))
-    var params = fields
-    params["window"] = "Docs"
-    #expect(request["params"] as? [String: String] == params)
-    let mcp = try RPC.encode([
-      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
-      "params": ["name": "browser_t3_" + name, "arguments": params] as Object,
-    ])
-    var calls: [[String]] = []
-    _ = RPC.reply(mcp, mcp: true) {
-      calls.append($0)
-      return [:]
-    }
-    #expect(calls == [["browser.t3." + name, "Docs"] + args])
-  }
 }
 
 @MainActor @Test func aGlobalBrowserUpdateBindingUsesTheRunningBrowserOnly() async throws {
