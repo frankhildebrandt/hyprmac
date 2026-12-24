@@ -48,7 +48,7 @@ package struct AvatarSettings: Equatable, Sendable {
     var settings = Self()
     guard FileManager.default.fileExists(atPath: url.path) else { return settings }
     var defined = Set<String>()
-    for fields in try declared(in: url) {
+    for fields in try LuaReader.read(url, declarations: declarations) {
       switch (fields.first, fields.count) {
       case ("option", 3): try settings.setOption(fields[1], fields[2])
       case ("light", 3):
@@ -66,14 +66,6 @@ package struct AvatarSettings: Equatable, Sendable {
     }
     _ = try settings.start(addons)
     return settings
-  }
-
-  /// Lua repeats the faulty text after near. Everybody can read the error, so it must not hold the key, which may
-  /// also stand there as a name.
-  private static func declared(in url: URL) throws -> [[String]] {
-    do { return try LuaReader.read(url, declarations: declarations) } catch let error
-      as CommandError
-    { throw CommandError(error.message.replacing(/(?s) near .*|AIza[\w\-]+/, with: "…")) }
   }
 
   private mutating func setOption(_ name: String, _ value: String) throws {
