@@ -26,27 +26,24 @@ enum Lua {
     end
     """#
 
-  static func read(_ url: URL) throws -> [[String]] {
-    try LuaReader.read(
-      url,
-      declarations: #"""
-        local function listSize(values)
-          assert(type(values) == "table", "Expected a list")
-          local count = 0
-          for _ in pairs(values) do count = count + 1 end
+  static func read(_ url: URL) throws -> [LuaDeclaration] {
+    try LuaReader.declarations(
+      in: url,
+      program: #"""
+        local function filledSize(values)
+          local count = listSize(values)
           assert(count > 0, "Expected a non-empty list")
-          for i = 1, count do assert(values[i] ~= nil, "Expected a dense list") end
           return count
         end
         local function appRows(apps, weights)
-          local count = listSize(apps)
+          local count = filledSize(apps)
           if weights ~= nil then
-            assert(listSize(weights) == count, "Expected one weight per row")
+            assert(filledSize(weights) == count, "Expected one weight per row")
           end
           local rows = {}
           for i, row in ipairs(apps) do
             if type(row) == "string" then row = {row} end
-            listSize(row)
+            filledSize(row)
             for _, app in ipairs(row) do
               assert(type(app) == "string" and not app:find("[,+:]"), "Expected a bundle ID")
             end
@@ -75,11 +72,9 @@ enum Lua {
           end
         end
         \#(actions)
-        setfenv(config, {option=record("option"),bind=record("bind"),rule=record("rule"),
+        setfenv(config, withLibrary({option=record("option"),bind=record("bind"),rule=record("rule"),
           workspace=workspace,action=action,run=run,
-          stream=record("stream"),live_resize=record("live_resize"),bezier=record("bezier"),
-          pairs=pairs,ipairs=ipairs,tostring=tostring,tonumber=tonumber,
-          math=math,string=string,table=table})
+          stream=record("stream"),live_resize=record("live_resize"),bezier=record("bezier")}))
         """#)
   }
 }

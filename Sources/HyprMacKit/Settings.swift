@@ -29,9 +29,10 @@ struct Settings {
   static func read(_ url: URL) throws -> Settings {
     var settings = Settings()
     if FileManager.default.fileExists(atPath: url.path) {
-      for fields in try Lua.read(url) { try settings.apply(fields) }
+      let declarations = try Lua.read(url)
+      for declaration in declarations { try declaration.check { try settings.apply($0) } }
+      for declaration in declarations { try declaration.check(settings.checkActionBinding) }
     }
-    try settings.checkActionBindings()
     return settings
   }
 
@@ -50,7 +51,7 @@ struct Settings {
       let name = fields[1]
       try WorkspaceRule.validateName(name)
       if fields[0] == "workspace", workspaceRules[name] != nil {
-        throw CommandError("Duplicate workspace name: " + name)
+        throw CommandError("Duplicate workspace name")
       }
       guard let layout = Layout(rawValue: fields[3]) else { throw CommandError("Invalid layout") }
       var rule = try WorkspaceRule(monitor: fields[2], layout: layout)
@@ -92,7 +93,7 @@ struct Settings {
         Rule(
           bundle: fields[1], title: title,
           workspace: fields[2].isEmpty ? nil : fields[2], floating: floating))
-    default: throw CommandError("Invalid declaration: " + fields.joined(separator: " "))
+    default: throw CommandError("Invalid declaration")
     }
   }
 
@@ -109,7 +110,7 @@ struct Settings {
     case "layout_ms": animation.layout = try milliseconds(value)
     case "move_ms": animation.move = try milliseconds(value)
     case "resize_ms": animation.resize = try milliseconds(value)
-    default: throw CommandError("Unknown option " + name)
+    default: throw CommandError("Unknown option")
     }
   }
 

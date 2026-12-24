@@ -15,7 +15,7 @@ struct AppRow: Equatable {
       for app in apps {
         try Command.validateBundle(app)
         guard seen.insert(app).inserted else {
-          throw CommandError("Duplicate workspace app: " + app)
+          throw CommandError("Duplicate workspace app")
         }
       }
       return AppRow(apps: apps, weight: weight)

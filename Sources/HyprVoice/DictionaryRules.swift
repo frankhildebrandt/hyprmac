@@ -21,18 +21,11 @@ extension VoiceWord {
       assert(type(bundle) == "string" and type(spelling) == "string" and select("#", ...) == 0)
       if variants == nil then variants = {} end
       if options == nil then options = {} end
-      assert(type(variants) == "table" and type(options) == "table")
-      local count = 0
-      for i, value in pairs(variants) do
-        assert(type(i) == "number" and i % 1 == 0 and i >= 1 and i <= #variants)
-        assert(type(value) == "string")
-        count = count + 1
-      end
-      assert(count == #variants)
+      assert(type(options) == "table")
       for key, value in pairs(options) do
         assert((key == "cloud" or key == "favorite") and type(value) == "boolean")
       end
-      record("word")(bundle, spelling, options.cloud == true, options.favorite == true, unpack(variants))
+      record("word")(bundle, spelling, options.cloud == true, options.favorite == true, unpack(texts(variants)))
     end
     """#
 }

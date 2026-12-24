@@ -22,7 +22,7 @@ private func read(interpreter script: String) throws -> [[String]] {
     interpreter: """
       test "$1" = -joff || exit 1
       read -r option
-      printf 'option\\t%s\\tfr\\n' "$option"
+      printf '1\\toption\\t%s\\tfr\\n' "$option"
       """)
   #expect(rows == [["option", "language", "fr"]])
 }

@@ -1,0 +1,1 @@
+../../../../../Sources/HyprConfig/LuaDeclaration.swift

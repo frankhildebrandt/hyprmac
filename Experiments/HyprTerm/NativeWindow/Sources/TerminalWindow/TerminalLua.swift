@@ -11,12 +11,11 @@ extension WindowSettings {
     guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
       throw CommandError("Expected a regular file")
     }
-    let rows = try LuaReader.read(file, declarations: TerminalDeclarations.program)
+    let rows = try LuaReader.declarations(in: file, program: TerminalDeclarations.program)
     // A shortcut may stand above the tool that it opens.
-    for row in rows.filter({ $0[1] == "tool" }) + rows.filter({ $0[1] != "tool" }) {
-      do { try options.add(Array(row.dropFirst())) } catch let error as CommandError {
-        throw LuaFault.at(row[0].isEmpty ? nil : row[0], error.message)
-      }
+    let tools = rows.filter { $0.fields[0] == "tool" }
+    for row in tools + rows.filter({ $0.fields[0] != "tool" }) {
+      try row.check { try options.add($0) }
     }
     return options
   }

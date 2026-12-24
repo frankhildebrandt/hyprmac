@@ -30,6 +30,6 @@ struct BundlelessRuleTests {
   @Test(arguments: [#"rule("", "", true)"#, #"rule("", "", true, "")"#])
   func aRuleWithoutABundleIDNeedsATitle(_ source: String) {
     let error = #expect(throws: CommandError.self) { try Settings.load(source) }
-    #expect(error?.message == "A rule without a bundle ID needs a title")
+    #expect(error?.message == "config.lua:1: A rule without a bundle ID needs a title")
   }
 }

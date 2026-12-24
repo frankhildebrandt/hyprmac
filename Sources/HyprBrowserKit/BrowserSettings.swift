@@ -38,40 +38,49 @@ package struct BrowserSettings: Equatable, Sendable {
   package static func read(_ url: URL) throws -> Self {
     var result = Self()
     guard FileManager.default.fileExists(atPath: url.path) else { return result }
-    let rows = try LuaReader.read(url, declarations: declarations)
-    for fields in rows where fields.first == "option" { try result.applyOption(fields) }
-    for fields in rows where fields.first != "option" {
-      switch (fields.first, fields.count) {
-      case ("bind", 4...):
-        try result.shortcuts.bind(fields) { _ = try BrowserCommand.validatedAction($0) }
-      case ("workspace", 2):
-        try BrowserCommand.checkName(fields[1])
-        guard !result.workspaces.contains(fields[1]) else {
-          throw CommandError("Duplicate browser workspace " + fields[1])
-        }
-        result.workspaces.append(fields[1])
-      case ("window", 6):
-        try BrowserCommand.checkName(fields[1])
-        guard !result.windows.contains(where: { $0.name == fields[1] }) else {
-          throw CommandError("Duplicate browser window " + fields[1])
-        }
-        let value = fields[3].isEmpty ? result.mode.rawValue : fields[3]
-        guard let mode = BrowserMode(rawValue: value), let autostart = Bool(fields[4]),
-          let restore = Bool(fields[5])
-        else { throw CommandError("Invalid browser window options") }
-        result.windows.append(
-          WindowOptions(
-            name: fields[1], workspace: fields[2], mode: mode, autostart: autostart,
-            restore: restore))
-      default: throw CommandError("Invalid browser declaration")
-      }
+    let rows = try LuaReader.declarations(in: url, program: declarations)
+    for row in rows where row.fields.first == "option" {
+      try row.check { try result.applyOption($0) }
     }
-    for window in result.windows where window.workspace != "default" {
-      guard result.workspaces.contains(window.workspace) else {
-        throw CommandError("Undefined browser workspace " + window.workspace)
-      }
+    for row in rows where row.fields.first != "option" { try row.check { try result.add($0) } }
+    for row in rows where row.fields.first == "window" {
+      try row.check(result.checkWorkspace(ofWindow:))
     }
     return result
+  }
+
+  private mutating func add(_ fields: [String]) throws {
+    switch (fields.first, fields.count) {
+    case ("bind", 4...):
+      try shortcuts.bind(fields) { _ = try BrowserCommand.validatedAction($0) }
+    case ("workspace", 2):
+      try BrowserCommand.checkName(fields[1])
+      guard !workspaces.contains(fields[1]) else {
+        throw CommandError("Duplicate browser workspace")
+      }
+      workspaces.append(fields[1])
+    case ("window", 6):
+      try BrowserCommand.checkName(fields[1])
+      guard !windows.contains(where: { $0.name == fields[1] }) else {
+        throw CommandError("Duplicate browser window")
+      }
+      let value = fields[3].isEmpty ? mode.rawValue : fields[3]
+      guard let mode = BrowserMode(rawValue: value), let autostart = Bool(fields[4]),
+        let restore = Bool(fields[5])
+      else { throw CommandError("Invalid browser window options") }
+      windows.append(
+        WindowOptions(
+          name: fields[1], workspace: fields[2], mode: mode, autostart: autostart,
+          restore: restore))
+    default: throw CommandError("Invalid browser declaration")
+    }
+  }
+
+  /// A window may name a workspace that is declared further down in the file.
+  private func checkWorkspace(ofWindow fields: [String]) throws {
+    guard fields[2] == "default" || workspaces.contains(fields[2]) else {
+      throw CommandError("Undefined browser workspace")
+    }
   }
 
   private mutating func applyOption(_ fields: [String]) throws {
@@ -86,7 +95,7 @@ package struct BrowserSettings: Equatable, Sendable {
     {
       sidebarWidth = width
     } else {
-      throw CommandError("Invalid browser option " + fields[1])
+      throw CommandError("Invalid browser option")
     }
   }
 }

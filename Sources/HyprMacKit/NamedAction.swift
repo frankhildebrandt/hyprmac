@@ -8,7 +8,7 @@ struct NamedAction: Equatable {
 extension Settings {
   func action(_ name: String) throws -> NamedAction {
     guard let action = actions.first(where: { $0.name == name }) else {
-      throw CommandError("Unknown action " + name)
+      throw CommandError("Unknown action")
     }
     return action
   }
@@ -16,7 +16,7 @@ extension Settings {
   mutating func addStep(_ command: [String], toAction name: String) throws {
     guard name.utf8.count <= 256 else { throw CommandError("Expected a shorter action name") }
     guard command.first != NamedAction.run else {
-      throw CommandError("An action cannot run another action: " + name)
+      throw CommandError("An action cannot run another action")
     }
     _ = try Command.parse(command)
     if let index = actions.firstIndex(where: { $0.name == name }) {
@@ -27,9 +27,8 @@ extension Settings {
   }
 
   /// A shortcut may name an action that is declared further down in the file.
-  func checkActionBindings() throws {
-    for command in bindings.values where command.first == NamedAction.run {
-      _ = try action(command[1])
-    }
+  func checkActionBinding(_ fields: [String]) throws {
+    guard fields.starts(with: ["bind"]), fields[2] == NamedAction.run else { return }
+    _ = try action(fields[3])
   }
 }

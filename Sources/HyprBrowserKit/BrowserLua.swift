@@ -20,7 +20,6 @@ extension BrowserSettings {
         record("window")(name, options.workspace or "default", options.mode or "",
           options.autostart or false, restore)
       end
-      setfenv(config, {option=record("option"),bind=bind,workspace=workspace,window=window, pairs=pairs,ipairs=ipairs,
-        tostring=tostring,tonumber=tonumber, math=math,string=string,table=table})
+      setfenv(config, withLibrary({option=record("option"),bind=bind,workspace=workspace,window=window}))
       """#
 }

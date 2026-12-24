@@ -26,7 +26,7 @@ package struct Shortcut: Hashable, Sendable {
     guard let code = named[last] ?? (last.count == 1 ? keys[last.first!] : nil),
       Set(parts).count == parts.count, parts.allSatisfy({ flags[$0] != nil }),
       allowsBareKey || parts.contains(where: { ["ctrl", "alt", "cmd"].contains($0) })
-    else { throw CommandError("Invalid shortcut " + value) }
+    else { throw CommandError("Invalid shortcut") }
     key = code
     modifiers = parts.reduce(0) { $0 | UInt32(flags[$1]!) }
   }
