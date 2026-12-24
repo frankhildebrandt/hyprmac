@@ -71,6 +71,14 @@ func aRepeatedShortcutOrAnUnknownCommandRejectsTheConfiguration(_ source: String
   #expect(throws: CommandError.self) { try Settings.load(source) }
 }
 
+@Test(arguments: ["'fr'", "300"])
+func aMisspelledOptionIsReportedAsUnknown(_ value: String) {
+  let error = #expect(throws: CommandError.self) {
+    try Settings.load("option('langauge', \(value))")
+  }
+  #expect(error?.message.contains("Unknown option") == true)
+}
+
 @Test func windowDropAcceptsSignedScreenCoordinatesAndAdvertisesNumbersToMCP() throws {
   let command = try Command.parse(["window.drop", "focused", "-153.5", "0"])
   #expect(command.tool == "window_drop")

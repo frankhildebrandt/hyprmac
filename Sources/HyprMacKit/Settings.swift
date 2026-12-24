@@ -64,32 +64,13 @@ struct Settings {
       } else {
         liveResizeApps.insert(fields[1])
       }
-    case ("option", 3) where fields[1] == "language":
-      language = try AppLanguage(fields[2])
-    case ("option", 3) where fields[1] == "gap":
-      guard let value = Double(fields[2]), (0...128).contains(value) else {
-        throw CommandError("Invalid gap")
-      }
-      gap = value
+    case ("option", 3): try setOption(fields[1], fields[2])
     case ("bezier", 5):
       let points = fields.dropFirst().compactMap { Double($0) }
       guard points.count == 4, points.allSatisfy({ (0...1).contains($0) }) else {
         throw CommandError("Invalid curve")
       }
       animation.curve = points
-    case ("option", 3) where ["focus_mouse", "drag_preview"].contains(fields[1]):
-      guard let flag = Bool(fields[2]) else { throw CommandError("Expected boolean") }
-      if fields[1] == "drag_preview" { dragPreview = flag } else { focusMouse = flag }
-    case ("option", 3):
-      guard let ms = Int(fields[2]), (0...2000).contains(ms) else {
-        throw CommandError("Invalid duration")
-      }
-      switch fields[1] {
-      case "layout_ms": animation.layout = ms
-      case "move_ms": animation.move = ms
-      case "resize_ms": animation.resize = ms
-      default: throw CommandError("Unknown option " + fields[1])
-      }
     case ("bind", 3...):
       let command = Array(fields.dropFirst(2))
       _ = try Command.parse(command)
@@ -113,6 +94,35 @@ struct Settings {
           workspace: fields[2].isEmpty ? nil : fields[2], floating: floating))
     default: throw CommandError("Invalid declaration: " + fields.joined(separator: " "))
     }
+  }
+
+  private mutating func setOption(_ name: String, _ value: String) throws {
+    switch name {
+    case "language": language = try AppLanguage(value)
+    case "gap":
+      guard let points = Double(value), (0...128).contains(points) else {
+        throw CommandError("Invalid gap")
+      }
+      gap = points
+    case "focus_mouse": focusMouse = try flag(value)
+    case "drag_preview": dragPreview = try flag(value)
+    case "layout_ms": animation.layout = try milliseconds(value)
+    case "move_ms": animation.move = try milliseconds(value)
+    case "resize_ms": animation.resize = try milliseconds(value)
+    default: throw CommandError("Unknown option " + name)
+    }
+  }
+
+  private func flag(_ value: String) throws -> Bool {
+    guard let flag = Bool(value) else { throw CommandError("Expected boolean") }
+    return flag
+  }
+
+  private func milliseconds(_ value: String) throws -> Int {
+    guard let duration = Int(value), (0...2000).contains(duration) else {
+      throw CommandError("Invalid duration")
+    }
+    return duration
   }
 
   private func appRows(_ value: String, for name: String) throws -> WorkspaceApps {
