@@ -1,6 +1,7 @@
 /** Boxes with links between them, for a process or an architecture. Light runs along active links. */
 import { MathUtils } from 'three'
 import { plan } from './plan.mjs'
+import { arrow } from './pointer.mjs'
 import { apart, blend, glowing, ground, ink, ratings, soft } from './style.mjs'
 import { heightOf, rise } from './text.mjs'
 
@@ -57,18 +58,6 @@ function paintBox(context, { shape = 'box' }, { text, note, ...area }, colour, p
   const top = area.y + (area.height - high) / 2 + (shape === 'store' ? area.height * .07 : 0)
   rise(context, text, { x: middle, y: top, colour: ink, progress, align: 'center' })
   if (note) rise(context, note, { x: middle, y: top + heightOf(text), colour: soft, progress, align: 'center' })
-}
-
-function arrow(context, { point: [x, y], angle }, size) {
-  apart(context, () => {
-    context.translate(x, y)
-    context.rotate(angle)
-    context.beginPath()
-    context.moveTo(size * .45, 0)
-    context.lineTo(-size, size * .62)
-    context.lineTo(-size, -size * .62)
-    context.fill()
-  })
 }
 
 /** Dots that run to the target. They appear at the source and go out before the tip. */

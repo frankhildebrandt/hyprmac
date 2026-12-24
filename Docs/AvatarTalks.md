@@ -82,6 +82,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `flow` | [Ablauf oder Architektur](#abläufe-und-architektur) aus bis zu 12 Kästen in `nodes` und Pfeilen in `links`. |
+| `sequence` | [Ablauf zwischen Systemen](#ablauf-zwischen-systemen): bis zu 16 nummerierte Schritte zwischen 2 bis 6 Beteiligten. |
 | `timeline` | [Zeitstrahl oder Projektplan](#zeitstrahl-und-projektplan) aus bis zu 10 `entries` mit Datum. |
 | `code` | Quelltext mit bis zu 20 Zeilen, farbig hervorgehoben. |
 | `timer` | Countdown über `seconds`, höchstens 24 Stunden. |
@@ -91,8 +92,8 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Farbe, etwa `#46d6ff`. Mit einem [Firmendesign](AvatarAddons.md#ein-firmendesign) gelten dessen Farben. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
-`decisions`, `board`, `matrix`, `changes`, `song`, `columns`, `table`, `flow`, `timeline`,
-`code`, `timer` und `pictures`, dazu entweder `picture` oder `qr`.
+`decisions`, `board`, `matrix`, `changes`, `song`, `columns`, `table`, `flow`, `sequence`,
+`timeline`, `code`, `timer` und `pictures`, dazu entweder `picture` oder `qr`.
 Neben `pictures` und `song` ist dafür kein Platz. Mit `focus`
 zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
 die anderen treten zurück. Mit `"shown": 1`, dann `2` und so weiter deckst du sie beim
@@ -315,6 +316,28 @@ auseinander, bis alle Texte Platz haben. Die Zeilen eines Plans behalten deine R
 Schickst du die Karte mit anderen Daten, Zuständen oder einem neuen `today`, gleiten Balken
 und Marke an ihren neuen Platz.
 
+#### Ablauf zwischen Systemen
+
+`sequence` zeigt, wer wen in welcher Reihenfolge aufruft, etwa bei einer Anmeldung:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "shown": 2, "card": { "title": "How the app signs in", "sequence": {
+  "actors": ["App", "Sign-in", "API"], "messages": [
+    { "from": "App", "to": "Sign-in", "text": "Fetch a token" },
+    { "from": "Sign-in", "to": "App", "text": "Short-lived token", "reply": true },
+    { "from": "App", "to": "API", "text": "Read the list with the token" },
+    { "from": "API", "to": "API", "text": "Check the rights" }] } } }'
+```
+
+Platz haben 2 bis 6 Beteiligte in `actors` und 16 Schritte in `messages`. Die Bühne nummeriert die
+Schritte. `reply` zeichnet eine Antwort gestrichelt, gleiche Namen in `from` und `to` einen eigenen
+Schritt. `rating` färbt einen Schritt, etwa wenn er fehlschlägt. Mit `shown` erklärst du einen
+Schritt nach dem anderen, mit `focus` hebst du einen hervor.
+
+Statt der Felder nimmt `sequence` auch ein `sequenceDiagram` von
+[Mermaid](https://mermaid.js.org/syntax/sequenceDiagram.html) als Text. Notizen, Schleifen und
+Gruppen darin werden übergangen.
+
 #### Entscheidungen
 
 `decisions` sammelt, was jemand entscheiden muss. Jede Frage hat eine Nummer, sodass „1 ja,
@@ -487,7 +510,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Tabelle, Codeblock | Tabelle und Quelltext auf der Karte. |
 | `![](bild.png)` | Allein füllt das Bild oder Video die Anzeige, sonst steht das Bild auf der Karte neben dem Text. Der Pfad gilt ab dem Ordner der Datei. |
 | Mehrere Bilder | 2 bis 4 stehen nebeneinander. Der Text in `![Vorher](a.png)` ist die Beschriftung. |
-| Codeblock `mermaid` | Ein `flowchart` wird als [Ablauf](#abläufe-und-architektur) gezeichnet, andere Diagramme erscheinen als Quelltext. |
+| Codeblock `mermaid` | Ein `flowchart` wird als [Ablauf](#abläufe-und-architektur) gezeichnet, ein `sequenceDiagram` als [Ablauf zwischen Systemen](#ablauf-zwischen-systemen). Andere Diagramme erscheinen als Quelltext. |
 | `<!-- Text -->` | Notizen für dich. |
 | `<!-- say: Text -->` | Diesen Text [spricht](#sprechen) die Figur. |
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |

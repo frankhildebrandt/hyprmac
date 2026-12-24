@@ -17,6 +17,7 @@ import * as number from './number.mjs'
 import * as quote from './quote.mjs'
 import * as ring from './ring.mjs'
 import * as scatter from './scatter.mjs'
+import * as sequence from './sequence.mjs'
 import * as series from './series.mjs'
 import * as song from './song.mjs'
 import * as steps from './steps.mjs'
@@ -29,7 +30,7 @@ import * as timeline from './timeline.mjs'
 import * as timer from './timer.mjs'
 import * as waterfall from './waterfall.mjs'
 
-const charts = { bars, line, ring, waterfall, heatmap, funnel, scatter }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, decisions, board, matrix, changes, song, pictures: gallery }
+const charts = { bars, line, ring, waterfall, heatmap, funnel, scatter }, contents = { items, number, tiles, steps, columns, table, flow, sequence, timeline, code, timer, decisions, board, matrix, changes, song, pictures: gallery }
 /** These charts use the series in their own way. */
 const special = ['heatmap', 'scatter']
 const bodyOf = card => (card.chart?.series && !special.includes(card.chart.kind) ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
@@ -50,9 +51,12 @@ const lowest = 80
 const scatterLines = 5.5
 /** A decision has a question and a note, a change two bars. */
 const decisionLines = 1.6, changeLines = 1.5
-const linesOf = ({ items, steps, table, columns, chart, decisions, changes, matrix }) => chart?.kind === 'scatter' ? scatterLines
+/** The arrows of a sequence stand close together below the names. */
+const messageLines = .7
+const linesOf = ({ items, steps, table, columns, chart, decisions, changes, sequence, matrix }) => chart?.kind === 'scatter' ? scatterLines
   : decisions ? decisions.length * decisionLines
   : changes ? changes.length * changeLines
+  : sequence ? 1 + sequence.messages.length * messageLines
   : (items ?? steps ?? table?.rows ?? matrix?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
 
 /** The longest text that still counts as the line below the title of an opening slide. */

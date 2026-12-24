@@ -80,6 +80,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `flow` | [Process or architecture](#processes-and-architecture) made of up to 12 boxes in `nodes` and arrows in `links`. |
+| `sequence` | [Calls between systems](#calls-between-systems): up to 16 numbered messages between 2 to 6 actors. |
 | `timeline` | [Timeline or project plan](#timelines-and-project-plans) made of up to 10 `entries` with dates. |
 | `code` | Source code with up to 20 lines, in colors. |
 | `timer` | Countdown of `seconds`, at most 24 hours. |
@@ -89,7 +90,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Color, such as `#46d6ff`. With a [company design](AvatarAddons.md#a-company-design), its colours apply. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `decisions`,
-`board`, `matrix`, `changes`, `song`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+`board`, `matrix`, `changes`, `song`, `columns`, `table`, `flow`, `sequence`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
 no room for these beside `pictures` and `song`. With `focus` the
 figure points at an entry, such as a point, a tile or a line of code, and the others
 step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
@@ -310,6 +311,28 @@ Events stand in the order of their dates. If they are close together, they move 
 until all texts have room. The rows of a plan keep your order. If you send the card with
 other dates, states or a new `today`, the bars and the mark glide to their new places.
 
+#### Calls between systems
+
+`sequence` shows who calls whom in which order, for example during a sign-in:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "shown": 2, "card": { "title": "How the app signs in", "sequence": {
+  "actors": ["App", "Sign-in", "API"], "messages": [
+    { "from": "App", "to": "Sign-in", "text": "Fetch a token" },
+    { "from": "Sign-in", "to": "App", "text": "Short-lived token", "reply": true },
+    { "from": "App", "to": "API", "text": "Read the list with the token" },
+    { "from": "API", "to": "API", "text": "Check the rights" }] } } }'
+```
+
+There is room for 2 to 6 `actors` and 16 `messages`. The stage numbers the messages. `reply` draws an
+answer with a dashed line, and the same name in `from` and `to` a step of its own. `rating` colors a
+message, for example when it fails. With `shown` you explain one message after the other, and
+`focus` makes one stand out.
+
+Instead of the fields, `sequence` also accepts a `sequenceDiagram` of
+[Mermaid](https://mermaid.js.org/syntax/sequenceDiagram.html) as text. Its notes, loops and groups
+are ignored.
+
 #### Decisions
 
 `decisions` collects what somebody has to decide. Every question has a number, so "1 yes, 2 no"
@@ -480,7 +503,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Table, code block | Table and source code on the card. |
 | `![](picture.png)` | Alone, the picture or movie fills the display. Otherwise the picture stands on the card beside the text. The path starts at the folder of the file. |
 | Several pictures | 2 to 4 stand side by side. The text in `![Before](a.png)` is the label. |
-| Code block `mermaid` | A `flowchart` is drawn as a [flow](#processes-and-architecture), other diagrams appear as source code. |
+| Code block `mermaid` | A `flowchart` is drawn as a [flow](#processes-and-architecture), a `sequenceDiagram` as [calls between systems](#calls-between-systems). Other diagrams appear as source code. |
 | `<!-- text -->` | Notes for you. |
 | `<!-- say: text -->` | The figure [speaks](#speech) this text. |
 | Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
