@@ -23,12 +23,20 @@ test -s "$bundle/Contents/Resources/HyprTools.json"
   echo "$target: expected CFBundleDevelopmentRegion to be en" >&2
   exit 1
 }
+[[ "$(plutil -extract CFBundleIdentifier raw -o - "$bundle/Contents/Info.plist")" == "de.frankhildebrandt.$target" ]] || {
+  echo "$target: expected CFBundleIdentifier to be de.frankhildebrandt.$target" >&2
+  exit 1
+}
+[[ "$(lipo -archs "$bundle/Contents/MacOS/$target")" == arm64 ]] || {
+  echo "$target: expected an executable for arm64 only" >&2
+  exit 1
+}
 for language in en de fr es it; do
   strings="$bundle/Contents/Resources/$language.lproj/Localizable.strings"
   test -s "$strings" || { echo "Missing translations: $strings" >&2; exit 1; }
   plutil -lint -s "$strings"
 done
-if [[ "$target" == HyprMac ]]; then bash scripts/check-icon.sh "$bundle"; fi
+bash scripts/check-icon.sh "$bundle"
 choice="$HOME/.config/hyprmac/signing-identity"
 identity="-"
 if [[ -n "${HYPRMAC_SIGN_IDENTITY+x}" ]]; then
