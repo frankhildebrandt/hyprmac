@@ -88,6 +88,7 @@ actor FilmFile {
     while try !audio.appendImmediately(.init(sound)) {
       guard writer.status == .writing else { throw incomplete }
       try await Task.sleep(for: .milliseconds(10))
+      try Task.checkCancellation()
     }
   }
 
