@@ -84,8 +84,12 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   #expect(!desk.lacks(talk))
   try desk.prepare(talk, patience: .seconds(10))
   #expect(google.requests.count == 4)
-  try desk.prepare(["Neu."], patience: .seconds(10))
-  #expect(!desk.lacks(["Neu."]) && desk.lacks(talk))
+  for text in ["Neu.", "Noch eins.", "Moment."] {
+    try desk.prepare([text], patience: .seconds(10))
+    #expect(!desk.lacks(talk) && !desk.lacks([text]), "a client may still repeat its request")
+  }
+  try desk.prepare(["Schluss."], patience: .seconds(10))
+  #expect(desk.lacks(talk) && !desk.lacks(["Schluss."]))
 }
 
 @Test func aSentenceThatFailedIsStillMissing() throws {
@@ -97,8 +101,6 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   google.answer(200)
   try desk.prepare(["Eins."], patience: .seconds(10))
   #expect(!desk.lacks(["Eins."]) && desk.lacks(["Eins. Zwei."]))
-  desk.unlock([:])
-  #expect(!desk.lacks(["Zwei."]))
 }
 
 @Test func withoutAKeyOrAVoiceNothingIsSent() throws {

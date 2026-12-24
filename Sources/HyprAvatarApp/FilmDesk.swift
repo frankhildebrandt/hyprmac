@@ -12,11 +12,19 @@ package typealias FilmShoot =
 @MainActor final class FilmDesk {
   private struct Job {
     enum Phase: String { case running, done, failed, cancelled }
-    let talk: FilmTalk
+    /// Missing as soon as nobody films it any more, because its recordings can be large.
+    private(set) var talk: FilmTalk?
     let file: URL
-    var phase = Phase.running
+    private(set) var phase = Phase.running
     var progress = 0.0
-    var error: String?
+    private(set) var error: String?
+
+    init(_ talk: FilmTalk, _ file: URL) { (self.talk, self.file) = (talk, file) }
+
+    mutating func end(_ phase: Phase, _ error: String? = nil) {
+      (self.phase, self.error, talk) = (phase, error, nil)
+      if phase == .done { progress = 1 }
+    }
 
     var draft: URL {
       file.deletingLastPathComponent().appending(
@@ -37,8 +45,8 @@ package typealias FilmShoot =
   var isRunning: Bool { job?.phase == .running }
 
   /// The pictures that the film still needs, even if the live stage has already forgotten them.
-  var slides: Set<String> { isRunning ? Set(job?.talk.deck.pictures ?? []) : [] }
-  var photos: Set<String> { isRunning ? job?.talk.stage.photos ?? [] : [] }
+  var slides: Set<String> { isRunning ? Set(job?.talk?.deck.pictures ?? []) : [] }
+  var photos: Set<String> { isRunning ? job?.talk?.stage.photos ?? [] : [] }
 
   var status: Message? {
     guard let job else { return nil }
@@ -63,7 +71,7 @@ package typealias FilmShoot =
       throw CommandError("\(file.path) already exists. Choose another name or set replace.")
     }
     let last = task
-    job = Job(talk: talk, file: file)
+    job = Job(talk, file)
     task = Task {
       await last?.value
       await make(talk, plan)
@@ -72,7 +80,7 @@ package typealias FilmShoot =
 
   func cancel() throws {
     guard isRunning else { throw CommandError("HyprAvatar is not exporting a talk") }
-    job?.phase = .cancelled
+    job?.end(.cancelled)
     task?.cancel()
   }
 
@@ -99,9 +107,7 @@ package typealias FilmShoot =
     } catch let failure { error = failure.localizedDescription }
     try? FileManager.default.removeItem(at: job.draft)
     guard isRunning, !Task.isCancelled else { return }
-    self.job?.phase = error == nil ? .done : .failed
-    self.job?.error = error
-    if error == nil { self.job?.progress = 1 }
+    self.job?.end(error == nil ? .done : .failed, error)
     ended(job.file, error)
   }
 
@@ -121,9 +127,13 @@ extension FilmTalk {
   func waitForVoice() async throws {
     defer { voice.stop() }
     guard !deck.words.isEmpty else { return }
-    while voice.awaitsKey() { try await Task.sleep(for: .milliseconds(200)) }
+    while voice.awaitsKey { try await Task.sleep(for: .milliseconds(200)) }
     if !voice.hasKey, let failure = voice.failure { throw CommandError(failure) }
+    guard !voice.lacksKey else { return }
     while voice.lacks(deck.words) {
+      if voice.lacksKey {
+        throw CommandError("The key for the voice was removed during the export")
+      }
       voice.fetch(deck.words)
       try await Task.sleep(for: .milliseconds(200))
       if let failure = voice.failure { throw CommandError(failure) }

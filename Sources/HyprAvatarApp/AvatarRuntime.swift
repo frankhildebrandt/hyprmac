@@ -289,8 +289,8 @@ import HyprIPC
       let deck = try plan.deck.map({ try open($0, side: stage.freeSide) }) ?? state.deck
     else { throw CommandError("There is no talk. Open one or name it in deck.") }
     let talk = FilmTalk(
-      deck: try deck.film(from: plan.deck == nil ? 1 : deck.index + 1), stage: stage,
-      voice: voices.forFilm(), lights: settings.lights, addons: desk.addons)
+      deck: shown, stage: stage, voice: voices.forFilm(shown.words), lights: settings.lights,
+      addons: desk.addons)
     guard plan.format != nil || !talk.pages.isEmpty else {
       throw CommandError("No slide of the talk has a display that a PDF could show")
     }
@@ -357,7 +357,8 @@ import HyprIPC
 
   /// Every new state goes to the stage and into its file. Another voice speaks an open talk anew.
   private func arrive(_ next: StageState) {
-    if voices.use(next.voice ?? settings.voice) { voices.fetch(next.deck?.words ?? []) }
+    let words = next.deck?.words ?? []
+    if voices.use(next.voice ?? settings.voice, for: words) { voices.fetch(words) }
     present(next)
     scene.save(next)
     files.photos.keep(only: next.photos.union(films.photos))
