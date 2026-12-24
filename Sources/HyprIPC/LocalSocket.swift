@@ -2,6 +2,9 @@ import Darwin
 import Foundation
 
 package enum LocalSocket {
+  /// The longest line that a reader accepts, so no sender may exceed it.
+  package static let messageLimit = 1_048_576
+
   static func open(_ path: String, listening: Bool, deadline: ContinuousClock.Instant? = nil)
     throws -> Int32
   {
@@ -64,7 +67,7 @@ package enum LocalSocket {
   static func readLine(_ fd: Int32, deadline: ContinuousClock.Instant? = nil) throws -> String {
     var bytes = [UInt8](repeating: 0, count: 4096)
     var data = Data()
-    while data.count <= 1024 * 1024 {
+    while data.count <= messageLimit {
       if let deadline { try wait(fd, for: POLLIN, until: deadline) }
       let count = Darwin.read(fd, &bytes, bytes.count)
       guard count > 0 else { throw CommandError("Missing or incomplete reply") }

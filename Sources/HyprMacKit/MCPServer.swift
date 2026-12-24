@@ -37,12 +37,14 @@ struct MCPServer {
         try receive(pending[..<end])
         pending.removeSubrange(...end)
       }
-      guard pending.count <= 1_048_576 else { throw CommandError("Message too large") }
+      guard pending.count <= LocalSocket.messageLimit else {
+        throw CommandError("Message too large")
+      }
     }
   }
 
   private mutating func receive(_ data: Data) throws {
-    guard data.count <= 1_048_576 else { throw CommandError("Message too large") }
+    guard data.count <= LocalSocket.messageLimit else { throw CommandError("Message too large") }
     let line = String(decoding: data, as: UTF8.self)
     let request = try? Wire.decode(line)
     let method = request?["method"] as? String
