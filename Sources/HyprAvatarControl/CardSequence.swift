@@ -10,8 +10,8 @@ extension Card {
     package struct Message: Codable, Equatable, Sendable {
       static let textLimit = 60
 
-      package let from: String
-      package let to: String
+      package fileprivate(set) var from: String
+      package fileprivate(set) var to: String
       package let text: String
       package let reply: Bool
       package fileprivate(set) var rating: Rating?
@@ -39,7 +39,14 @@ extension Card {
         "messages", 1...Self.limit, fields.take("messages") ?? [], Message.init)
       try fields.finish()
       try check()
+      for index in messages.indices {
+        messages[index].from = known(messages[index].from)
+        messages[index].to = known(messages[index].to)
+      }
     }
+
+    /// The spelling of actors. The page compares names letter by letter.
+    private func known(_ name: String) -> String { actors.first { $0 == name } ?? name }
 
     private static func actor(_ value: Any) throws -> String {
       guard let name = value as? String, 1...actorLimit ~= name.count else {

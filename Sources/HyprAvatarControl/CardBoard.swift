@@ -35,6 +35,9 @@ extension Card {
       entries = try Card.list("entries", 1...Self.limit, fields.take("entries") ?? [], Entry.init)
       try fields.finish()
       try check()
+      for index in entries.indices {
+        entries[index].lane = lanes.first { $0 == entries[index].lane } ?? entries[index].lane
+      }
     }
 
     private static func lane(_ value: Any) throws -> String {

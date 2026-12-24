@@ -60,10 +60,43 @@ func aFaultySequenceNamesItsFault(_ json: String, _ reason: String) {
   #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
 }
 
-@Test func aSequenceDiagramInAMarkdownTalkIsDrawn() throws {
+private func slide(_ message: String) throws -> Card? {
   let talk = try TalkFile.expanded(#"{"file":"/talks/a.md"}"#) { _ in
-    "# Sign-in\n\n```mermaid\nsequenceDiagram\n  A->>B: Hi\n```"
+    "# Sign-in\n\n```mermaid\nsequenceDiagram\n  \(message)\n```"
   }
-  let card = try DeckPlan(talk).deck(pages: [], side: .right) { $0 }.slides.first?.display.card
+  return try DeckPlan(talk).deck(pages: [], side: .right) { $0 }.slides.first?.display.card
+}
+
+@Test func aSequenceDiagramInAMarkdownTalkIsDrawn() throws {
+  let card = try slide("A->>B: Hi")
   #expect(card?.sequence?.messages.count == 1 && card?.code == nil)
+}
+
+/// Such a talk opened before the stage could draw sequence diagrams.
+@Test(arguments: ["A->>B:", "A->>A: Alone", "participant A@{ \"type\": \"queue\" }"])
+func aSequenceDiagramWithoutRoomOnACardStaysSourceCode(_ message: String) throws {
+  let card = try slide(message)
+  #expect(card?.sequence == nil && card?.code?.contains(message) == true)
+}
+
+@Test func anActorMayBeCalledLikeAGroup() throws {
+  let sequence = try mermaid(
+    "sequenceDiagram", "Box ->> App: Hi", "Link ->> App: Open", "loop Box", "end", "App -->> Box: x"
+  )
+  #expect(short(sequence) == ["Box>App:Hi", "Link>App:Open", "App~Box:x"])
+}
+
+/// The page compares names letter by letter, so both spellings of an umlaut become the same.
+@Test func namesWithUmlautsMatchInEverySpelling() throws {
+  let (composed, separate) = ("Pr\u{FC}fung", "Pru\u{308}fung")
+  let sequence = try #require(
+    card(
+      #"{"sequence":{"actors":["\#(composed)","b"],"messages":[{"from":"\#(separate)","to":"b","text":"x"}]}}"#
+    ).sequence)
+  #expect(sequence.messages[0].from.utf8.elementsEqual(composed.utf8))
+  let board = try #require(
+    card(
+      #"{"board":{"lanes":["\#(composed)","b"],"entries":[{"text":"x","lane":"\#(separate)"}]}}"#
+    ).board)
+  #expect(board.entries[0].lane.utf8.elementsEqual(composed.utf8))
 }

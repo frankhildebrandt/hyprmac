@@ -11,14 +11,19 @@ struct MermaidSequence {
     Mermaid.lines(source).first?.text.prefixMatch(of: /sequenceDiagram\b/) != nil
   }
 
+  /// Others stay source code in a talk, as every sequence diagram once did.
+  static func fitsCard(_ source: String) -> Bool {
+    isDiagram(source) && (try? Card.Sequence(source)) != nil
+  }
+
   static func fields(_ source: String) throws -> Message {
     guard isDiagram(source) else {
       throw CommandError("Expected a diagram of Mermaid that begins with sequenceDiagram")
     }
     var diagram = MermaidSequence()
-    for (number, line) in Mermaid.lines(source).dropFirst()
-    where line.prefixMatch(of: frame) == nil {
-      guard diagram.introduce(line) || diagram.send(line) else {
+    for (number, line) in Mermaid.lines(source).dropFirst() {
+      let isRead = diagram.introduce(line) || diagram.send(line)
+      guard isRead || line.prefixMatch(of: frame) != nil else {
         throw CommandError("Cannot read line \(number) of the sequence diagram: \(line)")
       }
     }
@@ -60,7 +65,7 @@ struct MermaidSequence {
 
   private mutating func add(_ id: String) { if !order.contains(id) { order.append(id) } }
 
-  /// Statements about notes, groups and times of activity.
+  /// Statements about notes, groups and times of activity. Actors may have the same names.
   private static var frame: Regex<(Substring, Substring)> {
     /(?i)(autonumber|note|loop|alt|else|opt|par|and|critical|option|break|rect|box|end|activate|deactivate|destroy|title|accTitle|accDescr|links?)(?=\s|:|$)/
   }
