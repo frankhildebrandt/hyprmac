@@ -169,7 +169,7 @@ import HyprIPC
           }
           return try await models.transcribe(wave, for: profile)
         }
-        await self?.complete(text, for: app, id: id, versions: versions)
+        try await self?.complete(text, for: app, id: id, versions: versions)
       } catch {
         guard self?.state.dictation.id == id else { return }
         self?.clear()
@@ -196,11 +196,11 @@ import HyprIPC
   }
 
   private func complete(_ text: String, for app: Target, id: UUID, versions: [VoiceRuleVersion]?)
-    async
+    async throws
   {
     guard state.dictation.id == id else { return }
     var finished = state.dictation
-    if let words = finished.complete(text, for: id) {
+    if let words = try finished.complete(text, for: id) {
       let delivered: Bool
       if let ticket = app.ticket {
         delivered = await link?.deliver(words, to: ticket) == true

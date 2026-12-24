@@ -112,7 +112,8 @@ und eigene Feed-Adressen.
 
 Der Release-Build benötigt einen sauberen Git-Arbeitsbaum. Er exportiert
 `HEAD`, baut die vier Apps neu und signiert alle Programme mit Hardened
-Runtime und Zeitstempel. Danach signiert er die DMG und sendet nur dieses
+Runtime und Zeitstempel. HyprVoice erhält dabei die Mikrofonberechtigung aus
+`Voice/HyprVoice.entitlements`, und die Prüfung bricht ohne sie ab. Danach signiert er die DMG und sendet nur dieses
 Abbild zur [Notarisierung an Apple](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
 Nach der Annahme hängt er das Ticket an, prüft das Abbild und die enthaltenen
 Apps mit Gatekeeper und erzeugt die Datei `.sha256` für die fertige DMG in

@@ -33,9 +33,9 @@ struct GeneralPreferences: View {
         }
       }
       .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
-      if setup.invalid {
-        Text(verbatim: text("Check the Lua file, LuaJIT and shortcut conflicts."))
-          .foregroundStyle(.orange).font(.callout)
+      if let notice = setup.installNotice ?? setup.configNotice {
+        Text(verbatim: notice).foregroundStyle(.orange).font(.callout)
+          .fixedSize(horizontal: false, vertical: true)
       }
       HStack {
         Label(text("Manage key…"), systemImage: "key").fontWeight(.semibold)

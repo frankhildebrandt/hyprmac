@@ -4,13 +4,14 @@ extension VoiceWord {
   var phrases: Set<String> { Set(([spelling] + variants).map(VoiceProfile.vocabularyKey)) }
 
   static func validate(_ words: [VoiceWord]) throws {
+    if conflict(in: words) != nil { throw CommandError("Conflicting dictionary entries") }
+  }
+
+  /// The first word with a phrase that an earlier one already has.
+  static func conflict(in words: [VoiceWord]) -> Int? {
     var seen: [String: Set<String>] = [:]
-    for word in words {
-      for phrase in word.phrases {
-        guard seen[word.bundle, default: []].insert(phrase).inserted else {
-          throw CommandError("Conflicting dictionary entries")
-        }
-      }
+    return words.firstIndex { word in
+      word.phrases.contains { !seen[word.bundle, default: []].insert($0).inserted }
     }
   }
 

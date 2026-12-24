@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 import updates
-from signing import check_code, sign
+from signing import check_code, check_microphone, sign
 
 APPS = {"HyprMac": "config", "HyprBrowser": "browser", "HyprTerm": "terminal", "HyprVoice": "voice"}
 CLI = updates.BASE + "HyprMac.cli"
@@ -65,7 +65,9 @@ def stage(source, folder, identity):
         if name == "HyprTerm":
             shutil.copyfile(source / NATIVE / "ThirdParty.txt", resources / "ThirdParty.txt")
     for path, identifier in code(folder):
-        sign(path, identity, identifier)
+        microphone = path.name == "HyprVoice.app"
+        entitlements = source / "Voice/HyprVoice.entitlements" if microphone else None
+        sign(path, identity, identifier, entitlements)
     info = plistlib.loads((folder / "HyprMac.app/Contents/Info.plist").read_bytes())
     return info["CFBundleShortVersionString"]
 
@@ -87,6 +89,7 @@ def verify(folder, team, gatekeeper=False):
             required.append(resources / "ThirdParty.txt")
         if name == "HyprVoice":
             required.append(resources / "VoiceLicenses/onnxruntime-notices.txt")
+            check_microphone(app)
         for file in required:
             if not file.stat().st_size:
                 raise SystemExit(f"Empty resource: {file}")

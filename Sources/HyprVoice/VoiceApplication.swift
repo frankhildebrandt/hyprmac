@@ -8,6 +8,7 @@ import SwiftUI
   public static func run() {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
+    app.mainMenu = .editing()
     let host = VoiceHost()
     app.delegate = host
     withExtendedLifetime(host) { app.run() }
@@ -56,7 +57,7 @@ import SwiftUI
       }
       setup.reload = { [weak self] in self?.refresh() }
       try keys.install { [weak self] args in self?.binding(args, pressed: false) }
-      try watch.start(VoiceSetup.config) { [weak self] in self?.refresh() }
+      try watch.start(setup.config) { [weak self] in self?.refresh() }
       dictionaryWatch = try setup.watchDictionary()
       contextWatch = try setup.watchContexts()
       refresh()
@@ -72,7 +73,8 @@ import SwiftUI
         object: nil)
       if connecting == nil { finishSetup() }
     } catch {
-      NSLog("HyprVoice could not initialize its local controls.")
+      NSLog(
+        "HyprVoice could not initialize its local controls: %@", error.localizedDescription)
       NSApp.terminate(nil)
     }
   }
@@ -120,10 +122,8 @@ import SwiftUI
   func finishSetup() {
     guard firstLaunch else { return }
     firstLaunch = false
-    if setup.dictionary.invalid { setup.page = .dictionary }
-    if !setup.configured || setup.invalid || setup.dictionary.invalid || !setup.hasAccess
-      || !setup.microphone
-    {
+    if let page = setup.faultyPage { setup.page = page }
+    if !setup.configured || setup.faultyPage != nil || !setup.hasAccess || !setup.microphone {
       showPreferences()
     }
   }

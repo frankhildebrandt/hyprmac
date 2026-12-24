@@ -188,6 +188,9 @@ standardmäßig `0.4`). Der Wert gilt auch bei unklarem Playerstatus im Modus `p
 Bestätige Änderungen, Zurücksetzen und Downloadaktionen in den Einstellungen.
 Start, Abschluss und Kopieren über den Socket erfordern die lokale Bestätigung
 im Overlay. `confirmationRequired` ist keine Erfolgsmeldung für die Aktion.
+Bei einer fehlerhaften Lua-Datei antwortet `voice.reload` mit Zeile und Grund,
+nie mit Quelltext oder Werten aus der Datei. Ist noch ein Diktat, ein Hinweis
+oder eine andere Änderung offen, nennt die Absage diesen Grund.
 Der Server liefert keine Aufnahmen, Transkripte, Wörterbucheinträge, Zielinformationen oder
 Schlüssel. `voice.hold` verbindet Drücken und Loslassen und ist ausschließlich
 eine [lokale Lua-Belegung](HyprVoice.md#tastatur-und-vorschau).

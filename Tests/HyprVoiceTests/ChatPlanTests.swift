@@ -7,9 +7,9 @@ import Testing
   let directory = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
   var file: URL { directory.appending(component: "settings") }
   init() throws { mock = try ChatFixture() }
-  func plan() -> ChatPlan {
+  func plan(send: (@MainActor (URLRequest) async throws -> ChatResponse)? = nil) -> ChatPlan {
     ChatPlan(
-      service: ChatService(send: mock.send),
+      service: ChatService(send: send ?? mock.send),
       storage: ChatStorage(file: file, secret: { Data(repeating: 1, count: 32) }), open: mock.open)
   }
   func clean() { try? FileManager.default.removeItem(at: directory) }
