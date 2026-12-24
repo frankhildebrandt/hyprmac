@@ -101,7 +101,12 @@ import HyprIPC
       deck.display,
       timer: hasOwnCard ? .again : isNew && deck.isAtFirstSlide ? .againWhenOver : .goesOn,
       on: &next)
-    if isNew, let text = deck.slide.say { say(text, on: next) } else { show(next) }
+    if isNew, let text = deck.slide.say {
+      say(
+        text, on: next, isSilent: deck.slide.silent == true, subtitles: deck.slide.subtitles)
+    } else {
+      show(next)
+    }
     if deck.isPlaying {
       clock.set("deck", after: deck.duration(voice.lengths)) { [weak self] in self?.playOn() }
     } else {
@@ -113,15 +118,18 @@ import HyprIPC
   }
 
   /// The words follow the sound if there is one. The speech leaves the state when it is over, a moment later,
-  /// because the sound starts after the state has arrived. Returns its length in seconds.
+  /// because the sound starts after the state has arrived. A silent speech takes the usual pace. Returns its length in seconds.
   @discardableResult
-  func say(_ text: String, on stage: StageState) -> Double {
+  func say(
+    _ text: String, on stage: StageState, isSilent: Bool = false, subtitles: Bool? = nil
+  ) -> Double {
     var next = stage
     let speech = Speech(
-      text, after: next.speech, lengths: voice.lengths, words: voice.words)
+      text, after: next.speech, lengths: isSilent ? [:] : voice.lengths,
+      words: isSilent ? [:] : voice.words, subtitles: subtitles)
     next.speech = speech
     show(next)
-    play(voice.sound(of: text))
+    play(isSilent ? nil : voice.sound(of: text))
     change("speech", after: speech.seconds + 0.3) { $0.speech = nil }
     return speech.seconds
   }

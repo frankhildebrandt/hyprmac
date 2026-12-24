@@ -12,6 +12,10 @@ package struct Deck: Codable, Equatable, Sendable {
     package let effect: Effect?
     /// Spoken by the figure when the slide appears.
     package let say: String?
+    /// The figure speaks without a sound, for example to a song that somebody adds to the film.
+    package let silent: Bool?
+    /// false keeps the words of say off the stage.
+    package let subtitles: Bool?
     /// How long the slide stays when the deck plays by itself.
     package let seconds: Double?
     /// The whole stage changes at once instead of only the display.
@@ -48,8 +52,8 @@ package struct Deck: Codable, Equatable, Sendable {
     slides.reduce(0) { $0 + $1.pace(lengths) * Double($1.steps.count) }
   }
 
-  /// Everything the figure says during the talk.
-  package var words: [String] { slides.compactMap(\.say) }
+  /// Everything the figure says aloud during the talk.
+  package var words: [String] { slides.filter { $0.silent != true }.compactMap(\.say) }
 
   /// Everything the display shows during the talk, one after the other.
   private var steps: [(slide: Int, display: Display?)] {
@@ -127,7 +131,9 @@ extension Deck.Slide {
   /// The time of each step in seconds.
   fileprivate func pace(_ lengths: [Line: Double]) -> Double {
     let count = Double(steps.count)
-    let words = say.map { Speech($0, after: nil, lengths: lengths).seconds + 1.2 }
+    let words = say.map {
+      Speech($0, after: nil, lengths: silent == true ? [:] : lengths).seconds + 1.2
+    }
     let timer = display?.card?.timer.map { $0.seconds + 4 }
     let movie = display?.movieSeconds.map { $0 + 0.8 }
     let needed = [timer, movie, words].compactMap(\.self).max()

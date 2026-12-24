@@ -81,7 +81,7 @@ export function stage(canvas, report, measured) {
     home = state.avatar
     set.wall.stand(home, time)
     acting.set(state.avatar, time, state.speech)
-    speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
+    speaking.go(state.speech && state.speech.subtitles !== false ? 1 : 0, time, state.speech ? .9 : settling)
     frame.set(state.camera, time, limit)
     frame.ride(Boolean(state.deck), time)
     actor.set(state.figure, time)
@@ -159,7 +159,7 @@ export function stage(canvas, report, measured) {
     frame.place(step.isRoaming ? home : mark.position, time, aspect, tall.at(time), [...seen, ...around], Boolean(photo), covered(time, aspect))
     cube.draw(step.seat, time)
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', isAuto && seen.length > 0)
-    captions.draw(words, camera, across(body(mark.position, height), camera), time)
+    captions.draw(words?.isCaptioned ? words : undefined, camera, across(body(mark.position, height), camera), time)
     actor.update({ ...present(step, pose, busy, height), calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }

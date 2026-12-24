@@ -15,6 +15,8 @@ package struct DeckPlan {
     let gesture: Gesture?
     let effect: Effect?
     let say: String?
+    let isSilent: Bool
+    let subtitles: Bool?
     let seconds: Double?
     let commands: [[String]]
   }
@@ -54,8 +56,8 @@ package struct DeckPlan {
     _ = try deck(pages: [""], side: .right) { $0 }
   }
 
-  /// Everything the figure says.
-  var words: [String] { slides.compactMap(\.say) }
+  /// Everything the figure says aloud.
+  var words: [String] { slides.filter { !$0.isSilent }.compactMap(\.say) }
 
   /// The pictures and movies of all slides.
   var files: [String] { slides.flatMap { $0.patch?.files ?? [] } }
@@ -72,6 +74,8 @@ package struct DeckPlan {
           pages.map {
             Deck.Slide(
               display: display($0, side), notes: nil, gesture: nil, effect: nil, say: nil,
+              silent: nil,
+              subtitles: nil,
               seconds: seconds, cut: nil, commands: nil)
           }),
         isPlaying: isPlaying, loop: loop)
@@ -101,7 +105,7 @@ package struct DeckPlan {
           isUnclear = false
           return Deck.Slide(
             display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
-            say: slide.say,
+            say: slide.say, silent: slide.isSilent ? true : nil, subtitles: slide.subtitles,
             seconds: slide.seconds
               ?? (slide.say == nil && display?.takesItsTime != true ? seconds : nil),
             cut: slide.cut ? true : nil,
@@ -140,6 +144,12 @@ package struct DeckPlan {
       if let say, Speech(say, after: nil).phrases.isEmpty {
         throw CommandError("Expected words in say")
       }
+      let (silent, subtitles) = (
+        try fields.optionalFlag("silent"), try fields.optionalFlag("subtitles")
+      )
+      guard say != nil || silent == nil && subtitles == nil else {
+        throw CommandError("silent and subtitles belong to the words in say")
+      }
       let seconds = try fields.optionalNumber("seconds", in: seconds)
       let commands = try fields.take("commands").map(SlideCommands.read) ?? []
       let (gesture, effect): (Gesture?, Effect?) =
@@ -160,7 +170,8 @@ package struct DeckPlan {
       }
       return Entry(
         patch: patch, isBlank: isBlank, cut: cut, notes: notes, gesture: gesture, effect: effect,
-        say: say, seconds: seconds, commands: commands)
+        say: say, isSilent: silent == true, subtitles: subtitles, seconds: seconds,
+        commands: commands)
     }
   }
 
@@ -179,7 +190,39 @@ extension Display {
 }
 
 extension DeckPlan {
-  /// The fields of a slide stay in the schema of avatar.display.set, so that the list of tools remains short.
+  /// What a slide has beyond the display.
+  private static var slideSchema: Message {
+    func flag(_ description: String) -> Message {
+      ["type": "boolean", "description": description]
+    }
+    return [
+      "type": "object",
+      "properties": [
+        "notes": ["type": "string", "description": "The text you keep in mind"],
+        "gesture": ["type": "string", "enum": Gesture.allCases.map(\.rawValue)],
+        "effect": ["type": "string", "enum": Effect.allCases.map(\.rawValue)],
+        "say": ["type": "string", "description": "Also with directions as in avatar_say"],
+        "silent": flag("Move the lips to say without a sound"),
+        "subtitles": flag("false hides the words of say"),
+        "seconds": [
+          "type": "number", "minimum": seconds.lowerBound, "maximum": seconds.upperBound,
+        ],
+        "blank": flag("Close the display"),
+        "cut": flag(
+          "Cut the whole stage instead of only the display: what commands change, also figure, room, props and camera, is ready in the first picture. Then gesture, effect and say begin."
+        ),
+        "commands": [
+          "type": "array", "items": ["type": "array"], "maxItems": SlideCommands.limit,
+          "description":
+            #"For example [["avatar.light", "stage"], ["avatar.move", -1.5, 0], ["avatar.prop.call", "wheel", "spin", {}]]. "#
+            + "A command is the name of a tool with dots, followed by its arguments in their order. "
+            + "Allowed are \(SlideCommands.names).",
+        ],
+      ],
+    ]
+  }
+
+  /// The fields of the display stay in the schema of avatar.display.set, so that the list of tools remains short.
   static var schema: Message {
     var fields = ScenePatch.object([
       "file": [
@@ -190,17 +233,13 @@ extension DeckPlan {
           + "a mermaid block with a flowchart is drawn and a code block named slide holds the other fields of a slide as JSON.",
       ],
       "slides": [
-        "type": "array", "items": ["type": "object"], "minItems": 1, "maxItems": Deck.limit,
+        "type": "array", "items": slideSchema, "minItems": 1, "maxItems": Deck.limit,
         "description":
-          "Each slide has the fields of display in avatar_display_set and optionally notes, the text "
-          + "you keep in mind. When it appears, gesture and effect play once, the figure speaks say, also with directions as in avatar_say, and commands direct the stage, "
-          + #"such as [["avatar.light", "stage"], ["avatar.move", -1.5, 0], ["avatar.prop.call", "wheel", "spin", {}]]. "#
-          + "A command is the name of a tool with dots, followed by its arguments in their order. "
-          + "Allowed are \(SlideCommands.names). "
+          "Each slide has the fields of display in avatar_display_set and those named here. "
+          + "When it appears, gesture and effect play once, the figure speaks say and commands direct the stage. "
           + "A card with shown reveals its other entries one by one. A slide without "
           + "file and card continues the previous one, for example with a detail or only with directions. "
-          + "blank: true closes the display, and before the first file or card there is none. "
-          + "cut: true is a hard cut of the whole stage: figure, room, props and camera of its commands are ready in its first picture, then gesture, effect and say begin.",
+          + "Before the first file or card there is no display.",
       ],
       "slide": [
         "type": "integer", "minimum": 1, "maximum": Deck.limit,
