@@ -24,12 +24,12 @@ pub fn wrap(text: &str, width: usize) -> Vec<String> {
 
 /// Keeps the end of a name, which usually distinguishes it best.
 pub fn shorten(text: &str, width: usize) -> String {
-    let total = columns(text);
-    if total <= width {
+    if columns(text) <= width {
         return text.to_owned();
     }
-    let skipped = text.chars().count() - width.saturating_sub(1).min(text.chars().count());
-    format!("…{}", text.chars().skip(skipped).collect::<String>())
+    let mut end = text.chars();
+    while columns(end.as_str()) >= width && end.next().is_some() {}
+    format!("…{}", end.as_str())
 }
 
 pub fn columns(text: &str) -> usize {

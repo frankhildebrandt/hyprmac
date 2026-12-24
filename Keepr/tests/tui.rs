@@ -368,6 +368,15 @@ fn details_use_the_free_space_of_short_sections() {
 }
 
 #[test]
+fn a_long_name_with_wide_characters_keeps_its_end() {
+    let mut screen = Screen::new(40, 12);
+    let name = format!("{}-end", "漢字".repeat(20));
+    screen.load(vec![repo(&name, 0, 1, vec![])]);
+    let text = screen.text();
+    assert!(text.contains("-end"), "{text}");
+}
+
+#[test]
 fn small_windows_collapse_panels() {
     for (width, height, visible, hidden) in [
         (80, 24, "Repositories", "Details"),
