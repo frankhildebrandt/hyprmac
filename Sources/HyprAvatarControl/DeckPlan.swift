@@ -235,11 +235,11 @@ extension DeckPlan {
       "slides": [
         "type": "array", "items": slideSchema, "minItems": 1, "maxItems": Deck.limit,
         "description":
-          "Each slide has the fields of display in avatar_display_set and those named here. "
-          + "When it appears, gesture and effect play once, the figure speaks say and commands direct the stage. "
-          + "A card with shown reveals its other entries one by one. A slide without "
-          + "file and card continues the previous one, for example with a detail or only with directions. "
-          + "Before the first file or card there is no display.",
+          "Use the display fields of avatar_display_set directly on each slide, together with those named here. "
+          + "A slide without file and card continues the previous one, for example with zoom or only with "
+          + "directions such as commands. Before the first file or card there is no display. "
+          + "On entry, gesture and effect play once, the figure speaks say and commands direct the stage. "
+          + "With shown, the remaining entries appear one by one without replaying commands.",
       ],
       "slide": [
         "type": "integer", "minimum": 1, "maximum": Deck.limit,

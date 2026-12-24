@@ -60,6 +60,19 @@ Der letzte Befehl startet eine Show, die von selbst läuft und fast alles einmal
 Die App muss laufen. Das MCP-Werkzeug heißt wie der Befehl mit Unterstrichen,
 aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 
+Die Beschreibung von `avatar_display_set` in `tools/list` hilft bei der Wahl der
+[Karte](AvatarTalks.md#karten). Für einen einzelnen Wert wie 75 % nimm `number`
+mit `{"value":75,"unit":"%"}`, für mehrere Kennzahlen `tiles`. Läuft im Hintergrund
+ein Auftrag, zeigt `avatar_notice_set` mit `progress` von `0.75` denselben Stand,
+ohne die Folie zu ersetzen. Für eine beschreibbare Tafel prüfe die Funktionen
+installierter Requisiten mit `avatar_prop_list`.
+
+In `deck.slides` füllt eine Folie mit `file` oder `card` die Anzeige. Ohne sie setzt
+eine Folie die vorige fort, etwa mit `zoom` oder nur mit Regieangaben wie `commands`.
+Vor dem ersten `file` oder `card` gibt es keine Anzeige. Bis zu zwölf Befehle laufen beim
+Erscheinen der Folie. Schreibe die Befehlsnamen mit Punkten und setze auch einen
+einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
+
 | Aktion | Wirkung |
 | --- | --- |
 | `avatar.status` | Szene, Figur, Kamera, verfügbare Lichtstimmungen, Kachelstatus und Fehler lesen. |

@@ -88,11 +88,22 @@ import Testing
   for tool in [
     "avatar_prop_list", "avatar_prop_set", "avatar_prop_call", "avatar_display_set",
     "avatar_notice_set", "avatar_deck_open", "avatar_say",
-    "avatar_addon_list", "avatar_addon_call", "avatar_film_export",
+    "avatar_addon_list", "avatar_addon_call", "avatar_film_export", "avatar_use",
+    "avatar_status", "avatar_scene_reset",
   ] {
     #expect(instructions.contains(tool))
     #expect(Command.all.contains { $0.tool == tool })
   }
+  #expect(instructions.contains("Read the status of an app before you change it."))
+  #expect(instructions.contains("writable board"))
+  #expect(instructions.contains("available formats"))
+  for format in ["lists", "KPIs", "charts", "flowcharts", "project plans", "tables", "images"] {
+    #expect(instructions.contains(" \(format)"))
+  }
+  #expect(instructions.contains("talk as an MP4"))
+  #expect(instructions.contains("slides as a PDF"))
+  #expect(instructions.contains("talk with an optional company design"))
+  #expect(instructions.contains("hologram"))
   #expect(instructions.utf8.count < 1000)
 }
 

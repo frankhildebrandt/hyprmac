@@ -19,7 +19,9 @@ extension Card {
       "items": list(1...maxItems, text(itemLimit), "A numbered list"),
       "bullets": ["type": "boolean", "description": "Dots instead of the numbers of items"],
       "number": object(
-        ["value": ["type": "number"], "unit": unit], ["value"], "One large number that counts up"),
+        ["value": ["type": "number"], "unit": unit], ["value"],
+        #"One large number that counts up. For 75% use {"value":75,"unit":"%"}. Use tiles for several KPIs."#
+      ),
       "chart": chart,
       "tiles": list(
         1...Tile.limit,
@@ -98,6 +100,8 @@ extension Card {
   }
 
   private static var chart: Message {
+    let funnel = Chart.Kind.funnel.range
+    let scatter = Chart.Kind.scatter.range
     let entry = object(
       [
         "label": text(Chart.Entry.labelLimit), "value": ["type": "number"],
@@ -135,7 +139,17 @@ extension Card {
             "Bars come out of the display as blocks of light in 3D, also with series or stacked. Only for bars and waterfall.",
         ],
       ], ["kind", "values"],
-      "Numbers as a picture. kind says which chart fits which question."
+      "Use up to \(Chart.Kind.bars.limit) entries for bars, 2 to \(Chart.Kind.line.limit) points for a line "
+        + "or up to \(Chart.Kind.ring.limit) nonnegative shares for a ring. Use series for grouped bars or multiple lines. "
+        + "Start a waterfall with value, then add changes (negative for losses), e.g. from sales to profit. "
+        + "For a running sum use total=true without value or values. "
+        + "A heatmap requires series to name the columns and one row per entry, e.g. hours across days. "
+        + "Each row supplies one number per column in values. "
+        + "A funnel needs \(funnel.lowerBound) to \(funnel.upperBound) nonnegative values, one per stage. "
+        + "A scatter plot takes \(scatter.lowerBound) to \(scatter.upperBound) points and requires series "
+        + "with 2 or \(Chart.Kind.scatter.maxSeries) names for the x and y axes and optional point size. "
+        + "Include units in the names and omit unit. Each point supplies values [x, y] or [x, y, size]. "
+        + "The size must be nonnegative."
     )
   }
 
@@ -168,7 +182,11 @@ extension Card {
         [
           "type": "string",
           "description":
-            "A flowchart of Mermaid, beginning with flowchart or graph. Its direction, groups and colours are ignored.",
+            "A Mermaid flowchart starting with flowchart or graph. Use up to \(Flow.maxNodes) boxes "
+            + "and \(Flow.maxLinks) arrows. Limit box labels and IDs to \(Flow.Node.textLimit) characters "
+            + "each and arrow labels to \(Flow.Link.textLimit) characters. A box cannot link to itself. "
+            + "The stage lays out its own boxes and arrows, ignoring direction, groups and colours. "
+            + "For other Mermaid diagrams, render an image first and pass its path in display.file instead of a card.",
         ],
       ],
       "description":
