@@ -7,7 +7,7 @@ import { surface } from './surface.mjs'
 
 const words = { text: 'Das ist ein längerer Satz, der als Untertitel erscheint.', word: 2, presence: 1, seconds: 1, index: 0 }
 
-/** The place of the plate from -1 at the left to 1 at the right edge of the window, and the written lines. */
+/** The place of the plate from -1 at the left to 1 at the right edge of the window. */
 function caption(aspect, figure, time = 0, shown = captions()) {
   const camera = new PerspectiveCamera(30, aspect)
   shown.draw(words, camera, figure, time)

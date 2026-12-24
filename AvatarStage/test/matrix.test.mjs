@@ -1,26 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { entries, face, origins, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
+import { entries } from '../src/cards/face.mjs'
 import { ratings } from '../src/cards/style.mjs'
+import { assertReadable, painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const content = (rows, columns = ['Tests', 'Lab', 'Live']) => ({ title: 'Was ist geprüft?', matrix: { columns, rows: rows.map(([text, ...cells]) => ({ text, cells })) } })
 const start = [['MCP nur mit Token', 'yes', 'open', 'open'], ['Gesperrte Netze', 'yes', 'partial', 'no']]
 
 /** The signs are the only round shapes. */
-function drawn(card, { time = 30, focus, before } = {}) {
-  const now = moment(), { context, written } = surface(), discs = []
-  const set = (next, at) => now.set({ values: values(next), origins: origins(next), count: next.matrix.rows.length, focus }, at)
-  if (before) set(before, -30)
-  set(card, 0)
-  let place
-  context.arc = (x, y, radius) => { place = { x, y, radius } }
-  context.fill = () => place && discs.push({ ...place, colour: context.fillStyle, alpha: context.globalAlpha })
-  context.stroke = () => place && discs.push({ ...place, ring: context.strokeStyle, alpha: context.globalAlpha })
-  context.beginPath = () => { place = undefined }
-  face(context, card, now.at(time), 'de')
-  return { written, discs, words: written.map(({ text }) => text), find: text => written.find(entry => entry.text === text) }
+function drawn(card, options) {
+  const discs = [], record = context => {
+    let place
+    context.arc = (x, y, radius) => { place = { x, y, radius } }
+    context.fill = () => place && discs.push({ ...place, colour: context.fillStyle, alpha: context.globalAlpha })
+    context.stroke = () => place && discs.push({ ...place, ring: context.strokeStyle, alpha: context.globalAlpha })
+    context.beginPath = () => { place = undefined }
+  }
+  return { discs, ...painted(card, { ...options, record }) }
 }
 const near = (disc, x) => Math.abs(disc.x - x) < 2
 
@@ -52,10 +49,7 @@ test('sixteen rows with eight columns stay inside of the card and can be read', 
   const columns = Array.from({ length: 8 }, (_, i) => 'Plattform ' + (i + 1)), kinds = ['yes', 'partial', 'no', 'open', 'none']
   const { written, discs } = drawn(content(Array.from({ length: 16 }, (_, i) => ['Quantisierung selbst wählen ' + i, ...columns.map((_, k) => kinds[(i + k) % 5])]), columns))
   assert.ok(written.length >= 25 && discs.length > 100)
-  for (const { x, y, text, size, align } of written) {
-    const wide = text.length * size / 2, left = align === 'center' ? x - wide / 2 : x
-    assert.ok(left >= 129 && left + wide <= 1791 && y < 1000 && size >= 20, `${text} ${x} ${y} ${size}`)
-  }
+  assertReadable(written, 20)
   for (const { x, y, radius } of discs) assert.ok(x + radius < 1791 && y + radius < 985 && radius >= 8)
 })
 

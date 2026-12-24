@@ -13,7 +13,7 @@ import { tail } from './tail.mjs'
 import { torso } from './torso.mjs'
 
 const { degToRad } = MathUtils
-export const standing = { phase: 0, stride: 0 }
+const standing = { phase: 0, stride: 0 }
 
 export function figure() {
   const root = new Group()

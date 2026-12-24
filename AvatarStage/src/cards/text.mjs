@@ -40,6 +40,9 @@ function fitted(context, text, { width, lines: most = 1, size, least = size * .5
   }
 }
 
+/** One size for all of these texts, at which the longest one fits. */
+export const common = (context, texts, limits) => Math.min(...texts.map(text => fit(context, text, limits).size))
+
 /** All of these texts get the size of the longest one, as long as the others can still be read well. */
 export function alike(context, texts) {
   const own = texts.map(({ text, limits }) => fit(context, text, limits).size), common = Math.min(...own)

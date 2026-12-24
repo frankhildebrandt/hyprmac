@@ -1,0 +1,11 @@
+{
+  "gestures": ["wave", "nod", "shake", "present", "think", "cheer", "bow", "welcome", "clap", "shrug", "surprise"],
+  "moods": ["neutral", "happy", "curious", "serious", "sad", "sleepy"],
+  "effects": ["confetti", "fireworks", "sparkle", "pulse", "spotlight", "beam", "snow"],
+  "cameras": ["auto", "full", "half", "close", "wide", "side"],
+  "notices": ["info", "success", "warning", "error", "reminder", "message"],
+  "sizes": ["normal", "large", "cinema"],
+  "projections": ["unfold", "scan", "tiles", "line"],
+  "transitions": ["dissolve", "wipe", "slide", "cut"],
+  "historyLimit": 24
+}

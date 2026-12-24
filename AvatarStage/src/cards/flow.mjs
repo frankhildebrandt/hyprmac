@@ -2,8 +2,9 @@
 import { MathUtils } from 'three'
 import { plan } from './plan.mjs'
 import { arrow } from './pointer.mjs'
-import { apart, blend, glowing, ground, ink, ratings, soft } from './style.mjs'
+import { apart, blend, disc, ground, ink, ratings, soft } from './style.mjs'
 import { heightOf, rise } from './text.mjs'
+import { trace } from './trace.mjs'
 
 const { clamp } = MathUtils
 const names = Object.keys(ratings), speed = 260, distance = 190
@@ -64,12 +65,7 @@ function paintBox(context, { shape = 'box' }, { text, note, ...area }, colour, p
 function lights(context, way, seconds, share, colour) {
   for (let place = seconds * speed % distance; place < way.length; place += distance) {
     const fade = clamp(Math.min(place, way.length - place) / 40, 0, 1) * share
-    if (fade > .01) glowing(context, colour, 24, faint => {
-      context.fillStyle = faint(ink, fade)
-      context.beginPath()
-      context.arc(...way.at(place).point, 7, 0, 7)
-      context.fill()
-    })
+    if (fade > .01) disc(context, way.at(place).point, 7, colour, 24, ink, fade)
   }
 }
 
@@ -77,8 +73,7 @@ function lights(context, way, seconds, share, colour) {
 function paintLink(context, { way, isBeside, place, text }, { progress, active, colour, seconds }) {
   const line = active > .5 ? colour : soft
   Object.assign(context, { strokeStyle: line + '99', fillStyle: line, lineWidth: 4, lineJoin: 'round', lineCap: 'round' })
-  context.beginPath()
-  way.until(way.length * progress).forEach(([x, y], i) => i ? context.lineTo(x, y) : context.moveTo(x, y))
+  trace(context, way.until(way.length * progress))
   context.stroke()
   arrow(context, way.at(way.length * progress), 20 * Math.min(1, progress * 3))
   if (active && progress === 1) lights(context, way, seconds, active, colour)

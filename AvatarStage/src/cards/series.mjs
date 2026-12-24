@@ -4,7 +4,7 @@ import { bar } from './bar.mjs'
 import { legend } from './legend.mjs'
 import { decimals, format } from './number.mjs'
 import { apart, colourOf, faded, ink, soft } from './style.mjs'
-import { fit, rise } from './text.mjs'
+import { common, rise } from './text.mjs'
 import { band, dot, progressOf, stroke, trail } from './trace.mjs'
 
 const head = 88
@@ -30,12 +30,12 @@ function parts(chart, now, i) {
   return amounts.map(amount => chart.stacked ? [end, end += amount] : [0, amount])
 }
 
-/** The answer are the places of all bars. */
+/** Returns the places of all bars. */
 function bars(context, { chart, accent }, scale, now, { digits, locale }) {
   const blocks = []
   const { series, stacked } = chart, wide = Math.min(scale.slot * .8, (stacked ? 1 : series.length) * 170), width = stacked ? wide : wide / series.length
   const all = chart.values.flatMap(entry => stacked ? [sum(entry.values)] : entry.values)
-  const size = Math.min(...all.map(value => fit(context, format(value, digits, locale), { width: width * (stacked ? 1.2 : .92), size: 46, least: 14, weight: 700 }).size))
+  const size = common(context, all.map(value => format(value, digits, locale)), { width: width * (stacked ? 1.2 : .92), size: 46, least: 14, weight: 700 })
   const write = (value, x, y, more) => rise(context, { lines: [format(value, digits, locale)], size, weight: 700 },
     { x, y, colour: ink, align: 'center', ...more })
   chart.values.forEach((_, i) => {

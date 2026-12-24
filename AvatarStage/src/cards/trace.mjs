@@ -1,5 +1,5 @@
 /** Lines that are drawn from left to right. Points are pairs of x and y. */
-import { glowing, ink } from './style.mjs'
+import { disc, glowing, ink } from './style.mjs'
 
 /** The points up to a share of the way, the last one between two values. */
 export function trail(points, share) {
@@ -13,7 +13,7 @@ export function trail(points, share) {
 export const progressOf = (count, now) =>
   Array.from({ length: count }, (_, i) => i ? now.arrival(i) : 0).reduce((sum, arrival) => sum + arrival, 0) / Math.max(1, count - 1)
 
-function trace(context, points) {
+export function trace(context, points) {
   context.beginPath()
   points.forEach(([x, y], i) => i ? context.lineTo(x, y) : context.moveTo(x, y))
 }
@@ -33,12 +33,6 @@ export function band(context, upper, lower, paintwork) {
   context.fill()
 }
 
-export function dot(context, [x, y], radius, light, colour) {
-  if (!radius) return
-  glowing(context, colour, 30, faint => {
-    context.fillStyle = faint(ink, light)
-    context.beginPath()
-    context.arc(x, y, radius, 0, 7)
-    context.fill()
-  })
+export function dot(context, place, radius, light, colour) {
+  if (radius) disc(context, place, radius, colour, 30, ink, light)
 }

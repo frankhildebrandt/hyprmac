@@ -5,7 +5,7 @@ import { bar } from './bar.mjs'
 import { held } from './moment.mjs'
 import { decimals, format } from './number.mjs'
 import { apart, ink, soft } from './style.mjs'
-import { fit, heightOf, rise, widthOf } from './text.mjs'
+import { common, fit, heightOf, rise, widthOf } from './text.mjs'
 
 const { lerp } = MathUtils
 /** The space between two bars as a share of their height, the largest height of a step, and the least width of a bar that shows something. */
@@ -18,9 +18,9 @@ export const values = ({ chart }) => chart.values.map(entry => entry.value)
 /** Amounts and shares are right from the beginning, only the bars grow. */
 export const origins = values
 
-/** One size for all of these texts. */
-function common(context, texts, limits) {
-  const size = Math.min(...texts.map(text => fit(context, text, limits).size))
+/** All of these texts in one size. */
+function fitted(context, texts, limits) {
+  const size = common(context, texts, limits)
   return texts.map(text => fit(context, text, { ...limits, size }))
 }
 
@@ -33,7 +33,7 @@ const amounts = ({ chart }, locale) => {
 function amountRoom(context, box, written, high, largest) {
   const digits = Math.log10(Math.max(1, largest)), less = Math.floor(digits)
   const [from, to] = [less, less + 1].map(more => {
-    const [text] = common(context, [written(Math.round(8 / 9 * 10 ** (more + 1)))], { width: box.width * .25, size: Math.min(58, high * .84), least: 22, weight: 700 })
+    const [text] = fitted(context, [written(Math.round(8 / 9 * 10 ** (more + 1)))], { width: box.width * .25, size: Math.min(58, high * .84), least: 22, weight: 700 })
     return { size: text.size, wide: widthOf(context, text) }
   })
   return { size: lerp(from.size, to.size, digits - less), wide: lerp(from.wide, to.wide, digits - less) }
@@ -44,7 +44,7 @@ function layout(context, card, box, locale, now) {
   const { values: steps, unit } = card.chart, above = unit && !isBeside(card.chart) ? unitRoom : 0, room = box.height - above
   const pitch = Math.min(highest, room / (steps.length - between / (1 + between))), high = pitch / (1 + between)
   const top = box.y + above + (room - pitch * steps.length + pitch - high) / 2, written = amounts(card, locale)
-  const names = common(context, steps.map(({ label }) => label), { width: box.width * .25, size: Math.min(48, high * .74), least: 22, weight: 500 })
+  const names = fitted(context, steps.map(({ label }) => label), { width: box.width * .25, size: Math.min(48, high * .74), least: 22, weight: 500 })
   const amount = amountRoom(context, box, written, high, Math.max(...now ? steps.map((_, i) => now.value(i)) : values(card))), left = Math.max(...names.map(text => widthOf(context, text))) + space, right = amount.wide + space
   return { high, gap: pitch - high, names, size: amount.size, written, middle: box.x + (left + box.width - right) / 2, width: box.width - left - right, y: i => top + i * pitch }
 }

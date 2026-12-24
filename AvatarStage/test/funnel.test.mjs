@@ -2,20 +2,16 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { entries, face, origins, values } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
+import { assertReadable, boxOf, painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const content = (list, more) => ({ title: 'Vom Besuch zum Kauf', chart: { kind: 'funnel', values: list.map((value, i) => ({ label: 'Stufe ' + (i + 1), value })), ...more } })
 const shop = content([1000, 400, 100])
 
 /** The bars are the only shapes with round corners. */
-function drawn(card, { time = 30, focus, before, locale = 'en' } = {}) {
-  const now = moment(), { context, written } = surface(), bars = []
-  const set = (next, at) => now.set({ values: values(next), origins: origins(next), count: next.chart.values.length, focus }, at)
-  if (before) set(before, -30)
-  set(card, 0)
-  context.roundRect = (x, y, width, height) => bars.push({ x, y, width, height })
-  face(context, card, now.at(time), locale)
-  return { bars, written, words: written.map(({ text }) => text) }
+function drawn(card, options) {
+  const bars = [], record = context => { context.roundRect = (x, y, width, height) => bars.push({ x, y, width, height }) }
+  return { bars, ...painted(card, { locale: 'en', ...options, record }) }
 }
 
 test('every step is a bar as wide as its value, one below the other around the same middle', () => {
@@ -40,11 +36,8 @@ test('amounts have their unit and everything stays inside of the card without co
   assert.ok(written.some(({ text }) => text === '128,000') && written.filter(({ text }) => text === 'Bestellungen').length === 1)
   assert.ok(drawn(content([1000, 400], { unit: '€' })).words.includes('1,000 €'))
   for (const { x, width, height } of bars) assert.ok(x > 130 && x + width < 1790 && width >= 4 && height > 20)
-  const areas = written.slice(1).map(({ text, x, y, size, align }) => {
-    const width = text.length * size / 2, left = x - width * { left: 0, center: .5, right: 1 }[align]
-    assert.ok(left >= 129 && left + width <= 1791 && y < 1000 && size >= 20, text)
-    return { left, right: left + width, top: y - size * .75, bottom: y }
-  })
+  assertReadable(written.slice(1), 20)
+  const areas = written.slice(1).map(boxOf)
   for (const [i, a] of areas.entries()) for (const b of areas.slice(i + 1)) {
     assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
   }

@@ -5,7 +5,7 @@
 
 /** Seconds until everything rests, in steps that let one change follow the other. */
 export const rest = 10
-const step = .3
+export const step = .3
 
 /** Go through the time without a picture. The answer is the time at the end. */
 export function settle(live, start) {

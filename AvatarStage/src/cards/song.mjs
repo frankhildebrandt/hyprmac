@@ -1,6 +1,6 @@
 /** The loudness of a song as a wave, with its sections, their times and a marked place. */
 import { apart, glowing, ink, legible, ratings, soft } from './style.mjs'
-import { alike, fit, heightOf, rise, widthOf } from './text.mjs'
+import { alike, heightOf, rise, widthOf } from './text.mjs'
 import { clock } from './timer.mjs'
 
 const highest = 640, foot = 104, space = 14, timeSize = 28, headSize = 44

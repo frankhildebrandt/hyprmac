@@ -7,6 +7,7 @@ import { height, plate } from '../src/notices/plate.mjs'
 import { surface } from './surface.mjs'
 
 const note = (id, more = {}) => ({ id, title: id, kind: 'info', ...more })
+const blank = () => ({ texture: {}, draw() {}, dispose() {} })
 
 test('a notice swings in and leaves when it is taken away', () => {
   const show = board()
@@ -32,7 +33,7 @@ test('the newest notice is on top and the others make room smoothly', () => {
 })
 
 test('notices in one column keep a visible distance', () => {
-  const scene = new Scene(), shown = notices(scene, () => ({ texture: null, draw() {}, dispose() {} }))
+  const scene = new Scene(), shown = notices(scene, blank)
   shown.set([note('a'), note('b')], 0)
   shown.draw(9, new PerspectiveCamera(26, 1.3), 'right')
   const [a, b] = scene.getObjectByName('Notices').children
@@ -62,13 +63,12 @@ test('a notice that comes back while it leaves turns around without a jump', () 
 })
 
 test('notices keep their size on the screen and stay inside the window', () => {
-  const texture = {}, plate = () => ({ texture, draw() {}, dispose() {} })
   for (const aspect of [.5, 1, 2]) for (const [fov, distance] of [[26, 7], [70, 2]]) {
     const camera = new PerspectiveCamera(fov, aspect, .05, 120)
     camera.position.set(0, 1, distance)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    const scene = new Scene(), shown = notices(scene, plate)
+    const scene = new Scene(), shown = notices(scene, blank)
     shown.set([note('a'), note('b')], 0)
     shown.draw(5, camera, 'right')
     scene.updateMatrixWorld(true)
@@ -85,7 +85,7 @@ test('notices keep their size on the screen and stay inside the window', () => {
 
 test('the figure glances at a new notice for a moment', () => {
   const camera = new PerspectiveCamera(26, 1, .05, 120)
-  const shown = notices(new Scene(), () => ({ texture: {}, draw() {}, dispose() {} }))
+  const shown = notices(new Scene(), blank)
   const look = time => { shown.draw(time, camera, 'right'); return shown.attention?.look ?? 0 }
   assert.equal(look(0), 0)
   shown.set([note('a')], 1)
@@ -97,7 +97,7 @@ test('the figure glances at a new notice for a moment', () => {
 
 test('visible notices glide away when the display opens on their side', () => {
   const camera = new PerspectiveCamera(26, 1.6, .05, 120)
-  const scene = new Scene(), shown = notices(scene, () => ({ texture: {}, draw() {}, dispose() {} }))
+  const scene = new Scene(), shown = notices(scene, blank)
   const x = (time, side) => { shown.draw(time, camera, side); return scene.children[0].children[0].position.x }
   shown.set([note('a')], 0)
   const right = x(5, 'right')
@@ -108,8 +108,7 @@ test('visible notices glide away when the display opens on their side', () => {
 })
 
 test('notices ask for room at their side and above while they are there', () => {
-  const plate = () => ({ texture: {}, draw() {}, dispose() {} })
-  const shown = notices(new Scene(), plate)
+  const shown = notices(new Scene(), blank)
   assert.deepEqual(shown.covered(0, 1.4), { side: 0, top: 0 })
   shown.set([note('a')], 1)
   const early = shown.covered(1.3, 1.4), late = shown.covered(3, 1.4)
@@ -135,8 +134,7 @@ test('a notice calls when it arrives and again when it changes its kind', () => 
 })
 
 test('every call sends a ripple in the colour of its kind through the grid', () => {
-  const plate = () => ({ texture: {}, draw() {}, dispose() {} })
-  const shown = notices(new Scene(), plate)
+  const shown = notices(new Scene(), blank)
   assert.equal(shown.ripple(0), undefined)
   shown.set([note('a')], 1)
   shown.set([note('a'), note('b', { kind: 'error' })], 2)
@@ -149,7 +147,7 @@ test('every call sends a ripple in the colour of its kind through the grid', () 
 })
 
 test('the figure feels with the newest notice and calms down again', () => {
-  const shown = notices(new Scene(), () => ({ texture: {}, draw() {}, dispose() {} }))
+  const shown = notices(new Scene(), blank)
   const smile = time => shown.feeling(time)?.mouth?.[2] ?? 0
   assert.equal(shown.feeling(0), undefined)
   shown.set([note('a', { kind: 'success' })], 1)
@@ -183,7 +181,7 @@ test('a notice shows how much of its time is left', () => {
 
 test('beside a display four notices share the upper edge, next to the figure alone they stay on its free side', () => {
   const camera = new PerspectiveCamera(26, 1.32, .05, 120)
-  const scene = new Scene(), shown = notices(scene, () => ({ texture: {}, draw() {}, dispose() {} }))
+  const scene = new Scene(), shown = notices(scene, blank)
   const places = (time, isShared) => {
     shown.draw(time, camera, 'left', isShared)
     return scene.children[0].children.map(({ position, scale }) => ({ x: position.x, y: position.y, half: scale.x * 1280 / 340 / 2 }))
@@ -227,7 +225,7 @@ test('the same notice begins its time again when it returns while it leaves', ()
 })
 
 test('in a tall window every notice gets room, but never much more than half of the picture', () => {
-  const shown = notices(new Scene(), () => ({ texture: {}, draw() {}, dispose() {} }))
+  const shown = notices(new Scene(), blank)
   shown.set(['a', 'b'].map(id => note(id)), 0)
   const two = shown.covered(5, .5).top
   shown.set(['a', 'b', 'c', 'd'].map(id => note(id)), 6)

@@ -10,8 +10,8 @@ export function loader(open = importModule, prepare = () => {}) {
   const pending = new Set()
 
   /**
-   * The sign for loading appears before a large item holds up the page. WebKit then still paints its canvases,
-   * for about as long as it took to describe them. Whoever asks for them earlier holds up the stage.
+   * The sign for loading appears before a large item holds up the page. WebKit paints the canvases of the item only
+   * after create() has returned, for about as long as create() took. Using them earlier would hold up the stage.
    */
   async function make(create, source) {
     await breath()

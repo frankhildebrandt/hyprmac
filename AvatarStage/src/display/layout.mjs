@@ -9,7 +9,7 @@ export const border = .075
  * The largest width and height, beside the figure and above it in windows narrower than tall. The large
  * one is a wall for a talk. In the cinema the slide counts and the figure stands small in front of its edge.
  */
-const sizes = {
+export const sizes = {
   normal: { tall: .97, beside: 2.3, above: 1.7, height: 1.3, bottom: .35, middle: .92, back: -.25 },
   large: { tall: 1.12, beside: 4.6, above: 2.9, height: 2.6, bottom: .42, middle: 0, back: -.9 },
   cinema: { tall: 1.12, beside: 8, above: 4, height: 4.5, bottom: .3, middle: 0, back: -1.6, overlap: .68, margin: 1.04 },

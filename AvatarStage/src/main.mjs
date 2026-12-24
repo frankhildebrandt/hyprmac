@@ -1,6 +1,6 @@
 /** Page entry. HyprAvatar calls show with every new state and still for a single picture. */
 import { completeOutfits } from './cards/outfit.mjs'
-import { cutter } from './cut.mjs'
+import { cutter, step } from './cut.mjs'
 import { encoderOf } from './film/encoder.mjs'
 import { film } from './film/film.mjs'
 import { pages } from './film/page.mjs'
@@ -78,16 +78,19 @@ async function show(state) {
   draw(now())
 }
 
-/** Go on at the time that the stage has reached. A cut that fails holds up nobody. */
+/** Go on at the time that the stage has reached. A cut that fails does not block later changes. */
 function cut(shown) {
   const done = shown.then(end => { skipped += Math.max(0, end - now()) })
   cutting = Promise.allSettled([done]).then(() => { cutting = undefined })
   return cutting
 }
 
+/** An older change has usually come to rest, and going back further would hold up the page with more pictures. */
+const longest = 6
+
 /** Go through the time without a drawing loop, because one change can only begin when another has ended. */
 function catchUp(time) {
-  for (let missed = Math.max(drawn, time - 6) + .3; missed < time; missed += .3) live.draw(missed)
+  for (let missed = Math.max(drawn, time - longest) + step; missed < time; missed += step) live.draw(missed)
 }
 
 const camera = film(live, encoderOf(canvas)), page = pages()

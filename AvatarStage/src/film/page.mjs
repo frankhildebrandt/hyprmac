@@ -35,17 +35,20 @@ function wardrobe(load) {
   }
 }
 
-export const pages = (load = album(loadTexture), createCanvas = sheet, dress = wardrobe(load)) => async ({ source, card: content, design }) => {
-  const canvas = createCanvas(), context = canvas.getContext('2d')
-  const needed = content ? neededBy(content) : source, loaded = needed && await load(needed, () => {})
-  const outfit = await dress(design), words = listen({ context, width: canvas.width, height: canvas.height })
-  context.scale(density, density)
-  if (content) {
-    const painted = card(() => canvas)
-    painted.set({ card: content, outfit, image: loaded?.image, images: loaded?.images }, 0)
-    painted.draw(atRest)
-  } else dressed(outfit, () => fitted(context, loaded.image))
-  const picture = canvas.toDataURL('image/jpeg', quality)
-  loaded?.dispose()
-  return { picture, words }
+export function pages(load = album(loadTexture), createCanvas = sheet) {
+  const dress = wardrobe(load)
+  return async ({ source, card: content, design }) => {
+    const canvas = createCanvas(), context = canvas.getContext('2d')
+    const needed = content ? neededBy(content) : source, loaded = needed && await load(needed, () => {})
+    const outfit = await dress(design), words = listen({ context, width: canvas.width, height: canvas.height })
+    context.scale(density, density)
+    if (content) {
+      const painted = card(() => canvas)
+      painted.set({ card: content, outfit, image: loaded?.image, images: loaded?.images }, 0)
+      painted.draw(atRest)
+    } else dressed(outfit, () => fitted(context, loaded.image))
+    const picture = canvas.toDataURL('image/jpeg', quality)
+    loaded?.dispose()
+    return { picture, words }
+  }
 }

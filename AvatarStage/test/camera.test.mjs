@@ -9,6 +9,7 @@ import { footing } from '../src/speech/subtitle.mjs'
 
 const box = (...values) => new Box3(new Vector3(...values.slice(0, 3)), new Vector3(...values.slice(3)))
 const wheel = { id: 'wheel', box: box(.65, 0, -.5, 1.75, 1.6, .1) }
+const figure = box(-.42, 0, -.25, .42, 1.5, .25)
 const middle = { x: 0, z: 0 }
 
 /** The outermost picture coordinates of a box. Everything within -1 and 1 is visible. */
@@ -86,7 +87,6 @@ test('in front of a photo everyone stands near the lower edge in any window', ()
     const camera = new PerspectiveCamera(), view = framing(camera)
     view.set('auto', 0)
     view.place(middle, 0, aspect, 1.5, props, true)
-    const figure = box(-.42, 0, -.25, .42, 1.5, .25)
     assertVisible(camera, figure, 'figure ' + aspect)
     const { min } = extent(camera, figure)
     assert.ok(min.y < -.7, [aspect, props.length, min.y].join(' '))
@@ -94,7 +94,6 @@ test('in front of a photo everyone stands near the lower edge in any window', ()
 })
 
 test('in a small room the camera stays inside and still shows everyone', () => {
-  const figure = box(-.42, 0, -.25, .42, 1.5, .25)
   for (const aspect of [.6, 1, 1.8]) for (const [shot, props] of [['auto', [wheel]], ['wide', []], ['full', []]]) {
     const camera = new PerspectiveCamera(), view = framing(camera), label = shot + aspect
     view.set(shot, 0, 2.8)
@@ -140,7 +139,6 @@ test('entering a small room moves the camera closer without a jump', () => {
 })
 
 test('the figure steps aside for notices beside it', () => {
-  const figure = box(-.42, 0, -.25, .42, 1.5, .25)
   for (const [shot, hasPhoto] of [['auto', false], ['auto', true], ['wide', false]]) for (const sign of [1, -1]) {
     const camera = new PerspectiveCamera(), view = framing(camera)
     view.set(shot, 0)
@@ -157,7 +155,6 @@ test('the figure steps aside for notices beside it', () => {
 })
 
 test('a group and a narrow picture leave room above for notices', () => {
-  const figure = box(-.42, 0, -.25, .42, 1.5, .25)
   for (const [aspect, props] of [[1.4, [wheel]], [.75, []], [.75, [wheel]]]) {
     const camera = new PerspectiveCamera(), view = framing(camera)
     view.set('auto', 0)
@@ -171,7 +168,7 @@ test('a group and a narrow picture leave room above for notices', () => {
 })
 
 test('the words at the lower edge of a tall window cover neither the figure nor the display', () => {
-  const figure = box(-.42, 0, -.25, .42, 1.5, .25), above = { id: 'display', box: box(-1.4, 1.9, -1, 1.4, 3.5, -.8) }
+  const above = { id: 'display', box: box(-1.4, 1.9, -1, 1.4, 3.5, -.8) }
   for (const aspect of [.5, .75, 1.05]) for (const props of aspect < 1 ? [[], [above]] : [[above]]) for (const top of [0, .4]) {
     const camera = new PerspectiveCamera(), view = framing(camera)
     view.set('auto', 0)
@@ -192,7 +189,6 @@ test('a display stays readable and free when notices and words leave too little 
 })
 
 test('during a talk the camera glides slowly around the scene and loses nobody', () => {
-  const figure = box(-.42, 0, -.25, .42, 1.5, .25)
   for (const aspect of [.7, 1.6]) {
     const camera = new PerspectiveCamera(), view = framing(camera)
     view.set('auto', 0)

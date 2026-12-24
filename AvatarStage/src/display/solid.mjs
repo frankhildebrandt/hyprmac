@@ -35,7 +35,7 @@ const fragmentShader = `
   }`
 
 /** How far the blocks have come out. A detail and the way to another slide need the flat glass. */
-export const emergence = ({ alpha, reveal = alpha, retire = 0, fraction, outgoing, view }) =>
+export const emergence = ({ reveal, retire, fraction, outgoing, view }) =>
   smoothstep(reveal, .8, 1) * (1 - smoothstep(retire, 0, .18))
     * (outgoing ? smoothstep(fraction, .7, 1) : 1) * smoothstep(view.size, .9, 1)
 
