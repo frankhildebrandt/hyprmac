@@ -48,6 +48,7 @@ extension Card {
       "board": Board.schema,
       "matrix": Matrix.schema,
       "changes": Change.schema,
+      "song": Song.schema,
       "table": object(
         [
           "columns": row,

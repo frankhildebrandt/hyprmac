@@ -78,6 +78,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `board` | [Tafel](#wer-ist-am-zug) mit bis zu 12 Aufgaben in 2 bis 5 Spalten. |
 | `matrix` | [Statusmatrix](#statusmatrix) mit bis zu 16 Zeilen und 8 Spalten aus Zeichen. |
 | `changes` | Bis zu 6 [Messungen vorher und nachher](#vorher-und-nachher) mit Faktor. |
+| `song` | [Songverlauf](#songverlauf) als Welle mit bis zu 16 Abschnitten. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `flow` | [Ablauf oder Architektur](#abläufe-und-architektur) aus bis zu 12 Kästen in `nodes` und Pfeilen in `links`. |
@@ -90,9 +91,9 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Farbe, etwa `#46d6ff`. Mit einem [Firmendesign](AvatarAddons.md#ein-firmendesign) gelten dessen Farben. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
-`decisions`, `board`, `matrix`, `changes`, `columns`, `table`, `flow`, `timeline`, `code`,
-`timer` und `pictures`, dazu entweder `picture` oder `qr`.
-Neben `pictures` ist dafür kein Platz. Mit `focus`
+`decisions`, `board`, `matrix`, `changes`, `song`, `columns`, `table`, `flow`, `timeline`,
+`code`, `timer` und `pictures`, dazu entweder `picture` oder `qr`.
+Neben `pictures` und `song` ist dafür kein Platz. Mit `focus`
 zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
 die anderen treten zurück. Mit `"shown": 1`, dann `2` und so weiter deckst du sie beim
 Erzählen auf.
@@ -393,6 +394,23 @@ sonst die Änderung in Prozent. Zwischen zwei Werten in `%` stehen die Prozentpu
 bleibt das Ergebnis leer. `better` sagt mit `lower` oder `higher`, was eine Verbesserung ist, und
 färbt sie grün, eine Verschlechterung rot. `goal` setzt eine Ziellinie. Schickst du die Karte mit
 neuen Messwerten, gleiten Balken und Ergebnis dorthin.
+
+#### Songverlauf
+
+`song` zeigt den Aufbau eines Songs: die Lautstärke als Welle, darüber die Abschnitte. So lässt
+sich über eine Stelle sprechen, statt sie nur zu beschreiben:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "focus": 3, "card": { "title": "Der Aufbau ist zu lang", "song": {
+  "file": "/Users/me/Music/song.mp3", "at": 70, "sections": [
+    { "text": "Intro", "from": 0 }, { "text": "Strophe", "from": 18 },
+    { "text": "Aufbau", "from": 62, "rating": "warning" }, { "text": "Drop", "from": 78 }] } } }'
+```
+
+HyprAvatar liest die Lautstärke selbst aus der Datei, etwa MP3, M4A oder WAV, und spielt nichts ab.
+`from` ist der Anfang eines Abschnitts in Sekunden. Er dauert bis zum nächsten, höchstens 16 haben
+Platz. `at` markiert eine Sekunde. Schickst du die Karte mit einem anderen `at`, gleitet die Marke
+dorthin. `focus` und `shown` zählen die Abschnitte. Daneben ist kein Platz für `picture` oder `qr`.
 
 #### Countdown
 

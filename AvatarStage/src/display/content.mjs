@@ -7,7 +7,7 @@ import { loadTexture } from '../texture.mjs'
 import { album, albumOf } from './album.mjs'
 
 /** The addresses of everything that a card needs, as one. */
-export const neededBy = card => card.pictures ? albumOf(card.pictures.map(({ file }) => file)) : sourceOf(card)
+export const neededBy = card => card.pictures ? albumOf(card.pictures.map(({ file }) => file)) : card.song?.file ?? sourceOf(card)
 
 export function contents(report, load = loadTexture, createCard = card) {
   const slides = pictures(report, album(load)), designs = pictures(report, outfits(report, load)), cards = new Map()
