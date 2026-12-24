@@ -3,9 +3,6 @@ import Testing
 
 @testable import HyprMacKit
 
-private let project = URL(filePath: #filePath).deletingLastPathComponent()
-  .deletingLastPathComponent().deletingLastPathComponent()
-
 /// The app takes its version from the same file, so the two cannot drift apart.
 @Test func theHandshakeReportsTheVersionOfTheApp() throws {
   let source = "Sources/HyprMacKit/Version.xcconfig"

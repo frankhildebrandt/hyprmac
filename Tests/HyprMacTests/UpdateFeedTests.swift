@@ -2,20 +2,11 @@ import Foundation
 import Testing
 
 private func python(_ script: String, arguments: [String] = []) throws -> Data {
-  let process = Process()
-  let scripts = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-    .deletingLastPathComponent().appending(path: "scripts/dmg")
-  process.currentDirectoryURL = scripts
-  process.executableURL = URL(filePath: "/usr/bin/python3")
-  process.arguments = ["-c", script] + arguments
-  process.environment = ["PATH": "/usr/bin:/bin"]
-  let pipe = Pipe()
-  process.standardOutput = pipe
-  try process.run()
-  let data = pipe.fileHandleForReading.readDataToEndOfFile()
-  process.waitUntilExit()
-  try #require(process.terminationStatus == 0)
-  return data
+  let result = try run(
+    "/usr/bin/python3", ["-c", script] + arguments, in: project.appending(path: "scripts/dmg"),
+    environment: ["PATH": "/usr/bin:/bin"])
+  try #require(result.status == 0)
+  return result.output
 }
 
 @Test func distributionSubscribesToFourBoundSignedFeedsWithManualInstallation() throws {

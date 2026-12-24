@@ -1,20 +1,12 @@
 import Foundation
 import Testing
 
-private let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-  .appendingPathComponent("../..").standardizedFileURL
-
 /// Package the files of an app into a new folder, as the build script does.
 private func packaged(_ sources: [String]) throws -> URL {
   let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
-  let task = Process()
-  task.currentDirectoryURL = project
-  task.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-  task.arguments = ["scripts/package-guides.py", "abc123", folder.path] + sources
-  try task.run()
-  task.waitUntilExit()
-  try #require(task.terminationStatus == 0)
+  let arguments = ["scripts/package-guides.py", "abc123", folder.path] + sources
+  try #require(try run("/usr/bin/python3", arguments).status == 0)
   return folder
 }
 

@@ -1,24 +1,14 @@
 import Foundation
 import Testing
 
-private let project = URL(filePath: #filePath).deletingLastPathComponent()
-  .deletingLastPathComponent().deletingLastPathComponent()
-
 private func runDistribution(
   _ arguments: [String], identity: String, in root: URL = project
 ) throws -> (status: Int32, output: String) {
-  let process = Process()
-  process.currentDirectoryURL = root
-  process.executableURL = URL(filePath: "/usr/bin/python3")
-  process.arguments = ["scripts/dmg"] + arguments
-  process.environment = ["PATH": "/usr/bin:/bin", "HYPRMAC_SIGN_IDENTITY": identity]
-  let pipe = Pipe()
-  process.standardOutput = pipe
-  process.standardError = pipe
-  try process.run()
-  let result = pipe.fileHandleForReading.readDataToEndOfFile()
-  process.waitUntilExit()
-  return (process.terminationStatus, String(decoding: result, as: UTF8.self))
+  let result = try run(
+    "/usr/bin/python3", ["scripts/dmg"] + arguments, in: root,
+    environment: ["PATH": "/usr/bin:/bin", "HYPRMAC_SIGN_IDENTITY": identity],
+    capturesErrors: true)
+  return (result.status, String(decoding: result.output, as: UTF8.self))
 }
 
 @Test func aPublicDiskImageCannotBeSignedAdHoc() throws {
@@ -55,9 +45,7 @@ private func runDistribution(
   let root = files.temporaryDirectory.appending(path: UUID().uuidString)
   try files.createDirectory(at: root.appending(path: "scripts"), withIntermediateDirectories: true)
   defer { try? files.removeItem(at: root) }
-  let git = try Process.run(URL(filePath: "/usr/bin/git"), arguments: ["init", "-q", root.path])
-  git.waitUntilExit()
-  try #require(git.terminationStatus == 0)
+  try #require(try run("/usr/bin/git", ["init", "-q", root.path]).status == 0)
   try files.copyItem(
     at: project.appending(path: "scripts/dmg"), to: root.appending(path: "scripts/dmg"))
   let result = try runDistribution(

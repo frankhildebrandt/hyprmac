@@ -10,9 +10,7 @@ import Testing
   #expect(try Settings.read(file).bindings.isEmpty)
 }
 
-let defaultConfigURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-  .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(
-    "Examples/config.lua")
+let defaultConfigURL = project.appending(path: "Examples/config.lua")
 
 @Test func distributedLuaBindsAllDirectionsAndKeepsTheDesktopShortcutSeparate() throws {
   let settings = try Settings.read(defaultConfigURL)

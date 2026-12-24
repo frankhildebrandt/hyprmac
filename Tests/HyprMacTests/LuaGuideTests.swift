@@ -5,9 +5,7 @@ import Testing
 
 struct LuaGuideTests {
   private func guide() throws -> String {
-    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-      .appendingPathComponent("../../Docs/Lua.md")
-    return try String(contentsOf: url, encoding: .utf8)
+    try String(contentsOf: project.appending(path: "Docs/Lua.md"), encoding: .utf8)
   }
 
   private func examples() throws -> [String] {
