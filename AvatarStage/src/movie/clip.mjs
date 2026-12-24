@@ -14,7 +14,7 @@ export function parse(buffer) {
 }
 
 /** The decoder of the browser with times in seconds. After a fault it stays silent and the last picture remains. */
-const decoderOf = ({ codec, description }, fail) => (_, output) => {
+const decoderOf = ({ codec, description }, fail) => output => {
   const decoder = new VideoDecoder({
     output: frame => output({ time: frame.timestamp / micro, frame, close: () => frame.close() }), error: fail,
   })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { entries, face, origins, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
+import { entries } from '../src/cards/face.mjs'
+import { assertPlaced, painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const content = (changes, more) => ({ title: 'Vom Umsatz zum Gewinn', chart: {
@@ -10,12 +10,9 @@ const content = (changes, more) => ({ title: 'Vom Umsatz zum Gewinn', chart: {
 const profit = content([['Umsatz', 100], ['Material', -60], ['Zuschuss', 20], ['Gewinn', 60, true]])
 
 /** The blocks are the places of the painted bars. */
-function drawn(card, { time = 30, focus, before } = {}) {
-  const now = moment(), { context, written } = surface()
-  const set = (next, at) => now.set({ values: values(next), origins: origins(next), count: next.chart.values.length, focus }, at)
-  if (before) set(before, -30)
-  set(card, 0)
-  return { bars: face(context, card, now.at(time), 'de'), written, words: written.map(({ text }) => text) }
+function drawn(card, options) {
+  const { blocks, ...rest } = painted(card, options)
+  return { bars: blocks, ...rest }
 }
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1, `${a} ${b}`)
 const ends = ({ y, height }) => [y, y + height]
@@ -66,10 +63,8 @@ test('a loss below zero stays inside of the card with its texts', () => {
 test('every entry has a place of its own on the card', () => {
   const areas = entries(surface().context, profit)
   assert.equal(areas.length, 4)
-  for (const [i, { x, width, y, height }] of areas.entries()) {
-    assert.ok(x - width / 2 >= 0 && x + width / 2 <= 1 && y - height / 2 >= 0 && y + height / 2 <= 1)
-    if (i) assert.ok(x > areas[i - 1].x)
-  }
+  assertPlaced(areas)
+  areas.slice(1).forEach(({ x }, i) => assert.ok(x > areas[i].x))
 })
 
 test('an amount that stays the same does not count while others change', () => {

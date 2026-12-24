@@ -17,7 +17,7 @@ import { display } from './display/display.mjs'
 import { effects } from './effects/effects.mjs'
 import { figure } from './figure/figure.mjs'
 import { follow } from './follow.mjs'
-import { attend, yielding } from './motion/attend.mjs'
+import { aimOf, attend, yielding } from './motion/attend.mjs'
 import { facing, towardsAudience } from './motion/facing.mjs'
 import { isClear } from './motion/paths.mjs'
 import { hasTime } from './motion/pastime.mjs'
@@ -111,12 +111,9 @@ export function stage(canvas, report, measured) {
   })
   const wandering = () => MathUtils.clamp(.75 * canvas.width / canvas.height, .4, 1.1)
 
-  /**
-   * What the figure attends to from its own point of view. While it points at the display, it
-   * does not look away.
-   */
+  /** What the figure attends to from its own point of view. */
   function attention(busy, { stride }) {
-    const aim = screen.attention?.strength ? screen.attention : news.attention ?? screen.attention
+    const aim = aimOf(screen.attention, news.attention)
     return aim && yielding(fromMark(aim), busy, stride)
   }
 

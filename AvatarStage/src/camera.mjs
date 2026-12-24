@@ -34,6 +34,12 @@ function direction({ side, above }) {
   return new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
 }
 
+/** The directions to the right and up in the picture. */
+function axes(toCamera) {
+  const right = new Vector3(0, 1, 0).cross(toCamera).normalize()
+  return { right, up: toCamera.clone().cross(right) }
+}
+
 /** Free space around everyone in the picture. A prop can ask for less. */
 const marginOf = props => Math.min(1.14, ...props.map(({ margin = 1.14 }) => margin))
 
@@ -57,6 +63,9 @@ export const surroundings = ({ x, z }, width, height) =>
 export const corners = ({ min, max }) => [min.x, max.x].flatMap(x =>
   [min.y, max.y].flatMap(y => [min.z, max.z].map(z => new Vector3(x, y, z))))
 
+/** The outermost points of the figure and all props. */
+const cornersOf = ({ subject, figureHeight, props }) => [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners)
+
 /** The left and right end of a box in the picture, from -1 to 1. */
 export function across(box, camera) {
   camera.updateMatrixWorld()
@@ -75,11 +84,9 @@ function fit(points, axis, toCamera, tangent) {
  * The nearest framing that holds the figure and all props, with a margin around them. The distance counts from
  * the figure. In front of a photo they stand at the lower edge, where its ground usually is.
  */
-function group(shot, { subject, aspect, figureHeight, props, hasPhoto }) {
-  const toCamera = direction(shot)
-  const right = new Vector3(0, 1, 0).cross(toCamera).normalize(), up = toCamera.clone().cross(right)
-  const points = [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners)
-  const margin = marginOf(props)
+function group(shot, scene) {
+  const { subject, aspect, props, hasPhoto } = scene, toCamera = direction(shot), { right, up } = axes(toCamera)
+  const points = cornersOf(scene), margin = marginOf(props)
   const across = fit(points, right, toCamera, slope * aspect / margin)
   const along = fit(points, up, toCamera, slope / margin)
   const distance = Math.max(across.distance, along.distance)
@@ -90,14 +97,12 @@ function group(shot, { subject, aspect, figureHeight, props, hasPhoto }) {
 }
 
 /** In a small room the camera stays within the limit and uses a wider lens, so that everyone remains visible. */
-function inside(view, limit, { subject, aspect, figureHeight, props }) {
+function inside(view, limit, scene) {
   if (view.distance <= limit) return view
-  const toCamera = direction(view)
-  const right = new Vector3(0, 1, 0).cross(toCamera).normalize(), up = toCamera.clone().cross(right)
-  const margin = marginOf(props)
-  const needed = [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners).map(corner => {
+  const toCamera = direction(view), { right, up } = axes(toCamera), margin = marginOf(scene.props)
+  const needed = cornersOf(scene).map(corner => {
     const p = corner.sub(view.focus)
-    return margin * Math.max(Math.abs(p.dot(right)) / aspect, Math.abs(p.dot(up))) / Math.max(.1, limit - p.dot(toCamera))
+    return margin * Math.max(Math.abs(p.dot(right)) / scene.aspect, Math.abs(p.dot(up))) / Math.max(.1, limit - p.dot(toCamera))
   })
   return { ...view, distance: limit, slope: Math.min(widest, Math.max(slope * view.distance / limit, ...needed)) }
 }
@@ -115,9 +120,9 @@ function evasion(side, { subject, figureHeight, aspect }, view) {
 }
 
 /** The lower and upper end of the group in the picture, from -1 to 1. */
-function heights(view, up, { subject, figureHeight, props }) {
+function heights(view, up, scene) {
   const toCamera = direction(view)
-  const all = [body(subject, figureHeight), ...props.map(({ box }) => box)].flatMap(corners).map(corner => {
+  const all = cornersOf(scene).map(corner => {
     const p = corner.sub(view.focus)
     return p.dot(up) / view.slope / (view.distance - p.dot(toCamera))
   })
@@ -135,8 +140,7 @@ const least = .85
  * small to read, the feet go behind the words.
  */
 function yielding(view, { side, top, bottom }, scene) {
-  const right = new Vector3(0, 1, 0).cross(direction(view)).normalize(), up = direction(view).cross(right)
-  const focus = view.focus.clone()
+  const { right, up } = axes(direction(view)), focus = view.focus.clone()
   if (!scene.props.length && scene.aspect >= 1) {
     const step = evasion(side, scene, view) * view.slope * scene.aspect * view.distance
     return { ...view, focus: focus.addScaledVector(right, step) }

@@ -3,7 +3,7 @@ import { Color, MathUtils } from 'three'
 import { isSame } from '../same.mjs'
 import { maxSpots } from './spots.mjs'
 
-const { clamp, lerp, smootherstep } = MathUtils
+const { lerp, smootherstep } = MathUtils
 const from = new Color()
 const to = new Color()
 const tint = (a, b, t) => '#' + from.set(a).lerp(to.set(b), t).getHexString()
@@ -43,7 +43,7 @@ export function blendRoom(prior, next, progress) {
 /** The room at any time. Every state brings its room, but only a different one starts a new change. */
 export function change(initial) {
   let from = initial, target = initial, start = 0
-  const at = time => blendRoom(from, target, target.duration ? clamp((time - start) / target.duration, 0, 1) : 1)
+  const at = time => blendRoom(from, target, target.duration ? (time - start) / target.duration : 1)
 
   function set(next, time) {
     if (isSame(next, target)) return

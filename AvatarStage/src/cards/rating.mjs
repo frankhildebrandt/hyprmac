@@ -1,6 +1,6 @@
 /** Colours and strokes that say how something is going. */
 import { sign } from '../notices/sign.mjs'
-import { apart, glowing, over, ratings } from './style.mjs'
+import { apart, disc, over, ratings } from './style.mjs'
 
 const signs = { good: 'success', warning: 'warning', bad: 'error' }
 
@@ -8,12 +8,7 @@ const signs = { good: 'success', warning: 'warning', bad: 'error' }
 export function seal(context, rating, place, radius, progress) {
   if (!progress) return
   const colour = ratings[rating]
-  glowing(context, colour, 24, faint => {
-    context.fillStyle = faint(colour)
-    context.beginPath()
-    context.arc(...place, radius * Math.min(1, progress * 1.6), 0, 7)
-    context.fill()
-  })
+  disc(context, place, radius * Math.min(1, progress * 1.6), colour, 24)
   apart(context, () => {
     context.strokeStyle = over(colour)
     sign(context, signs[rating], place, radius * .74, Math.max(0, progress * 1.6 - .6))

@@ -3,13 +3,12 @@ import { sourceOf } from '../cards/aside.mjs'
 import { card } from '../cards/card.mjs'
 import { outfits } from '../cards/outfit.mjs'
 import { pictures } from '../pictures.mjs'
-import { loadTexture } from '../texture.mjs'
 import { album, albumOf } from './album.mjs'
 
 /** The addresses of everything that a card needs, as one. */
 export const neededBy = card => card.pictures ? albumOf(card.pictures.map(({ file }) => file)) : card.song?.file ?? sourceOf(card)
 
-export function contents(report, load = loadTexture, createCard = card) {
+export function contents(report, load, createCard = card) {
   const slides = pictures(report, album(load)), designs = pictures(report, outfits(report, load)), cards = new Map()
   let wanted
   const picture = () => wanted?.card ? neededBy(wanted.card) : wanted?.source

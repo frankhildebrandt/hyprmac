@@ -1,9 +1,9 @@
 /** Turn towards the mark, walk there and turn back to the requested direction. */
 import { MathUtils } from 'three'
 
-const { clamp, lerp, smoothstep, radToDeg } = MathUtils
+const { lerp, smoothstep, radToDeg } = MathUtils
 const speed = .78, turning = .42
-export const strideLength = .6
+const strideLength = .6
 
 const nearest = (from, to) => from + MathUtils.euclideanModulo(to - from + 180, 360) - 180
 
@@ -17,7 +17,7 @@ export function walk(from, to) {
   const duration = travel + turning
 
   function at(t) {
-    const progress = smoothstep(clamp((t - turning * .6) / travel, 0, 1), 0, 1)
+    const progress = smoothstep(t, turning * .6, turning * .6 + travel)
     const covered = distance * progress
     const yaw = t < duration / 2
       ? lerp(from.yaw, heading, smoothstep(t, 0, turning))

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { entries, face, origins, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
+import { entries } from '../src/cards/face.mjs'
+import { painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const content = (rows, more) => ({ title: 'Wann ist viel los?', chart: {
@@ -10,14 +10,11 @@ const content = (rows, more) => ({ title: 'Wann ist viel los?', chart: {
 const week = content([[10, 40, 90], [20, 60, 30]])
 
 /** The cells are the only filled shapes with round corners that have the height of a row. */
-function drawn(card, { time = 30, focus, before } = {}) {
-  const now = moment(), { context, written } = surface(), cells = []
-  const set = (next, at) => now.set({ values: values(next), origins: origins(next), count: next.chart.values.length, focus }, at)
-  if (before) set(before, -30)
-  set(card, 0)
-  context.roundRect = (x, y, width, height) => cells.push({ x, y, width, height, colour: context.fillStyle, alpha: context.globalAlpha })
-  face(context, card, now.at(time), 'de')
-  return { cells, written, words: written.map(({ text }) => text) }
+function drawn(card, options) {
+  const cells = [], record = context => {
+    context.roundRect = (x, y, width, height) => cells.push({ x, y, width, height, colour: context.fillStyle, alpha: context.globalAlpha })
+  }
+  return { cells, ...painted(card, { ...options, record }) }
 }
 const brightness = ({ colour }) => [1, 3, 5].reduce((sum, i) => sum + parseInt(colour.slice(i, i + 2), 16), 0)
 
@@ -62,9 +59,7 @@ test('the figure points at a whole row, and the others step back', () => {
 
 test('every amount stands out from its cell', () => {
   const luminance = colour => [.2126, .7152, .0722].reduce((sum, share, i) => sum + share * (parseInt(colour.slice(1 + 2 * i, 3 + 2 * i), 16) / 255) ** 2.2, 0)
-  const now = moment(), { context, colours } = surface(), steps = content([Array.from({ length: 24 }, (_, i) => i)])
-  now.set({ values: values(steps), origins: origins(steps), count: 1 }, 0)
-  face(context, steps, now.at(30), 'de')
+  const { colours } = painted(content([Array.from({ length: 24 }, (_, i) => i)]))
   /** A cell and its amount take turns. */
   const last = colours.slice(-48).map(luminance)
   for (let i = 0; i < 24; i++) {

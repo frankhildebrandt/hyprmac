@@ -1,22 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { entries, face, origins, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
+import { entries } from '../src/cards/face.mjs'
 import { ratings } from '../src/cards/style.mjs'
+import { assertReadable, painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const content = (...changes) => ({ title: 'Schneller', changes })
 const start = [{ text: 'Dashboard', before: 1520, after: 200, unit: 'ms', better: 'lower' }, { text: 'Build', before: 48, after: 6.4, unit: 's', better: 'lower' }]
 
 /** The bars are the only shapes with round corners. */
-function drawn(card, { time = 30, focus, before } = {}) {
-  const now = moment(), { context, written, colours } = surface(), bars = []
-  const set = (next, at) => now.set({ values: values(next), origins: origins(next), count: next.changes.length, focus }, at)
-  if (before) set(before, -30)
-  set(card, 0)
-  context.roundRect = (x, y, width, height) => bars.push({ x, y, width, height })
-  face(context, card, now.at(time), 'de')
-  return { written, bars, colours, words: written.map(({ text }) => text), find: text => written.find(entry => entry.text === text) }
+function drawn(card, options) {
+  const bars = [], record = context => { context.roundRect = (x, y, width, height) => bars.push({ x, y, width, height }) }
+  return { bars, ...painted(card, { ...options, record }) }
 }
 
 test('every measurement has its own scale, so that seconds do not hide milliseconds', () => {
@@ -63,10 +58,7 @@ test('amounts and bars glide to a new measurement', () => {
 test('six measurements stay inside of the card and can be read', () => {
   const { written, bars } = drawn(content(...Array.from({ length: 6 }, () => ({ text: 'Liste der Geräte mit allen Filtern', before: 123456, after: 6543, goal: 9000, unit: 'Anfragen/s' }))))
   assert.ok(written.length >= 30 && bars.length === 12)
-  for (const { x, y, text, size, align } of written) {
-    const wide = text.length * size / 2, left = align === 'center' ? x - wide / 2 : align === 'right' ? x - wide : x
-    assert.ok(left >= 129 && left + wide <= 1791 && y < 1000 && size >= 20, `${text} ${x} ${y} ${size}`)
-  }
+  assertReadable(written, 20)
 })
 
 test('the figure points at a whole measurement, and the others step back', () => {

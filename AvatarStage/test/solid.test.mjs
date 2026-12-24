@@ -1,21 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Matrix4, Vector3 } from 'three'
-import { face, origins, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
 import { emergence, solids, standing } from '../src/display/solid.mjs'
-import { surface } from './surface.mjs'
+import { painted } from './painting.mjs'
 
 const simple = { title: 'Umsatz', chart: { kind: 'bars', solid: true, values: [{ label: 'Q1', value: 2 }, { label: 'Q2', value: 4 }] } }
 const several = { chart: { kind: 'bars', solid: true, series: ['Nord', 'Süd'], values: [{ label: 'Q1', values: [2, 1] }, { label: 'Q2', values: [4, 2] }] } }
 
-function drawn(content, time = 30, focus) {
-  const now = moment()
-  now.set({ values: values(content), origins: origins(content), count: content.chart?.values.length ?? 0, focus }, 0)
-  const { context, written } = surface()
-  return { blocks: face(context, content, now.at(time), 'de'), written }
-}
-const blocks = (...args) => drawn(...args).blocks
+const blocks = (content, time, focus) => painted(content, { time, focus }).blocks
 
 test('only a solid chart has blocks, one for every bar', () => {
   assert.equal(blocks({ chart: { ...simple.chart, solid: undefined } }).length, 0)
@@ -33,7 +25,7 @@ test('every part of a series is a block, side by side or on top of each other', 
 
 test('the names stay readable below the blocks', () => {
   for (const content of [simple, several]) {
-    const { blocks, written } = drawn(content), name = written.find(({ text }) => text === 'Q1')
+    const { blocks, written } = painted(content), name = written.find(({ text }) => text === 'Q1')
     assert.ok(name.y - name.size - blocks[0].y - blocks[0].height > 18, JSON.stringify([name, blocks[0]]))
   }
 })
@@ -45,9 +37,9 @@ test('blocks grow with their bars and step back beside the chosen one', () => {
 })
 
 test('blocks come out of an open glass and sink back for a detail or another slide', () => {
-  const still = { alpha: 1, fraction: 1, view: { size: 1 } }
+  const still = { reveal: 1, retire: 0, fraction: 1, view: { size: 1 } }
   assert.equal(emergence(still), 1)
-  assert.equal(emergence({ ...still, alpha: .5 }), 0)
+  assert.equal(emergence({ ...still, reveal: .5 }), 0)
   assert.equal(emergence({ ...still, view: { size: .5 } }), 0)
   assert.equal(emergence({ ...still, outgoing: {}, fraction: .4 }), 0)
   const rising = emergence({ ...still, outgoing: {}, fraction: .85 })
@@ -55,7 +47,7 @@ test('blocks come out of an open glass and sink back for a detail or another sli
 })
 
 test('the blocks of the last slide sink back before those of the next one come out', () => {
-  const now = { alpha: 1, view: { size: 1 }, texture: 'next', outgoing: { texture: 'last', view: { size: 1 } } }
+  const now = { reveal: 1, retire: 0, view: { size: 1 }, texture: 'next', outgoing: { texture: 'last', view: { size: 1 } } }
   assert.deepEqual(standing({ ...now, fraction: 0 }), { texture: 'last', emerged: 1 })
   const [sinking, rising] = [.15, .85].map(fraction => standing({ ...now, fraction }))
   assert.ok(sinking.texture === 'last' && sinking.emerged > 0 && sinking.emerged < 1)

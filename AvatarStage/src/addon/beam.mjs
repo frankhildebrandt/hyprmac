@@ -42,7 +42,7 @@ function columnOf() {
   return mesh
 }
 
-/** What it lights up stands in body. The camera may need a moment until it sees something new, so that the light waits. */
+/** Items go into body. The light rises for wait seconds before the item opens out of it, because the camera may need a moment to see something new. */
 export function beam(parent, wait = 0) {
   const body = new Group(), column = columnOf(), size = new Vector3(), middle = new Vector3()
   parent.add(body, column)

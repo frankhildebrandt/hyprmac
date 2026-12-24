@@ -29,7 +29,7 @@ const standing = -1
 test('the wall starts as an empty holodeck', () => {
   const sheet = backdrop(new Scene())
   sheet.tick(0, 1)
-  assert.ok(sheet.visible && !sheet.isChanging && sheet.uniforms.grid.value === 1)
+  assert.ok(sheet.mesh.visible && !sheet.isChanging && sheet.uniforms.grid.value === 1)
 })
 
 test('the wall of the holodeck stands still and only makes room for a mark far behind', () => {
@@ -55,7 +55,7 @@ test('the empty holodeck is there at once, only the last look falls apart in fro
     assert.equal(shots.length, 1)
     const begins = at(10), half = at(10 + falling / 2), over = at(10 + falling)
     assert.deepEqual([begins.fall, begins.grid, begins.progress, begins.photo], [0, 1, 1, null])
-    assert.ok(half.fall === .5 && half.progress === 1 && sheet.visible)
+    assert.ok(half.fall === .5 && half.progress === 1 && sheet.mesh.visible)
     assert.ok(over.fall === standing && !sheet.isChanging)
   }
 })

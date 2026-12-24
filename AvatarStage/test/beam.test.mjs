@@ -102,20 +102,26 @@ test('an item that leaves while it arrives closes from where it is', () => {
   assert.ok(Math.abs(at(2.7).width - width) < 1e-9 && at(2.8).width < width)
 })
 
-test('an item frees the memory of the graphics card when it is gone', async () => {
-  const freed = []
+const lamp = source => ({ id: 'lamp', addon: 'lamp', source, x: 0, y: 0, z: 0, yaw: 0, scale: 1, calls: {} })
+
+/** Props whose items take memory of the graphics card. freed names the source of everything that has been given back. */
+function furnished(ready = Promise.resolve(), report = assert.fail) {
+  const freed = [], scene = new Group()
   const made = source => {
     const item = box(), { geometry, material } = item.children[0]
     material.map = new Texture()
     for (const part of [geometry, material, material.map]) part.addEventListener('dispose', () => freed.push(source))
     return { root: item }
   }
-  const adding = loader(source => Promise.resolve({ default: () => made(source) }))
-  const scene = new Group(), set = props(scene, { create: adding.create, report: assert.fail })
-  const lamp = source => ({ id: 'lamp', addon: 'lamp', source, x: 0, y: 0, z: 0, yaw: 0, scale: 1, calls: {} })
+  const { create, settled } = loader(source => ready.then(() => ({ default: () => made(source) })))
+  return { freed, settled, scene, set: props(scene, { create, report }) }
+}
+
+test('an item frees the memory of the graphics card when it is gone', async () => {
+  const { freed, settled, set } = furnished()
   const use = async (list, time) => {
     set.set(list, time)
-    await adding.settled()
+    await settled()
     for (const later of [0, .5, 1, 2]) set.draw(time + later)
   }
   await use([lamp('one')], 0)
@@ -124,4 +130,38 @@ test('an item frees the memory of the graphics card when it is gone', async () =
   assert.deepEqual(freed, ['one', 'one', 'one'])
   await use([], 20)
   assert.deepEqual(freed.slice(3), ['two', 'two', 'two'])
+})
+
+test('a prop that is taken away while it loads frees its memory as soon as it arrives', async () => {
+  for (const isDrawn of [true, false]) {
+    const { promise, resolve } = Promise.withResolvers(), { freed, settled, scene, set } = furnished(promise)
+    if (isDrawn) set.draw(0)
+    set.set([lamp('one')], 1)
+    set.set([], 2)
+    if (isDrawn) set.draw(2)
+    resolve()
+    await settled()
+    set.draw(3)
+    assert.deepEqual([freed, scene.children.length], [['one', 'one', 'one'], 0], `drawn: ${isDrawn}`)
+  }
+})
+
+test('a prop that is taken away before anybody has seen it frees its memory', async () => {
+  const { freed, settled, set } = furnished()
+  set.draw(0)
+  set.set([lamp('one')], 1)
+  await settled()
+  set.set([], 2)
+  set.draw(2)
+  assert.deepEqual(freed, ['one', 'one', 'one'])
+})
+
+test('a prop that is already gone reports no error', async () => {
+  const problems = [], { promise, reject } = Promise.withResolvers(), { settled, set } = furnished(promise, source => problems.push(source))
+  set.set([lamp('one')], 1)
+  set.set([], 2)
+  set.draw(2)
+  reject(new Error('gone'))
+  await settled()
+  assert.deepEqual(problems, [])
 })

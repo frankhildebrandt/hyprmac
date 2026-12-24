@@ -16,7 +16,7 @@ function movie() {
 /** A decoder that returns frames in the order of their time and keeps the last two until it is flushed. */
 function laboratory() {
   const log = { open: 0, decoded: 0, resets: 0 }
-  function createDecoder(clip, output) {
+  function createDecoder(output) {
     let waiting = []
     log.resets++
     const release = keep => {

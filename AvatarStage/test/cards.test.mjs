@@ -6,6 +6,7 @@ import { moment } from '../src/cards/moment.mjs'
 import { decimals, format } from '../src/cards/number.mjs'
 import { glowing } from '../src/cards/style.mjs'
 import { fit, wrap } from '../src/cards/text.mjs'
+import { assertPlaced } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const chart = (kind, ...values) => ({
@@ -70,12 +71,7 @@ test('every entry has its place on the card without touching the next one', () =
   for (const content of [list, chart('bars', 1, 5, 2, 9), chart('line', 3, 1, 4, 2, 8), chart('ring', 30, 50, 20)]) {
     const areas = entries(context, content)
     assert.equal(areas.length, (content.items ?? content.chart.values).length)
-    for (const { x, y, width, height } of areas) {
-      assert.ok(x - width / 2 >= 0 && x + width / 2 <= 1 && y - height / 2 >= 0 && y + height / 2 <= 1, JSON.stringify(areas))
-    }
-    const apart = (a, b) => Math.abs(a.x - b.x) >= (a.width + b.width) / 2 - 1e-6
-      || Math.abs(a.y - b.y) >= (a.height + b.height) / 2 - 1e-6
-    for (let i = 1; i < areas.length; i++) assert.ok(apart(areas[i - 1], areas[i]), JSON.stringify(areas))
+    assertPlaced(areas)
   }
 })
 

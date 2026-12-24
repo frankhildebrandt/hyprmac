@@ -6,7 +6,7 @@ import {
 import { overPage } from './page.mjs'
 
 /** The same four random numbers per particle at every run, so that a film can repeat the picture. */
-export function seeds(count) {
+function seeds(count) {
   let state = 7
   const next = () => {
     state = state + 0x6d2b79f5 | 0

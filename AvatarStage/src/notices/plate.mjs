@@ -5,7 +5,10 @@ import { fit, heightOf, rise } from '../cards/text.mjs'
 import { colours, sign } from './sign.mjs'
 
 export const width = 1280, height = 340
-const rim = 34, round = 46, clamp = (value, from, to) => Math.min(1, Math.max(0, (value - from) / (to - from)))
+const rim = 34, round = 46
+
+/** How far a value has come on its way between two ends, from 0 to 1. */
+const ramp = (value, from, to) => Math.min(1, Math.max(0, (value - from) / (to - from)))
 
 function glass(context, colour) {
   const outline = () => {
@@ -28,7 +31,7 @@ function glass(context, colour) {
 
 /** A light that runs once along the upper edge when the notice arrives. */
 function glint(context, colour, age) {
-  const t = clamp(age, .5, 1.7)
+  const t = ramp(age, .5, 1.7)
   if (!t || t === 1) return
   const x = rim + t * (width - 2 * rim), light = context.createRadialGradient(x, rim, 0, x, rim, 190)
   light.addColorStop(0, '#ffffff')
@@ -46,13 +49,13 @@ function glint(context, colour, age) {
 
 /** The ring closes when the notice arrives and then runs out with its time. */
 function badge(context, kind, colour, age, left) {
-  const middle = [178, height / 2], radius = 66, pulse = Math.max(0, 1 - Math.abs(clamp(age, .45, 1.6) - .5) * 2)
+  const middle = [178, height / 2], radius = 66, pulse = Math.max(0, 1 - Math.abs(ramp(age, .45, 1.6) - .5) * 2)
   context.strokeStyle = colour
   context.lineWidth = 4
   apart(context, () => {
     context.globalAlpha = pulse * .7
     context.beginPath()
-    context.arc(...middle, radius + 30 * clamp(age, .45, 1.6), 0, 7)
+    context.arc(...middle, radius + 30 * ramp(age, .45, 1.6), 0, 7)
     context.stroke()
   })
   context.fillStyle = colour + '2e'
@@ -64,9 +67,9 @@ function badge(context, kind, colour, age, left) {
   glowing(context, colour, 22, faint => {
     context.strokeStyle = faint(colour)
     context.beginPath()
-    context.arc(...middle, radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(left, clamp(age, .15, .8)))
+    context.arc(...middle, radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(left, ramp(age, .15, .8)))
     context.stroke()
-    sign(context, kind, middle, 62, clamp(age, .5, 1.1))
+    sign(context, kind, middle, 62, ramp(age, .5, 1.1))
   })
 }
 
@@ -103,8 +106,8 @@ function paint(context, { notice: { title, text, kind, progress }, age, progress
   badge(context, kind, colour, call, left)
   const below = hasBar ? 34 : 0, { head, body, high } = words(context, title, text, hasBar ? 206 : 216)
   const y = (height - high - below) / 2
-  rise(context, head, { x: 290, y, colour: ink, progress: clamp(age, .3, .9) })
-  if (body) rise(context, body, { x: 290, y: y + heightOf(head) + 8, colour: soft, progress: clamp(age, .42, 1.05) })
+  rise(context, head, { x: 290, y, colour: ink, progress: ramp(age, .3, .9) })
+  if (body) rise(context, body, { x: 290, y: y + heightOf(head) + 8, colour: soft, progress: ramp(age, .42, 1.05) })
   if (hasBar) bar(context, colour, shownProgress)
 }
 

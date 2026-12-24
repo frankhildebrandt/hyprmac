@@ -1,4 +1,6 @@
 /** The sign of each kind of notice. It draws itself with one stroke. */
+import { hologram } from '../cards/palette.mjs'
+
 const signs = {
   info: [[[0, -.42], [0, -.4]], [[0, -.08], [0, .46]]],
   success: [[[-.44, .04], [-.12, .36], [.46, -.34]]],
@@ -7,9 +9,8 @@ const signs = {
   reminder: [[[0, -.42], [0, .04], [.32, .24]]],
   message: [[[-.3, .24], [-.48, .24], [-.48, -.36], [.48, -.36], [.48, .24], [-.02, .24], [-.3, .5], [-.3, .24]]],
 }
-export const colours = {
-  info: '#46d6ff', success: '#4fe3aa', warning: '#ffc857', error: '#ff6b81', reminder: '#b79bff', message: '#ff9fce',
-}
+const { good, warning, bad } = hologram.ratings
+export const colours = { info: '#46d6ff', success: good, warning, error: bad, reminder: '#b79bff', message: '#ff9fce' }
 
 const lengthOf = line => line.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - line[i][0], y - line[i][1]), 0)
 
