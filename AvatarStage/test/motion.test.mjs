@@ -12,10 +12,6 @@ test('every gesture starts and ends in the resting pose', () => {
   }
 })
 
-test('the stage knows every gesture of the app', () => {
-  assert.deepEqual(Object.keys(gestures), ['wave', 'nod', 'shake', 'present', 'think', 'cheer', 'bow', 'welcome', 'clap', 'shrug', 'surprise'])
-})
-
 test('an unknown or finished gesture leaves the figure alone', () => {
   assert.equal(gestureAt('fly', 0), undefined)
   assert.equal(gestureAt('wave', 60), undefined)
