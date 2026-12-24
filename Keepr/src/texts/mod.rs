@@ -29,7 +29,6 @@ pub struct Texts {
     pub scan: &'static str,
     pub filter: &'static str,
     pub nothing: &'static str,
-    pub clean: &'static str,
     pub done: &'static str,
     pub merged: &'static str,
     pub open: &'static str,

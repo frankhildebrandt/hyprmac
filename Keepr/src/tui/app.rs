@@ -152,12 +152,8 @@ impl App {
                 self.config_error = Some(error);
                 self.notice = None;
             }
-            Message::Scan(event) => {
-                if let ScanEvent::Warning(warning) = &event {
-                    self.report_problem(warning.clone());
-                }
-                self.inventory.apply(event);
-            }
+            Message::Scan(ScanEvent::Warning(warning)) => self.report_problem(warning),
+            Message::Scan(event) => self.inventory.apply(event),
             Message::ScanFinished(result) => return self.finish_scan(result),
             Message::Storage(event) => self.add_finding(event),
             Message::StorageFinished => return self.finish_storage_scan(),
@@ -224,14 +220,6 @@ impl App {
             }
             _ => {}
         }
-    }
-
-    pub fn focus(&mut self, panel: Panel) {
-        self.focus = panel;
-    }
-
-    pub fn sort(&mut self, sort: Sort) {
-        self.sort = sort;
     }
 
     pub fn roots(&self) -> &[PathBuf] {

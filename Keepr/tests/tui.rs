@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 
-use hyprkeepr::command::Sort;
 use hyprkeepr::config::{ColorMode, Colors, Config};
 use hyprkeepr::language::Language;
 use hyprkeepr::model::{
@@ -10,7 +9,7 @@ use hyprkeepr::model::{
 use hyprkeepr::removal::{Outcome, Plan, Refusal};
 use hyprkeepr::scan::ScanEvent;
 use hyprkeepr::storage::{Category, Finding, Kind, Protection, StorageEvent, Volume};
-use hyprkeepr::tui::app::{App, Effect, Message, Panel, System};
+use hyprkeepr::tui::app::{App, Effect, Message, System};
 use hyprkeepr::tui::palette::{Depth, Environment, Palette};
 use hyprkeepr::tui::view;
 use ratatui::Terminal;
@@ -257,7 +256,7 @@ impl Screen {
 
     /// Opens the confirmation for the first worktree, which is the finished one.
     fn confirm(&mut self, ignored: Vec<String>) -> Plan {
-        self.app.focus(Panel::Worktrees);
+        self.press(KeyCode::Tab);
         let Some(Effect::Prepare { repo, path }) = self.press(KeyCode::Char('d')) else {
             panic!("expected a check");
         };
@@ -330,7 +329,7 @@ fn repositories_with_open_work_come_first() {
     let (_, shop) = screen.position("example/shop");
     let (_, clean) = screen.position("example/clean");
     assert!(shop < clean);
-    screen.app.sort(Sort::Name);
+    screen.press(KeyCode::Char('s'));
     let (_, shop) = screen.position("example/shop");
     let (_, clean) = screen.position("example/clean");
     assert!(clean < shop);
@@ -389,7 +388,7 @@ fn small_windows_collapse_panels() {
         assert!(text.contains(visible), "{width}x{height}\n{text}");
         assert!(!text.contains(hidden), "{width}x{height}\n{text}");
         assert!(text.contains("example/shop"), "{width}x{height}\n{text}");
-        screen.app.focus(Panel::Worktrees);
+        screen.press(KeyCode::Tab);
         let text = screen.text();
         assert!(text.contains("✓ done"), "{width}x{height}\n{text}");
     }
@@ -433,7 +432,7 @@ fn navigation_filter_help_and_quit_work_without_a_configuration() {
 #[test]
 fn actions_have_no_key_without_a_configuration() {
     let mut screen = Screen::with_config(120, 36, "");
-    screen.app.focus(Panel::Worktrees);
+    screen.press(KeyCode::Tab);
     for key in ['d', 'r', 's'] {
         assert_eq!(screen.press(KeyCode::Char(key)), None);
     }
@@ -537,7 +536,7 @@ fn the_dialog_scrolls_through_all_ignored_files_in_a_small_window() {
 #[test]
 fn a_refusal_explains_why_nothing_was_removed() {
     let mut screen = Screen::new(120, 36);
-    screen.app.focus(Panel::Worktrees);
+    screen.press(KeyCode::Tab);
     screen.press(KeyCode::Char('d'));
     screen.app.message(Message::Planned(Err(Refusal::Dirty)));
     let text = screen.text();
@@ -547,7 +546,7 @@ fn a_refusal_explains_why_nothing_was_removed() {
 #[test]
 fn a_canceled_check_does_not_open_the_dialog_later() {
     let mut screen = Screen::new(120, 36);
-    screen.app.focus(Panel::Worktrees);
+    screen.press(KeyCode::Tab);
     let Some(Effect::Prepare { repo, path }) = screen.press(KeyCode::Char('d')) else {
         panic!("expected a check");
     };
@@ -739,7 +738,7 @@ fn colors_fall_back_to_the_supported_range() {
 #[test]
 fn without_colors_the_screen_only_uses_text_attributes() {
     let mut screen = Screen::with_config(120, 36, "option('color_mode', 'none')");
-    screen.app.focus(Panel::Worktrees);
+    screen.press(KeyCode::Tab);
     let (column, row) = screen.position("✓ done");
     let buffer = screen.terminal.backend().buffer();
     assert!(buffer.content().iter().all(|cell| cell.fg == Color::Reset));
