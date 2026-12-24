@@ -3,13 +3,14 @@ import HyprIPC
 
 extension Host {
   /// Answer a client on its own queue. Reading all windows and apps can take long, so meanwhile
-  /// the main thread stays free for tiling and menus.
+  /// the main thread stays free for tiling and menus. The windows come last, because their IDs
+  /// replace the ones that an overlapping request has just handed out.
   nonisolated func answer(_ args: [String]) throws -> Object {
     guard args == ["launcher.list"] else {
       return try DispatchQueue.main.sync { try execute(args) }
     }
-    let found = DispatchQueue.main.sync { launcher.query(in: self) }.windows()
     let apps = LauncherEntry.apps()
+    let found = DispatchQueue.main.sync { launcher.query(in: self) }.windows()
     return DispatchQueue.main.sync { launcher.list(found, apps: apps, in: self) }
   }
 
