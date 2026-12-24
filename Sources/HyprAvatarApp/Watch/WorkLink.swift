@@ -11,6 +11,13 @@ enum WorkLink {
     }.first?.uppercased()
   }
 
+  /// Everything that is known about a project. Nothing before the first answer.
+  static func join(_ feeds: [WorkSource: WorkFeed]) -> WorkReport? {
+    let reports = feeds.compactMapValues(\.last?.report)
+    guard !reports.isEmpty else { return nil }
+    return join(reports[.jira] ?? WorkReport(), reports[.github] ?? WorkReport())
+  }
+
   /// A ticket and its pull requests become one task. Everything else stays as it is.
   static func join(_ tickets: WorkReport, _ pulls: WorkReport) -> WorkReport {
     let known = Set(tickets.items.map(\.id))
@@ -27,7 +34,8 @@ enum WorkLink {
     guard let first = open.first else { return ticket }
     return WorkItem(
       id: ticket.id, title: ticket.title, lane: first.lane, remark: first.remark,
-      updated: open.map(\.updated).max() ?? first.updated, pulls: open.map(\.id))
+      updated: open.map(\.updated).max() ?? first.updated,
+      reviewed: pulls.compactMap(\.reviewed).max(), pulls: open.map(\.id))
   }
 
   private static func urgency(_ item: WorkItem) -> (Int, Int) {

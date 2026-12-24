@@ -604,6 +604,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.film.cancel"` | Den laufenden Export abbrechen. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Einen [Hinweis](HyprAvatar.md#hinweise) einblenden. |
 | `"avatar.notice.remove", "n1"` | Einen Hinweis wegnehmen. |
+| `"avatar.recap"` | Der [Rückblick](HyprAvatar.md#rückblick) auf das beobachtete Projekt. |
 | `"avatar.watch", "teashop"` | Ein [Projekt beobachten](HyprAvatar.md#ein-projekt-beobachten), mit `"off"` damit aufhören. |
 | `"avatar.use", "axo"` | Installierte Figur, Raum oder Firmendesign zeigen. Eingebaut sind `"axo"`, `"construct"` und `"hologram"`. |
 | `"avatar.prop.list"` | Requisiten mit Prompt und Funktionen lesen. |
