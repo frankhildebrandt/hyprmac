@@ -233,10 +233,15 @@ geändert hat. Jeder Teil hat einen eigenen Workflow, `paths` nennt die Dateien,
 | Workflow | Läuft bei Änderungen an |
 | --- | --- |
 | [pages.yml](.github/workflows/pages.yml) | Website, Dokumentation, Bildern und Beispielen |
-| [swift.yml](.github/workflows/swift.yml) | Swift-Paket, Skripten, Beispielen, App-Texten und Kapiteln mit geprüften Befehlen |
+| [swift.yml](.github/workflows/swift.yml) | Swift-Paket, Xcode-Projekten, Skripten, Beispielen, App-Texten und Kapiteln mit geprüften Befehlen |
 | [avatar-stage.yml](.github/workflows/avatar-stage.yml) | Bühne von HyprAvatar |
+| [hyprterm.yml](.github/workflows/hyprterm.yml) | HyprTerm und den gemeinsamen Quellen, die es verlinkt |
 | [keepr.yml](.github/workflows/keepr.yml) | HyprKeepr |
 
 Liest ein Test eine neue Datei außerhalb seines Teils, ergänze sie dort unter `paths`.
+Das App-Bundle von HyprTerm und die Tests seiner beiden Ghostty-Pakete prüft `hyprterm.yml`
+nur nachts und mit `gh workflow run hyprterm.yml --ref <branch>`. Die Bilder, Filme und PDFs
+von HyprAvatar prüft kein Workflow. Führe dafür lokal `bash scripts/check-avatar-stage.sh` aus.
+
 Nach erfolgreicher Prüfung der Website auf `main` veröffentlicht GitHub Pages
 ausschließlich den Inhalt von `site/dist`.
