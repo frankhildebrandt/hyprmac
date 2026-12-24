@@ -4,21 +4,28 @@ import Foundation
 package final class LocalServer {
   private let source: DispatchSourceRead
   private let stopped = DispatchGroup()
+  private let replies: DispatchGroup
 
   /// Each connection gets its own queue so blocked callers on the global pool cannot starve replies.
   package convenience init(
     directory: URL, temporary: Bool = false, handler: @escaping @Sendable (String) -> String?
   ) throws {
+    let replies = DispatchGroup()
     try self.init(
-      directory: directory, temporary: temporary,
+      directory: directory, temporary: temporary, replies: replies,
       connection: { client in
-        if let line = try? LocalSocket.readLine(client), let response = handler(line) {
-          try? LocalSocket.send(response, to: client)
-        }
+        guard let line = try? LocalSocket.readLine(client) else { return }
+        replies.enter()
+        defer { replies.leave() }
+        if let response = handler(line) { try? LocalSocket.send(response, to: client) }
       })
   }
 
-  init(directory: URL, temporary: Bool, connection: @escaping @Sendable (Int32) -> Void) throws {
+  init(
+    directory: URL, temporary: Bool, replies: DispatchGroup = DispatchGroup(),
+    connection: @escaping @Sendable (Int32) -> Void
+  ) throws {
+    self.replies = replies
     let root = directory.path
     if mkdir(root, 0o700) != 0 && errno != EEXIST {
       throw CommandError("Cannot create runtime directory")
@@ -101,10 +108,12 @@ package final class LocalServer {
     close(lock)
   }
 
-  /// Release the endpoint before returning. Existing clients may still need the caller's queue.
+  /// Release the endpoint and let replies in progress reach their clients, since the process may
+  /// end right after. The limit is for a handler that needs the caller's queue.
   package func stop() {
     source.cancel()
     stopped.wait()
+    _ = replies.wait(timeout: .now() + 0.5)
   }
 
   deinit { source.cancel() }

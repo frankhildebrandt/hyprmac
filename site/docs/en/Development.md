@@ -113,7 +113,9 @@ upload.
 
 After stapling, the script uses Sparkle to sign the final DMG bytes and
 each of the four XML feeds. Each feed contains the matching app’s bundle ID
-and build number. For future releases, increment `CURRENT_PROJECT_VERSION`
+and build number. The version of HyprMac is set in
+[Version.xcconfig](../../../Sources/HyprMacKit/Version.xcconfig), which also applies to the MCP
+server in `hyprmacctl`. For future releases, increment `CURRENT_PROJECT_VERSION`
 for each updated app and choose a new DMG version. Publish the DMG, checksum,
 `HyprMac.xml`, `HyprBrowser.xml`, `HyprTerm.xml` and `HyprVoice.xml` together
 as the latest stable GitHub release under the matching tag, such as `v0.2.0`.

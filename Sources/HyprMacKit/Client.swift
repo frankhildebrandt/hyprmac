@@ -3,13 +3,19 @@ import HyprIPC
 
 enum Paths {
   static let home = FileManager.default.homeDirectoryForCurrentUser
-  static let test = ProcessInfo.processInfo.environment["HYPRMAC_TEST_SESSION"].flatMap(
-    UUID.init(uuidString:))
+  static let test = try? session(in: ProcessInfo.processInfo.environment)
   static let directory = Endpoint.desktop.directory(session: test)
   static let config =
     test == nil
     ? home.appendingPathComponent(".config/hyprmac/config.lua")
     : directory.appendingPathComponent("config.lua")
+
+  /// Nil stands for the personal instance. A mistyped test session must never fall back to it.
+  static func session(in environment: [String: String]) throws -> UUID? {
+    guard let token = environment["HYPRMAC_TEST_SESSION"] else { return nil }
+    guard let session = UUID(uuidString: token) else { throw CommandError("Invalid test session") }
+    return session
+  }
 }
 
 public enum Client {

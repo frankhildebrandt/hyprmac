@@ -33,7 +33,9 @@ package final class OAuthCallback: Sendable {
 
   deinit { close(listener) }
 
-  package func receive() async throws -> [String: String] {
+  /// Any local program can reach the port, so a stray request is refused without ending the
+  /// sign-in. With a state, the same holds for a callback that does not carry it.
+  package func receive(state: String? = nil) async throws -> [String: String] {
     let deadline = ContinuousClock.now + .seconds(180)
     while ContinuousClock.now < deadline {
       try Task.checkCancellation()
@@ -41,13 +43,12 @@ package final class OAuthCallback: Sendable {
       if fd >= 0 {
         defer { close(fd) }
         guard let request = try await headers(fd) else { continue }
-        let params = try validate(request)
-        var enabled: Int32 = 1
-        if setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, 4) == 0 {
-          let reply =
-            "HTTP/1.1 200 OK\r\nCache-Control: no-store\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-          _ = reply.withCString { write(fd, $0, reply.utf8.count) }
+        guard let items = callback(request, state: state) else {
+          answer(fd, "404 Not Found")
+          continue
         }
+        let params = try unambiguous(items)
+        answer(fd, "200 OK")
         return params
       }
       guard errno == EAGAIN || errno == EINTR else { throw Failure.unavailable }
@@ -77,14 +78,28 @@ package final class OAuthCallback: Sendable {
     return nil
   }
 
-  private func validate(_ request: String) throws -> [String: String] {
+  private func answer(_ fd: Int32, _ status: String) {
+    var enabled: Int32 = 1
+    guard setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, 4) == 0 else { return }
+    let reply =
+      "HTTP/1.1 \(status)\r\nCache-Control: no-store\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    _ = reply.withCString { write(fd, $0, reply.utf8.count) }
+  }
+
+  /// The parameters of a request to the registered address, or nil for a stray one.
+  private func callback(_ request: String, state: String?) -> [URLQueryItem]? {
     let lines = request.components(separatedBy: "\r\n")
     let first = lines[0].split(separator: " ")
     let hosts = lines.map { $0.lowercased() }.filter { $0.hasPrefix("host:") }
     guard first.count == 3, first[0] == "GET", hosts == ["host: " + host],
       first[1].hasPrefix(path + "?"), let url = URLComponents(string: String(first[1])),
-      url.fragment == nil, let items = url.queryItems
-    else { throw Failure.rejected }
+      url.fragment == nil, let items = url.queryItems,
+      state == nil || items.contains(where: { $0.name == "state" && $0.value == state })
+    else { return nil }
+    return items
+  }
+
+  private func unambiguous(_ items: [URLQueryItem]) throws -> [String: String] {
     var fields = [String: String]()
     for item in items {
       guard fields[item.name] == nil else { throw Failure.rejected }

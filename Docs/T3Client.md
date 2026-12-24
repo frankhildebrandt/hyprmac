@@ -55,7 +55,8 @@ Autorisierungsservers gegen die konfigurierte T3-Adresse. Er registriert
 einen öffentlichen Client mit dynamischem IPv4-Loopback-Port und verwendet
 den Autorisierungscode mit PKCE (S256). Der Rückruf muss innerhalb von
 drei Minuten am registrierten Host, Port und Pfad mit passendem `state`
-und Aussteller `iss` eintreffen. Der HTTP-Transport folgt keinen
+und Aussteller `iss` eintreffen. Andere Anfragen an den Port und Rückrufe
+mit fremdem `state` weist der Client ab und wartet weiter. Der HTTP-Transport folgt keinen
 Weiterleitungen und verwendet weder einen Cookie- noch einen Passwortspeicher.
 Die Regeln folgen der [MCP-Autorisierung](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 und [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html).

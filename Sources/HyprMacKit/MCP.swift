@@ -34,7 +34,7 @@ extension RPC {
       return [
         "protocolVersion": versions.contains(version) ? version : versions[0],
         "capabilities": ["tools": ["listChanged": true]],
-        "serverInfo": ["name": "HyprMac", "version": "0.1.0"],
+        "serverInfo": ["name": "HyprMac", "version": AppVersion.current],
         "instructions": instructions(for: commands),
       ]
     case "ping": return [:]

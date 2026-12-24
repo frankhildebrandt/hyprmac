@@ -54,6 +54,10 @@ import HyprIPC
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
 
   public func applicationDidFinishLaunching(_ notification: Notification) {
+    do { _ = try Paths.session(in: ProcessInfo.processInfo.environment) } catch {
+      NSLog("%@", error.localizedDescription)
+      exit(1)
+    }
     if Paths.test != nil {
       let args = Array(CommandLine.arguments.dropFirst(watchdog.policy.restartedAt == nil ? 1 : 3))
       guard args.count == 2, args[0] == "--test", let pid = pid_t(args[1]), pid > 1 else { exit(1) }
@@ -68,7 +72,7 @@ import HyprIPC
           }
         }
       }
-      if testPID == nil { dictation = try? DictationService() }
+      if testPID == nil { startDictation() }
       installMenu()
       if let saved = try state.load() {
         desktop = saved.desktop
@@ -86,6 +90,13 @@ import HyprIPC
     } catch {
       NSLog("%@", error.localizedDescription)
       NSApp.terminate(nil)
+    }
+  }
+
+  /// Tiling works without HyprVoice, so a failure here only goes to the system log.
+  private func startDictation() {
+    do { dictation = try DictationService() } catch {
+      NSLog("Dictation service failed to start: %@", error.localizedDescription)
     }
   }
 

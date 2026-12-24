@@ -785,6 +785,8 @@ das erneute Laden auch im Terminal auslösen.
 | `Shortcut unavailable` | Eine andere App oder macOS kann das Kürzel bereits belegen. Wähle eine freie Kombination. |
 | `Unknown command or invalid arguments` | Vergleiche Schreibweise und Anzahl der Werte mit der [Befehlsliste](#befehle-für-bind). In Lua heißt es `layout.set` mit Punkt. |
 | `Duplicate workspace name` | Fasse beide Monitorregeln zusammen. Prüfe auch Nummern in Anführungszeichen. |
+| `Lua configuration timed out` | Die Auswertung dauerte länger als zwei Sekunden. Vereinfache aufwendige Suchmuster und große Schleifen. |
+| `Lua interpreter failed` | LuaJIT endete ohne Meldung. Prüfe die Installation und lade die Konfiguration neu. |
 | Die Datei wird nicht geladen. | Prüfe den Dateinamen inklusive Endung und den LuaJIT-Pfad `/opt/homebrew/opt/luajit/bin/luajit`. |
 | Ein Kürzel reagiert nicht. | Starte Tiling im Menü. Beim Pausieren gibt HyprMac alle Kürzel frei. Fehler beim Ausführen stehen unter `error`. |
 

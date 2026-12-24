@@ -122,7 +122,9 @@ erhalten. `--verify` wiederholt die Prüfung ohne erneuten Upload.
 
 Nach dem Anheften des Tickets signiert das Skript die endgültigen DMG-Bytes
 und jeden der vier XML-Feeds mit Sparkle. Jeder Feed enthält die Bundle-ID
-und die Buildnummer der zugehörigen App. Erhöhe bei Folgeversionen
+und die Buildnummer der zugehörigen App. Die Version von HyprMac steht in
+[Version.xcconfig](../Sources/HyprMacKit/Version.xcconfig) und gilt auch für
+den MCP-Server in `hyprmacctl`. Erhöhe bei Folgeversionen
 `CURRENT_PROJECT_VERSION` für jede aktualisierte App und verwende eine neue
 DMG-Version. Veröffentliche DMG, Prüfsumme, `HyprMac.xml`, `HyprBrowser.xml`,
 `HyprTerm.xml` und `HyprVoice.xml` gemeinsam als neuesten stabilen GitHub-Release

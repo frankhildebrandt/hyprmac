@@ -1,12 +1,9 @@
 import AppKit
+import HyprWindowing
 import SwiftUI
 
 /// Takes the keyboard without activating HyprMac, so closing it returns to the previous window.
 final class LauncherPanel: NSPanel {
-  private static let editing: [String: Selector] = [
-    "a": #selector(NSText.selectAll(_:)), "c": #selector(NSText.copy(_:)),
-    "v": #selector(NSText.paste(_:)), "x": #selector(NSText.cut(_:)),
-  ]
   private let onResign: () -> Void
 
   init(_ content: some View, onResign: @escaping () -> Void) {
@@ -47,10 +44,10 @@ final class LauncherPanel: NSPanel {
 
   /// HyprMac has no Edit menu that would handle these keys.
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
-    if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-      let action = event.charactersIgnoringModifiers.flatMap({ Self.editing[$0] })
+    if let action = event.editingAction,
+      NSApp.sendAction(action, to: firstResponder, from: self)
     {
-      return NSApp.sendAction(action, to: firstResponder, from: self)
+      return true
     }
     return super.performKeyEquivalent(with: event)
   }

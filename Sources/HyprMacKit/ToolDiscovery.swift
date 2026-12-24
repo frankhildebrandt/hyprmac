@@ -11,10 +11,7 @@ struct ToolDiscovery: Sendable {
   private let builtIns: @Sendable (ToolApp) -> [Command]
 
   init(environment: [String: String], apps: [ToolApp] = ToolApp.allCases) throws {
-    let token = environment["HYPRMAC_TEST_SESSION"]
-    let session = token.flatMap(UUID.init(uuidString:))
-    guard token == nil || session != nil else { throw CommandError("Invalid test session") }
-    self.init(session: session, apps: apps)
+    try self.init(session: Paths.session(in: environment), apps: apps)
   }
 
   init(
@@ -94,6 +91,8 @@ struct ToolDiscovery: Sendable {
     "action.run", "app.open", "launcher.list", "launcher.show", "window.activate",
     "workspace.clear_apps", "workspace.set_apps",
     "avatar.console", "avatar.microphone", "avatar.voice.list", "avatar.voice.set",
+    "voice.context", "voice.dictionary", "voice.reset_usage",
+    "voice.word.favorite", "voice.word.remove", "voice.word.set",
   ]
 
   func legacyCommands(_ app: ToolApp) -> [Command] {
