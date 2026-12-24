@@ -19,7 +19,7 @@ const DAYS: u16 = 5;
 
 pub fn draw_summary(frame: &mut Frame, app: &App, area: Rect) {
     let texts = app.texts.storage;
-    let state = if app.storage.is_scanning() {
+    let state = if app.is_scanning_storage() {
         format!(" {} … ", app.texts.scan)
     } else {
         String::new()
@@ -127,7 +127,7 @@ pub fn draw_list_panel(frame: &mut Frame, app: &mut App, area: Rect) {
     ];
     let table = Table::new(rows, widths).header(Row::new(header).style(dim()));
     let index = app.selected_index(Panel::Storage);
-    let empty = (!app.storage.is_scanning()).then_some(app.texts.nothing);
+    let empty = (!app.is_scanning_storage()).then_some(app.texts.nothing);
     let list = &mut app.storage.list;
     draw_list(frame, list, table, (block, area), (index, true), empty);
 }

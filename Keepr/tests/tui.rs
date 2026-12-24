@@ -813,10 +813,32 @@ fn storage_is_not_scanned_without_a_complete_list_of_repositories() {
     let failed = Message::ScanFinished(Err("cannot open /gone".into()));
     assert_eq!(screen.app.message(failed), None);
     assert!(screen.text().contains("cannot open /gone"));
+    assert_storage_is_idle(&mut screen);
     let effect = screen.press(KeyCode::Char('r'));
+    assert!(matches!(effect, Some(Effect::Scan(_))));
+    assert!(screen.text().contains("Scan …"));
+    let effect = screen.app.message(Message::ScanFinished(Ok(())));
+    assert!(matches!(effect, Some(Effect::ScanStorage { .. })));
+}
+
+#[test]
+fn an_invalid_configuration_at_startup_leaves_the_storage_page_idle() {
+    let mut screen = Screen::empty(120, 36);
+    let error = Message::Config(Err("config.lua:2: oops".into()));
+    screen.app.message(error);
+    assert_eq!(screen.press(KeyCode::Char('2')), None);
+    assert_storage_is_idle(&mut screen);
+    let fixed = Config::defaults(HOME.as_ref());
+    let effect = screen.app.message(Message::Config(Ok(fixed)));
     assert!(matches!(effect, Some(Effect::Scan(_))));
     let effect = screen.app.message(Message::ScanFinished(Ok(())));
     assert!(matches!(effect, Some(Effect::ScanStorage { .. })));
+}
+
+fn assert_storage_is_idle(screen: &mut Screen) {
+    let text = screen.text();
+    assert!(!text.contains("Scan …"), "{text}");
+    assert!(text.contains("Nothing found"), "{text}");
 }
 
 #[test]
