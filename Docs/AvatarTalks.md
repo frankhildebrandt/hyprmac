@@ -344,10 +344,10 @@ Gruppen darin werden übergangen.
 2 nein“ als Antwort genügt. Rechts daneben steht, was du empfiehlst:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Was ich von dir brauche", "decisions": [
-  { "text": "Darf die neue Suche live gehen?", "proposal": "Ja, heute", "note": "Danach kann der Umzug beginnen" },
-  { "text": "Wie lange läuft die alte Suche weiter?", "proposal": "Zwei Wochen" },
-  { "text": "Wie soll sie heißen?" }] } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What I need from you", "decisions": [
+  { "text": "May the new search go live?", "proposal": "Yes, today", "note": "Then the move can begin" },
+  { "text": "How long does the old search keep running?", "proposal": "Two weeks" },
+  { "text": "What do we call it?" }] } }'
 ```
 
 | Feld | Bedeutung |
@@ -365,11 +365,11 @@ an seinem Platz.
 `board` ordnet Aufgaben oder Pull Requests danach, wer als Nächstes etwas tun muss:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Wer ist am Zug?", "board": {
-  "lanes": ["Du", "CI", "Review"], "entries": [
-    { "text": "#12 Neue Suche", "lane": "CI", "note": "wartet auf den Mac-Build", "rating": "warning" },
-    { "text": "#14 Umzug der Daten", "lane": "Du", "note": "wartet auf Freigabe" },
-    { "text": "#15 Alte Suche entfernen", "lane": "Du", "note": "erst nach #12" }] } } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Who is next?", "board": {
+  "lanes": ["You", "CI", "Review"], "entries": [
+    { "text": "#12 New search", "lane": "CI", "note": "waits for the Mac build", "rating": "warning" },
+    { "text": "#14 Moving the data", "lane": "You", "note": "waits for approval" },
+    { "text": "#15 Remove the old search", "lane": "You", "note": "only after #12" }] } } }'
 ```
 
 `lanes` nennt die Spalten von links nach rechts. Jeder Eintrag hat einen `text` und in `lane` den
@@ -383,11 +383,11 @@ Spalte, entfallen die Bemerkungen.
 `matrix` zeigt auf einen Blick, was geprüft ist oder was wo läuft:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Was ist geprüft?", "matrix": {
-  "columns": ["Tests", "Lab", "Produktiv"], "rows": [
-    { "text": "Anmeldung nur mit Token", "cells": ["yes", "yes", "open"] },
-    { "text": "Gesperrte Netze", "cells": ["yes", "partial", "open"] },
-    { "text": "Alte Schnittstelle", "cells": ["yes", "no", "none"] }] } } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What has been checked?", "matrix": {
+  "columns": ["Tests", "Lab", "Production"], "rows": [
+    { "text": "Sign-in only with a token", "cells": ["yes", "yes", "open"] },
+    { "text": "Blocked networks", "cells": ["yes", "partial", "open"] },
+    { "text": "Old interface", "cells": ["yes", "no", "none"] }] } } }'
 ```
 
 | Zelle | Zeichen und Bedeutung |
@@ -407,9 +407,9 @@ mit anderen Zellen, wechseln nur deren Zeichen. `focus` und `shown` zählen die 
 Sekunden keine Millisekunden verdecken:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Die Liste öffnet schneller", "changes": [
-  { "text": "Liste öffnen", "before": 1520, "after": 200, "unit": "ms", "goal": 250, "better": "lower" },
-  { "text": "Treffer im Zwischenspeicher", "before": 62, "after": 94, "unit": "%", "better": "higher" }] } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "The list opens faster", "changes": [
+  { "text": "Opening the list", "before": 1520, "after": 200, "unit": "ms", "goal": 250, "better": "lower" },
+  { "text": "Cache hits", "before": 62, "after": 94, "unit": "%", "better": "higher" }] } }'
 ```
 
 Das Ergebnis rechnet die Bühne aus: ab dem Doppelten oder der Hälfte einen Faktor wie `7,6×`,
@@ -424,10 +424,10 @@ neuen Messwerten, gleiten Balken und Ergebnis dorthin.
 sich über eine Stelle sprechen, statt sie nur zu beschreiben:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "focus": 3, "card": { "title": "Der Aufbau ist zu lang", "song": {
+hyprmacctl avatar display set '{ "size": "large", "focus": 3, "card": { "title": "The build-up is too long", "song": {
   "file": "/Users/me/Music/song.mp3", "at": 70, "sections": [
-    { "text": "Intro", "from": 0 }, { "text": "Strophe", "from": 18 },
-    { "text": "Aufbau", "from": 62, "rating": "warning" }, { "text": "Drop", "from": 78 }] } } }'
+    { "text": "Intro", "from": 0 }, { "text": "Verse", "from": 18 },
+    { "text": "Build-up", "from": 62, "rating": "warning" }, { "text": "Drop", "from": 78 }] } } }'
 ```
 
 HyprAvatar liest die Lautstärke selbst aus der Datei, etwa MP3, M4A oder WAV, und spielt nichts ab.
