@@ -28,6 +28,7 @@ while read -r sum name url; do
   cp "$cache/$name" "$bundle/Contents/Resources/VoiceLicenses/"
 done < VoiceEngine/Licenses.txt
 cp VoiceEngine/Models.txt "$bundle/Contents/Resources/VoiceLicenses/"
+bash scripts/check-voice-engine.sh "$cache"
 tar -xjf "$cache/$archive" -C "$sdk" --strip-components=1
 helper="$bundle/Contents/Helpers/hyprvoice-asr"
 xcrun swiftc -O -swift-version 6 -package-name HyprVoice -target arm64-apple-macos26.0 \
