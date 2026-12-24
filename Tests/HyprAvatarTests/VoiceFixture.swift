@@ -1,4 +1,5 @@
 import Foundation
+import HyprAvatarControl
 import HyprIPC
 import Synchronization
 
@@ -16,13 +17,31 @@ final class FakeGoogle: Sendable {
   var requests: [URLRequest] { state.withLock { $0.requests } }
   var texts: [String] { requests.compactMap(Self.text).sorted() }
 
+  var keys: [String] {
+    requests.compactMap { $0.value(forHTTPHeaderField: "X-Goog-Api-Key") }
+  }
+
   func answer(_ status: Int, after delay: Double = 0) {
     state.withLock { ($0.status, $0.delay) = (status, delay) }
   }
 
   static func text(_ request: URLRequest) -> String? {
-    let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? Message
-    return (body?["input"] as? Message)?["text"] as? String
+    let input = body(request)?["input"] as? Message
+    return (input ?? content(request))?["text"] as? String
+  }
+
+  /// The direction for Gemini.
+  static func style(_ request: URLRequest) -> String? {
+    (content(request)?["annotations"] as? [Message])?.first?["style"] as? String
+  }
+
+  private static func body(_ request: URLRequest) -> Message? {
+    request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? Message
+  }
+
+  private static func content(_ request: URLRequest) -> Message? {
+    let input = body(request)?["input"] as? [Message]
+    return (input?.first?["content"] as? [Message])?.first
   }
 
   func send(_ request: URLRequest) throws -> (Data, Int) {
@@ -34,9 +53,19 @@ final class FakeGoogle: Sendable {
     guard status == 200 else {
       return (Data(#"{"error":{"code":403,"message":"API key not valid."}}"#.utf8), status)
     }
-    let sound = Recording.silence(0.1 * Double(Self.text(request)?.count ?? 0))
-    let body = try JSONEncoder().encode(["audioContent": sound.wav.base64EncodedString()])
-    return (body, 200)
+    let sound = Recording.silence(0.1 * Double(Self.text(request)?.count ?? 0)).wav
+      .base64EncodedString()
+    let isGemini = request.url?.host() == "generativelanguage.googleapis.com"
+    let answer: Message =
+      isGemini
+      ? [
+        "steps": [
+          ["type": "thought"],
+          ["type": "model_output", "content": [["type": "audio", "data": sound]]],
+        ]
+      ]
+      : ["audioContent": sound]
+    return (try JSONSerialization.data(withJSONObject: answer), 200)
   }
 }
 
@@ -44,4 +73,9 @@ extension Recording {
   static func silence(_ seconds: Double, rate: Int = 1000) -> Recording {
     Recording(samples: Data(count: 2 * Int((seconds * Double(rate)).rounded())), rate: rate)
   }
+}
+
+/// A sentence without a direction.
+extension Line: ExpressibleByStringLiteral {
+  public init(stringLiteral text: String) { self = Line.all(in: text)[0] }
 }

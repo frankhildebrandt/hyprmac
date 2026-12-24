@@ -1,6 +1,19 @@
 import AppKit
 
 extension Host {
+  /// Bundle ID and launch time of every app that may own managed windows.
+  func runningApps() -> [pid_t: (bundle: String, launch: Int)] {
+    var apps: [pid_t: (bundle: String, launch: Int)] = [:]
+    for app in NSWorkspace.shared.runningApplications {
+      let pid = app.processIdentifier
+      guard pid != getpid(), testPID.map({ $0 == pid }) ?? (app.activationPolicy == .regular) else {
+        continue
+      }
+      apps[pid] = (app.bundleIdentifier ?? "", Int(app.launchDate?.timeIntervalSince1970 ?? 0))
+    }
+    return apps
+  }
+
   func refresh() {
     guard enabled, AXIsProcessTrusted() else {
       activeTiles.removeAll()
@@ -13,14 +26,7 @@ extension Host {
     }
     guard displays() else { return streams.stop() }
     scanning = true
-    var apps: [pid_t: (String, Int)] = [:]
-    for app in NSWorkspace.shared.runningApplications {
-      let pid = app.processIdentifier
-      guard pid != getpid(), testPID.map({ $0 == pid }) ?? (app.activationPolicy == .regular) else {
-        continue
-      }
-      apps[pid] = (app.bundleIdentifier ?? "", Int(app.launchDate?.timeIntervalSince1970 ?? 0))
-    }
+    let apps = runningApps()
     events.watch(Set(apps.keys))
     let version = displayRevision
     let drag = events.drag

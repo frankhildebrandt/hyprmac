@@ -2,6 +2,25 @@ import AppKit
 import HyprAvatarControl
 import HyprBrowserControl
 
+/// The app that owns a command outside HyprMac.
+enum OtherApp: String {
+  case terminal, voice, browser, avatar
+
+  init?(_ args: [String]) {
+    self.init(rawValue: String(args.first?.prefix { $0 != "." } ?? ""))
+  }
+
+  @MainActor func send(_ args: [String]) async throws {
+    let bundle: String
+    switch self {
+    case .terminal, .voice: return try await Task.detached { _ = try Client.call(args) }.value
+    case .browser: bundle = "HyprBrowser"
+    case .avatar: bundle = "HyprAvatar"
+    }
+    try await AppBinding.send(args, session: Paths.test) { try await AppBinding.launch(bundle) }
+  }
+}
+
 /// Shortcuts that belong to another app. Activating a window may launch that app first.
 @MainActor enum AppBinding {
   /// Only retry a connection that failed before sending any command.

@@ -15,7 +15,7 @@ package struct RoomSpace: Codable, Equatable, Sendable {
     NumberField("cameraDistance", \RoomSpace.cameraDistance, 1...40),
   ]
 
-  init() {}
+  package init() {}
 
   init(_ value: Any) throws {
     guard let fields = value as? Message else {

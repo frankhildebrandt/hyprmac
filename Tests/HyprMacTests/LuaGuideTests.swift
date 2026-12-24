@@ -44,13 +44,15 @@ struct LuaGuideTests {
       rows.map(\.apps) == [
         ["com.example.a"], ["com.example.b"], ["com.example.c", "com.example.d"],
       ])
+    #expect(settings.actions.map(\.name) == ["Morning", "Calendar"])
   }
 
   @Test func theBindingReferenceCoversEveryCommandWithValidArguments() throws {
     let rows = try guide().matches(of: /\| `("[^`\n]+)` \|/)
     var commands = Set<String>()
     for row in rows {
-      let settings = try load(#"bind("ctrl+alt+x", \#(row.1))"#)
+      let settings = try load(
+        #"action("Calendar", "config.reload") bind("ctrl+alt+x", \#(row.1))"#)
       commands.insert(try #require(settings.bindings["ctrl+alt+x"]?.first))
     }
     #expect(commands == Set(Command.all.map(\.name)))

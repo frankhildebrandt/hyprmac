@@ -22,19 +22,22 @@ package struct Speech: Codable, Equatable, Sendable {
   /// A new number starts another speech.
   package let serial: Int
   package let phrases: [Phrase]
+  /// false if only the figure moves and no words appear.
+  package let subtitles: Bool?
 
   package var seconds: Double { phrases.last?.end ?? 0 }
 
   /// A recorded sentence takes its real length and the times of its words, the others the usual pace.
   package init(
-    _ text: String, after last: Speech?, lengths: [String: Double] = [:],
-    words: [String: [Span]] = [:]
+    _ text: String, after last: Speech?, lengths: [Line: Double] = [:],
+    words: [Line: [Span]] = [:], subtitles: Bool? = nil
   ) {
+    self.subtitles = subtitles
     serial = (last?.serial ?? 0) + 1
     var time = 0.0
-    phrases = Self.sentences(text).flatMap { sentence in
-      let phrases = Self.phrases(of: sentence, from: time, lasting: lengths[sentence])
-      let spans = words[sentence]?.map { [time] in $0.moved(by: time) }
+    phrases = Line.all(in: text).flatMap { line in
+      let phrases = Self.phrases(of: line.text, from: time, lasting: lengths[line])
+      let spans = words[line]?.map { [time] in $0.moved(by: time) }
       time = (phrases.last?.end ?? time) + Self.pause
       return spans.map { Self.timed(phrases, by: $0) } ?? phrases
     }
@@ -66,16 +69,6 @@ package struct Speech: Codable, Equatable, Sendable {
       time = phrase.end + breath * stretch
       return phrase
     }
-  }
-
-  /// The sentences with single spaces between their words.
-  package static func sentences(_ text: String) -> [String] {
-    var list: [String] = []
-    text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { sentence, _, _, _ in
-      let words = sentence?.split(whereSeparator: \.isWhitespace).joined(separator: " ") ?? ""
-      if !words.isEmpty { list.append(words) }
-    }
-    return list
   }
 
   /// Break a long sentence after a comma if one is near the end, otherwise between two words.

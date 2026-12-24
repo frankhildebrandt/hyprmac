@@ -16,7 +16,7 @@ Aktionen mit globalen Tastenkürzeln.
 
 | Ziel | Domains | Beispiel |
 | --- | --- | --- |
-| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
+| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation`, `launcher`, `action` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#steuerung-und-schutz) | `terminal` | `terminal.copy` |
 | [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
@@ -68,6 +68,66 @@ funktionieren unabhängig davon.
 
 [HyprKeepr](HyprKeepr.md#cli-und-mcp) läuft ohne IPC-Server. Das Programm
 bringt eigene CLI-Befehle und mit `hyprkeepr mcp` einen eigenen MCP-Server mit.
+
+## Werkzeugerkennung
+
+Mit [`--toolsets`](GettingStarted.md#mcp-toolsets-auswählen) beschränkst du
+die Anweisungen, die Werkzeugliste und die Änderungsmeldungen des MCP-Servers
+auf die gewählten Apps. Ein `tools/call` für eine ausgeschlossene App scheitert
+auch vor dem ersten `tools/list` mit `-32601`. Der Server prüft dabei weder
+die Installation der App noch kontaktiert er ihren Socket. Ohne die Option
+berücksichtigt er alle verfügbaren Apps.
+
+Vor einem CLI-Befehl oder `tools/call` fragt `hyprmacctl` nur die zuständige
+App über ihren privaten Socket nach `tools/catalog` mit leeren Parametern.
+Die Abfrage startet keine App und liest weder Fokus noch Statusdaten. Der
+Client wartet bis zu fünf Sekunden auf den Katalog. Bei einer
+Zeitüberschreitung meldet er den Verbindungsfehler und sendet keine Aktion.
+Er wiederholt eine gesendete Aktion nicht.
+
+Für `--help`, `tools/list` und den Hintergrundabgleich fragt der Client die
+Apps parallel mit einer gemeinsamen Frist von 250 ms ab. Nur vollständige
+Abgleiche können eine Änderung der Werkzeugliste melden.
+
+Laufen mehrere HyprTerm-Prozesse mit derselben Bundle-ID, muss genau einer
+davon regulär unter `/Applications/HyprTerm.app` laufen und den Start
+abgeschlossen haben. Sonst bleiben die Werkzeuge verborgen. Ein einzelner
+Entwicklungsbuild kann seinen Katalog melden. Terminalaktionen erfordern
+weiterhin die reguläre Installation und je nach Befehl den Fokus.
+
+Der laufende Server bestimmt den Katalog, selbst wenn sein Build gelöscht
+oder ersetzt wurde. Bei geschlossenen Apps prüft der Client die bekannten
+Bundles zuerst in `/Applications`, dann in `~/Applications`. Fehlt einer
+älteren App der Katalog oder antwortet sie mit `-32601` (Methode unbekannt),
+gilt der eingebaute Befehlssatz aus der Zeit vor Einführung der Kataloge.
+Spätere Ergänzungen setzen einen Katalog voraus. Das gilt auch für eine bekannte
+laufende App ohne erreichbaren Socket. Ungültige Kataloge, abgebrochene
+Antworten und Zeitüberschreitungen blenden die App in der Liste aus.
+
+[Katalogversion 1](Architecture.md#werkzeugkataloge) enthält die Bundle-ID
+und pro Befehl den Methodennamen, die Beschreibung, die Feldreihenfolge und
+die Eingabeschemata. Ein gültiger Katalog ersetzt alle bisherigen Befehle
+seiner App. Der Client akzeptiert höchstens 512 KiB und 256 Befehle pro App,
+nur die zugeordneten Domains und die unterstützten Schematypen. Beschreibungen
+von Befehlen und Feldern dürfen höchstens 1024 UTF-8-Bytes und keine
+Steuerzeichen oder Zeilenumbrüche enthalten. Neue Domains oder inkompatible
+Formate erfordern ein Client-Update.
+
+MCP prüft vor der Umwandlung in IPC-Text alle Pflichtfelder und JSON-Typen.
+Zusätzliche Felder sind unzulässig. Ein boolesches Feld erwartet `true`
+oder `false`. Ein Zahlenfeld erwartet eine JSON-Zahl. Ein Objekt muss als
+Objekt übergeben werden. Für ein Zeichenkettenfeld wie `value` bei
+`terminal_view_set` bleibt auch eine Schriftgröße eine Zeichenkette.
+CLI und MCP prüfen die übermittelten Feldregeln. Die App entscheidet über
+die fachliche Bedeutung, etwa den gültigen Größenbereich, auch bei gleich
+gebliebenen Feldnamen und Typen. Lokale Bestätigungen bleiben erforderlich.
+
+Der stdio-Server meldet `tools.listChanged: true` bei `initialize`. Nach
+`notifications/initialized` prüft er die Kataloge auch bei ruhender Eingabe
+etwa einmal pro Sekunde. Bei einer Änderung sendet er
+`notifications/tools/list_changed`. Der Client kann dann mit `tools/list`
+neu einlesen. Bei Clients mit dauerhaft gespeicherter Liste hilft ein
+erneutes Verbinden.
 
 ## App-Updates
 
@@ -630,6 +690,24 @@ Fehlt ein Ziel, wird der Befehl bei aktivem Tiling ohne Fokuswechsel angenommen.
 Die drei Namen bleiben für `workspace.focus` frei. Mit
 `hyprmacctl workspace focus last` öffnest du den Workspace namens `last`.
 
+### Globale Suche
+
+Die [Suche](GettingStarted.md#globale-suche) führt nur Befehle aus, die auch
+CLI und MCP kennen.
+
+| CLI | MCP | Wirkung |
+| --- | --- | --- |
+| `launcher show` | `launcher_show` | Öffnet die Suche oder schließt sie wieder. |
+| `launcher list` | `launcher_list` | Liefert `entries` mit `kind`, `title` und den Befehlen in `steps`. |
+| `window activate <ID>` | `window_activate` mit `window` | Holt ein beliebiges offenes Fenster nach vorn. |
+| `action run Calendar` | `action_run` mit `name` | Führt eine [Lua-Aktion](Lua.md#aktionen-für-die-suche) aus. |
+| `app open com.apple.mail` | `app_open` mit `bundle` | Öffnet eine installierte App. |
+
+`launcher.list` enthält private Fenstertitel. `desktop.status` gibt sie nicht
+aus. Browser-Tabs fehlen in der Liste, dafür gibt es `browser.tab.search`.
+`window.activate` braucht im Gegensatz zu `window.focus` kein aktives Tiling.
+Verwende IDs aus `launcher.list` oder `desktop.status`.
+
 ### Navigation per Richtung
 
 `desktop.status` meldet die fokussierte Fenster-ID unter `focused`.
@@ -686,8 +764,9 @@ transportiert eine Zeile [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 und höchstens eine Antwort. Eine Notification hat keine Antwort.
 Ereignisabonnements auf derselben Verbindung sind ein späterer Ausbau.
 
-Die Endpunkte für Desktop, Browser und Diktat sind `~/.hyprmac/control.sock`,
-`~/.hyprbrowser/control.sock` und `~/.hyprvoice/control.sock`.
+Desktop, Browser, Diktat und Bühne verwenden `control.sock` unter
+`~/.hyprmac`, `~/.hyprbrowser`, `~/.hyprvoice` und `~/.hypravatar`.
+HyprTerm verwendet `/private/tmp/hyprterm-<UID>-<PID>/control.sock`.
 Jeder Prozess sperrt sein eigenes Verzeichnis. Dieses gehört dem aktuellen
 Benutzer und lässt keine Gruppen- oder Fremdzugriffe zu. Der Socket hat Modus
 `0600`. Der Server prüft die Benutzer-ID des Clients. Das unterscheidet
@@ -727,7 +806,7 @@ der [Befehle für `bind`](Lua.md#befehle-für-bind). Bei aktivem Tiling müssen
 sich auch alle Kürzel registrieren lassen, bevor HyprMac die vorherige
 Konfiguration ersetzt. Fehler meldet `desktop.status` unter `configError`.
 
-Die aktuelle Version unterstützt die [sieben Lua-Funktionen](Lua.md#verfügbares-lua)
-für Einstellungen, Kürzel und Regeln. Workspace-Vorlagen, Event-Handler,
-eigene Befehle und Layouts sind Ideen für spätere Versionen. Ein allgemeiner
+Die aktuelle Version unterstützt die [Lua-Funktionen](Lua.md#verfügbares-lua)
+für Einstellungen, Kürzel, Aktionen und Regeln. Workspace-Vorlagen, Event-Handler
+und eigene Layouts sind Ideen für spätere Versionen. Ein allgemeiner
 IPC-Befehl zur Ausführung beliebigen Lua-Codes ist nicht vorgesehen.

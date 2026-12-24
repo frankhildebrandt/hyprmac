@@ -1,6 +1,7 @@
 /** Play the requested mark, mood, gestures and words. A gesture from before the first state is over. Every value follows from the clock that is passed in. */
 import { MathUtils } from 'three'
 import { cues } from './cue.mjs'
+import { hearing } from '../speech/hearing.mjs'
 import { speaker } from '../speech/speaker.mjs'
 import { effort, gestureAt } from './gestures.mjs'
 import { idle } from './idle.mjs'
@@ -16,7 +17,7 @@ const crossfade = .22
 const placeOf = ({ x, z, yaw }) => [x, z, yaw].join('/')
 
 export function performer() {
-  const isNew = cues(), speech = speaker(), mood = temper()
+  const isNew = cues(), speech = speaker(), ear = hearing(), mood = temper()
   let route = walk({ x: 0, z: 0, yaw: 0 }, { x: 0, z: 0, yaw: 0 })
   let mark, gesture, before = rest, departed = 0, started = 0, home, leisure, leisureStart = 0, ending
 
@@ -81,14 +82,17 @@ export function performer() {
     leisureStart = Math.max(time, departed + route.duration)
   }
 
+  /** Somebody speaks through the figure. It does not repeat its own voice, which the microphone also hears. */
+  const hear = (visemes, time) => ear.hear(speech.at(time) ? {} : visemes, time)
+
   /** A feeling is an offset that passes, for example the answer to a notice. */
   function at(time, feeling = {}) {
     const step = withAct(stepAt(time), time), own = step.gesture
-    const busy = own ? effort(own.name, own.seconds) : effort(gesture?.name, time - started), words = speech.at(time)
-    const calm = (1 - busy) * (1 - step.stride) * (1 - (words?.strength ?? 0))
+    const busy = own ? effort(own.name, own.seconds) : effort(gesture?.name, time - started), words = speech.at(time), heard = ear.at(time)
+    const calm = (1 - busy) * (1 - step.stride) * (1 - Math.max(words?.strength ?? 0, heard?.strength ?? 0))
     const quiet = [idle(time, calm), mood.at(time), feeling, gait(step), seated(step), scaled(moods.happy, step.smile ?? 0)].reduce(add, blended(time))
-    const pose = words ? add(quiet, talk(words, busy)) : quiet
-    return { pose: { ...bounded(pose), visemes: words?.visemes ?? {} }, step, busy, words }
+    const pose = [words, heard].filter(Boolean).reduce((pose, voice) => add(pose, talk(voice, busy)), quiet)
+    return { pose: { ...bounded(pose), visemes: words?.visemes ?? heard?.visemes ?? {} }, step, busy, words }
   }
-  return { set, roam, at }
+  return { set, roam, hear, at }
 }

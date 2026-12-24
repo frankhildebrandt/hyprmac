@@ -21,11 +21,22 @@ extension Card {
     }
   }
 
-  /// Every picture that the card needs, in a fixed order.
-  package var files: [String] { pictures?.map(\.file) ?? [picture].compactMap(\.self) }
+  /// Every picture or song that the card needs, in a fixed order.
+  package var files: [String] {
+    pictures?.map(\.file) ?? [song?.file ?? picture].compactMap(\.self)
+  }
 
   /// Take the addresses of the copies in the order of files.
-  mutating func use(_ copies: [String]) {
+  mutating func use(_ copies: [String]) throws {
+    if let copy = copies.first, song != nil {
+      song?.file = copy
+      try song?.checkLength()
+      return
+    }
+    guard copies.allSatisfy({ MovieSource.seconds($0) == nil && SongSource.seconds($0) == nil })
+    else {
+      throw CommandError("A card shows only pictures. Name a movie in file and a sound in song.")
+    }
     guard pictures != nil else {
       picture = copies.first ?? picture
       return

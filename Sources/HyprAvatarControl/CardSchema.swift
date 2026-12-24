@@ -3,7 +3,6 @@ import HyprIPC
 extension Card {
   static var schema: Message {
     let unit = text(24, "Such as % or km")
-    let entry = object(["label": text(40), "value": ["type": "number"]], ["label", "value"])
     let row = list(1...Table.maxColumns, ["type": "string", "maxLength": Table.cellLimit])
     let point = object(
       ["text": text(Column.Point.limit), "rating": rating], ["text"],
@@ -21,12 +20,7 @@ extension Card {
       "bullets": ["type": "boolean", "description": "Dots instead of the numbers of items"],
       "number": object(
         ["value": ["type": "number"], "unit": unit], ["value"], "One large number that counts up"),
-      "chart": object(
-        [
-          "kind": ["type": "string", "enum": Chart.Kind.allCases.map(\.rawValue)],
-          "values": list(1...maxValues, entry),
-          "unit": unit,
-        ], ["kind", "values"], "Up to 12 bars, \(maxValues) points of a line or 8 shares of a ring"),
+      "chart": chart,
       "tiles": list(
         1...Tile.limit,
         object(
@@ -50,11 +44,19 @@ extension Card {
             "title": text(Column.titleLimit), "rating": rating,
             "items": list(1...Column.maxItems, ["anyOf": [text(Column.Point.limit), point]]),
           ], ["items"]), "A comparison side by side, such as before and after"),
+      "decisions": Decision.schema,
+      "board": Board.schema,
+      "matrix": Matrix.schema,
+      "changes": Change.schema,
+      "song": Song.schema,
       "table": object(
         [
           "columns": row,
           "rows": list(1...Table.maxRows, row),
         ], ["rows"], "Rows with one text per column. Columns of numbers align to the right."),
+      "flow": flow,
+      "sequence": Sequence.schema,
+      "timeline": timeline,
       "code": [
         "type": "string",
         "description":
@@ -83,19 +85,122 @@ extension Card {
       ],
       "qr": text(
         maxLink, "A link that the audience opens with a camera. The stage draws the QR code."),
-      "accent": ["type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"],
+      "accent": [
+        "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$",
+        "description": "Has no effect while a company design is on",
+      ],
     ])
     schema["description"] =
       "A slide from text and values. Use at most one of " + contents
-      + ". A card replaces the last one, so send all of its fields again when a value changes."
+      + ". Send all fields of the card again to change it. As long as only values, dates, states, ratings, answers, lanes, cells of a matrix, notes of steps, tasks, boxes and events "
+      + "or the caption differ, it stays and they move to the new ones, also from slide to slide of a talk. Any other change makes a new slide."
     return schema
   }
 
-  private static var rating: Message {
+  private static var chart: Message {
+    let entry = object(
+      [
+        "label": text(Chart.Entry.labelLimit), "value": ["type": "number"],
+        "values": list(
+          1...Chart.Kind.heatmap.maxSeries, ["type": "number"],
+          "Instead of value, one number for each series"),
+        "total": [
+          "type": "boolean",
+          "description": "Instead of value, the sum of a waterfall up to here",
+        ],
+      ], ["label"])
+    return object(
+      [
+        "kind": [
+          "type": "string", "enum": Chart.Kind.allCases.map(\.rawValue),
+          "description": Chart.Kind.help,
+        ],
+        "values": list(
+          1...Chart.Kind.line.limit, entry,
+          "A waterfall begins with an amount, then every value is a change, negative for a loss. In a funnel a value is what remains at this step, and the share that goes on stands between the steps. In a heatmap every entry is a row, in a scatter a point. Crowded points lose their name. focus on a point always shows its name and both numbers."
+        ),
+        "unit": text(24, "Such as % or km. A scatter has its units in series."),
+        "series": list(
+          2...Chart.Kind.heatmap.maxSeries, text(Chart.seriesLimit),
+          "Names of up to \(Chart.Kind.bars.maxSeries) bars or lines, such as this year and last year, of the columns of a heatmap, such as hours, or of the axes of a scatter: first to the right, then upwards. A third name stands for the size of the points, never negative. Each entry then has values."
+        ),
+        "stacked": [
+          "type": "boolean",
+          "description":
+            "The parts of series add up: bars on top of each other with their sum, or areas for a line. Only for bars and line.",
+        ],
+        "solid": [
+          "type": "boolean",
+          "description":
+            "Bars come out of the display as blocks of light in 3D, also with series or stacked. Only for bars and waterfall.",
+        ],
+      ], ["kind", "values"],
+      "Numbers as a picture. kind says which chart fits which question."
+    )
+  }
+
+  private static var flow: Message {
+    let node = object(
+      [
+        "id": text(Flow.Node.textLimit, "Links use it. Without it they use the text."),
+        "text": text(Flow.Node.textLimit),
+        "note": text(Flow.Node.noteLimit, "Such as a technology or a duration"),
+        "shape": [
+          "type": "string", "enum": Flow.Node.Shape.allCases.map(\.rawValue),
+          "description": "round begins or ends, decision asks, store holds data",
+        ],
+        "rating": rating,
+      ], ["text"])
+    let link = object(
+      [
+        "from": text(Flow.Node.textLimit), "to": text(Flow.Node.textLimit),
+        "text": text(Flow.Link.textLimit, "Such as yes or HTTPS"),
+        "active": ["type": "boolean", "description": "Light runs along the link"],
+      ], ["from", "to"])
+    let fields = object(
+      [
+        "nodes": list(1...Flow.maxNodes, ["anyOf": [text(Flow.Node.textLimit), node]]),
+        "links": list(0...Flow.maxLinks, link, "Without links every box leads to the next one."),
+      ], ["nodes"])
+    return [
+      "anyOf": [
+        fields,
+        [
+          "type": "string",
+          "description":
+            "A flowchart of Mermaid, beginning with flowchart or graph. Its direction, groups and colours are ignored.",
+        ],
+      ],
+      "description":
+        "Boxes and arrows for a process, a decision, a hierarchy or an architecture. The stage arranges them. Up to 8 boxes stay large. Send the card again when a note, a rating or active changes.",
+    ]
+  }
+
+  private static var timeline: Message {
+    let date: Message = ["type": "string", "pattern": Timeline.datePattern]
+    let entry = object(
+      [
+        "text": text(Timeline.Entry.textLimit), "from": date,
+        "to": date.merging([
+          "description": "The last day, month or year of a period, which still belongs to it"
+        ]) { $1 },
+        "state": ["type": "string", "enum": Step.State.allCases.map(\.rawValue)],
+        "note": text(Timeline.Entry.noteLimit, "Such as a place or a duration"),
+      ], ["text", "from"])
+    return object(
+      [
+        "entries": list(1...Timeline.limit, entry),
+        "today": date.merging(["description": "Marks this date as today"]) { $1 },
+      ], ["entries"],
+      "Events on a line, for a history or a roadmap. With to in an entry a project plan with bars, and entries without to are milestones. The distances follow the dates. For something late, move to and say so in note. Dates are 2026, 2026-03 or 2026-03-14. Send the card again when a date or a state changes."
+    )
+  }
+
+  static var rating: Message {
     ["type": "string", "enum": Rating.allCases.map(\.rawValue)]
   }
 
-  private static func list(
+  static func list(
     _ range: ClosedRange<Int>, _ items: Message, _ description: String? = nil
   ) -> Message {
     var schema: Message = [
@@ -105,13 +210,13 @@ extension Card {
     return schema
   }
 
-  private static func text(_ limit: Int, _ description: String? = nil) -> Message {
+  static func text(_ limit: Int, _ description: String? = nil) -> Message {
     var schema: Message = ["type": "string", "minLength": 1, "maxLength": limit]
     schema["description"] = description
     return schema
   }
 
-  private static func object(
+  static func object(
     _ properties: Message, _ required: [String] = [], _ description: String? = nil
   ) -> Message {
     var schema = ScenePatch.object(properties, required: required)
