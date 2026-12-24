@@ -6,8 +6,8 @@
   SIP bleibt vollständig aktiviert. Kapsle private APIs in der macOS-Integration.
 - Lies vor Änderungen die relevanten [Architekturdokumente](README.md#architektur).
   Halte den Layoutkern unabhängig von AppKit, Accessibility, IPC und Dateizugriffen.
-- HyprMac, HyprTerm, HyprBrowser und HyprAvatar laufen unabhängig voneinander. Jede App
-  hat einen eigenen IPC-Server. Mache jede Benutzeraktion über die gemeinsame
+- HyprMac, HyprTerm, HyprBrowser, HyprVoice und HyprAvatar laufen unabhängig
+  voneinander. Jede App hat einen eigenen IPC-Server. Mache jede Benutzeraktion über die gemeinsame
   [Command API](Docs/Control.md) für CLI und MCP zugänglich.
 - Definiere sämtliche globalen Tastenkürzel ausschließlich per `bind(...)`
   in Lua. Pflege die Standardbelegung in [Examples/config.lua](Examples/config.lua).

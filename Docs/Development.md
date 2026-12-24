@@ -14,8 +14,44 @@ Build, Swift-Tests und Formatprüfung lassen den Schreibtisch unverändert.
 ```sh
 swift build
 swift test
-xcrun swift-format lint --strict --recursive Sources Tests App Package.swift
+xcrun swift-format lint --strict --recursive Sources Tests App Avatar Browser Voice VoiceEngine Updates Package.swift
 bash scripts/build.sh
+```
+
+`swift test` prüft HyprVoice mit simulierten Aufnahmen, Programmen und
+Netzwerkantworten. Drei weitere Tests erkennen echte Sprache auf dem Mac.
+Sie erzeugen ihre Audiodatei ohne Tonwiedergabe.
+
+Der erste prüft mit dem installierten deutschen Apple-Modell die Live-Vorschau
+und das Einfügen in ein Testziel, einmal durchgehend und einmal mit einem
+simulierten Ausfall mitten im Satz.
+
+```sh
+mkdir -p .build/voice-checks
+say -v Anna -o .build/voice-checks/Anna.wav --file-format=WAVE --data-format=LEI16@16000 "Heute ist ein schöner Tag. Wir treffen uns um fünf Uhr. Bitte schick mir die Datei."
+HYPRVOICE_TEST_AUDIO="$PWD/.build/voice-checks/Anna.wav" swift test --filter appleSpeechRecognizesSyntheticGerman
+```
+
+Für die beiden anderen muss **Apple Diktat** auf Deutsch eingerichtet sein.
+Der zweite Test gibt für dieselbe Aufnahme abwechselnd „Sabrina Maier“ und
+„Sabrina Meyer“ als Hinweis, einmal aus dem Wörterbuch und einmal aus einem
+simulierten Eingabefeld. Das Ergebnis kann je nach Version des Sprachmodells
+abweichen.
+
+```sh
+mkdir -p .build/voice-checks
+say -v Anna -o .build/voice-checks/names.wav --file-format=WAVE --data-format=LEI16@16000 "Sabrina Meier und Markus Schmitt arbeiten bei Meier Consulting."
+HYPRVOICE_DICTATION_AUDIO="$PWD/.build/voice-checks/names.wav" swift test --filter appleDictationRecognizesSyntheticNames
+```
+
+Der dritte Test lässt die Taste direkt nach dem letzten Ton los und prüft
+das Wort „testen“. HyprVoice hängt dafür nur bei **Apple Diktat** 250
+Millisekunden digitale Stille an. Das Mikrofon bleibt nicht länger offen.
+
+```sh
+mkdir -p .build/voice-checks
+say -v Anna -o .build/voice-checks/ending.wav --file-format=WAVE --data-format=LEI16@16000 "Wir müssen das Projekt heute noch testen."
+HYPRVOICE_DICTATION_END_AUDIO="$PWD/.build/voice-checks/ending.wav" swift test --filter appleDictationFinishesTheLastWordOnRelease
 ```
 
 ### Mit sichtbaren Testfenstern
@@ -73,6 +109,13 @@ des Hilfsprozesses. `python3 scripts/test-app.py --stream` prüft die Übergabe,
 die Richtungsumkehr und das Abschalten. Fehlt die Freigabe, prüft er die
 direkte AX-Platzierung. `python3 scripts/test-app.py --stream-displays`
 setzt die Freigabe voraus und öffnet zwei Testfenster pro Monitor.
+
+`python3 scripts/test-browser.py` öffnet zwei Browserfenster mit lokalen
+Testseiten. Mit `--tiling` prüft er zusätzlich den
+[Wechsel der Titelleiste](BrowserInteraction.md#titelleiste-beim-kacheln)
+mit einem isolierten HyprMac-Prozess. Dafür müssen beide Apps gebaut sein
+und HyprMac braucht Zugriff auf Bedienungshilfen. Für Pins gibt es einen
+[eigenen WebKit-Test](HyprBrowser.md#separater-webkit-test-für-pins).
 
 ## Gemeinsame DMG erstellen
 

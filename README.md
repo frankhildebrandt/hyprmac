@@ -78,16 +78,9 @@ open .build/xcode/Build/Products/Release/HyprBrowser.app
 .build/release/hyprmacctl browser status
 ```
 
-Der separate Systemtest `python3 scripts/test-browser.py` öffnet zwei sichtbare
-Browserfenster mit lokalen Testseiten. Mit `--tiling` prüft er zusätzlich den
-[Wechsel der Titelleiste](Docs/BrowserInteraction.md#titelleiste-beim-kacheln)
-mit einem isolierten HyprMac-Prozess. Dafür müssen beide Apps gebaut sein
-und HyprMac braucht Zugriff auf Bedienungshilfen. Vor jedem Lauf ist Franks Zustimmung
-erforderlich. Die normalen Swift-Tests erzeugen keine Fenster.
-
-Der [separate WebKit-Test für Pins](Docs/HyprBrowser.md#separater-webkit-test-für-pins)
-öffnet ein sichtbares Hilfsfenster. Auch dafür ist vor jedem einzelnen
-Lauf Franks ausdrückliche Zustimmung erforderlich.
+Die normalen Swift-Tests erzeugen keine Fenster. Die
+[Browsertests mit sichtbaren Fenstern](Docs/Development.md#mit-sichtbaren-testfenstern)
+brauchen vor jedem einzelnen Lauf Franks ausdrückliche Zustimmung.
 
 ## HyprTerm
 
@@ -185,7 +178,7 @@ cargo run --release --manifest-path Keepr/Cargo.toml
 | [Fenstersynchronisation](Docs/Synchronization.md) | Wie reagiert HyprMac auf Eigenheiten fremder Apps und manuelle Eingriffe? |
 | [Persistenz](Docs/Persistence.md) | Was passiert nach einem Absturz, einem Neustart oder einem Monitorwechsel? |
 | [Command API, IPC und Lua](Docs/Control.md) | Wie steuern Benutzer, Skripte und Agenten dieselben Funktionen? |
-| [Animationen unter macOS](Docs/Animations.md) | Was können wir direkt steuern und was müssen wir messen? |
+| [Animationen unter macOS](Docs/Animations.md) | Wie bewegt HyprMac Fenster und warum gerade so? |
 | [Entwicklung](Docs/Development.md) | Wie prüfe ich Änderungen und veröffentliche die gemeinsame DMG? |
 
 Die [Command API](Docs/Control.md) beschreibt die verfügbaren Befehle
@@ -195,37 +188,9 @@ Die Architekturkapitel erläutern auch geplante Erweiterungen.
 
 ## Website
 
-Die [Astro-Website](site/README.md) veröffentlicht alle Kapitel auf Deutsch
-unter `/hyprmac/` und auf Englisch unter `/hyprmac/en/`. Beim Sprachwechsel
-bleibst du im selben Kapitel. Pflege die [deutschen Originale](Docs) und
-[englischen Übersetzungen](site/docs/en) unter demselben Dateinamen.
-Die Vorschau liest ihre Tastenkürzel aus [Examples/config.lua](Examples/config.lua).
-Die [Anleitung für Agents](site/src/agents.json) liefert die CLI- und
-MCP-Beispiele für die Website, [agents.json](https://frankhildebrandt.github.io/hyprmac/agents.json)
-und [llms.txt](https://frankhildebrandt.github.io/hyprmac/llms.txt).
-Swift-Tests prüfen die CLI- und MCP-Beispiele sowie die Lua-Konfigurationen
-und die Befehlsreferenz ohne laufende App.
-
-Für die lokale Vorschau mit Node.js 24 im Projektverzeichnis beginnen.
-
-```sh
-cd site
-npm ci
-npm run dev
-```
-
-Die Vorschau liegt unter [localhost:4321/hyprmac/](http://localhost:4321/hyprmac/).
-Für die Tests im Verzeichnis `site` einmal die Chromium Headless Shell installieren
-und anschließend den statischen Build prüfen.
-
-```sh
-npx playwright install --only-shell chromium
-npm run format:check
-npm run check
-npm run build
-npm run test:static
-npm test
-```
+Die [Astro-Website](https://frankhildebrandt.github.io/hyprmac/) veröffentlicht alle
+Kapitel auf Deutsch und Englisch. Wie du sie pflegst, lokal ansiehst und prüfst,
+steht in der [Anleitung zur Website](site/README.md).
 
 GitHub baut und testet bei Pull Requests und Änderungen an `main` nur, was sich
 geändert hat. Jeder Teil hat einen eigenen Workflow, `paths` nennt die Dateien, die er liest:
