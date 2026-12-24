@@ -1,7 +1,6 @@
 /** Load the requested picture and free every texture that nobody shows any more. */
-import { loadTexture } from './texture.mjs'
 
-export function pictures(report, load = loadTexture) {
+export function pictures(report, load) {
   const textures = new Set()
   let wanted, ready, loading
 

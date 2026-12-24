@@ -45,9 +45,9 @@ test('blocks grow with their bars and step back beside the chosen one', () => {
 })
 
 test('blocks come out of an open glass and sink back for a detail or another slide', () => {
-  const still = { alpha: 1, fraction: 1, view: { size: 1 } }
+  const still = { reveal: 1, retire: 0, fraction: 1, view: { size: 1 } }
   assert.equal(emergence(still), 1)
-  assert.equal(emergence({ ...still, alpha: .5 }), 0)
+  assert.equal(emergence({ ...still, reveal: .5 }), 0)
   assert.equal(emergence({ ...still, view: { size: .5 } }), 0)
   assert.equal(emergence({ ...still, outgoing: {}, fraction: .4 }), 0)
   const rising = emergence({ ...still, outgoing: {}, fraction: .85 })
@@ -55,7 +55,7 @@ test('blocks come out of an open glass and sink back for a detail or another sli
 })
 
 test('the blocks of the last slide sink back before those of the next one come out', () => {
-  const now = { alpha: 1, view: { size: 1 }, texture: 'next', outgoing: { texture: 'last', view: { size: 1 } } }
+  const now = { reveal: 1, retire: 0, view: { size: 1 }, texture: 'next', outgoing: { texture: 'last', view: { size: 1 } } }
   assert.deepEqual(standing({ ...now, fraction: 0 }), { texture: 'last', emerged: 1 })
   const [sinking, rising] = [.15, .85].map(fraction => standing({ ...now, fraction }))
   assert.ok(sinking.texture === 'last' && sinking.emerged > 0 && sinking.emerged < 1)
