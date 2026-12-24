@@ -77,6 +77,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `decisions` | Bis zu 5 offene [Entscheidungen](#entscheidungen) mit Vorschlag und Antwort. |
 | `board` | [Tafel](#wer-ist-am-zug) mit bis zu 12 Aufgaben in 2 bis 5 Spalten. |
 | `matrix` | [Statusmatrix](#statusmatrix) mit bis zu 16 Zeilen und 8 Spalten aus Zeichen. |
+| `changes` | Bis zu 6 [Messungen vorher und nachher](#vorher-und-nachher) mit Faktor. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `flow` | [Ablauf oder Architektur](#abläufe-und-architektur) aus bis zu 12 Kästen in `nodes` und Pfeilen in `links`. |
@@ -89,8 +90,8 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Farbe, etwa `#46d6ff`. Mit einem [Firmendesign](AvatarAddons.md#ein-firmendesign) gelten dessen Farben. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
-`decisions`, `board`, `matrix`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` und `pictures`, dazu entweder
-`picture` oder `qr`.
+`decisions`, `board`, `matrix`, `changes`, `columns`, `table`, `flow`, `timeline`, `code`,
+`timer` und `pictures`, dazu entweder `picture` oder `qr`.
 Neben `pictures` ist dafür kein Platz. Mit `focus`
 zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
 die anderen treten zurück. Mit `"shown": 1`, dann `2` und so weiter deckst du sie beim
@@ -375,6 +376,23 @@ hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What has b
 
 Die Zeichen unterscheiden sich auch ohne Farbe. Bis zu 8 Zeilen bleiben groß. Schickst du die Karte
 mit anderen Zellen, wechseln nur deren Zeichen. `focus` und `shown` zählen die Zeilen.
+
+#### Vorher und nachher
+
+`changes` zeigt, was eine Änderung gebracht hat. Jede Messung hat ihre eigene Skala, damit
+Sekunden keine Millisekunden verdecken:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "The list opens faster", "changes": [
+  { "text": "Opening the list", "before": 1520, "after": 200, "unit": "ms", "goal": 250, "better": "lower" },
+  { "text": "Cache hits", "before": 62, "after": 94, "unit": "%", "better": "higher" }] } }'
+```
+
+Das Ergebnis rechnet die Bühne aus: ab dem Doppelten oder der Hälfte einen Faktor wie `7,6×`,
+sonst die Änderung in Prozent. Zwischen zwei Werten in `%` stehen die Prozentpunkte. War `before` 0,
+bleibt das Ergebnis leer. `better` sagt mit `lower` oder `higher`, was eine Verbesserung ist, und
+färbt sie grün, eine Verschlechterung rot. `goal` setzt eine Ziellinie. Schickst du die Karte mit
+neuen Messwerten, gleiten Balken und Ergebnis dorthin.
 
 #### Countdown
 

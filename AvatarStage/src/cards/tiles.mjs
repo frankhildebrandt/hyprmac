@@ -1,6 +1,7 @@
 /** A dashboard. Every tile holds one value with its change and a small line of earlier values. */
 import { MathUtils } from 'three'
 import { counting, decimals, format } from './number.mjs'
+import { pointer } from './pointer.mjs'
 import { apart, glowing, ink, ratings, soft } from './style.mjs'
 import { alike, fit, rise } from './text.mjs'
 
@@ -40,13 +41,7 @@ function trendLine(context, trend, { right, y, width, size, colour, progress, lo
   const wide = context.measureText(amount.lines[0]).width
   rise(context, amount, { x: right, y, colour, progress, align: 'right' })
   if (!trend) return wide
-  const way = Math.sign(trend), middle = y + size * .6, x = right - wide - size * .62, half = size * .3
-  context.fillStyle = colour
-  context.beginPath()
-  context.moveTo(x, middle - way * half)
-  context.lineTo(x + half, middle + way * half)
-  context.lineTo(x - half, middle + way * half)
-  context.fill()
+  pointer(context, Math.sign(trend), { x: right - wide - size * .62, y: y + size * .6, half: size * .3, colour })
   return wide + size
 }
 

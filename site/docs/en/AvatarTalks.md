@@ -75,6 +75,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `decisions` | Up to 5 open [decisions](#decisions) with a proposal and an answer. |
 | `board` | [Board](#who-is-next) with up to 12 tasks in 2 to 5 lanes. |
 | `matrix` | [Status matrix](#status-matrix) with up to 16 rows and 8 columns of signs. |
+| `changes` | Up to 6 [measurements before and after](#before-and-after) with a factor. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `flow` | [Process or architecture](#processes-and-architecture) made of up to 12 boxes in `nodes` and arrows in `links`. |
@@ -87,7 +88,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Color, such as `#46d6ff`. With a [company design](AvatarAddons.md#a-company-design), its colours apply. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `decisions`,
-`board`, `matrix`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+`board`, `matrix`, `changes`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
 no room for these beside `pictures`. With `focus` the
 figure points at an entry, such as a point, a tile or a line of code, and the others
 step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
@@ -368,6 +369,23 @@ hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What has b
 
 The signs also differ without their colors. Up to 8 rows stay large. Send the card again with other
 cells, and only their signs change. `focus` and `shown` count the rows.
+
+#### Before and after
+
+`changes` shows what a change has achieved. Every measurement has its own scale, so that seconds
+do not hide milliseconds:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "The list opens faster", "changes": [
+  { "text": "Opening the list", "before": 1520, "after": 200, "unit": "ms", "goal": 250, "better": "lower" },
+  { "text": "Cache hits", "before": 62, "after": 94, "unit": "%", "better": "higher" }] } }'
+```
+
+The stage works out the result: a factor such as `7.6×` from twice as much or half on, otherwise
+the change as a percentage. Between two amounts in `%` it shows the percentage points. If `before`
+was 0, the result stays empty. `better` says with `lower` or `higher` what counts as an
+improvement, which turns green, while the opposite turns red. `goal` adds a target line. Send the
+card again with new measurements, and the bars and the result glide there.
 
 #### Countdown
 

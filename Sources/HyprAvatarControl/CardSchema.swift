@@ -47,6 +47,7 @@ extension Card {
       "decisions": Decision.schema,
       "board": Board.schema,
       "matrix": Matrix.schema,
+      "changes": Change.schema,
       "table": object(
         [
           "columns": row,
