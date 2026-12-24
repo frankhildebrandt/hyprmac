@@ -6,13 +6,13 @@ import { fireworks } from './fireworks.mjs'
 import { pageOf } from './page.mjs'
 import { snow, snowing } from './snow.mjs'
 import { sparkle } from './sparkle.mjs'
-import { dusk, spotlight } from './spotlight.mjs'
+import { dusk, searching, spotlight } from './spotlight.mjs'
 
 /** Particles that live in the room only while they are visible. */
 const particles = { confetti, fireworks, sparkle, snow }
 /** The light that is left while something glows. */
 const dusks = { fireworks: .42, sparkle: .6, snow: .6 }
-export const durations = { confetti: 7, fireworks: 6.5, sparkle: 4.5, pulse: 3.6, spotlight: 6.4, beam: 1, snow: snowing + 7.5 }
+export const durations = { confetti: 7, fireworks: 6.5, sparkle: 4.5, pulse: 3.6, spotlight: searching, beam: 1, snow: snowing + 7.5 }
 
 export function effects(scene) {
   const isNew = cues()

@@ -2,8 +2,8 @@
 import { frame, frameOf } from './frame.mjs'
 import { sparks } from './cloud.mjs'
 
-/** Every rocket has 170 sparks, each spark draws a tail of 9 points. */
-const rockets = 9, count = rockets * 170 * 9
+/** Every spark draws a tail of so many points. */
+const rockets = 9, sparksEach = 170, points = 9
 
 const flight = `
   ${frame}
@@ -20,9 +20,9 @@ const flight = `
   }
 
   vec3 fly(out float size) {
-    float rocket = floor(number / 1530.);
-    float tail = mod(number, 9.);
-    float spark = floor(number / 9.);
+    float rocket = floor(number / ${(sparksEach * points).toFixed(1)});
+    float tail = mod(number, ${points.toFixed(1)});
+    float spark = floor(number / ${points.toFixed(1)});
     float start = rocket * .46 + random(rocket) * .3;
     float t = age - start - tail * .017;
     float climb = .75;
@@ -44,10 +44,10 @@ const flight = `
     float glow = burst > 0. ? life * mix(1., flicker, smoothstep(.4, .9, burst)) : lead * .8;
     vec3 hot = mix(colour(rocket), vec3(1.), .8 * exp(-burst * 9.));
     tint = vec4(hot, step(0., t) * glow * pow(.8, tail) * .8);
-    size = reach.y * (burst > 0. ? mix(.052, .022, tail / 8.) : .05);
+    size = reach.y * (burst > 0. ? mix(.052, .022, tail / ${(points - 1).toFixed(1)}) : .05);
     return place;
   }`
 
 export function fireworks(camera, subject) {
-  return sparks(count, frameOf(camera, subject), flight)
+  return sparks(rockets * sparksEach * points, frameOf(camera, subject), flight)
 }
