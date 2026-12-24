@@ -55,6 +55,25 @@ func theSceneReturnsAfterThePageWasReloaded() async throws {
   #expect(try #require(picture.colorAt(x: 4, y: 4)).brightnessComponent < 0.2)
 }
 
+/// The page goes on drawing the old scene, so nobody would notice.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aSceneThatCannotBeShownIsReportedUntilTheNextOne() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  var reasons: [String] = []
+  stage.failed = { reasons.append($0) }
+  let day = try StageState(light: "day", camera: .full, lights: LightTable())
+  stage.show(day)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  #expect(stage.problem == nil)
+  _ = try await stage.view.callAsyncJavaScript("avatar.show(null)", contentWorld: .page)
+  #expect(await eventually { stage.problem != nil })
+  #expect(reasons == [stage.problem] && stage.phase == .ready)
+  stage.show(day)
+  #expect(await eventually { stage.problem == nil })
+  try await Task.sleep(for: .milliseconds(200))
+  #expect(stage.problem == nil && reasons.count == 1)
+}
+
 /// A usual change of the light takes its time. After a cut the page goes on drawing and still follows the next state.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aCutOnTheLiveStageIsReadyInItsFirstPicture() async throws {

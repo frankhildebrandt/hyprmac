@@ -51,6 +51,15 @@ import WebKit
     set { sizes.measured = newValue }
   }
 
+  /// Called with the reason if the page could not show a state. It goes on with what it had before.
+  var failed: (String) -> Void {
+    get { problems.failed }
+    set { problems.failed = newValue }
+  }
+
+  /// Why the stage does not draw, or why it could not show the last state.
+  var problem: String? { if case .failed(let reason) = phase { reason } else { problems.scene } }
+
   /// Why shown add-ons failed, by their ID.
   package var addonErrors: [String: String] { problems.current(in: current) }
 
@@ -107,7 +116,9 @@ import WebKit
     if let page = StageFiles.page { view.load(URLRequest(url: page)) }
   }
 
+  /// The page does not make anybody wait for a cut. It reports later if it could not show the state.
   private func send(_ state: StageState) async {
+    problems.forgetScene()
     do {
       _ = try await view.callAsyncJavaScript(
         "avatar.show(state)", arguments: ["state": state.message()], contentWorld: .page)

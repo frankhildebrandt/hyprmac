@@ -9,7 +9,7 @@ import { stage } from './stage.mjs'
 
 const canvas = document.querySelector('canvas'), waitFor = loadingSign(document.querySelector('#loading'))
 
-/** Tell HyprAvatar which add-on failed and why. */
+/** Tell HyprAvatar which add-on failed and why. The source stage stands for a change of the scene. */
 const report = (source, error) =>
   globalThis.webkit?.messageHandlers.problem.postMessage({ source, message: String(error?.message ?? error) })
 
@@ -99,7 +99,8 @@ globalThis.avatar = {
       return page(display)
     },
   },
-  show(state) { show(state) },
+  /** HyprAvatar does not wait for the change, so a failure has its own way back. */
+  show(state) { show(state).catch(error => report('stage', error)) },
   /** The mouth shapes that the microphone hears right now. They are not part of the state, because they change all the time. */
   hear(visemes) { live.hear(visemes, now()) },
   start() {
