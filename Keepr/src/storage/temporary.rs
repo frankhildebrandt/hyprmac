@@ -39,7 +39,8 @@ fn is_own_content(entry: &DirEntry, owner: u32) -> bool {
         .is_ok_and(|metadata| metadata.uid() == owner && (metadata.is_dir() || metadata.is_file()))
 }
 
-/// Other programs may remove temporary folders at any time, so a missing one is no problem.
+/// Lists a folder. A missing one counts as empty, because other programs may remove
+/// temporary folders at any time. Other failures go to `warn`.
 pub fn entries(folder: &Path, warn: &dyn Fn(String)) -> Vec<DirEntry> {
     match fs::read_dir(folder) {
         Ok(entries) => entries.flatten().collect(),
