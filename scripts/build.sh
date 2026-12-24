@@ -18,6 +18,7 @@ xcodebuild -quiet -project HyprMac.xcodeproj -scheme "$target" -configuration Re
 
 bundle=".build/xcode/Build/Products/Release/$target.app"
 cli=.build/release/hyprmacctl
+test -s "$bundle/Contents/Resources/HyprTools.json"
 [[ "$(plutil -extract CFBundleDevelopmentRegion raw -o - "$bundle/Contents/Info.plist")" == en ]] || {
   echo "$target: expected CFBundleDevelopmentRegion to be en" >&2
   exit 1

@@ -94,6 +94,22 @@ Das gewählte [Browserprofil](BrowserGettingStarted.md#fenster-und-profile)
 bestimmt die Website-Daten und die Tab-Liste innerhalb dieses Fensters.
 Die beiden Workspace-Wechsel sind unabhängig voneinander.
 
+## Werkzeugkataloge
+
+Jede App beantwortet `tools/catalog` aus ihren eigenen öffentlichen
+`Action`-Definitionen. Beim Build schreibt `HyprToolCatalog` dieselben
+Daten vor der Signatur nach `Contents/Resources/HyprTools.json`. Beide
+XcodeGen-Projekte führen diesen Schritt aus, auch das separate HyprTerm.
+Der Katalog enthält keine Programme oder Socket-Adressen.
+
+Nur der externe Client stellt seine Befehle bei der
+[Werkzeugerkennung](Control.md#werkzeugerkennung) neu zusammen. Host, Lua und
+IPC-Server behalten ihre eigenen Definitionen und prüfen die Aktionen lokal.
+Tests mit `HYPRMAC_TEST_SESSION` verwenden ausschließlich private Test-Sockets.
+Für die Erkennung legen sie Test-Bundles unter
+`/private/tmp/hyprmac-<UUID>/Applications` ab. Fehlt dieser Ordner, gilt
+für bestehende Tests der im Client enthaltene Befehlssatz.
+
 ## Native Schreibtische
 
 AppKit meldet [Space-Wechsel](https://developer.apple.com/documentation/appkit/nsworkspace/activespacedidchangenotification)

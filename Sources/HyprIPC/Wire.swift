@@ -21,7 +21,8 @@ package enum Wire {
   }
 
   package static func reply(
-    _ text: String, commands: [Action], validate: ([String]) throws -> Void = { _ in },
+    _ text: String, commands: [Action], app: ToolApp? = nil,
+    validate: (Action, [String]) throws -> Void = { _, _ in },
     mcp: Bool = false, discovery: (String, Message) -> Message? = { _, _ in nil },
     execute: ([String]) throws -> Message
   ) -> String? {
@@ -40,6 +41,11 @@ package enum Wire {
         throw CommandError("Expected named parameters")
       }
       let params = request["params"] as? Message ?? [:]
+      if let app, method == "tools/catalog" {
+        guard params.isEmpty else { throw CommandError("Expected no parameters") }
+        response["result"] = app.catalog(commands)
+        return try encode(response)
+      }
       if mcp, let result = discovery(method, params) {
         response["result"] = result
         return try encode(response)
@@ -60,7 +66,11 @@ package enum Wire {
         throw CommandError("Invalid parameters")
       }
       var args = [command.name]
+      let properties = mcp ? command.properties : [:]
       for field in command.fields {
+        if mcp, !matches(values[field], schema: properties[field] as? Message) {
+          throw CommandError("Invalid value for " + field)
+        }
         if let value = values[field] as? String {
           args.append(value)
         } else if !command.stringFields.contains(field), let value = values[field] as? NSNumber {
@@ -73,7 +83,7 @@ package enum Wire {
           throw CommandError("Invalid value")
         }
       }
-      try validate(args)
+      try validate(command, args)
       code = -32000
       let result = try execute(args)
       if mcp {
@@ -85,5 +95,15 @@ package enum Wire {
       response["error"] = ["code": code, "message": error.localizedDescription] as Message
     }
     return try? encode(response)
+  }
+
+  /// MCP passes JSON values. The local protocol also accepts the CLI's textual form.
+  private static func matches(_ value: Any?, schema: Message?) -> Bool {
+    let type = schema?["type"] as? String
+    if value is String { return type == "string" }
+    if value is Message { return type == "object" }
+    guard let number = value as? NSNumber else { return false }
+    if CFGetTypeID(number) == CFBooleanGetTypeID() { return type == "boolean" }
+    return type == "number" || (type == "integer" && number is Int)
   }
 }

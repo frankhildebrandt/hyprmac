@@ -87,6 +87,22 @@ HyprMac positions the window on the desktop. The selected [browser
 profile](BrowserGettingStarted.md#windows-and-profiles) determines the website data and tab
 list inside that window. The two apps switch workspaces independently.
 
+## Tool catalogs
+
+Each app answers `tools/catalog` from its own public `Action` definitions.
+During the build, `HyprToolCatalog` writes the same data to
+`Contents/Resources/HyprTools.json` before signing. Both XcodeGen projects
+run this step, including the separate HyprTerm project. The catalog contains
+no programs or socket addresses.
+
+Only the external client assembles commands through
+[tool discovery](Control.md#tool-discovery). The host, Lua and IPC servers
+keep their own definitions and validate actions locally.
+Tests with `HYPRMAC_TEST_SESSION` use private test sockets exclusively.
+For discovery, they place fixture bundles in
+`/private/tmp/hyprmac-<UUID>/Applications`. Without that directory, existing
+tests use the client's built-in commands.
+
 ## Native desktops
 
 AppKit reports [Space

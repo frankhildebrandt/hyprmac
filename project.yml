@@ -18,6 +18,12 @@ settings:
     CODE_SIGN_STYLE: Manual
     ARCHS: arm64
 targetTemplates:
+  ToolCatalog:
+    postBuildScripts:
+      - name: Export tool catalog
+        basedOnDependencyAnalysis: false
+        script: bash scripts/write-tool-catalog.sh
+        outputFiles: ["$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/HyprTools.json"]
   Updater:
     sources: [Updates]
     dependencies:
@@ -26,7 +32,7 @@ targetTemplates:
         codeSign: true
 targets:
   HyprVoice:
-    templates: [Updater]
+    templates: [Updater, ToolCatalog]
     type: application
     platform: macOS
     postBuildScripts:
@@ -49,6 +55,7 @@ targets:
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
   HyprAvatar:
+    templates: [ToolCatalog]
     type: application
     platform: macOS
     postBuildScripts:
@@ -66,7 +73,7 @@ targets:
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
   HyprBrowser:
-    templates: [Updater]
+    templates: [Updater, ToolCatalog]
     type: application
     platform: macOS
     sources: [Browser]
@@ -79,7 +86,7 @@ targets:
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
   HyprMac:
-    templates: [Updater]
+    templates: [Updater, ToolCatalog]
     type: application
     platform: macOS
     sources: [App]

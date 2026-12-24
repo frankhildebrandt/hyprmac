@@ -4,6 +4,21 @@ import HyprBrowserKit
 import HyprIPC
 import Testing
 
+@Test func browserCatalogIncludesOnlyPublicInstructionsAndTheirChoices() throws {
+  let request = #"{"jsonrpc":"2.0","id":9,"method":"tools/catalog"}"#
+  let response = BrowserCommand.reply(request) { _ in
+    Issue.record("Discovery must not access the browser")
+    return [:]
+  }
+  let reply = try Wire.decode(#require(response))
+  let result = try #require(reply["result"] as? Message)
+  let actions = try #require(result["commands"] as? [Message])
+  let pin = try #require(actions.first { $0["name"] as? String == "browser.tab.pin" })
+  let fields = try #require(pin["properties"] as? [String: Message])
+  #expect(fields["scope"]?["enum"] as? [String] == ["workspace", "window"])
+  #expect(result["bundleIdentifier"] as? String == "de.frankhildebrandt.HyprBrowser")
+}
+
 private func withController(_ test: (BrowserController) throws -> Void) throws {
   try withDatabase { file in
     try test(BrowserController(store: BrowserStore(file: file)))

@@ -189,7 +189,8 @@ cargo run --release --manifest-path Keepr/Cargo.toml
 | [Entwicklung](Docs/Development.md) | Wie prüfe ich Änderungen und veröffentliche die gemeinsame DMG? |
 
 Die [Command API](Docs/Control.md) beschreibt die verfügbaren Befehle
-aller fünf Apps. `hyprmacctl --help` listet sie für den installierten Build auf.
+aller fünf Apps. `hyprmacctl --help` und `hyprmacctl mcp` bieten die Werkzeuge
+der installierten oder laufenden Apps an. Dabei hat die laufende Version Vorrang.
 Die Architekturkapitel erläutern auch geplante Erweiterungen.
 
 ## Website

@@ -46,6 +46,7 @@ let package = Package(
         "HyprWindowing",
       ]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
+    .executableTarget(name: "HyprToolCatalog", dependencies: ["HyprMacKit", "HyprIPC"]),
     .testTarget(
       name: "HyprBrowserAppTests",
       dependencies: [

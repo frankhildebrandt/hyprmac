@@ -18,5 +18,5 @@ bash scripts/check-icon.sh "$bundle"
 for language in en de fr es it; do
   plutil -extract NSMicrophoneUsageDescription raw -o - "$bundle/Contents/Resources/$language.lproj/InfoPlist.strings" >/dev/null
 done
-"$cli" --help | grep 'avatar scene set <scene>' >/dev/null
+bash scripts/bundle-help.sh "$bundle" "$cli" | grep 'avatar scene set <scene>' >/dev/null
 echo "Verified avatar bundle, stage files, WebKit linkage and CLI."

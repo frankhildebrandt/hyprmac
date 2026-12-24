@@ -5,6 +5,21 @@ import Testing
 
 @testable import HyprAvatarApp
 
+@MainActor @Test func avatarSocketDescribesTheCompiledCommandsWithoutTouchingTheStage() async throws
+{
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  let shown = fixture.shown.count
+  let reply = try await fixture.call("tools/catalog")
+  let catalog = try #require(reply["result"] as? Message)
+  let actions = try #require(catalog["commands"] as? [Message])
+  #expect(actions.contains { $0["name"] as? String == "avatar.scene.set" })
+  #expect(catalog["bundleIdentifier"] as? String == "de.frankhildebrandt.HyprAvatar")
+  #expect(fixture.shown.count == shown)
+  #expect(fixture.actions.isEmpty)
+}
+
 @MainActor @Test func aSceneFromTheSocketReachesTheStageAndTheStatus() async throws {
   let fixture = try RuntimeFixture()
   defer { fixture.close() }
