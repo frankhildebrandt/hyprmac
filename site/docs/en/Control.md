@@ -15,7 +15,7 @@ action once with typed parameters, results, and errors. In the [Lua configuratio
 
 | Target | Domains | Example |
 | --- | --- | --- |
-| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
+| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation`, `launcher`, `action` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#control-and-security) | `terminal` | `terminal.copy` |
 | [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
@@ -610,6 +610,23 @@ the last workspace you left even if it's empty. If there's no destination, activ
 the command without changing focus. All three names remain available for `workspace.focus`. Use
 `hyprmacctl workspace focus last` to open the workspace named `last`.
 
+### Global search
+
+The [search](GettingStarted.md#global-search) only runs commands that the CLI and MCP offer too.
+
+| CLI | MCP | Effect |
+| --- | --- | --- |
+| `launcher show` | `launcher_show` | Opens the search or closes it again. |
+| `launcher list` | `launcher_list` | Returns `entries` with `kind`, `title`, and the commands in `steps`. |
+| `window activate <ID>` | `window_activate` with `window` | Brings any open window forward. |
+| `action run Calendar` | `action_run` with `name` | Runs a [Lua action](Lua.md#actions-for-the-search). |
+| `app open com.apple.mail` | `app_open` with `bundle` | Opens an installed app. |
+
+`launcher.list` contains private window titles, which `desktop.status` leaves out. Browser tabs
+aren't part of the list. Use `browser.tab.search` for them. Unlike `window.focus`,
+`window.activate` works while tiling is paused. Use IDs from `launcher.list` or
+`desktop.status`.
+
 ### Directional navigation
 
 `desktop.status` reports the focused window ID under `focused`. `window.focus` accepts an ID,
@@ -698,7 +715,7 @@ declarations. Among other things, the loader validates the names and arguments o
 register successfully before HyprMac replaces the previous configuration. `desktop.status`
 reports errors under `configError`.
 
-The current version supports the [seven Lua functions](Lua.md#available-lua) for settings,
-shortcuts, and rules. Workspace templates, event handlers, custom commands, and layouts are
-ideas for later releases. There are no plans for a general IPC command to execute arbitrary Lua
+The current version supports the [Lua functions](Lua.md#available-lua) for settings, shortcuts,
+actions, and rules. Workspace templates, event handlers, and custom layouts are ideas for later
+releases. There are no plans for a general IPC command to execute arbitrary Lua
 code.

@@ -18,6 +18,7 @@ function studio({ late = () => false } = {}) {
       if (start !== undefined) log.push(`${state} ${(time - start).toFixed(2)}`)
     },
     settled: async () => late(drawn - start),
+    postpone() {},
   }
   const encode = options => {
     log.push(`encode ${options.width} ${options.fps}`)
@@ -28,7 +29,7 @@ function studio({ late = () => false } = {}) {
   }
   const camera = film(live, encode)
   async function open() {
-    await camera.open('opening', format)
+    await camera.open({ avatar: {} }, format)
     start = drawn
   }
   return { camera, open, log, frames, get drawn() { return drawn } }
@@ -54,8 +55,26 @@ test('a state begins at its own time and is in the next picture', async () => {
   await set.open()
   await set.camera.shoot([['a', 0], ['b', .15], ['c', .2]], 0, 2)
   assert.deepEqual(set.log.slice(2), ['a 0.00'])
-  await set.camera.shoot([['b', .15], ['c', .2]], 2, 1)
+  await set.camera.shoot([], 2, 1)
   assert.deepEqual(set.log.slice(2), ['a 0.00', 'b 0.15', 'c 0.20'])
+})
+
+test('a change after the last picture of a portion is in the first one of the next', async () => {
+  const set = studio()
+  await set.open()
+  await set.camera.shoot([['a', .95], ['b', .9999999999]], 0, 10)
+  assert.deepEqual(set.log.slice(2), [])
+  await set.camera.shoot([['c', 1]], 10, 1)
+  assert.deepEqual(set.log.slice(2), ['a 0.95', 'b 1.00', 'c 1.00'])
+})
+
+test('a cut takes no time in the film', async () => {
+  const set = studio()
+  await set.open()
+  await set.camera.shoot([[{ cut: 1, avatar: {} }, .1]], 0, 3)
+  const [before, after, last] = set.frames.map(([, time]) => time)
+  assert.equal(before, 0)
+  assert.ok(after > 5 && Math.abs(last - after - .1) < 1e-6)
 })
 
 test('a movie that is late gets another picture before it is filmed', async () => {

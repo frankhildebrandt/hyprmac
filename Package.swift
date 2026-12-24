@@ -43,6 +43,7 @@ let package = Package(
       name: "HyprMacKit",
       dependencies: [
         "HyprIPC", "HyprAvatarControl", "HyprBrowserControl", "HyprConfig", "HyprDictation",
+        "HyprWindowing",
       ]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
     .executableTarget(name: "HyprToolCatalog", dependencies: ["HyprMacKit", "HyprIPC"]),

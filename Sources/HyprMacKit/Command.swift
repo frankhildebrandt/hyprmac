@@ -46,6 +46,9 @@ extension Command {
       "Return to the last workspace on the active display and macOS desktop, even if empty"),
     Command("window.focus", ["window"], "Focus by window ID, next, left, right, up or down"),
     Command(
+      "window.activate", ["window"],
+      "Bring any open window forward by ID, also a minimized one or while tiling is paused"),
+    Command(
       "window.drop", ["window", "x", "y"],
       "Drop a window by ID or focused at a global screen point (top-left origin)"),
     Command(
@@ -76,6 +79,13 @@ extension Command {
       "Enable or disable SCStream previews for one app until the next config reload"),
     Command("events.since", ["cursor"], "Read recent session events after a cursor, starting at 0"),
     Command("config.reload", [], "Reload local Lua configuration"),
+    Command(
+      "launcher.show", [], "Open the search for windows, Lua actions, tabs and apps, or close it"),
+    Command(
+      "launcher.list", [],
+      "List what the search offers with the commands behind it, including private window titles"),
+    Command(NamedAction.run, ["name"], "Run an action from the Lua configuration by its name"),
+    Command("app.open", ["bundle"], "Open an installed app by bundle ID or bring it forward"),
     Command("app.login", ["enabled"], "Register or remove HyprMac as a macOS login item"),
     TerminalWindowCommand.new.action,
     TerminalToolCommand.action,

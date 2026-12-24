@@ -16,7 +16,7 @@ Aktionen mit globalen Tastenkürzeln.
 
 | Ziel | Domains | Beispiel |
 | --- | --- | --- |
-| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
+| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation`, `launcher`, `action` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#steuerung-und-schutz) | `terminal` | `terminal.copy` |
 | [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
@@ -664,6 +664,24 @@ Fehlt ein Ziel, wird der Befehl bei aktivem Tiling ohne Fokuswechsel angenommen.
 Die drei Namen bleiben für `workspace.focus` frei. Mit
 `hyprmacctl workspace focus last` öffnest du den Workspace namens `last`.
 
+### Globale Suche
+
+Die [Suche](GettingStarted.md#globale-suche) führt nur Befehle aus, die auch
+CLI und MCP kennen.
+
+| CLI | MCP | Wirkung |
+| --- | --- | --- |
+| `launcher show` | `launcher_show` | Öffnet die Suche oder schließt sie wieder. |
+| `launcher list` | `launcher_list` | Liefert `entries` mit `kind`, `title` und den Befehlen in `steps`. |
+| `window activate <ID>` | `window_activate` mit `window` | Holt ein beliebiges offenes Fenster nach vorn. |
+| `action run Calendar` | `action_run` mit `name` | Führt eine [Lua-Aktion](Lua.md#aktionen-für-die-suche) aus. |
+| `app open com.apple.mail` | `app_open` mit `bundle` | Öffnet eine installierte App. |
+
+`launcher.list` enthält private Fenstertitel. `desktop.status` gibt sie nicht
+aus. Browser-Tabs fehlen in der Liste, dafür gibt es `browser.tab.search`.
+`window.activate` braucht im Gegensatz zu `window.focus` kein aktives Tiling.
+Verwende IDs aus `launcher.list` oder `desktop.status`.
+
 ### Navigation per Richtung
 
 `desktop.status` meldet die fokussierte Fenster-ID unter `focused`.
@@ -762,7 +780,7 @@ der [Befehle für `bind`](Lua.md#befehle-für-bind). Bei aktivem Tiling müssen
 sich auch alle Kürzel registrieren lassen, bevor HyprMac die vorherige
 Konfiguration ersetzt. Fehler meldet `desktop.status` unter `configError`.
 
-Die aktuelle Version unterstützt die [sieben Lua-Funktionen](Lua.md#verfügbares-lua)
-für Einstellungen, Kürzel und Regeln. Workspace-Vorlagen, Event-Handler,
-eigene Befehle und Layouts sind Ideen für spätere Versionen. Ein allgemeiner
+Die aktuelle Version unterstützt die [Lua-Funktionen](Lua.md#verfügbares-lua)
+für Einstellungen, Kürzel, Aktionen und Regeln. Workspace-Vorlagen, Event-Handler
+und eigene Layouts sind Ideen für spätere Versionen. Ein allgemeiner
 IPC-Befehl zur Ausführung beliebigen Lua-Codes ist nicht vorgesehen.

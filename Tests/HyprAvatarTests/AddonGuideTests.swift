@@ -14,7 +14,7 @@ func theAgentGuideShowsTheTestedExamples(_ docs: String) throws {
     contentsOf: root.appending(path: docs + "/AvatarAddons.md"), encoding: .utf8)
   for file in [
     "lucky-wheel/addon.json", "lucky-wheel/main.js", "tin-robot/main.js", "gallery/addon.json",
-    "gallery/main.js",
+    "gallery/main.js", "nordlicht/addon.json",
   ] {
     let example = try String(
       contentsOf: root.appending(path: "Examples/avatar-addons/" + file), encoding: .utf8)
@@ -29,10 +29,10 @@ func theAgentGuideShowsTheTestedExamples(_ docs: String) throws {
   let fixture = try RuntimeFixture(config: String(lua))
   defer { fixture.close() }
   try fixture.runtime.start()
-  for id in ["lucky-wheel", "tin-robot", "gallery"] {
+  for id in ["lucky-wheel", "tin-robot", "gallery", "nordlicht"] {
     let folder = root.appending(path: "Examples/avatar-addons/" + id).path
     try fixture.runtime.execute(["avatar.addon.install", folder])
-    fixture.questions.removeFirst().answer(true)
+    if !fixture.questions.isEmpty { fixture.questions.removeFirst().answer(true) }
   }
   #expect(try fixture.runtime.execute(["avatar.status"])["configError"] == nil)
   #expect(fixture.runtime.settings.shortcuts.local.count == 1)

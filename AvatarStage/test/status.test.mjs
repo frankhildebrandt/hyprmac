@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { card } from '../src/cards/card.mjs'
 import { entries, face, values } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
-import { ratings } from '../src/cards/rating.mjs'
+import { ratings } from '../src/cards/style.mjs'
 import { surface } from './surface.mjs'
 
 const tiles = [

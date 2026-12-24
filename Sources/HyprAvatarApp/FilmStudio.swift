@@ -1,7 +1,7 @@
 import Foundation
 import HyprAvatarControl
 
-/// Makes films on a stage of its own that has no window. The visible one goes on meanwhile.
+/// Makes films and pages on a stage of its own that has no window. The visible one goes on meanwhile.
 @MainActor struct FilmStudio {
   let files: URL
   let addons: URL
@@ -10,12 +10,21 @@ import HyprAvatarControl
   /// Bits for each point of a picture. Edges of text and confetti stay clean with it.
   private static let quality = 0.16
 
+  /// Without a format the talk becomes a PDF.
+  func make(
+    _ talk: FilmTalk, _ format: FilmFormat?, _ file: URL, _ progress: (Double) -> Void
+  ) async throws {
+    guard let format else { return try await print(talk, file, progress) }
+    try await shoot(talk, format, file, progress)
+  }
+
   func shoot(
     _ talk: FilmTalk, _ format: FilmFormat, _ file: URL, _ progress: (Double) -> Void
   ) async throws {
     let stage = StageView(files: files, addons: addons, pictures: pictures)
     try await stage.prepareForFilm()
     let script = talk.script(try await stage.measure(talk.script().sources))
+    for design in Set(talk.pages.compactMap(\.design)) { try await stage.check(design) }
     let points = Double(format.width * format.height * format.fps)
     try await stage.open(script.opening, format, bitrate: Int(points * Self.quality))
     let count = max(1, Int((script.seconds * Double(format.fps)).rounded()))

@@ -47,6 +47,9 @@ if [[ "$target" == HyprVoice ]]; then
   codesign --force --timestamp=none --options runtime --sign "$identity" \
     "$bundle/Contents/Helpers/hyprvoice-asr"
 fi
+if [[ "$identity" != "-" && -d "$bundle/Contents/Frameworks/Sparkle.framework" ]]; then
+  bash scripts/sign-sparkle.sh "$bundle" "$identity"
+fi
 if [[ "$identity" != "-" && ( "$target" == HyprMac || "$target" == HyprVoice ) ]]; then
   codesign --force --timestamp=none --options runtime --sign "$identity" "$bundle"
 else

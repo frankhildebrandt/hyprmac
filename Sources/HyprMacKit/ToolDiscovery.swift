@@ -88,7 +88,11 @@ struct ToolDiscovery: Sendable {
   }
 
   /// New commands require a catalog. Keep pre-catalog definitions shared with the host.
-  private static let catalogOnly: Set<String> = ["workspace.set_apps", "workspace.clear_apps"]
+  private static let catalogOnly: Set<String> = [
+    "action.run", "app.open", "launcher.list", "launcher.show", "window.activate",
+    "workspace.clear_apps", "workspace.set_apps",
+    "avatar.console", "avatar.microphone", "avatar.voice.list", "avatar.voice.set",
+  ]
 
   func legacyCommands(_ app: ToolApp) -> [Command] {
     builtIns(app).filter { !Self.catalogOnly.contains($0.name) }

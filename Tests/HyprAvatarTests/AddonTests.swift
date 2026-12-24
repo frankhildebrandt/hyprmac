@@ -301,3 +301,20 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   )
   #expect(fixture.runtime.addons.map(\.kind) == [.avatar])
 }
+
+@MainActor @Test func aRoomTellsWhereTheFigureCanStand() throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  let manifest =
+    #"{"format":1,"id":"cabin","name":"Cabin","kind":"room","main":"main.js","prompt":"A cabin","space":{"minZ":-1.8,"maxZ":1.8}}"#
+  let folder = try fixture.addon("cabin", "room", files: ["addon.json": manifest])
+  try fixture.runtime.execute(["avatar.addon.install", folder])
+  fixture.questions.removeFirst().answer(true)
+  try fixture.install("robot", "avatar")
+  let list = try fixture.runtime.execute(["avatar.addon.list"])["addons"] as? [Message] ?? []
+  let space = try #require(list.first { $0["addon"] as? String == "cabin" }?["space"] as? Message)
+  #expect(space["minZ"] as? Double == -1.8 && space["maxZ"] as? Double == 1.8)
+  #expect(space["minX"] as? Double == Floor.x.lowerBound)
+  #expect(list.first { $0["addon"] as? String == "robot" }?["space"] == nil)
+}

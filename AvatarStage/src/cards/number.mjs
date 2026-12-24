@@ -11,6 +11,9 @@ export const decimals = (values, unit = '') => (money.test(unit) ? [0] : [0, 1])
 export const format = (value, digits, locale) =>
   value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
+/** The ends of a scale with zero. below is 1 if amounts need room under the lowest bar, and moves like a value. */
+export const extremes = values => ({ low: Math.min(0, ...values), high: Math.max(0, ...values), below: Number(values.some(value => value < 0)) })
+
 /** The width of a number that counts, without the tremble of its different digits. The context already has the font. */
 const steadyWidth = (context, text) => context.measureText(text.replace(/\d/g, '0')).width
 

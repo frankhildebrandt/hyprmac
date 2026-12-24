@@ -1,6 +1,6 @@
 /** The parts of a job one below the other. A line between them fills as the work goes on. */
-import { ratings, seal } from './rating.mjs'
-import { apart, densest, glowing, ink, soft } from './style.mjs'
+import { seal } from './rating.mjs'
+import { apart, densest, glowing, ink, ratings, soft } from './style.mjs'
 import { fit, heightOf, rise } from './text.mjs'
 
 const progressOf = { open: 0, active: .5, done: 1, failed: 1 }
@@ -9,7 +9,7 @@ const progressOf = { open: 0, active: .5, done: 1, failed: 1 }
 export const values = ({ steps }) => [...steps.map(step => progressOf[step.state]), ...steps.map(step => Number(step.state === 'failed'))]
 
 /** A step in progress breathes, so its card is never finished. */
-export const isAlive = ({ steps }) => steps.some(step => step.state === 'active')
+export const pace = ({ steps }) => steps.some(step => step.state === 'active') ? 12 : undefined
 
 function rows({ steps }, box) {
   const height = Math.min(220, box.height / steps.length)
