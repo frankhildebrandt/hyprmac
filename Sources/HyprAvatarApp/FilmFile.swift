@@ -75,10 +75,19 @@ actor FilmFile {
     let end = pictures * sound.rate / fps
     speaking = Task {
       for start in stride(from: 0, to: end, by: sound.rate) {
-        try Task.checkCancellation()
-        try await audio.append(.init(sample(sound, start..<min(start + sound.rate, end))))
+        try await append(sample(sound, start..<min(start + sound.rate, end)))
       }
       audio.finish()
+    }
+  }
+
+  /// Wait for a place in the file. The receiver could wait by itself, but it does not notice that its task is cancelled
+  /// and ends the whole app if the writer stops meanwhile.
+  private func append(_ sound: CMReadySampleBuffer<CMReadOnlyDataBlockBuffer>) async throws {
+    try Task.checkCancellation()
+    while try !audio.appendImmediately(.init(sound)) {
+      guard writer.status == .writing else { throw incomplete }
+      try await Task.sleep(for: .milliseconds(10))
     }
   }
 
@@ -114,8 +123,10 @@ actor FilmFile {
     video.finish()
     try await speaking?.value
     await writer.finishWriting()
-    if writer.status != .completed { throw writer.error ?? CommandError("The film is incomplete") }
+    if writer.status != .completed { throw incomplete }
   }
+
+  private var incomplete: any Error { writer.error ?? CommandError("The film is incomplete") }
 
   /// The file disappears.
   func cancel() {
