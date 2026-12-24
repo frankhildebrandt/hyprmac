@@ -2,14 +2,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, Paragraph, Row, Table};
 
 use super::lists::draw_list;
 use super::meter::{Meter, label_width};
 use super::text::{bytes, columns, shorten, wrap};
-use super::{dim, panel};
+use super::{bold, dim, panel};
 use crate::storage::{Assessment, Category, Finding};
 use crate::texts::fill;
 use crate::tui::app::{App, Panel};
@@ -200,12 +200,8 @@ pub fn draw_details(frame: &mut Frame, app: &App, area: Rect) {
 fn details(app: &App, finding: &Finding, width: usize) -> Vec<Line<'static>> {
     let texts = app.texts.storage;
     let mut lines = vec![];
-    let mut add = |text: &str, style: Style| {
-        let wrapped = wrap(text, width).into_iter();
-        lines.extend(wrapped.map(|line| Line::styled(line, style)));
-    };
-    let bold = Style::new().add_modifier(Modifier::BOLD);
-    add(&finding.path.display().to_string(), bold);
+    let mut add = |text: &str, style| lines.extend(wrap(text, width, style));
+    add(&finding.path.display().to_string(), bold());
     let size = bytes(finding.allocated, texts.decimal);
     add(&format!("{}: {size}", texts.size), Style::new());
     add(

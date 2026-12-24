@@ -1,11 +1,11 @@
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use super::text::wrap;
-use super::{dim, panel};
+use super::{bold, dim, panel};
 use crate::model::{Commits, PullRequest, RepoReport, RepoState, Work, Worktree, WorktreeState};
 use crate::tui::app::{App, Panel};
 
@@ -136,9 +136,7 @@ impl Content<'_> {
     }
 
     fn text(&mut self, text: &str, style: Style) {
-        let lines = wrap(text, self.width);
-        self.lines
-            .extend(lines.into_iter().map(|line| Line::styled(line, style)));
+        self.lines.extend(wrap(text, self.width, style));
     }
 
     /// Divides the remaining height, so that a long section cannot hide the others.
@@ -177,8 +175,4 @@ fn share(mut free: usize, requests: &[usize]) -> Vec<usize> {
 fn headline(title: &str, count: usize) -> Line<'static> {
     let style = if count == 0 { dim() } else { bold() };
     Line::styled(format!("{title} {count}"), style)
-}
-
-fn bold() -> Style {
-    Style::new().add_modifier(Modifier::BOLD)
 }

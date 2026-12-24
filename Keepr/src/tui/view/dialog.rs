@@ -4,11 +4,10 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Paragraph};
 
-use super::key_style;
 use super::text::{columns, wrap};
+use super::{bold, key_style};
 use crate::command::Command;
 use crate::removal::Plan;
-use crate::texts::fill;
 use crate::tui::app::App;
 
 const WIDTH: u16 = 78;
@@ -16,15 +15,11 @@ const WIDTH: u16 = 78;
 pub fn draw_confirmation(frame: &mut Frame, app: &App, plan: &Plan, remove: bool, scroll: u16) {
     let texts = app.texts;
     let width = inner_width(frame);
-    let bold = Style::new().add_modifier(Modifier::BOLD);
     let mut lines = vec![];
-    let mut add = |text: &str, style: Style| {
-        let wrapped = wrap(text, width);
-        lines.extend(wrapped.into_iter().map(|line| Line::styled(line, style)));
-    };
-    add(&format!("{}: {}", texts.path, plan.path.display()), bold);
-    add(&format!("{}: {}", texts.branch, plan.branch), bold);
-    add(&format!("{}: #{}", texts.pull_request, plan.number), bold);
+    let mut add = |text: &str, style| lines.extend(wrap(text, width, style));
+    add(&format!("{}: {}", texts.path, plan.path.display()), bold());
+    add(&format!("{}: {}", texts.branch, plan.branch), bold());
+    add(&format!("{}: #{}", texts.pull_request, plan.number), bold());
     add(texts.confirm_note, Style::new());
     if plan.ignored.is_empty() {
         add(texts.no_ignored, app.palette.good());
@@ -117,20 +112,15 @@ fn draw(
     let block = Block::bordered()
         .border_type(BorderType::Double)
         .border_style(app.palette.alert())
-        .title(Line::styled(
-            format!(" {title} "),
-            Style::new().add_modifier(Modifier::BOLD),
-        ))
+        .title(Line::styled(format!(" {title} "), bold()))
         .padding(ratatui::widgets::Padding::horizontal(1));
-    let [body, footer_area] = Layout::vertical([
-        Constraint::Fill(1),
-        Constraint::Length(footer_height.min(2)),
-    ])
-    .areas(block.inner(area));
+    let [body, footer_area] =
+        Layout::vertical([Constraint::Fill(1), Constraint::Length(footer_height)])
+            .areas(block.inner(area));
     let hidden = content.saturating_sub(body.height);
     let scroll = scroll.min(hidden);
     let block = if hidden > 0 {
-        let position = fill(" ↑↓ {} ", &format!("{}/{content}", scroll + body.height));
+        let position = format!(" ↑↓ {}/{content} ", scroll + body.height);
         block.title_bottom(Line::raw(position).right_aligned())
     } else {
         block
