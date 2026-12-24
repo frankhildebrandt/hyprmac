@@ -130,3 +130,19 @@ func signInWithNoVisibleModelKeepsDictationLocal() async throws {
   #expect(plan.proofreader(model: nil) == nil)
   #expect(!fixture.mock.paths.contains("/v1/responses"))
 }
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func signingOutRevokesTheTokenEvenIfDiscoveryIsUnreachable() async throws {
+  let fixture = try PlanFixture()
+  defer { fixture.clean() }
+  await fixture.plan().signIn()
+  let plan = fixture.plan { request in
+    if request.url?.path == "/.well-known/openid-configuration" { throw URLError(.timedOut) }
+    return try await fixture.mock.send(request)
+  }
+  plan.restore()
+  await plan.signOut()
+  #expect(fixture.mock.paths.last == "/api/accounts/oauth/revoke")
+  #expect(fixture.mock.body.last?["token"] == "refresh")
+  #expect(plan.failure == nil)
+}

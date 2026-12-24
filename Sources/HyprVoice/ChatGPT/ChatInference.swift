@@ -55,8 +55,7 @@ extension ChatPlan {
   private func accessToken() async throws -> String {
     guard var updated = records,
       let index = updated.items.firstIndex(where: { $0.id == updated.selected }),
-      updated.items[index].canUsePlan, let grant = updated.items[index].grant,
-      let access = grant.access
+      let access = updated.items[index].planAccess, let grant = updated.items[index].grant
     else { throw ChatFailure.signIn }
     if grant.expires.timeIntervalSinceNow > 30 { return access }
     guard let token = grant.refresh else { throw ChatFailure.signIn }
@@ -75,12 +74,10 @@ extension ChatPlan {
       previous: grant)
     updated.items[index].grant = fresh
     do { try save(updated) } catch {
-      _ = await Task { await service.revoke(fresh.refresh, client: id) }.value
+      await service.revoke(fresh.refresh, client: id)
       throw error
     }
-    guard updated.items[index].canUsePlan, let renewed = fresh.access else {
-      throw ChatFailure.permission
-    }
+    guard let renewed = updated.items[index].planAccess else { throw ChatFailure.permission }
     try Task.checkCancellation()
     return renewed
   }

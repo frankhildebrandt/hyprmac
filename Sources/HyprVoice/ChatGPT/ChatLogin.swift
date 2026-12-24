@@ -10,6 +10,7 @@ package struct ChatLogin: Sendable {
   static let issuer = "https://auth.openai.com"
   static let resource = "https://api.openai.com/v1"
   static let token = URL(string: issuer + "/api/accounts/oauth/token")!
+  static let revocation = URL(string: issuer + "/api/accounts/oauth/revoke")!
   static let initial = "dynamic_agent_client"
   static let permission = "chatgpt.tokens.use.direct"
   private let host: String
@@ -50,14 +51,12 @@ package struct ChatLogin: Sendable {
     return url
   }
 
-  package func receive() async throws -> (String, URLRequest) {
-    let response = try await callback.receive(state: state)
-    let request = try exchange(response)
-    guard let issued = response["client_id"] ?? client else { throw ChatFailure.signIn }
-    return (issued, request)
+  package func receive() async throws -> (client: String, request: URLRequest) {
+    try exchange(await callback.receive(state: state))
   }
 
-  package func exchange(_ result: [String: String]) throws -> URLRequest {
+  package func exchange(_ result: [String: String]) throws -> (client: String, request: URLRequest)
+  {
     guard result["state"] == state, result["error"] == nil,
       result["iss"].map({ $0 == Self.issuer }) ?? true,
       let issued = result["client_id"] ?? client, !issued.isEmpty, issued != Self.initial,
@@ -65,12 +64,13 @@ package struct ChatLogin: Sendable {
       issued.utf8.allSatisfy({ (33...126).contains($0) }),
       let code = result["code"], !code.isEmpty
     else { throw ChatFailure.signIn }
-    return OAuthForm.request(
+    let request = OAuthForm.request(
       Self.token,
       [
         "grant_type": "authorization_code", "code": code, "client_id": issued,
         "code_verifier": proof.verifier, "redirect_uri": callback.redirect,
         "resource": Self.resource,
       ])
+    return (issued, request)
   }
 }
