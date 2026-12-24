@@ -53,8 +53,6 @@ fn read_repo(dir: &Path, github: &GitHub) -> Result<Repo> {
     let checkouts = git::checkouts(dir)?;
     let (main, linked) = checkouts.split_first().context("no main checkout")?;
     let remotes = git::remotes(dir)?;
-    let heads = checkouts.iter().filter_map(Checkout::commit);
-    let revisions: Vec<_> = std::iter::once("--branches").chain(heads).collect();
     let mut worktrees = vec![read_worktree(main, true, None)];
     for checkout in linked {
         let pull_request = find_pull_request(dir, checkout, &remotes, github);
@@ -62,7 +60,7 @@ fn read_repo(dir: &Path, github: &GitHub) -> Result<Repo> {
     }
     Ok(Repo {
         stashes: git::stashes(dir)?,
-        unpushed: git::unpushed(dir, &revisions)?,
+        unpushed: git::unpushed_anywhere(dir, &checkouts)?,
         remotes,
         worktrees,
     })
