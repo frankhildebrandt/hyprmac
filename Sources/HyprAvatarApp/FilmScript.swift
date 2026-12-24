@@ -21,7 +21,7 @@ struct FilmScript {
 }
 
 /// A talk with everything it needs to become a film. Later changes of the live stage do not touch it.
-@MainActor package struct FilmTalk {
+@MainActor struct FilmTalk {
   /// Turns its own pages.
   let deck: Deck
   let stage: StageState

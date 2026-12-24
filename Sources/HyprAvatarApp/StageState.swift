@@ -3,69 +3,68 @@ import HyprAvatarControl
 import HyprIPC
 
 /// Everything the stage shows. The page always receives the whole state and only draws it.
-package struct StageState: Codable, Equatable, Sendable {
+struct StageState: Codable, Equatable, Sendable {
   /// Something that plays once.
-  package struct Cue<Name: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
-    package let name: Name
+  struct Cue<Name: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
+    let name: Name
     /// A new number plays the same one again.
-    package let serial: Int
+    let serial: Int
 
     init(_ name: Name, after last: Self?) {
       (self.name, serial) = (name, (last?.serial ?? 0) + 1)
     }
   }
 
-  package struct Presenter: Codable, Equatable, Sendable {
-    package var x = 0.0
-    package var z = 0.0
-    package var yaw = 0.0
-    package var gesture: Cue<Gesture>?
+  struct Presenter: Codable, Equatable, Sendable {
+    var x = 0.0
+    var z = 0.0
+    var yaw = 0.0
+    var gesture: Cue<Gesture>?
     /// Missing in the usual mood.
-    package var mood: Mood?
-    package init() {}
+    var mood: Mood?
   }
 
-  package internal(set) var room: Room
+  var room: Room
   /// Stays when the light changes. Only choosing the empty holodeck removes it.
-  package var photo: Photo?
-  package private(set) var display: Display?
+  var photo: Photo?
+  private(set) var display: Display?
   var projections: ProjectionCycle?
-  package private(set) var timer: Countdown?
-  package var deck: Deck?
+  private(set) var timer: Countdown?
+  var deck: Deck?
   /// The stage before the first slide, as long as a talk is open.
   var opening: StageSetting?
   /// The newest one is last.
-  package private(set) var notices: [Notice]?
+  private(set) var notices: [Notice]?
   /// Counts every notice and every change, so that no two look the same.
   private var noticeSerial: Int?
-  package internal(set) var avatar = Presenter()
-  package internal(set) var figure = StageSource.axo
-  package internal(set) var place = StageSource.construct
-  package internal(set) var props: [Prop] = []
+  var avatar = Presenter()
+  var figure = StageSource.axo
+  var place = StageSource.construct
+  var props: [Prop] = []
   /// Missing for the usual look.
-  package internal(set) var design: StageDesign?
-  package private(set) var effect: Cue<Effect>?
+  var design: StageDesign?
+  private(set) var effect: Cue<Effect>?
   /// The number of the last hard cut. Missing before the first one.
-  package private(set) var cut: Int?
-  package var speech: Speech?
+  private(set) var cut: Int?
+  var speech: Speech?
   /// Missing while the stage watches no project.
-  package var watch: StageWatch?
+  var watch: StageWatch?
   /// The voice that was chosen while the app was running. Missing for the one in the configuration.
-  package var voice: Voice?
+  var voice: Voice?
   /// The figure follows the voice in the microphone. Missing while it is off.
-  package var microphone: Bool?
-  package internal(set) var camera: CameraShot
+  var microphone: Bool?
+  var camera: CameraShot
   /// The named light, as long as no single scene change has altered it.
-  package internal(set) var light: String?
+  var light: String?
 
-  package init(light: String, camera: CameraShot, lights: LightTable) throws {
+  init(light: String, camera: CameraShot, lights: LightTable) throws {
     room = try lights.room(light)
     self.light = light
     self.camera = camera
   }
 
   /// Apply one validated command. An error leaves the state unchanged.
-  package mutating func apply(
+  mutating func apply(
     _ args: [String], lights: LightTable, addons: [String: Addon] = [:], now: Date? = nil,
     visible: [Prop] = []
   ) throws {
@@ -117,7 +116,7 @@ package struct StageState: Codable, Equatable, Sendable {
   }
 
   /// Put a slide on the display or close it. Its timer starts to run.
-  package mutating func show(
+  mutating func show(
     _ slide: Display?, timer start: Countdown.Start = .goesOn, now: Date = .now
   ) {
     timer = Countdown(slide, after: timer, start: start, now: now)
@@ -160,7 +159,7 @@ package struct StageState: Codable, Equatable, Sendable {
   }
 
   /// Follow installed, updated and removed add-ons.
-  package mutating func refresh(_ addons: [String: Addon]) {
+  mutating func refresh(_ addons: [String: Addon]) {
     figure = figure.updated(addons) ?? .axo
     place = place.updated(addons) ?? .construct
     props = props.compactMap { prop in addons[prop.addon].map(prop.updated) }
@@ -169,7 +168,7 @@ package struct StageState: Codable, Equatable, Sendable {
   }
 
   /// Bring a saved scene up to date with the lights and add-ons of today. The microphone waits until somebody turns it on again.
-  package mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
+  mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
     (notices, speech, microphone) = (nil, nil, nil)
     takeDownWall()
     if let name = light, let current = try? lights.room(name) { room = current }
@@ -260,7 +259,7 @@ package struct StageState: Codable, Equatable, Sendable {
   var photos: Set<String> { Set([photo?.source, opening?.photo?.source].compactMap(\.self)) }
 
   /// The page and a client only need the place in the talk, not all of its slides. A card brings its design.
-  package func message(now: Date = .now) throws -> Message {
+  func message(now: Date = .now) throws -> Message {
     var message = try Wire.message(self)
     for key in ["opening", "voice", "projections", "watch"] { message[key] = nil }
     message["deck"] = deck?.summary

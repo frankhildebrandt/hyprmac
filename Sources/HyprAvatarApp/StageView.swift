@@ -4,8 +4,8 @@ import HyprIPC
 import WebKit
 
 /// Draws the scene. The page keeps no state of its own, so it can be reloaded at any time.
-@MainActor package final class StageView: NSObject, WKNavigationDelegate {
-  package enum Phase: Equatable {
+@MainActor final class StageView: NSObject, WKNavigationDelegate {
+  enum Phase: Equatable {
     case loading, ready
     case failed(String)
 
@@ -18,8 +18,8 @@ import WebKit
     }
   }
 
-  package let view: WKWebView
-  package private(set) var phase = Phase.loading
+  let view: WKWebView
+  private(set) var phase = Phase.loading
   private let problems = StageProblems()
   private let sizes = StageSizes()
   private var current: StageState?
@@ -27,7 +27,7 @@ import WebKit
   private var unheard: [String: Double]?
   private var isHearing = false
 
-  package init(files: URL, addons: URL? = nil, pictures: URL? = nil) {
+  init(files: URL, addons: URL? = nil, pictures: URL? = nil) {
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = .nonPersistent()
     configuration.setURLSchemeHandler(
@@ -46,7 +46,7 @@ import WebKit
   }
 
   /// Called with the source and the size of every add-on before it appears.
-  package var measured: (String, Box) -> Void {
+  var measured: (String, Box) -> Void {
     get { sizes.measured }
     set { sizes.measured = newValue }
   }
@@ -61,16 +61,16 @@ import WebKit
   var problem: String? { if case .failed(let reason) = phase { reason } else { problems.scene } }
 
   /// Why shown add-ons failed, by their ID.
-  package var addonErrors: [String: String] { problems.current(in: current) }
+  var addonErrors: [String: String] { problems.current(in: current) }
 
-  package func show(_ state: StageState) {
+  func show(_ state: StageState) {
     current = state
     guard phase == .ready else { return }
     Task { await send(state) }
   }
 
   /// Move the lips to what the microphone hears. A slow page skips to the newest sound.
-  package func hear(_ visemes: [String: Double]) {
+  func hear(_ visemes: [String: Double]) {
     unheard = visemes
     guard phase == .ready, !isHearing else { return }
     isHearing = true
@@ -85,7 +85,7 @@ import WebKit
   }
 
   /// Draw states at fixed times and return the last picture as PNG. This needs no window.
-  package func still(
+  func still(
     _ states: [(StageState, seconds: Double)], at seconds: Double, width: Int, height: Int
   ) async throws -> Data {
     let picture = try await view.callAsyncJavaScript(
@@ -98,7 +98,7 @@ import WebKit
   }
 
   /// What the stage shows right now, in the size of its window.
-  package func picture() async throws -> Data {
+  func picture() async throws -> Data {
     guard phase == .ready else { throw CommandError("The stage is not ready") }
     return try Self.picture(
       await view.callAsyncJavaScript("return avatar.picture()", contentWorld: .page))
@@ -152,23 +152,23 @@ import WebKit
   }
 
   /// A reload clears the page. Its drawing and the scene start again when it has finished.
-  package func webView(
+  func webView(
     _ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!
   ) { phase = .loading }
 
-  package func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     Task { await start() }
   }
 
-  package func webView(
+  func webView(
     _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
     withError error: any Error
   ) { fail(error) }
 
   /// WebKit may end its process under memory pressure. The scene is still here.
-  package func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
 
-  package func webView(
+  func webView(
     _ webView: WKWebView, decidePolicyFor action: WKNavigationAction
   ) async -> WKNavigationActionPolicy {
     action.request.url == StageFiles.page ? .allow : .cancel

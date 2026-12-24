@@ -3,7 +3,7 @@ import HyprAvatarControl
 import HyprIPC
 
 /// Ask the user about new add-ons. The answer may come at any later time.
-package typealias AddonConsent =
+typealias AddonConsent =
   @MainActor ([AddonManifest], _ answer: @escaping @MainActor (Bool) -> Void) -> Void
 
 /// Installs add-ons. A new one waits for the user, an update of a known one or a design without any code does not.

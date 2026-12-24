@@ -2,7 +2,7 @@ import Foundation
 import HyprIPC
 
 /// Spoken words as mono samples of 16 bits, so that sentences can be joined without another encoding.
-package struct Recording: Equatable, Sendable {
+struct Recording: Equatable, Sendable {
   let samples: Data
   let rate: Int
 

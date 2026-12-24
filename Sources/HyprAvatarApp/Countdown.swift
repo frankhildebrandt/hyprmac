@@ -3,12 +3,12 @@ import HyprAvatarControl
 import HyprIPC
 
 /// The running timer of the card on the display. It keeps its end while the app restarts.
-package struct Countdown: Codable, Equatable, Sendable {
+struct Countdown: Codable, Equatable, Sendable {
   /// What happens to a running countdown when its card is shown again.
-  package enum Start { case goesOn, againWhenOver, again }
+  enum Start { case goesOn, againWhenOver, again }
 
   let source: String
-  package let ends: Date
+  let ends: Date
 
   /// Another card always starts from the beginning.
   init?(_ display: Display?, after last: Countdown?, start: Start, now: Date = .now) {

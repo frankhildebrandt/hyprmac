@@ -3,28 +3,26 @@ import HyprAvatarControl
 import HyprConfig
 import HyprIPC
 
-package struct AvatarSettings: Equatable, Sendable {
-  package private(set) var language: AppLanguage?
-  package private(set) var light = "holodeck"
+struct AvatarSettings: Equatable, Sendable {
+  private(set) var language: AppLanguage?
+  private(set) var light = "holodeck"
   /// An own choice wins over the light that a room brings along.
   private var chosenLight = false
-  package private(set) var camera = CameraShot.auto
+  private(set) var camera = CameraShot.auto
   private var isSilent = false
   private var namedVoice: Voice?
   private var voiceChoice: VoicePatch?
   /// Used instead of the keys in the keychain.
-  package private(set) var voiceKeys: [VoiceService: String] = [:]
-  package private(set) var lights = LightTable()
+  private(set) var voiceKeys: [VoiceService: String] = [:]
+  private(set) var lights = LightTable()
   private var cast: [String] = []
   private var props: [String] = []
   /// The projects that the stage can watch, in the order of the configuration.
-  package private(set) var watches: [WatchPlan] = []
-  package private(set) var shortcuts = AppShortcuts(allowsBareKeys: true)
-
-  package init() {}
+  private(set) var watches: [WatchPlan] = []
+  private(set) var shortcuts = AppShortcuts(allowsBareKeys: true)
 
   /// Without a choice the figure speaks the language of the app. Off means no voice.
-  package var voice: Voice? { isSilent ? nil : usualVoice }
+  var voice: Voice? { isSilent ? nil : usualVoice }
 
   /// The voice of this configuration, even if it is turned off.
   var usualVoice: Voice {
@@ -34,7 +32,7 @@ package struct AvatarSettings: Equatable, Sendable {
   }
 
   /// The scene at the first launch and after a reset.
-  package func start(_ addons: [String: Addon] = [:]) throws -> StageState {
+  func start(_ addons: [String: Addon] = [:]) throws -> StageState {
     var state = try StageState(light: light, camera: camera, lights: lights)
     let commands =
       cast.map { [AvatarCommand.use.rawValue, $0] }
@@ -46,7 +44,7 @@ package struct AvatarSettings: Equatable, Sendable {
     return state
   }
 
-  package static func read(_ url: URL, addons: [String: Addon] = [:]) throws -> Self {
+  static func read(_ url: URL, addons: [String: Addon] = [:]) throws -> Self {
     var settings = Self()
     guard FileManager.default.fileExists(atPath: url.path) else { return settings }
     var defined = Set<String>()

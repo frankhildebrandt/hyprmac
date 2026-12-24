@@ -2,7 +2,7 @@ import Foundation
 import HyprAvatarControl
 
 /// A word that was recognized in a recording.
-package struct HeardWord: Sendable {
+struct HeardWord: Sendable {
   let text: String
   let span: Span
 }
