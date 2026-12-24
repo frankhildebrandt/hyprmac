@@ -9,6 +9,10 @@ enum ConfigFault {
 
   /// Read only the start of the message. The traceback below it names functions after keys from the file.
   static func lua(_ output: String) -> CommandError {
+    // The reader writes these itself when the interpreter leaves no message.
+    if ["Lua configuration timed out", "Lua interpreter failed"].contains(output) {
+      return at(nil, output)
+    }
     let start =
       /[^\n]*?luajit: (?:\(command line\):\d+: )?(?:config\.lua:(\d+): )?(?:\(command line\):\d+: )?/
     guard let match = output.prefixMatch(of: start) else { return at(nil, reason("")) }

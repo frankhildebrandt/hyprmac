@@ -104,3 +104,8 @@ private func fault(_ source: String) throws -> String {
   let source = (0..<1000).map { "word('*','\(name)\($0)')" }.joined(separator: "\n")
   #expect(try config(source).profile(for: "any").dictionaryWords.count == 1000)
 }
+
+@Test func aConfigurationThatRunsTooLongIsNamedAsSuch() throws {
+  let endless = "local x = ('a'):rep(40):find(('a*'):rep(30) .. 'b')"
+  #expect(try fault(endless) == "config.lua: Lua configuration timed out")
+}
