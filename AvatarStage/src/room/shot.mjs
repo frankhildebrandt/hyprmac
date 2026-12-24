@@ -1,7 +1,8 @@
 /** Photograph the wall and a room without everything that stands in it, exactly as the last picture showed them. */
 import { FramebufferTexture, LinearFilter, NormalBlending, Object3D, Vector2 } from 'three'
 
-const isDrawable = part => part.isMesh || part.isPoints || part.isLine || part.isSprite
+/** What the renderer draws. */
+export const isDrawable = part => part.isMesh || part.isPoints || part.isLine || part.isSprite
 
 /** Hide everything outside the kept parts. Lights stay, because the room needs them. */
 export function hideOthers(scene, kept, keepNestedLights = false) {

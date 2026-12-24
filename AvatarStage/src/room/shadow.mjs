@@ -62,8 +62,6 @@ function receiver(mask) {
   return mesh
 }
 
-export const castsOnFloor = mesh => mesh.layers.isEnabled(soft)
-
 /** Opaque parts that cast shadows also touch the floor softly. Returns the space they take up. */
 export function castOnFloor(root) {
   const shade = new Box3()

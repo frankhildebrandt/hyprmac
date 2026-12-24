@@ -155,5 +155,5 @@ export function backdrop(scene, anchor, capture = () => {}) {
   const isChanging = () => uniforms.progress.value < 1 || uniforms.fall.value >= 0
 
   return { set, stand, raise, isRaising, tick, portray, uniforms, uses: texture => texture === current.texture, clearAt: () => ruin.end, mesh: sheet,
-    get visible() { return sheet.visible }, get isChanging() { return isChanging() } }
+    get isChanging() { return isChanging() } }
 }
