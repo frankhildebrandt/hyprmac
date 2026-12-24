@@ -10,7 +10,7 @@ package struct Card: Codable, Equatable, Sendable {
   }
 
   static let contents =
-    "items, number, chart, tiles, steps, columns, table, flow, timeline, code, timer and pictures"
+    "items, number, chart, tiles, steps, decisions, columns, table, flow, timeline, code, timer and pictures"
   static let maxItems = 8
   static let itemLimit = 160
   static let maxTitle = 160
@@ -31,6 +31,7 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var chart: Chart?
   package private(set) var tiles: [Tile]?
   package private(set) var steps: [Step]?
+  package private(set) var decisions: [Decision]?
   package private(set) var columns: [Column]?
   package private(set) var table: Table?
   package private(set) var flow: Flow?
@@ -44,13 +45,15 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var qr: String?
   package private(set) var accent: String?
 
-  /// List items, values, tiles, steps, columns, rows of a table, boxes of a flow, entries of a timeline, lines of code or pictures. The figure can point at each of them.
+  /// List items, values, tiles, steps, decisions, columns, rows of a table, boxes of a flow, entries of a timeline, lines of code or pictures. The figure can point at each of them.
   package var entries: Int {
     let lines = code?.split(separator: "\n", omittingEmptySubsequences: false)
-    return [
-      items?.count, chart?.values.count, tiles?.count, steps?.count, columns?.count,
-      table?.rows.count, flow?.nodes.count, timeline?.entries.count, lines?.count, pictures?.count,
-    ].compactMap(\.self).first ?? 0
+    let counts: [Int?] = [
+      items?.count, chart?.values.count, tiles?.count, steps?.count, decisions?.count,
+      columns?.count, table?.rows.count, flow?.nodes.count, timeline?.entries.count, lines?.count,
+      pictures?.count,
+    ]
+    return counts.compactMap(\.self).first ?? 0
   }
 
   init(_ value: Any) throws {
@@ -66,6 +69,9 @@ package struct Card: Codable, Equatable, Sendable {
     chart = try fields.take("chart").map(Chart.init)
     tiles = try fields.take("tiles").map { try Self.list("tiles", 1...Tile.limit, $0, Tile.init) }
     steps = try fields.take("steps").map { try Self.list("steps", 1...Step.limit, $0, Step.init) }
+    decisions = try fields.take("decisions").map {
+      try Self.list("decisions", 1...Decision.limit, $0, Decision.init)
+    }
     columns = try fields.take("columns").map {
       try Self.list("columns", Column.range, $0, Column.init)
     }
@@ -87,8 +93,8 @@ package struct Card: Codable, Equatable, Sendable {
       throw CommandError("A card with pictures has no room for picture or qr")
     }
     let contents = [
-      items as Any?, number, chart, tiles, steps, columns, table, flow, timeline, code, timer,
-      pictures,
+      items as Any?, number, chart, tiles, steps, decisions, columns, table, flow, timeline, code,
+      timer, pictures,
     ].count {
       $0 != nil
     }
@@ -128,6 +134,7 @@ package struct Card: Codable, Equatable, Sendable {
       card.steps?[index].state = .open
       card.steps?[index].note = nil
     }
+    for index in card.decisions?.indices ?? 0..<0 { card.decisions?[index].answer = nil }
     card.flow = flow?.withoutLiveParts
     card.timeline = timeline?.withoutLiveParts
     if entries > 0 || number != nil || timer != nil { card.text = text.map { _ in "" } }
