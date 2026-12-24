@@ -72,26 +72,24 @@ func faultyStatusCardsNameTheirFault(_ json: String, _ reason: String) {
   #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
 }
 
-/// Before points had ratings, their texts stood alone in the file.
-@MainActor @Test func aSceneFromBeforeTheRatingsReturns() throws {
+/// A card can come from a version that wrote it in another way.
+@MainActor @Test func aPartThatCannotBeReadDoesNotCostTheWholeScene() throws {
   let fixture = try RuntimeFixture()
   defer { fixture.close() }
   try fixture.runtime.start()
   try fixture.runtime.execute([
-    "avatar.display.set", #"{"card":{"columns":[{"items":["Fast"]},{"items":["Slow"]}]}}"#,
+    "avatar.deck.open",
+    #"{"slides":[{"card":{"columns":[{"items":["Fast"]},{"items":["Slow"]}]}}]}"#,
   ])
-  try fixture.runtime.execute(["avatar.notice.set", #"{"title":"Tea"}"#])
+  try fixture.runtime.execute(["avatar.move", "2", "1"])
   fixture.runtime.stop()
   let scene = fixture.environment.scene
   let old = try String(contentsOf: scene, encoding: .utf8)
-    .replacing(#"{"text":"Fast"}"#, with: #""Fast""#).replacing(
-      #"{"text":"Slow"}"#, with: #""Slow""#
-    )
-    .replacing(/"serial":\d+,|,"serial":\d+/, with: "")
+    .replacing(#"{"text":"Fast"}"#, with: #""Fast""#)
   #expect(old.contains(#"["Fast"]"#))
   try old.write(to: scene, atomically: true, encoding: .utf8)
   fixture.restart()
   try fixture.runtime.start()
-  let columns = fixture.shown.last?.display?.card?.columns
-  #expect(columns?.map { $0.items.map(\.text) } == [["Fast"], ["Slow"]])
+  let shown = try #require(fixture.shown.last)
+  #expect(shown.avatar.x == 2 && shown.display == nil && shown.deck == nil)
 }
