@@ -425,7 +425,8 @@ the second process takes over the last saved state and reactivates tiling. Pausi
 quitting normally, and using Force Quit don't trigger a restart.
 
 Under `recovery`, `hyprmacctl desktop status` reports `armed` (ready), `cooldown`
-(one minute of protection against restart loops), or `off` (disabled). If the app crashes
+(one minute of protection against restart loops), or `off` (disabled). If it reports `off` while tiling is
+active, the second process was ended. Run `hyprmacctl desktop enable true` to start it again. If the app crashes
 again within that minute, it stays closed. Start it manually in that case.
 You may lose the most recent unsaved change.
 

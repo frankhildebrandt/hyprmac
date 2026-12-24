@@ -473,7 +473,8 @@ Beenden und „Sofort beenden“ lösen keinen Neustart aus.
 
 `hyprmacctl desktop status` meldet unter `recovery` die Werte `armed`
 (bereit), `cooldown` (eine Minute Schutz vor Neustartschleifen) oder
-`off` (aus). Bei einem erneuten Absturz innerhalb dieser Minute bleibt die
+`off` (aus). Steht dort bei aktivem Tiling `off`, wurde der zweite Prozess
+beendet. `hyprmacctl desktop enable true` startet ihn neu. Bei einem erneuten Absturz innerhalb dieser Minute bleibt die
 App aus. Starte sie in diesem Fall von Hand. Die letzte, noch nicht
 gespeicherte Änderung kann verloren gehen.
 
