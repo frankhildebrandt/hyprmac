@@ -32,7 +32,7 @@ struct GeneralPreferences: View {
           setup.page = .dictation
         }
       }
-      .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
+      .padding(.horizontal, 15).preferenceCard()
       if let notice = setup.installNotice ?? setup.configNotice {
         Text(verbatim: notice).foregroundStyle(.orange).font(.callout)
           .fixedSize(horizontal: false, vertical: true)
@@ -84,7 +84,7 @@ struct GeneralPreferences: View {
       }
       Spacer()
       if let button {
-        Button(action: action) { Text(verbatim: button) }.fixedSize()
+        Button(button, action: action).fixedSize()
       } else {
         ready
       }

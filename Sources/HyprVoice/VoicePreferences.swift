@@ -58,7 +58,7 @@ package struct VoicePreferences: View {
           .font(.callout).foregroundStyle(.secondary)
         }
         Spacer()
-        Button(action: setup.resetOverrides) { Text(verbatim: text("Back to Lua")) }
+        Button(text("Back to Lua"), action: setup.resetOverrides)
           .disabled(!setup.overrides.active)
       }
     }
@@ -111,4 +111,11 @@ package struct VoicePreferences: View {
       in: .rect(cornerRadius: 18))
   }
 
+}
+
+extension View {
+  /// The background of one group of settings.
+  func preferenceCard(radius: CGFloat = 16) -> some View {
+    background(.primary.opacity(0.046), in: .rect(cornerRadius: radius))
+  }
 }

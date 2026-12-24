@@ -1,7 +1,7 @@
 import HyprIPC
 
-package enum AppLanguage: String, Codable, Sendable {
-  case de, en, fr, es, it
+package enum AppLanguage: String, CaseIterable, Codable, Sendable {
+  case de, en, es, fr, it
 
   package init(_ code: String) throws {
     guard let language = Self(rawValue: code) else {

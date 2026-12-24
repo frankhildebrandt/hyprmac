@@ -34,7 +34,7 @@ struct AudioPreferences: View {
           ))
       }
       .padding(.horizontal, 14)
-      .background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
+      .preferenceCard()
 
       if setup.overrides.playback != .off {
         VStack(spacing: 7) {
