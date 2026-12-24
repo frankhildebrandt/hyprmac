@@ -20,7 +20,7 @@ private let start = Date(timeIntervalSinceReferenceDate: 0)
     let github = github
     watch = ProjectWatch(
       try WatchPlan("tea", #"{"github":["octo/tea"]}"#), text: AppText(.en), clock: clock,
-      github: { try github.ask($0) }, draw: { [weak self] in self?.walls.append($0) })
+      service: { try github.ask($1) }, draw: { [weak self] in self?.walls.append($0) })
   }
 
   /// Let the next question come up and wait for its wall.
@@ -31,6 +31,9 @@ private let start = Date(timeIntervalSinceReferenceDate: 0)
   }
 
   var caption: String { ((walls.last?["card"] as? Message)?["text"] as? String) ?? "" }
+  var gitHub: Message {
+    ((watch.status["sources"] as? Message)?["github"] as? Message) ?? [:]
+  }
   var focus: Int? { walls.last?["focus"] as? Int }
 }
 
@@ -89,7 +92,7 @@ private func pull(
   }
   let pauses = zip(times.dropFirst(), times).map { $0 - $1 }
   #expect(pauses == [120, 240, 480, 900, 900, 900])
-  #expect(desk.watch.status["error"] as? String == "GitHub: offline")
+  #expect(desk.gitHub["error"] as? String == "GitHub: offline")
 }
 
 /// One lost answer happens. The time on the wall tells the truth anyway.
@@ -102,10 +105,10 @@ private func pull(
   #expect(await desk.turn())
   #expect(desk.caption == caption)
   #expect(await desk.turn())
-  #expect(desk.caption == "No current data from GitHub · " + caption)
+  #expect(desk.caption == "No current data from GitHub (\(caption))")
   desk.github.answer = GitHubFixture.answer(open: [pull(1)])
   #expect(await desk.turn())
-  #expect(desk.caption.hasPrefix("As of ") && desk.watch.status["error"] == nil)
+  #expect(desk.caption.hasPrefix("As of ") && desk.gitHub["error"] == nil)
 }
 
 @MainActor @Test func withoutAnyAnswerTheWallSaysSo() async throws {

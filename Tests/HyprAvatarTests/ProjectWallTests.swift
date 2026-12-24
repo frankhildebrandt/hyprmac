@@ -21,7 +21,8 @@ private func items(_ lane: WorkItem.Lane, _ numbers: Int...) -> [WorkItem] {
 private func draw(
   _ report: WorkReport, taken: Date = now, isStale: Bool = false, news: String? = nil
 ) throws -> (card: Card, focus: Int) {
-  let fields = wall.display(report, taken: taken, now: now, isStale: isStale, news: news)
+  let feed = WorkFeed(report, taken: taken, isStale: isStale, news: news)
+  let fields = wall.display([.github: feed], now: now)
   let display = try DisplayPatch(Wire.encode(fields)).applied(to: nil, sources: [], side: .right)
   return (try #require(display.card), display.focus ?? 0)
 }
@@ -93,7 +94,7 @@ private func numbers(_ card: Card) -> [String] {
   let (fresh, stale) = (try draw(report).card, try draw(report, taken: old, isStale: true).card)
   let day = old.formatted(
     Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: "en")))
-  #expect(stale.text == "No current data from GitHub · As of \(day)")
+  #expect(stale.text == "No current data from GitHub (As of \(day))")
   #expect(stale.accent != nil && fresh.accent == nil)
   #expect(stale.board?.entries[0].rating == nil && fresh.board?.entries[0].rating == .good)
 }

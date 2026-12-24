@@ -14,7 +14,7 @@ import HyprIPC
   private let voices: VoiceDesk
   /// The keys from the keychain or the menu.
   private var enteredKeys: [VoiceService: VoiceKey] = [:]
-  private let github: ProjectWatch.GitHub
+  private let service: WorkSource.Service
   /// Asks for the project that the scene names.
   private var watch: ProjectWatch?
   /// Without a sound it only stops the last one.
@@ -66,7 +66,7 @@ import HyprIPC
 
   package init(
     environment: AvatarEnvironment, voice: VoiceDesk,
-    github: @escaping @Sendable (String) throws -> Data,
+    service: @escaping WorkSource.Service,
     play: @escaping @MainActor (Data?) -> Void,
     register: @escaping ([String: [String]]) throws -> Void,
     present: @escaping (StageState) -> Void, perform: @escaping (AvatarCommand) -> Void,
@@ -75,7 +75,7 @@ import HyprIPC
   ) {
     self.environment = environment
     voices = voice
-    self.github = github
+    self.service = service
     self.play = play
     files = FileDesk(environment)
     self.register = register
@@ -390,7 +390,7 @@ import HyprIPC
     guard stage?.project != watch?.plan.name else { return }
     watch?.stop()
     watch = settings.watches.first { $0.name == stage?.project }.map {
-      ProjectWatch($0, text: AppText(settings.language), clock: timers, github: github) {
+      ProjectWatch($0, text: AppText(settings.language), clock: timers, service: service) {
         [weak self] in self?.hang($0)
       }
     }

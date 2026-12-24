@@ -44,7 +44,7 @@ import HyprIPC
     return AvatarRuntime(
       environment: environment,
       voice: VoiceDesk(limit: limit, send: { try google.send($0) }, listen: listen),
-      github: { try github.ask($0) },
+      service: { try github.ask($1) },
       play: { [weak self] in self?.sounds.append($0) }, register: { _ in },
       present: { [weak self] in self?.shown.append($0) },
       perform: { [weak self] in self?.actions.append($0) }, activity: { ["stage": "ready"] },

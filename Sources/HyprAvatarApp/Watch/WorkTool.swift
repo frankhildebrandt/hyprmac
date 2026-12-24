@@ -1,20 +1,23 @@
 import Foundation
 import HyprIPC
 
-/// Asks GitHub with the command line tool gh. The user has signed in there, so HyprAvatar never sees a key.
-struct GitHubTool: Sendable {
-  var programs = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"]
+/// Asks a service with its command line tool. The user has signed in there, so HyprAvatar never sees a key.
+struct WorkTool: Sendable {
+  var folders = ["/opt/homebrew/bin", "/usr/local/bin"]
   var patience = 30.0
 
   /// Wait for the answer. This belongs on a background queue.
-  func ask(_ query: String) throws -> Data {
+  func ask(_ source: WorkSource, _ question: String) throws -> Data {
+    let service = source.rawValue
+    let programs = folders.map { "\($0)/\(source.program)" }
     guard let program = programs.first(where: FileManager.default.isExecutableFile) else {
       throw CommandError(
-        "GitHub needs the command line tool gh. Install it and sign in with gh auth login.")
+        "\(service) needs the command line tool \(source.program). Install it and sign in with \(source.signIn)."
+      )
     }
     let process = Process()
     process.executableURL = URL(filePath: program)
-    process.arguments = ["api", "graphql", "-f", "query=" + query]
+    process.arguments = source.arguments(question)
     let (output, errors) = (Pipe(), Pipe())
     (process.standardOutput, process.standardError) = (output, errors)
     process.standardInput = FileHandle.nullDevice
@@ -28,12 +31,32 @@ struct GitHubTool: Sendable {
     process.waitUntilExit()
     limit.cancel()
     guard process.terminationReason == .exit else {
-      throw CommandError("GitHub did not answer in time")
+      throw CommandError("\(service) did not answer in time")
     }
     guard process.terminationStatus == 0 else {
       throw CommandError(
-        "GitHub: " + reason.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
+        "\(service): " + reason.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
     }
     return answer
+  }
+}
+
+extension WorkSource {
+  fileprivate var program: String {
+    switch self {
+    case .github: "gh"
+    }
+  }
+
+  fileprivate var signIn: String {
+    switch self {
+    case .github: "gh auth login"
+    }
+  }
+
+  fileprivate func arguments(_ question: String) -> [String] {
+    switch self {
+    case .github: ["api", "graphql", "-f", "query=" + question]
+    }
   }
 }

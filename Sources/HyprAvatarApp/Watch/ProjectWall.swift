@@ -11,31 +11,37 @@ struct ProjectWall {
   let text: AppText
 
   /// The fields of avatar.display.set. The figure points at the news.
-  func display(
-    _ report: WorkReport, taken: Date, now: Date, isStale: Bool, news: String?
-  ) -> Message {
+  func display(_ feeds: [WorkSource: WorkFeed], now: Date) -> Message {
+    var card: Message = ["title": project]
+    if feeds.values.allSatisfy(\.isStale) { card["accent"] = Self.faded }
+    guard let report = feeds[.github]?.last?.report else {
+      card["text"] = ages(feeds, now: now).joined(separator: " · ")
+      return ["card": card]
+    }
+    let news = feeds.values.compactMap(\.news).first
     let chosen = WorkChoice.from(report.items, news: news)
     let hidden = report.items.count - chosen.count + report.omitted
-    var caption: [String] = []
-    if isStale { caption.append(text("No current data from %@", "GitHub")) }
-    caption.append(text("As of %@", time(taken, now: now)))
-    if hidden > 0 { caption.append(text("%@ more not shown", String(hidden))) }
-    var card: Message = ["title": project, "text": caption.joined(separator: " · ")]
+    let rest = hidden > 0 ? [text("%@ more not shown", String(hidden))] : []
+    card["text"] = (ages(feeds, now: now) + rest).joined(separator: " · ")
     if chosen.isEmpty {
       (card["items"], card["bullets"]) = ([text("Nothing open")], true)
     } else {
       card["board"] = [
         "lanes": WorkItem.Lane.allCases.map(name),
-        "entries": chosen.map { entry($0, isStale: isStale) },
+        "entries": chosen.map { entry($0, isStale: feeds[.github]?.isStale == true) },
       ]
     }
-    if isStale { card["accent"] = Self.faded }
     return ["card": card, "focus": chosen.firstIndex { $0.id == news }.map { $0 + 1 } ?? 0]
   }
 
-  /// The first answer has not arrived, so there is nothing to show yet.
-  var unknown: Message {
-    ["card": ["title": project, "text": text("No current data from %@", "GitHub")]]
+  /// Names every service without current data. The oldest answer counts for the others.
+  private func ages(_ feeds: [WorkSource: WorkFeed], now: Date) -> [String] {
+    let silent = WorkSource.allCases.filter { feeds[$0]?.isStale == true }.map { source in
+      let taken = feeds[source]?.last.map { " (\(text("As of %@", time($0.taken, now: now))))" }
+      return text("No current data from %@", source.rawValue) + (taken ?? "")
+    }
+    let oldest = feeds.values.filter { !$0.isStale }.compactMap(\.last?.taken).min()
+    return silent + (oldest.map { [text("As of %@", time($0, now: now))] } ?? [])
   }
 
   /// Old news has no colour, so that nobody takes it for the current state.

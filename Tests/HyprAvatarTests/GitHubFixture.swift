@@ -2,6 +2,8 @@ import Foundation
 import HyprIPC
 import Synchronization
 
+@testable import HyprAvatarApp
+
 /// An answer of GitHub for one repository. The viewer is called me.
 enum GitHubFixture {
   static let now = Date(timeIntervalSince1970: 1_798_146_000)
@@ -59,5 +61,19 @@ final class FakeGitHub: Sendable {
       guard let answer = $0.answer else { throw CommandError("GitHub: offline") }
       return answer
     }
+  }
+}
+
+extension WorkFeed {
+  /// A service that has just said this. Somebody has reviewed the news since the answer before.
+  init(_ report: WorkReport, taken: Date, isStale: Bool = false, news: String? = nil) {
+    self.init()
+    arrive(.success(report), asked: taken)
+    var report = report
+    if let index = report.items.firstIndex(where: { $0.id == news }) {
+      report.items[index].reviewed = taken
+      arrive(.success(report), asked: taken)
+    }
+    for _ in 0..<(isStale ? 2 : 0) { arrive(.failure(CommandError("offline")), asked: taken) }
   }
 }

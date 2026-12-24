@@ -31,7 +31,8 @@ extension RuntimeFixture {
   #expect(fixture.display?.size == .large)
   let status = try fixture.status()
   #expect((status["watch"] as? Message)?["project"] as? String == "tea")
-  #expect((status["watch"] as? Message)?["updated"] is String)
+  let sources = (status["watch"] as? Message)?["sources"] as? Message
+  #expect((sources?["github"] as? Message)?["updated"] is String)
   #expect(status["watches"] as? [String] == ["tea"])
 }
 

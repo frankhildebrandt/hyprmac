@@ -7,25 +7,27 @@ import Testing
 
 /// A program that stands in for gh. Nothing reaches the network.
 private func withTool(
-  _ script: String, patience: Double = 30, _ check: (GitHubTool) throws -> Void
+  _ script: String, patience: Double = 30, _ check: (WorkTool) throws -> Void
 ) throws {
-  let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: file) }
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: folder) }
+  let file = folder.appending(path: "gh")
   try ("#!/bin/sh\n" + script).write(to: file, atomically: true, encoding: .utf8)
   try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
-  try check(GitHubTool(programs: ["/missing/gh", file.path], patience: patience))
+  try check(WorkTool(folders: ["/missing", folder.path], patience: patience))
 }
 
 @Test func theToolGetsTheQuestionAndReturnsTheAnswer() throws {
   try withTool(#"echo "$@"; echo "a hint" >&2"#) { tool in
-    let answer = String(decoding: try tool.ask("{ viewer { login } }"), as: UTF8.self)
+    let answer = String(decoding: try tool.ask(.github, "{ viewer { login } }"), as: UTF8.self)
     #expect(answer == "api graphql -f query={ viewer { login } }\n")
   }
 }
 
 @Test func aFailureNamesItsReason() throws {
   try withTool(#"echo '{"data":null}'; echo "gh: Not signed in" >&2; exit 4"#) { tool in
-    let error = #expect(throws: CommandError.self) { try tool.ask("{}") }
+    let error = #expect(throws: CommandError.self) { try tool.ask(.github, "{}") }
     #expect(error?.message == "GitHub: gh: Not signed in", "\(error?.message ?? "")")
   }
 }
@@ -33,7 +35,7 @@ private func withTool(
 @Test func aToolThatHangsIsStopped() throws {
   try withTool("exec sleep 20", patience: 1) { tool in
     let start = ContinuousClock.now
-    let error = #expect(throws: CommandError.self) { try tool.ask("{}") }
+    let error = #expect(throws: CommandError.self) { try tool.ask(.github, "{}") }
     #expect(error?.message.contains("did not answer") == true)
     #expect(ContinuousClock.now - start < .seconds(10))
   }
@@ -41,7 +43,7 @@ private func withTool(
 
 @Test func aMissingToolIsNamed() {
   let error = #expect(throws: CommandError.self) {
-    try GitHubTool(programs: ["/missing/gh"]).ask("{}")
+    try WorkTool(folders: ["/missing"]).ask(.github, "{}")
   }
   #expect(error?.message.contains("gh auth login") == true)
 }
