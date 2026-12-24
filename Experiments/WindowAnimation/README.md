@@ -10,11 +10,12 @@ von einem Fenster am Bildschirmrand auf den angeschlossenen Monitoren bleibt.
 Der [SkyLight-Versuch](SkyLight.md) vergleicht private Fensteroperationen
 am eigenen Fenster und an dem eines zweiten Prozesses.
 
-Der separate [Live-Test](LiveTest.md) verändert vorübergehend drei ausdrücklich
-ausgewählte Fenster laufender Anwendungen. `--live` bewegt sie direkt per
-Accessibility. `--snapshot` nimmt bei Bedarf Bilder auf, `--stream` hält sie
-über drei laufende SCStreams bereit. Beide animieren Standbilder und setzen
-die Ziele einmalig.
+Der abgeschlossene [Live-Test](LiveTest.md) veränderte vorübergehend drei
+ausdrücklich ausgewählte Fenster laufender Anwendungen. `--live` bewegte sie
+direkt per Accessibility. `--snapshot` nahm bei Bedarf Bilder auf, `--stream`
+hielt sie über drei laufende SCStreams bereit. Beide animierten Standbilder und
+setzten die Ziele einmalig. Diese drei Modi sind entfernt, ihr Code steht im
+[letzten Stand mit Live-Test](https://github.com/frankhildebrandt/hyprmac/tree/ae640721aea0ae7c5b6b5fc7d8a78716f600e399/Experiments/WindowAnimation).
 
 Der [Overlay-Versuch](ParkingOverlay.md) vergleicht die Pixel in den freien
 Monitorecken vor dem Parken, mit abgedecktem Fensterrest und nach einem

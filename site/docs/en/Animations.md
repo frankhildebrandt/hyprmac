@@ -166,8 +166,8 @@ continuous operation after 11–36 ms. The adaptive mask therefore remains exper
 The [animation prototype](../../../Experiments/WindowAnimation/README.md) tests movement, resizing,
 and reversal using AppKit and Accessibility. In the [live test with three
 apps](../../../Experiments/WindowAnimation/LiveTest.md), synchronous AX calls on the main thread
-blocked other windows. The experiment therefore limits operations in progress to one per window
-and skips obsolete intermediate targets.
+blocked other windows. The experiment therefore limited operations in progress to one per window
+and skipped obsolete intermediate targets.
 
 | Experiment | What to watch for |
 | --- | --- |
