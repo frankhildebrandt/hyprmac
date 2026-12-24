@@ -8,6 +8,7 @@ export const border = .075
 /**
  * The largest width and height, beside the figure and above it in windows narrower than tall. The large
  * one is a wall for a talk. In the cinema the slide counts and the figure stands small in front of its edge.
+ * Display.space in StageLayout.swift keeps props out of these places.
  */
 export const sizes = {
   normal: { tall: .97, beside: 2.3, above: 1.7, height: 1.3, bottom: .35, middle: .92, back: -.25 },

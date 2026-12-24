@@ -1,7 +1,7 @@
 import HyprAvatarControl
 import WebKit
 
-/// Receives how much space an add-on takes. The page can send nothing but its source and six numbers.
+/// Receives how much space an add-on takes. This channel accepts only a source and six numbers.
 @MainActor final class StageSizes: NSObject, WKScriptMessageHandler {
   static let name = "size"
   var measured: (String, Box) -> Void = { _, _ in }

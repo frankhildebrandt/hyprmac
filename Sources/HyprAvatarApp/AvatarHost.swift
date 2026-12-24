@@ -185,7 +185,7 @@ import HyprWindowing
     runtime.microphoneFailed(reason)
   }
 
-  /// Quit after the reply has reached the client that asked for it.
+  /// Commands that need a window or the app itself. The Task lets the reply to quit reach its client first.
   private func perform(_ command: AvatarCommand) {
     switch command {
     case .activate: window.activate()

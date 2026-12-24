@@ -82,7 +82,7 @@ extension StageState {
     show(nil)
   }
 
-  /// The empty stage on which the talk of a film begins, without anything that an open talk has done.
+  /// The stage on which the talk of a film begins, without anything that an open talk has done.
   func beforeTalk(_ lights: LightTable, _ addons: [String: Addon]) -> StageState {
     var stage = self
     stage.close(addons)
