@@ -83,6 +83,7 @@ import Testing
 
 @Test(arguments: [
   "{}", #"{"file":"one.png"}"#, #"{"side":"top"}"#, #"{"zoom":9}"#, #"{"transition":"spin"}"#,
+  #"{"projection":"wipe"}"#, #"{"projection":1}"#,
   #"{"point":{"x":0.5}}"#, #"{"point":{"x":0.5,"y":2}}"#, #"{"point":{"x":0.5,"y":0.5,"r":1}}"#,
   #"{"point":7}"#, #"{"title":"One"}"#, #"{"point":{"x":0.5,"y":0.5,"width":0.2}}"#,
 ])
@@ -109,4 +110,13 @@ func anInvalidDisplayIsRejected(_ json: String) {
   talk.fixture.restart()
   try talk.fixture.runtime.start()
   #expect(talk.display == nil)
+}
+
+@Test(arguments: ["unfold", "scan", "tiles", "line"])
+func projectionAndSlideTransitionAreIndependent(_ projection: String) throws {
+  let json = #"{"card":{"title":"Hi"},"projection":"\#(projection)","transition":"slide"}"#
+  let slide = try DisplayPatch(json).applied(to: nil, sources: [], side: .right)
+  let fields = try Wire.decode(String(decoding: JSONEncoder().encode(slide), as: UTF8.self))
+  #expect(fields["projection"] as? String == projection)
+  #expect(slide.transition == .slide)
 }

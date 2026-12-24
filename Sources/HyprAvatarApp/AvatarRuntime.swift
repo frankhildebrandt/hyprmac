@@ -185,7 +185,11 @@ import HyprIPC
     case .status: return try status(next)
     case .activate, .askForVoiceKey, .quit: perform(command)
     case .reload: try reload()
-    case .resetScene: try show(settings.start(desk.addons))
+    case .resetScene:
+      var reset = try settings.start(desk.addons)
+      next.show(nil)
+      reset.projections = next.projections
+      show(reset)
     case .setPhoto:
       let patch = try PhotoPatch(args[1])
       let photo = try patch.applied(to: next.photo, source: patch.file.map(files.photos.take))

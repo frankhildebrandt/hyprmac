@@ -13,7 +13,7 @@ camera shows only the figure there, with `full`, `half`, `close` or `side`, the 
 the **Presentation** menu or pass the absolute path:
 
 ```sh
-hyprmacctl avatar display set '{ "file": "/Users/me/Slides/sales.png" }'
+hyprmacctl avatar display set '{ "projection": "scan", "file": "/Users/me/Slides/sales.png" }'
 hyprmacctl avatar display set '{ "zoom": 2, "point": { "x": 0.8, "y": 0.4, "width": 0.2, "height": 0.5 } }'
 hyprmacctl avatar display set '{ "zoom": 1, "point": null }'
 hyprmacctl avatar display remove
@@ -50,7 +50,23 @@ gesture or on the way to another mark, the figure takes its arm back.
 | `zoom` | Magnification from `1` to `6` around the detail. |
 | `side` | `left` or `right`. By default the display opens where props take less space and then stays on its side. |
 | `size` | `normal`, `large` or `cinema`. `large` turns the display into a screen for [talks](#talks). With `cinema` it fills almost the whole window and the figure stands small in front of it. |
-| `transition` | Change to the next slide: `dissolve`, `wipe`, `slide` or `cut`. The default is `dissolve`. |
+| `projection` | How the glass opens and closes. The four styles rotate automatically. |
+| `transition` | Slide changes on open glass. `dissolve` blends photos smoothly (default), `wipe` sweeps across the image for comparisons, `slide` pushes the next page into view and `cut` switches instantly, for example on a cue. |
+
+| Projection | Opening and closing | Good for |
+| --- | --- | --- |
+| `unfold` | A rippling fan of light spreads out. The glass gathers into a stroke as it closes. | Welcomes |
+| `scan` | Rows of light rise from below. A point of light remains at the end. | Measurements |
+| `tiles` | Groups of tiles join and dissolve in staggered columns. | Diagrams |
+| `line` | A fine horizontal line widens into a pane. Separate ribbons contract at the end. | Quiet titles |
+
+The lens lights up first and goes dark last. Opening takes 1.6 seconds and closing
+takes 1.1 seconds. Automatic selection follows the table after each opening,
+including an explicit choice. After `line` it returns to `unfold`. Switching sides
+or showing the display again after `remove` opens it anew. While it closes, only
+the last pending request counts. A new slide on the same open glass, `point`,
+`zoom` and `size` keep the current projection. This also applies when going
+straight into a talk.
 
 A video starts as soon as it appears and then keeps showing its last frame. It has no
 sound yet. In a talk with `autoplay`, the slide waits for its end. Videos in H.264 are
@@ -476,6 +492,7 @@ You can also write a talk as text and open the file in the same way:
 
 ````markdown
 ---
+projection: line
 transition: slide
 ---
 
@@ -525,7 +542,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
 
 Between two `---` at the beginning of the file you set values for the whole talk, one
-per line: `design`, `size`, `side`, `transition`, `autoplay`, `loop` and `seconds`. `title`,
+per line: `design`, `size`, `side`, `projection`, `transition`, `autoplay`, `loop` and `seconds`. `title`,
 `author` and `date` may stand there too and have no effect. A card shows only one kind
 of content, for example a list or a table. A slide holds up to 8 points of 160
 characters each, 8 steps of 100 characters each, 8 table rows with 6 columns, 20 lines
@@ -539,8 +556,8 @@ For full control, pass a list. Every slide has the fields of the
 [presentation display](#presentation-display):
 
 ```sh
-hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
-  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen.", "gesture": "wave" },
+hyprmacctl avatar deck open '{ "projection": "unfold", "transition": "slide", "slides": [
+  { "projection": "line", "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen.", "gesture": "wave" },
   { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
   { "file": "/Users/me/Slides/sales.png", "notes": "Erst das ganze Bild zeigen." },
   { "point": { "x": 0.8, "y": 0.4 }, "zoom": 2, "notes": "Dann das vierte Quartal." }] }'
@@ -562,7 +579,7 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `loop` | `true` begins again after the last slide, for example at a stand. |
 | `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. Points that appear one by one share the time. |
 | `size` | `normal`, `large` or `cinema`. The default is `large`. A slide can have its own size. |
-| `side`, `transition` | As for the presentation display, for all slides without their own value. |
+| `side`, `projection`, `transition` | As for the presentation display, for all slides without their own value. |
 | `design` | ID of an installed [company design](AvatarAddons.md#a-company-design) with colours, logo and font for all cards of the talk. `hologram` is the usual look. |
 
 - If a card starts with `"shown": 1`, `next` first reveals its other entries. The
@@ -680,6 +697,15 @@ is the file in its place.
 
 - In a film the talk always runs by itself, even without `autoplay`, and only once, even with
   `loop`. The time of each slide follows the same rules as live.
+- The film of an open talk starts on slide 1. If you also started there live,
+  the film reuses the projection actually shown for that slide, even if the glass
+  was already open when the talk began. If you started later live, the film uses
+  the choice for slide 1 or starts automatically with `unfold`.
+  If slide 1 shows nothing on the display, the film uses the choice of the first slide
+  with content or `unfold`.
+- A separate deck starts its own sequence with `unfold` or the specified projection
+  and can start later with `slide`. Skipping slides live or closing the display
+  during the talk can change the sequence of openings.
 - The film begins with the room, the light and the props that were on stage before the talk.
   Open notices stay out of it. It ends with the last slide.
 - With a [voice](#voice), the export waits until every sentence is there. If one fails, it

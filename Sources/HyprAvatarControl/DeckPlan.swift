@@ -24,6 +24,7 @@ package struct DeckPlan {
   private let slides: [Entry]
   private let size: Display.Size
   private let side: Display.Side?
+  private let projection: Display.Projection?
   private let transition: Display.Transition?
   private let seconds: Double?
   private let isPlaying: Bool
@@ -38,6 +39,7 @@ package struct DeckPlan {
     document = try fields.path("file", of: "a document")
     size = try fields.choice("size") ?? .large
     side = try fields.choice("side")
+    projection = try fields.choice("projection")
     transition = try fields.choice("transition")
     seconds = try fields.optionalNumber("seconds", in: Self.seconds)
     isPlaying = try fields.flag("autoplay")
@@ -97,6 +99,7 @@ package struct DeckPlan {
               var display = try patch.applied(
                 to: hasContent ? nil : previous, sources: patch.files.map(picture), side: side,
                 size: size)
+              display.projection = display.projection ?? projection
               display.transition = display.transition ?? transition
               return display
             } ?? previous
@@ -123,6 +126,7 @@ package struct DeckPlan {
   private func display(_ page: String, _ side: Display.Side) -> Display {
     var display = Display(source: page, side: side)
     (display.size, display.transition) = (size, transition)
+    display.projection = projection
     return display
   }
 
@@ -271,10 +275,8 @@ extension DeckPlan {
           "The company design that all cards of the talk wear, as the ID of an add-on of the kind design: colours, logo and fonts, "
           + "also in films and PDFs. avatar_addon_list names them, hologram is the usual look. Leave out accent in the cards.",
       ],
-      "transition": [
-        "type": "string", "enum": Display.Transition.allCases.map(\.rawValue),
-        "description": "For every slide without its own",
-      ],
+      "projection": Display.projectionSchema,
+      "transition": Display.transitionSchema,
     ])
     fields["description"] = "Use either file or slides. The other fields go with both."
     return fields

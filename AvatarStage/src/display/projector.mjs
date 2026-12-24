@@ -43,12 +43,12 @@ const shade = `
 
 const glint = `
   varying vec2 v;
-  uniform float alpha;
+  uniform float lamp;
   uniform vec3 gleam;
   void main() {
     vec2 p = (v - .5) * 2.;
     float glow = exp(-length(p * vec2(4., 3.))) + .73 * exp(-abs(p.x)*3. - abs(p.y)*23.);
-    gl_FragColor = vec4(gleam, alpha * .91 * glow * (1. - smoothstep(.68, 1., length(p))));
+    gl_FragColor = vec4(gleam, lamp * .91 * glow * (1. - smoothstep(.68, 1., length(p))));
   }`
 
 export function projector(panel, fan, layer) {

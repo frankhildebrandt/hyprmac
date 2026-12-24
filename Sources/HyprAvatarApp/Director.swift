@@ -52,7 +52,7 @@ import HyprIPC
     let problems = next.rehearse(deck, lights: lights, addons: addons)
     next.open(addons)
     next.prepare(deck, after: -1, lights: lights, addons: addons)
-    var reply = turn(&next, to: deck, isNew: true)
+    var reply = turn(&next, to: deck, isNew: true, beginning: true)
     reply["problems"] = problems.isEmpty ? nil : problems
     reply["seconds"] = deck.isPlaying ? (deck.length(voice.lengths) + Deck.farewell).rounded() : nil
     return reply
@@ -83,7 +83,9 @@ import HyprIPC
   }
 
   /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
-  private func turn(_ next: inout StageState, to deck: Deck, isNew: Bool) -> Message {
+  private func turn(
+    _ next: inout StageState, to deck: Deck, isNew: Bool, beginning: Bool = false
+  ) -> Message {
     var problems: [String] = []
     if isNew {
       let (lights, addons) = equipment()
@@ -101,6 +103,9 @@ import HyprIPC
       deck.display,
       timer: hasOwnCard ? .again : isNew && deck.isAtFirstSlide ? .againWhenOver : .goesOn,
       on: &next)
+    if beginning, deck.isAtFirstSlide, let style = next.display?.projection {
+      next.deck?.openingProjection = style
+    }
     if isNew, let text = deck.slide.say {
       say(
         text, on: next, isSilent: deck.slide.silent == true, subtitles: deck.slide.subtitles)

@@ -23,14 +23,15 @@ export function display(scene, report, load, createCard) {
   plate.panel.visible = false
   plate.panel.add(blocks.mesh)
   scene.add(plate.panel)
-  let frame, attention, grown, presence, suspension, deck, side, foreground, housing
+  let requestedAt, frame, attention, grown, presence, suspension, deck, side, foreground, housing
   const progress = follow(0, .9), talking = follow(0, .9)
   const space = new Box3(), base = new Box3()
 
   /** The previous slide stays until the next one has loaded. */
   function request(time) {
     const slide = content.ready(time)
-    if (slide || content.isEmpty) shown.set(slide, time)
+    if (slide || content.isEmpty) shown.set(slide, requestedAt ?? time)
+    requestedAt = undefined
   }
 
   /** The place of a point of the slide in the room. */
@@ -63,6 +64,8 @@ export function display(scene, report, load, createCard) {
 
   /** A timer names the seconds that are left. */
   function set(slide, talk, timer, time) {
+    requestedAt = time
+    if (time !== undefined) shown.prepare(slide, time)
     content.set(slide && timer ? { ...slide, ends: time + timer.remaining } : slide)
     deck = talk
   }
@@ -93,12 +96,15 @@ export function display(scene, report, load, createCard) {
     const outside = beyond(frame, mark, room)
     suspension ??= follow(outside, .9)
     suspension.go(outside, time)
-    const lift = suspension.at(time), state = { ...now, ...advance(time), alpha: now.alpha * present }
+    const lift = suspension.at(time)
+    const state = {
+      ...now, ...advance(time), alpha: now.alpha * present, lamp: now.lamp * present, retire: Math.max(now.retire, 1 - present),
+    }
     const { texture, emerged } = blocksAt(now)
     blocks.show(content.blocks(texture), emerged * present, frame)
     function position(source) {
       foreground = present > 0 && (outside || source?.model) ? plate.panel : undefined
-      plate.place(frame, mark, lift, source)
+      plate.place(frame, mark, lift, source, now.opened)
       plate.show(state, time)
       plate.panel.updateMatrixWorld()
       if (now.takesRoom) reserve(frame, mark)

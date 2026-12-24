@@ -157,3 +157,30 @@ func aHeadWithoutAUsualNumberIsAnError(_ value: String) throws {
   let message = try Wire.decode(#"{"x":-1e310}"#)
   #expect(throws: CommandError.self) { try Wire.encode(message) }
 }
+
+@Test func aSlideOverridesTheProjectionAndTransitionIndependently() throws {
+  let deck = try slides(
+    """
+    ---
+    projection: scan
+    transition: wipe
+    ---
+    # A
+    ```slide
+    {"projection":"line"}
+    ```
+    # B
+    ```slide
+    {"transition":"cut"}
+    ```
+    """)
+  #expect(deck.map(\.display?.projection) == [.line, .scan])
+  #expect(deck.map(\.display?.transition) == [.wipe, .cut])
+}
+
+@Test func theProjectionAppliesToEveryPageOfAPDF() throws {
+  let deck = try DeckPlan(#"{"file":"/a.pdf","projection":"tiles","transition":"slide"}"#)
+    .deck(pages: ["a", "b"], side: .right) { $0 }
+  #expect(deck.slides.map(\.display?.projection) == [.tiles, .tiles])
+  #expect(deck.slides.map(\.display?.transition) == [.slide, .slide])
+}

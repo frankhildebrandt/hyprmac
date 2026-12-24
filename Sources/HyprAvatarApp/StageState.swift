@@ -29,6 +29,7 @@ package struct StageState: Codable, Equatable, Sendable {
   /// Stays when the light changes.
   package var photo: Photo?
   package private(set) var display: Display?
+  var projections: ProjectionCycle?
   package private(set) var timer: Countdown?
   package var deck: Deck?
   /// The stage before the first slide, as long as a talk is open.
@@ -116,7 +117,9 @@ package struct StageState: Codable, Equatable, Sendable {
     _ slide: Display?, timer start: Countdown.Start = .goesOn, now: Date = .now
   ) {
     timer = Countdown(slide, after: timer, start: start, now: now)
-    display = slide
+    var cycle = projections ?? ProjectionCycle()
+    display = cycle.show(slide, after: display, now: now)
+    projections = cycle
     makeWay()
   }
 
@@ -254,7 +257,7 @@ package struct StageState: Codable, Equatable, Sendable {
   /// The page and a client only need the place in the talk, not all of its slides. A card brings its design.
   package func message(now: Date = .now) throws -> Message {
     var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
-    (message["opening"], message["voice"]) = (nil, nil)
+    for key in ["opening", "voice", "projections"] { message[key] = nil }
     message["deck"] = deck?.summary
     message["timer"] = timer?.message(now)
     message["design"] = design?.addon

@@ -2,6 +2,9 @@
 package struct Display: Codable, Equatable, Sendable {
   package enum Side: String, CaseIterable, Codable, Sendable { case left, right }
   package enum Size: String, CaseIterable, Codable, Sendable { case normal, large, cinema }
+  package enum Projection: String, CaseIterable, Codable, Sendable {
+    case unfold, scan, tiles, line
+  }
   package enum Transition: String, CaseIterable, Codable, Sendable {
     case dissolve, wipe, slide, cut
   }
@@ -31,6 +34,8 @@ package struct Display: Codable, Equatable, Sendable {
   package var point: Point?
   /// A movie starts again at its end. Otherwise the last frame stays.
   package var loop: Bool?
+  /// The effect requested when this slide opens the glass.
+  package var projection: Projection?
   /// How this slide replaced the previous one.
   package var transition: Transition?
 

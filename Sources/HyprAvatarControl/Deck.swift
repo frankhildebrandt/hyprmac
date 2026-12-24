@@ -4,7 +4,7 @@ import HyprIPC
 package struct Deck: Codable, Equatable, Sendable {
   package struct Slide: Codable, Equatable, Sendable {
     /// Missing while only the stage is seen.
-    package let display: Display?
+    package fileprivate(set) var display: Display?
     /// What the presenter wants to say. The stage does not show it.
     package let notes: String?
     /// Played once when the slide appears.
@@ -28,6 +28,8 @@ package struct Deck: Codable, Equatable, Sendable {
   /// The seconds after the last slide of a talk that plays by itself, until the stage is tidied up.
   package static let farewell = 5.0
   package let slides: [Slide]
+  /// The projection actually used when a live talk started on its first slide.
+  package var openingProjection: Display.Projection?
   private var step = 0
   /// Turns its own pages and ends a moment after the last slide.
   package private(set) var isPlaying: Bool
@@ -92,6 +94,8 @@ package struct Deck: Codable, Equatable, Sendable {
 
   /// The same talk as a film shows it: it turns its own pages once from this slide to the end.
   package func film(from slide: Int = 1) throws -> Deck {
+    var slides = slides
+    if let openingProjection, !slides.isEmpty { slides[0].display?.projection = openingProjection }
     var film = Deck(slides, isPlaying: true)
     try film.go(String(slide))
     return film

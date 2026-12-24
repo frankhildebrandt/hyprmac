@@ -118,6 +118,38 @@ import Testing
   }
 }
 
+@Test func theDisplayAndDeckToolsExplainEachProjectionAndSlideTransition() throws {
+  for (name, field) in [("avatar.display.set", "display"), ("avatar.deck.open", "deck")] {
+    let command = try #require(Command.all.first { $0.name == name })
+    let input = try #require(command.schema["inputSchema"] as? Object)
+    let argument = try #require((input["properties"] as? Object)?[field] as? Object)
+    let fields = try #require(argument["properties"] as? Object)
+    for (key, values) in [
+      "projection": ["unfold", "scan", "tiles", "line"],
+      "transition": ["dissolve", "wipe", "slide", "cut"],
+    ] {
+      let choice = try #require(fields[key] as? Object)
+      #expect(choice["enum"] as? [String] == values)
+      let help = try #require(choice["description"] as? String)
+      for value in values { #expect(help.contains(value)) }
+    }
+  }
+}
+
+@Test func anAgentAndTheCommandLineSendTheSameProjection() throws {
+  let display = #"{"card":{"title":"Hi"},"projection":"scan","transition":"wipe"}"#
+  let request =
+    #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"avatar_display_set","arguments":{"display":\#(display)}}}"#
+  var received: [String] = []
+  let reply = RPC.reply(request, mcp: true) { args in
+    received = args
+    return [:]
+  }
+  #expect(reply?.contains("error") == false)
+  #expect(received == ["avatar.display.set", display])
+  #expect(try Client.request(["avatar", "display", "set", display]) == Client.request(received))
+}
+
 @Test(arguments: Card.Chart.Kind.allCases)
 func anAgentLearnsWhichChartFitsItsQuestion(_ kind: Card.Chart.Kind) throws {
   let command = try #require(Command.all.first { $0.name == "avatar.display.set" })
