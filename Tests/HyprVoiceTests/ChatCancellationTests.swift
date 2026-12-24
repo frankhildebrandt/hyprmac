@@ -6,6 +6,9 @@ import Testing
 @MainActor private final class HeldRoute {
   private let mock: ChatFixture
   var path: String?
+  /// A token request outlives the cancelled task, so it still gets its answer.
+  var reply: (@MainActor (URLRequest) async throws -> ChatResponse)?
+  private var answer: CheckedContinuation<Void, Never>?
   private(set) var waiting = false
 
   init(_ mock: ChatFixture) { self.mock = mock }
@@ -13,13 +16,23 @@ import Testing
   func send(_ request: URLRequest) async throws -> ChatResponse {
     guard let path, request.url?.path == path else { return try await mock.send(request) }
     waiting = true
+    if let reply {
+      await withCheckedContinuation { answer = $0 }
+      return try await reply(request)
+    }
     try? await Task.sleep(for: .seconds(50))
     throw URLError(.cancelled)
   }
 
-  func cancel(_ task: Task<Void, Never>) async {
-    while !waiting { await Task.yield() }
+  /// The time limit of the test ends the wait if the request never comes.
+  func cancel(_ task: Task<Void, Never>) async throws {
+    defer { task.cancel() }
+    while !waiting {
+      try Task.checkCancellation()
+      await Task.yield()
+    }
     task.cancel()
+    answer?.resume()
     await task.value
     path = nil
   }
@@ -34,7 +47,7 @@ func leavingThePageWhileModelsLoadKeepsTextCorrectionAvailable() async throws {
   let plan = fixture.plan(send: route.send)
   plan.restore()
   route.path = "/v1/models"
-  await route.cancel(Task { await plan.refreshCatalog() })
+  try await route.cancel(Task { await plan.refreshCatalog() })
   #expect(plan.failure == nil)
   let correct = try #require(plan.proofreader(model: nil))
   #expect(try await correct("Hallo", { true }) == "Hallo Welt!")
@@ -51,8 +64,29 @@ func leavingThePageWhileModelsLoadKeepsTextCorrectionAvailable() async throws {
   await plan.signIn()
   route.path = path
   fixture.mock.client = "second"
-  await route.cancel(Task { await plan.signIn() })
+  try await route.cancel(Task { await plan.signIn() })
   #expect(plan.failure == nil)
   #expect(plan.active?.id == (path == "/v1/models" ? "second" : "registered"))
   #expect(plan.proofreader(model: nil) != nil)
+}
+
+@Test(.timeLimit(.minutes(1)), arguments: [ChatFailure.signIn, .storage]) @MainActor
+func leavingThePageKeepsAFinalErrorOfTheTokenRenewal(_ failure: ChatFailure) async throws {
+  let fixture = try PlanFixture()
+  defer { fixture.clean() }
+  fixture.mock.expires = 1
+  await fixture.plan().signIn()
+  let route = HeldRoute(fixture.mock)
+  let plan = fixture.plan(send: route.send)
+  plan.restore()
+  route.path = "/api/accounts/oauth/token"
+  route.reply = { request in
+    if failure == .signIn { return ChatResponse(Data("{}".utf8), status: 400) }
+    // A file in place of the folder makes the next save fail.
+    try FileManager.default.removeItem(at: fixture.directory)
+    try Data().write(to: fixture.directory)
+    return try await fixture.mock.send(request)
+  }
+  try await route.cancel(Task { await plan.refreshCatalog() })
+  #expect(plan.failure == failure)
 }

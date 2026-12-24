@@ -37,10 +37,12 @@ extension ChatPlan {
     } catch { report(error) }
   }
 
-  /// A cancelled request says nothing about ChatGPT. URLSession reports it as an error of its own.
+  /// A cancelled request says nothing about ChatGPT, and URLSession reports it as an error of its own.
+  /// A definite answer still counts, because a token renewal finishes after the cancellation.
   func report(_ error: any Error) {
-    guard !(error is CancellationError), !Task.isCancelled else { return }
-    failure = error as? ChatFailure ?? .unavailable
+    let reason = error as? ChatFailure ?? .unavailable
+    let cancelled = error is CancellationError || Task.isCancelled
+    if !cancelled || reason != .unavailable { failure = reason }
   }
 
   func loadModels(_ access: String) async throws {
