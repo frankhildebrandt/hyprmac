@@ -11,15 +11,15 @@ import VTSession
 
   private let session: WindowSession
   private let pasteboard: NSPasteboard
-  private let openLink: @MainActor @Sendable (TerminalLink) -> Void
-  private let warning: @MainActor @Sendable (Warning) -> Void
+  private let openLink: @MainActor (TerminalLink) -> Void
+  private let warning: @MainActor (Warning) -> Void
   private var pressedLink: TerminalLink?
   private var last: Task<Void, Never>?
 
   public init(
     session: WindowSession, pasteboard: NSPasteboard = .general,
-    openLink: @MainActor @escaping @Sendable (TerminalLink) -> Void = { _ in },
-    warning: @MainActor @escaping @Sendable (Warning) -> Void
+    openLink: @escaping @MainActor (TerminalLink) -> Void = { _ in },
+    warning: @escaping @MainActor (Warning) -> Void
   ) {
     self.session = session
     self.pasteboard = pasteboard

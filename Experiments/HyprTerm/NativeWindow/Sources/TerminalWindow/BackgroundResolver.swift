@@ -11,11 +11,9 @@ public actor BackgroundResolver {
   public init(settings: WindowSettings) { self.settings = settings }
 
   public func background(
-    in directory: URL?, appearance: TerminalAppearance? = nil
+    in directory: URL?, appearance: TerminalAppearance
   ) -> BackgroundStyle {
-    if let appearance, settings.appearance != appearance {
-      settings = settings.applying(appearance)
-    }
+    if settings.appearance != appearance { settings = settings.applying(appearance) }
     return settings.background(in: directory) { scope in
       if let choice = choices[scope] { return choice }
       if remaining.isEmpty {

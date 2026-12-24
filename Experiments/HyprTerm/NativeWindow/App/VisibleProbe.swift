@@ -9,8 +9,8 @@ private actor VisibleProbe {
 
   func run(
     start: CFTimeInterval, first: Viewport, drawables: Drawables,
-    check: @MainActor @Sendable (Viewport) throws -> Bool,
-    resize: @MainActor @Sendable () -> Viewport
+    check: @MainActor (Viewport) throws -> Bool,
+    resize: @MainActor () -> Viewport
   ) async throws -> String {
     guard let directory = Bundle.main.executableURL?.deletingLastPathComponent()
     else { throw WindowError.missingFixture }

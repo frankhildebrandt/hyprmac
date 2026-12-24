@@ -6,32 +6,23 @@ import Testing
 @Test @MainActor
 func externalEditsCanOnlyAskForAnInteractiveDecisionInAFocusedTerminal() async throws {
   let session = UUID()
-  let target = Endpoint.terminal(getpid())
-  let directory = target.directory(session: session)
+  let directory = Endpoint.terminal(getpid()).directory(session: session)
   let decisions = ApprovalRequests()
   let control = try TerminalControl(session: session) { action in
     decisions.ask(action)
   }
   defer { control.stop() }
-  func request(_ name: String, params: String = "{}") async throws -> Message {
-    let line = #"{"jsonrpc":"2.0","id":9,"method":"\#(name)","params":\#(params)}"#
-    let response: String = try await withCheckedThrowingContinuation { reply in
-      DispatchQueue(label: "TerminalControlTests").async {
-        reply.resume(with: Result { try target.call(line, session: session) })
-      }
-    }
-    return try Wire.decode(response)
-  }
-  let wrong = try await request("desktop.status")
+  let wrong = try await terminalReply("desktop.status", session: session)
   #expect(wrong["error"] != nil)
-  let payload = try await request("terminal.paste", params: #"{"text":"do not send"}"#)
+  let payload = try await terminalReply(
+    "terminal.paste", #"{"text":"do not send"}"#, session: session)
   #expect(payload["error"] != nil)
   #expect(decisions.actions.isEmpty)
-  let inactive = try await request("terminal.copy")
+  let inactive = try await terminalReply("terminal.copy", session: session)
   #expect(inactive["error"] != nil)
   decisions.focused = true
   for verb in ["copy", "paste"] {
-    let response = try await request("terminal." + verb)
+    let response = try await terminalReply("terminal." + verb, session: session)
     #expect(response["result"] as? [String: Bool] == ["accepted": true])
   }
   #expect(decisions.actions == [.copy, .paste])
@@ -67,7 +58,6 @@ func stoppingAnOldWindowLeavesAReplacementEndpointAlone() throws {
 @Test @MainActor
 func thePrivateSocketRoutesViewActionsWithoutTriggeringClipboardRequests() async throws {
   let session = UUID()
-  let target = Endpoint.terminal(getpid())
   var actions: [TerminalViewCommand] = []
   let active = ApprovalRequests()
   let control = try TerminalControl(
@@ -83,13 +73,7 @@ func thePrivateSocketRoutesViewActionsWithoutTriggeringClipboardRequests() async
     })
   defer { control.stop() }
   func request(_ verb: String, _ params: String) async throws -> Message {
-    let line = #"{"jsonrpc":"2.0","id":9,"method":"terminal.view.\#(verb)","params":\#(params)}"#
-    let response: String = try await withCheckedThrowingContinuation { reply in
-      DispatchQueue(label: "TerminalControlTests").async {
-        reply.resume(with: Result { try target.call(line, session: session) })
-      }
-    }
-    return try Wire.decode(response)
+    try await terminalReply("terminal.view." + verb, params, session: session)
   }
   let inactive = try await request("save", "{}")
   #expect(inactive["error"] != nil)
@@ -113,14 +97,12 @@ func thePrivateSocketRoutesViewActionsWithoutTriggeringClipboardRequests() async
 
 @MainActor @Test func terminalUpdateStatusDoesNotRequireAFrontWindow() async throws {
   let session = UUID()
-  let target = Endpoint.terminal(getpid())
   let control = try TerminalControl(session: session) { _ in
     Issue.record("Unexpected terminal input")
     return false
   }
   defer { control.stop() }
-  let line = #"{"jsonrpc":"2.0","id":9,"method":"terminal.update.status","params":{}}"#
-  let reply = try await target.exchange(line, session: session)
-  let result = try #require(Wire.decode(reply)["result"] as? Message)
+  let reply = try await terminalReply("terminal.update.status", session: session)
+  let result = try #require(reply["result"] as? Message)
   #expect(result["available"] as? Bool == false)
 }

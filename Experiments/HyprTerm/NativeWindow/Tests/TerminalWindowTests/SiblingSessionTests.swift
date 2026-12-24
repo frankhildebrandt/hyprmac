@@ -6,7 +6,7 @@ extension SessionTests {
   @Test func closingOneTerminalReapsItsChildWhileTheOtherKeepsRunning() async throws {
     let other = try start()
     _ = try other.attach()
-    let grid = try #require(Grid(width: 824, height: 500, scale: 1, cellWidth: 10, cellHeight: 20))
+    let grid = try testGrid()
     let program = PTYProgram.shell(
       home: fixture.deletingLastPathComponent(), loginShell: fixture.path)
     var first: PTYSession? = try PTYSession(program: program, grid: grid)

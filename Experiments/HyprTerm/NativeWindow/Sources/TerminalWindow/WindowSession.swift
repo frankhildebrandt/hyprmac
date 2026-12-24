@@ -18,7 +18,6 @@ public actor WindowSession {
   public var workingDirectory: URL? { phase == .running ? session?.workingDirectory : nil }
 
   private let program: PTYProgram
-  private let transparentBackground: Bool
   private var appearance: TerminalAppearance
   private let display: @Sendable (WindowFrame) throws -> Void
   private let event: @Sendable (Event) -> Void
@@ -39,14 +38,12 @@ public actor WindowSession {
   private var phase = Phase.running
 
   public init(
-    program: PTYProgram, transparentBackground: Bool = false,
-    appearance: TerminalAppearance = TerminalAppearance(),
+    program: PTYProgram, appearance: TerminalAppearance = TerminalAppearance(),
     display: @escaping @Sendable (WindowFrame) throws -> Void,
     event: @escaping @Sendable (Event) -> Void
   ) {
     self.program = program
     self.appearance = appearance
-    self.transparentBackground = transparentBackground
     self.display = display
     self.event = event
   }
@@ -118,7 +115,7 @@ public actor WindowSession {
 
   nonisolated func paste(
     _ text: String, confirmed: Bool,
-    warning: @MainActor @Sendable @escaping (TerminalEditor.Warning) -> Void
+    warning: @escaping @MainActor (TerminalEditor.Warning) -> Void
   ) {
     submit { window in
       guard let session = window.session else { return }
@@ -198,7 +195,7 @@ public actor WindowSession {
       surface = current
     } else {
       surface = try TerminalSurface(
-        scale: scale, transparentBackground: transparentBackground, appearance: appearance)
+        scale: scale, transparentBackground: true, appearance: appearance)
     }
     guard let grid = surface.grid(width: width, height: height) else { return }
     if let frame {

@@ -6,7 +6,7 @@ extension BackgroundSettingsTests {
   @Test @MainActor func aProjectOnlyConsumesAMetalSurfaceWhenItsShaderIsVisible() throws {
     let rule = "project('/A', {background_shader='amber-clouds'})"
     let projectOnly = try settings(rule)
-    #expect(projectOnly.shaderStyle.shader == .none)
+    #expect(projectOnly.appearance.shader == .none)
     let layers = TerminalLayers(settings: projectOnly)
     #expect(layers.shaderLayer == nil)
     layers.apply(projectOnly.background(in: URL(filePath: "/A")))
@@ -40,7 +40,7 @@ extension BackgroundSettingsTests {
   ])
   func invalidProjectRulesRejectTheWholeFile(_ rule: String) throws {
     let config = try settings("option('background_opacity', 0.8)\n" + rule)
-    #expect(config.backgroundOpacity == 1)
+    #expect(config.appearance.opacity == 1)
     #expect(config.closeKey.isEmpty)
   }
 
@@ -54,13 +54,13 @@ extension BackgroundSettingsTests {
       option("background_shader_opacity", 0.6)
       """)
     let root = URL(filePath: "/Code/My App")
-    let app = config.shaderStyle(in: root)
-    let docs = config.shaderStyle(in: root.appending(path: "docs/chapter"))
-    let examples = config.shaderStyle(in: root.appending(path: "docs/examples/demo"))
+    let app = config.background(in: root).shaderStyle
+    let docs = config.background(in: root.appending(path: "docs/chapter")).shaderStyle
+    let examples = config.background(in: root.appending(path: "docs/examples/demo")).shaderStyle
     #expect(app == ShaderStyle(shader: .violetClouds, opacity: 0.7))
     #expect(docs == ShaderStyle(shader: .violetClouds, opacity: 0.3))
     #expect(examples == ShaderStyle(shader: .none, opacity: 0.3))
-    #expect(config.shaderStyle(in: root.deletingLastPathComponent()) == config.shaderStyle)
+    #expect(config.background(in: root.deletingLastPathComponent()) == config.background(in: nil))
   }
 
   @Test func aProjectAppliesToItsDirectoryAndDescendantsButNotToSimilarNames() throws {
@@ -68,17 +68,25 @@ extension BackgroundSettingsTests {
       """
       option("background_shader", "hot-pink-clouds")
       option("background_shader_opacity", 0.6)
-      project("~/Code/HyprMac", { background_shader = "turquoise-clouds" })
+      project("/Code/HyprMac", { background_shader = "turquoise-clouds" })
       """)
-    let code = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Code")
+    let code = URL(filePath: "/Code")
     let project = code.appending(path: "HyprMac")
     let turquoise = ShaderStyle(shader: .turquoiseClouds, opacity: 0.6)
     let pink = ShaderStyle(shader: .hotPinkClouds, opacity: 0.6)
-    #expect(config.shaderStyle(in: project) == turquoise)
-    #expect(config.shaderStyle(in: project.appending(path: "Sources/A B")) == turquoise)
-    #expect(config.shaderStyle(in: code.appending(path: "HyprMac-old")) == pink)
-    #expect(config.shaderStyle(in: code) == pink)
-    #expect(config.shaderStyle(in: nil) == pink)
+    #expect(config.background(in: project).shaderStyle == turquoise)
+    #expect(config.background(in: project.appending(path: "Sources/A B")).shaderStyle == turquoise)
+    #expect(config.background(in: code.appending(path: "HyprMac-old")).shaderStyle == pink)
+    #expect(config.background(in: code).shaderStyle == pink)
+    #expect(config.background(in: nil).shaderStyle == pink)
     #expect(config.closeKey == "w")
+  }
+
+  /// A folder below the real home could hold a project file, so check only the rules.
+  @Test func aTildeInAProjectRuleMeansTheHomeFolder() throws {
+    let rule = "project('~/Code', {background_shader='none'})\n"
+    let home = FileManager.default.homeDirectoryForCurrentUser.path
+    #expect(try settings(rule).configError == nil)
+    #expect(try settings(rule + rule.replacing("~", with: home)).configError != nil)
   }
 }

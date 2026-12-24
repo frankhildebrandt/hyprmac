@@ -29,7 +29,7 @@ let package = Package(
       ]
     ),
     .executableTarget(
-      name: "MetalProbe", dependencies: [session, "Pattern", "MetalBridge", "GhosttySurface"],
+      name: "MetalProbe", dependencies: [session, "Pattern", "GhosttySurface"],
       swiftSettings: headers
     ),
     .testTarget(

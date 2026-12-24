@@ -3,7 +3,6 @@ import HyprIPC
 
 /// All windows share one private endpoint. It never carries clipboard or terminal data.
 @MainActor public final class TerminalControl {
-  public typealias Command = TerminalCommand
   public enum SessionReply: Sendable {
     case accepted
     case sessions([TerminalSessionInfo])
@@ -12,26 +11,27 @@ import HyprIPC
   private var server: LocalServer?
 
   public init(
-    session: UUID? = nil, window: (@MainActor @Sendable (TerminalWindowCommand) -> Bool)? = nil,
-    sessions: (@MainActor @Sendable (TerminalSessionCommand) -> SessionReply?)? = nil,
-    scroll: (@MainActor @Sendable (TerminalScrollCommand) -> Bool)? = nil,
-    view: (@MainActor @Sendable (TerminalViewCommand) throws -> Bool)? = nil,
-    request: @escaping @MainActor @Sendable (Command) -> Bool
+    session: UUID? = nil,
+    window: @escaping @MainActor (TerminalWindowCommand) -> Bool = { _ in false },
+    sessions: @escaping @MainActor (TerminalSessionCommand) -> SessionReply? = { _ in nil },
+    scroll: @escaping @MainActor (TerminalScrollCommand) -> Bool = { _ in false },
+    view: @escaping @MainActor (TerminalViewCommand) throws -> Bool = { _ in false },
+    request: @escaping @MainActor (TerminalCommand) -> Bool
   ) throws {
     let directory = Endpoint.terminal(getpid()).directory(session: session)
-    let actions = Command.publicActions + TerminalWindowCommand.actions
+    let actions = TerminalCommand.publicActions + TerminalWindowCommand.actions
     server = try LocalServer(directory: directory, temporary: true) { line in
       Wire.reply(line, commands: actions, app: .terminal) { args in
         if let update = try UpdateCommand(args, domain: "terminal") {
           return try DispatchQueue.main.sync { try AppUpdates.shared.perform(update) }
         }
         if let action = try TerminalWindowCommand(args) {
-          guard let window, DispatchQueue.main.sync(execute: { window(action) }) else {
+          guard DispatchQueue.main.sync(execute: { window(action) }) else {
             throw CommandError("HyprTerm window request declined")
           }
         } else if args[0].hasPrefix("terminal.session.") {
           let action = try TerminalSessionCommand(args)
-          guard let sessions, let result = DispatchQueue.main.sync(execute: { sessions(action) })
+          guard let result = DispatchQueue.main.sync(execute: { sessions(action) })
           else { throw CommandError("HyprTerm session unavailable") }
           if case .sessions(let entries) = result {
             return [
@@ -43,13 +43,12 @@ import HyprIPC
           }
         } else if args[0] == TerminalScrollCommand.action.name {
           let action = try TerminalScrollCommand(args)
-          guard let scroll, DispatchQueue.main.sync(execute: { scroll(action) })
+          guard DispatchQueue.main.sync(execute: { scroll(action) })
           else { throw CommandError("No focused HyprTerm window available for scrolling") }
-        } else if let edit = Command(rawValue: args[0]) {
+        } else if let edit = TerminalCommand(rawValue: args[0]) {
           guard DispatchQueue.main.sync(execute: { request(edit) })
           else { throw CommandError("No focused HyprTerm window available for confirmation") }
         } else {
-          guard let view else { throw CommandError("No appearance settings available") }
           let action = try TerminalViewCommand(args)
           guard try DispatchQueue.main.sync(execute: { try view(action) })
           else { throw CommandError("No focused HyprTerm window available for settings") }

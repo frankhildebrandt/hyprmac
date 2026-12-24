@@ -9,38 +9,11 @@ private let catalogURL = URL(filePath: #filePath).deletingLastPathComponent()
 private let template = URL(filePath: #filePath).deletingLastPathComponent()
   .appending(path: "../../../../../Examples/terminal.lua").standardizedFileURL
 
-@Test func eachMenuAndSessionWarningShipsInAllFiveLanguages() throws {
+@Test func eachTextShipsInAllFiveLanguages() throws {
   let data = try Data(contentsOf: catalogURL)
   let catalog = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
   let entries = try #require(catalog["strings"] as? [String: [String: Any]])
   #expect(catalog["sourceLanguage"] as? String == "en")
-  #expect(entries["End Session"] != nil)
-  #expect(entries["Input buffer full. Some input may be missing."] != nil)
-  #expect(
-    entries[
-      "Input and output have stopped. Keeping the window open preserves the last screen. Ending the session may stop programs and discard unsaved work."
-    ] != nil)
-  #expect(entries["Close Window"] != nil)
-  #expect(entries["New Window"] != nil)
-  for key in [
-    "Open this link in HyprBrowser?",
-    "The link text differs from its destination. Check the address before opening it.",
-    "Open in HyprBrowser",
-    "HyprBrowser did not confirm opening the link.",
-    "Check whether a window opened and whether the latest HyprBrowser is installed.",
-    "Tools", "Cannot start tool",
-    "Check the program and working directory in your HyprTerm configuration.",
-    "Sessions…", "Move to Background", "Sessions", "Search sessions", "No Results",
-    "Current", "Open", "In Background", "Keep Running in Background",
-    "Keep this session running?",
-    "You can return to this terminal from Sessions. Ending the session may stop programs and discard unsaved work.",
-    "Edit", "Copy", "Paste", "Cancel", "Paste multiple lines?", "Paste too large",
-    "Allow copying the selection?", "Allow pasting into this terminal?",
-    "An external command wants to replace your clipboard with the selected terminal text.",
-    "An external command wants to send your clipboard text to the running program.",
-  ] {
-    #expect(entries[key] != nil)
-  }
   for (key, entry) in entries {
     let translations = try #require(
       entry["localizations"] as? [String: [String: [String: String]]])
@@ -53,8 +26,7 @@ private let template = URL(filePath: #filePath).deletingLastPathComponent()
   }
 }
 
-@Test(
-  .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+@Test(.enabled(if: luaIsInstalled))
 func theLocalCloseKeyRequiresAnExplicitTerminalBinding() throws {
   let config = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: config) }
@@ -76,8 +48,7 @@ func theLocalCloseKeyRequiresAnExplicitTerminalBinding() throws {
   }
 }
 
-@Test(
-  .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+@Test(.enabled(if: luaIsInstalled))
 func theTerminalExampleBindsSessionsCloseCopyAndPaste() {
   let settings = WindowSettings(config: template)
   #expect(settings.closeKey == "w")
@@ -86,11 +57,10 @@ func theTerminalExampleBindsSessionsCloseCopyAndPaste() {
   #expect(settings.sessionKey == "p")
   #expect(settings.backgroundKey.isEmpty)
   #expect(!settings.background(in: nil).drawsShader)
-  #expect(settings.backgroundOpacity == 1)
+  #expect(settings.appearance.opacity == 1)
 }
 
-@Test(
-  .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+@Test(.enabled(if: luaIsInstalled))
 func theOptionalCloudExampleKeepsTheCloseKey() throws {
   let config = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: config) }
@@ -99,16 +69,15 @@ func theOptionalCloudExampleKeepsTheCloseKey() throws {
     of: #"-- option("background_"#, with: #"option("background_"#)
   try example.write(to: config, atomically: true, encoding: .utf8)
   let enabled = WindowSettings(config: config)
-  #expect(enabled.backgroundShader == .hotPinkClouds)
-  #expect(enabled.backgroundOpacity == 0.8)
-  #expect(enabled.backgroundShaderOpacity == 0.6)
+  #expect(enabled.appearance.shader == .hotPinkClouds)
+  #expect(enabled.appearance.opacity == 0.8)
+  #expect(enabled.appearance.shaderOpacity == 0.6)
   #expect(enabled.closeKey == "w")
   #expect(enabled.copyKey == "c")
   #expect(enabled.pasteKey == "v")
 }
 
-@Test(
-  .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+@Test(.enabled(if: luaIsInstalled))
 func luaCanOverrideTheSystemLanguageButCannotSupplyArbitraryCommands() throws {
   let directory = FileManager.default.temporaryDirectory.appending(
     path: UUID().uuidString + ".bundle")
@@ -146,19 +115,12 @@ func luaCanOverrideTheSystemLanguageButCannotSupplyArbitraryCommands() throws {
   #expect(WindowSettings(config: config, bundle: bundle).text("End Session") == fallback)
 }
 
-@Test func allViewSectionsShaderNamesAndControlsHaveTranslations() throws {
+@Test func everyTextInTheCodeAndEveryShaderNameIsTranslated() throws {
   let catalog = try #require(
     JSONSerialization.jsonObject(with: Data(contentsOf: catalogURL)) as? [String: Any])
   let entries = try #require(catalog["strings"] as? [String: Any])
-  var keys = Set([
-    "View", "Settings…", "Background…", "Colors…", "Font…", "Appearance",
-    "Background", "Colors", "Font", "Background opacity", "Shader", "Shader opacity",
-    "Text color", "Background color", "Cursor color", "Automatic", "Font family", "Size",
-    "Built-in", "Restore", "Load Saved Default", "Use Lua Settings", "Save as Default",
-    "Saved", "Changes apply to this window. Save to use them in new windows.",
-    "Project settings take precedence.", "Preview", "Preview unavailable",
-    "Choose a new effect once per window and project.", "Unable to apply this setting.",
-  ])
+  var keys = try textsInTheCode()
+
   for group in AppearanceChoices.shaders { keys.insert(group.title) }
   for shader in WindowSettings.BackgroundShader.allCases {
     keys.insert(shader.rawValue.replacingOccurrences(of: "-", with: " ").capitalized)
@@ -166,8 +128,22 @@ func luaCanOverrideTheSystemLanguageButCannotSupplyArbitraryCommands() throws {
       keys.insert(parameter.name.replacingOccurrences(of: "_", with: " ").capitalized)
     }
   }
-  let missing = keys.subtracting(entries.keys)
-  #expect(missing.isEmpty)
+  #expect(keys.subtracting(entries.keys) == [])
+}
+
+/// `slider` and `color` translate their label in `Sources/TerminalWindow/Appearance`.
+private func textsInTheCode() throws -> Set<String> {
+  let package = catalogURL.deletingLastPathComponent().deletingLastPathComponent()
+  let texts = try ["App", "Sources/TerminalWindow"].flatMap { folder in
+    let files = try FileManager.default.subpathsOfDirectory(
+      atPath: package.appending(path: folder).path)
+    return try files.filter { $0.hasSuffix(".swift") }.flatMap { file in
+      try String(contentsOf: package.appending(path: folder + "/" + file), encoding: .utf8)
+        .matches(of: /(?:text|slider|color)\(\s*"([^"\\]+)"/).map { String($0.1) }
+    }
+  }
+  #expect(texts.count > 60)
+  return Set(texts)
 }
 
 extension ToolSettingsTests {

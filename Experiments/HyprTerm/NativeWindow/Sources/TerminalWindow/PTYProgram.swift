@@ -6,8 +6,7 @@ public struct PTYProgram: Sendable {
   public let arguments: [String]
   public let environment: [String]
   public let directory: URL?
-  enum Kind: Sendable { case shell, tool, fixture }
-  let kind: Kind
+  let isTool: Bool
 
   private static let systemPath = "/usr/bin:/bin:/usr/sbin:/sbin"
   private static let toolPath = "/opt/homebrew/bin:/usr/local/bin:\(systemPath)"
@@ -22,7 +21,7 @@ public struct PTYProgram: Sendable {
       executable: path, arguments: ["-" + URL(filePath: path).lastPathComponent],
       environment: environment(
         home: home, shell: path, searchPath: "/opt/homebrew/bin:\(systemPath)"),
-      directory: home, kind: .shell)
+      directory: home, isTool: false)
   }
 
   private static func environment(home: URL, shell: String, searchPath: String) -> [String] {
@@ -52,7 +51,7 @@ public struct PTYProgram: Sendable {
   public static func fixture(_ binary: URL) -> Self {
     Self(
       executable: binary.path, arguments: [binary.path], environment: ["TERM=xterm-256color"],
-      directory: nil, kind: .fixture)
+      directory: nil, isTool: false)
   }
 
   /// Prepare all storage in the parent, before forkpty.
@@ -100,6 +99,6 @@ extension PTYProgram {
       executable: path, arguments: [path] + tool.arguments,
       environment: environment(
         home: home, shell: accountShell() ?? "/bin/zsh", searchPath: toolPath),
-      directory: directory, kind: .tool)
+      directory: directory, isTool: true)
   }
 }

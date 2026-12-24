@@ -26,19 +26,12 @@ public struct TerminalKey: Sendable {
 
   /// Copy the active keyboard mode for every press. Programs can switch modes between two events.
   public func encode(
-    in terminal: Terminal?, applicationCursor: Bool = false, shift: Bool, control: Bool,
-    option: Bool
+    in terminal: Terminal, shift: Bool, control: Bool, option: Bool
   ) throws -> Data {
     var encoder: GhosttyKeyEncoder?
     try check(ghostty_key_encoder_new(nil, &encoder))
     defer { ghostty_key_encoder_free(encoder) }
-    if let terminal {
-      try terminal.withHandle { try check(ghostty_key_encoder_set_from_terminal(encoder, $0)) }
-    } else if applicationCursor {
-      var enabled = true
-      try check(
-        ghostty_key_encoder_set(encoder, GHOSTTY_KEY_ENCODER_OPT_CURSOR_KEY_APPLICATION, &enabled))
-    }
+    try terminal.withHandle { try check(ghostty_key_encoder_set_from_terminal(encoder, $0)) }
 
     let mods =
       (control ? GHOSTTY_MODS_CTRL : 0) | (shift ? GHOSTTY_MODS_SHIFT : 0)

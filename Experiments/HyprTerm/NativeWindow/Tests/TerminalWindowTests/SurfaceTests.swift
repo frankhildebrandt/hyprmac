@@ -41,6 +41,22 @@ func readPixels(_ texture: MTLTexture) -> [UInt32] {
   return pixels
 }
 
+func readPixels(_ frame: WindowFrame) throws -> [UInt32] {
+  let texture = try testTexture(width: frame.grid.width, height: frame.grid.height)
+  try frame.draw(into: texture)
+  return readPixels(texture)
+}
+
+func renderPixels(
+  _ pipeline: BackgroundPipeline, into target: MTLTexture, at time: Float, style: ShaderStyle
+) throws -> [UInt32] {
+  let command = try pipeline.encode(into: target, at: time, style: style)
+  command.commit()
+  command.waitUntilCompleted()
+  try #require(command.status == .completed)
+  return readPixels(target)
+}
+
 extension SessionTests {
   @Test func aDrawableFromAPreviousWindowSizeIsNeverStretched() throws {
     let surface = try TerminalSurface(scale: 1)
@@ -48,7 +64,9 @@ extension SessionTests {
     let terminal = try Terminal()
     try terminal.resize(columns: grid.columns, rows: grid.rows)
     let stale = try testTexture(width: 641, height: 324)
-    #expect(throws: (any Error).self) { try surface.draw(terminal, grid: grid, into: stale) }
+    #expect(throws: TerminalSurface.SurfaceError.staleSize) {
+      try surface.draw(terminal, grid: grid, into: stale)
+    }
   }
 
   @Test func snapshotReachesTheCopiedImageBeforeTheFixtureContinues() throws {

@@ -311,9 +311,11 @@ unverändert. Der Standard `"none"` ist einfarbig. Im
 und die Zufallsauswahl pro Fenster und Projekt.
 
 Bei vollständig verdecktem Fenster pausiert die Animation. Mit „Bewegung
-reduzieren“ in macOS siehst du ein Standbild. Gib jede Option höchstens
-einmal an. Bei ungültigen Werten verwirft HyprTerm die ganze Konfiguration
-einschließlich der lokalen Tastenkürzel.
+reduzieren“ in macOS siehst du ein Standbild. Setzt du dieselbe Option
+mehrfach, zählt die letzte Angabe. Jede einzelne Angabe muss gültig sein.
+Sonst verwirft HyprTerm die ganze Konfiguration einschließlich der lokalen
+Tastenkürzel und nennt dir im neuen Fenster die Zeile und den Grund. Der
+Hinweis erscheint pro Fehler einmal.
 
 ### Projektordner
 

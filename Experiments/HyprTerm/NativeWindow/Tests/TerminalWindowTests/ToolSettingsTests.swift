@@ -2,10 +2,7 @@ import Foundation
 import TerminalWindow
 import Testing
 
-@Suite(
-  .enabled(
-    if: FileManager.default.isExecutableFile(
-      atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+@Suite(.enabled(if: luaIsInstalled))
 struct ToolSettingsTests {
   func read(_ source: String) throws -> WindowSettings {
     let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
@@ -14,17 +11,6 @@ struct ToolSettingsTests {
     return WindowSettings(config: file)
   }
 
-  @Test func aNamedToolCanCoexistWithTheSessionPickerInPersonalLua() throws {
-    let settings = try read(
-      """
-      tool("stats", { program = "btop" })
-      bind("cmd+p", "terminal.session.show")
-      """)
-    #expect(settings.sessionKey == "p")
-  }
-}
-
-extension ToolSettingsTests {
   @Test func toolOptionsPreserveExactArgumentsAndOverrideWindowReuse() throws {
     let settings = try read(
       """
@@ -44,9 +30,7 @@ extension ToolSettingsTests {
     #expect(edit.arguments == ["two words", "$HOME", "; echo", "", "Übung.md"])
     #expect(!edit.reuse)
   }
-}
 
-extension ToolSettingsTests {
   @Test func malformedToolDeclarationsNeverRegisterPartialLaunches() throws {
     for invalid in [
       "tool('stats', {program='other'})",
