@@ -53,6 +53,7 @@ import HyprWindowing
   }
   private lazy var runtime = AvatarRuntime(
     environment: environment, voice: VoiceDesk(send: Connection.send, listen: WordListener.hear),
+    service: { try WorkTool().ask($0, $1) },
     play: { [weak self] in self?.loudspeaker.play($0) },
     register: { [weak self] in try self?.keys.replace($0) },
     present: { [weak self] in self?.present($0) }, perform: { [weak self] in self?.perform($0) },

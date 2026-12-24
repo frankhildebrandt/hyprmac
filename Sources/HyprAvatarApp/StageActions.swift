@@ -66,6 +66,14 @@ extension StageActions {
     }
   }
 
+  /// The projects of the configuration. Choosing the watched one again ends it.
+  var watches: [StageAction] {
+    settings.watches.map(\.name).map {
+      let isOn = state.watch?.project == $0
+      return StageAction($0, .watch, isOn ? WatchPlan.off : $0, isOn: isOn)
+    }
+  }
+
   var setPhoto: StageAction {
     StageAction(text("Photo as Backdrop…"), .setPhoto, panel: .medium)
   }

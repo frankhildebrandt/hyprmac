@@ -49,11 +49,13 @@ private func translated() throws -> Set<String> {
 
 @Test func everyTextInTheCodeIsTranslated() throws {
   let folder = root.appending(path: "Sources/HyprAvatarApp")
-  let files = try FileManager.default.contentsOfDirectory(
-    at: folder, includingPropertiesForKeys: nil)
+  let files = try FileManager.default.subpathsOfDirectory(atPath: folder.path)
+    .filter { $0.hasSuffix(".swift") }
   let texts = try files.flatMap { file in
-    try String(contentsOf: file, encoding: .utf8).matches(of: /text\(\s*"([^"\\]+)"/)
-      .map { String($0.1) }
+    try String(contentsOf: folder.appending(path: file), encoding: .utf8).matches(
+      of: /text\(\s*"([^"\\]+)"/
+    )
+    .map { String($0.1) }
   }
   #expect(texts.count > 30)
   #expect(try Set(texts).subtracting(translated()) == [])
@@ -76,4 +78,15 @@ private func translated() throws -> Set<String> {
   #expect(item.state == .off && figure.item(withTitle: "Stop Speaking")?.isEnabled == false)
   _ = item.target?.perform(item.action, with: item)
   #expect(try microphone().state == .on)
+}
+
+@MainActor @Test func theStageMenuStartsAndEndsWatching() throws {
+  let fixture = try RuntimeFixture(
+    config: #"watch("tea", { github = { "octo/tea" } }) watch("cup", { github = { "octo/cup" } })"#)
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  try fixture.runtime.execute(["avatar.watch", "tea"])
+  let watches = try #require(fixture.runtime.actions).watches
+  #expect(watches.map(\.title) == ["tea", "cup"] && watches.map(\.isOn) == [true, false])
+  #expect(watches.map(\.args) == [["avatar.watch", "off"], ["avatar.watch", "cup"]])
 }

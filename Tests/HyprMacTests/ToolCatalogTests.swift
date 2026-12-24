@@ -66,7 +66,7 @@ func eachBuildExportsOnlyItsOwnPublicCommands(
   #expect(catalog["version"] as? Int == 1)
   #expect(catalog["bundleIdentifier"] as? String == "de.frankhildebrandt.HyprAvatar")
   let commands = try #require(catalog["commands"] as? [Message])
-  #expect(commands.count == 41)
+  #expect(commands.count == 42)
   #expect(commands.allSatisfy { ($0["name"] as? String)?.hasPrefix("avatar.") == true })
   let call = try #require(commands.first { $0["name"] as? String == "avatar.prop.call" })
   #expect(call["fields"] as? [String] == ["prop", "function", "values"])

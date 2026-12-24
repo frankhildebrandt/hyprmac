@@ -14,6 +14,7 @@ CLI, Lua oder das App-Menü.
 - [Filmen](AvatarTalks.md#film): einen Vortrag als MP4 mit Ton speichern
 - [Folien weitergeben](AvatarTalks.md#folien-als-pdf): die Folien eines Vortrags als PDF speichern
 - [Benachrichtigen](#hinweise): Hinweise mit Fortschritt, auch aus Skripten und Claude Code
+- [Beobachten](#ein-projekt-beobachten): der Stand deiner Pull Requests und Tickets, der sich selbst aktuell hält
 - [Ausstatten](#add-ons): weitere Figuren, Räume und Requisiten mit eigenen Funktionen
 - [Firmendesign](AvatarAddons.md#ein-firmendesign): Karten mit eigenen Farben, Logo und Schrift
 
@@ -90,6 +91,7 @@ einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.film.cancel` | Den laufenden Export abbrechen und seine halbe Datei löschen. |
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
 | `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
+| `avatar.watch <project>` | Ein [Projekt beobachten](#ein-projekt-beobachten), mit `off` damit aufhören. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` oder `surprise`. |
 | `avatar.mood <mood>` | Der Figur eine bleibende [Stimmung](#stimmung) geben. |
 | `avatar.say <text>` | Die Figur mit [Untertiteln](AvatarTalks.md#sprechen) sprechen lassen. |
@@ -134,7 +136,7 @@ Zustand: Ein Häkchen zeigt, was gerade gilt, und was gerade nicht geht, ist gra
 | Menü | Inhalt |
 | --- | --- |
 | **HyprAvatar** | Add-ons installieren, Konfiguration, Beenden. |
-| **Bühne** | [Regie](#regie), Licht, Kamera, Raum, Requisiten, Effekte, Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
+| **Bühne** | [Regie](#regie), Licht, Kamera, Raum, Requisiten, Effekte, [Projekte](#ein-projekt-beobachten), Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
 | **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, Mikrofon und Sprechen beenden. |
 | **Stimme** | [Modell, Sprache und Stimme](AvatarTalks.md#stimme) wählen, Schlüssel eingeben. |
 | **Vortrag** | Öffnen, blättern, abspielen, beenden, einzelne Folien, Design und Export. |
@@ -378,6 +380,72 @@ Trage das Skript mit seinem ganzen Pfad in `~/.claude/settings.json` ein:
 }
 ```
 
+## Ein Projekt beobachten
+
+HyprAvatar zeigt den Stand deiner Pull Requests auf GitHub und deiner Tickets in Jira und hält ihn
+selbst aktuell. Dafür braucht es weder einen Agenten noch ein Skript. Installiere einmal die
+Werkzeuge [gh](https://cli.github.com) und [acli](https://developer.atlassian.com/cloud/acli/) und
+melde dich an. Nutzt dein Projekt nur einen der beiden Dienste, reicht dessen Werkzeug.
+
+```sh
+brew install gh
+gh auth login
+
+brew tap atlassian/homebrew-acli
+brew install acli
+acli jira auth login
+```
+
+Nenne danach dein Projekt in der [Lua-Datei](#lua-konfiguration), mit seinen Repositories und den
+Kürzeln seiner Jira-Projekte:
+
+```lua
+watch("teashop", {
+  github = { "octo/teashop", "octo/teashop-docs" },
+  jira = { "TEA" },
+})
+```
+
+```sh
+hyprmacctl avatar watch teashop
+hyprmacctl avatar watch off
+```
+
+Im Menü findest du deine Projekte unter **Bühne → Projekt beobachten**. Nach einem Neustart
+beobachtet HyprAvatar dasselbe Projekt weiter.
+
+### Was die Projektwand zeigt
+
+| Spur | Aufgaben |
+| --- | --- |
+| **In Arbeit** | Laufende Tickets ohne offenen Pull Request, Entwürfe und fremde Pull Requests, an denen noch etwas zu tun ist. |
+| **In Prüfung** | Der Build läuft noch, oder jemand anderes soll prüfen. |
+| **Wartet auf dich** | Dein Review ist gefragt, oder dein eigener ist bereit, hat einen Konflikt, einen roten Build oder Änderungswünsche. |
+| **Fertig** | In den letzten 24 Stunden erledigt oder gemergt. |
+
+Nennt ein Pull Request in Titel oder Branch ein Ticket, etwa `TEA-12`, stehen beide als eine Aufgabe
+auf der Wand. Titel und Nummer kommen vom Ticket. In welcher Spur es steht, entscheidet sein
+dringendster offener Pull Request. Ist alles gemergt, zählt wieder der Status in Jira. Tickets, die
+noch niemand begonnen hat, fehlen.
+
+Zwölf Aufgaben haben Platz. Jede Spur bekommt zuerst ihre drei zuletzt geänderten, die übrigen Plätze
+gehen an das, was auf dich wartet. Wie viele fehlen, steht unter der Wand.
+
+Schlägt ein Build fehl oder kommt ein Review von jemand anderem dazu, zeigt die Figur für eine Minute
+darauf. Sonst bleibt es ruhig.
+
+Unter der Wand steht immer, von wann die Angaben sind. Erreicht HyprAvatar einen Dienst mehrmals
+nicht, bleibt dessen letzter Stand stehen. Seine Aufgaben verlieren ihre Farbe und nennen ihre
+Uhrzeit, der andere Dienst bleibt aktuell. Antwortet keiner mehr, wird die ganze Wand grau.
+HyprAvatar fragt dann seltener nach, spätestens alle 15 Minuten. Das Alter jedes Dienstes und den
+Grund nennt `avatar.status` unter `watch`.
+
+Eigene Anzeigen und Vorträge gehen vor. Sind sie vorbei, kommt die Wand mit der nächsten Abfrage
+zurück. Schließt du die Wand selbst, endet das Beobachten.
+
+HyprAvatar liest nur und fragt einmal pro Minute. Deine Anmeldungen bleiben bei `gh` und `acli`. Die Titel
+erscheinen auf der Bühne, gesprochen werden sie nicht.
+
 ## Add-ons
 
 Ein Add-on ist eine Figur, ein Raum oder eine Requisite. Im Repository liegen
@@ -474,6 +542,8 @@ Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
 ersten Szene bereit. Sie gilt beim ersten Start und nach `avatar.scene.reset`.
 
 `voice({ … })` wählt [Modell, Stimme, Sprache und Sprechweise](AvatarTalks.md#stimme).
+
+`watch("teashop", { … })` nennt ein [Projekt zum Beobachten](#ein-projekt-beobachten).
 
 Ein einfaches `bind` gilt nur im aktiven Bühnenfenster und in der [Regie](#regie), dort aber
 nicht, während du Text eingibst. Mit `{ global = … }`

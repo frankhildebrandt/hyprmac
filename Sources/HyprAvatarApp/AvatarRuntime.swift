@@ -14,6 +14,9 @@ import HyprIPC
   private let voices: VoiceDesk
   /// The keys from the keychain or the menu.
   private var enteredKeys: [VoiceService: VoiceKey] = [:]
+  private let service: WorkSource.Service
+  /// Asks for the project that the scene names.
+  private var watch: ProjectWatch?
   /// Without a sound it only stops the last one.
   private let play: @MainActor (Data?) -> Void
   private let watcher = ConfigWatch()
@@ -62,7 +65,9 @@ import HyprIPC
   }
 
   package init(
-    environment: AvatarEnvironment, voice: VoiceDesk, play: @escaping @MainActor (Data?) -> Void,
+    environment: AvatarEnvironment, voice: VoiceDesk,
+    service: @escaping WorkSource.Service,
+    play: @escaping @MainActor (Data?) -> Void,
     register: @escaping ([String: [String]]) throws -> Void,
     present: @escaping (StageState) -> Void, perform: @escaping (AvatarCommand) -> Void,
     activity: @escaping () -> Message, confirm: @escaping AddonConsent,
@@ -70,6 +75,7 @@ import HyprIPC
   ) {
     self.environment = environment
     voices = voice
+    self.service = service
     self.play = play
     files = FileDesk(environment)
     self.register = register
@@ -96,8 +102,9 @@ import HyprIPC
     }
     try desk.load()
     do { try load() } catch { configError = error.localizedDescription }
-    try direct(
-      scene.load(settings.lights, desk.addons, files) ?? settings.start(desk.addons))
+    var first = try scene.load(settings.lights, desk.addons, files) ?? settings.start(desk.addons)
+    first.keepWatch(of: settings.watches)
+    direct(first)
     desk.ask()
     try watcher.start(environment.config) { [weak self] in
       _ = try? self?.execute([AvatarCommand.reload.rawValue])
@@ -106,6 +113,7 @@ import HyprIPC
 
   package func stop() {
     watcher.stop()
+    watch?.stop()
     timers.cancelAll()
     films.stop()
     play(nil)
@@ -221,7 +229,11 @@ import HyprIPC
         timer: patch.hasCard ? .againWhenOver : .goesOn, on: &next)
       show(next)
     case .removeDisplay:
+      if next.showsWall { next.watch = nil }
       next.show(nil)
+      show(next)
+    case .watch:
+      try next.watch(args[1], of: settings.watches)
       show(next)
     case .openDeck:
       return try director.begin(open(DeckPlan(args[1]), side: next.freeSide))
@@ -368,8 +380,31 @@ import HyprIPC
     if voices.use(next.voice ?? settings.voice, for: words) { voices.fetch(words) }
     present(next)
     scene.save(next)
+    follow(next.watch)
     files.photos.keep(only: next.photos.union(films.photos))
     files.slides.keep(only: next.slides.union(films.slides))
+  }
+
+  /// Every scene decides anew which project is watched.
+  private func follow(_ stage: StageWatch?) {
+    guard stage?.project != watch?.plan.name else { return }
+    watch?.stop()
+    watch = settings.watches.first { $0.name == stage?.project }.map {
+      ProjectWatch($0, text: AppText(settings.language), clock: timers, service: service) {
+        [weak self] in self?.hang($0)
+      }
+    }
+    watch?.start()
+  }
+
+  /// Show the work of the watched project.
+  func hang(_ wall: Message) {
+    guard var next = state else { return }
+    log {
+      try next.hang(wall)
+      if next != state { show(next) }
+      return nil
+    }
   }
 
   private func direct(_ first: StageState) {
@@ -399,6 +434,9 @@ import HyprIPC
       throw error
     }
     guard var next = state else { return }
+    watch?.stop()
+    watch = nil
+    next.keepWatch(of: settings.watches)
     if let light = next.light, let room = try? settings.lights.room(light),
       room != (try? previous.lights.room(light))
     {
@@ -433,6 +471,8 @@ import HyprIPC
     message["voice"] = voiceStatus
     message["film"] = films.status
     message["console"] = isConsoleOpen
+    message["watch"] = watch?.status
+    message["watches"] = settings.watches.isEmpty ? nil : settings.watches.map(\.name)
     message["configError"] = configError
     message["pendingAddons"] = desk.pending.isEmpty ? nil : desk.pending
     return message
