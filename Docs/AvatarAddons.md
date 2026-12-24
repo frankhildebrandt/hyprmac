@@ -513,7 +513,7 @@ Metern:
 
 | Feld | Bedeutung |
 | --- | --- |
-| `minX`, `maxX`, `minZ`, `maxZ` | Bereich, in dem die Figur stehen darf. Ein Ziel außerhalb lehnt `avatar_move` mit den erlaubten Werten ab. |
+| `minX`, `maxX`, `minZ`, `maxZ` | Bereich, in dem die Figur stehen darf. Ein Ziel außerhalb lehnt `avatar_move` mit den erlaubten Werten ab. `avatar_addon_list` nennt sie. |
 | `cameraDistance` | Größter Abstand der Kamera zu dem, was sie zeigt, von `1` bis `40`. |
 
 Betritt die Figur den Raum außerhalb des Bereichs, geht sie an den nächsten

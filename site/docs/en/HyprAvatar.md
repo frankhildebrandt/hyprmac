@@ -94,7 +94,7 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.prop.set <prop>` | Place or move a prop. |
 | `avatar.prop.call <prop> <function> <values>` | Call a function of a prop. |
 | `avatar.prop.remove <prop>` | Take a prop off the stage. |
-| `avatar.addon.list` | Read the installed figures, rooms, props and designs, with the functions of figures and rooms. |
+| `avatar.addon.list` | Read the installed figures, rooms, props and designs, with the functions of figures and rooms and, in `space`, the place for the figure in a room. |
 | `avatar.addon.call <addon> <function> <values>` | Call a function of the figure or room on the stage. |
 | `avatar.addon.install <folder>` | Install or update an add-on from a folder. |
 | `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |

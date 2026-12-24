@@ -8,7 +8,8 @@ and camera. It also covers [effects](HyprAvatar.md#effects) and [notices](HyprAv
 ## Presentation display
 
 A glass plate beside the figure shows slides, charts and screenshots in their own
-colors. In a portrait window it floats above the figure. Choose **Show Slide…** in
+colors. In a portrait window it floats above the figure. If the
+camera shows only the figure there, with `full`, `half`, `close` or `side`, the plate fades out. Choose **Show Slide…** in
 the **Presentation** menu or pass the absolute path:
 
 ```sh
@@ -537,6 +538,9 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `notes` | The text you want to say for a slide. The stage does not show it, `avatar.deck.go` returns it. |
 | `gesture`, `effect` | A gesture and an [effect](HyprAvatar.md#effects) for a slide. Both play once when it appears. |
 | `say` | The text the figure [speaks](#speech) when a slide appears. |
+| `silent`, `subtitles` | For a slide with `say`: `"silent": true` only moves the lips, without a sound and without costs for the voice. `"subtitles": false` does not show the words. |
+| `blank` | `true` closes the display until a slide has `file` or `card` again. |
+| `cut` | `true` turns the change to this slide into a [hard cut](#hard-cut). |
 | `commands` | Up to 12 stage commands for a slide, run when it appears. |
 | `autoplay` | `true` turns the pages by itself. |
 | `slide` | Number of the slide to begin with, for example to go on after a correction. Light, camera and props are then as the slides before leave them. |
@@ -549,7 +553,8 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 - If a card starts with `"shown": 1`, `next` first reveals its other entries. The
   figure points at the new entry.
 - A slide without `file` and `card` continues the previous one, for example with a
-  detail.
+  detail or only with directions such as `commands`, `gesture` or `seconds`. There is no
+  display before the first slide with content.
 - `avatar.display.set` shows something in between, `avatar.display.remove` hides the
   display. `next` then continues the talk.
 
@@ -567,6 +572,24 @@ If a command fails, for example because a prop is missing, the talk goes on anyw
 When a talk opens, HyprAvatar tries all commands on a copy of the scene and names in
 `problems` what will not work. If you go back or jump, the stage looks again as it
 belongs to the slide. Gestures, effects and notices of skipped slides are left out.
+
+#### Hard cut
+
+`"transition": "cut"` only changes the picture on the display. With `"cut": true` the whole stage
+jumps: room, figure, props, camera and display are ready in the first picture, in a [film](#film)
+from its very beginning. Only then `gesture`, `effect` and `say` begin. What `commands` start,
+such as a lucky wheel, has already come to rest in that picture. If people should see it, put it
+into the next slide. Only on a way of more than about seven metres the figure is still walking.
+
+```sh
+hyprmacctl avatar deck open '{ "autoplay": true, "slides": [
+  { "cut": true, "seconds": 3, "gesture": "wave", "commands": [["avatar.light", "day"], ["avatar.camera", "half"]] },
+  { "cut": true, "seconds": 3, "commands": [["avatar.light", "night"], ["avatar.camera", "wide"]] },
+  { "say": "La la la la la.", "silent": true, "subtitles": false }] }'
+```
+
+Live, the last picture stays until everything has loaded, for about five seconds at most. A film
+shows nothing of that.
 
 With `autoplay`, the talk runs without you. A slide stays for as long as the figure
 speaks. Without `say` and `seconds`, the number of entries decides:
@@ -631,6 +654,7 @@ hyprmacctl avatar film cancel
 | `width`, `height` | Size in pixels, even numbers from 240 to 3840. 1920 × 1080 by default. |
 | `fps` | Pictures per second, 12 to 60. 30 by default. |
 | `replace` | `true` replaces an existing file. Otherwise HyprAvatar rejects the request. |
+| `check` | `true` only checks: the reply names the length and `problems`, and no file is made. |
 
 The film is made in the background on a stage of its own that has no window. You can keep using
 the visible stage meanwhile. The command replies at once. `seconds` tells the length and
@@ -668,6 +692,7 @@ also work as for a film.
 
 - A card shows all its entries at once and in full brightness, even if the talk reveals them
   one by one with `shown` or highlights one with `focus`.
+- Slides without a display have no page.
 - Slides that only show another detail of the same slide share a page. If the values of a card
   or the design change, the new state gets a page of its own.
 - A picture appears as a whole, even if the talk zooms in. A movie leaves its first picture, and
