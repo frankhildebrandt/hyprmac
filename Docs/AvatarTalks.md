@@ -76,6 +76,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `decisions` | Bis zu 5 offene [Entscheidungen](#entscheidungen) mit Vorschlag und Antwort. |
 | `board` | [Tafel](#wer-ist-am-zug) mit bis zu 12 Aufgaben in 2 bis 5 Spalten. |
+| `matrix` | [Statusmatrix](#statusmatrix) mit bis zu 16 Zeilen und 8 Spalten aus Zeichen. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `flow` | [Ablauf oder Architektur](#abläufe-und-architektur) aus bis zu 12 Kästen in `nodes` und Pfeilen in `links`. |
@@ -88,7 +89,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Farbe, etwa `#46d6ff`. Mit einem [Firmendesign](AvatarAddons.md#ein-firmendesign) gelten dessen Farben. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
-`decisions`, `board`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` und `pictures`, dazu entweder
+`decisions`, `board`, `matrix`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` und `pictures`, dazu entweder
 `picture` oder `qr`.
 Neben `pictures` ist dafür kein Platz. Mit `focus`
 zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
@@ -351,6 +352,29 @@ Namen seiner Spalte, dazu auf Wunsch `note` und `rating`. Neben jeder Spalte ste
 Aufgaben. Schickst du die Karte mit einer anderen `lane`, gleitet die Aufgabe hinüber, und die
 anderen rücken nach. Mit 2 oder 3 Spalten bleibt alles groß. Stehen sehr viele Aufgaben in einer
 Spalte, entfallen die Bemerkungen.
+
+#### Statusmatrix
+
+`matrix` zeigt auf einen Blick, was geprüft ist oder was wo läuft:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What has been checked?", "matrix": {
+  "columns": ["Tests", "Lab", "Production"], "rows": [
+    { "text": "Sign-in only with a token", "cells": ["yes", "yes", "open"] },
+    { "text": "Blocked networks", "cells": ["yes", "partial", "open"] },
+    { "text": "Old interface", "cells": ["yes", "no", "none"] }] } } }'
+```
+
+| Zelle | Zeichen und Bedeutung |
+| --- | --- |
+| `yes` | Haken: geprüft oder unterstützt. |
+| `partial` | Halbe Scheibe: nur zum Teil. |
+| `no` | Kreuz: durchgefallen oder nicht unterstützt. |
+| `open` | Leerer Ring: noch nicht geprüft. |
+| `none` | Strich: trifft nicht zu. Fehlende Zellen am Ende einer Zeile zählen ebenso. |
+
+Die Zeichen unterscheiden sich auch ohne Farbe. Bis zu 8 Zeilen bleiben groß. Schickst du die Karte
+mit anderen Zellen, wechseln nur deren Zeichen. `focus` und `shown` zählen die Zeilen.
 
 #### Countdown
 

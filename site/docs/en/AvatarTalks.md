@@ -74,6 +74,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
 | `decisions` | Up to 5 open [decisions](#decisions) with a proposal and an answer. |
 | `board` | [Board](#who-is-next) with up to 12 tasks in 2 to 5 lanes. |
+| `matrix` | [Status matrix](#status-matrix) with up to 16 rows and 8 columns of signs. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `flow` | [Process or architecture](#processes-and-architecture) made of up to 12 boxes in `nodes` and arrows in `links`. |
@@ -86,7 +87,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Color, such as `#46d6ff`. With a [company design](AvatarAddons.md#a-company-design), its colours apply. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `decisions`,
-`board`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+`board`, `matrix`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
 no room for these beside `pictures`. With `focus` the
 figure points at an entry, such as a point, a tile or a line of code, and the others
 step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
@@ -344,6 +345,29 @@ hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Who is nex
 `lane`, and optionally `note` and `rating`. Every lane tells how many tasks it has. Send the card
 again with another `lane`, and the task glides there while the others close up. With 2 or 3 lanes
 everything stays large. If one lane holds very many tasks, there is no room for the notes.
+
+#### Status matrix
+
+`matrix` shows at a glance what has been checked or what runs where:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What has been checked?", "matrix": {
+  "columns": ["Tests", "Lab", "Production"], "rows": [
+    { "text": "Sign-in only with a token", "cells": ["yes", "yes", "open"] },
+    { "text": "Blocked networks", "cells": ["yes", "partial", "open"] },
+    { "text": "Old interface", "cells": ["yes", "no", "none"] }] } } }'
+```
+
+| Cell | Sign and meaning |
+| --- | --- |
+| `yes` | Tick: checked or supported. |
+| `partial` | Half a disc: only in part. |
+| `no` | Cross: failed or not supported. |
+| `open` | Empty ring: not checked yet. |
+| `none` | Dash: does not apply. Missing cells at the end of a row count as such. |
+
+The signs also differ without their colors. Up to 8 rows stay large. Send the card again with other
+cells, and only their signs change. `focus` and `shown` count the rows.
 
 #### Countdown
 
