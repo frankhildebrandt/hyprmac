@@ -47,11 +47,3 @@ export const apps = [
     en: { summary: '3D stage for talks and notices', anchor: 'build-and-launch' },
   },
 ]
-
-export function guideIcon(file: string) {
-  if (file === 'HyprVoice.md') return voice
-  if (file.includes('Avatar')) return avatar
-  if (file.startsWith('HyprTerm')) return terminal
-  if (file.includes('Browser') || file === 'T3Client.md') return browser
-  return mac
-}

@@ -36,14 +36,14 @@ const text = show[lang]
 
 <style>
   .show {
-    width: min(97% - 14px, 1666px);
+    width: var(--page);
     margin: 7px auto;
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     overflow: hidden;
     border: 1px solid #ffffff25;
     border-radius: 16px;
-    background: radial-gradient(ellipse at 100% 110%, #1f5f7a66, transparent 65%), #15141e;
+    background: radial-gradient(ellipse at 100% 110%, #1f5f7a66, transparent 65%), var(--panel);
   }
   img {
     display: block;

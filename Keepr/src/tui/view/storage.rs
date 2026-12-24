@@ -2,14 +2,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, Paragraph, Row, Table};
 
 use super::lists::draw_list;
 use super::meter::{Meter, label_width};
 use super::text::{bytes, columns, shorten, wrap};
-use super::{dim, panel};
+use super::{bold, dim, panel};
 use crate::storage::{Assessment, Category, Finding};
 use crate::texts::fill;
 use crate::tui::app::{App, Panel};
@@ -19,7 +19,7 @@ const DAYS: u16 = 5;
 
 pub fn draw_summary(frame: &mut Frame, app: &App, area: Rect) {
     let texts = app.texts.storage;
-    let state = if app.storage.is_scanning() {
+    let state = if app.is_scanning_storage() {
         format!(" {} … ", app.texts.scan)
     } else {
         String::new()
@@ -127,7 +127,7 @@ pub fn draw_list_panel(frame: &mut Frame, app: &mut App, area: Rect) {
     ];
     let table = Table::new(rows, widths).header(Row::new(header).style(dim()));
     let index = app.selected_index(Panel::Storage);
-    let empty = (!app.storage.is_scanning()).then_some(app.texts.nothing);
+    let empty = (!app.is_scanning_storage()).then_some(app.texts.nothing);
     let list = &mut app.storage.list;
     draw_list(frame, list, table, (block, area), (index, true), empty);
 }
@@ -200,12 +200,8 @@ pub fn draw_details(frame: &mut Frame, app: &App, area: Rect) {
 fn details(app: &App, finding: &Finding, width: usize) -> Vec<Line<'static>> {
     let texts = app.texts.storage;
     let mut lines = vec![];
-    let mut add = |text: &str, style: Style| {
-        let wrapped = wrap(text, width).into_iter();
-        lines.extend(wrapped.map(|line| Line::styled(line, style)));
-    };
-    let bold = Style::new().add_modifier(Modifier::BOLD);
-    add(&finding.path.display().to_string(), bold);
+    let mut add = |text: &str, style| lines.extend(wrap(text, width, style));
+    add(&finding.path.display().to_string(), bold());
     let size = bytes(finding.allocated, texts.decimal);
     add(&format!("{}: {size}", texts.size), Style::new());
     add(

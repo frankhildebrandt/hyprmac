@@ -24,9 +24,14 @@ import Testing
   #expect(fixture.calls.withLock { $0.filter { $0 == "tools/call" }.count } == 1)
 }
 
-@Test(arguments: [Fixture.Failure.wrongState, .wrongIssuer])
-func rejectsUnboundAuthorizationResponse(_ failure: Fixture.Failure) async throws {
-  let fixture = try await Fixture(failure: failure)
+@Test(.timeLimit(.minutes(1))) func aForgedCallbackCannotEndTheLogin() async throws {
+  let fixture = try await Fixture(failure: .wrongState)
+  let client = try fixture.client()
+  _ = try await client.connect()
+}
+
+@Test func rejectsAnAuthorizationResponseFromAnotherIssuer() async throws {
+  let fixture = try await Fixture(failure: .wrongIssuer)
   let client = try fixture.client()
   await #expect(throws: T3Error.authorizationFailed) { _ = try await client.connect() }
   #expect(fixture.calls.withLock { $0.isEmpty })

@@ -54,6 +54,7 @@ impl Screen {
                 Ok(())
             });
         }
+        // The clone is close-on-exec, so the child does not inherit the master.
         let master = pty.master.try_clone().unwrap();
         drop(pty.master);
         Self {

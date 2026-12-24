@@ -77,12 +77,9 @@ fn message_lines(app: &App, width: u16) -> Vec<Line<'static>> {
     } else {
         ("✓", app.palette.good())
     };
-    let mut lines = text::wrap(&format!("{mark} {text}"), width.into());
+    let mut lines = text::wrap(&format!("{mark} {text}"), width.into(), style);
     lines.truncate(4);
     lines
-        .into_iter()
-        .map(|line| Line::styled(line, style))
-        .collect()
 }
 
 fn hints(app: &App) -> Line<'static> {
@@ -141,15 +138,16 @@ fn panel(app: &App, title: &str, focused: bool) -> Block<'static> {
     let border = if focused {
         app.palette.accent().add_modifier(Modifier::BOLD)
     } else {
-        Style::new().add_modifier(Modifier::DIM)
+        dim()
     };
     Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(border)
-        .title(Line::styled(
-            format!(" {title} "),
-            Style::new().add_modifier(Modifier::BOLD),
-        ))
+        .title(Line::styled(format!(" {title} "), bold()))
+}
+
+fn bold() -> Style {
+    Style::new().add_modifier(Modifier::BOLD)
 }
 
 fn dim() -> Style {

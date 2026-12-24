@@ -134,6 +134,13 @@ pub fn unpushed(dir: &Path, revisions: &[&str]) -> Result<Commits> {
     })
 }
 
+/// Unpushed work of a whole repository, on any local branch or checked-out commit.
+pub fn unpushed_anywhere(dir: &Path, checkouts: &[Checkout]) -> Result<Commits> {
+    let heads = checkouts.iter().filter_map(Checkout::commit);
+    let revisions: Vec<_> = std::iter::once("--branches").chain(heads).collect();
+    unpushed(dir, &revisions)
+}
+
 /// Git refuses on its own if the worktree is dirty or locked.
 pub fn remove_worktree(repo: &Path, path: &Path) -> Result<()> {
     let path = path.to_str().context("the path is not valid UTF-8")?;

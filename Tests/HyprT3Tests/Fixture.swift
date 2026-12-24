@@ -84,7 +84,7 @@ final class Fixture: Sendable {
         var callback = URLComponents(string: registered)
       else { return false }
       callback.queryItems = [
-        .init(name: "state", value: failure == .wrongState ? "wrong" : query["state"]),
+        .init(name: "state", value: query["state"]),
         .init(name: "code", value: "temporary+code"),
         .init(name: "iss", value: failure == .wrongIssuer ? "other" : origin),
       ]
@@ -93,7 +93,12 @@ final class Fixture: Sendable {
         calls.withLock { $0.append("open") }
         return true
       }
-      Task { _ = try? await URLSession(configuration: .ephemeral).data(from: target) }
+      let forged = URL(string: registered + "?state=wrong&code=forged&iss=" + origin)
+      Task {
+        let session = URLSession(configuration: .ephemeral)
+        if failure == .wrongState, let forged { _ = try? await session.data(from: forged) }
+        _ = try? await session.data(from: target)
+      }
       return true
     }
   }
@@ -188,9 +193,7 @@ final class Fixture: Sendable {
       redirect.withLock { $0 = addresses.first ?? "" }
       return try response(["client_id": "public", "redirect_uris": addresses], status: 201)
     case "/oauth/mcp/token":
-      if failure == .wrongState || failure == .wrongIssuer {
-        Issue.record("Unexpected token exchange")
-      }
+      if failure == .wrongIssuer { Issue.record("Unexpected token exchange") }
       let form = parameters(String(decoding: body, as: UTF8.self))
       #expect(form["code"] == "temporary+code")
       #expect(form["redirect_uri"] == redirect.withLock { $0 })

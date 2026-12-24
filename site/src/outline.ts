@@ -76,3 +76,9 @@ export const outline: Group[] = [
     },
   },
 ]
+
+/** The icon of the app a chapter belongs to. Groups with a drawn icon use the one of HyprMac. */
+export function guideIcon(file: string) {
+  const { icon } = outline.find(({ chapters }) => file in chapters)!
+  return typeof icon === 'string' ? mac : icon
+}

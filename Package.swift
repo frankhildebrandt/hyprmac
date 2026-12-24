@@ -21,7 +21,7 @@ let package = Package(
     .target(name: "HyprIPC"),
     .target(name: "HyprWindowing", dependencies: ["HyprIPC"]),
     .target(name: "HyprT3", dependencies: ["HyprOAuth"]),
-    .testTarget(name: "HyprT3Tests", dependencies: ["HyprT3"]),
+    .testTarget(name: "HyprT3Tests", dependencies: ["HyprT3", "HyprOAuth"]),
     .target(name: "HyprConfig", dependencies: ["HyprIPC"]),
     .target(name: "HyprBrowserControl", dependencies: ["HyprIPC"]),
     .target(
@@ -44,7 +44,7 @@ let package = Package(
       dependencies: [
         "HyprIPC", "HyprAvatarControl", "HyprBrowserControl", "HyprConfig", "HyprDictation",
         "HyprWindowing",
-      ]),
+      ], resources: [.embedInCode("Version.xcconfig")]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
     .executableTarget(name: "HyprToolCatalog", dependencies: ["HyprMacKit", "HyprIPC"]),
     .testTarget(
@@ -56,7 +56,9 @@ let package = Package(
     .testTarget(
       name: "LocalizationTests",
       dependencies: ["HyprConfig", "HyprMacKit", "HyprBrowserKit", "HyprBrowserApp", "HyprT3"]),
-    .testTarget(name: "HyprMacTests", dependencies: ["HyprMacKit", "HyprIPC", "HyprConfig"]),
+    .testTarget(
+      name: "HyprMacTests",
+      dependencies: ["HyprMacKit", "HyprIPC", "HyprConfig", "HyprWindowing"]),
     .testTarget(
       name: "HyprBrowserTests",
       dependencies: ["HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig"]),

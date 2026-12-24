@@ -99,6 +99,7 @@ Only the external client assembles commands through
 [tool discovery](Control.md#tool-discovery). The host, Lua and IPC servers
 keep their own definitions and validate actions locally.
 Tests with `HYPRMAC_TEST_SESSION` use private test sockets exclusively.
+If the value is not a UUID, HyprMac and `hyprmacctl` exit with an error.
 For discovery, they place fixture bundles in
 `/private/tmp/hyprmac-<UUID>/Applications`. Without that directory, existing
 tests use the client's built-in commands.

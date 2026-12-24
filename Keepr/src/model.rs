@@ -70,9 +70,9 @@ pub struct Work {
     pub unpushed: Commits,
 }
 
-/// The two-letter status code from `git status --porcelain`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct FileChange {
+    /// The two-letter status code from `git status --porcelain`.
     pub code: String,
     pub path: String,
 }

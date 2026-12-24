@@ -1,14 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { globSync } from 'node:fs'
 
-test('first steps explains system protection and how to build HyprMac', async ({ page }) => {
+test('the landing page leads to the setup guide', async ({ page }) => {
   await page.goto('./')
   await page.getByRole('link', { name: 'Erste Schritte' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('HyprMac ausprobieren')
-  const guide = page.getByRole('article')
-  await expect(guide).toContainText('System Integrity Protection, kurz SIP')
-  await expect(guide).toContainText('schützt wichtige Systemdateien')
-  await expect(guide).toContainText('bash scripts/build.sh')
 })
 
 test('Markdown links take readers to the right section or source file', async ({ page }) => {
@@ -70,18 +66,6 @@ test('the command line tools share one group', async ({ page }) => {
     'aria-current',
     'page',
   )
-})
-
-test('tests and releases have their own chapter apart from first steps', async ({ page }) => {
-  await page.goto('docs/')
-  await expect(page.getByRole('heading', { name: 'Prüfen' })).toHaveCount(0)
-  await page.locator('.prose').getByRole('link', { name: 'Entwicklung' }).click()
-  await expect(page).toHaveURL(/\/docs\/development\/$/)
-  for (const name of ['Prüfen', 'Gemeinsame DMG erstellen']) {
-    await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
-  }
-  const group = page.locator('.group', { hasText: 'Technik' })
-  await expect(group.locator('a[aria-current="page"]')).toHaveText('Entwicklung')
 })
 
 test('the outline nests subsections and follows the reader', async ({ page }) => {

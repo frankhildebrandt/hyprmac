@@ -95,7 +95,7 @@ import WebKit
         throw CommandError("Editing operation unavailable")
       }
     case .native(let id, let action): try perform(action, in: id)
-    case .quit: DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { NSApp.terminate(nil) }
+    case .quit: DispatchQueue.main.async { NSApp.terminate(nil) }
     default: break
     }
   }

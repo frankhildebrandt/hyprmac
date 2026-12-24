@@ -27,13 +27,18 @@ impl StoragePage {
     pub fn is_open(&self) -> bool {
         self.scan.is_some()
     }
-
-    pub fn is_scanning(&self) -> bool {
-        self.scan.is_some_and(|scan| scan != ScanState::Finished)
-    }
 }
 
 impl App {
+    /// A waiting page only counts while the repositories are being scanned.
+    pub fn is_scanning_storage(&self) -> bool {
+        match self.storage.scan {
+            Some(ScanState::Waiting) => self.is_scanning(),
+            Some(scan) => scan != ScanState::Finished,
+            None => false,
+        }
+    }
+
     pub fn visible_findings(&self) -> Vec<&Finding> {
         let filter = self.filter.to_lowercase();
         let matches = |finding: &&Finding| {
