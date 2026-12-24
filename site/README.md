@@ -24,7 +24,9 @@ Der Abschnitt zu HyprAvatar steht in [show.ts](src/show.ts). Er zeigt
 `avatar-stage.jpg` auf Deutsch und `avatar-stage-en.jpg` auf Englisch, dieselben Bilder wie das
 Kapitel [HyprAvatar](../Docs/HyprAvatar.md). Tausche nach sichtbaren Änderungen an der Bühne beide aus.
 Zur gemeinsamen DMG gehört HyprAvatar noch nicht. Passe `note`, den Titel des Download-Buttons
-und die Texte in [ui.ts](src/ui.ts) an, sobald sich das ändert.
+und die Texte in [ui.ts](src/ui.ts) an, sobald sich das ändert. Dasselbe steht in `avatar` in
+[agentText.ts](src/agentText.ts), in `instructions` in [agents.json](src/agents.json) und im Kapitel
+HyprAvatar in beiden Sprachen.
 
 ## Kapitel pflegen
 
@@ -69,5 +71,5 @@ npm run test:static
 
 Die statischen Tests lesen die erzeugten Dateien in `dist`. Sie prüfen
 Sprachwechsel, Metadaten, Kapitel, Textschlüssel, Beispiele und interne
-Verweise einschließlich der Abschnittsanker. Der Pages-Workflow führt
+Verweise einschließlich der Abschnittsanker und eingebundener Dateien. Der Pages-Workflow führt
 anschließend auch die Playwright-Tests aus.
