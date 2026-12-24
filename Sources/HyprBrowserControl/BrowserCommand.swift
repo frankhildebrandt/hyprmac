@@ -78,9 +78,7 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   ]
 
   private func spec(_ fields: [String], _ description: String) -> Action {
-    Action(
-      rawValue, fields, description, stringFields: Set(fields).subtracting(["offset"]),
-      choices: Self.choices)
+    Action(rawValue, fields, description, choices: Self.choices)
   }
 
   package var action: Action {

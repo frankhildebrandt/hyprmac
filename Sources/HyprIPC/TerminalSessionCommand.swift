@@ -14,8 +14,7 @@ public enum TerminalSessionCommand: Equatable, Sendable {
     Action(backgroundName, [], "Keep the focused HyprTerm session running in the background."),
     Action("terminal.session.list", [], "List live session IDs, numbers and visibility only."),
     Action(
-      "terminal.session.activate", ["id"], "Focus or restore the session with this UUID.",
-      stringFields: ["id"]),
+      "terminal.session.activate", ["id"], "Focus or restore the session with this UUID."),
   ]
 
   package init(_ args: [String]) throws {

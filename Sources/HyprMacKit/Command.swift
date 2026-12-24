@@ -34,8 +34,8 @@ extension Command {
     Command(
       "workspace.set_apps", ["workspace", "apps"],
       "Set app rows on a workspace rule until reload. Use commas between rows, + between "
-        + "bundle IDs and optional weight prefixes, e.g. 2:com.example.a,com.example.b+com.example.c",
-      stringFields: ["apps"]),
+        + "bundle IDs and optional weight prefixes, e.g. 2:com.example.a,com.example.b+com.example.c"
+    ),
     Command(
       "workspace.clear_apps", ["workspace"],
       "Remove fixed app rows until reload, keeping the display rule"),

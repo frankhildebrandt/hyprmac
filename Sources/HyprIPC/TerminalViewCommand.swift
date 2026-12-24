@@ -42,15 +42,14 @@ public enum TerminalViewCommand: Sendable, Equatable {
   package static let actions = [
     Action(
       "terminal.view.open", ["section"], "Open HyprTerm settings for background, colors or font.",
-      stringFields: ["section"], choices: ["section": Section.allCases.map(\.rawValue)]),
+      choices: ["section": Section.allCases.map(\.rawValue)]),
     Action(
       "terminal.view.set", ["key", "value"],
       "Change only this window. Use 0–1 for opacity, #RRGGBB for colors and 8–48 for font size.",
-      stringFields: ["key", "value"], choices: ["key": Key.allCases.map(\.rawValue)]),
+      choices: ["key": Key.allCases.map(\.rawValue)]),
     Action(
       "terminal.view.shader", ["shader", "parameter", "value"],
-      "Adjust a named shader in this window. Use the same parameter and range as in Lua.",
-      stringFields: ["shader", "parameter", "value"]),
+      "Adjust a named shader in this window. Use the same parameter and range as in Lua."),
     Action("terminal.view.reset", [], "Use the Lua defaults in this window. Does not save."),
     Action(
       "terminal.view.save", [], "Save this window’s appearance as the default for new windows."),
