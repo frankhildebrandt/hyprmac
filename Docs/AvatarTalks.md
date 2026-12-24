@@ -401,10 +401,10 @@ neuen Messwerten, gleiten Balken und Ergebnis dorthin.
 sich über eine Stelle sprechen, statt sie nur zu beschreiben:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "focus": 3, "card": { "title": "Der Aufbau ist zu lang", "song": {
+hyprmacctl avatar display set '{ "size": "large", "focus": 3, "card": { "title": "The build-up is too long", "song": {
   "file": "/Users/me/Music/song.mp3", "at": 70, "sections": [
-    { "text": "Intro", "from": 0 }, { "text": "Strophe", "from": 18 },
-    { "text": "Aufbau", "from": 62, "rating": "warning" }, { "text": "Drop", "from": 78 }] } } }'
+    { "text": "Intro", "from": 0 }, { "text": "Verse", "from": 18 },
+    { "text": "Build-up", "from": 62, "rating": "warning" }, { "text": "Drop", "from": 78 }] } } }'
 ```
 
 HyprAvatar liest die Lautstärke selbst aus der Datei, etwa MP3, M4A oder WAV, und spielt nichts ab.
