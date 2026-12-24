@@ -339,11 +339,11 @@ an seinem Platz.
 `board` ordnet Aufgaben oder Pull Requests danach, wer als Nächstes etwas tun muss:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Wer ist am Zug?", "board": {
-  "lanes": ["Du", "CI", "Review"], "entries": [
-    { "text": "#12 Neue Suche", "lane": "CI", "note": "wartet auf den Mac-Build", "rating": "warning" },
-    { "text": "#14 Umzug der Daten", "lane": "Du", "note": "wartet auf Freigabe" },
-    { "text": "#15 Alte Suche entfernen", "lane": "Du", "note": "erst nach #12" }] } } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Who is next?", "board": {
+  "lanes": ["You", "CI", "Review"], "entries": [
+    { "text": "#12 New search", "lane": "CI", "note": "waits for the Mac build", "rating": "warning" },
+    { "text": "#14 Moving the data", "lane": "You", "note": "waits for approval" },
+    { "text": "#15 Remove the old search", "lane": "You", "note": "only after #12" }] } } }'
 ```
 
 `lanes` nennt die Spalten von links nach rechts. Jeder Eintrag hat einen `text` und in `lane` den
