@@ -16,15 +16,14 @@ package enum LuaFault {
     else { return CommandError("Lua interpreter failed") }
     let line = fields[1].isEmpty ? match.line : fields[1]
     let problem = fields[2][match.range.upperBound...]
-    return at(line.map(String.init), match.raised == nil ? declared(problem) : known(problem))
+    let isOurs = match.raised == nil && problem.first?.isUppercase == true
+    return at(line.map(String.init), isOurs ? String(problem) : known(problem))
   }
 
-  /// Our own functions raise fixed texts, but some only check a condition.
-  private static func declared(_ problem: Substring) -> String {
-    problem == "assertion failed!" ? "Invalid declaration" : String(problem)
-  }
-
+  /// Our own functions raise fixed texts with a capital letter, but some only check a condition.
+  /// Lua starts in lower case, and after a tail call its messages carry no position either.
   private static func known(_ problem: Substring) -> String {
+    if problem == "assertion failed!" { return "Invalid declaration" }
     let reasons =
       /unexpected symbol|unfinished (?:string|long string|long comment)|malformed number|invalid escape sequence|function arguments expected|'(?:=|\)|\(|}|]|:|then|do|until|end|in|<eof>|<name>|<string>)'(?: or 'in')? expected|ambiguous syntax|attempt to compare|bad argument #\d+|stack overflow/
     if let match = problem.prefixMatch(of: reasons) { return String(match.0) }

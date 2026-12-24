@@ -7,7 +7,7 @@ enum Lua {
   private static let actions = #"""
     local names, collect = {}, nil
     local function run(...)
-      assert(collect, "run works only in the function of an action")
+      assert(collect, "Expected run in the function of an action")
       collect(...)
     end
     local function action(name, command, ...)
