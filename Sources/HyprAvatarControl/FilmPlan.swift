@@ -20,6 +20,8 @@ package struct FilmPlan {
   package let deck: DeckPlan?
   /// Somebody has agreed that the film takes the place of an existing file.
   package let replace: Bool
+  /// Only look for problems of the talk and make no file.
+  package let isCheck: Bool
 
   private static let sides = 240...3840
   private static let rates = 12...60
@@ -32,6 +34,7 @@ package struct FilmPlan {
     self.file = file
     format = kind == ".mp4" ? try Self.format(&fields) : nil
     replace = try fields.flag("replace")
+    isCheck = try fields.flag("check")
     deck = try fields.take("deck").map(Self.deck)
     try fields.finish()
   }
@@ -91,6 +94,11 @@ extension FilmPlan {
       "width": whole(sides, usual.width), "height": whole(sides, usual.height),
       "fps": whole(rates, usual.fps),
       "replace": ["type": "boolean", "description": "Replace an existing file"],
+      "check": [
+        "type": "boolean",
+        "description":
+          "Make no file. The reply only names problems of the commands and the length, so check a long talk first.",
+      ],
     ])
     schema["required"] = ["file"]
     return schema

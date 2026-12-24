@@ -280,8 +280,9 @@ import HyprIPC
     guard plan.format != nil || !talk.pages.isEmpty else {
       throw CommandError("No slide of the talk has a display that a PDF could show")
     }
-    try films.start(talk, plan)
-    var reply: Message = ["accepted": true, "file": plan.file]
+    if !plan.isCheck { try films.start(talk, plan) }
+    var reply: Message = ["accepted": true]
+    reply["file"] = plan.isCheck ? nil : plan.file
     let script = talk.script()
     reply["problems"] = script.problems.isEmpty ? nil : script.problems
     if plan.format == nil {

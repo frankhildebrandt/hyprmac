@@ -30,13 +30,17 @@ package typealias AddonConsent =
 
   var sorted: [Addon] { addons.values.sorted { $0.manifest.id < $1.manifest.id } }
 
-  /// Every add-on with its prompt. Figures and rooms also describe their functions here.
+  /// Every add-on with its prompt. Figures and rooms also describe their functions here, a room also where the figure
+  /// can stand.
   func list(on stage: [String]) throws -> Message {
     let addons = try sorted.map(\.manifest).map { addon in
       var message = addon.introduction
       message["kind"] = addon.kind.rawValue
       message["gestures"] = addon.gestures?.map(\.rawValue)
       message["moods"] = addon.moods?.map(\.rawValue)
+      if addon.kind == .room {
+        message["space"] = try Wire.message(addon.space ?? RoomSpace())
+      }
       if addon.kind != .prop {
         if addon.kind != .design { message["functions"] = try addon.declaredFunctions() }
         message["onStage"] = stage.contains(addon.id)
