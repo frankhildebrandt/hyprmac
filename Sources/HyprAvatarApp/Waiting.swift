@@ -15,6 +15,9 @@ func waitFor<Value: Sendable>(
     result.withLock { $0 = value }
     done.signal()
   }
-  if done.wait(timeout: .now() + patience) == .timedOut { task.cancel() }
+  guard done.wait(timeout: .now() + patience) == .success else {
+    task.cancel()
+    throw late
+  }
   return try result.withLock { try $0.get() }
 }

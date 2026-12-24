@@ -50,3 +50,19 @@ func macOSHearsTheWordsOfARecording() throws {
     }
   }.value
 }
+
+/// The work ends, well or not, as soon as it learns that nobody waits any more.
+@Test(arguments: [true, false])
+func workThatEndsTooLateDoesNotReplaceTheDelay(_ succeeds: Bool) async {
+  let messages = await Task.detached {
+    (1...500).map { _ in
+      #expect(throws: (any Error).self) {
+        try waitFor(patience: 0.0002, orThrow: CommandError("late")) {
+          while !Task.isCancelled {}
+          if !succeeds { throw CancellationError() }
+        }
+      }?.localizedDescription
+    }
+  }.value
+  #expect(messages.allSatisfy { $0 == "late" })
+}
