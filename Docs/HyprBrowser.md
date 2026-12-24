@@ -156,8 +156,8 @@ bevor HyprBrowser die Antwort ablehnt.
 ## Speicherung und Grenzen
 
 Lua beschreibt Vorgaben. Die Datenbank enthält versionierte Sitzungsdaten und
-die Zuordnung von IDs, Tabs und Auswahl. Beim ersten Anheften wechselt die
-[Browser-Sitzung](Persistence.md#browser-sitzung) auf Schema 2.
+die Zuordnung von IDs, Tabs und Auswahl der
+[Browser-Sitzung](Persistence.md#browser-sitzung).
 Änderungen schreiben nur betroffene Datensätze für Index, Fenster und Tabs.
 Ein unbekanntes Schema oder eine beschädigte Sitzung führt zu einer
 verständlichen Fehlermeldung. Die Originaldaten bleiben für die Diagnose erhalten.

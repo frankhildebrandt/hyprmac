@@ -175,16 +175,10 @@ Auswahl je Profil. Jede Tab-ID verweist auf einen eigenen Datensatz mit
 Adresse, Titel und gegebenenfalls einem Pin. Eine Titeländerung schreibt nur
 diesen Datensatz neu.
 
-HyprBrowser liest bestehende Sitzungen in Schema 1. Erst beim **ersten
-Anheften** setzt er `PRAGMA user_version` in derselben Transaktion wie den
-Pin auf 2. Schlägt das Speichern fehl, bleibt auch die Schemaversion
-unverändert. Nach dem Wechsel lehnen ältere Builds mit ausschließlicher
-Unterstützung für Schema 1 die Sitzung ab. So kann beim Speichern mit
-einem älteren Build kein Pin unbemerkt verloren gehen. Auch das Loslösen
-aller Pins setzt die Version nicht zurück.
+HyprBrowser legt neue Sitzungen mit `PRAGMA user_version = 1` an und öffnet
+auch Sitzungen früherer Builds mit Version 2 oder 3. Unbekannte Versionen
+lehnt er ab, ohne die Datei zu ändern.
 
-Der erste erfolgreich gespeicherte native Tab hebt Schema 1 oder 2
-in derselben Transaktion auf **Schema 3** an. Frühere Leser lehnen es ab.
 Ein T3-Datensatz enthält die Thread-ID, die Umgebungs-ID und gegebenenfalls
 die Kennzeichnung als eigene Fensteransicht. Bei lokalen IDs ohne Umgebung
 bindet die gespeicherte MCP-Adresse die Referenz an den Server. Anmeldedaten,

@@ -148,14 +148,10 @@ index contains the profiles and window order. Each window has a name, open state
 profile, and ordered tab IDs with a selection per profile. Each tab ID points to a separate
 record with an address, title, and optional pin. A title change rewrites only that record.
 
-HyprBrowser reads existing sessions in schema 1. Only when you **pin a tab for the first time**
-does it set `PRAGMA user_version` to 2 in the same transaction as the pin. If saving fails, the
-schema version also stays unchanged. After the change, older builds that support only schema 1
-reject the session. This prevents an older build from silently losing a pin when saving. Even
-unpinning all tabs leaves the version unchanged.
+HyprBrowser creates new sessions with `PRAGMA user_version = 1` and also opens sessions from
+earlier builds with version 2 or 3. It rejects unknown versions without changing the file.
 
-The first successfully saved native tab upgrades schema 1 or 2 to **schema 3** in the same
-transaction. Earlier readers reject it. A T3 record contains the thread ID, the environment ID,
+A T3 record contains the thread ID, the environment ID,
 and an optional flag for a dedicated window view. For local IDs without an environment, the
 stored MCP address ties the reference to the server. Credentials, messages, drafts, project
 names, and thread titles stay out of SQLite. The T3 pin retains the reference when unloaded.

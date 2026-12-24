@@ -129,10 +129,6 @@ hilft **Startseite im normalen Tab öffnen** im Pin-Menü. Mehr dazu unter
 den Namen und das Icon bearbeiten oder den Pin loslösen. Beim Loslösen
 bleibt er als normaler Tab im Herkunftsprofil erhalten.
 
-**Vor dem ersten Pin** beachte den [Schemawechsel](Persistence.md#browser-sitzung).
-Ältere Builds, die nur Schema 1 kennen, können die Sitzung danach nicht
-mehr öffnen.
-
 ```sh
 ./hyprmacctl browser tab pin Docs current workspace
 ./hyprmacctl browser tab pin Docs current window
