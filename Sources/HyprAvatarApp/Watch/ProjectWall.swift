@@ -17,13 +17,17 @@ struct ProjectWall {
     let chosen = WorkChoice.from(report.items, news: news)
     let hidden = report.items.count - chosen.count + report.omitted
     var caption: [String] = []
-    if chosen.isEmpty { caption.append(text("Nothing open")) }
     if isStale { caption.append(text("No current data from %@", "GitHub")) }
     caption.append(text("As of %@", time(taken, now: now)))
     if hidden > 0 { caption.append(text("%@ more not shown", String(hidden))) }
     var card: Message = ["title": project, "text": caption.joined(separator: " · ")]
-    if !chosen.isEmpty {
-      card["board"] = ["lanes": WorkItem.Lane.allCases.map(name), "entries": chosen.map(entry)]
+    if chosen.isEmpty {
+      (card["items"], card["bullets"]) = ([text("Nothing open")], true)
+    } else {
+      card["board"] = [
+        "lanes": WorkItem.Lane.allCases.map(name),
+        "entries": chosen.map { entry($0, isStale: isStale) },
+      ]
     }
     if isStale { card["accent"] = Self.faded }
     return ["card": card, "focus": chosen.firstIndex { $0.id == news }.map { $0 + 1 } ?? 0]
@@ -34,10 +38,11 @@ struct ProjectWall {
     ["card": ["title": project, "text": text("No current data from %@", "GitHub")]]
   }
 
-  private func entry(_ item: WorkItem) -> Message {
+  /// Old news has no colour, so that nobody takes it for the current state.
+  private func entry(_ item: WorkItem, isStale: Bool) -> Message {
     var entry: Message = ["text": Self.short(item), "lane": name(item.lane)]
     entry["note"] = item.remark.map(note)
-    entry["rating"] = rating(item)
+    entry["rating"] = isStale ? nil : rating(item)
     return entry
   }
 

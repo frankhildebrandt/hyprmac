@@ -4,45 +4,6 @@ import Testing
 
 @testable import HyprAvatarApp
 
-/// An answer of GitHub for one repository. The viewer is called me.
-enum GitHubFixture {
-  static let now = Date(timeIntervalSince1970: 1_798_146_000)
-
-  static func answer(open: [String] = [], merged: [String] = [], total: Int? = nil) -> Data {
-    Data(
-      #"""
-      {"data":{"viewer":{"login":"me"},"r0":{"name":"tea",
-      "open":{"totalCount":\#(total ?? open.count),"nodes":[\#(open.joined(separator: ","))]},
-      "merged":{"nodes":[\#(merged.joined(separator: ","))]}}}}
-      """#.utf8)
-  }
-
-  static func pull(
-    _ number: Int, by author: String = "me", draft: Bool = false, checks: String? = "SUCCESS",
-    mergeable: String = "MERGEABLE", asks: [String] = [], opinions: [(String, String)] = [],
-    reviews: [(String, Date)] = [], updated: Date = now
-  ) -> String {
-    let asked = asks.map { #"{"requestedReviewer":{"login":"\#($0)"}}"# }
-    let opinions = opinions.map { #"{"author":{"login":"\#($0)"},"state":"\#($1)"}"# }
-    let reviews = reviews.map {
-      #"{"author":{"login":"\#($0)"},"submittedAt":"\#($1.ISO8601Format())"}"#
-    }
-    let rollup = checks.map { #"{"state":"\#($0)"}"# } ?? "null"
-    return #"""
-      {"number":\#(number),"title":"Pull \#(number)","isDraft":\#(draft),"mergeable":"\#(mergeable)",
-      "updatedAt":"\#(updated.ISO8601Format())","author":{"login":"\#(author)"},
-      "reviewRequests":{"nodes":[\#(asked.joined(separator: ","))]},
-      "latestOpinionatedReviews":{"nodes":[\#(opinions.joined(separator: ","))]},
-      "latestReviews":{"nodes":[\#(reviews.joined(separator: ","))]},
-      "commits":{"nodes":[{"commit":{"statusCheckRollup":\#(rollup)}}]}}
-      """#
-  }
-
-  static func merged(_ number: Int, at date: Date) -> String {
-    #"{"number":\#(number),"title":"Pull \#(number)","mergedAt":"\#(date.ISO8601Format())"}"#
-  }
-}
-
 private let now = GitHubFixture.now
 
 private func item(_ pull: String) throws -> WorkItem {

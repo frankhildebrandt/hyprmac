@@ -88,18 +88,23 @@ private func numbers(_ card: Card) -> [String] {
 }
 
 @Test func anOldStateNeverLooksCurrent() throws {
-  let report = WorkReport(items: items(.you, 1))
+  let report = WorkReport(items: items(.done, 1))
   let old = now.addingTimeInterval(-100_000)
   let (fresh, stale) = (try draw(report).card, try draw(report, taken: old, isStale: true).card)
   let day = old.formatted(
     Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: "en")))
   #expect(stale.text == "No current data from GitHub · As of \(day)")
   #expect(stale.accent != nil && fresh.accent == nil)
+  #expect(stale.board?.entries[0].rating == nil && fresh.board?.entries[0].rating == .good)
 }
 
+/// The same card only gets another time, so that the stage stays calm.
 @Test func anEmptyProjectHasNothingOpen() throws {
   let card = try draw(WorkReport()).card
-  #expect(card.board == nil && card.text?.hasPrefix("Nothing open · As of ") == true)
+  #expect(card.board == nil && card.items == ["Nothing open"])
+  #expect(card.text?.hasPrefix("As of ") == true)
+  let earlier = try draw(WorkReport(), taken: now.addingTimeInterval(-60)).card
+  #expect(card.text != earlier.text && card.source == earlier.source)
 }
 
 @Test func aLongTitleEndsWithDots() throws {

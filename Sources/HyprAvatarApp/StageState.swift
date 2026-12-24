@@ -48,6 +48,8 @@ package struct StageState: Codable, Equatable, Sendable {
   /// The number of the last hard cut. Missing before the first one.
   package private(set) var cut: Int?
   package var speech: Speech?
+  /// Missing while the stage watches no project.
+  package var watch: StageWatch?
   /// The voice that was chosen while the app was running. Missing for the one in the configuration.
   package var voice: Voice?
   /// The figure follows the voice in the microphone. Missing while it is off.
@@ -106,7 +108,7 @@ package struct StageState: Codable, Equatable, Sendable {
       .setPhoto,
       .removePhoto,
       .setDisplay,
-      .removeDisplay,
+      .removeDisplay, .watch,
       .openDeck, .goDeck, .closeDeck, .exportFilm, .cancelFilm, .listProps,
       .listAddons, .installAddon,
       .removeAddon, .picture, .activate, .reload, .quit:
@@ -169,6 +171,7 @@ package struct StageState: Codable, Equatable, Sendable {
   /// Bring a saved scene up to date with the lights and add-ons of today. The microphone waits until somebody turns it on again.
   package mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
     (notices, speech, microphone) = (nil, nil, nil)
+    takeDownWall()
     if let name = light, let current = try? lights.room(name) { room = current }
     refresh(addons)
   }
@@ -259,7 +262,7 @@ package struct StageState: Codable, Equatable, Sendable {
   /// The page and a client only need the place in the talk, not all of its slides. A card brings its design.
   package func message(now: Date = .now) throws -> Message {
     var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
-    for key in ["opening", "voice", "projections"] { message[key] = nil }
+    for key in ["opening", "voice", "projections", "watch"] { message[key] = nil }
     message["deck"] = deck?.summary
     message["timer"] = timer?.message(now)
     message["design"] = design?.addon

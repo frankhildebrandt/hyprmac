@@ -2,31 +2,9 @@ import Foundation
 import HyprAvatarControl
 import HyprConfig
 import HyprIPC
-import Synchronization
 import Testing
 
 @testable import HyprAvatarApp
-
-/// Answers like GitHub. Without an answer it cannot be reached.
-final class FakeGitHub: Sendable {
-  private let state = Mutex<(answer: Data?, questions: Int)>((nil, 0))
-
-  init(_ answer: Data? = nil) { self.answer = answer }
-
-  var answer: Data? {
-    get { state.withLock(\.answer) }
-    set { state.withLock { $0.answer = newValue } }
-  }
-  var questions: Int { state.withLock(\.questions) }
-
-  func ask(_ query: String) throws -> Data {
-    try state.withLock {
-      $0.questions += 1
-      guard let answer = $0.answer else { throw CommandError("GitHub: offline") }
-      return answer
-    }
-  }
-}
 
 /// The clock of a film starts here.
 private let start = Date(timeIntervalSinceReferenceDate: 0)
