@@ -24,13 +24,15 @@ package final class VoiceDesk: Sendable {
     var listening: Set<Line> = []
     /// The oldest sentence comes first and goes first.
     var order: [Line] = []
+    /// What somebody has asked for last. It stays complete, or a long talk would ask for its sentences forever.
+    var wanted: Set<Line> = []
     var failure: String?
 
     var key: String? { voice.flatMap { keys[$0.service] } }
   }
 
-  /// About one hour and a half of speech.
-  fileprivate static let limit = 256 << 20
+  /// The bytes of all recordings. Beyond that the oldest ones go that nobody wants any more.
+  private let limit: Int
   private let work = Mutex(Work())
   private let queue = OperationQueue()
   /// Few at once and after everything else, so that a slower Mac still draws at full speed.
@@ -38,8 +40,11 @@ package final class VoiceDesk: Sendable {
   private let send: Transport
   private let listen: Listener
 
-  package init(send: @escaping Transport, listen: @escaping Listener) {
-    (self.send, self.listen) = (send, listen)
+  /// The usual limit holds about one hour and a half of speech.
+  package init(
+    limit: Int = 256 << 20, send: @escaping Transport, listen: @escaping Listener
+  ) {
+    (self.limit, self.send, self.listen) = (limit, send, listen)
     queue.maxConcurrentOperationCount = 8
     queue.qualityOfService = .userInitiated
     ears.maxConcurrentOperationCount = 2
@@ -95,6 +100,7 @@ package final class VoiceDesk: Sendable {
     let sentences = texts.flatMap(Line.all)
     work.withLock { work in
       guard let voice = work.voice, let key = work.key else { return }
+      if !sentences.isEmpty { work.wanted = Set(sentences) }
       let missing = sentences.filter { work.ready[$0] == nil && work.running.insert($0).inserted }
       if !missing.isEmpty { work.failure = nil }
       for sentence in missing {
@@ -145,7 +151,7 @@ package final class VoiceDesk: Sendable {
       $0.running.remove(sentence)
       switch result {
       case .success(let recording):
-        $0.keep(sentence, recording)
+        $0.keep(sentence, recording, limit: limit)
         $0.listening.insert(sentence)
         ears.addOperation { [self] in time(sentence, recording, voice) }
       case .failure(let error): $0.failure = error.localizedDescription
@@ -167,13 +173,13 @@ package final class VoiceDesk: Sendable {
 }
 
 extension VoiceDesk.Work {
-  fileprivate mutating func keep(_ sentence: Line, _ recording: Recording) {
+  fileprivate mutating func keep(_ sentence: Line, _ recording: Recording, limit: Int) {
     ready[sentence] = Take(recording: recording)
     order.append(sentence)
-    while ready.values.reduce(0, { $0 + $1.recording.samples.count }) > VoiceDesk.limit,
-      order.count > 1
+    while ready.values.reduce(0, { $0 + $1.recording.samples.count }) > limit,
+      let oldest = order.firstIndex(where: { !wanted.contains($0) })
     {
-      ready[order.removeFirst()] = nil
+      ready[order.remove(at: oldest)] = nil
     }
   }
 }

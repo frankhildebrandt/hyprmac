@@ -72,6 +72,21 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   #expect(desk.lengths.isEmpty)
 }
 
+/// A talk may be longer than what the desk keeps of earlier ones.
+@Test func aLongTalkKeepsAllItsSentences() throws {
+  let google = FakeGoogle()
+  let desk = VoiceDesk(limit: 2500, send: { try google.send($0) }, listen: { _, _ in [] })
+  desk.use(try Voice("de-DE-Chirp3-HD-Kore"))
+  desk.unlock([.cloud: "secret"])
+  let talk = ["Eins. Zwei. Drei. Vier."]
+  try desk.prepare(talk, patience: .seconds(10))
+  #expect(!desk.lacks(talk))
+  try desk.prepare(talk, patience: .seconds(10))
+  #expect(google.requests.count == 4)
+  try desk.prepare(["Neu."], patience: .seconds(10))
+  #expect(!desk.lacks(["Neu."]) && desk.lacks(talk))
+}
+
 @Test func aSentenceThatFailedIsStillMissing() throws {
   let google = FakeGoogle()
   let desk = try desk(google)
