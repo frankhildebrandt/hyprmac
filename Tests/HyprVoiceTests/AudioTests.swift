@@ -19,7 +19,7 @@ private func capturePacket(_ data: Data) throws -> CMSampleBuffer {
   let (_, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
   feed.finish()
   let sample = try capturePacket(Data([0, 60]))
-  try CaptureFormat.forward(sample, to: feed)
+  try CaptureFormat.forward(sample, model: .apple, to: feed)
 }
 
 @Test func anIncompleteRecordingDoesNotClaimTheMicrophoneChanged() {
@@ -32,9 +32,9 @@ private func capturePacket(_ data: Data) throws -> CMSampleBuffer {
   let marker = try CMSampleBuffer(
     dataBuffer: nil, formatDescription: nil, numSamples: 0, sampleTimings: [], sampleSizes: [])
   let data = Data([13, 51, 0, 60])
-  try CaptureFormat.forward(marker, to: feed)
-  try CaptureFormat.forward(capturePacket(data), to: feed)
-  try CaptureFormat.forward(marker, to: feed)
+  try CaptureFormat.forward(marker, model: .apple, to: feed)
+  try CaptureFormat.forward(capturePacket(data), model: .apple, to: feed)
+  try CaptureFormat.forward(marker, model: .apple, to: feed)
   feed.finish()
   let received = try await audio.reduce(into: [Data]()) { $0.append($1) }
   #expect(received == [data])
@@ -44,8 +44,10 @@ private func capturePacket(_ data: Data) throws -> CMSampleBuffer {
   let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream(
     bufferingPolicy: .bufferingOldest(1))
   let sample = try capturePacket(Data([13, 51]))
-  try CaptureFormat.forward(sample, to: feed)
-  #expect(throws: VoiceFailure.invalidAudio) { try CaptureFormat.forward(sample, to: feed) }
+  try CaptureFormat.forward(sample, model: .apple, to: feed)
+  #expect(throws: VoiceFailure.invalidAudio) {
+    try CaptureFormat.forward(sample, model: .apple, to: feed)
+  }
   feed.finish()
   var packets = audio.makeAsyncIterator()
   let bytes = try await packets.next()
@@ -56,7 +58,7 @@ private func capturePacket(_ data: Data) throws -> CMSampleBuffer {
   let malformed = try capturePacket(Data([13, 51, 9]))
   let channel = AsyncThrowingStream<Data, any Error>.makeStream()
   #expect(throws: VoiceFailure.invalidAudio) {
-    try CaptureFormat.forward(malformed, to: channel.continuation)
+    try CaptureFormat.forward(malformed, model: .apple, to: channel.continuation)
   }
 }
 
@@ -115,7 +117,7 @@ private func capturePacket(_ data: Data) throws -> CMSampleBuffer {
       AVAudioFormat(
         commonFormat: encoding,
         sampleRate: rate, channels: channels, interleaved: false))
-    #expect(CaptureFormat.accepts(format.streamDescription.pointee) == accepted)
+    #expect(CaptureFormat.accepts(format.streamDescription.pointee, model: .apple) == accepted)
   }
 }
 

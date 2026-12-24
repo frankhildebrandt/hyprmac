@@ -55,7 +55,7 @@ func downloadsAreOptInCancellableAndSeparateFromTemporaryModelSelection() async 
 @Test @MainActor func usingAnAppleModelAlsoSelectsItsPreparedLanguage() throws {
   let setup = VoiceSetup()
   setup.settings = try config("option('locale','en-US') app('mail',{locale='de-DE'})")
-  setup.useApple("de-DE")
+  setup.useApple("de-DE", engine: .standard)
   #expect(setup.effective.profile(for: "chat").locale == "de-DE")
   #expect(setup.effective.profile(for: "mail").model == .apple)
   setup.resetOverrides()

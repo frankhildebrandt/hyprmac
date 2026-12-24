@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// Private JSON documents for dictionary entries and per-app context policies.
+/// A private JSON document: owner-only, size-limited, strictly parsed and replaced atomically.
 struct VoiceRulesFile {
   private static let byteLimit = 1_048_576
   let file: URL

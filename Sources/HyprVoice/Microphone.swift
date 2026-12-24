@@ -1,9 +1,7 @@
 import AVFoundation
 
 package enum CaptureFormat {
-  package static func accepts(_ format: AudioStreamBasicDescription, model: VoiceModel = .apple)
-    -> Bool
-  {
+  package static func accepts(_ format: AudioStreamBasicDescription, model: VoiceModel) -> Bool {
     format.mFormatID == kAudioFormatLinearPCM && format.mChannelsPerFrame == 1
       && format.mSampleRate == Double(model.sampleRate)
       && format.mBitsPerChannel == 16 && format.mBytesPerFrame == 2
@@ -12,7 +10,7 @@ package enum CaptureFormat {
   }
 
   package static func forward(
-    _ buffer: CMSampleBuffer, model: VoiceModel = .apple,
+    _ buffer: CMSampleBuffer, model: VoiceModel,
     to feed: AsyncThrowingStream<Data, any Error>.Continuation
   ) throws {
     guard let bytes = try extract(buffer, model: model) else { return }
