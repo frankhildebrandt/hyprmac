@@ -43,6 +43,12 @@ import Observation
     if let language = overrides.language { config.language = language }
     return config
   }
+  /// The settings page that explains a damaged file.
+  package var faultyPage: VoicePage? {
+    if dictionary.invalid { return .dictionary }
+    if contexts.invalid { return .fieldContext }
+    return invalid ? .general : nil
+  }
   package func resetOverrides() { overrides = VoiceOverrides() }
   let bundle: Bundle
   package var text: AppText { AppText(effective.language, bundle: bundle) }

@@ -50,8 +50,11 @@ extension VoiceSetup {
     {
       proposal = .download(model, effective.profile(for: "").locale)
     } else if args.count == 3, args[0] == "voice.context" {
+      guard !contexts.invalid else {
+        throw CommandError("Check ~/.hyprvoice/field-context.json")
+      }
       let mode = FieldContext(rawValue: args[2])
-      guard ContextRules.valid(args[1]), mode != nil || args[2] == "lua", !contexts.invalid
+      guard ContextRules.valid(args[1]), mode != nil || args[2] == "lua"
       else { throw CommandError("Expected an app bundle ID and off, local, cloud or lua") }
       contextSaveFailed = false
       proposal = .context(

@@ -121,10 +121,8 @@ import SwiftUI
   func finishSetup() {
     guard firstLaunch else { return }
     firstLaunch = false
-    if setup.dictionary.invalid { setup.page = .dictionary }
-    if !setup.configured || setup.invalid || setup.dictionary.invalid || !setup.hasAccess
-      || !setup.microphone
-    {
+    if let page = setup.faultyPage { setup.page = page }
+    if !setup.configured || setup.faultyPage != nil || !setup.hasAccess || !setup.microphone {
       showPreferences()
     }
   }
