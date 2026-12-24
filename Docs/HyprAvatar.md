@@ -91,6 +91,7 @@ einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.film.cancel` | Den laufenden Export abbrechen und seine halbe Datei löschen. |
 | `avatar.notice.set <notice>` | Einen Hinweis einblenden oder einen sichtbaren ändern. |
 | `avatar.notice.remove <notice>` | Einen Hinweis vorzeitig wegnehmen. |
+| `avatar.recap` | Der [Rückblick](#rückblick) auf das beobachtete Projekt seit gestern. |
 | `avatar.watch <project>` | Ein [Projekt beobachten](#ein-projekt-beobachten), mit `off` damit aufhören. |
 | `avatar.gesture <gesture>` | Eine Geste einmal abspielen: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` oder `surprise`. |
 | `avatar.mood <mood>` | Der Figur eine bleibende [Stimmung](#stimmung) geben. |
@@ -442,6 +443,18 @@ Grund nennt `avatar.status` unter `watch`.
 
 Eigene Anzeigen und Vorträge gehen vor. Sind sie vorbei, kommt die Wand mit der nächsten Abfrage
 zurück. Schließt du die Wand selbst, endet das Beobachten.
+
+### Rückblick
+
+Was ist seit gestern passiert? `hyprmacctl avatar recap` oder **Bühne → Was seit gestern passiert
+ist** erzählt es in einem kurzen Vortrag: erst die Zahlen, dann was in den letzten 24 Stunden fertig
+wurde, wozu es neue Reviews gibt und was auf dich wartet. Danach kommt die Projektwand zurück. Eine
+Liste zeigt bis zu acht Aufgaben und nennt, wie viele fehlen.
+
+Ist eine Stimme eingerichtet, spricht die Figur nur feste Sätze wie „Das wartet auf dich.“ Titel,
+Nummern und Namen stehen allein auf dem Display und gehen nicht an Google.
+
+### Was gelesen wird
 
 HyprAvatar liest nur und fragt einmal pro Minute. Deine Anmeldungen bleiben bei `gh` und `acli`. Die Titel
 erscheinen auf der Bühne, gesprochen werden sie nicht.

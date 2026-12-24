@@ -569,6 +569,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.film.cancel"` | Cancel the running export. |
 | `"avatar.notice.set", '{"title":"Pause"}'` | Show a [notice](HyprAvatar.md#notices). |
 | `"avatar.notice.remove", "n1"` | Take a notice away. |
+| `"avatar.recap"` | [Look back](HyprAvatar.md#looking-back) at the watched project. |
 | `"avatar.watch", "teashop"` | [Watch a project](HyprAvatar.md#watch-a-project), `"off"` ends it. |
 | `"avatar.use", "axo"` | Show an installed figure, room or company design. `"axo"`, `"construct"` and `"hologram"` are built in. |
 | `"avatar.prop.list"` | Read the props with their prompts and functions. |
