@@ -62,7 +62,7 @@ struct OAuth: Sendable {
       guard open(target) else { throw T3Error.authorizationFailed }
     }
     let response: [String: String]
-    do { response = try await callback.receive() } catch OAuthCallback.Failure.unavailable {
+    do { response = try await callback.receive(state: state) } catch OAuthCallback.Failure.unavailable {
       throw T3Error.unavailable
     } catch OAuthCallback.Failure.rejected { throw T3Error.authorizationFailed }
     guard response["error"] == nil, response["state"] == state, response["iss"] == issuer,

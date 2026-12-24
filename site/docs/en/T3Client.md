@@ -46,7 +46,8 @@ Keep the sign-in URL out of tab history, status messages, and logs.
 The client checks the protected resource and authorization server metadata against the
 configured T3 address. It registers a public client with a dynamic IPv4 loopback port and uses
 the authorization code flow with PKCE (S256). The callback must arrive within three minutes at
-the registered host, port, and path with matching `state` and issuer `iss`. The HTTP transport follows no
+the registered host, port, and path with matching `state` and issuer `iss`. The client
+refuses other requests to the port and callbacks with a different `state`, and keeps waiting. The HTTP transport follows no
 redirects and uses neither cookie nor password storage. These rules follow [MCP
 authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) and
 [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html).

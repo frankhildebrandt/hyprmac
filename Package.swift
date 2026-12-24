@@ -21,7 +21,7 @@ let package = Package(
     .target(name: "HyprIPC"),
     .target(name: "HyprWindowing", dependencies: ["HyprIPC"]),
     .target(name: "HyprT3", dependencies: ["HyprOAuth"]),
-    .testTarget(name: "HyprT3Tests", dependencies: ["HyprT3"]),
+    .testTarget(name: "HyprT3Tests", dependencies: ["HyprT3", "HyprOAuth"]),
     .target(name: "HyprConfig", dependencies: ["HyprIPC"]),
     .target(name: "HyprBrowserControl", dependencies: ["HyprIPC"]),
     .target(
