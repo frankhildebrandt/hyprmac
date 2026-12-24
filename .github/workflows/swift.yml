@@ -5,11 +5,14 @@ on:
   pull_request:
     paths: &paths
       - Package.swift
+      - project.yml
+      - Experiments/HyprTerm/NativeWindow/project.yml
       - 'Sources/**'
       - 'Tests/**'
       - 'Examples/**'
       - 'scripts/**'
       - '*/Localizable.xcstrings'
+      - AvatarStage/test/contract.json
       - Docs/AvatarAddons.md
       - Docs/AvatarTalks.md
       - Docs/BrowserGettingStarted.md
@@ -38,7 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: brew install luajit
+      - run: brew install luajit xcodegen
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
       - run: swift build
