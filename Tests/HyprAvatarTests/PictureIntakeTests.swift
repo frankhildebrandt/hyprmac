@@ -10,8 +10,11 @@ private final class Damaged: Sendable {
   let store: PictureStore
   let intake: PictureIntake
   let reads = Mutex(0)
+  /// Keeps a reading from its end.
+  private let hold: @Sendable () -> Void
 
-  init(memory: Duration = .seconds(60)) {
+  init(memory: Duration = .seconds(60), hold: @escaping @Sendable () -> Void = {}) {
+    self.hold = hold
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     store = PictureStore(folder, .slides)
     intake = PictureIntake(store, memory: memory)
@@ -24,6 +27,7 @@ private final class Damaged: Sendable {
           $0 += 1
           return $0
         }
+        self.hold()
         Thread.sleep(forTimeInterval: 0.2)
         throw CommandError("Damaged \(count)")
       }
@@ -33,13 +37,21 @@ private final class Damaged: Sendable {
 }
 
 /// Whoever got no reason would read the file again and block the app.
-@Test func everybodyWhoWaitsForADamagedFileLearnsTheReason() async {
-  let files = Damaged()
-  let reasons = await withTaskGroup(of: String?.self) { group in
-    for _ in 0..<4 { group.addTask { files.ask(.seconds(10)) } }
-    return await group.reduce(into: []) { $0.append($1) }
+@Test func everybodyWhoWaitsForADamagedFileLearnsTheReason() {
+  let reasons = Mutex<[String?]>([])
+  let (asked, answered) = (DispatchSemaphore(value: 0), DispatchGroup())
+  let files = Damaged(hold: { for _ in 0..<4 { _ = asked.wait(timeout: .now() + 20) } })
+  for _ in 0..<4 {
+    answered.enter()
+    Thread.detachNewThread {
+      asked.signal()
+      let reason = files.ask(.seconds(30))
+      reasons.withLock { $0.append(reason) }
+      answered.leave()
+    }
   }
-  #expect(reasons == Array(repeating: "Damaged 1", count: 4))
+  #expect(answered.wait(timeout: .now() + 40) == .success)
+  #expect(reasons.withLock(\.self) == Array(repeating: "Damaged 1", count: 4))
   #expect(files.reads.withLock(\.self) == 1)
 }
 
