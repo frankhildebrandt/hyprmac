@@ -66,10 +66,8 @@ import HyprIPC
     do {
       server = try LocalServer(directory: Paths.directory) { [weak self] line in
         RPC.reply(line, mcp: false) { args in
-          try DispatchQueue.main.sync {
-            guard let self else { throw CommandError("Server stopping") }
-            return try self.execute(args)
-          }
+          guard let self else { throw CommandError("Server stopping") }
+          return try self.answer(args)
         }
       }
       if testPID == nil { startDictation() }

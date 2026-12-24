@@ -23,7 +23,7 @@ extension ToolApp {
   ) async throws {
     for attempt in 0...25 {
       do {
-        try await Task.detached { _ = try Client.call(args, session: session) }.value
+        _ = try await Client.exchange(args, session: session)
         return
       } catch let error as CommandError {
         guard error.unavailable, activatesApp(args), attempt < 25 else { throw error }

@@ -2,7 +2,7 @@ import Testing
 
 @testable import HyprMacKit
 
-@Test func tabsOfOpenBrowserWindowsArePagedAndActivateTheirWindow() throws {
+@Test func tabsOfOpenBrowserWindowsArePagedAndActivateTheirWindow() async throws {
   let windows: [Object] = [
     ["id": "A", "open": true, "name": "Docs", "current": false],
     ["id": "B", "open": false, "name": "Closed", "current": false],
@@ -21,7 +21,7 @@ import Testing
       "tabs": [["id": "3", "title": "In front", "address": "about:blank", "selected": true]]
     ],
   ]
-  let browser = try BrowserTabs.read { args in
+  let browser = try await BrowserTabs.read { args in
     guard let page = pages[args] else { throw CommandError("Unexpected request") }
     return page
   }
@@ -34,8 +34,8 @@ import Testing
     ])
 }
 
-@Test func aBrowserThatIsNotRunningOffersNothing() {
-  #expect(throws: CommandError.self) {
-    try BrowserTabs.read { _ in throw CommandError("Connection refused") }
+@Test func aBrowserThatIsNotRunningOffersNothing() async {
+  await #expect(throws: CommandError.self) {
+    try await BrowserTabs.read { _ in throw CommandError("Connection refused") }
   }
 }
