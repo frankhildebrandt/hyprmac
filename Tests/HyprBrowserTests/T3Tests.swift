@@ -156,3 +156,20 @@ private let link = "t3-thread://v2/env:one/" + delegated
     #expect(tab.content == .t3(.init(environmentID: nil, threadID: thread)))
   }
 }
+
+/// The address of such a record names another environment than its stored IDs.
+@Test func aSlashInAStoredEnvironmentIsRejected() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.t3.open", "Docs", "tab", "t3-thread://v2/env/child/task"])
+    #expect(try BrowserStore(file: file).session == browser.session)
+    try execute(
+      """
+      UPDATE records SET payload = json_set(
+        payload, '$.t3.environmentID', 'env/child', '$.t3.threadID', 'task')
+      WHERE json_extract(payload, '$.t3') IS NOT NULL
+      """, on: file)
+    #expect(throws: (any Error).self) { try BrowserStore(file: file) }
+  }
+}

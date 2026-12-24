@@ -83,6 +83,7 @@ import Testing
     let original = browser.session
     let response = try browser.execute(["browser.tab.search", "Docs", "SWIFT", "0"])
     let rows = try #require(response.message["tabs"] as? [[String: Any]])
+    #expect(rows.map { $0["address"] as? String } == ["https://swift.org"])
     let scene = try BrowserScene(original.windows[0].id, of: original) { _ in }
     scene.search = "SWIFT"
     #expect(scene.matches.map(\.address) == ["https://swift.org"])

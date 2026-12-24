@@ -136,9 +136,11 @@ extension BrowserTab {
 
   func validateThread() throws {
     guard case .t3(let id) = content else { return }
-    if id.environmentID != nil {
+    if let environment = id.environmentID {
       guard endpoint == nil else { throw CommandError("Unexpected local endpoint") }
-      _ = try ThreadLink.parse(address)
+      guard try ThreadLink.parse(address) == (environment, id.threadID) else {
+        throw CommandError("Invalid thread reference")
+      }
     } else {
       guard let endpoint, endpoint.host != nil, endpoint.user == nil, endpoint.password == nil,
         endpoint.query == nil, endpoint.fragment == nil, endpoint.path == "/mcp",
