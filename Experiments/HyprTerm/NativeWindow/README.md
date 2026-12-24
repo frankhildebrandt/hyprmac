@@ -221,8 +221,8 @@ kann über HyprMac das fokussierte Fenster schließen. Die anderen Sitzungen
 bleiben aktiv. Beim Beenden der App prüft HyprTerm die Fenster nacheinander.
 **Geöffnet lassen** bricht den Vorgang für die übrigen Fenster ab.
 
-Die eigenen Texte folgen macOS mit englischem Rückfall. Einmalig ist
-auch `option("language", "de")` möglich. Unterstützt werden `de`, `en`,
+Die eigenen Texte folgen macOS mit englischem Rückfall. Auch
+`option("language", "de")` ist möglich. Unterstützt werden `de`, `en`,
 `fr`, `es` und `it`. Ohne LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`
 oder bei ungültiger Konfiguration gelten macOS-Sprachwahl und kein Kürzel.
 Die Grundfarbe bleibt deckend, sofern kein gespeicherter Standard oder
@@ -276,7 +276,7 @@ option("background_shader", "hot-pink-clouds")
 option("background_shader_opacity", 0.6)
 ```
 
-Jede Option ist einmal zulässig. Die Deckkraft reicht von `0` bis `1`
+Bei mehreren Angaben zählt die letzte. Die Deckkraft reicht von `0` bis `1`
 (Vorgabe). Der Shader `"none"` (Vorgabe) lässt die Fläche einfarbig.
 Bei `0` entfällt der Shader. Die [Bedienungsanleitung](../../../Docs/HyprTerm.md#projektordner)
 zeigt die Auswahl pro Ordner. Die persönliche Lua-Datei wird beim Start

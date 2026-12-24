@@ -57,7 +57,6 @@ extension WindowSettings {
     guard let lines = try? LuaReader.read(file, declarations: declarations) else { return nil }
     var options = Options()
     var paths = Set<[String]>()
-    var seen = Set<TerminalViewCommand.Key>()
     var names = Set<String>()
     for fields in lines {
       if fields.count == 4, fields[0] == "bind", fields[2] == TerminalToolCommand.action.name {
@@ -87,14 +86,14 @@ extension WindowSettings {
       }
       guard fields.count == 3 else { return nil }
       switch (fields[0], fields[1]) {
-      case ("option", "language") where options.language == nil:
+      case ("option", "language"):
         guard let value = AppLanguage(rawValue: fields[2]) else { return nil }
         options.language = value
-      case ("option", "link_target") where options.linkTarget == nil:
+      case ("option", "link_target"):
         guard let target = BrowserLinkTarget(rawValue: fields[2]) else { return nil }
         options.linkTarget = target
       case ("option", _):
-        guard let key = TerminalViewCommand.Key(rawValue: fields[1]), seen.insert(key).inserted,
+        guard let key = TerminalViewCommand.Key(rawValue: fields[1]),
           (try? options.appearance.set(key, to: fields[2])) != nil
         else { return nil }
       case ("bind", _):

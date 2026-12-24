@@ -130,19 +130,32 @@ struct BackgroundSettingsTests {
   }
 
   @Test(arguments: [
-    "option('background_opacity', 0.5)\noption('background_opacity', 0.6)",
-    "option('background_shader', 'none')\noption('background_shader', 'hot-pink-clouds')",
     "option('background_shader', '/tmp/other.metal')",
-    "option('background_shader_opacity', 0.1)\noption('background_shader_opacity', 0.2)",
+    "option('background_shader', '/tmp/other.metal')\noption('background_shader', 'none')",
     "option('background_shader_opacity', -0.01)",
     "option('background_shader_opacity', 1.01)",
     "option('background_shader_opacity', 0/0)",
   ])
-  func repeatedOrUnknownOptionsRejectTheConfiguration(_ options: String) throws {
+  func unknownOrInvalidOptionsRejectTheConfiguration(_ options: String) throws {
     let style = try settings(options)
     #expect(style.backgroundOpacity == 1)
     #expect(style.backgroundShader == .none)
     #expect(style.closeKey.isEmpty)
+  }
+
+  /// The other apps and HyprKeepr follow the same rule.
+  @Test func theLastValueOfAnOptionWins() throws {
+    let style = try settings(
+      """
+      option("background_opacity", 0.5)
+      option("background_opacity", 0.6)
+      option("link_target", "new_window")
+      option("link_target", "new_tab")
+      option("language", "fr")
+      """)
+    #expect(style.backgroundOpacity == 0.6)
+    #expect(style.linkTarget == .newTab)
+    #expect(style.closeKey == "w")
   }
 
   @Test @MainActor func aPlainBackgroundDoesNotNeedAnExtraMetalLayer() throws {
