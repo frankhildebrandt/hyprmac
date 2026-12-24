@@ -8,8 +8,7 @@ import Testing
   #expect(WindowSettings(config: missing).linkTarget == .newWindow)
 }
 
-@Test(
-  .enabled(if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")))
+@Test(.enabled(if: luaIsInstalled))
 func thePersonalTerminalLuaSelectsTheBrowserDestination() throws {
   let url = URL.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: url) }

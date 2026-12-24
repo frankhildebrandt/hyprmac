@@ -99,7 +99,9 @@ extension BackgroundSettingsTests {
       """)
     try preferencesTest { defaults in
       let panel = AppearancePreferences(launch: source.appearance, defaults: defaults)
-      @MainActor func current() -> ShaderStyle { source.applying(panel.value).shaderStyle }
+      @MainActor func current() -> ShaderStyle {
+        source.applying(panel.value).background(in: nil).shaderStyle
+      }
       @MainActor func tune(_ name: String, _ amount: Double) throws {
         try panel.perform(.shader("hot-pink-clouds", name, amount)) { _ in
           Issue.record("Tuning a shader must not open a window")
@@ -116,7 +118,7 @@ extension BackgroundSettingsTests {
       let next = AppearancePreferences(launch: source.appearance, defaults: defaults)
       try next.set(.shader, to: "hot-pink-clouds")
       let restored = source.applying(next.value)
-      #expect(restored.shaderStyle.settings["glow"] == 0.9)
+      #expect(restored.background(in: nil).shaderStyle.settings["glow"] == 0.9)
       let path = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
       try FileManager.default.createDirectory(at: path, withIntermediateDirectories: false)
       defer { try? FileManager.default.removeItem(at: path) }
@@ -184,7 +186,7 @@ extension BackgroundSettingsTests {
       }
       panel.save()
       let next = AppearancePreferences(launch: later.appearance, defaults: defaults)
-      #expect(later.applying(next.value).shaderStyle == later.shaderStyle)
+      #expect(later.applying(next.value).background(in: nil) == later.background(in: nil))
     }
   }
 }

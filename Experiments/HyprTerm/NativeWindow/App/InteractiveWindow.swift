@@ -68,7 +68,7 @@ import TerminalWindow
     application?.focused(self)
     let drawables = view.drawables
     let session = WindowSession(
-      program: program, transparentBackground: true, appearance: preferences.value,
+      program: program, appearance: preferences.value,
       display: { frame in
         guard let drawable = try? drawables.next(), drawable.texture.width == frame.grid.width,
           drawable.texture.height == frame.grid.height

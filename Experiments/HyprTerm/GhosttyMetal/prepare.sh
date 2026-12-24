@@ -17,3 +17,4 @@ cp "$probe/Native/hypr_metal.zig" src/
 
 # Preserve notices before the verified build dependencies are removed.
 python3 "$probe/notices.py" "$work/$zig" "$PWD" "$probe/.build/native/ThirdParty.txt"
+bash "$probe/stamp.sh"

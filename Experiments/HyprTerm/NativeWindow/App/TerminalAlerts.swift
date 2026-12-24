@@ -1,4 +1,5 @@
 import AppKit
+import HyprIPC
 import TerminalWindow
 
 @MainActor struct TerminalAlerts {
@@ -9,14 +10,15 @@ import TerminalWindow
   static func cannotLaunchTool(_ settings: WindowSettings) {
     let alert = NSAlert()
     alert.messageText = settings.text("Cannot start tool")
-    alert.informativeText = settings.text(
-      "Check the program and working directory in your HyprTerm configuration.")
+    alert.informativeText =
+      settings.configError
+      ?? settings.text("Check the program and working directory in your HyprTerm configuration.")
     NSApp.activate()
     alert.runModal()
   }
 
   /// Remote callers request one decision. Only the person at this window can approve it.
-  func request(_ command: TerminalControl.Command) -> Bool {
+  func request(_ command: TerminalCommand) -> Bool {
     guard NSApp.isActive, window.isKeyWindow, window.firstResponder === view,
       window.attachedSheet == nil
     else { return false }
@@ -42,6 +44,15 @@ import TerminalWindow
       }
     }
     return true
+  }
+
+  func showConfigError(_ problem: String) {
+    let alert = NSAlert()
+    alert.messageText = settings.text("Your HyprTerm configuration was not loaded")
+    alert.informativeText =
+      problem + "\n\n"
+      + settings.text("Default settings apply. Correct the file and open a new window.")
+    alert.beginSheetModal(for: window)
   }
 
   func showPasteWarning(_ warning: TerminalEditor.Warning) {

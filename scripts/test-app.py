@@ -1,4 +1,5 @@
 """Run only against a private instance and the windows of its own helper."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -9,13 +10,20 @@ import sys
 import time
 import uuid
 
+# Reject unknown options before anything opens a window.
+parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+modes = parser.add_mutually_exclusive_group()
+for name in ("workspaces", "workspace-rules", "keyboard", "recovery", "gestures",
+             "gesture-displays", "drops", "stream", "stream-displays"):
+    modes.add_argument("--" + name, dest="mode", action="store_const", const=name)
+mode = parser.parse_args().mode
+
 root = Path(__file__).resolve().parents[1]
 app = root / ".build/xcode/Build/Products/Release/HyprMac.app/Contents/MacOS/HyprMac"
 cli = root / ".build/release/hyprmacctl"
 token = str(uuid.uuid4()).upper()
 env = dict(os.environ, HYPRMAC_TEST_SESSION=token)
-crossing = sys.argv[1:] == ["--gesture-displays"]
-if crossing or sys.argv[1:] == ["--gestures"]:
+if mode in ("gestures", "gesture-displays"):
     env["HYPRMAC_TEST_GESTURES"] = "1"
 directory = Path("/private/tmp") / ("hyprmac-" + token)
 directory.mkdir(mode=0o700)
@@ -45,10 +53,12 @@ def wait_for(predicate, attempts=60):
     raise AssertionError("Timed out with " + str(command("desktop", "status")))
 
 
-drops = sys.argv[1:] == ["--drops"]
-keyboard = sys.argv[1:] == ["--keyboard"]
-workspace_rules = sys.argv[1:] == ["--workspace-rules"]
-all_displays = drops or crossing or keyboard or workspace_rules or sys.argv[1:] == ["--stream-displays"]
+def quit_app():
+    command("app", "quit")
+    assert server.wait(timeout=5) == 0
+
+
+all_displays = mode in ("workspace-rules", "keyboard", "gesture-displays", "drops", "stream-displays")
 fixture = subprocess.Popen([app, "--fixture-displays" if all_displays else "--fixture"], env=env)
 server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
 try:
@@ -57,7 +67,7 @@ try:
     status = command("desktop", "status")
     assert status["enabled"] is False
     assert status["trusted"], "Accessibility permission required"
-    if sys.argv[1:] == ["--stream"]:
+    if mode == "stream":
         from stream_test import check_selection
         check_selection(command, mcp)
     print("Private app session ready")
@@ -66,24 +76,7 @@ try:
     def status():
         return command("desktop", "status")
 
-    if sys.argv[1:] == ["--workspaces"]:
-        from workspace_test import check_workspaces
-        check_workspaces(command, mcp, status, wait_for)
-        command("app", "quit")
-        assert server.wait(timeout=5) == 0
-        sys.exit(0)
-
-    if sys.argv[1:] == ["--gestures"]:
-        from gesture_test import check_drop, check_outline_resize, check_resize
-        assert "drag" in status()
-        check_resize(server, fixture, command, status, wait_for)
-        check_drop(server, fixture, command, status, wait_for, mcp)
-        check_outline_resize(server, fixture, status, wait_for)
-        command("app", "quit")
-        assert server.wait(timeout=5) == 0
-        sys.exit(0)
-
-    if sys.argv[1:] == ["--recovery"]:
+    if mode == "recovery":
         from recovery_test import check_recovery
         try:
             check_recovery(command, directory, fixture, server, status, wait_for)
@@ -92,24 +85,32 @@ try:
                 subprocess.run([cli, "app", "quit"], env=env, capture_output=True)
         sys.exit(0)
 
-    if all_displays:
-        if workspace_rules:
-            from workspace_rules_test import check_workspace_rules
-            check_workspace_rules(command, mcp, status, wait_for, directory / "config.lua")
-        elif keyboard:
-            from keyboard_test import check_keyboard
-            check_keyboard(command, mcp, status, wait_for)
-        elif crossing:
-            from gesture_test import check_crossing
-            check_crossing(server, fixture, status, wait_for)
-        elif drops:
-            from drop_test import check_drops
-            check_drops(fixture, command, mcp, status, wait_for)
-        else:
-            from stream_test import check_displays
-            check_displays(command, status, wait_for, directory / "config.lua")
-        command("app", "quit")
-        assert server.wait(timeout=5) == 0
+    if mode == "workspaces":
+        from workspace_test import check_workspaces
+        check_workspaces(command, mcp, status, wait_for)
+    elif mode == "gestures":
+        from gesture_test import check_drop, check_outline_resize, check_resize
+        assert "drag" in status()
+        check_resize(server, fixture, command, status, wait_for)
+        check_drop(server, fixture, command, status, wait_for, mcp)
+        check_outline_resize(server, fixture, status, wait_for)
+    elif mode == "workspace-rules":
+        from workspace_rules_test import check_workspace_rules
+        check_workspace_rules(command, mcp, status, wait_for, directory / "config.lua")
+    elif mode == "keyboard":
+        from keyboard_test import check_keyboard
+        check_keyboard(command, mcp, status, wait_for)
+    elif mode == "gesture-displays":
+        from gesture_test import check_crossing
+        check_crossing(server, fixture, status, wait_for)
+    elif mode == "drops":
+        from drop_test import check_drops
+        check_drops(fixture, command, mcp, status, wait_for)
+    elif mode == "stream-displays":
+        from stream_test import check_displays
+        check_displays(command, status, wait_for, directory / "config.lua")
+    if mode not in (None, "stream"):
+        quit_app()
         sys.exit(0)
 
     def minimized():
@@ -124,7 +125,7 @@ try:
     windows = status()["windows"]
     assert windows[0]["frame"] != windows[1]["frame"]
     print("Both AX windows reached separate tiles")
-    if len(sys.argv) == 1:
+    if mode is None:
         command("window", "focus", windows[0]["id"])
         fixture.send_signal(signal.SIGURG)
         wait_for(lambda: len(status()["windows"]) == 2 and
@@ -137,7 +138,7 @@ try:
         assert [w["frame"] for w in status()["windows"]] == [w["frame"] for w in windows]
         print("Hiding the app suspended both tiles without minimizing its windows")
     command("window", "focus", windows[0]["id"])
-    if sys.argv[1:] == ["--stream"]:
+    if mode == "stream":
         from stream_test import check_capture
         check_capture(command, status, wait_for, directory / "config.lua",
                       lambda: fixture.send_signal(signal.SIGURG))
@@ -160,8 +161,7 @@ try:
     command("window", "set_floating", windows[0]["id"], "true")
     command("workspace", "focus", "empty")
     wait_for(minimized)
-    command("app", "quit")
-    assert server.wait(timeout=5) == 0
+    quit_app()
     (directory / "control.sock").unlink(missing_ok=True)
     assert fixture.poll() is None
     server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
@@ -215,16 +215,14 @@ try:
     command("config", "reload")
     assert status()["configError"] == "" and status()["gap"] == 8
     print("Bundled Lua configuration loaded")
-    command("app", "quit")
-    assert server.wait(timeout=5) == 0
+    quit_app()
     (directory / "control.sock").unlink(missing_ok=True)
     server = subprocess.Popen([app, "--test", str(fixture.pid)], env=env)
     wait_for(lambda: (directory / "control.sock").is_socket())
     assert not status()["enabled"]
     assert status()["recovery"] == "off"
     print("Startup recovered both the enabled state and an explicit pause")
-    command("app", "quit")
-    assert server.wait(timeout=5) == 0
+    quit_app()
 finally:
     for child in (server, fixture):
         if child.poll() is None:

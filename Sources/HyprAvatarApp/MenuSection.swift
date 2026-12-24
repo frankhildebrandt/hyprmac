@@ -50,7 +50,8 @@ struct MenuSection: Equatable {
         .choice(text("Room"), stage.rooms),
       ] + specials(stage, .room) + [.choice(text("Props"), stage.props)] + specials(stage, .prop)
         + (stage.watches.isEmpty
-          ? [] : [.separator, .choice(text("Watch a Project"), stage.watches)])
+          ? []
+          : [.separator, .choice(text("Watch a Project"), stage.watches), .action(stage.recap)])
         + [
           .separator,
           .action(stage.setPhoto), .action(stage.removePhoto), .separator,

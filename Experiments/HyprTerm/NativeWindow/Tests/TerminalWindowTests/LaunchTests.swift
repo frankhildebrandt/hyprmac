@@ -41,7 +41,7 @@ func theDockIconShipsWithTheAppAndHasRetinaArtwork() throws {
 }
 
 @Test(.enabled(if: builtApp != nil))
-func theInstalledWindowLaunchesAsAForegroundApplication() throws {
+func theBuiltAppIsNotMarkedAsABackgroundApplication() throws {
   let path = try #require(builtApp)
   let app = try #require(Bundle(path: path))
   #expect(app.bundleIdentifier == "de.frankhildebrandt.HyprTerm.experiment")

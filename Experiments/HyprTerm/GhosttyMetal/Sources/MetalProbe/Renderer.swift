@@ -1,5 +1,4 @@
 import GhosttySurface
-import MetalBridge
 import VTSession
 
 public final class Renderer {
@@ -12,16 +11,10 @@ public final class Renderer {
   }
 
   package func drawHistory() throws -> Frame {
-    try scroll(GHOSTTY_TERMINAL_SCROLL_VIEWPORT_TOP)
+    _ = try terminal.scrollToTop()
     let frame = try draw()
-    try scroll(GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM)
+    try terminal.followOutput()
     return frame
-  }
-
-  private func scroll(_ tag: GhosttyTerminalScrollViewportTag) throws {
-    let behavior = GhosttyTerminalScrollViewport(tag: tag, value: .init())
-    let result = terminal.withHandle { ghostty_terminal_scroll_viewport($0, behavior) }
-    guard result == GHOSTTY_SUCCESS else { throw RenderError.scroll }
   }
 
   /// Copy the shared texture while Ghostty still owns the completed swap-chain target.
@@ -31,8 +24,4 @@ public final class Renderer {
       Frame(texture: texture, columns: Int(grid.columns), rows: Int(grid.rows))
     }
   }
-}
-
-enum RenderError: Error {
-  case scroll
 }

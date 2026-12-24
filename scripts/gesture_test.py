@@ -2,12 +2,13 @@
 import signal
 
 
-def check_resize(server, fixture, command, status, wait_for):
-    def tiles():
-        return {w["id"]: w["frame"] for w in status()["windows"] if w["atTarget"]}
+def tiles(status):
+    return {w["id"]: w["frame"] for w in status()["windows"] if w["atTarget"]}
 
-    wait_for(lambda: len(tiles()) == 2)
-    original = tiles()
+
+def check_resize(server, fixture, command, status, wait_for):
+    wait_for(lambda: len(tiles(status)) == 2)
+    original = tiles(status)
     app = status()["windows"][0]["app"]
     command("animation", "live_resize", app, "true")
     server.send_signal(signal.SIGUSR1)
@@ -26,16 +27,13 @@ def check_resize(server, fixture, command, status, wait_for):
     assert status()["drag"]["panels"] == 1
     preview = status()["drag"]["frames"]
     server.send_signal(signal.SIGUSR2)
-    wait_for(lambda: tiles() == preview)
+    wait_for(lambda: tiles(status) == preview)
     assert status()["drag"]["id"] == ""
     print("A held gesture resized only the allowed neighbor and committed matching frames")
 
 
 def check_drop(server, fixture, command, status, wait_for, mcp):
-    def tiles():
-        return {w["id"]: w["frame"] for w in status()["windows"] if w["atTarget"]}
-
-    original = tiles()
+    original = tiles(status)
     app = status()["windows"][0]["app"]
     command("animation", "live_resize", app, "false")
     server.send_signal(signal.SIGUSR1)
@@ -51,7 +49,7 @@ def check_drop(server, fixture, command, status, wait_for, mcp):
     assert mcp("desktop_preview", enabled=True)["accepted"]
     wait_for(lambda: status()["drag"]["panels"] == 1)
     server.send_signal(signal.SIGUSR2)
-    wait_for(lambda: status()["drag"]["panels"] == 0 and tiles() == drag["frames"])
+    wait_for(lambda: status()["drag"]["panels"] == 0 and tiles(status) == drag["frames"])
     print("The nonactivating drop preview matched the final swap and closed on release")
 
 
@@ -64,8 +62,7 @@ def check_outline_resize(server, fixture, status, wait_for):
     drag = status()["drag"]
     assert drag["kind"] == "resize" and not drag["live"] and len(drag["frames"]) == 2
     server.send_signal(signal.SIGUSR2)
-    wait_for(lambda: {w["id"]: w["frame"] for w in status()["windows"] if w["atTarget"]}
-             == drag["frames"])
+    wait_for(lambda: tiles(status) == drag["frames"])
     assert status()["drag"]["panels"] == 0
     print("An empty allowlist retained the outlines without making any live AX writes")
 
@@ -76,11 +73,8 @@ def check_crossing(server, fixture, status, wait_for):
         print("Skipping cross-display preview on a single display")
         return
 
-    def tiles():
-        return {w["id"]: w["frame"] for w in status()["windows"] if w["atTarget"]}
-
-    wait_for(lambda: len(tiles()) == 2 * count)
-    original = tiles()
+    wait_for(lambda: len(tiles(status)) == 2 * count)
+    original = tiles(status)
     server.send_signal(signal.SIGUSR1)
     wait_for(lambda: status()["drag"]["id"] in original)
     fixture.send_signal(signal.SIGUSR1)
@@ -89,6 +83,6 @@ def check_crossing(server, fixture, status, wait_for):
     prediction.update(status()["drag"]["frames"])
     assert prediction != original
     server.send_signal(signal.SIGUSR2)
-    wait_for(lambda: status()["drag"]["panels"] == 0 and tiles() == prediction)
+    wait_for(lambda: status()["drag"]["panels"] == 0 and tiles(status) == prediction)
     assert not status()["error"]
     print(f"Preview on exactly two of {count} displays matched every committed tile")

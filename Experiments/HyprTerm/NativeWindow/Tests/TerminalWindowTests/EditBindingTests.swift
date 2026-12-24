@@ -2,10 +2,7 @@ import AppKit
 import TerminalWindow
 import Testing
 
-private let lua = FileManager.default.isExecutableFile(
-  atPath: "/opt/homebrew/opt/luajit/bin/luajit")
-
-@Test(.enabled(if: lua)) @MainActor
+@Test(.enabled(if: luaIsInstalled)) @MainActor
 func theEditMenuRoutesConfiguredKeysToTheFirstResponder() throws {
   let config = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: config) }
@@ -27,7 +24,7 @@ func theEditMenuRoutesConfiguredKeysToTheFirstResponder() throws {
   }
 }
 
-@Test(.enabled(if: lua))
+@Test(.enabled(if: luaIsInstalled))
 func terminalClipboardBindingsCoexistWithCloseAndPersonalSettings() throws {
   let config = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: config) }
@@ -41,10 +38,10 @@ func terminalClipboardBindingsCoexistWithCloseAndPersonalSettings() throws {
   #expect(settings.closeKey == "w")
   #expect(settings.copyKey == "c")
   #expect(settings.pasteKey == "v")
-  #expect(settings.backgroundOpacity == 0.8)
+  #expect(settings.appearance.opacity == 0.8)
 }
 
-@Test(.enabled(if: lua))
+@Test(.enabled(if: luaIsInstalled))
 func editKeysCanBeReboundButNeverShadowAnotherMenuAction() throws {
   let config = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: config) }

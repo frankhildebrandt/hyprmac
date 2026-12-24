@@ -29,10 +29,8 @@ extension SessionTests {
       display: { frame in
         if frame.grid.width == 640 {
           ready.signal()
-        } else {
-          let image = try testTexture(width: frame.grid.width, height: frame.grid.height)
-          try frame.draw(into: image)
-          if readPixels(image).contains(0xFF75_D1B4) { complete.signal() }
+        } else if try readPixels(frame).contains(0xFF75_D1B4) {
+          complete.signal()
         }
       },
       event: { if $0 == .stopped { stopped.signal() } })

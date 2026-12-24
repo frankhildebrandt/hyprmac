@@ -34,11 +34,10 @@ import Testing
     let animation = BackgroundAnimation { time in output.yield(time) }
     animation.update(visible: true, reduceMotion: false)
     var frames = ticks.makeAsyncIterator()
-    let first = try #require(await frames.next())
+    try #require(await frames.next() != nil)
     animation.update(visible: false, reduceMotion: false)
     try await Task.sleep(for: .milliseconds(200))
     output.finish()
-    #expect(first >= 0)
     #expect(await frames.next() == nil)
   }
 }

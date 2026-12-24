@@ -1,7 +1,7 @@
 import HyprIPC
 import SwiftUI
 
-@MainActor public struct AppearanceSettings: View {
+public struct AppearanceSettings: View {
   let settings: WindowSettings
   @ObservedObject var preferences: AppearancePreferences
   @ObservedObject var tabs: AppearanceTabs

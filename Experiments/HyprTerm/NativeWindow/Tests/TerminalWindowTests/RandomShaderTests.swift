@@ -29,16 +29,19 @@ extension BackgroundSettingsTests {
     let window = BackgroundResolver(settings: config)
     var selected: [URL: ShaderStyle] = [:]
     for folder in [app, web, code, worktree, root] {
-      let style = await window.background(in: folder).shaderStyle
+      let style = await window.background(in: folder, appearance: config.appearance).shaderStyle
       #expect(!["none", "random"].contains(style.shader.rawValue))
       #expect(style.opacity == 0.6)
       selected[folder] = style
     }
     #expect(Set(selected.values.map(\.shader)).count == selected.count)
     for folder in [worktree, app, code, web] {
-      let same = await window.background(in: folder.appending(path: "src"))
+      let same = await window.background(
+        in: folder.appending(path: "src"), appearance: config.appearance)
       #expect(same.shaderStyle == selected[folder])
     }
-    #expect(await window.background(in: nil).shaderStyle == selected[root])
+    #expect(
+      await window.background(in: nil, appearance: config.appearance).shaderStyle
+        == selected[root])
   }
 }

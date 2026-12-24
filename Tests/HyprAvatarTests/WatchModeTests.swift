@@ -130,3 +130,20 @@ extension RuntimeFixture {
   try await Task.sleep(for: .milliseconds(100))
   #expect(fixture.github.questions == 0)
 }
+
+@MainActor @Test func theRecapIsATalkAboutTheWatchedProject() async throws {
+  let fixture = try await watching()
+  defer { fixture.close() }
+  try fixture.runtime.execute(["avatar.recap"])
+  #expect(await eventually { fixture.shown.last?.deck != nil })
+  #expect(fixture.display?.card?.title == "tea" && fixture.shown.last?.speech != nil)
+  #expect(try fixture.status()["watch"] != nil)
+}
+
+@MainActor @Test func theRecapNeedsAWatchedProject() throws {
+  let fixture = try RuntimeFixture(config: config)
+  defer { fixture.close() }
+  try fixture.runtime.start()
+  let error = #expect(throws: CommandError.self) { try fixture.runtime.execute(["avatar.recap"]) }
+  #expect(error?.message.contains("avatar.watch") == true)
+}

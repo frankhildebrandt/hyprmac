@@ -59,7 +59,7 @@ extension AppearanceSettings {
 
   private func slider(
     _ key: String, value: Double, range: ClosedRange<Double> = 0...1, percent: Bool = false,
-    set: @escaping @MainActor @Sendable (Double) -> Void
+    set: @escaping @MainActor (Double) -> Void
   ) -> some View {
     let label = settings.text(key)
     let number =

@@ -1,7 +1,7 @@
 import Foundation
 import Native
 
-public enum Failure: Error {
+public enum Failure: Error, Equatable {
   case system(Int32)
   case closed
   case invalid

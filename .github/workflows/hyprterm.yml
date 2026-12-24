@@ -1,0 +1,69 @@
+name: Test HyprTerm
+
+# Its package links the shared sources, so a change there can break it while the root package still builds.
+on:
+  pull_request:
+    paths: &paths
+      - 'Experiments/HyprTerm/**'
+      - '!Experiments/HyprTerm/Tmux/**'
+      - '!Experiments/HyprTerm/**/*.md'
+      - 'Sources/HyprConfig/**'
+      - 'Sources/HyprIPC/**'
+      - 'Sources/HyprWindowing/**'
+      - Examples/terminal.lua
+      - Docs/HyprTermShaders.md
+      - site/docs/en/HyprTermShaders.md
+      - .github/workflows/hyprterm.yml
+  push:
+    branches: [main]
+    paths: *paths
+  # The nightly run also keeps the cache of Ghostty, which expires after a week without use.
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hyprterm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hyprterm:
+    # Swift 6.3 from Xcode 26 crashes while it compiles the settings of HyprTerm.
+    runs-on: xcode-27
+    defaults:
+      run:
+        working-directory: Experiments/HyprTerm/NativeWindow
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ghostty
+        with:
+          path: &libraries |
+            Experiments/HyprTerm/GhosttyVT/.build/vt
+            Experiments/HyprTerm/GhosttyMetal/.build/native
+          key: ghostty-${{ hashFiles('Experiments/HyprTerm/*/prepare.sh', 'Experiments/HyprTerm/GhosttyMetal/notices.py', 'Experiments/HyprTerm/GhosttyMetal/Native/**') }}
+      - if: steps.ghostty.outputs.cache-hit != 'true'
+        run: bash ../GhosttyMetal/prepare.sh
+      # Ghostty takes about twelve minutes to build, so keep it even if a later step fails.
+      - if: steps.ghostty.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *libraries
+          key: ${{ steps.ghostty.outputs.cache-primary-key }}
+      - run: brew install luajit
+      - run: swift build --build-tests
+      - run: swift test --no-parallel
+      # The app and the tests of both libraries take five more minutes, too long for every pull request.
+      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          brew install xcodegen
+          bash build.sh
+          swift test --no-parallel --package-path ../GhosttyVT
+          swift test --no-parallel --package-path ../GhosttyMetal

@@ -108,7 +108,7 @@ package struct StageState: Codable, Equatable, Sendable {
       .setPhoto,
       .removePhoto,
       .setDisplay,
-      .removeDisplay, .watch,
+      .removeDisplay, .watch, .recap,
       .openDeck, .goDeck, .closeDeck, .exportFilm, .cancelFilm, .listProps,
       .listAddons, .installAddon,
       .removeAddon, .picture, .activate, .reload, .quit:

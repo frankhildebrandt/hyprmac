@@ -61,13 +61,7 @@ func sessionCommandsListOnlyOpaqueMetadataAndBringBackTheSelectedWindow() async 
     request: { _ in false })
   defer { control.stop() }
   func call(_ verb: String, _ params: String = "{}") async throws -> Message {
-    let line = #"{"jsonrpc":"2.0","id":9,"method":"terminal.session.\#(verb)","params":\#(params)}"#
-    let response: String = try await withCheckedThrowingContinuation { reply in
-      DispatchQueue(label: "SessionRequestTests").async {
-        reply.resume(with: Result { try Endpoint.terminal(getpid()).call(line, session: token) })
-      }
-    }
-    return try Wire.decode(response)
+    try await terminalReply("terminal.session." + verb, params, session: token)
   }
   #expect(try await call("show")["result"] != nil)
   #expect(try await call("background")["result"] != nil)

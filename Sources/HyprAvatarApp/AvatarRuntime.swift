@@ -235,6 +235,7 @@ import HyprIPC
     case .watch:
       try next.watch(args[1], of: settings.watches)
       show(next)
+    case .recap: try recap()
     case .openDeck:
       return try director.begin(open(DeckPlan(args[1]), side: next.freeSide))
     case .goDeck:
@@ -395,6 +396,14 @@ import HyprIPC
       }
     }
     watch?.start()
+  }
+
+  /// The talk begins as soon as its voice is there.
+  private func recap() throws {
+    guard let watch else {
+      throw CommandError("Nobody watches a project. Choose one with avatar.watch.")
+    }
+    try run([AvatarCommand.openDeck.rawValue, Wire.encode(watch.recap())])
   }
 
   /// Show the work of the watched project.
