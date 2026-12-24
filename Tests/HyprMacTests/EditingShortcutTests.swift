@@ -11,7 +11,8 @@ import Testing
   return event.editingAction.map(NSStringFromSelector)
 }
 
-@MainActor @Test(arguments: [
+@MainActor
+@Test(arguments: [
   ("a", "selectAll:"), ("c", "copy:"), ("v", "paste:"), ("x", "cut:"), ("z", "undo:"),
 ])
 func editingKeysWorkWithAndWithoutCapsLock(_ key: String, _ expected: String) throws {
