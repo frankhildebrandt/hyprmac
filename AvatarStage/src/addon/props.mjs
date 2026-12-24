@@ -45,6 +45,7 @@ function prop(scene, options) {
   function leave(time) {
     isLeaving = true
     if (place.item) place.leave(time)
+    else place.remove()
   }
 
   const isGone = time => isLeaving && (!place.item || light.isOver(time))

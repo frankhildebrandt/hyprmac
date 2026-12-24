@@ -58,25 +58,34 @@ export function holder({ create, parent, report, initial, light, onDrop, isDrawn
     if (item) coming ??= { next: item, choice: shown }
   }
 
-  /** The item closes in the light and nothing follows it. */
-  function leave(time) {
+  /** Nothing follows the item any more. One that still loads is freed when it arrives. */
+  function forget() {
     if (coming && coming.next !== item) drop(coming.next)
-    coming = undefined
-    wanted = {}
+    coming = wanted = undefined
+  }
+
+  /** The item closes in the light. */
+  function leave(time) {
+    forget()
     light.leave(time)
+  }
+
+  function remove() {
+    forget()
+    drop(item)
   }
 
   /** What was shown before stays until the next item has loaded or failed. */
   async function load(source) {
     const request = ++generation
-    const isWanted = () => request === generation && source === wanted.source
+    const isWanted = () => request === generation && source === wanted?.source
     isLoading = Boolean(source)
     try {
       const next = source ? await create(source) : initial
       if (isWanted()) change(next)
       else drop(next)
     } catch (error) {
-      report(source, error)
+      if (wanted) report(source, error)
     }
     if (isWanted()) isLoading = false
   }
@@ -108,7 +117,7 @@ export function holder({ create, parent, report, initial, light, onDrop, isDrawn
     failed = true
     report(shown.source, error)
   }
-  return { set, advance, calls, update, fail, again, leave, remove: () => drop(item), bounds, shade,
+  return { set, advance, calls, update, fail, again, leave, remove, bounds, shade,
     get item() { return item }, get space() { return item && shown?.space },
     get isLoading() { return isLoading }, get isLeaving() { return Boolean(coming && item) } }
 }
