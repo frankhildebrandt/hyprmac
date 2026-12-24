@@ -3,8 +3,13 @@ import HyprIPC
 import HyprVoice
 import Testing
 
-@MainActor private func fault(
-  _ source: String, register: ([String: [String]]) throws -> Void = { _ in }
+/// Lua runs in its own process. Waiting for many of them must not block the main actor.
+private func fault(_ source: String) throws -> String {
+  try #require(#expect(throws: CommandError.self) { try config(source) }?.message)
+}
+
+@MainActor private func loadFault(
+  _ source: String, register: ([String: [String]]) throws -> Void
 ) throws -> String {
   let dictionary = temporaryDictionary()
   let directory = dictionary.deletingLastPathComponent()
@@ -22,7 +27,7 @@ import Testing
   return message
 }
 
-@Test @MainActor func aFaultyConfigurationNamesItsLineAndReason() throws {
+@Test func aFaultyConfigurationNamesItsLineAndReason() throws {
   for (source, message) in [
     ("option('locale','de-DE')\noption('modell','apple')", "2: Unknown voice option"),
     ("\noption('language','xx')", "2: Invalid language (expected de, en, fr, es or it)"),
@@ -40,7 +45,7 @@ import Testing
   }
 }
 
-@Test @MainActor func aFaultyConfigurationNeverRepeatsItsSource() throws {
+@Test func aFaultyConfigurationNeverRepeatsItsSource() throws {
   let secret = "AIzaSecret42"
   for source in [
     "option('locale' \(secret)", "x = = '\(secret)'", "\(secret)('x')", "x = \(secret).key",
@@ -57,7 +62,7 @@ import Testing
 }
 
 @Test @MainActor func anUnavailableShortcutIsNamedByItsLineOnly() throws {
-  let message = try fault("bind('rightalt','voice.hold')\nbind('ctrl+alt+x','voice.cancel')") {
+  let message = try loadFault("bind('rightalt','voice.hold')\nbind('ctrl+alt+x','voice.cancel')") {
     throw CommandError("Shortcut unavailable: " + ($0.keys.first ?? ""))
   }
   #expect(message == "config.lua:2: Shortcut unavailable")
@@ -72,7 +77,7 @@ import Testing
   let setup = VoiceSetup(dictionaryFile: dictionary)
   try "option(".write(to: lua, atomically: true, encoding: .utf8)
   #expect(throws: CommandError.self) { try setup.loadConfiguration(lua) }
-  #expect(setup.configNotice != nil)
+  #expect(setup.configNotice == "Invalid configuration · config.lua:1: unexpected symbol")
   try "option('locale','de-DE')".write(to: lua, atomically: true, encoding: .utf8)
   try setup.loadConfiguration(lua)
   #expect(setup.configNotice == nil)
