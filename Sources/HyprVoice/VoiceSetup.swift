@@ -7,7 +7,7 @@ import Observation
   package var page = VoicePage.general
   package let chat: ChatPlan
   var speechChoices: [String] = []
-  static let config = URL.homeDirectory.appending(path: ".config/hyprvoice/config.lua")
+  let config: URL
   package var settings = VoiceSettings() { didSet { settingsChanged(effective) } }
   package var dictionary: VoiceDictionary {
     didSet {
@@ -53,6 +53,7 @@ import Observation
   let bundle: Bundle
   package var text: AppText { AppText(effective.language, bundle: bundle) }
   var configured = false
+  private var installError: String?
   var invalid = false
   package var trusted = false {
     didSet { if trusted != oldValue { accessChanged() } }
@@ -68,8 +69,10 @@ import Observation
   var reload: () -> Void = {}
 
   package init(
-    bundle: Bundle = .main, chat: ChatPlan? = nil, dictionaryFile: URL = VoiceDictionary.location
+    bundle: Bundle = .main, chat: ChatPlan? = nil, dictionaryFile: URL = VoiceDictionary.location,
+    config: URL = .homeDirectory.appending(path: ".config/hyprvoice/config.lua")
   ) {
+    self.config = config
     dictionary = VoiceDictionary(file: dictionaryFile)
     contexts = ContextRules(
       file: dictionaryFile.deletingLastPathComponent().appending(path: "field-context.json"))
@@ -78,24 +81,32 @@ import Observation
   }
 
   func refresh() {
-    configured = FileManager.default.fileExists(atPath: Self.config.path)
+    configured = FileManager.default.fileExists(atPath: config.path)
     trusted = AXIsProcessTrusted()
     microphone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
   }
 
-  func configure() {
-    if !FileManager.default.fileExists(atPath: Self.config.path) {
+  /// Without the template there is no Lua file whose content could be wrong.
+  package var installNotice: String? {
+    configured
+      ? nil
+      : installError.map { text("Could not create ~/.config/hyprvoice/config.lua.") + " " + $0 }
+  }
+
+  package func configure() {
+    installError = nil
+    if !FileManager.default.fileExists(atPath: config.path) {
       do {
         guard let template = bundle.url(forResource: "voice", withExtension: "lua") else {
           throw CocoaError(.fileNoSuchFile)
         }
-        try VoiceSettings.install(template, at: Self.config)
+        try VoiceSettings.install(template, at: config)
         reload()
       } catch {
-        invalid = true
+        installError = error.localizedDescription
       }
     } else {
-      NSWorkspace.shared.activateFileViewerSelecting([Self.config])
+      NSWorkspace.shared.activateFileViewerSelecting([config])
     }
     refresh()
   }

@@ -6335,6 +6335,41 @@
           }
         }
       }
+    },
+    "Could not create ~/.config/hyprvoice/config.lua." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not create ~/.config/hyprvoice/config.lua."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~/.config/hyprvoice/config.lua konnte nicht angelegt werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer ~/.config/hyprvoice/config.lua."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido crear ~/.config/hyprvoice/config.lua."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile creare ~/.config/hyprvoice/config.lua."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

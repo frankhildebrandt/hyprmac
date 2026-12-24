@@ -57,7 +57,7 @@ import SwiftUI
       }
       setup.reload = { [weak self] in self?.refresh() }
       try keys.install { [weak self] args in self?.binding(args, pressed: false) }
-      try watch.start(VoiceSetup.config) { [weak self] in self?.refresh() }
+      try watch.start(setup.config) { [weak self] in self?.refresh() }
       dictionaryWatch = try setup.watchDictionary()
       contextWatch = try setup.watchContexts()
       refresh()
