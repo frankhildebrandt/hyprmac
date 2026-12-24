@@ -24,7 +24,8 @@ extension AvatarCommand {
       "Ask the user on the Mac for the Google key that the chosen model of the voice needs. The key stays in the keychain and never belongs in a command or a chat."
     case .effect:
       "Play a show effect once: confetti, fireworks, sparkle around the figure, a pulse through the grid, searching spotlights, falling snow or a beam of light in which the figure goes and comes back"
-    case .move: "Walk to a mark in metres, +x right and +z towards the audience"
+    case .move:
+      "Walk to a mark in metres, +x right and +z towards the audience. avatar.addon.list tells the space of each room."
     case .turn: "Turn the figure in degrees. 0 faces the audience, 90 faces right."
     case .camera:
       "Choose a framing. auto holds the figure, the display and all props. The others, also wide, follow only the figure and cut off the display."
@@ -41,7 +42,7 @@ extension AvatarCommand {
     case .closeDeck:
       "End the talk and close the display, also a card from before the talk. What the slides changed on the stage is undone. Your own changes during the talk stay, so put everything that belongs to the talk into commands of its slides."
     case .exportFilm:
-      "Export a whole talk in the background: as an MP4 film with sound, or as a PDF with its slides if file ends in .pdf. A PDF has one page per slide with the complete card, without the figure and the room, and its text can be searched. The reply comes at once with the seconds of the film or the pages of the PDF. avatar.status shows film with its state, progress and file. A talk that has ended is no longer open, so pass its deck again."
+      "Export a whole talk in the background: as an MP4 film with sound, or as a PDF with its slides if file ends in .pdf. A PDF has one page per slide with the complete card, without the figure and the room, and its text can be searched. The reply comes at once with the seconds of the film or the pages of the PDF, and problems lists commands of slides that will not work. With check it does no more than that. avatar.status shows film with its state, progress and file. A talk that has ended is no longer open, so pass its deck again."
     case .cancelFilm: "Stop the export of a film or PDF and remove the unfinished file"
     case .setNotice:
       "Notify the user with a message that floats in front of the stage, also with progress. The figure glances at it. \(Notice.limit) fit on the stage. A further one pushes out the oldest, errors go last."
@@ -56,7 +57,7 @@ extension AvatarCommand {
     case .callProp:
       "Call a function of a prop. avatar.prop.list describes them. Omitted values keep their last setting."
     case .listAddons:
-      "Read the installed figures, rooms, props and designs, and how to call the functions of figures and rooms"
+      "Read the installed figures, rooms, props and designs, how to call the functions of figures and rooms, and with space where the figure can stand in a room"
     case .callAddon:
       "Call a function of the figure or room on the stage. avatar.addon.list describes them. Omitted values keep their last setting."
     case .installAddon:

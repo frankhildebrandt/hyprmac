@@ -76,6 +76,20 @@ import Testing
   #expect(studio.fixture.shown.last?.notices?.first?.title == "The slides are ready")
 }
 
+@MainActor @Test func aTalkCanBeCheckedWithoutAFilm() async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  let states = studio.fixture.shown.count
+  let deck: Message = [
+    "slides": [["seconds": 4, "commands": [["avatar.prop.remove", "wheel"]]], ["blank": true]]
+  ]
+  let reply = try studio.export(["check": true, "deck": deck])
+  #expect((reply["problems"] as? [String])?.first?.contains("slide 1") == true)
+  #expect(reply["seconds"] as? Double == 10 && reply["file"] == nil)
+  #expect(try studio.status == nil && studio.files.isEmpty)
+  #expect(studio.fixture.shown.count == states)
+}
+
 @MainActor @Test func theLiveStageDoesNotNoticeTheFilm() async throws {
   let studio = try Studio()
   defer { studio.fixture.close() }

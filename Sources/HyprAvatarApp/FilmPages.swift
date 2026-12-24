@@ -17,14 +17,15 @@ extension FilmTalk {
   }
 
   /// One page for each slide from the current one on. A reader sees the whole card at once, so slides that only show
-  /// details of the one before share its page. The commands of the slides may change the design on the way.
+  /// details of the one before share its page, and those without a display have none.
+  /// The commands of the slides may change the design on the way.
   var pages: [Page] {
     var stage = stage
     let all = deck.slides.map { slide in
       _ = stage.direct(slide.commands ?? [], lights: lights, addons: addons)
-      return Page(slide.display, stage.design?.look)
+      return slide.display.map { Page($0, stage.design?.look) }
     }
-    return all[deck.index...].reduce(into: []) { pages, page in
+    return all[deck.index...].compactMap(\.self).reduce(into: []) { pages, page in
       if pages.last?.looks(like: page) != true { pages.append(page) }
     }
   }

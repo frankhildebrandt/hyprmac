@@ -9,16 +9,17 @@ const load = async source => ({ image: shapes[source], dispose() {} })
 
 /** The width of the room that the camera keeps for the display. */
 function screen() {
-  const shown = display(new Scene(), assert.fail, load)
+  const scene = new Scene(), shown = display(scene, assert.fail, load)
   return {
     shown,
+    get isVisible() { return scene.getObjectByName('Display').visible },
     async use(source, time, side = 'right') {
       shown.set(source && { source, side, zoom: 1 })
       await shown.settled()
-      shown.draw(time, mark, 1.6, 1.5)
+      shown.draw(time, mark, 1.5, { aspect: 1.6 })
     },
     width(time) {
-      shown.draw(time, mark, 1.6, 1.5)
+      shown.draw(time, mark, 1.5, { aspect: 1.6 })
       return shown.space.getSize(new Vector3()).x
     },
   }
@@ -50,6 +51,31 @@ test('the camera stays until most of a closing display has dissolved', async () 
   assert.equal(width(5.9), 0)
 })
 
+test('a display above the figure leaves a framing that would only show its edge', async () => {
+  const set = screen()
+  const at = (time, more) => {
+    set.shown.draw(time, mark, 1.5, { aspect: .5625, isCropped: true, ...more })
+    return [set.isVisible, set.shown.attention.facing > 0]
+  }
+  await set.use('flat', 0)
+  assert.deepEqual(at(5, { isCropped: false }), [true, true])
+  assert.deepEqual(at(5.2), [true, true])
+  assert.deepEqual(at(7), [false, false])
+  assert.deepEqual(at(7, { aspect: 1.6 }), [false, false])
+  assert.deepEqual(at(9, { aspect: 1.6 }), [true, true])
+})
+
+test('a display that opens in a cropped picture never appears', async () => {
+  const { use, shown } = screen()
+  await use(undefined, 0)
+  shown.set({ source: 'flat', side: 'right', zoom: 1 })
+  await shown.settled()
+  for (const time of [1, 1.3, 3]) {
+    shown.draw(time, mark, 1.5, { aspect: .5625, isCropped: true })
+    assert.equal(shown.attention.facing, 0)
+  }
+})
+
 test('a display that changes sides keeps its room until it opens over there', async () => {
   const { use, width, shown } = screen()
   await use('flat', 0)
@@ -71,7 +97,7 @@ test('new values reach the same card, another card replaces it', async () => {
   const shown = display(new Scene(), assert.fail, load, createCard)
   const show = (source, value, time) => {
     shown.set({ source, card: { value }, side: 'right', zoom: 1, focus: 1 })
-    shown.draw(time, mark, 1.6, 1.5)
+    shown.draw(time, mark, 1.5, { aspect: 1.6 })
   }
   show('sales', 1, 0)
   show('sales', 2, 5)
@@ -79,6 +105,6 @@ test('new values reach the same card, another card replaces it', async () => {
   assert.ok(shown.attention.strength === 1 || shown.attention.goal.x > 0)
   show('team', 3, 6)
   assert.equal(cards.length, 2)
-  shown.draw(20, mark, 1.6, 1.5)
+  shown.draw(20, mark, 1.5, { aspect: 1.6 })
   assert.equal(cards[0].at(-1), 'gone')
 })

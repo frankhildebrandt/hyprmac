@@ -94,7 +94,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.prop.set <prop>` | Eine Requisite aufstellen oder verschieben. |
 | `avatar.prop.call <prop> <function> <values>` | Eine Funktion einer Requisite aufrufen. |
 | `avatar.prop.remove <prop>` | Eine Requisite von der Bühne nehmen. |
-| `avatar.addon.list` | Installierte Figuren, Räume, Requisiten und Designs lesen, bei Figuren und Räumen mit Funktionen. |
+| `avatar.addon.list` | Installierte Figuren, Räume, Requisiten und Designs lesen, bei Figuren und Räumen mit Funktionen, bei Räumen mit dem Platz für die Figur in `space`. |
 | `avatar.addon.call <addon> <function> <values>` | Eine Funktion der Figur oder des Raums auf der Bühne aufrufen. |
 | `avatar.addon.install <folder>` | Ein Add-on aus einem Ordner einspielen oder erneuern. |
 | `avatar.addon.remove <addon>` | Ein Add-on von Bühne und Mac entfernen. |
@@ -473,7 +473,8 @@ Sie wird aus dem App-Bundle über ein eigenes URL-Schema geladen und hat
 keinen Zugriff auf Netz oder Dateien. Add-ons laufen in derselben Seite unter
 denselben Regeln. `AddonDesk` prüft und kopiert sie, die Bühne lädt nur ihre
 Module. Jedes Bild folgt allein aus Zustand und
-Uhrzeit. Deshalb erzeugt derselbe Code auch einen Film Bild für Bild: `Director` spielt den
+Uhrzeit. Bei einem harten Schnitt geht die Bühne die Zeit bis zur Ruhe durch, ohne dass
+jemand ein Bild davon sieht. Deshalb erzeugt derselbe Code auch einen Film Bild für Bild: `Director` spielt den
 Vortrag mit einer Filmuhr vorab durch, eine zweite Bühne ohne Fenster zeichnet und
 komprimiert die Bilder, `FilmFile` legt sie mit dem Ton in das MP4. Für ein PDF malt dieselbe Bühne nur die Karten,
 und `SlideDocument` legt ihre Wörter unsichtbar über jede Seite.

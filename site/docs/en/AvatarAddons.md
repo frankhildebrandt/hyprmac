@@ -511,7 +511,7 @@ metres:
 
 | Field | Meaning |
 | --- | --- |
-| `minX`, `maxX`, `minZ`, `maxZ` | Area in which the figure may stand. `avatar_move` refuses a mark outside and names the allowed values. |
+| `minX`, `maxX`, `minZ`, `maxZ` | Area in which the figure may stand. `avatar_move` refuses a mark outside and names the allowed values. `avatar_addon_list` tells them. |
 | `cameraDistance` | Greatest distance between the camera and what it shows, from `1` to `40`. |
 
 If the figure enters the room outside the area, it goes to the nearest free spot.

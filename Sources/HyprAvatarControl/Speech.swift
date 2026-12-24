@@ -22,14 +22,17 @@ package struct Speech: Codable, Equatable, Sendable {
   /// A new number starts another speech.
   package let serial: Int
   package let phrases: [Phrase]
+  /// false if only the figure moves and no words appear.
+  package let subtitles: Bool?
 
   package var seconds: Double { phrases.last?.end ?? 0 }
 
   /// A recorded sentence takes its real length and the times of its words, the others the usual pace.
   package init(
     _ text: String, after last: Speech?, lengths: [Line: Double] = [:],
-    words: [Line: [Span]] = [:]
+    words: [Line: [Span]] = [:], subtitles: Bool? = nil
   ) {
+    self.subtitles = subtitles
     serial = (last?.serial ?? 0) + 1
     var time = 0.0
     phrases = Line.all(in: text).flatMap { line in

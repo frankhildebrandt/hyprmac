@@ -3,7 +3,8 @@ import HyprIPC
 /// A talk. The display shows one of its slides, a card can take several steps.
 package struct Deck: Codable, Equatable, Sendable {
   package struct Slide: Codable, Equatable, Sendable {
-    package let display: Display
+    /// Missing while only the stage is seen.
+    package let display: Display?
     /// What the presenter wants to say. The stage does not show it.
     package let notes: String?
     /// Played once when the slide appears.
@@ -11,8 +12,14 @@ package struct Deck: Codable, Equatable, Sendable {
     package let effect: Effect?
     /// Spoken by the figure when the slide appears.
     package let say: String?
+    /// The figure speaks without a sound, for example to a song that somebody adds to the film.
+    package let silent: Bool?
+    /// false keeps the words of say off the stage.
+    package let subtitles: Bool?
     /// How long the slide stays when the deck plays by itself.
     package let seconds: Double?
+    /// The whole stage changes at once instead of only the display.
+    package let cut: Bool?
     /// Direct the light, the figure and the props when the slide appears.
     package internal(set) var commands: [[String]]?
   }
@@ -42,31 +49,30 @@ package struct Deck: Codable, Equatable, Sendable {
 
   /// The time of the whole talk when it plays by itself.
   package func length(_ lengths: [Line: Double] = [:]) -> Double {
-    slides.reduce(0) { $0 + $1.pace(lengths) * Double($1.display.steps.count) }
+    slides.reduce(0) { $0 + $1.pace(lengths) * Double($1.steps.count) }
   }
 
-  /// Everything the figure says during the talk.
-  package var words: [String] { slides.compactMap(\.say) }
+  /// Everything the figure says aloud during the talk.
+  package var words: [String] { slides.filter { $0.silent != true }.compactMap(\.say) }
 
   /// Everything the display shows during the talk, one after the other.
-  private var steps: [(slide: Int, display: Display)] {
-    slides.enumerated().flatMap { index, slide in slide.display.steps.map { (index, $0) } }
+  private var steps: [(slide: Int, display: Display?)] {
+    slides.enumerated().flatMap { index, slide in slide.steps.map { (index, $0) } }
   }
 
   /// The number of the current slide, counted from 0.
   package var index: Int { steps[step].slide }
   package var slide: Slide { slides[index] }
-  package var display: Display { steps[step].display }
+  package var display: Display? { steps[step].display }
 
   /// A loop has no end.
   package var isAtEnd: Bool { step == steps.count - 1 && loop != true }
 
   package var isAtStart: Bool { step == 0 }
 
-  /// The first slide always has content of its own.
   package var isAtFirstSlide: Bool { index == 0 }
 
-  package var pictures: [String] { slides.flatMap(\.display.pictures) }
+  package var pictures: [String] { slides.flatMap { $0.display?.pictures ?? [] } }
 
   /// The place within a slide that reveals its entries, counted from 1. Other slides have none.
   package var part: (step: Int, of: Int)? {
@@ -119,12 +125,17 @@ package struct Deck: Codable, Equatable, Sendable {
 }
 
 extension Deck.Slide {
+  /// A slide without a display is one step.
+  fileprivate var steps: [Display?] { display?.steps ?? [nil] }
+
   /// The time of each step in seconds.
   fileprivate func pace(_ lengths: [Line: Double]) -> Double {
-    let count = Double(display.steps.count)
-    let words = say.map { Speech($0, after: nil, lengths: lengths).seconds + 1.2 }
-    let timer = display.card?.timer.map { $0.seconds + 4 }
-    let movie = display.movieSeconds.map { $0 + 0.8 }
+    let count = Double(steps.count)
+    let words = say.map {
+      Speech($0, after: nil, lengths: silent == true ? [:] : lengths).seconds + 1.2
+    }
+    let timer = display?.card?.timer.map { $0.seconds + 4 }
+    let movie = display?.movieSeconds.map { $0 + 0.8 }
     let needed = [timer, movie, words].compactMap(\.self).max()
     return max(0.5, (seconds ?? needed ?? 3 + 2.5 * count) / count)
   }

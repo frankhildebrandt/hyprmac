@@ -64,7 +64,7 @@ private func slide(_ message: String) throws -> Card? {
   let talk = try TalkFile.expanded(#"{"file":"/talks/a.md"}"#) { _ in
     "# Sign-in\n\n```mermaid\nsequenceDiagram\n  \(message)\n```"
   }
-  return try DeckPlan(talk).deck(pages: [], side: .right) { $0 }.slides.first?.display.card
+  return try DeckPlan(talk).deck(pages: [], side: .right) { $0 }.slides.first?.display?.card
 }
 
 @Test func aSequenceDiagramInAMarkdownTalkIsDrawn() throws {

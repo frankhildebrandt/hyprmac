@@ -44,6 +44,8 @@ package struct StageState: Codable, Equatable, Sendable {
   /// Missing for the usual look.
   package internal(set) var design: StageDesign?
   package private(set) var effect: Cue<Effect>?
+  /// The number of the last hard cut. Missing before the first one.
+  package private(set) var cut: Int?
   package var speech: Speech?
   /// The voice that was chosen while the app was running. Missing for the one in the configuration.
   package var voice: Voice?
@@ -96,7 +98,8 @@ package struct StageState: Codable, Equatable, Sendable {
     case .setNotice: _ = try notify(NoticePatch(args[1]))
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
-    case .status, .say, .silence, .microphone, .console, .listVoices, .setVoice, .askForVoiceKey, .resetScene,
+    case .status, .say, .silence, .microphone, .console, .listVoices, .setVoice, .askForVoiceKey,
+      .resetScene,
       .setPhoto,
       .removePhoto,
       .setDisplay,
@@ -116,6 +119,9 @@ package struct StageState: Codable, Equatable, Sendable {
     display = slide
     makeWay()
   }
+
+  /// The change to this state is a hard cut.
+  mutating func cutHere() { cut = (cut ?? 0) + 1 }
 
   mutating func play(_ gesture: Gesture) {
     avatar.gesture = Cue(gesture, after: avatar.gesture)

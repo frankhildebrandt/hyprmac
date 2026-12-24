@@ -9,7 +9,8 @@ beschrieben. Dort findest du auch [Effekte](HyprAvatar.md#effekte) und
 ## Präsentationsdisplay
 
 Eine Glasplatte neben der Figur zeigt Folien, Diagramme und Screenshots in ihren
-eigenen Farben. In einem hochkanten Fenster schwebt sie über der Figur. Wähle im
+eigenen Farben. In einem hochkanten Fenster schwebt sie über der Figur. Zeigt die Kamera dort
+mit `full`, `half`, `close` oder `side` nur die Figur, blendet sich die Platte aus. Wähle im
 Menü **Vortrag** den Eintrag **Folie zeigen …** oder nenne den absoluten Pfad:
 
 ```sh
@@ -544,6 +545,9 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `notes` | Je Folie der Text, den du sagen willst. Die Bühne zeigt ihn nicht, `avatar.deck.go` gibt ihn zurück. |
 | `gesture`, `effect` | Je Folie eine Geste und ein [Effekt](HyprAvatar.md#effekte), die beim Erscheinen einmal laufen. |
 | `say` | Je Folie der Text, den die Figur beim Erscheinen [spricht](#sprechen). |
+| `silent`, `subtitles` | Je Folie mit `say`: `"silent": true` bewegt nur die Lippen, ohne Ton und ohne Kosten für die Stimme. `"subtitles": false` blendet die Worte nicht ein. |
+| `blank` | `true` schließt die Anzeige, bis eine Folie wieder `file` oder `card` hat. |
+| `cut` | `true` macht aus dem Wechsel zu dieser Folie einen [harten Schnitt](#harter-schnitt). |
 | `commands` | Je Folie bis zu 12 Bühnenbefehle, die beim Erscheinen laufen. |
 | `autoplay` | `true` blättert von selbst weiter. |
 | `slide` | Nummer der Folie, mit der es losgeht, etwa um nach einer Korrektur weiterzumachen. Licht, Kamera und Requisiten stehen dann so, wie die Folien davor sie hinterlassen. |
@@ -555,7 +559,9 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 
 - Beginnt eine Karte mit `"shown": 1`, deckt `next` erst ihre übrigen Einträge auf.
   Die Figur zeigt dabei auf den neuen Eintrag.
-- Eine Folie ohne `file` und `card` setzt die vorige fort, etwa mit einem Detail.
+- Eine Folie ohne `file` und `card` setzt die vorige fort, etwa mit einem Detail oder nur
+  mit Regie wie `commands`, `gesture` oder `seconds`. Vor der ersten Folie mit Inhalt ist
+  keine Anzeige zu sehen.
 - Mit `avatar.display.set` schiebst du etwas ein, mit `avatar.display.remove`
   blendest du die Anzeige aus. `next` macht danach im Vortrag weiter.
 
@@ -574,6 +580,25 @@ weiter. Schon beim Öffnen probiert HyprAvatar alle Befehle auf einer Kopie der 
 und nennt in `problems`, was nicht klappen wird. Blätterst du zurück oder springst du,
 steht die Bühne wieder so da, wie sie zu der Folie gehört. Gesten, Effekte und Hinweise
 übersprungener Folien bleiben aus.
+
+#### Harter Schnitt
+
+`"transition": "cut"` wechselt nur das Bild auf der Anzeige. Mit `"cut": true` springt die ganze
+Bühne um: Raum, Figur, Requisiten, Kamera und Anzeige stehen im ersten Bild fertig da, auch in
+einem [Film](#film) ab dem ersten Bild. Erst dann beginnen `gesture`, `effect` und `say`. Was
+`commands` startet, etwa ein Glücksrad, ist im ersten Bild schon zur Ruhe gekommen. Soll man es
+sehen, gehört es in die nächste Folie. Nur auf Wegen von mehr als etwa sieben Metern ist die Figur
+noch unterwegs.
+
+```sh
+hyprmacctl avatar deck open '{ "autoplay": true, "slides": [
+  { "cut": true, "seconds": 3, "gesture": "wave", "commands": [["avatar.light", "day"], ["avatar.camera", "half"]] },
+  { "cut": true, "seconds": 3, "commands": [["avatar.light", "night"], ["avatar.camera", "wide"]] },
+  { "say": "La la la la la.", "silent": true, "subtitles": false }] }'
+```
+
+Live bleibt das letzte Bild stehen, bis alles geladen ist, höchstens etwa fünf Sekunden. Ein
+Film zeigt davon nichts.
 
 Mit `autoplay` läuft der Vortrag ohne dich. Eine Folie bleibt so lange stehen, wie
 die Figur spricht. Ohne `say` und `seconds` richtet sich die Dauer nach der Zahl der
@@ -639,6 +664,7 @@ hyprmacctl avatar film cancel
 | `width`, `height` | Größe in Bildpunkten, gerade Zahlen von 240 bis 3840. Ohne Angabe 1920 × 1080. |
 | `fps` | Bilder je Sekunde, 12 bis 60. Ohne Angabe 30. |
 | `replace` | `true` ersetzt eine vorhandene Datei. Sonst lehnt HyprAvatar den Auftrag ab. |
+| `check` | `true` prüft nur: Die Antwort nennt Länge und `problems`, eine Datei entsteht nicht. |
 
 Der Film entsteht auf einer eigenen Bühne im Hintergrund, die kein Fenster hat. Die sichtbare
 Bühne kannst du währenddessen weiter benutzen. Der Befehl antwortet sofort und nennt mit
@@ -676,6 +702,7 @@ Antwort mit `pages` die Zahl der Seiten. Auch `avatar.status`, der Hinweis am En
 
 - Eine Karte zeigt alle ihre Einträge auf einmal und in voller Helligkeit, auch wenn der
   Vortrag sie mit `shown` nacheinander aufdeckt oder mit `focus` einen hervorhebt.
+- Folien ohne Anzeige haben keine Seite.
 - Folien, die nur ein weiteres Detail derselben Folie zeigen, teilen sich eine Seite. Ändern
   sich die Werte einer Karte oder das Design, bekommt der neue Stand seine eigene.
 - Ein Bild erscheint ganz, auch wenn der Vortrag hineinzoomt. Von einem Video bleibt das erste
