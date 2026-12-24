@@ -13,9 +13,7 @@ final class LiveSocket: LiveConnection {
 
   init(_ request: URLRequest) {
     let configuration = URLSessionConfiguration.ephemeral
-    configuration.httpCookieStorage = nil
-    configuration.urlCredentialStorage = nil
-    configuration.urlCache = nil
+    configuration.isolate()
     session = URLSession(
       configuration: configuration, delegate: TranscriptionRequest(), delegateQueue: nil)
     task = session.webSocketTask(with: request)

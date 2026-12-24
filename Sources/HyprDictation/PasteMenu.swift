@@ -40,10 +40,10 @@ extension Paste {
         guard ContinuousClock.now < end else { return nil }
         guard
           isPasteItem(
-            key: item.value(kAXMenuItemCmdCharAttribute) as? String,
-            modifiers: item.value(kAXMenuItemCmdModifiersAttribute) as? Int,
-            enabled: item.value(kAXEnabledAttribute) as? Bool == true),
-          item.value(kAXRoleAttribute) as? String == kAXMenuItemRole
+            key: item.attribute(kAXMenuItemCmdCharAttribute) as? String,
+            modifiers: item.attribute(kAXMenuItemCmdModifiersAttribute) as? Int,
+            enabled: item.attribute(kAXEnabledAttribute) as? Bool == true),
+          item.attribute(kAXRoleAttribute) as? String == kAXMenuItemRole
         else { continue }
         return { AXUIElementPerformAction(item, kAXPressAction as CFString) }
       }
@@ -54,6 +54,6 @@ extension Paste {
 
 extension AXUIElement {
   fileprivate var items: [AXUIElement] {
-    value(kAXChildrenAttribute) as? [AXUIElement] ?? []
+    attribute(kAXChildrenAttribute) as? [AXUIElement] ?? []
   }
 }

@@ -6,7 +6,7 @@ import Testing
 @MainActor @Observable private final class InputProbe {
   var attempts = 0
   var stops = [Int]()
-  var inserted = [String]()
+  let insertions = Insertions()
 
   func attach(to voice: VoiceRuntime, failures: [VoiceFailure]) {
     voice.capture = { _ in
@@ -26,10 +26,7 @@ import Testing
         }
       )
     }
-    voice.insert = { _, words in
-      self.inserted.append(words)
-      return true
-    }
+    voice.insert = insertions.insert
   }
 }
 
@@ -50,7 +47,7 @@ func twoTransientInputFailuresRecoverOnTheSameHoldWithoutTouchingPlaybackTwice()
   #expect(speaker.writes == [0.2])
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  #expect(input.inserted == ["Geheime Nachricht"])
+  #expect(input.insertions.words == ["Geheime Nachricht"])
   #expect(input.stops == [1, 2, 3])
   #expect(!voice.state.visible)
   #expect(speaker.writes == [0.2, 0.5])
@@ -71,16 +68,13 @@ func noSignalAfterAnInterruptionDoesNotInsertHalfASentence(recovery: Data) async
     }
     return (audio, { feed.finish() })
   }
-  voice.insert = { _, words in
-    input.inserted.append(words)
-    return true
-  }
+  voice.insert = input.insertions.insert
   try voice.hold(.start)
   try await waitForVoice { input.attempts == 2 || voice.state.failure != nil }
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(input.attempts == 2)
-  #expect(input.inserted.isEmpty)
+  #expect(input.insertions.words.isEmpty)
   #expect(!voice.state.visible)
   #expect(voice.state.failure == nil)
 }
@@ -107,15 +101,12 @@ func recoveredLiveDictationKeepsOneConnectionAndEachAudioBlockExactlyOnce() asyn
       }
     )
   }
-  voice.insert = { _, words in
-    input.inserted.append(words)
-    return true
-  }
+  voice.insert = input.insertions.insert
   try voice.hold(.start)
   try await waitForVoice {
     voice.state.words == "WorteWorte" || voice.state.dictation.phase == .idle
   }
-  #expect(input.inserted.isEmpty)
+  #expect(input.insertions.words.isEmpty)
   #expect(peer.connections.count == 1)
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
@@ -128,7 +119,7 @@ func recoveredLiveDictationKeepsOneConnectionAndEachAudioBlockExactlyOnce() asyn
     peer.messages.compactMap { $0["audio"] as? String } == [
       before.base64EncodedString(), after.base64EncodedString(),
     ])
-  #expect(input.inserted == ["HyprVoice."])
+  #expect(input.insertions.words == ["HyprVoice."])
   #expect(input.attempts == 2)
   #expect(input.stops == [1, 2])
   #expect(peer.isClosed)
@@ -149,7 +140,7 @@ func onlyTheThirdInputFailureSurfacesAndTheNextHoldStartsFresh() async throws {
   #expect(input.attempts == 3)
   #expect(failedOn == [3])
   #expect(input.stops == [1, 2, 3])
-  #expect(input.inserted.isEmpty)
+  #expect(input.insertions.words.isEmpty)
   #expect(voice.state.failure == .invalidAudio)
   #expect(voice.state.visible)
   try voice.hold(.stop)
@@ -158,7 +149,7 @@ func onlyTheThirdInputFailureSurfacesAndTheNextHoldStartsFresh() async throws {
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(input.attempts == 4)
-  #expect(input.inserted == ["Geheime Nachricht"])
+  #expect(input.insertions.words == ["Geheime Nachricht"])
   #expect(!voice.state.visible)
 }
 
@@ -176,6 +167,6 @@ func releaseBetweenAttemptsPreventsOpeningAnotherMicrophone() async throws {
   #expect(input.attempts == 1)
   #expect(input.stops == [1])
   #expect(speaker.writes == [0.2, 0.5])
-  #expect(input.inserted.isEmpty)
+  #expect(input.insertions.words.isEmpty)
   #expect(!voice.state.visible)
 }

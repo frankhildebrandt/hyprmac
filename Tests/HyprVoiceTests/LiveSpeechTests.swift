@@ -45,11 +45,8 @@ func partialTextStaysInTheOverlayUntilReleaseAndOnlyTheFormattedFinalIsInserted(
     }
   }
   let voice = try liveRuntime(peer)
-  var inserted = [String]()
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   let block = Data(repeating: 36, count: 4_800)
   voice.capture = { model in
     #expect(model.sampleRate == 24_000)
@@ -64,7 +61,7 @@ func partialTextStaysInTheOverlayUntilReleaseAndOnlyTheFormattedFinalIsInserted(
   }
   try #require(voice.state.words == "Guten Tag")
   #expect(voice.state.dictation.phase == .listening)
-  #expect(inserted.isEmpty)
+  #expect(inserted.words.isEmpty)
   #expect(peer.types == ["session.update", "input_audio_buffer.append"])
   let encoded = try #require(peer.messages.last?["audio"] as? String)
   #expect(Data(base64Encoded: encoded) == block)
@@ -72,7 +69,7 @@ func partialTextStaysInTheOverlayUntilReleaseAndOnlyTheFormattedFinalIsInserted(
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.state.failure == nil)
-  #expect(inserted == ["HyprVoice."])
+  #expect(inserted.words == ["HyprVoice."])
   #expect(
     peer.types == ["session.update", "input_audio_buffer.append", "input_audio_buffer.commit"])
   #expect(peer.isClosed)
@@ -83,11 +80,8 @@ func microphoneBoundariesBecome100msChunksAndReleaseFlushesTheExactTail() async 
   let peer = livePeer()
   let voice = try liveRuntime(peer)
   let feed = feedLiveAudio(voice)
-  var inserted = [String]()
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.hold(.start)
   let first = Data(repeating: 3, count: 260)
   let second = Data(repeating: 7, count: 9_460)
@@ -101,7 +95,7 @@ func microphoneBoundariesBecome100msChunksAndReleaseFlushesTheExactTail() async 
   #expect(packets.map(\.count) == [4_800, 4_800, 128])
   #expect(packets.reduce(Data(), +) == first + second + last)
   #expect(peer.types.last == "input_audio_buffer.commit")
-  #expect(inserted == ["HyprVoice."])
+  #expect(inserted.words == ["HyprVoice."])
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor

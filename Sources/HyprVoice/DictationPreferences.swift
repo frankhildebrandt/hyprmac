@@ -55,7 +55,7 @@ struct DictationPreferences: View {
           Picker("", selection: $setup.overrides.language) {
             Text(verbatim: "Lua · " + (setup.settings.language?.rawValue ?? "macOS")).tag(
               AppLanguage?.none)
-            ForEach([AppLanguage.de, .en, .es, .fr, .it], id: \.self) { language in
+            ForEach(AppLanguage.allCases, id: \.self) { language in
               let code = language.rawValue
               Text(
                 verbatim: Locale(identifier: code).localizedString(forLanguageCode: code)?
@@ -66,7 +66,7 @@ struct DictationPreferences: View {
           }
         }
       }
-      .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
+      .padding(.horizontal, 15).preferenceCard()
       if let notice = setup.apiNotice(for: profile.model) {
         Label(notice, systemImage: "icloud")
           .foregroundStyle(.orange).font(.callout)
@@ -80,11 +80,7 @@ struct DictationPreferences: View {
           )
           .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
           Spacer()
-          Button {
-            setup.page = .models
-          } label: {
-            Text(verbatim: text("Models"))
-          }.fixedSize()
+          Button(text("Models")) { setup.page = .models }.fixedSize()
         }
       }
       Button {

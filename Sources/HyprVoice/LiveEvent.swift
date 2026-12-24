@@ -1,8 +1,8 @@
 import Foundation
+import HyprDictation
 
 struct LiveEvent {
   private typealias Object = [String: Any]
-  private static let maxBytes = 131_072
   private let fields: Object
   let type: String
 
@@ -53,12 +53,13 @@ struct LiveEvent {
       case "input_audio_buffer.committed": committed = true
       case "conversation.item.input_audio_transcription.delta":
         guard let delta = event.fields["delta"] as? String,
-          delta.utf8.count <= maxBytes - preview.utf8.count
+          delta.utf8.count <= DictationText.byteLimit - preview.utf8.count
         else { throw VoiceFailure.service }
         preview += delta
         partial(preview)
       default:
-        guard let text = event.fields["transcript"] as? String, text.utf8.count <= maxBytes
+        guard let text = event.fields["transcript"] as? String,
+          text.utf8.count <= DictationText.byteLimit
         else { throw VoiceFailure.service }
         final = text
       }

@@ -53,7 +53,7 @@ let testEvents = """
     "data: {\"type\":\"response.failed\"}\n\n" + testEvents,
   ] {
     let chat = ChatService { _ in ChatResponse(Data((partial + tail).utf8)) }
-    await #expect(throws: (any Error).self) {
+    await #expect(throws: ChatFailure.unavailable) {
       try await chat.revise("Hello", model: "first", access: "sample")
     }
   }

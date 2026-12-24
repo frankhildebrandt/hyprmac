@@ -15,6 +15,7 @@ import Testing
   ]
   var writable = false
   var elapsed: Duration = .zero
+  var onTarget: () -> Void = {}
   var onMetadata: () -> Void = {}
   var onRead: () -> Void = {}
   var window: AXUIElement? = AXUIElementCreateApplication(128412)
@@ -31,6 +32,7 @@ import Testing
   }
 
   func target() -> Target {
+    onTarget()
     let focus = Focus(pid: pid, window: window, field: field, selection: selection, secure: secure)
     let target = Target(
       name: "Editor", bundle: bundle, focus: focus, anchor: nil, windowBounds: .zero)

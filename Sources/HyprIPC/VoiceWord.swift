@@ -53,7 +53,7 @@ package struct VoiceWord: Codable, Hashable, Sendable {
     bundle: String, spelling: String, variants: [String] = [], cloud: Bool = false,
     favorite: Bool? = nil
   ) throws {
-    guard bundle == "*" || bundle.wholeMatch(of: /[a-zA-Z0-9._-]{1,256}/) != nil,
+    guard bundle == "*" || bundle.isBundleID,
       Self.valid(spelling), variants.allSatisfy(Self.valid)
     else { throw CommandError("Invalid dictionary entry") }
     self.bundle = bundle

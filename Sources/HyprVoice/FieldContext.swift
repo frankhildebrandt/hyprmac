@@ -1,7 +1,7 @@
 import Foundation
 import HyprDictation
 
-package enum FieldContext: String, Codable, Sendable {
+package enum FieldContext: String, CaseIterable, Codable, Sendable {
   case off, local, cloud
 }
 

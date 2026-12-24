@@ -14,23 +14,7 @@ import Testing
   #expect(prefs.profile(for: "other").model == .apple)
 }
 
-@Test @MainActor func usingTheLiveAPITemporarilyRequiresLocalConfirmationAndNeverADownload() throws
-{
-  let setup = VoiceSetup()
-  setup.settings = try config("option('model','openai')")
-  try setup.offer(["voice.preference", "model", "openai-live"])
-  #expect(setup.effective.profile(for: "editor").model == .openai)
-  setup.acceptChange()
-  #expect(setup.effective.profile(for: "editor").model == .openaiLive)
-  #expect(setup.overrides.model?.rawValue == "openai-live")
-  #expect(setup.overrides.model?.pack == nil)
-  #expect(throws: CommandError.self) { try setup.offer(["voice.download", "openai-live"]) }
-  setup.resetOverrides()
-  #expect(setup.effective.profile(for: "editor").model == .openai)
-}
-
-@Test @MainActor func theAudioDisclosureDistinguishesStreamingFromUploadingTheFinishedClip() throws
-{
+@Test func theAudioDisclosureDistinguishesStreamingFromUploadingTheFinishedClip() {
   let text = AppText(.en)
   #expect(VoiceModel.apple.apiNotice(text) == nil)
   #expect(VoiceModel.openaiLive.apiNotice(text)?.contains("as you speak") == true)

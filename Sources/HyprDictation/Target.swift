@@ -71,7 +71,7 @@ import Carbon
       element(application, kAXFocusedWindowAttribute)
       ?? field.flatMap { element($0, kAXWindowAttribute) }
     let protected =
-      secure || field?.value(kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole
+      secure || field?.attribute(kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole
     return Focus(pid: pid, window: window, field: field, selection: field?.range, secure: protected)
   }
 
@@ -108,13 +108,14 @@ import Carbon
   package func insert(_ text: String) async -> Bool {
     guard let field = focus.field, !focus.secure else { return false }
     let web = isWebEditor(
-      role: { $0.value(kAXRoleAttribute) as? String },
+      role: { $0.attribute(kAXRoleAttribute) as? String },
       parent: { $0.element(kAXParentAttribute) })
     let method = Insertion.method(
-      role: field.value(kAXRoleAttribute) as? String ?? "",
-      editable: field.value("AXEditable") as? Bool, writableSelection: field.writableSelection,
+      role: field.attribute(kAXRoleAttribute) as? String ?? "",
+      editable: field.attribute("AXEditable") as? Bool,
+      writableSelection: field.writable(kAXSelectedTextAttribute),
       webEditor: web,
-      insertionPoint: field.value(kAXInsertionPointLineNumberAttribute) as? Int != nil)
+      insertionPoint: field.attribute(kAXInsertionPointLineNumberAttribute) as? Int != nil)
     guard focus.matches(focusedField()), !Task.isCancelled else { return false }
     return await method.deliver {
       AXUIElementSetAttributeValue(field, kAXSelectedTextAttribute as CFString, text as CFString)

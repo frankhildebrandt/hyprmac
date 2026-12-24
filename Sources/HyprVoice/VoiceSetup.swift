@@ -5,7 +5,7 @@ import Observation
 
 @MainActor @Observable package final class VoiceSetup {
   package var page = VoicePage.general
-  package let chat: ChatPlan
+  package let chat = ChatPlan()
   var speechChoices: [String] = []
   let config: URL
   package var settings = VoiceSettings() { didSet { settingsChanged(effective) } }
@@ -32,11 +32,11 @@ import Observation
   var settingsChanged: (VoiceSettings) -> Void = { _ in }
   package var effective: VoiceSettings {
     var config = settings
-    config.words = dictionary.words + settings.words
-    config.personalContexts = contexts.modes
-    config.contextPaused = invalid || contexts.invalid
-    config.sharingPaused = invalid || dictionary.invalid
-    config.overrides = overrides
+    config.add(dictionary, contexts, overrides)
+    if invalid {
+      config.contextPaused = true
+      config.sharingPaused = true
+    }
     config.local.library = library
     config.local.choice = overrides.model
     if let choice = overrides.model, choice.engine == .whisper { config.local.whisperSize = choice }
@@ -70,7 +70,7 @@ import Observation
   var reload: () -> Void = {}
 
   package init(
-    bundle: Bundle = .main, chat: ChatPlan? = nil, dictionaryFile: URL = VoiceDictionary.location,
+    bundle: Bundle = .main, dictionaryFile: URL = VoiceDictionary.location,
     config: URL = .homeDirectory.appending(path: ".config/hyprvoice/config.lua")
   ) {
     self.config = config
@@ -78,7 +78,6 @@ import Observation
     contexts = ContextRules(
       file: dictionaryFile.deletingLastPathComponent().appending(path: "field-context.json"))
     self.bundle = bundle
-    self.chat = chat ?? ChatPlan()
   }
 
   func refresh() {

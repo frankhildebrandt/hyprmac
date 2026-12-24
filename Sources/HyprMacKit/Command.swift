@@ -100,9 +100,7 @@ extension Command {
   ]
 
   static func validateBundle(_ bundle: String) throws {
-    guard bundle.wholeMatch(of: /[a-zA-Z0-9._-]{1,256}/) != nil else {
-      throw CommandError("Expected an exact app bundle ID")
-    }
+    guard bundle.isBundleID else { throw CommandError("Expected an exact app bundle ID") }
   }
 
   static func parse(_ args: [String]) throws -> Command {

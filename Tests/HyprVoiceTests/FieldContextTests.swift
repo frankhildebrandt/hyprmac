@@ -3,7 +3,7 @@ import Foundation
 import HyprDictation
 import Testing
 
-@MainActor @Suite struct FieldContextTests {
+@MainActor struct FieldContextTests {
   @Test func onlyTheTextBeforeTheCaretIsQueriedInUTF16() {
     let field = ContextField()
     #expect(field.target().precedingText() == "Hi 👋")

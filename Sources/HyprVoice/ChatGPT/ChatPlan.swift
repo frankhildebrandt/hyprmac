@@ -73,15 +73,13 @@ import Observation
         updated.selected = account.id
         try save(updated)
       } catch {
-        _ = await Task { await service.revoke(account.grant?.refresh, client: account.id) }.value
+        await service.revoke(account.grant?.refresh, client: account.id)
         throw error
       }
       models = []
       session = UUID()
       welcome = first
-      guard account.canUsePlan, let access = account.grant?.access else {
-        throw ChatFailure.permission
-      }
+      guard let access = account.planAccess else { throw ChatFailure.permission }
       try await loadModels(access)
     } catch {
       // The user gave up on this account. The active one stays usable.

@@ -78,6 +78,15 @@ package enum CloudSpeech {
   }
 }
 
+extension URLSessionConfiguration {
+  /// Share no cookies, credentials or cached replies with other requests.
+  func isolate() {
+    httpCookieStorage = nil
+    urlCredentialStorage = nil
+    urlCache = nil
+  }
+}
+
 /// Never forward a bearer token or audio to a redirect target.
 final class TranscriptionRequest: NSObject, URLSessionTaskDelegate {
   func urlSession(
@@ -90,9 +99,7 @@ final class TranscriptionRequest: NSObject, URLSessionTaskDelegate {
 
   static func send(_ request: URLRequest) async throws -> (Data, Int) {
     let configuration = URLSessionConfiguration.ephemeral
-    configuration.httpCookieStorage = nil
-    configuration.urlCredentialStorage = nil
-    configuration.urlCache = nil
+    configuration.isolate()
     configuration.timeoutIntervalForResource = 90
     let session = URLSession(configuration: configuration)
     defer { session.invalidateAndCancel() }

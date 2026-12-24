@@ -35,9 +35,7 @@ struct KeyPreferences: View {
         SecureField(text("API key"), text: $key)
           .focused($editing).privacySensitive().textFieldStyle(.roundedBorder)
           .onChange(of: key) { invalidPaste = false }
-        Button(action: paste) {
-          Text(verbatim: text("Paste"))
-        }.help("⌘V")
+        Button(text("Paste"), action: paste).help("⌘V")
       }
       if invalidPaste {
         Text(verbatim: text("Copy a single API key and try again.")).foregroundStyle(.orange)
@@ -46,23 +44,11 @@ struct KeyPreferences: View {
         Text(verbatim: text("Could not update the keychain.")).foregroundStyle(.orange)
       }
       HStack {
-        Button(role: .destructive) {
-          change(remove: true)
-        } label: {
-          Text(verbatim: text("Remove key"))
-        }
+        Button(text("Remove key"), role: .destructive) { change(remove: true) }
         Spacer()
-        Button {
-          dismiss()
-        } label: {
-          Text(verbatim: text("Cancel"))
-        }
-        Button {
-          change(remove: false)
-        } label: {
-          Text(verbatim: text("Save key"))
-        }
-        .buttonStyle(.borderedProminent).disabled(key.isEmpty)
+        Button(text("Cancel")) { dismiss() }
+        Button(text("Save key")) { change(remove: false) }
+          .buttonStyle(.borderedProminent).disabled(key.isEmpty)
       }
     }
     .disabled(busy).padding(24).frame(width: 440)

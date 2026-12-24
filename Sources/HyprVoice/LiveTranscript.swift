@@ -15,7 +15,7 @@ struct LiveTranscript: View {
       .onGeometryChange(for: CGFloat.self) {
         $0.size.height
       } action: { height in
-        if height >= 54 { resize(height) }
+        if height >= TranscriptLines.height(rows: 1) { resize(height) }
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: words))

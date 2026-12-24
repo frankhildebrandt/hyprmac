@@ -1,4 +1,5 @@
 import Foundation
+import HyprDictation
 
 extension LocalModels {
   /// Only the selected tool gets this private file. The result is never read from a console log.
@@ -79,11 +80,11 @@ extension LocalModels {
     let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     var info = stat()
     guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
-      info.st_size <= 131_072
+      info.st_size <= DictationText.byteLimit
     else { throw VoiceFailure.recognizer }
     if info.st_size == 0 { return "" }
-    guard let data = try file.read(upToCount: 131_073),
-      data.count <= 131_072, let text = String(data: data, encoding: .utf8)
+    guard let data = try file.read(upToCount: DictationText.byteLimit + 1),
+      data.count <= DictationText.byteLimit, let text = String(data: data, encoding: .utf8)
     else { throw VoiceFailure.recognizer }
     return text
   }

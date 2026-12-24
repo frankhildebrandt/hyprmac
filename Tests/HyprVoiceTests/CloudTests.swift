@@ -26,7 +26,7 @@ import Testing
     return (Data(#"{"text":"Schönen Abend!","languages":[{"code":"de"}]}"#.utf8), 200)
   }
   #expect(text == "Schönen Abend!")
-  await #expect(throws: (any Error).self) {
+  await #expect(throws: VoiceFailure.service) {
     try await CloudSpeech.transcribe(wav, for: prefs.profile(for: "other"), key: "fake") { _ in
       Issue.record("Audio from a local profile left the client")
       return (Data(), 200)

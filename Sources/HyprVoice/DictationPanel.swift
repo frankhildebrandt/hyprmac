@@ -44,7 +44,7 @@ import SwiftUI
     let view = LiveTranscript(state: state, width: pair.transcript.width) { [weak transcript] h in
       if state.dictation.id == id { transcript?.fit(height: h) }
     }
-    let height = transcript.isVisible ? transcript.frame.height : 54
+    let height = transcript.isVisible ? transcript.frame.height : TranscriptLines.height(rows: 1)
     var frame = pair.transcript
     frame.origin.y = frame.maxY - height
     frame.size.height = height

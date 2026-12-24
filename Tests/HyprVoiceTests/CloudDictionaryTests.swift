@@ -70,27 +70,21 @@ func realtimeReceivesOnlySafeKeywordsAndCorrectionOnlyTheRawTranscript() async t
     word("*", "Not<Supported>", {}, {cloud=true})
     """)
   var corrected: [String] = []
-  var inserted: [String] = []
+  let inserted = Insertions()
   voice.proofreader = {
     { transcript, _ in
       corrected.append(transcript)
       return "Private Alias, Hyper Lives, Private Replace"
     }
   }
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  voice.insert = inserted.insert
   try voice.hold(.start)
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  let session = try #require(peer.messages.first?["session"] as? [String: Any])
-  let audio = try #require(session["audio"] as? [String: Any])
-  let input = try #require(audio["input"] as? [String: Any])
-  let settings = try #require(input["transcription"] as? [String: Any])
+  let settings = try peer.transcription()
   #expect(settings["keywords"] as? [String] == ["Öffentlich", "HyprVoice"])
   #expect(corrected == ["hyper voice"])
-  #expect(inserted == ["PrivateName, HyprVoice, LegacyName"])
+  #expect(inserted.words == ["PrivateName, HyprVoice, LegacyName"])
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor

@@ -39,15 +39,15 @@ package struct ContextPreferences: View {
       }
       Picker(text("Field context"), selection: $editor.mode) {
         Text(verbatim: "Lua").tag(FieldContext?.none)
-        ForEach([FieldContext.off, .local, .cloud], id: \.self) { mode in
+        ForEach(FieldContext.allCases, id: \.self) { mode in
           Text(verbatim: mode.title(text)).tag(Optional(mode))
         }
       }.labelsHidden().pickerStyle(.segmented)
       ContextNotice(setup: setup, mode: editor.mode, bundle: editor.bundle)
         .font(.callout).frame(maxWidth: .infinity, alignment: .leading).padding(14)
-        .background(.primary.opacity(0.046), in: .rect(cornerRadius: 14))
+        .preferenceCard(radius: 14)
       HStack {
-        if ContextRules.valid(editor.bundle) {
+        if editor.bundle.isBundleID {
           let current = setup.effective.profile(for: editor.bundle).context
           Text(verbatim: text("In effect") + " · " + current.title(text))
             .font(.callout).foregroundStyle(.secondary)
@@ -61,7 +61,7 @@ package struct ContextPreferences: View {
     }
     .fileImporter(isPresented: $choosing, allowedContentTypes: [.applicationBundle]) { result in
       guard case .success(let url) = result else { return }
-      guard let id = Bundle(url: url)?.bundleIdentifier, ContextRules.valid(id) else {
+      guard let id = Bundle(url: url)?.bundleIdentifier, id.isBundleID else {
         select("")
         invalidApp = true
         return

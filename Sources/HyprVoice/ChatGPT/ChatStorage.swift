@@ -1,6 +1,5 @@
 import CryptoKit
 import Foundation
-import LocalAuthentication
 import Security
 
 /// One device-only key protects the account list and rotating credentials, independent of API billing.
@@ -34,25 +33,12 @@ import Security
   }
 
   private static func deviceKey() throws -> Data {
-    let item: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: "de.frankhildebrandt.HyprVoice",
-      kSecAttrAccount as String: "chatgpt-accounts",
-    ]
-    var query = item
-    let context = LAContext()
-    context.interactionNotAllowed = true
-    query[kSecUseAuthenticationContext as String] = context
-    query[kSecReturnData as String] = true
-    var value: CFTypeRef?
-    let status = SecItemCopyMatching(query as CFDictionary, &value)
-    if status == errSecSuccess, let key = value as? Data, key.count == 32 { return key }
-    guard status == errSecItemNotFound else { throw ChatFailure.storage }
-    var entry = item
+    let item = KeychainItem(account: "chatgpt-accounts")
+    let saved = item.read()
+    if saved.status == errSecSuccess, let key = saved.data, key.count == 32 { return key }
+    guard saved.status == errSecItemNotFound else { throw ChatFailure.storage }
     let key = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
-    entry[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-    entry[kSecValueData as String] = key
-    guard SecItemAdd(entry as CFDictionary, nil) == errSecSuccess else { throw ChatFailure.storage }
+    guard item.add(key) == errSecSuccess else { throw ChatFailure.storage }
     return key
   }
 }

@@ -126,3 +126,21 @@ func leavingThePageStillExplainsARenewalWithFewerPermissions() async throws {
   #expect(plan.active?.canUsePlan == false)
   #expect(plan.failure == .permission)
 }
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func cancellingASignOutStillFinishesTheRevocation() async throws {
+  let fixture = try PlanFixture()
+  defer { fixture.clean() }
+  await fixture.plan().signIn()
+  let route = HeldRoute(fixture.mock)
+  let plan = fixture.plan(send: route.send)
+  plan.restore()
+  route.path = "/api/accounts/oauth/revoke"
+  route.reply = { _ in
+    #expect(!Task.isCancelled)
+    return ChatResponse(Data())
+  }
+  try await route.cancel(Task { await plan.signOut() })
+  #expect(plan.active == nil)
+  #expect(plan.failure == nil)
+}

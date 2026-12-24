@@ -117,7 +117,7 @@ extension VoiceSettings {
 extension VoiceRuntime {
   /// Only completed deliveries with unchanged grants can contribute to future Groq hints.
   func recordUsage(_ text: String, for app: Target, versions: [VoiceRuleVersion]?) async {
-    guard app.identified, ContextRules.valid(app.bundle), let usage = settings.usage,
+    guard app.identified, app.bundle.isBundleID, let usage = settings.usage,
       let versions, versions == settings.usageVersions, var profile = state.profile,
       !profile.cloudEntries.isEmpty
     else { return }

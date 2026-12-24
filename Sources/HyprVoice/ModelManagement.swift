@@ -12,7 +12,7 @@ extension ModelLibrary {
 }
 
 extension VoiceSetup {
-  package func useApple(_ locale: String, engine: AppleSpeech = .standard) {
+  package func useApple(_ locale: String, engine: AppleSpeech) {
     var selected = overrides
     selected.model = engine.choice
     selected.locale = locale

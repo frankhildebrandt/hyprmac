@@ -30,11 +30,7 @@ struct ChatPreferences: View {
       if plan.active == nil { signInButton }
       if plan.active?.canUsePlan == true { preferences }
       if login != nil {
-        Button {
-          login?.cancel()
-        } label: {
-          Text(verbatim: text("Cancel"))
-        }
+        Button(text("Cancel")) { login?.cancel() }
       }
     }
     .task {
@@ -83,30 +79,20 @@ struct ChatPreferences: View {
     HStack {
       Menu {
         ForEach(plan.accounts) { item in
-          Button {
-            signIn(item)
-          } label: {
-            Text(verbatim: item.label)
-          }
+          Button(item.label) { signIn(item) }
         }
         Divider()
-        Button {
-          signIn(nil)
-        } label: {
-          Text(verbatim: text("Add account"))
-        }
+        Button(text("Add account")) { signIn(nil) }
       } label: {
         Text(verbatim: plan.active?.label ?? text("Choose account")).lineLimit(1)
       }.frame(maxWidth: 270)
       Spacer()
       if plan.active != nil {
-        Button {
+        Button(text("Sign out")) {
           Task {
             await plan.signOut()
             setup.overrides.chatModel = nil
           }
-        } label: {
-          Text(verbatim: text("Sign out"))
         }
       }
     }.disabled(plan.busy)
@@ -118,11 +104,7 @@ struct ChatPreferences: View {
         Label(text("Using ChatGPT plan"), systemImage: "person.crop.circle")
         Spacer()
         if plan.models.isEmpty || plan.failure != nil {
-          Button {
-            Task { await plan.refreshCatalog() }
-          } label: {
-            Text(verbatim: text("Reload models"))
-          }
+          Button(text("Reload models")) { Task { await plan.refreshCatalog() } }
         } else {
           Picker(text("Text model"), selection: $setup.overrides.chatModel) {
             ForEach(plan.models) { model in
@@ -146,7 +128,7 @@ struct ChatPreferences: View {
           )
       )
       .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-    }.padding(14).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
+    }.padding(14).preferenceCard()
       .disabled(plan.busy)
   }
 }

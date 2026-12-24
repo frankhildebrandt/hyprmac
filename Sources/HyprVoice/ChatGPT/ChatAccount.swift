@@ -6,9 +6,11 @@ package struct ChatAccount: Codable, Identifiable, Sendable {
   var grant: Grant?
   package var label: String { (identity.email ?? "ChatGPT") + " · " + id.suffix(8) }
 
-  package var canUsePlan: Bool {
-    guard let grant, grant.permissions.contains(ChatLogin.permission) else { return false }
-    return grant.access != nil
+  package var canUsePlan: Bool { planAccess != nil }
+
+  /// The access token, only with the permission to use the ChatGPT plan.
+  var planAccess: String? {
+    grant?.permissions.contains(ChatLogin.permission) == true ? grant?.access : nil
   }
 
   struct Grant: Codable, Sendable {

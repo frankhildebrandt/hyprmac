@@ -1,4 +1,5 @@
 import Foundation
+import HyprDictation
 
 /// A hold owns one recording. Only its final result can leave the overlay.
 package struct Dictation {
@@ -37,8 +38,7 @@ package struct Dictation {
       .replacingOccurrences(of: "\r\n", with: "\n")
       .replacingOccurrences(of: "\r", with: "\n")
       .replacingOccurrences(of: "\t", with: " ")
-    guard !result.utf8.contains(where: { ($0 < 32 && $0 != 10) || $0 == 127 })
-    else { throw VoiceFailure.recognizer }
+    guard DictationText.isPlain(result) else { throw VoiceFailure.recognizer }
     return result.isEmpty ? nil : result
   }
 }

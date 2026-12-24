@@ -18,6 +18,16 @@ import Testing
   return Target(name: "Private Mail", bundle: "private.app", focus: focus, anchor: nil)
 }
 
+/// Records the inserted text instead of writing it into an app.
+@MainActor final class Insertions {
+  private(set) var words: [String] = []
+
+  func insert(_: Target, _ text: String) async -> Bool {
+    words.append(text)
+    return true
+  }
+}
+
 @MainActor func runtime() -> VoiceRuntime {
   let voice = VoiceRuntime()
   voice.trusted = { true }
@@ -42,19 +52,15 @@ import Testing
 func releasingAHoldInsertsExactlyOnceIntoTheOriginalTarget() async throws {
   let voice = runtime()
   voice.settings = try config("app('private.app',{punctuation='sentence'})")
-  var inserted = [String]()
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.execute(.start)
   #expect(voice.state.dictation.phase == .listening)
-  #expect(inserted.isEmpty)
+  #expect(inserted.words.isEmpty)
   try voice.execute(.stop)
   #expect(voice.state.dictation.phase == .transcribing)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  #expect(inserted == ["Geheime Nachricht."])
-  #expect(voice.state.dictation.phase == .idle)
+  #expect(inserted.words == ["Geheime Nachricht."])
   #expect(voice.state.pending == nil)
 }
 
@@ -77,7 +83,6 @@ func aLostReleaseStopsEvenASilentInputWithNoAutomaticDelivery() async throws {
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(stopped == 1)
   #expect(voice.state.failure == .tooLong)
-  #expect(voice.state.dictation.phase == .idle)
   try voice.execute(.cancel)
   #expect(stopped == 1)
 }
@@ -90,7 +95,6 @@ func aLostReleaseStopsEvenASilentInputWithNoAutomaticDelivery() async throws {
   try voice.execute(.start)
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.state.failure == .speechUnavailable)
-  #expect(voice.state.dictation.phase == .idle)
   try voice.execute(.cancel)
 }
 

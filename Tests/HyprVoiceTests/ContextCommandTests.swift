@@ -10,18 +10,12 @@ import Testing
   let setup = VoiceSetup(dictionaryFile: dictionary)
   setup.settings = try config("app('editor', {context='off'})")
   let voice = runtime()
-  let session = UUID()
-  defer { try? FileManager.default.removeItem(at: Endpoint.voice.directory(session: session)) }
-  let server = try voice.listen(session: session)
-  defer { server.stop() }
+  let socket = try VoiceSocket(voice)
+  defer { socket.close() }
   voice.propose = { try setup.offer($0) }
   voice.hasProposal = { setup.proposal != nil }
   func request(_ bundle: String, _ mode: String) async throws -> Message {
-    let params = ["bundle": bundle, "mode": mode]
-    let line = try Wire.encode([
-      "jsonrpc": "2.0", "id": 17, "method": "voice.context", "params": params,
-    ])
-    return try Wire.decode(await Endpoint.voice.exchange(line, session: session))
+    try Wire.decode(await socket.request("voice.context", ["bundle": bundle, "mode": mode]))
   }
   for (bundle, mode) in [("*", "cloud"), ("editor", "on"), ("", "off")] {
     let invalid = try await request(bundle, mode)

@@ -26,11 +26,8 @@ func correctionRunsOnceBeforePrivateReplacementsForOptedInAppsOnly() async throw
     app("private.app",{rewrite="chatgpt", punctuation="sentence"})
     """)
   var sent = [String]()
-  var inserted = [String]()
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   voice.proofreader = {
     { text, valid in
       #expect(await valid())
@@ -43,24 +40,21 @@ func correctionRunsOnceBeforePrivateReplacementsForOptedInAppsOnly() async throw
   try voice.execute(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(sent == ["Geheime Nachricht"])
-  #expect(inserted == ["Eine Privat."])
+  #expect(inserted.words == ["Eine Privat."])
   voice.settings = VoiceSettings()
   try voice.execute(.start)
   try voice.execute(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(sent.count == 1)
-  #expect(inserted.last == "Geheime Nachricht")
+  #expect(inserted.words.last == "Geheime Nachricht")
 }
 
 @Test(.timeLimit(.minutes(1)), arguments: ["", " \t ", "bad\ntext", "bad\u{1b}", "error"])
 @MainActor func aFailedOrUnsafeCorrectionKeepsTheOriginalDictation(answer: String) async throws {
   let voice = runtime()
   voice.settings = try config("option('rewrite','chatgpt')")
-  var inserted = [String]()
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   voice.proofreader = {
     { _, _ in
       if answer == "error" { throw URLError(.notConnectedToInternet) }
@@ -70,7 +64,7 @@ func correctionRunsOnceBeforePrivateReplacementsForOptedInAppsOnly() async throw
   try voice.execute(.start)
   try voice.execute(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  #expect(inserted == ["Geheime Nachricht"])
+  #expect(inserted.words == ["Geheime Nachricht"])
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor
@@ -143,14 +137,11 @@ func aSlowCorrectionCannotDiscardACompletedTranscriptAtTheSpeechDeadline() async
       throw URLError(.timedOut)
     }
   }
-  var inserted = [String]()
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.execute(.start)
   try voice.execute(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  #expect(inserted == ["Geheime Nachricht"])
+  #expect(inserted.words == ["Geheime Nachricht"])
   #expect(voice.state.failure == nil)
 }

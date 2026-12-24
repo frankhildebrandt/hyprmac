@@ -144,7 +144,6 @@ func anUnansweredTeamsRequestCannotKeepAccessibilityEnabledPastItsLifetime() asy
   let ticket = try #require(await desktop.capture())
   try await waitForVoice { !teams.enhanced && !teams.webEnhanced }
   #expect(!desktop.matches(ticket.id))
-  #expect(!teams.enhanced && !teams.webEnhanced)
   desktop.discard()
   #expect(teams.changes == [true, false])
 }

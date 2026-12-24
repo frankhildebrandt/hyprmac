@@ -29,7 +29,7 @@ private func query(_ value: String) throws -> [String: String] {
   #expect(state.count >= 32 && fields["nonce"] != state)
   let fresh = try query(ChatLogin(host: host).authorization().absoluteString)
   for key in ["state", "nonce", "code_challenge"] { #expect(fresh[key] != fields[key]) }
-  let grant = try login.exchange(["state": state, "code": "code+1", "client_id": "issued"])
+  let grant = try login.exchange(["state": state, "code": "code+1", "client_id": "issued"]).request
   #expect(grant.url?.absoluteString == "https://auth.openai.com/api/accounts/oauth/token")
   #expect(grant.httpMethod == "POST")
   let body = try query("?" + String(decoding: try #require(grant.httpBody), as: UTF8.self))
@@ -55,7 +55,7 @@ private func query(_ value: String) throws -> [String: String] {
   #expect(fields["prompt"] == nil)
   let state = try #require(fields["state"])
   let expected = ["code": "one", "state": state]
-  let exchange = try login.exchange(expected)
+  let exchange = try login.exchange(expected).request
   let body = try query("?" + String(decoding: try #require(exchange.httpBody), as: UTF8.self))
   #expect(body["client_id"] == "registered")
   for extra in [

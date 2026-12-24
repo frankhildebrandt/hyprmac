@@ -64,6 +64,17 @@ extension VoiceSettings {
     return [lua, dictionary, context]
   }
 
+  /// Put personal rules above Lua. A damaged file must not grant anything.
+  mutating func add(
+    _ dictionary: VoiceDictionary, _ contexts: ContextRules, _ overrides: VoiceOverrides
+  ) {
+    words = dictionary.words + words
+    sharingPaused = dictionary.invalid
+    personalContexts = contexts.modes
+    contextPaused = contexts.invalid
+    self.overrides = overrides
+  }
+
   /// Re-read permissions before the first field access and upload, even during deferred reloads.
   @concurrent func currentRules(for bundle: String) async -> VoiceProfile? {
     guard let ruleFiles else { return profile(for: bundle) }
@@ -72,11 +83,7 @@ extension VoiceSettings {
     var contexts = ContextRules(file: ruleFiles.context)
     personal.reload()
     contexts.reload()
-    current.words = personal.words + current.words
-    current.sharingPaused = personal.invalid
-    current.personalContexts = contexts.modes
-    current.contextPaused = contexts.invalid
-    current.overrides = overrides
+    current.add(personal, contexts, overrides)
     return current.profile(for: bundle)
   }
 

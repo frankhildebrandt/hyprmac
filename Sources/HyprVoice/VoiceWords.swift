@@ -52,7 +52,7 @@ extension VoiceCommand {
 }
 
 extension VoiceFailure {
-  package func message(_ text: AppText, provider: VoiceKey? = nil) -> String {
+  func message(_ text: AppText, provider: VoiceKey? = nil) -> String {
     switch self {
     case .accessibility:
       text("Allow Accessibility in Settings so HyprVoice can check the text field.")
@@ -115,14 +115,15 @@ extension VoiceState {
       }
       switch confirmation {
       case .start where profile?.model == .openaiLive:
-        return text("Stream audio to OpenAI for this client? API charges apply.")
+        return text("Stream audio to OpenAI for this request? API charges apply.")
       case .start where profile?.model.audioProvider == .groq:
-        return text("Start dictation for this client? Groq receives the audio on release.")
+        return text("Start dictation for this request? Groq receives the audio on release.")
       case .stop where profile?.model.audioProvider == .groq:
-        return text("Send the recording to Groq and insert the text for this client?")
-      case .start: return text("A client wants to start dictation here. Allow recording?")
-      case .stop: return text("A client wants to finish dictation and insert the text.")
-      case .copy: return text("A client wants to copy the dictation to your clipboard.")
+        return text("Send the recording to Groq and insert the text for this request?")
+      case .start:
+        return text("An external command wants to start dictation here. Allow recording?")
+      case .stop: return text("An external command wants to finish dictation and insert the text.")
+      case .copy: return text("An external command wants to copy the dictation to your clipboard.")
       default: break
       }
     }

@@ -12,7 +12,7 @@ extension ChatService {
     try response.requireSuccess()
     let info = try Self.decoder.decode(Metadata.self, from: response.data)
     guard info.issuer == ChatLogin.issuer, info.jwksUri == info.issuer + "/.well-known/jwks.json",
-      info.revocationEndpoint == info.issuer + "/api/accounts/oauth/revoke"
+      info.revocationEndpoint == ChatLogin.revocation.absoluteString
     else { throw ChatFailure.signIn }
     return info
   }
@@ -43,27 +43,25 @@ extension ChatService {
       }
       return ChatAccount(id: client, identity: identity, grant: grant)
     } catch {
-      _ = await Task { await revoke(tokens.refreshToken, client: client) }.value
+      await revoke(tokens.refreshToken, client: client)
       throw error
     }
   }
 
+  /// Finish even after the caller is cancelled, so no unused token stays valid.
+  @discardableResult
   func revoke(_ token: String?, client: String) async -> Bool {
     guard let token, !token.isEmpty else { return true }
-    for attempt in 0...1 {
-      if attempt > 0 { try? await Task.sleep(for: .milliseconds(350)) }
-      do {
-        let endpoint = try await metadata().revocationEndpoint
-        let request = OAuthForm.request(
-          URL(string: endpoint)!,
-          [
-            "token": token, "token_type_hint": "refresh_token", "client_id": client,
-          ])
-        let result = try await send(request)
-        if result.status == 200 { return true }
-        if result.status < 500 { return false }
-      } catch { continue }
-    }
-    return false
+    let request = OAuthForm.request(
+      ChatLogin.revocation,
+      ["token": token, "token_type_hint": "refresh_token", "client_id": client])
+    return await Task {
+      for attempt in 0...1 {
+        if attempt > 0 { try? await Task.sleep(for: .milliseconds(350)) }
+        guard let result = try? await send(request) else { continue }
+        if result.status < 500 { return result.status == 200 }
+      }
+      return false
+    }.value
   }
 }

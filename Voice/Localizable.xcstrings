@@ -946,142 +946,142 @@
         }
       }
     },
-    "A client requested this change in HyprVoice." : {
+    "An external command requested this change in HyprVoice." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A client requested this change in HyprVoice."
+            "value" : "An external command requested this change in HyprVoice."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Client hat diese Änderung in HyprVoice angefragt."
+            "value" : "Ein externer Befehl hat diese Änderung in HyprVoice angefragt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un client a demandé cette modification dans HyprVoice."
+            "value" : "Une commande externe a demandé cette modification dans HyprVoice."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un cliente ha solicitado este cambio en HyprVoice."
+            "value" : "Un comando externo ha solicitado este cambio en HyprVoice."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un client ha richiesto questa modifica in HyprVoice."
+            "value" : "Un comando esterno ha richiesto questa modifica in HyprVoice."
           }
         }
       }
     },
-    "A client wants to copy the dictation to your clipboard." : {
+    "An external command wants to copy the dictation to your clipboard." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A client wants to copy the dictation to your clipboard."
+            "value" : "An external command wants to copy the dictation to your clipboard."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Client möchte das Diktat in deine Zwischenablage kopieren."
+            "value" : "Ein externer Befehl möchte das Diktat in deine Zwischenablage kopieren."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un client souhaite copier la dictée dans le presse-papiers."
+            "value" : "Une commande externe souhaite copier la dictée dans le presse-papiers."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un cliente quiere copiar el dictado al portapapeles."
+            "value" : "Un comando externo quiere copiar el dictado al portapapeles."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un client vuole copiare la dettatura negli appunti."
+            "value" : "Un comando esterno vuole copiare la dettatura negli appunti."
           }
         }
       }
     },
-    "A client wants to finish dictation and insert the text." : {
+    "An external command wants to finish dictation and insert the text." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A client wants to finish dictation and insert the text."
+            "value" : "An external command wants to finish dictation and insert the text."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Client möchte das Diktat beenden und den Text einfügen."
+            "value" : "Ein externer Befehl möchte das Diktat beenden und den Text einfügen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un client souhaite terminer la dictée et insérer le texte."
+            "value" : "Une commande externe souhaite terminer la dictée et insérer le texte."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un cliente quiere terminar el dictado e insertar el texto."
+            "value" : "Un comando externo quiere terminar el dictado e insertar el texto."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un client vuole terminare la dettatura e inserire il testo."
+            "value" : "Un comando esterno vuole terminare la dettatura e inserire il testo."
           }
         }
       }
     },
-    "A client wants to start dictation here. Allow recording?" : {
+    "An external command wants to start dictation here. Allow recording?" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A client wants to start dictation here. Allow recording?"
+            "value" : "An external command wants to start dictation here. Allow recording?"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Client möchte hier ein Diktat starten. Aufnahme erlauben?"
+            "value" : "Ein externer Befehl möchte hier ein Diktat starten. Aufnahme erlauben?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un client souhaite commencer une dictée ici. Autoriser l’enregistrement ?"
+            "value" : "Une commande externe souhaite commencer une dictée ici. Autoriser l’enregistrement ?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un cliente quiere iniciar el dictado aquí. ¿Permitir la grabación?"
+            "value" : "Un comando externo quiere iniciar el dictado aquí. ¿Permitir la grabación?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un client vuole avviare la dettatura qui. Consenti la registrazione?"
+            "value" : "Un comando esterno vuole avviare la dettatura qui. Consenti la registrazione?"
           }
         }
       }
@@ -4341,37 +4341,37 @@
         }
       }
     },
-    "Send the recording to Groq and insert the text for this client?" : {
+    "Send the recording to Groq and insert the text for this request?" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Send the recording to Groq and insert the text for this client?"
+            "value" : "Send the recording to Groq and insert the text for this request?"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aufnahme an Groq senden und den Text für diesen Client einfügen?"
+            "value" : "Aufnahme an Groq senden und den Text für diese Anfrage einfügen?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoyer l’enregistrement à Groq et insérer le texte pour ce client ?"
+            "value" : "Envoyer l’enregistrement à Groq et insérer le texte pour cette demande ?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Enviar la grabación a Groq e insertar el texto para este cliente?"
+            "value" : "¿Enviar la grabación a Groq e insertar el texto para esta solicitud?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inviare la registrazione a Groq e inserire il testo per questo client?"
+            "value" : "Inviare la registrazione a Groq e inserire il testo per questa richiesta?"
           }
         }
       }
@@ -4726,48 +4726,48 @@
         }
       }
     },
-    "Start dictation for this client? Groq receives the audio on release." : {
+    "Start dictation for this request? Groq receives the audio on release." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Start dictation for this client? Groq receives the audio on release."
+            "value" : "Start dictation for this request? Groq receives the audio on release."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diktat für diesen Client starten? Groq erhält die Aufnahme beim Loslassen."
+            "value" : "Diktat für diese Anfrage starten? Groq erhält die Aufnahme beim Loslassen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Démarrer la dictée pour ce client ? Groq reçoit l’audio au relâchement de la touche."
+            "value" : "Démarrer la dictée pour cette demande ? Groq reçoit l’audio au relâchement de la touche."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Iniciar el dictado para este cliente? Groq recibe el audio al soltar la tecla."
+            "value" : "¿Iniciar el dictado para esta solicitud? Groq recibe el audio al soltar la tecla."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avviare la dettatura per questo client? Groq riceve l’audio al rilascio del tasto."
+            "value" : "Avviare la dettatura per questa richiesta? Groq riceve l’audio al rilascio del tasto."
           }
         }
       }
     },
-    "Stream audio to OpenAI for this client? API charges apply." : {
+    "Stream audio to OpenAI for this request? API charges apply." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stream audio to OpenAI for this client? API charges apply."
+            "value" : "Stream audio to OpenAI for this request? API charges apply."
           }
         },
         "de" : {
@@ -4779,19 +4779,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser l’envoi audio en direct à OpenAI pour ce client ? L’API est payante."
+            "value" : "Autoriser l’envoi audio en direct à OpenAI pour cette demande ? L’API est payante."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Enviar audio en directo a OpenAI para este cliente? La API tiene coste."
+            "value" : "¿Enviar audio en directo a OpenAI para esta solicitud? La API tiene coste."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inviare l’audio in diretta a OpenAI per questo client? L’API è a pagamento."
+            "value" : "Inviare l’audio in diretta a OpenAI per questa richiesta? L’API è a pagamento."
           }
         }
       }

@@ -6,15 +6,11 @@ package struct ContextRules {
   package private(set) var modes: [String: FieldContext] = [:]
   package private(set) var invalid = false
 
-  static func valid(_ bundle: String) -> Bool {
-    bundle.wholeMatch(of: /[a-zA-Z0-9._-]{1,256}/) != nil
-  }
-
   mutating func reload() {
     do {
       let saved = try VoiceRulesFile(file: file).read(
         default: [String: FieldContext](), fieldCount: \.count)
-      guard saved.keys.allSatisfy(Self.valid) else { throw CocoaError(.fileReadCorruptFile) }
+      guard saved.keys.allSatisfy(\.isBundleID) else { throw CocoaError(.fileReadCorruptFile) }
       modes = saved
       invalid = false
     } catch {
@@ -23,7 +19,7 @@ package struct ContextRules {
   }
 
   package mutating func set(_ mode: FieldContext?, for bundle: String) throws {
-    guard Self.valid(bundle) else { throw CommandError("Expected one app bundle ID") }
+    guard bundle.isBundleID else { throw CommandError("Expected one app bundle ID") }
     let previous = modes
     reload()
     guard !invalid, previous == modes else { throw CocoaError(.fileReadCorruptFile) }

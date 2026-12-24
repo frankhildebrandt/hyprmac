@@ -1,5 +1,4 @@
 import AppKit
-import LocalAuthentication
 import Security
 
 package enum VoiceKey: String, Sendable, Identifiable {
@@ -18,13 +17,7 @@ package enum VoiceKey: String, Sendable, Identifiable {
     return value
   }
 
-  private var item: [String: Any] {
-    [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: "de.frankhildebrandt.HyprVoice",
-      kSecAttrAccount as String: rawValue,
-    ]
-  }
+  private var item: KeychainItem { KeychainItem(account: rawValue) }
 
   /// Reject recognizable keys for the other provider without requiring one fixed key format.
   func validate(_ key: String) throws {
@@ -34,16 +27,8 @@ package enum VoiceKey: String, Sendable, Identifiable {
     else { throw VoiceFailure.key }
   }
 
-  /// A keychain prompt must never replace the field being dictated into.
   func load() throws -> String {
-    var query = item
-    let context = LAContext()
-    context.interactionNotAllowed = true
-    query[kSecUseAuthenticationContext as String] = context
-    query[kSecReturnData as String] = true
-    var value: CFTypeRef?
-    guard SecItemCopyMatching(query as CFDictionary, &value) == errSecSuccess,
-      let data = value as? Data, let key = String(data: data, encoding: .utf8)
+    guard let data = item.read().data, let key = String(data: data, encoding: .utf8)
     else { throw VoiceFailure.key }
     try validate(key)
     return key
@@ -51,19 +36,15 @@ package enum VoiceKey: String, Sendable, Identifiable {
 
   func save(_ key: String) throws {
     try validate(key)
-    let attributes = [kSecValueData as String: Data(key.utf8)]
-    var entry = item
-    entry[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-    entry[kSecValueData as String] = Data(key.utf8)
-    let result = SecItemAdd(entry as CFDictionary, nil)
+    let data = Data(key.utf8)
+    let result = item.add(data)
     if result == errSecSuccess { return }
-    guard result == errSecDuplicateItem,
-      SecItemUpdate(item as CFDictionary, attributes as CFDictionary) == errSecSuccess
+    guard result == errSecDuplicateItem, item.update(data) == errSecSuccess
     else { throw VoiceFailure.key }
   }
 
   func remove() throws {
-    let result = SecItemDelete(item as CFDictionary)
+    let result = item.delete()
     guard result == errSecSuccess || result == errSecItemNotFound else { throw VoiceFailure.key }
   }
 }

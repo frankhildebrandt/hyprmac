@@ -2,8 +2,8 @@ import Foundation
 import HyprVoice
 import Testing
 
-@Test @MainActor func theAccountStoreProtectsCredentialsAndKeepsAStableHostWithoutKeysInLua() throws
-{
+@Test @MainActor
+func theAccountStoreEncryptsCredentialsForTheOwnerAndRejectsAWrongKeyOrTruncatedFile() throws {
   let directory = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: directory) }
   let file = directory.appending(component: "chat")

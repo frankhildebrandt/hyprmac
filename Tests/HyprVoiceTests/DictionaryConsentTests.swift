@@ -13,11 +13,8 @@ func revokingWhileTheUploadWaitsForItsTargetCheckRemovesTheKeyword() async throw
     #expect(!body.contains("keywords[]"))
     return (Data(#"{"text":"private"}"#.utf8), 200)
   }
-  var inserted: [String] = []
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.hold(.start)
   voice.target = { [weak voice] in
     voice?.settings = revoked
@@ -25,7 +22,7 @@ func revokingWhileTheUploadWaitsForItsTargetCheckRemovesTheKeyword() async throw
   }
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  #expect(inserted == ["Private"])
+  #expect(inserted.words == ["Private"])
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor
@@ -39,20 +36,14 @@ func revokingDuringTheLiveTargetCheckRemovesTheKeywordButKeepsTheLocalRule() asy
     if !peer.connections.isEmpty { voice?.settings = revoked }
     return focus()
   }
-  var inserted: [String] = []
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.hold(.start)
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  let session = try #require(peer.messages.first?["session"] as? [String: Any])
-  let audio = try #require(session["audio"] as? [String: Any])
-  let input = try #require(audio["input"] as? [String: Any])
-  let speech = try #require(input["transcription"] as? [String: Any])
+  let speech = try peer.transcription()
   #expect(speech["keywords"] == nil)
-  #expect(inserted == ["HyprVoice"])
+  #expect(inserted.words == ["HyprVoice"])
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor

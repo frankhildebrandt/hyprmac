@@ -99,31 +99,8 @@ import HyprIPC
     state.stopped = nil
     state.missingPreview = false
     state.failure = nil
-    let stream: SpeechTake.Live
-    if profile.model == .openaiLive, let credential {
-      stream =
-        LiveSpeech(
-          key: credential,
-          hints: { [weak self] in
-            guard let self else { throw VoiceFailure.noTarget }
-            let (current, text) = try await self.hints(for: profile, app: app, id: id)
-            return (current.openAIKeywords, current.cloudContext(text))
-          },
-          connect: connectLive,
-          valid: permission(for: app, id: id)
-        ).transcribe
-    } else if profile.model == .appleDictation {
-      stream = { [weak self, dictation] audio, locale, publish in
-        let text = try await self?.hints(for: profile, app: app, id: id).1
-        let hints = profile.appleHints(before: text)
-        try Task.checkCancellation()
-        return try await dictation(hints)(audio, locale, publish)
-      }
-    } else {
-      stream = live
-    }
     let take = SpeechTake(
-      profile: profile, live: stream,
+      profile: profile, live: stream(for: profile, credential: credential, app: app, id: id),
       partial: { [weak self] text in
         Task { @MainActor in
           guard let self, self.state.dictation.id == id else { return }
@@ -176,6 +153,31 @@ import HyprIPC
         self?.state.failure = error as? VoiceFailure ?? .recognizer
         self?.changed()
       }
+    }
+  }
+
+  /// Only streaming models read hints here, and only after the recording has started.
+  private func stream(for profile: VoiceProfile, credential: String?, app: Target, id: UUID)
+    -> SpeechTake.Live
+  {
+    if profile.model == .openaiLive, let credential {
+      return LiveSpeech(
+        key: credential,
+        hints: { [weak self] in
+          guard let self else { throw VoiceFailure.noTarget }
+          let (current, text) = try await self.hints(for: profile, app: app, id: id)
+          return (current.openAIKeywords, current.cloudContext(text))
+        },
+        connect: connectLive,
+        valid: permission(for: app, id: id)
+      ).transcribe
+    }
+    guard profile.model == .appleDictation else { return live }
+    return { [weak self, dictation] audio, locale, publish in
+      let text = try await self?.hints(for: profile, app: app, id: id).1
+      let hints = profile.appleHints(before: text)
+      try Task.checkCancellation()
+      return try await dictation(hints)(audio, locale, publish)
     }
   }
 

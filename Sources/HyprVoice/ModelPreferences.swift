@@ -27,7 +27,7 @@ struct ModelPreferences: View {
           }
         }
       }
-      .padding(.horizontal, 15).background(.primary.opacity(0.046), in: .rect(cornerRadius: 16))
+      .padding(.horizontal, 15).preferenceCard()
       if setup.failed == locale {
         hint(text("Apple speech recognition is unavailable for this language."), warning: true)
       } else if setup.downloadError != nil {
@@ -65,11 +65,9 @@ struct ModelPreferences: View {
       if setup.prepared[engine]?.contains(locale) == true {
         use(engine.choice)
       } else {
-        Button {
+        Button(setup.preparing != engine ? text("Prepare…") : text("Preparing…")) {
           let selected = locale
           Task { await setup.prepare(engine, language: selected) }
-        } label: {
-          Text(verbatim: setup.preparing != engine ? text("Prepare…") : text("Preparing…"))
         }
         .disabled(setup.preparing != nil)
       }
@@ -95,7 +93,7 @@ struct ModelPreferences: View {
             .percent.precision(.fractionLength(0)))
         )
         .monospacedDigit().foregroundStyle(.secondary)
-        Button(action: setup.cancelDownload) { Text(verbatim: text("Cancel")) }
+        Button(text("Cancel"), action: setup.cancelDownload)
       } else if setup.available.contains(choice) {
         use(choice)
       } else {
@@ -116,14 +114,12 @@ struct ModelPreferences: View {
         .fixedSize()
     } else {
       Label(text("Ready"), systemImage: "checkmark.circle.fill").foregroundStyle(.green).fixedSize()
-      Button {
+      Button(text("Use")) {
         if let engine = choice.engine.appleSpeech {
           setup.useApple(locale, engine: engine)
         } else {
           setup.overrides.model = choice
         }
-      } label: {
-        Text(verbatim: text("Use"))
       }
     }
   }

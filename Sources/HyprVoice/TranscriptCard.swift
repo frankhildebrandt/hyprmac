@@ -19,7 +19,7 @@ package struct TranscriptCard: View {
           .font(Font(TranscriptLines.font))
           .lineLimit(1).minimumScaleFactor(0.94)
           .frame(maxWidth: .infinity, alignment: .leading)
-          .frame(height: 24).offset(y: row.y)
+          .frame(height: TranscriptLines.rowHeight).offset(y: row.y)
           .transition(.opacity)
       }
     }

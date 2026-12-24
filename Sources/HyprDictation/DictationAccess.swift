@@ -23,11 +23,7 @@ package struct FieldTicket: Codable, Sendable {
 @MainActor package final class DictationAccess {
   static let ticketLifetime: Duration = .seconds(420)
   package let teams = TeamsFocus()
-  private var focusProvider: (() -> Target?)?
-  package var current: () -> Target? {
-    get { focusProvider ?? { Target.current() } }
-    set { focusProvider = newValue }
-  }
+  package var current: () -> Target? = { Target.current() }
   package var trusted: () -> Bool = { AXIsProcessTrusted() }
   package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
   private var active: (id: UUID, field: Target, until: ContinuousClock.Instant)?
@@ -68,8 +64,7 @@ package struct FieldTicket: Codable, Sendable {
       self.active?.id == id && !contextCancelled && .now < active.until && trusted()
     }
     let reader = active.field.reader
-    return reader.read(
-      active.field, current: { (focusProvider ?? reader.current)() }, while: authorized)
+    return reader.read(active.field, current: reader.current, while: authorized)
   }
 
   /// Cancellation can arrive before a delayed editor has produced its ticket.
@@ -81,8 +76,8 @@ package struct FieldTicket: Codable, Sendable {
     active = nil
     let request = teams.request
     defer { if teams.request == request { teams.finish() } }
-    guard same, !Task.isCancelled, !text.isEmpty, text.utf8.count <= 131_072,
-      !text.utf8.contains(where: { ($0 < 32 && $0 != 10) || $0 == 127 })
+    guard same, !Task.isCancelled, !text.isEmpty,
+      text.utf8.count <= DictationText.byteLimit, DictationText.isPlain(text)
     else { return false }
     return await insert(field, text)
   }

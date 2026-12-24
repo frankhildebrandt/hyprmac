@@ -49,15 +49,12 @@ func realtimeRequiresAMatchingCommitEvenWhenTheCompletionArrivesFirst() async th
       }
     }
     let voice = try liveRuntime(peer)
-    var delivered = [String]()
-    voice.insert = { _, words in
-      delivered.append(words)
-      return true
-    }
+    let delivered = Insertions()
+    voice.insert = delivered.insert
     try voice.hold(.start)
     try voice.hold(.stop)
     try await waitForVoice { voice.state.dictation.phase == .idle }
-    #expect(delivered == (shouldDeliver ? ["HyprVoice."] : []))
+    #expect(delivered.words == (shouldDeliver ? ["HyprVoice."] : []))
     #expect(voice.state.failure == (shouldDeliver ? nil : .service))
     #expect(voice.state.pending == nil)
     #expect(peer.connections.count == 1)

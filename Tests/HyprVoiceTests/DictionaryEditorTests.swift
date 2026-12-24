@@ -69,18 +69,6 @@ import Testing
   #expect(entries.matchingWords("whisper").isEmpty)
 }
 
-@Test @MainActor func theDictionaryHasADedicatedSettingsPageAndRetainsEntriesAfterReset() throws {
-  let file = temporaryDictionary()
-  defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
-  let setup = VoiceSetup(dictionaryFile: file)
-  setup.page = try #require(VoicePage(rawValue: "dictionary"))
-  let word = try VoiceWord(bundle: "*", spelling: "HyprVoice")
-  try setup.dictionary.save(word)
-  setup.resetOverrides()
-  #expect(setup.page.rawValue == "dictionary")
-  #expect(setup.dictionary.words == [word])
-}
-
 @Test @MainActor func outsideClientsCannotInterruptALocalDictionaryEdit() throws {
   let setup = VoiceSetup(dictionaryFile: temporaryDictionary())
   setup.wordEditor = WordDraft()

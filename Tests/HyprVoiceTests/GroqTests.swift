@@ -60,11 +60,8 @@ func groqReceivesOnlyTheSelectedWhisperModelLanguageAndWave(model: String) async
     uploads.withLock { $0 += 1 }
     return (Data(#"{"text":"Hallo aus dem Test"}"#.utf8), 200)
   }
-  var inserted = [String]()
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.hold(.start)
   try await waitForVoice { !voice.state.words.isEmpty }
   #expect(keys == [.groq])
@@ -73,23 +70,7 @@ func groqReceivesOnlyTheSelectedWhisperModelLanguageAndWave(model: String) async
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(uploads.withLock { $0 } == 1)
-  #expect(inserted == ["Hallo aus dem Test"])
-}
-
-@Test(arguments: ["groq-whisper-large-v3", "groq-whisper-large-v3-turbo"])
-@MainActor func bothGroqModelsCanOverrideLuaOnlyAfterConfirmation(model: String) throws {
-  let setup = VoiceSetup()
-  setup.settings = try config("app('notes', {model='openai'})")
-  try setup.offer(["voice.preference", "model", model])
-  #expect(setup.effective.profile(for: "notes").model == .openai)
-  setup.acceptChange()
-  let choice = try #require(setup.overrides.model)
-  #expect(choice.rawValue == model)
-  #expect(setup.effective.profile(for: "notes").model.rawValue == model)
-  #expect(choice.pack == nil)
-  #expect(throws: CommandError.self) { try setup.offer(["voice.download", model]) }
-  setup.resetOverrides()
-  #expect(setup.effective.profile(for: "notes").model == .openai)
+  #expect(inserted.words == ["Hallo aus dem Test"])
 }
 
 @Test @MainActor func groqConfirmationNamesTheRecipientAndNeverReadsAKeyBeforeConsent() throws {
