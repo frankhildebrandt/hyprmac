@@ -94,3 +94,22 @@ func theLoopbackAcceptsOnlyAnUnambiguousRegistration(duplicate: Bool) async thro
   delivery.cancel()
   _ = await delivery.value
 }
+
+@Test(.timeLimit(.minutes(1))) func aForgedCallbackCannotEndTheSignIn() async throws {
+  let login = try ChatLogin(host: "host")
+  let fields = try query(login.authorization().absoluteString)
+  let callback = try #require(fields["redirect_uri"]) + "?client_id=client"
+  let state = try #require(fields["state"])
+  let forged = try #require(URL(string: callback + "&code=forged&state=other"))
+  let real = try #require(URL(string: callback + "&code=real&state=" + state))
+  let session = URLSession(configuration: .ephemeral)
+  defer { session.invalidateAndCancel() }
+  let delivery = Task {
+    _ = try? await session.data(from: forged)
+    _ = try? await session.data(from: real)
+  }
+  defer { delivery.cancel() }
+  let (_, grant) = try await login.receive()
+  let sent = try #require(grant.httpBody)
+  #expect(try query("?" + String(decoding: sent, as: UTF8.self))["code"] == "real")
+}

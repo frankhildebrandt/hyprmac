@@ -51,7 +51,7 @@ package struct ChatLogin: Sendable {
   }
 
   package func receive() async throws -> (String, URLRequest) {
-    let response = try await callback.receive()
+    let response = try await callback.receive(state: state)
     let request = try exchange(response)
     guard let issued = response["client_id"] ?? client else { throw ChatFailure.signIn }
     return (issued, request)
