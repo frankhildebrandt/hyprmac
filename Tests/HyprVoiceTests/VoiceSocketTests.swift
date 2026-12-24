@@ -1,4 +1,5 @@
 import Foundation
+import HyprConfig
 import HyprIPC
 import HyprVoice
 import Testing
@@ -31,6 +32,7 @@ import Testing
   let request = try voice.execute(.start, remote: true)
   #expect(request["confirmationRequired"] as? Bool == true)
   #expect(voice.state.confirmation == .start)
+  #expect(voice.state.caption(AppText(.en)).hasPrefix("An external command wants"))
   #expect(starts == 0)
   try voice.execute(.start)
   #expect(starts == 1)
