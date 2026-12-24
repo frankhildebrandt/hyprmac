@@ -30,7 +30,7 @@ import HyprWindowing
       "stage": stage.phase.label, "tiled": window.hyprTitleBarHidden,
       "visible": window.isVisible && !window.isMiniaturized && !NSApp.isHidden,
     ]
-    if case .failed(let reason) = stage.phase { message["stageError"] = reason }
+    message["stageError"] = stage.problem
     message["addonErrors"] = stage.addonErrors
     return message
   }

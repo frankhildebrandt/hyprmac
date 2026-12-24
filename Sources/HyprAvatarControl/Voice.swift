@@ -1,7 +1,7 @@
 import HyprIPC
 
 /// Who speaks for the figure and how.
-package struct Voice: Codable, Equatable, Sendable {
+package struct Voice: Codable, Hashable, Sendable {
   package internal(set) var model: VoiceModel
   /// A language with its region, such as de-DE.
   package internal(set) var language: String

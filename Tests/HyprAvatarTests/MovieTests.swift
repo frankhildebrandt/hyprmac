@@ -104,3 +104,24 @@ import Testing
   for _ in 0..<2 { gate.signal() }
   try await Task.detached { try ask(.seconds(10)) }.value
 }
+
+/// Reading a damaged movie again would only block the app, and nobody would ever learn the reason.
+@MainActor @Test func aMovieThatFailsLateNamesItsReasonToTheNextTry() async throws {
+  let fixture = try RuntimeFixture()
+  defer { fixture.close() }
+  let queue = PictureIntake(PictureStore(fixture.environment.root, .slides))
+  let reads = Mutex(0)
+  @Sendable func ask(_ patience: Duration) throws {
+    try queue.prepare(["/damaged.mov"], patience: patience) { _ in
+      reads.withLock { $0 += 1 }
+      Thread.sleep(forTimeInterval: 0.2)
+      throw CommandError("Frame 7 is damaged")
+    }
+  }
+  #expect(throws: CommandError.self) { try ask(.zero) }
+  try await Task.sleep(for: .milliseconds(400))
+  let error = #expect(throws: CommandError.self) { try ask(.zero) }
+  #expect(error?.message == "Frame 7 is damaged" && reads.withLock(\.self) == 1)
+  #expect(throws: CommandError.self) { try ask(.seconds(10)) }
+  #expect(reads.withLock(\.self) == 2, "a repaired file is read again")
+}

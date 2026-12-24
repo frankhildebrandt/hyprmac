@@ -9,25 +9,22 @@ import Testing
 private let link = "t3-thread://v2/environment/thread"
 
 @Test @MainActor func t3NativeViewsNeverCreateAWebPage() throws {
-  let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: file) }
-  let browser = try BrowserController(store: BrowserStore(file: file))
-  try browser.execute(["browser.window.activate", "Docs"])
-  try browser.execute(["browser.t3.open", "Docs", "tab", link])
-  let pool = PagePool(makeStore: { $0 }, makePage: { request, _ in request })
-  #expect(pool.page(for: browser.session.windows[0]) == nil)
-  for target in [Navigation.Target.main, .subframe, .newWindow] {
-    #expect(Navigation.route(URL(string: link), target: target, isLink: true) == .cancel)
+  try withNavigationSession { browser in
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.t3.open", "Docs", "tab", link])
+    let pool = PagePool(makeStore: { $0 }, makePage: { request, _ in request })
+    #expect(pool.page(for: browser.session.windows[0]) == nil)
+    for target in [Navigation.Target.main, .subframe, .newWindow] {
+      #expect(Navigation.route(URL(string: link), target: target, isLink: true) == .cancel)
+    }
   }
 }
 
-@Test @MainActor func t3LocationOffersAnExplicitWindowAndNeverSubmitsBrokenLinks() {
+@Test @MainActor func t3LocationOffersAnExplicitWindowAndNeverSubmitsBrokenLinks() throws {
   var session = BrowserSession()
   let window = session.newWindow()
   var commands: [[String]] = []
-  let scene = BrowserScene(
-    window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
-  ) {
+  let scene = try BrowserScene(session.windows[0].id, of: session) {
     commands.append($0)
   }
   scene.showLocation(.new)
@@ -46,25 +43,22 @@ private let link = "t3-thread://v2/environment/thread"
 }
 
 @Test @MainActor func t3SharedWindowPinConcealsTheForeignAddressInEveryMode() throws {
-  let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: file) }
-  let browser = try BrowserController(store: BrowserStore(file: file))
-  try browser.execute(["browser.window.activate", "Docs"])
-  try browser.execute(["browser.t3.open", "Docs", "tab", link])
-  let pin = try #require(browser.session.windows[0].selection)
-  try browser.execute(["browser.tab.pin", "Docs", "current", "window"])
-  try browser.execute(["browser.workspace.create", "private"])
-  try browser.execute(["browser.workspace.switch", "Docs", "private"])
-  try browser.execute(["browser.tab.select", "Docs", pin.uuidString])
-  for mode in ["vertical", "horizontal", "minimal", "content"] {
-    try browser.execute(["browser.window.mode", "Docs", mode])
-    let window = browser.session.windows[0]
-    let scene = BrowserScene(
-      window: window, settings: BrowserSettings(), profiles: browser.session.workspaces
-    ) { _ in }
-    #expect(scene.address.isEmpty)
-    #expect(!scene.tabTitle(window.tabs[0]).contains("thread"))
-    #expect(window.matching("environment").isEmpty)
+  try withNavigationSession { browser in
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.t3.open", "Docs", "tab", link])
+    let pin = try #require(browser.session.windows[0].selection)
+    try browser.execute(["browser.tab.pin", "Docs", "current", "window"])
+    try browser.execute(["browser.workspace.create", "private"])
+    try browser.execute(["browser.workspace.switch", "Docs", "private"])
+    try browser.execute(["browser.tab.select", "Docs", pin.uuidString])
+    for mode in ["vertical", "horizontal", "minimal", "content"] {
+      try browser.execute(["browser.window.mode", "Docs", mode])
+      let window = browser.session.windows[0]
+      let scene = try BrowserScene(window.id, of: browser.session) { _ in }
+      #expect(scene.address.isEmpty)
+      #expect(!scene.tabTitle(window.tabs[0]).contains("thread"))
+      #expect(window.matching("environment").isEmpty)
+    }
   }
 }
 
@@ -95,13 +89,11 @@ private let link = "t3-thread://v2/environment/thread"
   #expect(delegated.browserAuthor == .agent)
 }
 
-@Test @MainActor func manualThreadLinksUseTheSameWebActionInBothAddressFields() {
+@Test @MainActor func manualThreadLinksUseTheSameWebActionInBothAddressFields() throws {
   var session = BrowserSession()
   let id = session.newWindow()
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(session.windows[0].id, of: session) { calls.append($0) }
   for input in [
     link, link + "/child", "https://app.t3.codes/threads/env/thread",
     "https://app.t3.codes/env/thread",
@@ -124,9 +116,7 @@ private let link = "t3-thread://v2/environment/thread"
   var session = BrowserSession()
   _ = session.newWindow()
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(session.windows[0].id, of: session) { calls.append($0) }
   for input in [
     "https://app.t3.codes/threads/env/thread?prompt=run",
     "https://app.t3.codes/settings/../threads/sample/live",
@@ -168,13 +158,11 @@ private let link = "t3-thread://v2/environment/thread"
   #expect(Navigation.route(page, target: .main) == .allow)
 }
 
-@Test @MainActor func bothAddressFieldsCheckTheOriginOfLocalThreadRoutes() {
+@Test @MainActor func bothAddressFieldsCheckTheOriginOfLocalThreadRoutes() throws {
   var session = BrowserSession()
   let id = session.newWindow()
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(session.windows[0].id, of: session) { calls.append($0) }
   for input in ["http://127.0.0.1:62134/env/thread", "http://[::1]:62134/env/id?prompt=run"] {
     calls.removeAll()
     scene.showLocation(.new)
@@ -190,14 +178,12 @@ private let link = "t3-thread://v2/environment/thread"
   }
 }
 
-@Test @MainActor func aNativeOnlyLinkStillOffersTheOriginalTab() {
+@Test @MainActor func aNativeOnlyLinkStillOffersTheOriginalTab() throws {
   let link = "t3-thread://v2/settings/general"
   var session = BrowserSession()
   let id = session.newWindow()
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(session.windows[0].id, of: session) { calls.append($0) }
   scene.showLocation(.current)
   scene.location?.input = link
   scene.submitLocation()

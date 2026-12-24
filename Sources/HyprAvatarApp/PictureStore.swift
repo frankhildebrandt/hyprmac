@@ -76,7 +76,7 @@ struct PictureStore: Sendable {
   }
 
   /// The copy that is already there.
-  private func known(_ id: String) -> String? {
+  func known(_ id: String) -> String? {
     let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path)
     return names?.first { $0.hasPrefix(id) }.map { prefix + $0 }
   }

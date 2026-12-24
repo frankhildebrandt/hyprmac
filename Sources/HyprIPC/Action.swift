@@ -23,6 +23,15 @@ package struct Action: Equatable, Sendable {
     self.choices = choices
   }
 
+  /// Check a value against its declared choices. False means the field needs a rule of its own.
+  package func checkChoice(_ field: String, _ value: String) throws -> Bool {
+    guard let values = choices[field] else { return false }
+    guard values.contains(value) else {
+      throw CommandError("Expected one of " + values.joined(separator: ", "))
+    }
+    return true
+  }
+
   package var tool: String { name.replacingOccurrences(of: ".", with: "_") }
 
   package var properties: Message {

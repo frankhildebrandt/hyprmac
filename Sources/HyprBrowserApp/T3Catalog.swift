@@ -1,5 +1,4 @@
 import Foundation
-import HyprBrowserControl
 import HyprIPC
 import HyprT3
 import Observation
@@ -35,32 +34,30 @@ struct T3Entry<Item>: Identifiable {
     return response
   }
 
-  func load(_ command: BrowserCommand, args: [String], on connection: T3Connection) throws {
-    let next = args.last == "next"
-    let invalid = CommandError("Unknown T3 project or page")
-    switch command {
-    case .projectsT3:
-      let cursor = next ? projectCursor : nil
-      guard !next || cursor != nil else { throw invalid }
-      connection.run {
-        let page = try await connection.client.projects(cursor: cursor)
-        self.projects = page.items.map { T3Entry(item: $0) }
-        self.projectCursor = page.nextCursor
-        self.project = nil
-        self.threads = []
-        self.threadCursor = nil
-      }
-    case .threadsT3:
-      guard let entry = projects.first(where: { $0.key == args[2] }) else { throw invalid }
-      let cursor = next ? threadCursor : nil
-      guard !next || (cursor != nil && project == entry.key) else { throw invalid }
-      connection.run {
-        let page = try await connection.client.threads(project: entry.item.id, cursor: cursor)
-        self.threads = page.items.map { T3Entry(item: $0) }
-        self.threadCursor = page.nextCursor
-        self.project = entry.key
-      }
-    default: throw invalid
+  func loadProjects(next: Bool, on connection: T3Connection) throws {
+    let cursor = next ? projectCursor : nil
+    guard !next || cursor != nil else { throw Self.invalid }
+    connection.run {
+      let page = try await connection.client.projects(cursor: cursor)
+      self.projects = page.items.map { T3Entry(item: $0) }
+      self.projectCursor = page.nextCursor
+      self.project = nil
+      self.threads = []
+      self.threadCursor = nil
     }
   }
+
+  func loadThreads(of key: String, next: Bool, on connection: T3Connection) throws {
+    guard let entry = projects.first(where: { $0.key == key }) else { throw Self.invalid }
+    let cursor = next ? threadCursor : nil
+    guard !next || (cursor != nil && project == entry.key) else { throw Self.invalid }
+    connection.run {
+      let page = try await connection.client.threads(project: entry.item.id, cursor: cursor)
+      self.threads = page.items.map { T3Entry(item: $0) }
+      self.threadCursor = page.nextCursor
+      self.project = entry.key
+    }
+  }
+
+  private static var invalid: CommandError { CommandError("Unknown T3 project or page") }
 }

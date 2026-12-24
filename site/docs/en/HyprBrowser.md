@@ -139,8 +139,8 @@ have requested a redirect before HyprBrowser rejects the response.
 ## Storage and boundaries
 
 Lua describes defaults. The database contains versioned session data and the mapping between
-IDs, tabs, and selections. The first pin upgrades the [browser
-session](Persistence.md#browser-session) to schema 2. Changes write only affected index,
+IDs, tabs, and selections in the [browser
+session](Persistence.md#browser-session). Changes write only affected index,
 window, and tab records. An unknown schema or damaged session produces a clear error message.
 The original data remains available for diagnosis.
 

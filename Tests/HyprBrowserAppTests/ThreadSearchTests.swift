@@ -91,10 +91,7 @@ import Testing
     let matches = try await results(runtime, "@t3")
     let window = try #require(runtime.session?.windows.first)
     var calls: [[String]] = []
-    let scene = BrowserScene(
-      window: window, settings: BrowserSettings(),
-      profiles: try #require(runtime.session?.workspaces)
-    ) { calls.append($0) }
+    let scene = try BrowserScene(window.id, of: #require(runtime.session)) { calls.append($0) }
     scene.connections = runtime.connections
     for step in [0, 1, -1] {
       scene.showLocation(.new)
@@ -118,17 +115,11 @@ import Testing
     let session = try #require(runtime.session)
     let window = session.windows[0]
     var calls: [[String]] = []
-    let scene = BrowserScene(
-      window: window, settings: BrowserSettings(), profiles: session.workspaces
-    ) { calls.append($0) }
+    let scene = try BrowserScene(window.id, of: session) { calls.append($0) }
     scene.connections = runtime.connections
     scene.showLocation(.current)
     scene.location?.input = "design"
-    let deadline = ContinuousClock.now + .seconds(2)
-    while scene.threadMatches.isEmpty {
-      try #require(ContinuousClock.now < deadline)
-      await Task.yield()
-    }
+    try await waitUntil { !scene.threadMatches.isEmpty }
     #expect(scene.locationMatches.count == 1)
     #expect(scene.threadMatches.count == 6)
     scene.submitLocation()
@@ -153,9 +144,7 @@ import Testing
     _ = try await results(runtime, "@t3")
     let session = try #require(runtime.session)
     var calls: [[String]] = []
-    let scene = BrowserScene(
-      window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
-    ) { calls.append($0) }
+    let scene = try BrowserScene(session.windows[0].id, of: session) { calls.append($0) }
     scene.connections = runtime.connections
     scene.showLocation(.new)
     scene.location?.input = "@t3"
@@ -163,8 +152,7 @@ import Testing
     scene.moveLocation(by: 1)
     try runtime.execute(["browser.t3.disconnect", "Docs"])
     #expect(scene.threadMatches.isEmpty)
-    scene.update(
-      window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces)
+    try scene.update(session.windows[0].id, of: session)
     #expect(scene.location?.input == "@t3")
     scene.submitLocation()
     try await runtime.perform(connectForSearch)

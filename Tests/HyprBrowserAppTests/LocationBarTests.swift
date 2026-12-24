@@ -8,9 +8,7 @@ import Testing
   let id = session.newWindow()
   try session.open("https://swift.org", in: id)
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: try session.window(id), settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(id, of: session) { calls.append($0) }
   scene.showLocation(.current)
   #expect(scene.location?.input == "https://swift.org")
   scene.location?.input = "unfinished"
@@ -37,9 +35,7 @@ import Testing
   try session.pageChanged(first, in: id, address: "https://example.org", title: "Learn Swift")
   let second = try session.open("https://swift.org/docs", in: id)
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: try session.window(id), settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(id, of: session) { calls.append($0) }
   scene.showLocation(.new)
   scene.location?.input = "swift"
   #expect(scene.locationMatches.map(\.id) == [first, second])
@@ -58,21 +54,19 @@ import Testing
   var session = BrowserSession()
   let id = session.newWindow()
   try session.createWorkspace("private")
-  let scene = BrowserScene(
-    window: try session.window(id), settings: BrowserSettings(), profiles: session.workspaces
-  ) { _ in Issue.record("An old draft must not navigate") }
+  let scene = try BrowserScene(id, of: session) { _ in
+    Issue.record("An old draft must not navigate")
+  }
   scene.showLocation(.new)
   scene.location?.input = "sensitive"
   try session.switchWorkspace("private", in: id)
-  try scene.update(
-    window: session.window(id), settings: BrowserSettings(), profiles: session.workspaces)
+  try scene.update(id, of: session)
   #expect(scene.location == nil)
   scene.submitLocation()
   scene.showLocation(.current)
   scene.location?.input = "another draft"
   try session.open("https://swift.org", in: id)
-  try scene.update(
-    window: session.window(id), settings: BrowserSettings(), profiles: session.workspaces)
+  try scene.update(id, of: session)
   #expect(scene.location == nil)
 }
 
@@ -81,9 +75,7 @@ import Testing
   let id = session.newWindow()
   try session.open("https://example.org/@t3", in: id)
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: try session.window(id), settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(id, of: session) { calls.append($0) }
   for input in ["@t3", " @T3 private", "@t3 https://example.org"] {
     scene.showLocation(.new)
     scene.location?.input = input

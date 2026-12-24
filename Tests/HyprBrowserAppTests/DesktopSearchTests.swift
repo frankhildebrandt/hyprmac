@@ -28,9 +28,9 @@ import Testing
     try runtime.execute(["browser.t3.connect", "Docs", "https://server.example/mcp"])
     try await waitForT3(runtime)
     let session = try #require(runtime.session)
-    let scene = BrowserScene(
-      window: session.windows[0], settings: BrowserSettings(), profiles: session.workspaces
-    ) { _ in Issue.record("Opening the bar must not log in or disconnect") }
+    let scene = try BrowserScene(session.windows[0].id, of: session) { _ in
+      Issue.record("Opening the bar must not log in or disconnect")
+    }
     scene.connections = runtime.connections
     scene.showLocation(.new)
     scene.location?.input = "design"

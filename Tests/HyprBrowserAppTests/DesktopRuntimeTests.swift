@@ -14,13 +14,7 @@ private actor DelayedDesktop {
     if result != nil { return testDesktop }
     return await withCheckedContinuation { result = $0 }
   }
-  func waitForProbe() async throws {
-    let deadline = ContinuousClock.now + .seconds(2)
-    while result == nil {
-      try #require(ContinuousClock.now < deadline)
-      await Task.yield()
-    }
-  }
+  func waitForProbe() async throws { try await waitUntil { result != nil } }
   func finish() { result?.resume(returning: testDesktop) }
 }
 
@@ -49,9 +43,9 @@ private actor DelayedDesktop {
   try await withRuntime(discoverT3: probe.discover) { runtime, _ in
     try runtime.execute(["browser.tab.open", "Docs", "example.org"])
     let before = try #require(runtime.session)
-    let scene = BrowserScene(
-      window: before.windows[0], settings: BrowserSettings(), profiles: before.workspaces
-    ) { _ in Issue.record("Typing must not submit another command") }
+    let scene = try BrowserScene(before.windows[0].id, of: before) { _ in
+      Issue.record("Typing must not submit another command")
+    }
     scene.connections = runtime.connections
     let pending = Task { @MainActor in
       try await runtime.perform([

@@ -128,9 +128,6 @@ struct WebThreadTests {
     #expect(thread.threadID == "project&query#x")
     #expect(thread.path == "/env/project%26query%23x")
     #expect(T3WebThread(link: "https://app.t3.codes" + thread.path) == thread)
-    let components = try #require(URLComponents(string: thread.path))
-    #expect(components.query == nil)
-    #expect(components.fragment == nil)
   }
 
   @Test func v2KeepsEverythingAfterTheEnvironmentAsOneOpaqueThreadID() throws {

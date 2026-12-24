@@ -14,20 +14,13 @@ package enum TalkFile {
     guard types.contains(file.pathExtension.lowercased()) else { return json }
     let isMarkdown = file.pathExtension.lowercased() != "json"
     let text = try read(path)
-    var talk = isMarkdown ? try MarkdownTalk.fields(text) : try show(text, path)
+    var talk = isMarkdown ? try MarkdownTalk.fields(text) : try WrittenJSON.object(text, in: path)
     guard talk["file"] == nil, let slides = talk["slides"] as? [Any], !slides.isEmpty else {
       throw CommandError("There are no slides in " + path)
     }
     talk["slides"] = slides.map { located($0, beside: file, isEncoded: isMarkdown) }
     fields["file"] = nil
     return try Wire.encode(talk.merging(fields) { $1 })
-  }
-
-  private static func show(_ text: String, _ path: String) throws -> Message {
-    guard let talk = try? Wire.decode(text) else {
-      throw CommandError("Expected a JSON object in " + path)
-    }
-    return talk
   }
 
   /// Pictures and movies can be named relative to the file. Markdown writes blanks as %20.

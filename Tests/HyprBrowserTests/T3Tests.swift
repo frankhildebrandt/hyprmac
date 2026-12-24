@@ -27,19 +27,13 @@ private let delegated = "thread:delegated-task:command%3Amcp%3Aabc%3Adelegate-ta
 private let link = "t3-thread://v2/env:one/" + delegated
 
 @Test func t3LocationOpensOpaqueSegmentsAsNativeContent() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.tab.open", "Docs", "example.org"])
     try browser.execute(["browser.location.open", "Docs", "current", link])
     let tabs = browser.session.windows[0].tabs
     #expect(tabs.count == 2)
-    guard case .t3(let target) = tabs.last?.content else {
-      Issue.record("Expected a native tab")
-      return
-    }
-    #expect(target.environmentID == "env:one")
-    #expect(target.threadID == delegated)
+    #expect(tabs.last?.content == .t3(.init(environmentID: "env:one", threadID: delegated)))
     #expect(tabs.last?.address == link)
   }
 }
@@ -73,8 +67,7 @@ private let link = "t3-thread://v2/env:one/" + delegated
 
 @Test func t3DedicatedWindowsRespectDisabledRestoreAfterClosing() throws {
   try withConfig(#"window("Review", {restore=false})"#) { config in
-    try withDatabase { file in
-      let browser = try BrowserController(store: BrowserStore(file: file))
+    try withController { browser in
       try browser.start(settings: BrowserSettings.read(config), waitingForActivation: true)
       try browser.execute(["browser.window.activate", "Docs"])
       let open = ["browser.t3.open", "Docs", "window", link]
@@ -127,11 +120,7 @@ private let link = "t3-thread://v2/env:one/" + delegated
       return try session.open("https://example.test", in: window)
     }
     let old = "https://example.test/?q=t3-thread%3A%2F%2Fv2%2Fe%2Ft"
-    try execute(
-      """
-      UPDATE records SET payload = json_set(payload, '$.address', '\(old)')
-      WHERE id = '\(tab.uuidString)'
-      """, on: file)
+    try rewrite("$.address", to: old, in: tab, on: file)
     let restored = try BrowserStore(file: file)
     #expect(restored.session.windows.first?.tabs.first?.address == old)
   }
@@ -143,11 +132,7 @@ private let link = "t3-thread://v2/env:one/" + delegated
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.t3.open", "Docs", "tab", link])
     let tab = try #require(browser.session.windows[0].selection)
-    try execute(
-      """
-      UPDATE records SET payload = json_set(payload, '$.address', 'https://other.example')
-      WHERE id = '\(tab.uuidString)'
-      """, on: file)
+    try rewrite("$.address", to: "https://other.example", in: tab, on: file)
     let before = try Data(contentsOf: file)
     #expect(throws: (any Error).self) { try BrowserStore(file: file) }
     #expect(try Data(contentsOf: file) == before)
@@ -169,5 +154,22 @@ private let link = "t3-thread://v2/env:one/" + delegated
     #expect(tab.endpoint == endpoint)
     #expect(tab.address.isEmpty)
     #expect(tab.content == .t3(.init(environmentID: nil, threadID: thread)))
+  }
+}
+
+/// The address of such a record names another environment than its stored IDs.
+@Test func aSlashInAStoredEnvironmentIsRejected() throws {
+  try withDatabase { file in
+    let browser = try BrowserController(store: BrowserStore(file: file))
+    try browser.execute(["browser.window.activate", "Docs"])
+    try browser.execute(["browser.t3.open", "Docs", "tab", "t3-thread://v2/env/child/task"])
+    #expect(try BrowserStore(file: file).session == browser.session)
+    try execute(
+      """
+      UPDATE records SET payload = json_set(
+        payload, '$.t3.environmentID', 'env/child', '$.t3.threadID', 'task')
+      WHERE json_extract(payload, '$.t3') IS NOT NULL
+      """, on: file)
+    #expect(throws: (any Error).self) { try BrowserStore(file: file) }
   }
 }

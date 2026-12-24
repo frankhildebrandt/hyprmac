@@ -1,3 +1,4 @@
+import HyprAvatarControl
 import Observation
 
 /// What the director's console shows. Every click sends the same command as the command line.
@@ -21,5 +22,13 @@ import Observation
     run(args) { [weak self] in self?.problem = $0 }
   }
 
-  func report(_ error: any Error) { problem = error.localizedDescription }
+  /// Call a function with what the user has entered. A refused call keeps it, so that one value can be corrected.
+  func call(_ function: StageFunction, _ changes: inout [String: AddonValue]) {
+    do { send(try function.command(changes)) } catch { report(error) }
+    if problem == nil { changes = [:] }
+  }
+
+  func report(_ error: any Error) { report(error.localizedDescription) }
+
+  func report(_ reason: String) { problem = reason }
 }

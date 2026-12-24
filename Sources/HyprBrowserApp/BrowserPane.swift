@@ -71,8 +71,9 @@ import SwiftUI
     didFocus?(scene.window.id)
   }
 
+  /// Close the window only after this AppKit callback has returned.
   func windowShouldClose(_ sender: NSWindow) -> Bool {
-    Task { @MainActor [weak self] in self?.scene.perform(.closeWindow) }
+    Task { [weak self] in self?.scene.perform(.closeWindow) }
     return false
   }
 }

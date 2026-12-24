@@ -70,7 +70,7 @@ final class Fixture: Sendable {
 
   func client() throws -> T3MCPClient {
     let url = try #require(URL(string: origin + "/mcp"))
-    return try T3MCPClient(endpoint: url, profileID: UUID()) { [self] url in
+    return try T3MCPClient(endpoint: url) { [self] url in
       let query = parameters(url.query())
       #expect(url.absoluteString.hasPrefix(origin + "/oauth/mcp/authorize?"))
       #expect(query["client_id"] == "public")
@@ -158,24 +158,32 @@ final class Fixture: Sendable {
   }
 
   private func reply(_ path: String, _ header: String, _ body: Data) throws -> Data? {
-    if path != "/mcp" { #expect(!header.lowercased().contains("authorization:")) }
+    if path == "/mcp" { return try mcpReply(header, body) }
+    #expect(!header.lowercased().contains("authorization:"))
+    if path == "/.well-known/t3/environment" { return try environmentReply(header) }
+    return try oauthReply(path, body)
+  }
+
+  private func environmentReply(_ header: String) throws -> Data? {
+    calls.withLock { $0.append("environment") }
+    #expect(header.hasPrefix("GET "))
+    #expect(!header.lowercased().contains("cookie:"))
+    switch failure {
+    case .redirect:
+      return Data("HTTP/1.1 302 Found\r\nLocation: /unexpected\r\nContent-Length: 0\r\n\r\n".utf8)
+    case .nonJSON: return try response(environment(), type: "text/html")
+    case .partialEnvironment: return try response(environment(), status: 206)
+    case .slowEnvironment: return nil
+    case .largeEnvironment:
+      var object = try environment()
+      object["padding"] = String(repeating: "x", count: 65_536)
+      return try response(object)
+    default: return try response(environment())
+    }
+  }
+
+  private func oauthReply(_ path: String, _ body: Data) throws -> Data? {
     switch path {
-    case "/.well-known/t3/environment":
-      calls.withLock { $0.append("environment") }
-      #expect(header.hasPrefix("GET "))
-      #expect(!header.lowercased().contains("cookie:"))
-      switch failure {
-      case .redirect:
-        return Data("HTTP/1.1 302 Found\r\nLocation: /unexpected\r\nContent-Length: 0\r\n\r\n".utf8)
-      case .nonJSON: return try response(environment(), type: "text/html")
-      case .partialEnvironment: return try response(environment(), status: 206)
-      case .slowEnvironment: return nil
-      case .largeEnvironment:
-        var object = try environment()
-        object["padding"] = String(repeating: "x", count: 65_536)
-        return try response(object)
-      default: return try response(environment())
-      }
     case "/.well-known/oauth-protected-resource/mcp":
       return try response(["resource": origin + "/mcp", "authorization_servers": [origin]])
     case "/.well-known/oauth-authorization-server":
@@ -222,94 +230,96 @@ final class Fixture: Sendable {
       revoked.withLock { $0.append(token) }
       calls.withLock { $0.append("revoke") }
       return try response(nil)
-    case "/mcp":
-      let number = issued.withLock { $0 }
-      #expect(header.lowercased().contains("authorization: bearer fixture-\(number)"))
-      let rpc = try #require(JSONSerialization.jsonObject(with: body) as? Object)
-      let method = try #require(rpc["method"] as? String)
-      calls.withLock { $0.append(method) }
-      var result: Object
-      switch method {
-      case "initialize":
-        #expect(!header.lowercased().contains("mcp-session-id:"))
-        if failure == .badInitialize { return try response(nil, status: 500) }
-        if calls.withLock({ $0.filter { $0 == "initialize" }.count }) == 2 {
-          switch failure {
-          case .resumeUnavailable: return try response(nil, status: 503)
-          case .resumeUnauthorized: return try response(nil, status: 401)
-          case .pauseResume:
-            calls.withLock { $0.append("resuming") }
-            return nil
-          default: break
-          }
-        }
-        let params = try #require(rpc["params"] as? Object)
-        #expect(params["protocolVersion"] as? String == "2025-06-18")
-        result = ["protocolVersion": "2025-06-18", "capabilities": ["tools": Object()]]
-      case "notifications/initialized": return try response(nil, status: 202)
-      case "tools/list":
-        if failure == .badTools { return try response(nil, status: 500) }
-        if failure == .pauseFirstHandshake && number == 1 { return nil }
-        result = [
-          "tools": ["project_list", "thread_list", "thread_read", "thread_send", "thread_launch"]
-            .filter { failure != .missingLaunch || $0 != "thread_launch" }
-            .map { name -> Object in
-              var tool: Object = ["name": "t3_" + name]
-              if name == "thread_list" && failure == .supportsLookup {
-                tool["inputSchema"] = ["properties": ["clientRequestId": ["type": "string"]]]
-              }
-              return tool
-            }
-        ]
-      default:
-        let params = try #require(rpc["params"] as? Object)
-        let name = try #require(params["name"] as? String)
-        let args = try #require(params["arguments"] as? Object)
-        switch failure {
-        case .pausePreflight where name == "t3_thread_read":
-          calls.withLock { $0.append("preflight") }
-          return nil
-        case .pauseWrite where name == "t3_thread_send":
-          let requestID = try #require(args["clientRequestId"] as? String)
-          calls.withLock { $0.append(requestID) }
-          return nil
-        case .internalError:
-          return try response([
-            "jsonrpc": "2.0", "id": rpc["id"] ?? NSNull(),
-            "error": ["code": -32603, "message": "Synthetic"],
-          ])
-        case .gatewayTimeout: return try response(nil, status: 504)
-        case .unauthorized: return try response(nil, status: 401)
-        case .expired, .resumeUnavailable, .resumeUnauthorized, .pauseResume:
-          return try response(nil, status: 404)
-        case .lostReply: return Data()
-        case .redirect:
-          let location = "Location: " + origin + "/unexpected"
-          return Data(
-            ("HTTP/1.1 307 Temporary Redirect\r\n" + location + "\r\nContent-Length: 0\r\n\r\n")
-              .utf8)
-        default: result = try respond(name, args)
-        }
-      }
-      if method != "initialize" {
-        #expect(header.lowercased().contains("mcp-session-id: session"))
-        #expect(header.lowercased().contains("mcp-protocol-version: 2025-06-18"))
-      }
-      let reply: Object = ["jsonrpc": "2.0", "id": rpc["id"] ?? NSNull(), "result": result]
-      if stream {
-        let json = String(
-          decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self)
-        let events = ": heartbeat\r\n\r\ndata: {}\r\n\r\nevent: message\r\ndata: \(json)\r\n\r\n"
-        let headers =
-          "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
-          + "Mcp-Session-Id: session\r\nConnection: close\r\n\r\n"
-        return Data((headers + events).utf8)
-      }
-      return try response(reply)
     default:
       Issue.record("Unexpected route")
       return try response(nil, status: 404)
     }
+  }
+
+  private func mcpReply(_ header: String, _ body: Data) throws -> Data? {
+    let number = issued.withLock { $0 }
+    #expect(header.lowercased().contains("authorization: bearer fixture-\(number)"))
+    let rpc = try #require(JSONSerialization.jsonObject(with: body) as? Object)
+    let method = try #require(rpc["method"] as? String)
+    calls.withLock { $0.append(method) }
+    var result: Object
+    switch method {
+    case "initialize":
+      #expect(!header.lowercased().contains("mcp-session-id:"))
+      if failure == .badInitialize { return try response(nil, status: 500) }
+      if calls.withLock({ $0.filter { $0 == "initialize" }.count }) == 2 {
+        switch failure {
+        case .resumeUnavailable: return try response(nil, status: 503)
+        case .resumeUnauthorized: return try response(nil, status: 401)
+        case .pauseResume:
+          calls.withLock { $0.append("resuming") }
+          return nil
+        default: break
+        }
+      }
+      let params = try #require(rpc["params"] as? Object)
+      #expect(params["protocolVersion"] as? String == "2025-06-18")
+      result = ["protocolVersion": "2025-06-18", "capabilities": ["tools": Object()]]
+    case "notifications/initialized": return try response(nil, status: 202)
+    case "tools/list":
+      if failure == .badTools { return try response(nil, status: 500) }
+      if failure == .pauseFirstHandshake && number == 1 { return nil }
+      result = [
+        "tools": ["project_list", "thread_list", "thread_read", "thread_send", "thread_launch"]
+          .filter { failure != .missingLaunch || $0 != "thread_launch" }
+          .map { name -> Object in
+            var tool: Object = ["name": "t3_" + name]
+            if name == "thread_list" && failure == .supportsLookup {
+              tool["inputSchema"] = ["properties": ["clientRequestId": ["type": "string"]]]
+            }
+            return tool
+          }
+      ]
+    default:
+      let params = try #require(rpc["params"] as? Object)
+      let name = try #require(params["name"] as? String)
+      let args = try #require(params["arguments"] as? Object)
+      switch failure {
+      case .pausePreflight where name == "t3_thread_read":
+        calls.withLock { $0.append("preflight") }
+        return nil
+      case .pauseWrite where name == "t3_thread_send":
+        let requestID = try #require(args["clientRequestId"] as? String)
+        calls.withLock { $0.append(requestID) }
+        return nil
+      case .internalError:
+        return try response([
+          "jsonrpc": "2.0", "id": rpc["id"] ?? NSNull(),
+          "error": ["code": -32603, "message": "Synthetic"],
+        ])
+      case .gatewayTimeout: return try response(nil, status: 504)
+      case .unauthorized: return try response(nil, status: 401)
+      case .expired, .resumeUnavailable, .resumeUnauthorized, .pauseResume:
+        return try response(nil, status: 404)
+      case .lostReply: return Data()
+      case .redirect:
+        let location = "Location: " + origin + "/unexpected"
+        return Data(
+          ("HTTP/1.1 307 Temporary Redirect\r\n" + location + "\r\nContent-Length: 0\r\n\r\n")
+            .utf8)
+      default: result = try respond(name, args)
+      }
+    }
+    if method != "initialize" {
+      #expect(header.lowercased().contains("mcp-session-id: session"))
+      #expect(header.lowercased().contains("mcp-protocol-version: 2025-06-18"))
+    }
+    let reply: Object = ["jsonrpc": "2.0", "id": rpc["id"] ?? NSNull(), "result": result]
+    if stream {
+      let json = String(
+        decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self)
+      let events = ": heartbeat\r\n\r\ndata: {}\r\n\r\nevent: message\r\ndata: \(json)\r\n\r\n"
+      let headers =
+        "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+        + "Mcp-Session-Id: session\r\nConnection: close\r\n\r\n"
+      return Data((headers + events).utf8)
+    }
+    return try response(reply)
   }
 
   private func response(_ object: Object?, status: Int = 200, type: String = "application/json")

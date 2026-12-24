@@ -16,9 +16,7 @@ import enum HyprBrowserControl.BrowserCommand
   try session.switchWorkspace("Privat", in: window)
   try session.select(pin, in: window)
   var calls: [[String]] = []
-  let scene = BrowserScene(
-    window: try session.window(window), settings: BrowserSettings(), profiles: session.workspaces
-  ) { calls.append($0) }
+  let scene = try BrowserScene(window, of: session) { calls.append($0) }
   let message = try #require(scene.pinNavigationHint)
   #expect(message.contains("Arbeit"))
   #expect(!message.contains("secret"))
@@ -39,10 +37,7 @@ import enum HyprBrowserControl.BrowserCommand
     ])
     try browser.execute(["browser.workspace.create", "private"])
     try browser.execute(["browser.workspace.switch", "Docs", "private"])
-    let scene = BrowserScene(
-      window: browser.session.windows[0], settings: browser.settings,
-      profiles: browser.session.workspaces
-    ) { _ in }
+    let scene = try BrowserScene(browser.session.windows[0].id, of: browser.session) { _ in }
     scene.search = "handbuch"
     let tab = try #require(scene.matches.first)
     #expect(scene.mode == mode)
@@ -62,9 +57,7 @@ import enum HyprBrowserControl.BrowserCommand
     try browser.execute(["browser.tab.open", "Docs", "example.com"])
     let model = browser.session.windows[0]
     var calls: [[String]] = []
-    let scene = BrowserScene(
-      window: model, settings: browser.settings, profiles: browser.session.workspaces
-    ) { calls.append($0) }
+    let scene = try BrowserScene(model.id, of: browser.session) { calls.append($0) }
     let tab = try #require(scene.matches.first)
     scene.setPinScope(.workspace, for: tab)
     scene.setPinScope(.window, for: tab)
@@ -84,13 +77,10 @@ import enum HyprBrowserControl.BrowserCommand
   let pin = try session.open("swift.org", in: window)
   try session.pin(pin, in: window, scope: .window)
   try session.open("example.com", in: window)
-  let scene = BrowserScene(
-    window: try session.window(window), settings: BrowserSettings(), profiles: session.workspaces
-  ) { _ in }
+  let scene = try BrowserScene(window, of: session) { _ in }
   scene.search = "example"
   try session.select(pin, in: window)
-  try scene.update(
-    window: session.window(window), settings: BrowserSettings(), profiles: session.workspaces)
+  try scene.update(window, of: session)
   #expect(scene.search.isEmpty)
   #expect(scene.matches.first?.id == pin)
 }
@@ -119,16 +109,15 @@ import enum HyprBrowserControl.BrowserCommand
   try session.createWorkspace("private")
   try session.switchWorkspace("private", in: window)
   try session.open("personal.example", in: window)
-  let scene = BrowserScene(
-    window: try session.window(window), settings: BrowserSettings(), profiles: session.workspaces
-  ) { _ in Issue.record("A vanished result must not trigger navigation or a web search") }
+  let scene = try BrowserScene(window, of: session) { _ in
+    Issue.record("A vanished result must not trigger navigation or a web search")
+  }
   scene.showLocation(.new)
   scene.location?.input = "secret"
   scene.moveLocation(by: 1)
   #expect(scene.location?.selection == pin)
   try session.unpin(pin, in: window)
-  try scene.update(
-    window: session.window(window), settings: BrowserSettings(), profiles: session.workspaces)
+  try scene.update(window, of: session)
   #expect(scene.location == nil)
   scene.submitLocation()
 }

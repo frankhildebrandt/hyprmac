@@ -48,7 +48,7 @@ import WebKit
   func navigate(_ address: String) {
     load.begin(address)
     guard let url = URL(string: address), environment.allows(url) else {
-      failure = { text in text("Navigation unavailable in an isolated session.") }
+      failure = { _ in "Navigation unavailable in an isolated session." }
       return
     }
     failure = nil

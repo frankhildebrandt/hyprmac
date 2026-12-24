@@ -1,16 +1,14 @@
-import HyprConfig
 import HyprWindowing
 import SwiftUI
 
 struct LocationField: View {
   let scene: BrowserScene
   let entry: LocationEntry
-  let text: AppText
 
   var body: some View {
     PickerField(
-      input: entry.input, placeholder: text("Enter an address or search"),
-      label: text("Address or Search"),
+      input: entry.input, placeholder: scene.text("Enter an address or search"),
+      label: scene.text("Address or Search"),
       change: { input in
         if scene.location?.id == entry.id { scene.location?.input = input }
       },

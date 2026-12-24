@@ -11,30 +11,25 @@ struct T3Receipt {
   var state: State = .pending
 }
 
-struct T3Write {
-  enum Target {
-    case thread(T3ThreadID, UUID)
-    case project(T3ProjectID)
+enum T3Write {
+  case thread(T3ThreadID, UUID)
+  case project(T3ProjectID)
 
-    var operation: String {
-      switch self {
-      case .project: "launch"
-      case .thread: "send"
-      }
+  var operation: String {
+    switch self {
+    case .project: "launch"
+    case .thread: "send"
     }
   }
-
-  let message: String
-  let target: Target
 }
 
 extension T3Connection {
-  /// Only the originating connection owns the payload. Reads cannot clear an uncertain write.
-  func write(_ message: String, to target: T3Write.Target) throws -> Message {
+  /// Reads cannot clear an uncertain write.
+  func write(_ message: String, to target: T3Write) throws -> Message {
     guard outstanding == nil else { throw CommandError("Check the previous T3 request first") }
     let request = T3Receipt(operation: target.operation)
     receipt = request
-    outstanding = T3Write(message: message, target: target)
+    outstanding = target
     let view: T3ViewState?
     switch target {
     case .thread(_, let tab):
@@ -72,12 +67,11 @@ extension T3Connection {
 
   func lookup(_ id: String) throws {
     guard let receipt, receipt.id == UUID(uuidString: id), receipt.state == .unconfirmed,
-      case .project(let project) = outstanding?.target
+      case .project(let project) = outstanding
     else { throw CommandError("No matching unconfirmed launch") }
     run {
       switch try await self.client.lookupLaunch(clientRequestID: receipt.id, in: project) {
       case .found(let target):
-        guard target.environmentID == project.environmentID else { throw T3Error.invalidResponse }
         self.catalog.launched = T3Entry(item: target)
         self.receipt?.state = .launched
         self.receipt?.lookup = nil
@@ -92,7 +86,7 @@ extension T3Connection {
     guard let receipt, receipt.id == UUID(uuidString: id), receipt.state == .unconfirmed else {
       throw CommandError("No matching unconfirmed request")
     }
-    if case .thread(_, let tab) = outstanding?.target { views[tab]?.delivery = nil }
+    if case .thread(_, let tab) = outstanding { views[tab]?.delivery = nil }
     self.receipt?.state = .reviewed
     outstanding = nil
   }

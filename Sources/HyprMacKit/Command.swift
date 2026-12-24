@@ -6,10 +6,6 @@ import HyprIPC
 typealias Command = HyprIPC.Action
 
 extension Command {
-  var modes: [String] {
-    name == "voice.context" ? VoiceCommand.contextModes : Self.switchModes
-  }
-
   private static let switchModes = ["on", "off", "toggle"]
   private static let layouts = ["layout": Layout.allCases.map(\.rawValue)]
   private static let directions = ["direction": Direction.allCases.map(\.rawValue)]
@@ -133,19 +129,12 @@ extension Command {
     if command.name == TerminalScrollCommand.action.name { _ = try TerminalScrollCommand(args) }
     if command.name.hasPrefix("terminal.session.") { _ = try TerminalSessionCommand(args) }
     if command.name.hasPrefix("terminal.view.") { _ = try TerminalViewCommand(args) }
-    for (field, value) in zip(command.fields, args.dropFirst()) {
+    for (field, value) in zip(command.fields, args.dropFirst())
+    where try !command.checkChoice(field, value) {
       switch field {
       case "points":
         guard let step = Int(value), step > 1 else {
           throw CommandError("Expected at least two whole points")
-        }
-      case "direction":
-        guard Direction(rawValue: value) != nil else {
-          throw CommandError("Expected left, right, up or down")
-        }
-      case "mode":
-        guard command.modes.contains(value) else {
-          throw CommandError("Expected one of " + command.modes.joined(separator: ", "))
         }
       case "bundle": try validateBundle(value)
       case "monitor": _ = try WorkspaceRule(monitor: value)
@@ -161,10 +150,6 @@ extension Command {
       case "x", "y":
         guard Double(value)?.isFinite == true else {
           throw CommandError("Invalid screen coordinate")
-        }
-      case "layout":
-        guard Layout(rawValue: value) != nil else {
-          throw CommandError("Expected dwindle or master")
         }
       case "ratio":
         guard let ratio = Double(value), (0.1...0.9).contains(ratio) else {

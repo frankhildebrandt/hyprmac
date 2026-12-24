@@ -1,8 +1,26 @@
+import Foundation
+import HyprBrowserKit
 import HyprIPC
 import HyprT3
 import Testing
 
 @testable import HyprBrowserApp
+
+/// A scene for one window of a session, with default settings.
+extension BrowserScene {
+  convenience init(
+    _ window: UUID, of session: BrowserSession, send: @escaping ([String]) -> Void
+  ) throws {
+    try self.init(
+      window: session.window(window), settings: BrowserSettings(), profiles: session.workspaces,
+      send: send)
+  }
+
+  func update(_ window: UUID, of session: BrowserSession) throws {
+    try update(
+      window: session.window(window), settings: BrowserSettings(), profiles: session.workspaces)
+  }
+}
 
 actor DesktopFixture {
   private var current = testDesktop
@@ -15,23 +33,18 @@ let connectForSearch = ["browser.t3.connect", "Docs", "http://127.0.0.1:62134/mc
 let searchThreads = ["browser.t3.search", "Docs"]
 
 @MainActor func waitForDesktop(_ scene: BrowserScene) async throws {
-  let deadline = ContinuousClock.now + .seconds(2)
-  while scene.location?.checkingDesktop == true {
-    try #require(ContinuousClock.now < deadline)
-    await Task.yield()
-  }
+  try await waitUntil { scene.location?.checkingDesktop != true }
 }
 
 @MainActor func searchResponse(_ runtime: BrowserRuntime, _ query: String = "@t3") async throws
   -> Message
 {
-  let deadline = ContinuousClock.now + .seconds(2)
-  while true {
-    let response = try await runtime.perform(searchThreads + [query])
-    guard response["state"] as? String == "loading" else { return response }
-    try #require(ContinuousClock.now < deadline)
-    await Task.yield()
+  var response: Message = [:]
+  try await waitUntil {
+    response = try await runtime.perform(searchThreads + [query])
+    return response["state"] as? String != "loading"
   }
+  return response
 }
 
 @MainActor func results(_ runtime: BrowserRuntime, _ query: String) async throws -> [Message] {

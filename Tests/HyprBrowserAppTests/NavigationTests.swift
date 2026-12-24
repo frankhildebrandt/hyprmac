@@ -11,6 +11,15 @@ func withNavigationSession(_ test: (BrowserController) throws -> Void) throws {
   try test(BrowserController(store: store))
 }
 
+/// The pin of a tab that was pinned across all profiles at this address.
+func windowPin(_ address: String) throws -> BrowserPin {
+  var session = BrowserSession()
+  let window = session.newWindow()
+  let tab = try session.open(address, in: window)
+  try session.pin(tab, in: window, scope: .window)
+  return try #require(try session.window(window).selectedTab?.pin)
+}
+
 @Test func pageNavigationProtectsTheProfileAndRoutesNewTargetsToTabs() {
   let link = URL(string: "https://swift.org")
   #expect(Navigation.route(link, target: .main) == .allow)

@@ -50,8 +50,7 @@ private let address = "https://example.org/a?x=3&y=4#test"
 }
 
 @Test func externalLinkTargetReusesTheNamedWindowAndItsProfileAfterClosing() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     let open = ["browser.link.open", "window:Terminal", address]
     try browser.execute(open)
     let id = try #require(browser.session.windows.first?.id)
@@ -75,8 +74,7 @@ private let address = "https://example.org/a?x=3&y=4#test"
 }
 
 @Test func externalTabLinksAppendToTheLastProfileAndNeverReplaceAPin() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     let open = ["browser.link.open", "new_tab", address]
     try browser.execute(open)
     let id = try #require(browser.session.windows.first?.id)

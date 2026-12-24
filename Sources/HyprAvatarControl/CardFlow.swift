@@ -34,8 +34,8 @@ extension Card {
     package struct Link: Codable, Equatable, Sendable {
       static let textLimit = 24
 
-      package let from: String
-      package let to: String
+      package fileprivate(set) var from: String
+      package fileprivate(set) var to: String
       package let text: String?
       /// Light runs along the link.
       package fileprivate(set) var active: Bool
@@ -69,7 +69,14 @@ extension Card {
       self.nodes = nodes
       self.links = links ?? zip(nodes, nodes.dropFirst()).map { Link(from: $0.id, to: $1.id) }
       try check()
+      for index in self.links.indices {
+        self.links[index].from = known(self.links[index].from)
+        self.links[index].to = known(self.links[index].to)
+      }
     }
+
+    /// The spelling of nodes. The page compares names letter by letter.
+    private func known(_ name: String) -> String { nodes.first { $0.id == name }?.id ?? name }
 
     private func check() throws {
       var known: Set<String> = []

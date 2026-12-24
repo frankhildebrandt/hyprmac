@@ -21,3 +21,21 @@ func everyLanguageShipsTheSameMessagesAndArguments(_ app: String) throws {
     }
   }
 }
+
+@Test(arguments: [("App", "HyprMacKit"), ("Browser", "HyprBrowserApp"), ("Voice", "HyprVoice")])
+func everyTextInTheCodeIsInTheCatalog(_ app: String, _ module: String) throws {
+  let files = try FileManager.default.subpathsOfDirectory(
+    atPath: root.appending(path: "Sources/" + module).path
+  ).filter { $0.hasSuffix(".swift") }
+  let texts = try files.flatMap { file in
+    try String(contentsOf: root.appending(path: "Sources/\(module)/\(file)"), encoding: .utf8)
+      .matches(of: /text\(\s*"([^"\\]+)"/).map { String($0.1) }
+  }
+  #expect(texts.count > 25)
+  try withCatalog(app) { bundle in
+    let file = bundle.bundleURL.appending(path: "en.lproj/Localizable.strings")
+    let catalog = try PropertyListDecoder().decode(
+      [String: String].self, from: Data(contentsOf: file))
+    #expect(Set(texts).subtracting(catalog.keys) == [])
+  }
+}

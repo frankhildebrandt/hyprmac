@@ -2,7 +2,7 @@ import Foundation
 import HyprT3
 import Testing
 
-private let project = T3ProjectID(environmentID: "env:%", projectID: "p")
+private let project = T3ProjectID(projectID: "p")
 private let thread = T3ThreadID(environmentID: "env:%", threadID: "t")
 
 @Test(arguments: [
@@ -35,14 +35,18 @@ func aRecognizedPreExecutionFailureRejectsTheWrite(_ code: String) async throws 
   }
 }
 
-@Test func anInternalRPCErrorAfterDispatchIsUnconfirmed() async throws {
-  let fixture = try await Fixture(write: true, failure: .internalError)
+@Test(arguments: [Fixture.Failure.redirect, .lostReply, .gatewayTimeout, .internalError])
+func anAmbiguousResultIsUnconfirmedAndNeitherFollowedNorRetried(_ failure: Fixture.Failure)
+  async throws
+{
+  let fixture = try await Fixture(write: true, failure: failure)
   let client = try fixture.client()
   _ = try await client.connect()
   let id = UUID()
   await #expect(throws: T3Error.unconfirmed(clientRequestID: id)) {
     _ = try await client.launch("Hi", in: project, clientRequestID: id)
   }
+  #expect(fixture.calls.withLock { $0.filter { $0 == "tools/call" }.count } == 1)
 }
 
 @Test(arguments: [true, false])

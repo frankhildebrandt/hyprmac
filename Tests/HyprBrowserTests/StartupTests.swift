@@ -11,8 +11,7 @@ import Testing
     window("Docs", {workspace="work"})
     """
   ) { url in
-    try withDatabase { file in
-      let browser = try BrowserController(store: BrowserStore(file: file))
+    try withController { browser in
       try browser.start(settings: BrowserSettings.read(url))
       let profile = try #require(browser.session.workspaces.first { $0.name == "work" }?.id)
       #expect(browser.session.windows.filter(\.isOpen).map(\.name) == ["Development"])
@@ -74,8 +73,7 @@ import Testing
     bind("cmd+t", "browser.tab.new", "current")
     """
   ) { url in
-    try withDatabase { file in
-      let browser = try BrowserController(store: BrowserStore(file: file))
+    try withController { browser in
       try browser.start(settings: BrowserSettings.read(url))
       try browser.execute(["browser.tab.open", "Keep", "swift.org"])
       let open = browser.session.windows
@@ -156,8 +154,7 @@ import Testing
     window("Docs", {workspace="work"})
     """
   ) { url in
-    try withDatabase { file in
-      let browser = try BrowserController(store: BrowserStore(file: file))
+    try withController { browser in
       try browser.start(settings: BrowserSettings.read(url), waitingForActivation: true)
       #expect(browser.session.windows.isEmpty)
       try browser.execute(["browser.window.activate", "Docs"])

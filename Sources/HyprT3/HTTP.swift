@@ -56,7 +56,7 @@ final class HTTP: NSObject, URLSessionTaskDelegate {
       }
       if let rpcID, http.mimeType == "text/event-stream" {
         defer { bytes.task.cancel() }
-        var events = EventStream()
+        var events = EventStream(remaining: limit)
         for try await byte in bytes {
           if let reply = try events.consume(byte, rpcID: rpcID) { return (reply, http) }
         }
@@ -99,7 +99,9 @@ extension Data {
 private struct EventStream {
   private var line = Data()
   private var event = Data()
-  private var remaining = 8_388_608
+  private var remaining: Int
+
+  init(remaining: Int) { self.remaining = remaining }
 
   mutating func consume(_ byte: UInt8, rpcID: String) throws -> Data? {
     guard remaining > 0 else { throw T3Error.invalidResponse }

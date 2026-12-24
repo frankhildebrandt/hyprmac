@@ -50,8 +50,8 @@ let package = Package(
     .testTarget(
       name: "HyprBrowserAppTests",
       dependencies: [
-        "HyprT3", "HyprBrowserApp", "HyprBrowserKit", "HyprBrowserControl", "HyprIPC",
-        "HyprWindowing",
+        "HyprT3", "HyprBrowserApp", "HyprBrowserKit", "HyprBrowserControl", "HyprConfig",
+        "HyprIPC", "HyprWindowing",
       ]),
     .testTarget(
       name: "LocalizationTests",

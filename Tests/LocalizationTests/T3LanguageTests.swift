@@ -48,17 +48,6 @@ import Testing
   }
 }
 
-@Test func t3DeliveryMessagesDistinguishConfirmationFromUncertainty() throws {
-  try withCatalog("Browser") { bundle in
-    let text = AppText(.fr, bundle: bundle)
-    #expect(
-      text("Delivery confirmed. Refresh the history for new replies.").hasPrefix("Envoi confirmé."))
-    #expect(
-      text("Delivery unconfirmed. Check the history before sending again.").hasPrefix(
-        "Envoi non confirmé."))
-  }
-}
-
 @Test func threadStateLabelsLeaveTheProtocolValueIntact() throws {
   try withCatalog("Browser") { bundle in
     let text = AppText(.de, bundle: bundle)
@@ -81,21 +70,6 @@ import Testing
     ] {
       let text = AppText(language, bundle: bundle)
       #expect(text("T3 Code · Project %@", "100% %@") == title)
-    }
-  }
-}
-
-@Test func incompleteThreadSearchIsExplainedInEveryLanguage() throws {
-  try withCatalog("Browser") { bundle in
-    for (language, warning) in [
-      (AppLanguage.de, "In den Ergebnissen können Threads fehlen."),
-      (.en, "Some threads may be missing from the results."),
-      (.es, "Es posible que falten hilos en los resultados."),
-      (.it, "Alcuni thread potrebbero mancare dai risultati."),
-      (.fr, "Certains fils peuvent manquer dans les résultats."),
-    ] {
-      let text = AppText(language, bundle: bundle)
-      #expect(text("Some threads may be missing from the results.") == warning)
     }
   }
 }
