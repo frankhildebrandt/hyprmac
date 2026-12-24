@@ -320,10 +320,10 @@ und Marke an ihren neuen Platz.
 2 nein“ als Antwort genügt. Rechts daneben steht, was du empfiehlst:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Was ich von dir brauche", "decisions": [
-  { "text": "Darf die neue Suche live gehen?", "proposal": "Ja, heute", "note": "Danach kann der Umzug beginnen" },
-  { "text": "Wie lange läuft die alte Suche weiter?", "proposal": "Zwei Wochen" },
-  { "text": "Wie soll sie heißen?" }] } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What I need from you", "decisions": [
+  { "text": "May the new search go live?", "proposal": "Yes, today", "note": "Then the move can begin" },
+  { "text": "How long does the old search keep running?", "proposal": "Two weeks" },
+  { "text": "What do we call it?" }] } }'
 ```
 
 | Feld | Bedeutung |
@@ -341,11 +341,11 @@ an seinem Platz.
 `board` ordnet Aufgaben oder Pull Requests danach, wer als Nächstes etwas tun muss:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Wer ist am Zug?", "board": {
-  "lanes": ["Du", "CI", "Review"], "entries": [
-    { "text": "#12 Neue Suche", "lane": "CI", "note": "wartet auf den Mac-Build", "rating": "warning" },
-    { "text": "#14 Umzug der Daten", "lane": "Du", "note": "wartet auf Freigabe" },
-    { "text": "#15 Alte Suche entfernen", "lane": "Du", "note": "erst nach #12" }] } } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Who is next?", "board": {
+  "lanes": ["You", "CI", "Review"], "entries": [
+    { "text": "#12 New search", "lane": "CI", "note": "waits for the Mac build", "rating": "warning" },
+    { "text": "#14 Moving the data", "lane": "You", "note": "waits for approval" },
+    { "text": "#15 Remove the old search", "lane": "You", "note": "only after #12" }] } } }'
 ```
 
 `lanes` nennt die Spalten von links nach rechts. Jeder Eintrag hat einen `text` und in `lane` den
@@ -359,11 +359,11 @@ Spalte, entfallen die Bemerkungen.
 `matrix` zeigt auf einen Blick, was geprüft ist oder was wo läuft:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Was ist geprüft?", "matrix": {
-  "columns": ["Tests", "Lab", "Produktiv"], "rows": [
-    { "text": "Anmeldung nur mit Token", "cells": ["yes", "yes", "open"] },
-    { "text": "Gesperrte Netze", "cells": ["yes", "partial", "open"] },
-    { "text": "Alte Schnittstelle", "cells": ["yes", "no", "none"] }] } } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What has been checked?", "matrix": {
+  "columns": ["Tests", "Lab", "Production"], "rows": [
+    { "text": "Sign-in only with a token", "cells": ["yes", "yes", "open"] },
+    { "text": "Blocked networks", "cells": ["yes", "partial", "open"] },
+    { "text": "Old interface", "cells": ["yes", "no", "none"] }] } } }'
 ```
 
 | Zelle | Zeichen und Bedeutung |
