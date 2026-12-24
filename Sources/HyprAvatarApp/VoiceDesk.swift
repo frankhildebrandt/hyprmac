@@ -96,9 +96,13 @@ package final class VoiceDesk: Sendable {
 
   /// The whole text, or nothing as long as one of its sentences is missing.
   func sound(of text: String) -> Recording? {
-    let ready = ready
     let sentences = Line.all(in: text)
-    let list = sentences.compactMap { ready[$0]?.recording }
+    let list = booth.work.withLock { work in
+      let voice = work.orders[id]?.voice
+      return sentences.compactMap { line in
+        voice.flatMap { work.ready[Part(voice: $0, line: line)]?.recording }
+      }
+    }
     return list.count == sentences.count ? .joined(list, pause: Speech.pause) : nil
   }
 
@@ -117,11 +121,12 @@ package final class VoiceDesk: Sendable {
     }
   }
 
-  /// Ask for all sentences that are missing, without waiting for them.
+  /// Ask for all sentences and times of words that are missing, without waiting for them.
   func fetch(_ texts: [String]) {
     let lines = texts.flatMap(Line.all)
-    let missing = booth.work.withLock { $0.ask(for: lines, by: id) }
-    for part in missing { queue.addOperation { [booth, id] in booth.speak(part, for: id) } }
+    let (missing, unheard) = booth.work.withLock { $0.ask(for: lines, by: id) }
+    for part in missing { queue.addOperation { [booth] in booth.speak(part) } }
+    unheard.forEach(booth.hear)
   }
 
   /// Wait a moment for the sentences. A client gives up after five seconds, so more work asks for another try.

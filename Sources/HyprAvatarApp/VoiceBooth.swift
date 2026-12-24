@@ -20,25 +20,27 @@ final class VoiceBooth: Sendable {
     ears.qualityOfService = .utility
   }
 
-  /// Send the sentence, unless the order does not need it any more or somebody else has sent it.
-  func speak(_ part: Part, for order: UUID) {
-    guard let key = work.withLock({ $0.begin(part, for: order) }) else { return }
+  /// Send the sentence, unless nobody waits for it any more or it is already on its way.
+  func speak(_ part: Part) {
+    guard let key = work.withLock({ $0.begin(part) }) else { return }
     let result = Result {
       let (body, status) = try send(part.voice.request(for: part.line, key: key))
       return try part.voice.service.recording(from: body, status: status)
     }
-    work.withLock { $0.end(part, result) }
-    guard let recording = try? result.get() else { return }
-    ears.addOperation { [self] in time(recording, of: part) }
+    guard work.withLock({ $0.end(part, result) }) else { return speak(part) }
+    if case .success = result { hear(part) }
   }
 
+  func hear(_ part: Part) { ears.addOperation { [self] in time(part) } }
+
   /// Without the times the subtitles stay an estimate.
-  private func time(_ recording: Recording, of part: Part) {
+  private func time(_ part: Part) {
+    guard let recording = work.withLock({ $0.listen(to: part) }) else { return }
     var heard: [HeardWord] = []
     do { heard = try listen(recording, part.voice.language) } catch {
       NSLog("Word times: %@", error.localizedDescription)
     }
     let words = WordTimes.of(part.line.text, heard: heard, pauses: recording.pauses)
-    work.withLock { $0.hear(words, in: part) }
+    work.withLock { $0.hear(words, in: recording, of: part) }
   }
 }

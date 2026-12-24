@@ -70,11 +70,11 @@ package typealias FilmShoot =
     guard plan.replace || !FileManager.default.fileExists(atPath: file.path) else {
       throw CommandError("\(file.path) already exists. Choose another name or set replace.")
     }
-    let last = task
+    let (last, hadKey) = (task, talk.voice.hasKey)
     job = Job(talk, file)
     task = Task {
       await last?.value
-      await make(talk, plan)
+      await make(talk, plan, hadKey: hadKey)
     }
   }
 
@@ -92,7 +92,7 @@ package typealias FilmShoot =
     try? FileManager.default.removeItem(at: job.draft)
   }
 
-  private func make(_ talk: FilmTalk, _ plan: FilmPlan) async {
+  private func make(_ talk: FilmTalk, _ plan: FilmPlan, hadKey: Bool) async {
     guard let job else { return }
     let activity = ProcessInfo.processInfo.beginActivity(
       options: .userInitiated, reason: "Exporting a talk")
@@ -101,7 +101,7 @@ package typealias FilmShoot =
     do {
       try Task.checkCancellation()
       try? FileManager.default.removeItem(at: job.draft)
-      if plan.format != nil { try await talk.waitForVoice() }
+      if plan.format != nil { try await talk.waitForVoice(hadKey: hadKey) }
       try await shoot(talk, plan.format, job.draft) { [weak self] in self?.job?.progress = $0 }
       try Task.checkCancellation()
       try publish(job, replace: plan.replace)
@@ -124,13 +124,13 @@ package typealias FilmShoot =
 
 extension FilmTalk {
   /// Wait for the key, for every sentence and for the times of its words, however long that takes. If the voice fails,
-  /// half of the film would be silent.
-  func waitForVoice() async throws {
+  /// half of the film would be silent. The same happens if there was a key and somebody has removed it.
+  func waitForVoice(hadKey: Bool = false) async throws {
     defer { voice.stop() }
     guard !deck.words.isEmpty else { return }
     while voice.awaitsKey { try await Task.sleep(for: .milliseconds(200)) }
     if !voice.hasKey, let failure = voice.failure { throw CommandError(failure) }
-    guard !voice.lacksKey else { return }
+    guard hadKey || !voice.lacksKey else { return }
     while voice.lacks(deck.words) {
       try Task.checkCancellation()
       if voice.lacksKey {
@@ -140,6 +140,7 @@ extension FilmTalk {
       try await Task.sleep(for: .milliseconds(200))
       if let failure = voice.failure { throw CommandError(failure) }
     }
+    voice.fetch(deck.words)
     while voice.isListening(to: deck.words) { try await Task.sleep(for: .milliseconds(200)) }
   }
 }

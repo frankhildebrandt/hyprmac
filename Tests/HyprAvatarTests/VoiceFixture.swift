@@ -12,6 +12,7 @@ final class FakeGoogle: Sendable {
     var status = 200
     var delay = 0.0
     var reason = "API key not valid."
+    var gate: DispatchSemaphore?
   }
   private let state = Mutex(State())
 
@@ -27,10 +28,14 @@ final class FakeGoogle: Sendable {
     Set(requests.compactMap { (Self.body($0)?["voice"] as? Message)?["name"] as? String })
   }
 
+  /// Each answer waits for a signal of the gate.
   func answer(
-    _ status: Int, after delay: Double = 0, because reason: String = "API key not valid."
+    _ status: Int, after delay: Double = 0, because reason: String = "API key not valid.",
+    gate: DispatchSemaphore? = nil
   ) {
-    state.withLock { ($0.status, $0.delay, $0.reason) = (status, delay, reason) }
+    state.withLock {
+      ($0.status, $0.delay, $0.reason, $0.gate) = (status, delay, reason, gate)
+    }
   }
 
   static func text(_ request: URLRequest) -> String? {
@@ -53,10 +58,11 @@ final class FakeGoogle: Sendable {
   }
 
   func send(_ request: URLRequest) throws -> (Data, Int) {
-    let (status, delay, reason) = state.withLock {
+    let (status, delay, reason, gate) = state.withLock {
       $0.requests.append(request)
-      return ($0.status, $0.delay, $0.reason)
+      return ($0.status, $0.delay, $0.reason, $0.gate)
     }
+    _ = gate?.wait(timeout: .now() + 20)
     Thread.sleep(forTimeInterval: delay)
     guard status == 200 else {
       return (Data(#"{"error":{"code":403,"message":"\#(reason)"}}"#.utf8), status)

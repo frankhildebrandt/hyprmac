@@ -5,6 +5,7 @@ import HyprAvatarControl
 struct Take {
   let recording: Recording
   var words: [Span]?
+  var isHeard = false
 }
 
 /// A sentence in one voice.
@@ -20,42 +21,48 @@ struct VoiceWork {
   var keys: [VoiceService: VoiceKey] = [:]
   /// What the stage and the films want.
   var orders: [UUID: VoiceOrder] = [:]
-  /// What the service is speaking right now.
-  private var running: Set<Part> = []
+  /// What the service is speaking right now, and the key for it.
+  private var running: [Part: String] = [:]
   private(set) var ready: [Part: Take] = [:]
-  /// Recordings whose words are still looked for. They stay until then.
+  /// Recordings whose words are still looked for.
   private(set) var listening: Set<Part> = []
   /// The oldest recording comes first and goes first.
   private var byAge: [Part] = []
 
   init(limit: Int) { self.limit = limit }
 
-  /// The sentences that nobody has asked for yet on behalf of this order.
-  mutating func ask(for lines: [Line], by id: UUID) -> [Part] {
+  /// The sentences that somebody has to speak for this order, and the ones that somebody has to listen to.
+  mutating func ask(for lines: [Line], by id: UUID) -> (missing: [Part], unheard: [Part]) {
     orders[id]?.ask(for: Set(lines))
-    guard let voice = orders[id]?.voice, key(for: voice) != nil else { return [] }
-    let missing = lines.map { Part(voice: voice, line: $0) }.filter {
+    guard let voice = orders[id]?.voice else { return ([], []) }
+    let parts = lines.map { Part(voice: voice, line: $0) }
+    let unheard = parts.filter { ready[$0]?.isHeard == false && listening.insert($0).inserted }
+    guard key(for: voice) != nil else { return ([], unheard) }
+    let missing = parts.filter {
       ready[$0] == nil && orders[id]?.waiting.insert($0.line).inserted == true
     }
     if !missing.isEmpty { orders[id]?.failure = nil }
-    return missing
+    return (missing, unheard)
   }
 
-  /// The key if this order still needs the sentence and nobody else has already sent it. One failure is enough,
-  /// because the other sentences would fail for the same reason.
-  mutating func begin(_ part: Part, for id: UUID) -> String? {
-    guard let order = orders[id], order.voice == part.voice, order.waiting.contains(part.line)
-    else { return nil }
-    guard order.failure == nil, let key = key(for: part.voice) else {
+  /// The key if somebody still waits for the sentence and it is not on its way. One failure is enough, because the
+  /// other sentences would fail for the same reason.
+  mutating func begin(_ part: Part) -> String? {
+    guard running[part] == nil else { return nil }
+    let key = key(for: part.voice)
+    for (id, order) in orders where order.awaits(part) && (key == nil || order.failure != nil) {
       orders[id]?.waiting.remove(part.line)
-      return nil
     }
-    return running.insert(part).inserted ? key : nil
+    guard let key, orders.values.contains(where: { $0.awaits(part) }) else { return nil }
+    running[part] = key
+    return key
   }
 
-  /// Everybody who waits for the sentence gets the answer.
-  mutating func end(_ part: Part, _ result: Result<Recording, any Error>) {
-    running.remove(part)
+  /// Everybody who waits for the sentence gets the answer. The failure of a key that has changed since then counts
+  /// for nobody, so the sentence needs another try.
+  mutating func end(_ part: Part, _ result: Result<Recording, any Error>) -> Bool {
+    let used = running.removeValue(forKey: part)
+    if case .failure = result, used != key(for: part.voice) { return false }
     var failure: String?
     switch result {
     case .success(let recording):
@@ -64,17 +71,28 @@ struct VoiceWork {
       listening.insert(part)
     case .failure(let error): failure = error.localizedDescription
     }
-    for (id, order) in orders where order.voice == part.voice && order.waiting.contains(part.line) {
+    for (id, order) in orders where order.awaits(part) {
       orders[id]?.waiting.remove(part.line)
       orders[id]?.failure = failure ?? order.failure
     }
     tidy()
+    return true
   }
 
-  mutating func hear(_ words: [Span]?, in part: Part) {
+  /// The recording if its words are still of use. Otherwise the next request asks for them again.
+  mutating func listen(to part: Part) -> Recording? {
+    guard listening.contains(part), isNeeded(part) else {
+      listening.remove(part)
+      return nil
+    }
+    return ready[part]?.recording
+  }
+
+  /// The recording may have gone in the meantime, and another one may have come.
+  mutating func hear(_ words: [Span]?, in recording: Recording, of part: Part) {
+    guard ready[part]?.recording == recording else { return }
+    ready[part] = Take(recording: recording, words: words, isHeard: true)
     listening.remove(part)
-    ready[part]?.words = words
-    tidy()
   }
 
   mutating func tidy() {
@@ -82,13 +100,13 @@ struct VoiceWork {
     guard excess > 0 else { return }
     for part in byAge where excess > 0 && !isNeeded(part) {
       excess -= ready.removeValue(forKey: part)?.recording.samples.count ?? 0
+      listening.remove(part)
     }
     byAge = byAge.filter { ready[$0] != nil }
   }
 
   private func isNeeded(_ part: Part) -> Bool {
-    listening.contains(part)
-      || orders.values.contains { $0.voice == part.voice && $0.needs(part.line) }
+    orders.values.contains { $0.voice == part.voice && $0.needs(part.line) }
   }
 
   func entry(for voice: Voice?) -> VoiceKey? { voice.flatMap { keys[$0.service] } }
