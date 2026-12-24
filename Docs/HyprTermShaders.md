@@ -1,6 +1,6 @@
 # HyprTerm – Shader-Katalog
 
-Unter **Darstellung → Hintergrund…** kannst du die Motive und ihre
+Unter **Darstellung → Hintergrund …** kannst du die Motive und ihre
 Regler [im aktuellen Fenster ausprobieren](HyprTerm.md#darstellung-pro-fenster).
 Die Wertebereiche in der Menüleiste, in Lua und in der Command API sind gleich.
 Der Hilfetext am Regler zeigt den Namen für Lua.

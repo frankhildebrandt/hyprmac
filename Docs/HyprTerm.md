@@ -80,7 +80,7 @@ unklarem Prozesszustand hast du drei Möglichkeiten.
 - **Sitzung beenden** kann Programme stoppen und ungespeicherte Daten verwerfen.
 
 **Ablage → In den Hintergrund legen** erhält auch eine freie Shell.
-Mit **⌘P** oder **Ablage → Sitzungen…** findest du offene und ausgeblendete
+Mit **⌘P** oder **Ablage → Sitzungen …** findest du offene und ausgeblendete
 Terminals. Die zuletzt verwendete andere Sitzung steht oben. Suche nach
 Programm, Arbeitsordner der Shell oder Nummer, etwa `#3`. Wähle mit ↑ und ↓
 und drücke Return oder klicke einen Treffer an. Escape schließt die Suche.
@@ -251,7 +251,7 @@ vollständig. Du kannst einen kürzeren Abschnitt wählen oder kurz warten.
 ### Darstellung pro Fenster
 
 Aktiviere HyprTerm und wähle in der macOS-Menüleiste **Darstellung**.
-**HyprTerm → Einstellungen…** öffnet den zuletzt verwendeten Bereich.
+**HyprTerm → Einstellungen …** öffnet den zuletzt verwendeten Bereich.
 
 - **Hintergrund** wählt ein Motiv und regelt die Deckkraft von Fläche
   und Shader getrennt. Bei einem bestimmten Motiv kannst du Tempo, Maßstab

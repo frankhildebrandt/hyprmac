@@ -741,7 +741,7 @@ der Bühne. Erst dann liegt die Datei an ihrem Platz.
 - Es entsteht immer nur ein Film oder PDF. Beendest du die App, geht der halbe verloren.
 
 Auf einem Apple-Silicon-Mac dauert der Export in 1920 × 1080 mit 30 Bildern je Sekunde etwa
-halb so lange wie der Vortrag. Im Menü findest du ihn unter **Vortrag → Als Film exportieren…**.
+halb so lange wie der Vortrag. Im Menü findest du ihn unter **Vortrag → Als Film exportieren …**.
 
 ## Folien als PDF
 
@@ -773,7 +773,7 @@ der Fehler in `problems`, selbst wenn die PDF-Seite nur die Karte zeigt.
 - `say`, `notes` und `commands` stehen nicht im PDF. Der Export wartet deshalb auch nicht auf
   die Stimme.
 
-Im Menü findest du ihn unter **Vortrag → Folien als PDF exportieren…**.
+Im Menü findest du ihn unter **Vortrag → Folien als PDF exportieren …**.
 
 ## Sprechen
 
