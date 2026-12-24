@@ -20,12 +20,17 @@ import HyprConfig
     open?.close()
   }
 
-  /// Waits for all apps. Browser tabs have their own commands and are not part of the list.
-  func list(in host: Host) -> [LauncherEntry] {
+  func query(in host: Host) -> LauncherQuery {
+    LauncherQuery(running: host.runningApps(), known: known(in: host), managed: managed(host))
+  }
+
+  /// Browser tabs have their own commands and are not part of the list.
+  func list(_ found: [NativeWindow], apps: [LauncherEntry], in host: Host) -> Object {
     let text = AppText(host.settings.language)
-    remember(NativeWindow.scan(host.runningApps(), known: known(in: host), managed: managed(host)))
-    return host.windowEntries(windows.values, text: text) + commands(in: host, text: text)
-      + LauncherEntry.apps()
+    remember(found)
+    let entries =
+      host.windowEntries(found, text: text) + commands(in: host, text: text) + apps
+    return ["entries": entries.map(\.status)]
   }
 
   private func show(in host: Host) {
@@ -46,13 +51,9 @@ import HyprConfig
 
   /// Fill in slower sources while the user is already typing. A closed search ignores them.
   private func load(_ search: LauncherSearch, in host: Host, text: AppText) {
-    let running = host.runningApps()
-    let known = known(in: host)
-    let managed = managed(host)
+    let query = query(in: host)
     Task {
-      let found = await Task.detached {
-        NativeWindow.scan(running, known: known, managed: managed)
-      }.value
+      let found = await Task.detached { query.windows() }.value
       remember(found)
       guard self.search === search else { return }
       search.replace(.window, with: host.windowEntries(found, text: text))

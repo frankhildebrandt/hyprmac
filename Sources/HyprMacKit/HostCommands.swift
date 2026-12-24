@@ -2,6 +2,17 @@ import AppKit
 import HyprIPC
 
 extension Host {
+  /// Answer a client on its own queue. Reading all windows and apps can take long, so meanwhile
+  /// the main thread stays free for tiling and menus.
+  nonisolated func answer(_ args: [String]) throws -> Object {
+    guard args == ["launcher.list"] else {
+      return try DispatchQueue.main.sync { try execute(args) }
+    }
+    let found = DispatchQueue.main.sync { launcher.query(in: self) }.windows()
+    let apps = LauncherEntry.apps()
+    return DispatchQueue.main.sync { launcher.list(found, apps: apps, in: self) }
+  }
+
   func execute(_ args: [String]) throws -> Object {
     let command = try Command.parse(args)
     if let update = try UpdateCommand(args, domain: "app") {
@@ -43,7 +54,9 @@ extension Host {
     case "config.reload": try reload()
     case "app.open": try openApp(args[1])
     case "launcher.show": launcher.toggle(in: self)
-    case "launcher.list": return ["entries": launcher.list(in: self).map(\.status)]
+    case "launcher.list":
+      return launcher.list(
+        launcher.query(in: self).windows(), apps: LauncherEntry.apps(), in: self)
     case "window.activate": try activate(args[1])
     case NamedAction.run: perform(try settings.action(args[1]).steps)
     case "workspace.set_rule", "workspace.clear_rule", "workspace.set_apps", "workspace.clear_apps":

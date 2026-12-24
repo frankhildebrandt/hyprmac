@@ -2,6 +2,18 @@ import AppKit
 import HyprConfig
 import Synchronization
 
+/// What a search for windows needs to know from the host. The search itself waits for every app, so
+/// it runs away from the main thread.
+struct LauncherQuery: Sendable {
+  let running: [pid_t: (bundle: String, launch: Int)]
+  let known: [NativeWindow]
+  let managed: Set<String>
+
+  func windows() -> [NativeWindow] {
+    NativeWindow.scan(running, known: known, managed: managed)
+  }
+}
+
 extension NativeWindow {
   /// Every window a person can switch to, including full screen and those that cannot be tiled.
   private static func open(pid: pid_t, bundle: String, launch: Int) -> [NativeWindow] {
