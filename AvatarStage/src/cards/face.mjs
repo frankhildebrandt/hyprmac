@@ -11,6 +11,7 @@ import * as gallery from './gallery.mjs'
 import * as heatmap from './heatmap.mjs'
 import * as items from './items.mjs'
 import * as line from './line.mjs'
+import * as matrix from './matrix.mjs'
 import * as number from './number.mjs'
 import * as quote from './quote.mjs'
 import * as ring from './ring.mjs'
@@ -26,7 +27,7 @@ import * as timeline from './timeline.mjs'
 import * as timer from './timer.mjs'
 import * as waterfall from './waterfall.mjs'
 
-const charts = { bars, line, ring, waterfall, heatmap, funnel, scatter }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, decisions, board, pictures: gallery }
+const charts = { bars, line, ring, waterfall, heatmap, funnel, scatter }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, decisions, board, matrix, pictures: gallery }
 /** These charts use the series in their own way. */
 const special = ['heatmap', 'scatter']
 const bodyOf = card => (card.chart?.series && !special.includes(card.chart.kind) ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
@@ -47,9 +48,9 @@ const lowest = 80
 const scatterLines = 5.5
 /** A decision has a question and a note. */
 const decisionLines = 1.6
-const linesOf = ({ items, steps, table, columns, chart, decisions }) => chart?.kind === 'scatter' ? scatterLines
+const linesOf = ({ items, steps, table, columns, chart, decisions, matrix }) => chart?.kind === 'scatter' ? scatterLines
   : decisions ? decisions.length * decisionLines
-  : (items ?? steps ?? table?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
+  : (items ?? steps ?? table?.rows ?? matrix?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
 
 /** The longest text that still counts as the line below the title of an opening slide. */
 const subtitle = 120

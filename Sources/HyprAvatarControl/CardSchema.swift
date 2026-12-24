@@ -46,6 +46,7 @@ extension Card {
           ], ["items"]), "A comparison side by side, such as before and after"),
       "decisions": Decision.schema,
       "board": Board.schema,
+      "matrix": Matrix.schema,
       "table": object(
         [
           "columns": row,
@@ -88,7 +89,7 @@ extension Card {
     ])
     schema["description"] =
       "A slide from text and values. Use at most one of " + contents
-      + ". Send all fields of the card again to change it. As long as only values, dates, states, ratings, answers, lanes, notes of steps, tasks, boxes and events "
+      + ". Send all fields of the card again to change it. As long as only values, dates, states, ratings, answers, lanes, cells of a matrix, notes of steps, tasks, boxes and events "
       + "or the caption differ, it stays and they move to the new ones, also from slide to slide of a talk. Any other change makes a new slide."
     return schema
   }
