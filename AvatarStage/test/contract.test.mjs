@@ -5,7 +5,7 @@ import contract from './contract.json' with { type: 'json' }
 import { shots } from '../src/camera.mjs'
 import { values } from '../src/cards/face.mjs'
 import { effects as transitions } from '../src/display/blend.mjs'
-import { stepOf } from '../src/display/layout.mjs'
+import { sizes } from '../src/display/layout.mjs'
 import { projections } from '../src/display/projection.mjs'
 import { track } from '../src/display/track.mjs'
 import { durations } from '../src/effects/effects.mjs'
@@ -17,7 +17,7 @@ import { surface } from './surface.mjs'
 test('the stage knows every name of the app and no other', () => {
   const tables = { gestures, moods: { neutral: {}, ...moods }, effects: durations, cameras: shots, notices: colours, projections, transitions }
   for (const [kind, table] of Object.entries(tables)) assert.deepEqual(Object.keys(table).sort(), contract[kind].toSorted(), kind)
-  assert.deepEqual(contract.sizes.map(stepOf), [0, 1, 2])
+  assert.deepEqual(Object.keys(sizes), contract.sizes, 'sizes, the smallest first')
 })
 
 test('every notice has a sign', () => {
