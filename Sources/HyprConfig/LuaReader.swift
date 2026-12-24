@@ -22,13 +22,28 @@ package enum LuaReader {
           lines[#lines+1] = line
         end
       end
-      local source = io.read(262145) or ""
-      assert(#source <= 262144 and source:byte(1) ~= 27, "Expected Lua source up to 256 KiB")
-      local config = assert(loadstring(source,"@config.lua"))
-      \#(declarations)
-      debug.sethook(function() error("Instruction budget exceeded") end,"",1000000)
-      config()
-      io.write(table.concat(lines,"\n"))
+      local function load()
+        local source = io.read(262145) or ""
+        assert(#source <= 262144 and source:byte(1) ~= 27, "Expected Lua source up to 256 KiB")
+        local config = assert(loadstring(source,"@config.lua"))
+        \#(declarations)
+        debug.sethook(function() error("Instruction budget exceeded") end,"",1000000)
+        config()
+        debug.sethook()
+      end
+      local function fault(problem)
+        debug.sethook()
+        local level, frame = 2, nil
+        repeat
+          frame = debug.getinfo(level, "Sl")
+          level = level + 1
+        until not frame or frame.source == "@config.lua"
+        return "fault\t" .. (frame and frame.currentline or "") .. "\t" .. tostring(problem)
+      end
+      local ok, problem = xpcall(load, fault)
+      if not ok and problem:sub(1, 6) ~= "fault\t" then problem = "fault\t\t" .. problem end
+      io.write(ok and table.concat(lines,"\n") or problem)
+      os.exit(ok and 0 or 1)
       """#
 
     let process = Process()
@@ -64,6 +79,6 @@ package enum LuaReader {
     if process.terminationReason == .uncaughtSignal, process.terminationStatus == SIGTERM {
       return CommandError("Lua configuration timed out")
     }
-    return CommandError(output.isEmpty ? "Lua interpreter failed" : String(output.prefix(512)))
+    return LuaFault.reported(output)
   }
 }

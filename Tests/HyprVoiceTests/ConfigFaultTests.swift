@@ -35,7 +35,7 @@ private func fault(_ source: String) throws -> String {
     ("\nreplace('com.example.*','a','b')", "2: Expected * or an exact app bundle ID in replace"),
     ("bind('rightalt','voice.hold')\nbind('x','voice.cancel')", "2: Invalid shortcut"),
     ("\nword('*',' Name')", "2: Invalid dictionary entry"),
-    ("\n\nword('*', 3)", "3: Invalid app or word declaration"),
+    ("\n\nword('*', 3)", "3: Invalid declaration"),
     ("option('locale' 'de')", "1: ')' expected"),
     ("\noption('locale", "2: unfinished string"),
     ("\noptoin('locale','de')", "2: attempt to call a nil value"),
@@ -72,7 +72,7 @@ private func fault(_ source: String) throws -> String {
     let parts = call.split(separator: ", ", maxSplits: 1)
     let message = try fault("local t = {['\(key)']=\(parts[0])}\nt['\(key)'](\(parts[1]))")
     let reason =
-      parts[0] == "option" ? "Invalid control character" : "Invalid app or word declaration"
+      parts[0] == "option" ? "Invalid control character" : "Invalid declaration"
     #expect(message == "config.lua:2: " + reason, "\(key) \(call)")
   }
 }

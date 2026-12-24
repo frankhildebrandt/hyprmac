@@ -13,7 +13,7 @@ extension BrowserSettings {
         assert(type(options) == "table", "Expected window options")
         local types = {workspace="string", mode="string", restore="boolean", autostart="boolean"}
         for k,v in pairs(options) do
-          assert(types[k] == type(v), "Invalid window option: "..tostring(k))
+          assert(types[k] == type(v), "Invalid window option")
         end
         local restore = options.restore
         if restore == nil then restore = true end

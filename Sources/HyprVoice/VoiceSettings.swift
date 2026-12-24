@@ -100,7 +100,7 @@ package struct VoiceSettings: Sendable {
     let declarations = try VoiceDeclaration.read(url)
     var line: String?
     do { return try collect(declarations, line: &line) } catch let error as CommandError {
-      throw ConfigFault.at(line, error.message)
+      throw LuaFault.at(line, error.message)
     }
   }
 
@@ -228,7 +228,7 @@ extension VoiceSettings {
   /// The message ends with the shortcut, which is a value from the file.
   func unavailableShortcut(_ error: CommandError) -> CommandError {
     let line = bindingLines.first { error.message.hasSuffix(" " + $0.key) }?.value
-    return ConfigFault.at(line, "Shortcut unavailable")
+    return LuaFault.at(line, "Shortcut unavailable")
   }
 
   package var carbon: [String: [String]] { bindings.filter { $0.key != "rightalt" } }

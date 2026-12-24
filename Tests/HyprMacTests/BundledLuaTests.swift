@@ -32,7 +32,8 @@ private func read(interpreter script: String) throws -> [[String]] {
   ("exec /bin/sleep 20", "Lua configuration timed out"),
   ("exit 3", "Lua interpreter failed"),
   ("kill -SEGV $$", "Lua interpreter failed"),
-  ("echo 'config.lua:1: Expected a list'; exit 1", "config.lua:1: Expected a list\n"),
+  ("echo 'luajit: broken'; exit 1", "Lua interpreter failed"),
+  ("printf 'fault\\t2\\tExpected a list'; exit 1", "config.lua:2: Expected a list"),
 ])
 func aFailedReadAlwaysNamesAReason(_ script: String, _ message: String) throws {
   let error = #expect(throws: CommandError.self) { try read(interpreter: script) }

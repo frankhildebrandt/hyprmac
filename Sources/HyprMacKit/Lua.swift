@@ -13,7 +13,7 @@ enum Lua {
     local function action(name, command, ...)
       assert(not collect, "An action cannot define another action")
       assert(type(name) == "string" and name ~= "", "Expected an action name")
-      assert(not names[name], "Duplicate action name: "..name)
+      assert(not names[name], "Duplicate action name")
       names[name] = true
       local count = 0
       collect = function(...)
@@ -22,7 +22,7 @@ enum Lua {
       end
       if type(command) == "function" then command() else run(command, ...) end
       collect = nil
-      assert(count > 0, "Action without a command: "..name)
+      assert(count > 0, "Action without a command")
     end
     """#
 
@@ -63,7 +63,7 @@ enum Lua {
           assert(type(options) == "table" and select("#", ...) == 0, "Expected workspace options")
           for key, value in pairs(options) do
             if key ~= "apps" and key ~= "weights" then
-              assert(key == "monitor" or key == "layout", "Unknown workspace option: "..tostring(key))
+              assert(key == "monitor" or key == "layout", "Unknown workspace option")
               assert(type(value) == "string", "Expected a string for "..key)
             end
           end
