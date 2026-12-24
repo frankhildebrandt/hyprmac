@@ -21,6 +21,7 @@
 :root {
   color-scheme: dark;
   --bg: #0c0b12;
+  --panel: #15141e;
   --ink: #f7f7fa;
   --muted: #a9aab5;
   --line: #22242b;
@@ -30,6 +31,7 @@
   --accent: #ff6986;
   --display: Unbounded, Geist, system-ui, sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
+  --page: min(97% - 14px, 1666px);
   font:
     16px/1.6 Geist,
     system-ui,
@@ -94,10 +96,6 @@ svg {
   color: white;
   background: #9c2149;
 }
-.wrap {
-  width: min(1240px, 88%);
-  margin-inline: auto;
-}
 .skip:not(:focus),
 .sr-only {
   position: absolute;
@@ -109,11 +107,6 @@ svg {
 .skip:focus {
   padding: 10px;
   text-align: center;
-}
-@media (max-width: 700px) {
-  .wrap {
-    width: calc(100% - 40px);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,

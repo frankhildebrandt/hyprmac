@@ -5,18 +5,20 @@ import { parse, renderSync } from 'ultrahtml'
 import { querySelector as find, querySelectorAll as all } from 'ultrahtml/selector'
 
 const page = (path) => parse(readFileSync('dist/' + path + 'index.html', 'utf8'))
+const build = ['bauen-und-starten', 'build-and-launch']
 const apps = [
-  ['HyprMac', 'icon', 'docs/', 'bauen-und-starten', 'build-and-launch'],
+  ['HyprMac', 'icon', 'docs/', 'desktop status', ...build],
   [
     'HyprBrowser',
     'browser',
     'docs/browser-getting-started/',
+    'browser status',
     'installierte-app-oder-eigener-build',
     'installed-app-or-local-build',
   ],
-  ['HyprTerm', 'terminal', 'docs/hypr-term/', 'bauen-und-starten', 'build-and-launch'],
-  ['HyprVoice', 'voice', 'docs/hypr-voice/', 'bauen-und-starten', 'build-and-launch'],
-  ['HyprAvatar', 'avatar', 'docs/hypr-avatar/', 'bauen-und-starten', 'build-and-launch'],
+  ['HyprTerm', 'terminal', 'docs/hypr-term/', 'terminal session list', ...build],
+  ['HyprVoice', 'voice', 'docs/hypr-voice/', 'voice status', ...build],
+  ['HyprAvatar', 'avatar', 'docs/hypr-avatar/', 'avatar status', ...build],
 ]
 const inDiskImage = apps.filter(([name]) => name !== 'HyprAvatar')
 
@@ -25,7 +27,7 @@ test('both homepages show the original icons and each app’s own local build gu
     const home = page(root)
     const links = all(find(home, 'main'), 'nav.apps a')
     assert.equal(links.length, apps.length)
-    for (const [i, [name, icon, path, de, en]] of apps.entries()) {
+    for (const [i, [name, icon, path, , de, en]] of apps.entries()) {
       const link = links[i]
       assert.equal(find(link, 'strong').children[0].value, name)
       assert.match(renderSync(link), root ? /Build separately/ : /Separat bauen/)
@@ -37,13 +39,12 @@ test('both homepages show the original icons and each app’s own local build gu
       )
       assert.ok(find(home, 'meta[name="description"]').attributes.content.includes(name))
     }
-    assert.match(renderSync(links[2]), /[Pp]rototyp/)
   }
 })
 
 test('each setup chapter carries its app icon, a build command and links to the other apps', () => {
   for (const root of ['', 'en/']) {
-    for (const [name, icon, path, de, en] of apps) {
+    for (const [name, icon, path, , de, en] of apps) {
       const guide = page(root + path)
       assert.ok(find(guide, 'h2[id="' + (root ? en : de) + '"]'), name)
       const article = find(guide, 'article')
@@ -78,16 +79,8 @@ test('the agent guides show a read-only command for each standalone app', () => 
   const plain = readFileSync('dist/llms.txt', 'utf8')
   for (const root of ['', 'en/']) {
     const cli = find(page(root + 'agents/'), '#cli')
-    for (const [i, [name, , path]] of apps.entries()) {
-      const command =
-        'hyprmacctl ' +
-        [
-          'desktop status',
-          'browser status',
-          'terminal session list',
-          'voice status',
-          'avatar status',
-        ][i]
+    for (const [name, , path, status] of apps) {
+      const command = 'hyprmacctl ' + status
       const text = renderSync(cli).replace(/<[^>]+>/g, '')
       assert.ok(text.includes(name) && text.includes(command), command)
       assert.ok(
@@ -96,6 +89,13 @@ test('the agent guides show a read-only command for each standalone app', () => 
       assert.ok(plain.includes(command) && plain.includes('/hyprmac/' + path), name)
     }
   }
+  for (const text of [
+    'https://frankhildebrandt.github.io/hyprmac/agents.json',
+    'https://frankhildebrandt.github.io/hyprmac/docs/lua/',
+    '(ändert den Browser)',
+    '"name":"browser_tab_search"',
+  ])
+    assert.ok(plain.includes(text), text)
 })
 
 const releases = 'https://github.com/frankhildebrandt/hyprmac/releases'

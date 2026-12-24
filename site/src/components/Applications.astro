@@ -27,7 +27,7 @@ const text = ui[lang]
 
 <style>
   .apps {
-    width: min(97% - 14px, 1666px);
+    width: var(--page);
     margin: 7px auto;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -61,7 +61,7 @@ const text = ui[lang]
         color-mix(in srgb, var(--tint) 14%, transparent),
         transparent 68%
       ),
-      #15141e;
+      var(--panel);
   }
   a:is(:hover, :focus-visible) {
     border-color: var(--tint);
