@@ -62,9 +62,10 @@ test('a new note leaves every box where it is', () => {
 
 test('the words of a link and of its way back stand on different sides', () => {
   const flow = { nodes: nodes(3), links: linked([0, 1, 'Anfrage'], [1, 0, 'Antwort'], [1, 2, 'SQL']) }
-  for (const room of [box, { ...box, width: 700 }]) assert.deepEqual(planned(flow, room).links.map(({ side }) => side ? 1 : 0), [1, 1, 0])
-  const [there, back] = planned(flow).links
-  assert.equal(there.side, -back.side)
+  for (const room of [box, { ...box, width: 700 }]) assert.deepEqual(planned(flow, room).links.map(({ place }) => place ? 1 : 0), [1, 1, 0])
+  const [there, back] = planned(flow).links, [upper, lower] = [there, back].map(({ way }) => way.at(way.length / 2).point[1]).sort((a, b) => a - b), middle = (upper + lower) / 2
+  const sides = [there, back].map(({ place }) => Math.sign(place.y + place.height / 2 - middle))
+  assert.deepEqual(sides.toSorted(), [-1, 1])
 })
 
 test('a long word gets a wide box instead of small texts everywhere', () => {

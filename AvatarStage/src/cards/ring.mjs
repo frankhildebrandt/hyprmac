@@ -11,6 +11,8 @@ function layout({ chart: { values } }, box) {
     rows: values.map((_, i) => ({ x: left, y: top + i * height, width: box.x + box.width - left, height })),
   }
 }
+const sum = list => list.reduce((a, b) => a + b, 0)
+
 export const values = ({ chart }) => chart.values.map(entry => entry.value)
 export const areas = (context, card, box) =>
   layout(card, box).rows.map(({ x, y, width, height }) => ({ x: x - 20, y: y + 4, width: width + 20, height: height - 8 }))
@@ -18,7 +20,7 @@ export const areas = (context, card, box) =>
 export function paint(context, card, box, now, locale) {
   const { values, unit } = card.chart, { radius, middle, rows } = layout(card, box)
   const amounts = values.map((_, i) => Math.max(0, now.value(i))), digits = decimals(values.map(entry => entry.value), unit)
-  const whole = Math.max(1e-9, values.reduce((sum, entry) => sum + entry.value, 0), amounts.reduce((a, b) => a + b, 0))
+  const whole = Math.max(1e-9, now.glide(sum), sum(amounts))
   if (unit !== '%') centre(context, card, amounts, { middle, radius, digits, locale }, now)
   let angle = -Math.PI / 2
   rows.forEach(({ x, y, width, height }, i) => {
@@ -44,14 +46,14 @@ export function paint(context, card, box, now, locale) {
 
 /** The sum stands in the middle, or the share of the chosen part. */
 function centre(context, { chart: { values, unit } }, amounts, { middle: [x, y], radius, digits, locale }, now) {
-  const sum = amounts.reduce((a, b) => a + b, 0), progress = now.enter(3)
+  const all = sum(amounts), progress = now.enter(3)
   const write = (text, opacity) => {
     const words = fit(context, text, { width: radius * 1.15, size: radius * .36, least: radius * .12, weight: 700 })
     rise(context, words, { x, y: y - words.size * .6, colour: ink, progress, align: 'center', opacity })
   }
-  write(format(sum, digits, locale) + (unit ? ' ' + unit : ''), 1 - values.reduce((all, _, i) => all + now.chosen(i), 0))
+  write(format(all, digits, locale) + (unit ? ' ' + unit : ''), 1 - sum(values.map((_, i) => now.chosen(i))))
   amounts.forEach((amount, i) => {
-    if (now.chosen(i)) write(format(100 * amount / Math.max(1e-9, sum), 0, locale) + ' %', now.chosen(i))
+    if (now.chosen(i)) write(format(100 * amount / Math.max(1e-9, all), 0, locale) + ' %', now.chosen(i))
   })
 }
 

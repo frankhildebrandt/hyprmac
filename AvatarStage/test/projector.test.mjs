@@ -9,7 +9,7 @@ const close = (x, y) => assert.ok(Math.abs(x - y) < 1e-6, 'Expected ' + x + ' to
 
 async function show(size, side = 'right', aspect = 1.7, mark = subject, room) {
   const scene = new Scene(), screen = display(scene, assert.fail, load)
-  const draw = time => screen.draw(time, mark, aspect, 1.5, room)
+  const draw = time => screen.draw(time, mark, 1.5, { aspect, room })
   const slide = { source: 'slide', size, side, zoom: 1 }
   screen.set(slide)
   await screen.settled()
@@ -127,7 +127,7 @@ test('a large display ten centimetres past the gallery limit opens fully suspend
   screen.set({ source: 'slide', size: 'large', side: 'right', zoom: 1 })
   await screen.settled()
   for (const time of [0, 2]) {
-    screen.draw(time, subject, 1.7, 1.5, gallery)
+    screen.draw(time, subject, 1.5, { aspect: 1.7, room: gallery })
     const projector = scene.getObjectByName('Projector')
     close(projector.getWorldPosition(new Vector3()).y, .42 - .23)
   }
@@ -140,7 +140,7 @@ test('the projector lifts and lands smoothly as the room changes around an open 
   let previous = 0
   for (const [start, room] of [[3, cabin], [5, gallery]]) {
     for (let frame = 0; frame <= 90; frame++) {
-      screen.draw(start + frame / 60, subject, 1.7, 1.5, room)
+      screen.draw(start + frame / 60, subject, 1.5, { aspect: 1.7, room })
       const height = device.getWorldPosition(new Vector3()).y
       assert.ok(Math.abs(height - previous) < .025, 'jump at ' + (start + frame / 60))
       previous = height
@@ -153,11 +153,22 @@ test('the projector lifts and lands smoothly as the room changes around an open 
 test('the contact shadow fades on the floor while the projector rises', async () => {
   const { screen, panel } = await show('large')
   const shadow = panel.getObjectByName('Contact shadow')
-  for (const time of [3, 3.45]) screen.draw(time, subject, 1.7, 1.5, gallery)
+  for (const time of [3, 3.45]) screen.draw(time, subject, 1.5, { aspect: 1.7, room: gallery })
   assert.ok(shadow.visible)
   close(shadow.getWorldPosition(new Vector3()).y, .003)
   close(shadow.material.uniforms.alpha.value, .5)
   close(panel.getObjectByName('Glass').material.uniforms.alpha.value, 1)
-  screen.draw(5, subject, 1.7, 1.5, gallery)
+  screen.draw(5, subject, 1.5, { aspect: 1.7, room: gallery })
   assert.ok(!shadow.visible)
+})
+
+test('a projector outside the walking area leaves a cropped picture together with its slide', async () => {
+  const room = { minX: -1, maxX: 1, minZ: 1, maxZ: 2 }
+  const { screen, panel, draw } = await show('large', 'right', .5625, subject, room)
+  assert.equal(screen.foreground, panel)
+  for (const time of [2.1, 4]) screen.draw(time, subject, 1.5, { aspect: .5625, room, isCropped: true })
+  assert.equal(panel.visible, false)
+  assert.equal(screen.foreground, undefined)
+  for (const time of [4.1, 6]) draw(time)
+  assert.equal(screen.foreground, panel)
 })

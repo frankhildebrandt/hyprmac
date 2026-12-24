@@ -40,7 +40,7 @@ done
 bash scripts/check-icon.sh "$bundle"
 codesign --verify --strict "$bundle"
 codesign --verify --strict "$cli"
-help="$("$cli" --help)"
+help="$(bash scripts/bundle-help.sh "$bundle" "$cli")"
 for action in status dictionary 'word set <target> <spelling> <variants> <sharing>' 'word remove <target> <spelling>' 'context <bundle> <mode>'; do
   grep -Fq "hyprmacctl voice $action " <<<"$help"
 done

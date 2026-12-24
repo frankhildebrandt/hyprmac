@@ -20,11 +20,12 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
       Action(
         "voice.word.set", ["target", "spelling", "variants", "sharing"],
         "Request a saved spelling for * or a bundle ID. Pass variants as a JSON array string and sharing as local or cloud. Requires local confirmation and separate sharing consent.",
-        stringFields: ["target", "spelling", "variants", "sharing"]),
+        stringFields: ["target", "spelling", "variants", "sharing"],
+        choices: ["sharing": VoiceWordCommand.Sharing.allCases.map(\.rawValue)]),
       Action(
         "voice.word.favorite", ["target", "spelling", "favorite"],
         "Request favorite status (on or off) for a personal spelling. Requires local confirmation.",
-        stringFields: ["target", "spelling", "favorite"]),
+        stringFields: ["target", "spelling", "favorite"], choices: ["favorite": ["on", "off"]]),
       Action(
         "voice.word.remove", ["target", "spelling"],
         "Request removal of a personal spelling for * or a bundle ID. Requires local confirmation.",
@@ -32,7 +33,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
       Action(
         "voice.context", ["bundle", "mode"],
         "Request a persistent field context rule for one app bundle ID (off, local, cloud, lua). Requires local confirmation. Never returns field text.",
-        stringFields: ["bundle", "mode"]),
+        stringFields: ["bundle", "mode"], choices: ["mode": contextModes]),
       Action(
         "voice.download", ["model"],
         "Request apple, apple-dictation, whisper-tiny, whisper-base, whisper-small or parakeet. Requires local confirmation.",
@@ -48,6 +49,8 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
         "voice.cancel_download", [],
         "Request cancellation of a Whisper or Parakeet download. Requires local confirmation."),
     ] + UpdateCommand.actions("voice")
+
+  package static let contextModes = ["off", "local", "cloud", "lua"]
 
   private var summary: String {
     switch self {

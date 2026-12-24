@@ -49,9 +49,7 @@ struct MovieClip: Sendable {
   private init(header: Header, data: Data) { (self.header, self.data) = (header, data) }
 
   /// One line of JSON, then the frames.
-  func write(to file: URL) throws {
-    try (JSONEncoder().encode(header) + Data([10]) + data).write(to: file, options: .atomic)
-  }
+  var encoded: Data { get throws { try JSONEncoder().encode(header) + Data([10]) + data } }
 
   private static func read(_ movie: URL) async throws -> MovieClip {
     let asset = AVURLAsset(url: movie)

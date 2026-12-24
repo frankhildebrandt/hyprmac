@@ -36,7 +36,7 @@ func everyExampleOfTheManualIsAValidCommand(_ docs: String, _ chapter: String) t
 }
 
 /// Every slide appears without a problem.
-@MainActor @Test(arguments: ["avatar-show.json", "avatar-talk.md"])
+@MainActor @Test(arguments: ["avatar-show.json", "avatar-talk.md", "avatar-status.json"])
 func theExampleTalksRunToTheirEnd(_ name: String) throws {
   let file = root.appending(path: "Examples/" + name).path
   let fixture = try RuntimeFixture()

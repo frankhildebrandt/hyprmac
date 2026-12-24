@@ -11,6 +11,8 @@ struct MarkdownSlide {
   private var code: String?
   /// A flowchart of Mermaid.
   private var flow: String?
+  /// A sequence diagram of Mermaid.
+  private var sequence: String?
   private var pictures: [Message] = []
   private var notes: [String] = []
   private var words: [String] = []
@@ -46,12 +48,14 @@ struct MarkdownSlide {
       extras.merge(try Self.decoded(text)) { $1 }
     case .code(let text, language: "mermaid") where Mermaid.isFlowchart(text):
       try Self.set(&flow, text, "flowchart")
+    case .code(let text, language: "mermaid") where MermaidSequence.fitsCard(text):
+      try Self.set(&sequence, text, "sequence diagram")
     case .code(let text, _): try Self.set(&code, text, "block of source code")
     case .comment(let text): note(text)
     }
   }
 
-  /// The points, the table, the source code, the flowchart and several pictures. A card accepts only one of them.
+  /// The points, the table, the source code, the diagrams and several pictures. A card accepts only one of them.
   private var content: Message {
     var content = list.fields
     if let columns = rows.first {
@@ -59,6 +63,7 @@ struct MarkdownSlide {
     }
     content["code"] = code
     content["flow"] = flow
+    content["sequence"] = sequence
     content["pictures"] = pictures.count > 1 ? pictures : nil
     return content
   }

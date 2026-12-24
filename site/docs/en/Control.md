@@ -15,7 +15,7 @@ action once with typed parameters, results, and errors. In the [Lua configuratio
 
 | Target | Domains | Example |
 | --- | --- | --- |
-| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation` | `workspace.focus` |
+| HyprMac | `app`, `config`, `desktop`, `events`, `window`, `workspace`, `layout`, `animation`, `launcher`, `action` | `workspace.focus` |
 | [HyprBrowser](BrowserInteraction.md) | `browser` | `browser.window.activate` |
 | [HyprTerm](HyprTerm.md#control-and-security) | `terminal` | `terminal.copy` |
 | [HyprVoice](HyprVoice.md) | `voice` | `voice.status` |
@@ -64,6 +64,60 @@ already open. The socket carries no terminal text, clipboard data or keystrokes.
 
 [HyprKeepr](HyprKeepr.md#cli-and-mcp) runs without an IPC server. The program
 has its own CLI commands and its own MCP server, started with `hyprkeepr mcp`.
+
+## Tool discovery
+
+[`--toolsets`](GettingStarted.md#choose-mcp-toolsets) limits the MCP server’s
+instructions, tool list and change notifications to the selected apps.
+A `tools/call` for an excluded app returns `-32601` even before the first
+`tools/list`. The server neither checks whether that app is installed nor
+contacts its socket. Without this option, it includes all available apps.
+
+Before a CLI command or `tools/call`, `hyprmacctl` requests `tools/catalog`
+with empty parameters only on the target app’s private socket. Discovery
+starts no apps and reads neither focus nor status data. The client waits up
+to five seconds for the catalog. On timeout it reports the connection error
+and sends no action. It never retries an action it has sent.
+
+For `--help`, `tools/list` and background checks, the client queries apps in
+parallel with a shared 250 ms deadline. Only full checks can trigger a tool
+list change notification.
+
+When multiple HyprTerm processes share the bundle ID, exactly one must have
+finished launching as a regular app at `/Applications/HyprTerm.app`.
+Otherwise its tools stay hidden. A single development build can advertise
+its catalog. Terminal actions still require the regular installation and,
+depending on the command, focus.
+
+The running server supplies the catalog even if its build was removed or
+replaced. For closed apps the client checks known bundles in `/Applications`
+first, then `~/Applications`. If an older app lacks a catalog or returns
+`-32601` (method not found), the client uses the built-in set of commands
+that predates catalogs. Later additions require a catalog. The same applies
+to a known running app without a reachable socket. Invalid catalogs,
+interrupted replies and timeouts hide the affected app from the list.
+
+[Catalog version 1](Architecture.md#tool-catalogs) contains the bundle ID
+and each command's method name, description, field order and input schemas.
+A valid catalog replaces all previous commands for that app. The client
+accepts up to 512 KiB and 256 commands per app, restricted to its own
+domains and supported schema types. Command and field descriptions allow
+up to 1024 UTF-8 bytes each, with no control characters or line breaks.
+New domains or incompatible formats require a client update.
+
+MCP checks required fields and JSON types before converting arguments to
+IPC text. Extra fields are invalid. Boolean fields take `true` or `false`.
+Numeric fields take JSON numbers. Objects must be passed as objects.
+For a string field such as `value` in `terminal_view_set`, even a font size
+must be a string. CLI and MCP check the published field constraints. The
+app decides what the values mean, including the allowed font size range,
+even when field names and types stay the same. Local confirmations still apply.
+
+The stdio server advertises `tools.listChanged: true` during `initialize`.
+After `notifications/initialized`, it checks catalogs about once per second
+even when input is idle. When tools change, it sends
+`notifications/tools/list_changed`. The client can then refresh with
+`tools/list`. Reconnect clients that keep a cached list.
 
 ## App updates
 
@@ -522,20 +576,38 @@ Recording settings. Only the user can grant permission there.
 | --- | --- | --- |
 | `hyprmacctl workspace set_rule chat portrait master` | `workspace.set_rule` | `workspace_set_rule` |
 | `hyprmacctl workspace clear_rule chat` | `workspace.clear_rule` | `workspace_clear_rule` |
+| `hyprmacctl workspace set_apps chat '2:com.example.a,com.example.b+com.example.c'` | `workspace.set_apps` | `workspace_set_apps` |
+| `hyprmacctl workspace clear_apps chat` | `workspace.clear_apps` | `workspace_clear_apps` |
 
-The first action expects `workspace`, `monitor`, and `layout`. The second expects only
-`workspace`. All parameters are strings. `monitor` accepts `main`, `portrait`, or a display
-UUID. Setting a rule through the API requires an initial layout of `dwindle` or `master`.
-Existing workspaces keep their layout. Removing a rule releases the binding and preserves the
-current location.
+All parameters are strings. `workspace.set_rule` expects `workspace`, `monitor` (`main`,
+`portrait` or a display UUID) and `layout` (`dwindle` or `master`). Existing workspaces keep
+their current layout and [fixed app positions](Workspaces.md#fixed-app-positions).
 
-Both actions apply until the next successful Lua reload or app restart. When tiling is paused,
+`workspace.set_apps` replaces the app list on an existing rule. Supply `workspace` and
+`apps`. Commas separate rows and plus signs separate bundle IDs within a row. A number
+followed by a colon sets the row's weight, which defaults to `1`. The value for the
+[Lua example](Lua.md#fixed-app-positions) is
+`37:com.example.a,37:com.example.b,26:com.example.c+com.example.d`. An invalid or duplicate
+identifier leaves the rule unchanged.
+
+The position of `workspace` in Lua determines its priority relative to window rules,
+even if you add, clear or replace the app list later. A new rule created with
+`workspace.set_rule` comes after all Lua window rules.
+
+Both clear commands expect only `workspace`. `workspace.clear_apps` removes the app positions
+and keeps the display binding. `workspace.clear_rule` removes the entire rule. The workspace
+stays in its current location.
+
+All four actions apply until the next successful Lua reload or app restart. When tiling is paused,
 during a gesture, or while displays are changing, [placement](Workspaces.md#display-rules) waits
 for the next stable reconciliation.
 
 `desktop.status` reports the last confirmed main display UUID in `primaryDisplay` and rules by
 workspace name in `workspaceRules`. Each entry contains `monitor`, `initialLayout`, and
-`pending`. `display` gives the actual assignment, if any. When tiling is stable and active,
+`pending`. For fixed app positions, `apps` contains a list of bundle IDs per row, including
+single-app rows. `weights` contains the weights in the same order. Both fields describe the
+rule regardless of current occupancy. `display` gives the actual assignment, if any.
+When tiling is stable and active,
 `targetDisplay` shows the resolved destination and `fallback` indicates whether the main display
 is standing in. `pending` is true when the assignment is pending or there's currently no
 confirmed target. `windows[].atTarget` separately reports whether individual windows have
@@ -561,6 +633,23 @@ corresponding key. The object is empty during a pause or display reconciliation.
 the last workspace you left even if it's empty. If there's no destination, active tiling accepts
 the command without changing focus. All three names remain available for `workspace.focus`. Use
 `hyprmacctl workspace focus last` to open the workspace named `last`.
+
+### Global search
+
+The [search](GettingStarted.md#global-search) only runs commands that the CLI and MCP offer too.
+
+| CLI | MCP | Effect |
+| --- | --- | --- |
+| `launcher show` | `launcher_show` | Opens the search or closes it again. |
+| `launcher list` | `launcher_list` | Returns `entries` with `kind`, `title`, and the commands in `steps`. |
+| `window activate <ID>` | `window_activate` with `window` | Brings any open window forward. |
+| `action run Calendar` | `action_run` with `name` | Runs a [Lua action](Lua.md#actions-for-the-search). |
+| `app open com.apple.mail` | `app_open` with `bundle` | Opens an installed app. |
+
+`launcher.list` contains private window titles, which `desktop.status` leaves out. Browser tabs
+aren't part of the list. Use `browser.tab.search` for them. Unlike `window.focus`,
+`window.activate` works while tiling is paused. Use IDs from `launcher.list` or
+`desktop.status`.
 
 ### Directional navigation
 
@@ -611,9 +700,10 @@ accepts only methods registered for it. A connection carries one line of
 [JSON-RPC 2.0](https://www.jsonrpc.org/specification) and at most one response. Notifications
 receive no response. Event subscriptions on the same connection are planned for later.
 
-The desktop, browser and dictation endpoints are `~/.hyprmac/control.sock`,
-`~/.hyprbrowser/control.sock` and `~/.hyprvoice/control.sock`. Each process
-locks its own directory. The current user owns it and group and other access are disabled. The
+The desktop, browser, dictation and stage use `control.sock` under
+`~/.hyprmac`, `~/.hyprbrowser`, `~/.hyprvoice` and `~/.hypravatar`.
+HyprTerm uses `/private/tmp/hyprterm-<UID>-<PID>/control.sock`.
+Each process locks its own directory. The current user owns it and group and other access are disabled. The
 socket mode is `0600`. The server checks the client's user ID. This cannot distinguish different
 programs running as the same user.
 
@@ -649,7 +739,7 @@ declarations. Among other things, the loader validates the names and arguments o
 register successfully before HyprMac replaces the previous configuration. `desktop.status`
 reports errors under `configError`.
 
-The current version supports the [seven Lua functions](Lua.md#available-lua) for settings,
-shortcuts, and rules. Workspace templates, event handlers, custom commands, and layouts are
-ideas for later releases. There are no plans for a general IPC command to execute arbitrary Lua
+The current version supports the [Lua functions](Lua.md#available-lua) for settings, shortcuts,
+actions, and rules. Workspace templates, event handlers, and custom layouts are ideas for later
+releases. There are no plans for a general IPC command to execute arbitrary Lua
 code.

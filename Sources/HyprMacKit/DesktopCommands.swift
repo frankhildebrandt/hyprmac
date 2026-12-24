@@ -23,10 +23,13 @@ extension Desktop {
     {
       if current.layout == .master {
         current.masterRatio = ratio
-      } else if case .branch(let horizontal, _, let first, let second) = current.tree {
-        current.tree = .branch(horizontal: horizontal, ratio: ratio, first, second)
       } else {
-        throw CommandError("No split")
+        try current.resizeDwindle(excluding: hidden.union(excluding)) { tree in
+          guard case .branch(let horizontal, _, let first, let second, let share) = tree else {
+            throw CommandError("No split")
+          }
+          return .branch(horizontal: horizontal, ratio: ratio, first, second, share: share)
+        }
       }
       current.maximized = false
       return

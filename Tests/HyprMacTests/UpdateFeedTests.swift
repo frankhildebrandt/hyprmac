@@ -45,6 +45,33 @@ private func python(_ script: String, arguments: [String] = []) throws -> Data {
   }
 }
 
+@Test func aDistributionWithoutAnAppCatalogFailsVerification() throws {
+  let data = try python(
+    """
+    import payload, plistlib, tempfile
+    from pathlib import Path
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as folder, patch('payload.check_code'):
+        root = Path(folder)
+        (root / 'Applications').symlink_to('/Applications')
+        (root / 'Extras').mkdir()
+        (root / 'Extras/config.lua').write_text('example')
+        app = root / 'HyprMac.app/Contents'
+        resources = app / 'Resources'
+        resources.mkdir(parents=True)
+        info = dict(CFBundleIdentifier=payload.updates.identifier('HyprMac'))
+        (app / 'Info.plist').write_bytes(plistlib.dumps(info))
+        for item in ['LuaJIT.txt', 'Sparkle.txt']:
+            (resources / item).write_text('license')
+        payload.APPS = {'HyprMac': 'config'}
+        try:
+            payload.verify(root, '-')
+        except (SystemExit, FileNotFoundError) as error:
+            print(error)
+    """)
+  #expect(String(decoding: data, as: UTF8.self).contains("HyprTools.json"))
+}
+
 @Test func updatesUseTheBuildOfTheInstalledAppAndTheExactSignedDiskImage() throws {
   let data = try python(
     """

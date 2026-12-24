@@ -81,5 +81,5 @@ export function room(renderer, camera, root, report) {
     present(renderer, scene, camera, actors, separate && presentation, particleDepth)
   }
 
-  return { scene, actors, presentation, particles, wall, set, change, draw, settled: photos.settled }
+  return { scene, actors, presentation, particles, wall, set, change, draw, settled: photos.settled, postpone: photos.postpone }
 }

@@ -1,6 +1,6 @@
 /** Two or three sides of a comparison next to each other. */
-import { ratings, seal } from './rating.mjs'
-import { apart, densest, ink } from './style.mjs'
+import { seal } from './rating.mjs'
+import { apart, densest, ink, ratings } from './style.mjs'
 import { alike, fit, heightOf, rise } from './text.mjs'
 
 const gap = 44, padding = 46, head = 104

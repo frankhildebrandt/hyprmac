@@ -82,7 +82,7 @@ def verify(folder, team, gatekeeper=False):
         updates.validate(app, team != "-")
         resources = app / "Contents/Resources"
         required = [folder / "Extras" / (config + ".lua"), resources / "LuaJIT.txt",
-                    resources / "Sparkle.txt"]
+                    resources / "Sparkle.txt", resources / "HyprTools.json"]
         if name == "HyprTerm":
             required.append(resources / "ThirdParty.txt")
         if name == "HyprVoice":

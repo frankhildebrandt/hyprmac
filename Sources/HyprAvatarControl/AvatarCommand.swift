@@ -15,6 +15,13 @@ package enum Effect: String, CaseIterable, Codable, Sendable {
   case confetti, fireworks, sparkle, pulse, spotlight, beam, snow
 }
 
+/// How a command changes something that is either on or off.
+package enum SwitchMode: String, CaseIterable, Sendable {
+  case on, off, toggle
+
+  package func applied(to isOn: Bool) -> Bool { self == .toggle ? !isOn : self == .on }
+}
+
 package enum CameraShot: String, CaseIterable, Codable, Sendable {
   /// auto follows the size of the figure and of every prop on the stage.
   case auto, full, half, close, wide, side
@@ -30,6 +37,9 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case mood = "avatar.mood"
   case say = "avatar.say"
   case silence = "avatar.silence"
+  case microphone = "avatar.microphone"
+  case listVoices = "avatar.voice.list"
+  case setVoice = "avatar.voice.set"
   case askForVoiceKey = "avatar.voice.key"
   case effect = "avatar.effect"
   case move = "avatar.move"
@@ -57,6 +67,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case callAddon = "avatar.addon.call"
   case picture = "avatar.picture"
   case activate = "avatar.activate"
+  case console = "avatar.console"
   case reload = "avatar.reload"
   case quit = "avatar.quit"
 
@@ -81,6 +92,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .mood: [("mood", Self.choice(Mood.allCases.map(\.rawValue)))]
     case .say:
       [("text", Self.json(["type": "string", "minLength": 1, "maxLength": Speech.limit]))]
+    case .setVoice: [("voice", Self.json(VoicePatch.schema))]
+    case .microphone, .console: [("mode", Self.choice(SwitchMode.allCases.map(\.rawValue)))]
     case .effect: [("effect", Self.choice(Effect.allCases.map(\.rawValue)))]
     case .move: [("x", Self.number(Floor.x)), ("z", Self.number(Floor.z))]
     case .turn: [("yaw", Self.number(-360...360))]
@@ -91,7 +104,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .callProp: [("prop", Self.name(ScenePatch.idPattern))] + Self.call
     case .callAddon: [("addon", Self.name(AddonManifest.idPattern))] + Self.call
     case .installAddon: [("folder", Self.name("^/"))]
-    case .status, .silence, .askForVoiceKey, .resetScene, .removePhoto, .removeDisplay, .closeDeck,
+    case .status, .silence, .listVoices, .askForVoiceKey, .resetScene, .removePhoto, .removeDisplay,
+      .closeDeck,
       .cancelFilm, .listProps,
       .listAddons,
       .picture,
@@ -186,8 +200,14 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .mood:
       guard Mood(rawValue: values[0]) != nil else { throw CommandError("Unknown mood") }
     case .say:
-      guard values[0].count <= Speech.limit, values[0].contains(where: { !$0.isWhitespace }) else {
-        throw CommandError("Expected a text of up to \(Speech.limit) characters")
+      guard values[0].count <= Speech.limit, !Line.all(in: values[0]).isEmpty else {
+        throw CommandError(
+          "Expected words of up to \(Speech.limit) characters, not only directions or sounds")
+      }
+    case .setVoice: _ = try VoicePatch(values[0])
+    case .microphone, .console:
+      guard SwitchMode(rawValue: values[0]) != nil else {
+        throw CommandError("Expected on, off or toggle")
       }
     case .effect:
       guard Effect(rawValue: values[0]) != nil else { throw CommandError("Unknown effect") }
@@ -197,7 +217,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       try Self.check(values[0], Floor.x)
       try Self.check(values[1], Floor.z)
     case .turn: try Self.check(values[0], -360...360)
-    case .status, .silence, .askForVoiceKey, .resetScene, .removePhoto, .removeDisplay, .closeDeck,
+    case .status, .silence, .listVoices, .askForVoiceKey, .resetScene, .removePhoto, .removeDisplay,
+      .closeDeck,
       .cancelFilm, .listProps,
       .listAddons,
       .picture,

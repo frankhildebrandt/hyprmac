@@ -24,7 +24,7 @@ import Testing
 }
 
 @Test func aSentenceIsSentToGoogleWithoutTheKeyInItsAddress() throws {
-  let request = try GoogleVoice("de-DE-Chirp3-HD-Kore").request(for: "Guten Tag.", key: "secret")
+  let request = try Voice("de-DE-Chirp3-HD-Kore").request(for: "Guten Tag.", key: "secret")
   #expect(request.url?.absoluteString == "https://texttospeech.googleapis.com/v1/text:synthesize")
   #expect(request.value(forHTTPHeaderField: "X-Goog-Api-Key") == "secret")
   let content = try #require(request.httpBody)
@@ -39,13 +39,14 @@ import Testing
 
 @Test(arguments: ["Kore", "", "de-DE-", "de-DE-Kore?x", "de-DE-Chirp3 HD"])
 func aVoiceNeedsItsFullName(_ name: String) {
-  #expect(throws: CommandError.self) { try GoogleVoice(name) }
+  #expect(throws: CommandError.self) { try Voice(name) }
 }
 
 @Test func realLengthsReplaceTheUsualPace() {
   let long =
     "Heute zeige ich euch, was die neue Bühne alles kann, und warum es beim Erklären so viel Spaß macht, wenn die Bilder mitlaufen."
-  let speech = Speech("Hallo! \(long)", after: nil, lengths: ["Hallo!": 1, long: 10])
+  let speech = Speech(
+    "Hallo! \(long)", after: nil, lengths: ["Hallo!": 1, Line(stringLiteral: long): 10])
   #expect(speech.phrases.count == 3)
   #expect(speech.phrases[0].start == 0 && speech.phrases[0].end == 1)
   #expect(abs(speech.phrases[1].start - 1.45) < 1e-9 && abs(speech.seconds - 11.45) < 1e-9)
@@ -53,8 +54,8 @@ func aVoiceNeedsItsFullName(_ name: String) {
 
 private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   let desk = VoiceDesk(send: { try google.send($0) }, listen: { _, _ in [] })
-  desk.use(try GoogleVoice("de-DE-Chirp3-HD-Kore"))
-  desk.unlock("secret")
+  desk.use(try Voice("de-DE-Chirp3-HD-Kore"))
+  desk.unlock([.cloud: "secret"])
   return desk
 }
 
@@ -67,16 +68,29 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   let sound = try #require(desk.sound(of: "Eins. Zwei. Eins."))
   #expect(abs(sound.seconds - 2.4) < 1e-6 && desk.lengths == ["Eins.": 0.5, "Zwei.": 0.5])
   #expect(desk.sound(of: "Drei.") == nil)
-  desk.use(try GoogleVoice("de-DE-Chirp3-HD-Puck"))
+  desk.use(try Voice("de-DE-Chirp3-HD-Puck"))
   #expect(desk.lengths.isEmpty)
+}
+
+@Test func aSentenceThatFailedIsStillMissing() throws {
+  let google = FakeGoogle()
+  let desk = try desk(google)
+  google.answer(403)
+  try desk.prepare(["Eins."], patience: .seconds(10))
+  #expect(desk.lacks(["Eins."]) && desk.failure != nil)
+  google.answer(200)
+  try desk.prepare(["Eins."], patience: .seconds(10))
+  #expect(!desk.lacks(["Eins."]) && desk.lacks(["Eins. Zwei."]))
+  desk.unlock([:])
+  #expect(!desk.lacks(["Zwei."]))
 }
 
 @Test func withoutAKeyOrAVoiceNothingIsSent() throws {
   let google = FakeGoogle()
   let desk = try desk(google)
-  desk.unlock(nil)
+  desk.unlock([:])
   try desk.prepare(["Eins."], patience: .zero)
-  desk.unlock("secret")
+  desk.unlock([.cloud: "secret"])
   desk.use(nil)
   try desk.prepare(["Eins."], patience: .zero)
   #expect(google.requests.isEmpty)
@@ -110,7 +124,7 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   let fixture = try RuntimeFixture(
     config: config ?? #"option("voice", "de-DE-Chirp3-HD-Kore")"#, google: google, listen: listen)
   try fixture.runtime.start()
-  fixture.runtime.useVoiceKey("secret")
+  fixture.runtime.useVoiceKey("secret", for: .cloud)
   return fixture
 }
 
@@ -187,15 +201,15 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   #expect(fixture.shown.last?.speech != nil && fixture.sounds == [nil])
   let voice = try fixture.runtime.execute(["avatar.status"])["voice"] as? Message
   #expect(voice?["error"] as? String == "Google: API key not valid.")
-  #expect(voice?["name"] as? String == "de-DE-Chirp3-HD-Kore" && voice?["hasKey"] as? Bool == true)
+  #expect(voice?["voice"] as? String == "Kore" && voice?["hasKey"] as? Bool == true)
 }
 
 @MainActor @Test func theVoiceFollowsTheConfiguration() throws {
   let off = try AvatarSettings.read(from: #"option("voice", "off")"#)
   #expect(off.voice == nil)
   #expect(
-    try AvatarSettings.read(from: #"option("language", "it")"#).voice?.name
-      == "it-IT-Chirp3-HD-Kore")
+    try AvatarSettings.read(from: #"option("language", "it")"#).voice
+      == Voice("it-IT-Chirp3-HD-Kore"))
   #expect(throws: CommandError.self) { try AvatarSettings.read(from: #"option("voice", "Kore")"#) }
 }
 
@@ -219,7 +233,7 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   try fixture.runtime.start()
   _ = try await fixture.call("avatar.say", ["text": "Guten Tag."])
   #expect(google.keys == ["from-lua"])
-  fixture.runtime.useVoiceKey("entered")
+  fixture.runtime.useVoiceKey("entered", for: .cloud)
   _ = try await fixture.call("avatar.say", ["text": "Bis bald."])
   #expect(google.keys.last == "from-lua")
   let status = try Wire.encode(fixture.runtime.execute(["avatar.status"]))

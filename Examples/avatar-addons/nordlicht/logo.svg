@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354 96">
+  <path d="M8 88V8l56 56V8" fill="none" stroke="#0b7a5b" stroke-width="15" stroke-linejoin="round"/>
+  <circle cx="86" cy="22" r="13" fill="#f28c28"/>
+  <text x="118" y="67" font-family="Avenir Next, Helvetica, sans-serif" font-size="54" font-weight="600" fill="#123c4a">Nordlicht</text>
+</svg>

@@ -7,13 +7,14 @@ typealias Command = HyprIPC.Action
 
 extension Command {
   var modes: [String] {
-    name == "voice.context" ? ["off", "local", "cloud", "lua"] : ["on", "off", "toggle"]
+    name == "voice.context" ? VoiceCommand.contextModes : Self.switchModes
   }
 
-  static let all =
-    desktop + BrowserCommand.actions + TerminalCommand.actions + TerminalViewCommand.actions
-    + TerminalSessionCommand.actions + [TerminalScrollCommand.action] + VoiceCommand.actions
-    + UpdateCommand.actions("terminal") + AvatarCommand.actions
+  private static let switchModes = ["on", "off", "toggle"]
+  private static let layouts = ["layout": Layout.allCases.map(\.rawValue)]
+  private static let directions = ["direction": Direction.allCases.map(\.rawValue)]
+
+  static let all = ToolApp.allCases.flatMap(\.actions)
   static let desktop = hostActions + UpdateCommand.actions("app")
 
   private static let hostActions = [
@@ -23,15 +24,25 @@ extension Command {
     Command("desktop.enable", ["enabled"], "Enable or pause automatic tiling"),
     Command(
       "desktop.reveal", ["mode"],
-      "Expose the primary desktop icons along the right edge (on, off, toggle)"),
+      "Expose the primary desktop icons along the right edge (on, off, toggle)",
+      choices: ["mode": switchModes]),
     Command("desktop.refresh", [], "Rescan application windows and apply layouts"),
     Command("workspace.focus", ["workspace"], "Show a workspace, creating it if needed"),
     Command(
       "workspace.set_rule", ["workspace", "monitor", "layout"],
-      "Set main, portrait or a display UUID and the initial layout until the next config reload"),
+      "Set main, portrait or a display UUID and the initial layout until the next config reload",
+      choices: layouts),
     Command(
       "workspace.clear_rule", ["workspace"],
       "Remove a rule until the next config reload, keeping the workspace in place"),
+    Command(
+      "workspace.set_apps", ["workspace", "apps"],
+      "Set app rows on a workspace rule until reload. Use commas between rows, + between "
+        + "bundle IDs and optional weight prefixes, e.g. 2:com.example.a,com.example.b+com.example.c",
+      stringFields: ["apps"]),
+    Command(
+      "workspace.clear_apps", ["workspace"],
+      "Remove fixed app rows until reload, keeping the display rule"),
     Command(
       WorkspaceStep.next.rawValue, [],
       "Cycle to the next occupied workspace on the active display and macOS desktop"),
@@ -43,25 +54,30 @@ extension Command {
       "Return to the last workspace on the active display and macOS desktop, even if empty"),
     Command("window.focus", ["window"], "Focus by window ID, next, left, right, up or down"),
     Command(
+      "window.activate", ["window"],
+      "Bring any open window forward by ID, also a minimized one or while tiling is paused"),
+    Command(
       "window.drop", ["window", "x", "y"],
       "Drop a window by ID or focused at a global screen point (top-left origin)"),
     Command(
       "window.resize", ["window", "x", "y", "width", "height"],
       "Resize a tile or floating window using a global target frame"),
     Command(
-      "window.swap", ["window", "direction"], "Swap a tile with a neighbor on the same workspace"),
+      "window.swap", ["window", "direction"], "Swap a tile with a neighbor on the same workspace",
+      choices: directions),
     Command(
       "window.move_monitor", ["window", "direction"],
-      "Send a visible window to the adjacent display and follow it"),
+      "Send a visible window to the adjacent display and follow it", choices: directions),
     Command(
       "window.resize_step", ["window", "direction", "points"],
-      "Resize in whole points (at least 2). Right/down grow, left/up shrink."),
+      "Resize in whole points (at least 2). Right/down grow, left/up shrink.", choices: directions),
     Command(
       "window.maximize", ["window", "mode"],
-      "Temporarily maximize a visible window by ID or focused (on, off, toggle)"),
+      "Temporarily maximize a visible window by ID or focused (on, off, toggle)",
+      choices: ["mode": switchModes]),
     Command("window.move", ["window", "workspace"], "Send a window to another workspace"),
     Command("window.set_floating", ["window", "floating"], "Set floating by ID or focused"),
-    Command("layout.set", ["layout"], "Choose master or dwindle"),
+    Command("layout.set", ["layout"], "Choose master or dwindle", choices: layouts),
     Command("layout.ratio", ["ratio"], "Set the root or master share from 0.1 to 0.9"),
     Command(
       "animation.live_resize", ["bundle", "enabled"],
@@ -71,6 +87,13 @@ extension Command {
       "Enable or disable SCStream previews for one app until the next config reload"),
     Command("events.since", ["cursor"], "Read recent session events after a cursor, starting at 0"),
     Command("config.reload", [], "Reload local Lua configuration"),
+    Command(
+      "launcher.show", [], "Open the search for windows, Lua actions, tabs and apps, or close it"),
+    Command(
+      "launcher.list", [],
+      "List what the search offers with the commands behind it, including private window titles"),
+    Command(NamedAction.run, ["name"], "Run an action from the Lua configuration by its name"),
+    Command("app.open", ["bundle"], "Open an installed app by bundle ID or bring it forward"),
     Command("app.login", ["enabled"], "Register or remove HyprMac as a macOS login item"),
     TerminalWindowCommand.new.action,
     TerminalToolCommand.action,
@@ -98,6 +121,11 @@ extension Command {
     else { throw CommandError("Unknown command or invalid arguments") }
     if command.name.hasPrefix("voice.word.") {
       _ = try VoiceWordCommand(args)
+      return command
+    }
+    if command.name == "workspace.set_apps" || command.name == "workspace.clear_apps" {
+      try WorkspaceRule.validateName(args[1])
+      if args.count == 3 { _ = try AppRow.parse(args[2]) }
       return command
     }
     guard args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 }) else {
