@@ -321,12 +321,12 @@ und Marke an ihren neuen Platz.
 `sequence` zeigt, wer wen in welcher Reihenfolge aufruft, etwa bei einer Anmeldung:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "shown": 2, "card": { "title": "So meldet sich die App an", "sequence": {
-  "actors": ["App", "Anmeldung", "API"], "messages": [
-    { "from": "App", "to": "Anmeldung", "text": "Token holen" },
-    { "from": "Anmeldung", "to": "App", "text": "Kurzlebiges Token", "reply": true },
-    { "from": "App", "to": "API", "text": "Liste lesen, mit Token" },
-    { "from": "API", "to": "API", "text": "Rechte prüfen" }] } } }'
+hyprmacctl avatar display set '{ "size": "large", "shown": 2, "card": { "title": "How the app signs in", "sequence": {
+  "actors": ["App", "Sign-in", "API"], "messages": [
+    { "from": "App", "to": "Sign-in", "text": "Fetch a token" },
+    { "from": "Sign-in", "to": "App", "text": "Short-lived token", "reply": true },
+    { "from": "App", "to": "API", "text": "Read the list with the token" },
+    { "from": "API", "to": "API", "text": "Check the rights" }] } } }'
 ```
 
 Platz haben 2 bis 6 Beteiligte in `actors` und 16 Schritte in `messages`. Die Bühne nummeriert die
