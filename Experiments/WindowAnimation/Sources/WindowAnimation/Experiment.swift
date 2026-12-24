@@ -70,12 +70,7 @@ final class Experiment: NSObject {
 
   private func finish() {
     let frames = helper.map { [$0.frame()] } ?? windows.map(\.frame)
-    let errors = zip(frames, motions).map { frame, motion in
-      let goal = motion.to
-      return max(
-        abs(frame.minX - goal.minX), abs(frame.minY - goal.minY),
-        abs(frame.width - goal.width), abs(frame.height - goal.height))
-    }
+    let errors = zip(frames, motions).map { $0.frameError(to: $1.to) }
     let error = errors.max() ?? 0
     let mode = helper == nil ? "AppKit" : "AX"
     print(

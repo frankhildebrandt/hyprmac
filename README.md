@@ -58,8 +58,8 @@ open .build/xcode/Build/Products/Release/HyprMac.app
 ```
 
 Der separate [Animationsprototyp](Experiments/WindowAnimation/README.md)
-bewegt standardmäßig eigene Testfenster. Der optionale Live-Test steuert
-drei ausgewählte App-Fenster über Accessibility.
+bewegt nur eigene Testfenster. Die Ergebnisse des abgeschlossenen Versuchs mit
+drei App-Fenstern stehen im [Live-Test](Experiments/WindowAnimation/LiveTest.md).
 
 ## HyprBrowser
 
