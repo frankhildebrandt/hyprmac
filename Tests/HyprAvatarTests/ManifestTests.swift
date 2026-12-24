@@ -124,3 +124,23 @@ func aFaultySpaceNamesItsFault(_ kind: String, _ space: String, _ reason: String
   }
   #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
 }
+
+@Test(arguments: [#""dark""#, "0.5", "[]", "null"])
+func aSceneOfARoomIsAnObject(_ scene: String) {
+  let error = #expect(throws: CommandError.self) {
+    try AddonManifest(
+      #"{"format":1,"id":"a","name":"a","kind":"room","main":"a.js","prompt":"a","scene":\#(scene)}"#
+    )
+  }
+  #expect(error?.message.contains("scene") == true, "\(error?.message ?? "")")
+}
+
+@Test func aSyntaxErrorInAManifestNamesItsLineAndAnOversizedOneItsLimit() {
+  let error = #expect(throws: CommandError.self) {
+    try AddonManifest("{\n  \"format\": 1,\n  \"id\" oops\n}")
+  }
+  #expect(error?.message.contains("line 3") == true, "\(error?.message ?? "")")
+  let padding = String(repeating: " ", count: 65_536)
+  let limit = #expect(throws: CommandError.self) { try AddonManifest(wheel + padding) }
+  #expect(limit?.message.contains("64 KiB") == true)
+}

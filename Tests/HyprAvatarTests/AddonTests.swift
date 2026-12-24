@@ -325,3 +325,20 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   #expect(space["minX"] as? Double == Floor.x.lowerBound)
   #expect(list.first { $0["addon"] as? String == "robot" }?["space"] == nil)
 }
+
+@MainActor @Test func aFolderWithoutAReadableManifestNamesTheReason() throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  let folder = try fixture.addon("lamp")
+  let manifest = URL(filePath: folder).appending(path: "addon.json")
+  func reason() -> String {
+    let error = #expect(throws: CommandError.self) {
+      try fixture.runtime.execute(["avatar.addon.install", folder])
+    }
+    return error?.message ?? ""
+  }
+  try Data([0xFF, 0xFE, 0xFF]).write(to: manifest)
+  let damaged = reason()
+  try FileManager.default.removeItem(at: manifest)
+  #expect(damaged != reason() && damaged.contains("addon.json"))
+}
