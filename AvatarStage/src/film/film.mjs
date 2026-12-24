@@ -10,6 +10,8 @@ const tolerance = 1e-6
 
 export function film(live, encode) {
   let encoder, fps
+  /** Changes whose picture belongs to a later portion. */
+  const waiting = []
 
   /** A movie on the stage may need a moment for its picture of this time. */
   async function complete(time) {
@@ -35,7 +37,7 @@ export function film(live, encode) {
 
   /** Film a portion. The changes are pairs of a state and its time in the film. The answer is what is compressed so far. */
   async function shoot(changes, first, count) {
-    const waiting = [...changes]
+    waiting.push(...changes)
     for (let index = first; index < first + count; index++) {
       const time = index / fps
       while (waiting.length && waiting[0][1] <= time + tolerance) {

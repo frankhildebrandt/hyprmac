@@ -114,6 +114,18 @@ func aFilmHasItsShapeItsSlidesAndItsSoundAtTheRightTime() async throws {
   #expect(subtitle(speaking) > 60)
 }
 
+/// The second slide begins between the last picture of one second and the first one of the next.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aSlideBetweenTwoPortionsOfTheFilmIsNotLost() async throws {
+  let set = try Location()
+  defer { set.close() }
+  let film = try await set.shoot(
+    #"{"transition":"cut","slides":[{"file":"/slides/red.png","seconds":2.95},{"file":"/slides/blue.png","seconds":2,"commands":[["avatar.camera","wide"]]}]}"#,
+    FilmFormat(width: 640, height: 360, fps: 12), isSilent: true)
+  let color = try #require(try await film.picture(at: 4.5).colorAt(x: 420, y: 160))
+  #expect(color.blueComponent > 0.8 && color.redComponent < 0.2, "\(color)")
+}
+
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aFilmWithoutAVoiceHasASilentTrack() async throws {
   let set = try Location()

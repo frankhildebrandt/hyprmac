@@ -54,8 +54,17 @@ test('a state begins at its own time and is in the next picture', async () => {
   await set.open()
   await set.camera.shoot([['a', 0], ['b', .15], ['c', .2]], 0, 2)
   assert.deepEqual(set.log.slice(2), ['a 0.00'])
-  await set.camera.shoot([['b', .15], ['c', .2]], 2, 1)
+  await set.camera.shoot([], 2, 1)
   assert.deepEqual(set.log.slice(2), ['a 0.00', 'b 0.15', 'c 0.20'])
+})
+
+test('a change after the last picture of a portion is in the first one of the next', async () => {
+  const set = studio()
+  await set.open()
+  await set.camera.shoot([['a', .95], ['b', .9999999999]], 0, 10)
+  assert.deepEqual(set.log.slice(2), [])
+  await set.camera.shoot([['c', 1]], 10, 1)
+  assert.deepEqual(set.log.slice(2), ['a 0.95', 'b 1.00', 'c 1.00'])
 })
 
 test('a movie that is late gets another picture before it is filmed', async () => {
