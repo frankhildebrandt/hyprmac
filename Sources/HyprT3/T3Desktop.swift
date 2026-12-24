@@ -1,12 +1,12 @@
 import Foundation
 
-public struct T3Desktop: Equatable, Sendable {
-  public let origin: URL
-  public let environmentID: String
+package struct T3Desktop: Equatable, Sendable {
+  package let origin: URL
+  package let environmentID: String
   private let pid: pid_t
-  public var endpoint: URL { origin.appending(path: "mcp") }
+  package var endpoint: URL { origin.appending(path: "mcp") }
 
-  public static func == (lhs: Self, rhs: Self) -> Bool {
+  package static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.pid == rhs.pid && lhs.origin == rhs.origin
       && lhs.environmentID.utf8.elementsEqual(rhs.environmentID.utf8)
   }
@@ -63,7 +63,7 @@ public struct T3Desktop: Equatable, Sendable {
   }
 
   /// A restart during the unauthenticated probe invalidates the entire result.
-  @concurrent public static func discover(runtimeFile: URL) async -> Self? {
+  @concurrent package static func discover(runtimeFile: URL) async -> Self? {
     guard let runtime = Runtime.read(from: runtimeFile),
       let origin = loopback(runtime.origin)
     else { return nil }

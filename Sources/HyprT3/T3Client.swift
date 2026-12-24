@@ -1,6 +1,6 @@
 import Foundation
 
-public protocol T3Client: Sendable {
+package protocol T3Client: Sendable {
   /// Whether an explicit reconnect can reuse the previous authorization without a new login.
   var canResume: Bool { get async }
   func connect() async throws -> T3Capabilities
@@ -15,53 +15,53 @@ public protocol T3Client: Sendable {
   func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup
 }
 
-public enum T3LaunchLookup: Equatable, Sendable {
+package enum T3LaunchLookup: Equatable, Sendable {
   case found(T3ThreadID)
   case pendingOrUnknown
   case unsupported
 }
 
-public enum T3Error: Error, Equatable {
+package enum T3Error: Error, Equatable {
   case invalidEndpoint, disconnected, authorizationFailed, forbidden, unavailable, invalidResponse
   case requestFailed, invalidInput
   case unconfirmed(clientRequestID: UUID)
 }
 
-public struct T3ThreadID: Hashable, Codable, Sendable {
-  public let environmentID: String?
-  public let threadID: String
+package struct T3ThreadID: Hashable, Codable, Sendable {
+  package let environmentID: String?
+  package let threadID: String
 
-  public init(environmentID: String?, threadID: String) {
+  package init(environmentID: String?, threadID: String) {
     self.environmentID = environmentID
     self.threadID = threadID
   }
 }
 
-public struct T3ProjectID: Hashable, Sendable {
-  public let projectID: String
+package struct T3ProjectID: Hashable, Sendable {
+  package let projectID: String
 
-  public init(projectID: String) {
+  package init(projectID: String) {
     self.projectID = projectID
   }
 }
 
-public struct T3Project: Equatable, Sendable {
-  public let id: T3ProjectID
-  public let title: String
+package struct T3Project: Equatable, Sendable {
+  package let id: T3ProjectID
+  package let title: String
 
-  public init(id: T3ProjectID, title: String) {
+  package init(id: T3ProjectID, title: String) {
     self.id = id
     self.title = title
   }
 }
 
-public struct T3Thread: Equatable, Sendable {
-  public let id: T3ThreadID
-  public let title: String
-  public let status: String
-  public let readOnly: Bool
+package struct T3Thread: Equatable, Sendable {
+  package let id: T3ThreadID
+  package let title: String
+  package let status: String
+  package let readOnly: Bool
 
-  public init(id: T3ThreadID, title: String, status: String, readOnly: Bool) {
+  package init(id: T3ThreadID, title: String, status: String, readOnly: Bool) {
     self.id = id
     self.title = title
     self.status = status
@@ -69,27 +69,27 @@ public struct T3Thread: Equatable, Sendable {
   }
 }
 
-public struct T3History: Equatable, Sendable {
-  public let thread: T3Thread
-  public let messages: [T3Message]
-  public let earlierPosition: Int?
+package struct T3History: Equatable, Sendable {
+  package let thread: T3Thread
+  package let messages: [T3Message]
+  package let earlierPosition: Int?
 
-  public init(thread: T3Thread, messages: [T3Message], earlierPosition: Int?) {
+  package init(thread: T3Thread, messages: [T3Message], earlierPosition: Int?) {
     self.thread = thread
     self.messages = messages
     self.earlierPosition = earlierPosition
   }
 }
 
-public struct T3Message: Equatable, Sendable {
-  public let position: Int
-  public let role: String
-  public let text: String
-  public let createdBy: String?
-  public let senderThreadID: String?
-  public let creationSource: String?
+package struct T3Message: Equatable, Sendable {
+  package let position: Int
+  package let role: String
+  package let text: String
+  package let createdBy: String?
+  package let senderThreadID: String?
+  package let creationSource: String?
 
-  public init(
+  package init(
     position: Int, role: String, text: String, createdBy: String? = nil,
     senderThreadID: String? = nil, creationSource: String? = nil
   ) {
@@ -102,22 +102,22 @@ public struct T3Message: Equatable, Sendable {
   }
 }
 
-public struct T3Capabilities: Equatable, Sendable {
-  public let canSend: Bool
-  public let canLaunch: Bool
+package struct T3Capabilities: Equatable, Sendable {
+  package let canSend: Bool
+  package let canLaunch: Bool
 
-  public init(canSend: Bool, canLaunch: Bool) {
+  package init(canSend: Bool, canLaunch: Bool) {
     self.canSend = canSend
     self.canLaunch = canLaunch
   }
 }
 
-public struct T3Page<Item: Equatable & Sendable>: Equatable, Sendable {
-  public let items: [Item]
-  public let nextCursor: Int?
-  public let hasOmissions: Bool
+package struct T3Page<Item: Equatable & Sendable>: Equatable, Sendable {
+  package let items: [Item]
+  package let nextCursor: Int?
+  package let hasOmissions: Bool
 
-  public init(items: [Item], nextCursor: Int?, hasOmissions: Bool = false) {
+  package init(items: [Item], nextCursor: Int?, hasOmissions: Bool = false) {
     self.items = items
     self.nextCursor = nextCursor
     self.hasOmissions = hasOmissions

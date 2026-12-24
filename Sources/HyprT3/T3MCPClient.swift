@@ -1,12 +1,12 @@
 import Foundation
 
-public actor T3MCPClient: T3Client {
-  public typealias OpenBrowser = @MainActor @Sendable (URL) -> Bool
+package actor T3MCPClient: T3Client {
+  package typealias OpenBrowser = @MainActor @Sendable (URL) -> Bool
 
   private let endpoint: URL
   private let openBrowser: OpenBrowser
 
-  public init(endpoint: URL, openBrowser: @escaping OpenBrowser) throws {
+  package init(endpoint: URL, openBrowser: @escaping OpenBrowser) throws {
     guard let parts = URLComponents(url: endpoint, resolvingAgainstBaseURL: false),
       let host = parts.host?.lowercased(), !host.isEmpty, parts.percentEncodedHost == host,
       parts.scheme == "https"
@@ -23,9 +23,9 @@ public actor T3MCPClient: T3Client {
   private var suspendedGrant: OAuth.Grant?
   private var http: HTTP?
 
-  public var canResume: Bool { suspendedGrant != nil }
+  package var canResume: Bool { suspendedGrant != nil }
 
-  public func connect() async throws -> T3Capabilities {
+  package func connect() async throws -> T3Capabilities {
     if let connection { return connection.capabilities }
     guard pending == nil else { throw T3Error.unavailable }
     let transport = HTTP()
@@ -81,7 +81,7 @@ public actor T3MCPClient: T3Client {
     }
   }
 
-  public func disconnect() async {
+  package func disconnect() async {
     let previous = connection?.grant ?? suspendedGrant
     let attempt = pending
     clear()
@@ -125,35 +125,36 @@ public actor T3MCPClient: T3Client {
     }
   }
 
-  public func projects(cursor: Int?) async throws -> T3Page<T3Project> {
+  package func projects(cursor: Int?) async throws -> T3Page<T3Project> {
     try await perform { try await $0.projects(cursor: cursor) }
   }
 
-  public func threadSummaries(cursor: Int?) async throws -> T3Page<T3ThreadSummary> {
+  package func threadSummaries(cursor: Int?) async throws -> T3Page<T3ThreadSummary> {
     try await perform { try await $0.threadSummaries(cursor: cursor) }
   }
 
-  public func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread> {
+  package func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread> {
     try await perform { try await $0.threads(project: project, cursor: cursor) }
   }
 
-  public func read(_ id: T3ThreadID, before: Int?) async throws -> T3History {
+  package func read(_ id: T3ThreadID, before: Int?) async throws -> T3History {
     try await perform { try await $0.read(id, before: before) }
   }
 
-  public func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
+  package func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
     try await perform(preservingReceipt: true) {
       try await $0.send(message, to: id, clientRequestID: clientRequestID)
     }
   }
 
-  public func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
+  package func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
     -> T3LaunchLookup
   {
     try await perform { try await $0.lookupLaunch(clientRequestID: clientRequestID, in: project) }
   }
 
-  public func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
+  package func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID)
+    async throws
     -> T3ThreadID
   {
     try await perform(preservingReceipt: true) {
