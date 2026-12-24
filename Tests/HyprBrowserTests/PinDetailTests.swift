@@ -80,8 +80,7 @@ import Testing
 }
 
 @Test func localSearchFindsVisiblePinNamesAndStartsWithoutLeakingHiddenTabs() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     for window in ["Other", "Docs"] {
       try browser.execute(["browser.window.activate", window])
       try browser.execute(["browser.tab.open", window, "swift.org"])

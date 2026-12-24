@@ -41,8 +41,7 @@ func aDifferentHostOpensANormalTabInTheSelectedPinsProfile(_ command: [String]) 
 func onlyTheSameWebOriginOrAStandardHTTPSUpgradeNavigatesInsideAPin(
   _ start: String, _ address: String, _ staysInPin: Bool
 ) throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.tab.open", "Docs", start])
     try browser.execute(["browser.tab.pin", "Docs", "current", "workspace"])
@@ -56,8 +55,7 @@ func onlyTheSameWebOriginOrAStandardHTTPSUpgradeNavigatesInsideAPin(
 }
 
 @Test func openingAPinStartForSignInUsesOnlyItsSavedAddressAndOriginalProfile() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.tab.open", "Docs", "work.example/home"])
     try browser.execute(["browser.tab.pin", "Docs", "current", "window"])
@@ -84,8 +82,7 @@ func onlyTheSameWebOriginOrAStandardHTTPSUpgradeNavigatesInsideAPin(
 }
 
 @Test func commandsAndPageChangesRespectAnUpgradedPinsCurrentHTTPSPage() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.tab.open", "Docs", "http://work.example"])
     try browser.execute(["browser.tab.pin", "Docs", "current", "workspace"])

@@ -19,12 +19,6 @@ import Testing
   #expect(result["bundleIdentifier"] as? String == "de.frankhildebrandt.HyprBrowser")
 }
 
-private func withController(_ test: (BrowserController) throws -> Void) throws {
-  try withDatabase { file in
-    try test(BrowserController(store: BrowserStore(file: file)))
-  }
-}
-
 @Test func activationReturnsTheStableIDAndRequestsFocusExactlyOncePerCall() throws {
   try withController { browser in
     let opened = try browser.execute(["browser.window.activate", "Development"])

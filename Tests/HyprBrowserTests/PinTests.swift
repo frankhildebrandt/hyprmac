@@ -4,8 +4,7 @@ import HyprIPC
 import Testing
 
 @Test func aWorkspacePinKeepsOneTabInOneProfileOfOneWindow() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.window.activate", "Other"])
     let opened = try browser.execute(["browser.tab.open", "Docs", "swift.org"])
@@ -163,8 +162,7 @@ func switchingTabsCanReachPinsFromAnEmptyProfileWithoutAutomaticSelection(_ step
 }
 
 @Test func pinningRequiresAWebAddress() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.tab.new", "Docs"])
     let original = browser.session

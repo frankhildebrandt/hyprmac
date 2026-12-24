@@ -61,8 +61,7 @@ private let desktop = T3Desktop(origin: "http://127.0.0.1:62134", environmentID:
 }
 
 @Test func webThreadNeverNavigatesAPinOrUsesItsForeignStorage() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.tab.open", "Docs", local])
     try browser.execute(["browser.tab.pin", "Docs", "current", "window"])
@@ -81,8 +80,7 @@ private let desktop = T3Desktop(origin: "http://127.0.0.1:62134", environmentID:
 }
 
 @Test func locationOpenKeepsHTTPSLinksOnTheWebAndV2LinksNative() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     let action = ["browser.location.open", "Docs", "new"]
     try browser.execute(action + [link], desktop: desktop)
@@ -132,8 +130,7 @@ private let desktop = T3Desktop(origin: "http://127.0.0.1:62134", environmentID:
 }
 
 @Test func locationRecognizesOnlyTheCurrentLocalThreadAndLeavesDevelopmentServersAlone() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     let action = ["browser.location.open", "Docs", "new"]
     let development = "http://127.0.0.1:62135/docs/index"
