@@ -116,6 +116,12 @@ import WebKit
     if let page = StageFiles.page { view.load(URLRequest(url: page)) }
   }
 
+  /// Wait until the page draws. One that cannot start is an error.
+  func waitUntilReady() async throws {
+    while phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+    if case .failed(let reason) = phase { throw CommandError(reason) }
+  }
+
   /// The page does not make anybody wait for a cut. It reports later if it could not show the state.
   private func send(_ state: StageState) async {
     do {

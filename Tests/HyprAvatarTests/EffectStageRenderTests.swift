@@ -4,17 +4,14 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
-
 /// Snow and confetti turn faint in front of a slide, so that it can still be read.
 @MainActor
-@Test(.enabled(if: files != nil), .timeLimit(.minutes(1)), arguments: [Effect.snow, .confetti])
+@Test(
+  .enabled(if: stageFiles != nil), .timeLimit(.minutes(1)), arguments: [Effect.snow, .confetti])
 func particlesTurnFaintInFrontOfTheDisplay(effect: Effect) async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   let lights = LightTable()
   var calm = try StageState(light: "night", camera: .auto, lights: lights)
-  stage.show(calm)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(calm)
   calm.show(
     try DisplayPatch(#"{"card":{"title":"a"}}"#).applied(to: nil, sources: [], side: .right))
   var busy = calm

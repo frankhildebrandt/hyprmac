@@ -5,7 +5,6 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
 private let examples = URL(filePath: #filePath).deletingLastPathComponent()
   .appending(path: "../../Examples/avatar-addons").standardized
 
@@ -19,8 +18,9 @@ private let examples = URL(filePath: #filePath).deletingLastPathComponent()
   init() throws {
     store = AddonStore(directory.appending(path: "installed"))
     stage = StageView(
-      files: URL(filePath: try #require(files)), addons: directory.appending(path: "installed"))
-    try store.load()
+      files: URL(filePath: try #require(stageFiles)), addons: directory.appending(path: "installed")
+    )
+    _ = try store.load()
   }
 
   func install(_ folder: URL) throws { try store.add(store.take(folder)) }
@@ -49,14 +49,14 @@ private let examples = URL(filePath: #filePath).deletingLastPathComponent()
 
   func picture(_ states: [(StageState, seconds: Double)], at seconds: Double) async throws -> Data {
     if let last = states.last { stage.show(last.0) }
-    while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+    try await stage.waitUntilReady()
     return try await stage.still(states, at: seconds, width: 480, height: 320)
   }
 
   func close() { try? FileManager.default.removeItem(at: directory) }
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theExampleAddonsChangeThePictureWithoutErrors() async throws {
   let staged = try StagedAddons()
   defer { staged.close() }
@@ -91,7 +91,7 @@ func theExampleAddonsChangeThePictureWithoutErrors() async throws {
   #expect(Set(pictures).count == pictures.count)
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aFailingAddonIsReportedAndItsCorrectionIsNot() async throws {
   let staged = try StagedAddons()
   defer { staged.close() }
@@ -127,7 +127,7 @@ private func triangle(textured png: Data) throws -> Data {
   return header + chunks + binary
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func anAddonLoadsModelsTexturesAndDataFromItsFolder() async throws {
   let staged = try StagedAddons()
   defer { staged.close() }
@@ -159,7 +159,7 @@ func anAddonLoadsModelsTexturesAndDataFromItsFolder() async throws {
 }
 
 /// Every attempt runs inside an add-on. The network must fail for the policy, not for the host.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func anAddonCannotReachTheNetworkOrOtherFiles() async throws {
   let staged = try StagedAddons()
   defer { staged.close() }
@@ -167,7 +167,7 @@ func anAddonCannotReachTheNetworkOrOtherFiles() async throws {
     "spy",
     module: """
       const attempts = {
-        fetch: () => fetch('https://example.com'),
+        fetch: () => fetch('https://example.com', { mode: 'no-cors' }),
         socket: () => new WebSocket('wss://example.com'),
         eval: () => eval('1'),
         worker: () => new Promise((open, fail) => {
@@ -210,7 +210,7 @@ func anAddonCannotReachTheNetworkOrOtherFiles() async throws {
   ] { #expect(served.resolve(path) == nil, "\(path)") }
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theStageMeasuresAPropBeforeItAppears() async throws {
   let staged = try StagedAddons()
   defer { staged.close() }
@@ -232,7 +232,7 @@ func theStageMeasuresAPropBeforeItAppears() async throws {
 }
 
 /// Fail inside the renderer. The room must keep updating around the working cyan projector.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aRoomSurvivesItsProjectorDrawFailure() async throws {
   let staged = try StagedAddons()
   defer { staged.close() }
@@ -261,17 +261,12 @@ func aRoomSurvivesItsProjectorDrawFailure() async throws {
   let picture = try #require(NSBitmapImageRep(data: data))
   let wall = try #require(picture.colorAt(x: 4, y: 4))
   #expect(wall.greenComponent > 0.5 && wall.redComponent < 0.1)
-  let cyan = (235..<255).contains { y in
-    (390..<430).contains { x in
-      guard let color = picture.colorAt(x: x, y: y) else { return false }
-      return color.blueComponent > 0.85 && color.greenComponent > 0.8 && color.redComponent < 0.5
-    }
-  }
-  #expect(cyan)
+  let cyan = picture.count(x: 390..<430, y: 235..<255) { $0 < 0.5 && $1 > 0.8 && $2 > 0.85 }
+  #expect(cyan > 0)
 }
 
 /// Only the standard material on the suspended housing can produce magenta in front of this wall.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aSuspendedProjectorKeepsTheRoomLightInFrontOfScenery() async throws {
   let staged = try StagedAddons()
   defer { staged.close() }
@@ -296,19 +291,14 @@ func aSuspendedProjectorKeepsTheRoomLightInFrontOfScenery() async throws {
   let data = try await staged.picture([(state, seconds: 10)], at: 20)
   #expect(staged.stage.addonErrors.isEmpty)
   let picture = try #require(NSBitmapImageRep(data: data))
-  var magenta = 0
-  for y in 180..<220 {
-    for x in 380..<450 {
-      let color = try #require(picture.colorAt(x: x, y: y))
-      let weaker = min(color.redComponent, color.blueComponent)
-      if weaker > 0.6 && weaker - color.greenComponent > 0.2 { magenta += 1 }
-    }
+  let magenta = picture.count(x: 380..<450, y: 180..<220) {
+    min($0, $2) > 0.6 && min($0, $2) - $1 > 0.2
   }
   #expect(magenta > 20)
 }
 
 /// The host retains just the most recent diagnostic for a room source.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aSingleRoomDiagnosticKeepsBothUpdateFailures() async throws {
   let staged = try StagedAddons()
   defer { staged.close() }
