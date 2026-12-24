@@ -33,9 +33,7 @@ package final class ModelDownload: NSObject, URLSessionDownloadDelegate {
     progress: @escaping SpeechStorage.Progress
   ) async throws {
     guard allows(file.url) else { throw URLError(.badURL) }
-    configuration.httpCookieStorage = nil
-    configuration.urlCredentialStorage = nil
-    configuration.urlCache = nil
+    configuration.isolate()
     configuration.timeoutIntervalForResource = 3600
     let (result, completion) = AsyncThrowingStream<Void, Error>.makeStream()
     let observer = ModelDownload(

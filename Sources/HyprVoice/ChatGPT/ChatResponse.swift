@@ -3,20 +3,16 @@ import Foundation
 package struct ChatResponse: Sendable {
   let data: Data
   let status: Int
-  let requestID: String?
 
-  package init(_ data: Data, status: Int = 200, requestID: String? = nil) {
+  package init(_ data: Data, status: Int = 200) {
     self.data = data
     self.status = status
-    self.requestID = requestID
   }
 
   /// Keep the system browser and API credentials separate, including on redirects.
   @concurrent static func load(_ request: URLRequest) async throws -> Self {
     let config = URLSessionConfiguration.ephemeral
-    config.httpCookieStorage = nil
-    config.urlCredentialStorage = nil
-    config.urlCache = nil
+    config.isolate()
     config.timeoutIntervalForResource = 15
     let session = URLSession(configuration: config)
     defer { session.invalidateAndCancel() }
@@ -27,8 +23,7 @@ package struct ChatResponse: Sendable {
       guard data.count < 4_194_304 else { throw ChatFailure.unavailable }
       data.append(byte)
     }
-    return Self(
-      data, status: http.statusCode, requestID: http.value(forHTTPHeaderField: "x-request-id"))
+    return Self(data, status: http.statusCode)
   }
 }
 
