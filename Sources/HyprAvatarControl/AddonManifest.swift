@@ -8,7 +8,7 @@ package struct AddonManifest: Equatable, Sendable {
   static let idPattern = "^[a-z0-9][a-z0-9-]{0,47}$"
   static let filePattern = "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.m?js$"
   static let maxFunctions = 32
-  private static let fields: Set = [
+  private static let fields = [
     "format", "id", "name", "kind", "main", "prompt", "functions", "scene", "space", "behavior",
     "design", "gestures", "moods",
   ]
@@ -28,7 +28,8 @@ package struct AddonManifest: Equatable, Sendable {
   /// The shared gestures and moods that suit a figure. Without a list all of them do.
   package let gestures: [Gesture]?
   package let moods: [Mood]?
-  private let scene: String?
+  /// The light that a room brings along.
+  package let light: Room?
   private let json: String
 
   package init(_ json: String) throws {
@@ -36,7 +37,7 @@ package struct AddonManifest: Equatable, Sendable {
       throw CommandError("Expected addon.json of up to 64 KiB")
     }
     let fields = try WrittenJSON.object(json, in: "addon.json")
-    try Manifest.expect(fields, only: Self.fields, in: "addon.json")
+    try ObjectFields.expect(fields, only: Self.fields, in: "addon.json")
     guard fields["format"] as? Int == 1 else { throw CommandError("Expected format 1") }
     id = try Self.text("id", in: fields, matching: Self.idPattern)
     guard !Self.builtIn.contains(id) else { throw CommandError("The id \(id) is reserved") }
@@ -51,7 +52,7 @@ package struct AddonManifest: Equatable, Sendable {
       throw CommandError("Only a prop can declare behavior \"wheel\"")
     }
     if kind == .design {
-      try Manifest.expect(
+      try ObjectFields.expect(
         fields, only: ["format", "id", "name", "kind", "prompt", "design"], in: "a design")
       design = try Design(fields["design"] ?? Message())
       main = ""
@@ -76,18 +77,14 @@ package struct AddonManifest: Equatable, Sendable {
     gestures = try Self.names("gestures", in: fields)
     moods = try Self.names("moods", in: fields)
     space = try fields["space"].map(RoomSpace.init)
-    scene = try fields["scene"].map { try Wire.encode(ObjectFields($0, in: "scene").rest) }
+    light = try fields["scene"].map {
+      try ScenePatch(Wire.encode(ObjectFields($0, in: "scene").rest)).applied(to: Room())
+    }
     self.json = json
-    _ = try light()
   }
 
   /// What the folder of the add-on must contain.
   package var files: [String] { design?.files ?? [main] }
-
-  /// The light that a room brings along.
-  package func light() throws -> Room? {
-    try scene.map { try ScenePatch($0).applied(to: Room()) }
-  }
 
   /// The introduction that agents read before they use the add-on.
   package var introduction: Message { ["addon": id, "name": name, "prompt": prompt] }

@@ -27,7 +27,7 @@ private func card(_ json: String) throws -> Card {
 }
 
 @Test(arguments: [
-  (#"{"matrix":{"rows":[{"text":"a","cells":["yes"]}]}}"#, "columns as a list of 1 to 8"),
+  (#"{"matrix":{"rows":[{"text":"a","cells":["yes"]}]}}"#, "columns of matrix as a list of 1 to 8"),
   (#"{"matrix":{"columns":["a"],"rows":[]}}"#, "rows as a list of 1 to 16"),
   (#"{"matrix":{"columns":["a"],"rows":[{"text":"b"}]}}"#, "cells"),
   (

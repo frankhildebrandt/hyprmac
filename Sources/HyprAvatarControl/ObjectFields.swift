@@ -16,6 +16,16 @@ struct ObjectFields {
     self.owner = owner
   }
 
+  /// Read the JSON of a command or of a file.
+  @discardableResult static func decode(
+    _ json: String, _ content: String = "the values", kibibytes: Int = 16
+  ) throws -> Message {
+    guard json.utf8.count <= kibibytes << 10, let values = try? Wire.decode(json) else {
+      throw CommandError("Expected \(content) as a JSON object of up to \(kibibytes) KiB")
+    }
+    return values
+  }
+
   mutating func take(_ name: String) -> Any? {
     known.append(name)
     return rest.removeValue(forKey: name)
@@ -64,28 +74,27 @@ struct ObjectFields {
   mutating func flag(_ name: String) throws -> Bool { try optionalFlag(name) ?? false }
 
   mutating func optionalFlag(_ name: String) throws -> Bool? {
-    known.append(name)
-    return try Self.flag(name, from: &rest)
-  }
-
-  static func flag(_ name: String, from fields: inout Message) throws -> Bool? {
-    guard let value = fields.removeValue(forKey: name) else { return nil }
+    guard let value = take(name) else { return nil }
     guard case .bool(let flag)? = AddonValue(value) else {
       throw CommandError("Expected \(name) as true or false")
     }
     return flag
   }
 
-  mutating func choice<Value: RawRepresentable & CaseIterable>(_ name: String) throws -> Value?
-  where Value.RawValue == String {
-    known.append(name)
-    return try Self.choice(name, from: &rest)
+  mutating func whole(_ name: String, in range: ClosedRange<Int>) throws -> Int? {
+    guard let value = take(name) else { return nil }
+    guard case .number(let number)? = AddonValue(value), let whole = Int(exactly: number),
+      range.contains(whole)
+    else {
+      throw CommandError(
+        "Expected \(name) as a whole number from \(range.lowerBound) to \(range.upperBound)")
+    }
+    return whole
   }
 
-  static func choice<Value: RawRepresentable & CaseIterable>(
-    _ name: String, from fields: inout Message
-  ) throws -> Value? where Value.RawValue == String {
-    guard let value = fields.removeValue(forKey: name) else { return nil }
+  mutating func choice<Value: RawRepresentable & CaseIterable>(_ name: String) throws -> Value?
+  where Value.RawValue == String {
+    guard let value = take(name) else { return nil }
     guard let choice = (value as? String).flatMap(Value.init(rawValue:)) else {
       let known = Value.allCases.map(\.rawValue).joined(separator: ", ")
       throw CommandError("Expected \(name) as one of \(known)")

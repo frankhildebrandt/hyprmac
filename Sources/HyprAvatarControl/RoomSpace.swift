@@ -18,10 +18,7 @@ package struct RoomSpace: Codable, Equatable, Sendable {
   package init() {}
 
   init(_ value: Any) throws {
-    guard let fields = value as? Message else {
-      throw CommandError("Expected space as an object")
-    }
-    try Self.numbers.write(fields, to: &self, owner: "space")
+    try Self.numbers.write(ObjectFields(value, in: "space").rest, to: &self, owner: "space")
     guard minX < maxX, minZ < maxZ else {
       throw CommandError("Expected minX below maxX and minZ below maxZ in space")
     }

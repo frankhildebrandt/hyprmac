@@ -7,6 +7,7 @@ package struct Notice: Codable, Equatable, Sendable {
   }
 
   package static let limit = 4
+  static let titleLimit = 120
   package static let textLimit = 240
 
   package let id: String
@@ -16,8 +17,8 @@ package struct Notice: Codable, Equatable, Sendable {
   package let progress: Double?
   /// How long the notice stays. 0 keeps it until it is removed.
   package let seconds: Double
-  /// A new number begins the time again, even if everything else stays. Older files have none.
-  package let serial: Int?
+  /// A new number begins the time again, even if everything else stays.
+  package let serial: Int
 
   fileprivate var isRunning: Bool { Self.isRunning(progress) }
   fileprivate static func isRunning(_ progress: Double?) -> Bool {
@@ -37,9 +38,9 @@ package struct NoticePatch {
   static let seconds = 0.0...3600
 
   package init(_ json: String) throws {
-    var fields = try ObjectFields(AddonFunction.decode(json), in: "notice")
+    var fields = try ObjectFields(ObjectFields.decode(json), in: "notice")
     id = try fields.text("id", limit: 48)
-    title = try fields.text("title", limit: 120)
+    title = try fields.text("title", limit: Notice.titleLimit)
     text = try fields.text("text", limit: Notice.textLimit)
     kind = try fields.choice("kind")
     progress = try fields.optionalNumber("progress", in: 0...1)
@@ -76,7 +77,8 @@ extension NoticePatch {
         "type": "string", "pattern": ScenePatch.idPattern,
         "description": "Use the same ID again to update a visible notice.",
       ],
-      "title": text(120, "A few words"), "text": text(Notice.textLimit, "One or two short lines"),
+      "title": text(Notice.titleLimit, "A few words"),
+      "text": text(Notice.textLimit, "One or two short lines"),
       "kind": ["type": "string", "enum": Notice.Kind.allCases.map(\.rawValue)],
       "progress": [
         "type": "number", "minimum": 0, "maximum": 1,

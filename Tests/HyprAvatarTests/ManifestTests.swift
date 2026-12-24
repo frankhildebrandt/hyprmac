@@ -89,7 +89,7 @@ func aFaultyManifestNamesItsFault(_ change: (old: String, new: String, reason: S
 @Test func aRoomMayBringItsOwnLight() throws {
   let room =
     ##"{"format":1,"id":"loft","name":"Loft","kind":"room","main":"main.js","prompt":"A loft","scene":{"ambient":0.5}}"##
-  #expect(try AddonManifest(room).light()?.ambient == 0.5)
+  #expect(try AddonManifest(room).light?.ambient == 0.5)
   #expect(throws: CommandError.self) {
     try AddonManifest(room.replacingOccurrences(of: "0.5", with: "7"))
   }

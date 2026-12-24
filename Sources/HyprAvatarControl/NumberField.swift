@@ -1,13 +1,14 @@
-import Foundation
 import HyprIPC
 
 /// One table supplies the limits for validation, for the MCP schema and for error messages.
-struct NumberField<Root>: @unchecked Sendable {
+struct NumberField<Root>: Sendable {
   let name: String
-  let path: WritableKeyPath<Root, Double>
+  let path: WritableKeyPath<Root, Double> & Sendable
   let range: ClosedRange<Double>
 
-  init(_ name: String, _ path: WritableKeyPath<Root, Double>, _ range: ClosedRange<Double>) {
+  init(
+    _ name: String, _ path: WritableKeyPath<Root, Double> & Sendable, _ range: ClosedRange<Double>
+  ) {
     self.name = name
     self.path = path
     self.range = range
@@ -18,10 +19,10 @@ struct NumberField<Root>: @unchecked Sendable {
   }
 
   func write(_ value: Any, to root: inout Root) throws {
-    guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
-      range.contains(number.doubleValue)
-    else { throw CommandError("Expected \(name) from \(range.lowerBound) to \(range.upperBound)") }
-    root[keyPath: path] = number.doubleValue
+    guard case .number(let number)? = AddonValue(value), range.contains(number) else {
+      throw CommandError("Expected \(name) from \(range.lowerBound) to \(range.upperBound)")
+    }
+    root[keyPath: path] = number
   }
 }
 

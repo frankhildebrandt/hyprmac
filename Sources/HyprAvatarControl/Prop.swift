@@ -115,7 +115,7 @@ package struct PropPatch {
   private let numbers: Message
 
   package init(_ json: String) throws {
-    var fields = try ObjectFields(AddonFunction.decode(json), in: "prop")
+    var fields = try ObjectFields(ObjectFields.decode(json), in: "prop")
     guard let id = fields.take("id") as? String,
       ScenePatch.matches(id, ScenePatch.idPattern)
     else { throw CommandError("Every prop needs an ID of letters, digits, _ or -") }

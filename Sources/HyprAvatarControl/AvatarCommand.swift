@@ -191,7 +191,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
       try Self.check(
         values[0], self == .callAddon ? AddonManifest.idPattern : ScenePatch.idPattern)
       try Self.check(values[1], Manifest.namePattern)
-      try AddonFunction.decode(values[2])
+      try ObjectFields.decode(values[2])
     case .installAddon:
       guard values[0].hasPrefix("/"), values[0].utf8.count <= 1024 else {
         throw CommandError("Expected the absolute path of the add-on folder")

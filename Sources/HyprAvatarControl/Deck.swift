@@ -5,7 +5,7 @@ import HyprIPC
 package struct Deck: Codable, Equatable, Sendable {
   package struct Slide: Codable, Equatable, Sendable {
     /// Missing while only the stage is seen.
-    package fileprivate(set) var display: Display?
+    package internal(set) var display: Display?
     /// What the presenter wants to say. The stage does not show it.
     package let notes: String?
     /// Played once when the slide appears.
@@ -18,7 +18,7 @@ package struct Deck: Codable, Equatable, Sendable {
     /// false keeps the words of say off the stage.
     package let subtitles: Bool?
     /// How long the slide stays when the deck plays by itself.
-    package let seconds: Double?
+    package internal(set) var seconds: Double?
     /// The whole stage changes at once instead of only the display.
     package let cut: Bool?
     /// Direct the light, the figure and the props when the slide appears.
@@ -90,7 +90,8 @@ package struct Deck: Codable, Equatable, Sendable {
 
   /// The place within a slide that reveals its entries, counted from 1. Other slides have none.
   package var part: (step: Int, of: Int)? {
-    let parts = steps.indices.filter { steps[$0].slide == index }
+    let steps = steps
+    let parts = steps.indices.filter { steps[$0].slide == steps[step].slide }
     return parts.count > 1 ? (step - parts[0] + 1, parts.count) : nil
   }
 

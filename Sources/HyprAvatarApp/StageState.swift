@@ -193,7 +193,7 @@ package struct StageState: Codable, Equatable, Sendable {
     case .room:
       if place.addon != id { place = StageSource(addon) }
       enter()
-      if let own = try addon.manifest.light() { (room, light) = (own, nil) }
+      if let own = addon.manifest.light { (room, light) = (own, nil) }
     case .design: design = StageDesign(addon)
     case .prop: throw CommandError("\(id) is a prop. Place it with avatar.prop.set.")
     }

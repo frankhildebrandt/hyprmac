@@ -31,20 +31,14 @@ extension Card {
 
     init(_ value: Any) throws {
       var fields = try ObjectFields(value, in: "board")
-      lanes = try Card.list("lanes", Self.lanesRange, fields.take("lanes") ?? [], Self.lane)
+      lanes = try Card.names(
+        "lanes", Self.lanesRange, upTo: Self.laneLimit, fields.take("lanes"))
       entries = try Card.list("entries", 1...Self.limit, fields.take("entries") ?? [], Entry.init)
       try fields.finish()
       try check()
       for index in entries.indices {
         entries[index].lane = lanes.first { $0 == entries[index].lane } ?? entries[index].lane
       }
-    }
-
-    private static func lane(_ value: Any) throws -> String {
-      guard let name = value as? String, 1...laneLimit ~= name.count else {
-        throw CommandError("Expected lanes as texts of 1 to \(laneLimit) characters")
-      }
-      return name
     }
 
     private func check() throws {
