@@ -103,7 +103,9 @@ future releases. For your own distribution, use your own
 
 A release requires a clean Git checkout. The script exports `HEAD`, rebuilds
 the four apps and signs all executables with the hardened runtime and secure
-timestamps. It then signs the DMG and sends only that image to
+timestamps. HyprVoice receives the microphone entitlement from
+`Voice/HyprVoice.entitlements`, and the check fails without it.
+The script then signs the DMG and sends only that image to
 [Apple for notarization](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
 After acceptance, it staples the ticket, checks the image and apps with Gatekeeper
 and writes the `.sha256` file for the final DMG in `.build`. If interrupted after
