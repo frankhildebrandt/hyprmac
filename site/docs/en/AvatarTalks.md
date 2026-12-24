@@ -72,6 +72,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. `waterfall` shows up to 12 [steps from one amount to another](#waterfall), `heatmap` a [table of colours](#heatmap), `funnel` with up to 8 steps a [funnel](#funnel) and `scatter` up to 24 [points between two axes](#scatter-plot). See below [which chart fits which question](#the-right-chart). Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. With `series` it shows [several series](#several-series), with `solid` the [bars stand in space](#bars-in-space). |
 | `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
 | `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
+| `decisions` | Up to 5 open [decisions](#decisions) with a proposal and an answer. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `flow` | [Process or architecture](#processes-and-architecture) made of up to 12 boxes in `nodes` and arrows in `links`. |
@@ -83,8 +84,8 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `qr` | Link or text of up to 500 characters as a QR code, beside the other parts or alone. |
 | `accent` | Color, such as `#46d6ff`. With a [company design](AvatarAddons.md#a-company-design), its colours apply. |
 
-A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `columns`,
-`table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `decisions`,
+`columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
 no room for these beside `pictures`. With `focus` the
 figure points at an entry, such as a point, a tile or a line of code, and the others
 step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
@@ -304,6 +305,27 @@ hyprmacctl avatar display set '{ "card": { "title": "Der Umzug", "timeline": {
 Events stand in the order of their dates. If they are close together, they move apart
 until all texts have room. The rows of a plan keep your order. If you send the card with
 other dates, states or a new `today`, the bars and the mark glide to their new places.
+
+#### Decisions
+
+`decisions` collects what somebody has to decide. Every question has a number, so "1 yes, 2 no"
+is enough as an answer. Beside it stands what you recommend:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What I need from you", "decisions": [
+  { "text": "May the new search go live?", "proposal": "Yes, today", "note": "Then the move can begin" },
+  { "text": "How long does the old search keep running?", "proposal": "Two weeks" },
+  { "text": "What do we call it?" }] } }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `text` | The question, at most 120 characters. |
+| `proposal` | Your proposal with at most 60 characters. Without it an empty frame waits for the answer. |
+| `note` | What follows from it, or why. |
+| `answer` | The answer. It takes the place of the proposal, and the question gets a tick. |
+
+Send the card again with `answer` after every decision. Everything else stays in its place.
 
 #### Countdown
 

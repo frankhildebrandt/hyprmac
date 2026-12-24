@@ -44,6 +44,7 @@ extension Card {
             "title": text(Column.titleLimit), "rating": rating,
             "items": list(1...Column.maxItems, ["anyOf": [text(Column.Point.limit), point]]),
           ], ["items"]), "A comparison side by side, such as before and after"),
+      "decisions": Decision.schema,
       "table": object(
         [
           "columns": row,
@@ -86,7 +87,7 @@ extension Card {
     ])
     schema["description"] =
       "A slide from text and values. Use at most one of " + contents
-      + ". Send all fields of the card again to change it. As long as only values, dates, states, ratings, notes of steps, boxes and events "
+      + ". Send all fields of the card again to change it. As long as only values, dates, states, ratings, answers, notes of steps, boxes and events "
       + "or the caption differ, it stays and they move to the new ones, also from slide to slide of a talk. Any other change makes a new slide."
     return schema
   }
@@ -190,11 +191,11 @@ extension Card {
     )
   }
 
-  private static var rating: Message {
+  static var rating: Message {
     ["type": "string", "enum": Rating.allCases.map(\.rawValue)]
   }
 
-  private static func list(
+  static func list(
     _ range: ClosedRange<Int>, _ items: Message, _ description: String? = nil
   ) -> Message {
     var schema: Message = [
@@ -204,13 +205,13 @@ extension Card {
     return schema
   }
 
-  private static func text(_ limit: Int, _ description: String? = nil) -> Message {
+  static func text(_ limit: Int, _ description: String? = nil) -> Message {
     var schema: Message = ["type": "string", "minLength": 1, "maxLength": limit]
     schema["description"] = description
     return schema
   }
 
-  private static func object(
+  static func object(
     _ properties: Message, _ required: [String] = [], _ description: String? = nil
   ) -> Message {
     var schema = ScenePatch.object(properties, required: required)

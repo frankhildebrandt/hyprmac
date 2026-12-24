@@ -74,6 +74,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. `waterfall` zeigt bis zu 12 [Schritte von einem Betrag zum anderen](#wasserfall), `heatmap` eine [Tabelle aus Farben](#heatmap), `funnel` mit bis zu 8 Stufen einen [Trichter](#trichter) und `scatter` bis zu 24 [Punkte zwischen zwei Achsen](#streudiagramm). [Welches Diagramm wofür passt](#das-passende-diagramm), steht weiter unten. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
+| `decisions` | Bis zu 5 offene [Entscheidungen](#entscheidungen) mit Vorschlag und Antwort. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `flow` | [Ablauf oder Architektur](#abläufe-und-architektur) aus bis zu 12 Kästen in `nodes` und Pfeilen in `links`. |
@@ -86,7 +87,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Farbe, etwa `#46d6ff`. Mit einem [Firmendesign](AvatarAddons.md#ein-firmendesign) gelten dessen Farben. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
-`columns`, `table`, `flow`, `timeline`, `code`, `timer` und `pictures`, dazu entweder
+`decisions`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` und `pictures`, dazu entweder
 `picture` oder `qr`.
 Neben `pictures` ist dafür kein Platz. Mit `focus`
 zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
@@ -309,6 +310,28 @@ Ereignisse stehen in der Reihenfolge ihrer Daten. Liegen sie dicht beieinander, 
 auseinander, bis alle Texte Platz haben. Die Zeilen eines Plans behalten deine Reihenfolge.
 Schickst du die Karte mit anderen Daten, Zuständen oder einem neuen `today`, gleiten Balken
 und Marke an ihren neuen Platz.
+
+#### Entscheidungen
+
+`decisions` sammelt, was jemand entscheiden muss. Jede Frage hat eine Nummer, sodass „1 ja,
+2 nein“ als Antwort genügt. Rechts daneben steht, was du empfiehlst:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What I need from you", "decisions": [
+  { "text": "May the new search go live?", "proposal": "Yes, today", "note": "Then the move can begin" },
+  { "text": "How long does the old search keep running?", "proposal": "Two weeks" },
+  { "text": "What do we call it?" }] } }'
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `text` | Die Frage, höchstens 120 Zeichen. |
+| `proposal` | Dein Vorschlag mit höchstens 60 Zeichen. Ohne ihn wartet ein leerer Rahmen auf die Antwort. |
+| `note` | Was daraus folgt oder warum. |
+| `answer` | Die Antwort. Sie ersetzt den Vorschlag, und die Frage bekommt einen Haken. |
+
+Schicke die Karte nach jeder Entscheidung noch einmal mit `answer`. Alles andere bleibt dabei
+an seinem Platz.
 
 #### Countdown
 

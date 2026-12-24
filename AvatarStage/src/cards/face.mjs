@@ -3,6 +3,7 @@ import * as side from './aside.mjs'
 import * as bars from './bars.mjs'
 import * as code from './code.mjs'
 import * as columns from './columns.mjs'
+import * as decisions from './decisions.mjs'
 import * as flow from './flow.mjs'
 import * as funnel from './funnel.mjs'
 import * as gallery from './gallery.mjs'
@@ -24,7 +25,7 @@ import * as timeline from './timeline.mjs'
 import * as timer from './timer.mjs'
 import * as waterfall from './waterfall.mjs'
 
-const charts = { bars, line, ring, waterfall, heatmap, funnel, scatter }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
+const charts = { bars, line, ring, waterfall, heatmap, funnel, scatter }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, decisions, pictures: gallery }
 /** These charts use the series in their own way. */
 const special = ['heatmap', 'scatter']
 const bodyOf = card => (card.chart?.series && !special.includes(card.chart.kind) ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
@@ -43,7 +44,10 @@ const usual = { title: 98, words: 54, least: 38 }, crowded = { title: 64, words:
 const lowest = 80
 /** A scatter needs about the height of this many lines, a funnel one line for every step. */
 const scatterLines = 5.5
-const linesOf = ({ items, steps, table, columns, chart }) => chart?.kind === 'scatter' ? scatterLines
+/** A decision has a question and a note. */
+const decisionLines = 1.6
+const linesOf = ({ items, steps, table, columns, chart, decisions }) => chart?.kind === 'scatter' ? scatterLines
+  : decisions ? decisions.length * decisionLines
   : (items ?? steps ?? table?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
 
 /** The longest text that still counts as the line below the title of an opening slide. */
