@@ -44,6 +44,14 @@ import HyprIPC
     return ["project": plan.name, "sources": Dictionary(uniqueKeysWithValues: sources)]
   }
 
+  /// The fields of avatar.deck.open for a talk about the last day.
+  func recap() throws -> Message {
+    guard let recap = WorkRecap(wall).deck(feeds, now: clock.now) else {
+      throw CommandError("There is no answer about the project yet. Try again in a moment.")
+    }
+    return recap
+  }
+
   /// Ask every service whose pause is over. A timer may be early by a moment.
   private func ask() {
     let (plan, service, now) = (plan, service, clock.now)
