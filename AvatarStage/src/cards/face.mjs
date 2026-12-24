@@ -44,18 +44,23 @@ function heading(context, text, room) {
 }
 
 /** The largest type of the title and of the words around the content. A crowded card needs its room for the content. */
-const usual = { title: 98, words: 54, least: 38 }, crowded = { title: 64, words: 36, least: 30 }
+const usual = { title: 98, words: 54, least: 38 }, crowded = { title: 64, words: 36, least: 30 }, dense = { title: 46, words: 26, least: 22 }
 /** The lowest line of the content that can be read well. */
 const lowest = 80
+/** Below this height even small type touches the next line. */
+const tightest = 44
 /** A scatter needs about the height of this many lines, a funnel one line for every step. */
 const scatterLines = 5.5
 /** A decision has a question and a note, a change two bars. */
 const decisionLines = 1.6, changeLines = 1.5
 /** The arrows of a sequence stand close together below the names. */
 const messageLines = .7
-const linesOf = ({ items, steps, table, columns, chart, decisions, changes, sequence, matrix }) => chart?.kind === 'scatter' ? scatterLines
+/** The fullest lane of a board with its title. */
+const laneLines = ({ lanes, entries }) => 1 + .7 * Math.max(...lanes.map(name => entries.filter(({ lane }) => lane === name).length))
+const linesOf = ({ items, steps, table, columns, chart, board, decisions, changes, sequence, matrix }) => chart?.kind === 'scatter' ? scatterLines
   : decisions ? decisions.length * decisionLines
   : changes ? changes.length * changeLines
+  : board ? laneLines(board)
   : sequence ? 1 + sequence.messages.length * messageLines
   : (items ?? steps ?? table?.rows ?? matrix?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
 
@@ -89,6 +94,7 @@ function layout(context, card, type = usual) {
   const start = top + above + (above ? card.chart ? 74 : 52 : 0)
   const box = { x: margin, y: start, width: inner, height: height - margin + 30 - start - (caption ? caption + 40 : 0) }
   if (type === usual && box.height < lowest * linesOf(card)) return layout(context, card, crowded)
+  if (type === crowded && box.height < tightest * linesOf(card)) return layout(context, card, dense)
   const captionTop = body ? height - margin + 30 - caption : top + content - quote.roomFor(author) - caption
   return { body, label, title, lead, text, author, mark, top, box, leadTop: top + leadTop, captionTop, authorTop: top + content - (author ? heightOf(author) : 0) }
 }

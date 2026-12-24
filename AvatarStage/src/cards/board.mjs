@@ -26,11 +26,11 @@ const places = values => Math.max(...values.filter((_, i) => i % 2)) + 1
 
 function layout({ board: { lanes } }, box, most) {
   const width = (box.width - gap * (lanes.length - 1)) / lanes.length
-  return { width, pitch: Math.min(highest, (box.height - head - padding + space) / most), leftOf: lane => box.x + lane * (width + gap) }
+  return { width, pitch: Math.max(least + space / 2, Math.min(highest, (box.height - head - padding + space) / most)), leftOf: lane => box.x + lane * (width + gap) }
 }
 
 const placeOf = (box, { width, pitch, leftOf }, lane, slot) =>
-  ({ x: leftOf(lane) + padding, y: box.y + head + slot * pitch, width: width - 2 * padding, height: pitch - space })
+  ({ x: leftOf(lane) + padding, y: box.y + head + slot * pitch, width: width - 2 * padding, height: pitch - Math.min(space, pitch * .2) })
 
 export function areas(context, card, box) {
   const goals = values(card), measures = layout(card, box, places(goals))
