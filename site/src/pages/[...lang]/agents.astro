@@ -24,6 +24,13 @@ const { cli, mcp } = guide
 const { command, args } = mcp
 const config = { mcpServers: { hyprmac: { command, args } } }
 const run = (...args: string[]) => [cli.executable, ...args].join(' ')
+const apps = [
+  [text.build, text.start, 'desktop status', text.desktop],
+  ['BrowserGettingStarted.md', ui[lang].startBrowser, 'browser status', text.browser],
+  ['HyprTerm.md', text.startTerminal, 'terminal session list', text.sessions],
+  ['HyprVoice.md', text.startVoice, 'voice status', text.voice],
+  ['HyprAvatar.md', text.startAvatar, 'avatar status', text.avatar],
+]
 ---
 
 <Page lang={lang} title={text.title} description={text.description}>
@@ -57,31 +64,15 @@ const run = (...args: string[]) => [cli.executable, ...args].join(' ')
       <p>
         <Inline text={text.cli} />
       </p>
-      <a href={projectLink(text.build, lang)}>{text.start}</a>
-      <Code code={run('desktop', 'status')} lang="sh" theme="rose-pine-moon" />
-      <p>
-        <Inline text={text.desktop} />
-      </p>
-      <a href={projectLink('BrowserGettingStarted.md', lang)}>{ui[lang].startBrowser}</a>
-      <Code code={run('browser', 'status')} lang="sh" theme="rose-pine-moon" />
-      <p>
-        <Inline text={text.browser} />
-      </p>
-      <a href={projectLink('HyprTerm.md', lang)}>{text.startTerminal}</a>
-      <Code code={run('terminal', 'session', 'list')} lang="sh" theme="rose-pine-moon" />
-      <p>
-        <Inline text={text.sessions} />
-      </p>
-      <a href={projectLink('HyprVoice.md', lang)}>{text.startVoice}</a>
-      <Code code={run('voice', 'status')} lang="sh" theme="rose-pine-moon" />
-      <p>
-        <Inline text={text.voice} />
-      </p>
-      <a href={projectLink('HyprAvatar.md', lang)}>{text.startAvatar}</a>
-      <Code code={run('avatar', 'status')} lang="sh" theme="rose-pine-moon" />
-      <p>
-        <Inline text={text.avatar} />
-      </p>
+      {apps.map(([guide, label, status, info]) => (
+        <>
+          <a href={projectLink(guide, lang)}>{label}</a>
+          <Code code={run(status)} lang="sh" theme="rose-pine-moon" />
+          <p>
+            <Inline text={info} />
+          </p>
+        </>
+      ))}
     </section>
     <section class="prose" id="mcp">
       <h2>

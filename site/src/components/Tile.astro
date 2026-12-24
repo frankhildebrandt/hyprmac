@@ -2,9 +2,9 @@
 interface Props {
   name: string
   title: string
-  label?: string
+  label: string
 }
-const { name, title, label = title } = Astro.props
+const { name, title, label } = Astro.props
 ---
 
 <section class:list={['tile', name]} aria-label={label}>
