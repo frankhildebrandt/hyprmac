@@ -206,8 +206,8 @@ bind("ctrl+alt+h", "workspace.focus", "chat")
 ```
 
 The first value is the **name**. It can be a number or text of up to 256 bytes. `7` and `"7"`
-refer to the same workspace. One declaration is allowed per name. The braces contain two
-possible settings.
+refer to the same workspace. Each name allows one declaration. Use the braces to choose
+a display and optionally a layout and fixed app positions.
 
 - **`monitor`** is required. `"main"` selects the main display and `"portrait"` selects the only
   portrait display. For a specific device, copy a key from `displays` in
@@ -216,11 +216,49 @@ possible settings.
 - **`layout`** is optional. New workspaces start in the background. The default is `"dwindle"`.
   For a main column, choose `"master"`. An existing workspace retains its current layout. Change
   it with `layout.set` or in the menu.
+- **`apps`** defines rows for Dwindle. Without this list, Dwindle splits the focused tile
+  as usual.
+- **`weights`** assigns a relative weight to each row in `apps`. Occupied rows have equal
+  heights by default.
 
 If the selected display is missing or `"portrait"` matches multiple displays, the main display
 takes over. The workspace moves back when the target is unambiguous again. Saving a changed rule
 can also **move a visible workspace along with all its windows**. Removing the rule leaves the
 group where it is.
+
+### Fixed app positions
+
+To keep one app at the top of workspace 6, another in the middle and two side by side
+at the bottom, replace these four sample identifiers with the bundle IDs from
+`windows[].app` in [status](#troubleshooting).
+
+```lua
+rule("com.example.a", "", true, "Popup")
+workspace(6, {
+  monitor = "portrait",
+  apps = {
+    "com.example.a",
+    "com.example.b",
+    {"com.example.c", "com.example.d"}
+  },
+  weights = {37, 37, 26}
+})
+```
+
+Each entry in `apps` starts a row. A nested list splits the row from left to right.
+Close the app on the bottom left and its neighbor uses the full width. Reopen it and
+it returns to the left. Empty rows disappear. HyprMac never launches these apps.
+
+The list replaces individual `rule` assignments. Put exceptions first. Here a window
+with `Popup` in its title floats on its current workspace. The first matching window
+of each app gets its vacant position on workspace 6. Other windows follow the remaining
+[window rules](#window-rules). Reloading leaves known windows on other workspaces in place.
+
+Use each bundle ID only once across all workspace app lists. Lists and rows must be nonempty
+and have consecutive entries. If you specify `weights`, supply one positive, finite number
+per row. The total need not be 100. Invalid input leaves the last valid configuration active.
+See [Workspaces](Workspaces.md#fixed-app-positions) for extra windows, resizing and switching
+layouts.
 
 ## Window rules
 
@@ -338,7 +376,9 @@ increases to the right and y increases downward. On other displays, values can b
 | `"workspace.previous"` | Switch to the previous occupied workspace. |
 | `"workspace.last"` | Return to the last workspace you left, even if it's empty. |
 | `"workspace.set_rule", "code", "main", "master"` | Temporarily set the display and initial layout. All three values are required. |
-| `"workspace.clear_rule", "code"` | Temporarily release the display binding. |
+| `"workspace.clear_rule", "code"` | Temporarily remove the display binding and fixed app positions. |
+| `"workspace.set_apps", "code", "2:com.example.a,com.example.b+com.example.c"` | Replace the app rows of an existing workspace rule until reload. Commas separate rows and plus signs separate apps. The first row here is twice as tall. |
+| `"workspace.clear_apps", "code"` | Temporarily remove just the fixed app positions. |
 | `"layout.set", "master"` | Select `"master"` or `"dwindle"` on the active workspace. |
 | `"layout.ratio", 0.65` | Set the share of the main column or first Dwindle split to 65%. Allowed values range from `0.1` to `0.9`. |
 

@@ -576,20 +576,38 @@ Recording settings. Only the user can grant permission there.
 | --- | --- | --- |
 | `hyprmacctl workspace set_rule chat portrait master` | `workspace.set_rule` | `workspace_set_rule` |
 | `hyprmacctl workspace clear_rule chat` | `workspace.clear_rule` | `workspace_clear_rule` |
+| `hyprmacctl workspace set_apps chat '2:com.example.a,com.example.b+com.example.c'` | `workspace.set_apps` | `workspace_set_apps` |
+| `hyprmacctl workspace clear_apps chat` | `workspace.clear_apps` | `workspace_clear_apps` |
 
-The first action expects `workspace`, `monitor`, and `layout`. The second expects only
-`workspace`. All parameters are strings. `monitor` accepts `main`, `portrait`, or a display
-UUID. Setting a rule through the API requires an initial layout of `dwindle` or `master`.
-Existing workspaces keep their layout. Removing a rule releases the binding and preserves the
-current location.
+All parameters are strings. `workspace.set_rule` expects `workspace`, `monitor` (`main`,
+`portrait` or a display UUID) and `layout` (`dwindle` or `master`). Existing workspaces keep
+their current layout and [fixed app positions](Workspaces.md#fixed-app-positions).
 
-Both actions apply until the next successful Lua reload or app restart. When tiling is paused,
+`workspace.set_apps` replaces the app list on an existing rule. Supply `workspace` and
+`apps`. Commas separate rows and plus signs separate bundle IDs within a row. A number
+followed by a colon sets the row's weight, which defaults to `1`. The value for the
+[Lua example](Lua.md#fixed-app-positions) is
+`37:com.example.a,37:com.example.b,26:com.example.c+com.example.d`. An invalid or duplicate
+identifier leaves the rule unchanged.
+
+The position of `workspace` in Lua determines its priority relative to window rules,
+even if you add, clear or replace the app list later. A new rule created with
+`workspace.set_rule` comes after all Lua window rules.
+
+Both clear commands expect only `workspace`. `workspace.clear_apps` removes the app positions
+and keeps the display binding. `workspace.clear_rule` removes the entire rule. The workspace
+stays in its current location.
+
+All four actions apply until the next successful Lua reload or app restart. When tiling is paused,
 during a gesture, or while displays are changing, [placement](Workspaces.md#display-rules) waits
 for the next stable reconciliation.
 
 `desktop.status` reports the last confirmed main display UUID in `primaryDisplay` and rules by
 workspace name in `workspaceRules`. Each entry contains `monitor`, `initialLayout`, and
-`pending`. `display` gives the actual assignment, if any. When tiling is stable and active,
+`pending`. For fixed app positions, `apps` contains a list of bundle IDs per row, including
+single-app rows. `weights` contains the weights in the same order. Both fields describe the
+rule regardless of current occupancy. `display` gives the actual assignment, if any.
+When tiling is stable and active,
 `targetDisplay` shows the resolved destination and `fallback` indicates whether the main display
 is standing in. `pending` is true when the assignment is pending or there's currently no
 confirmed target. `windows[].atTarget` separately reports whether individual windows have

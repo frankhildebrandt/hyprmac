@@ -627,21 +627,40 @@ Eine Freigabe kann nur der Benutzer dort erteilen.
 | --- | --- | --- |
 | `hyprmacctl workspace set_rule chat portrait master` | `workspace.set_rule` | `workspace_set_rule` |
 | `hyprmacctl workspace clear_rule chat` | `workspace.clear_rule` | `workspace_clear_rule` |
+| `hyprmacctl workspace set_apps chat '2:com.example.a,com.example.b+com.example.c'` | `workspace.set_apps` | `workspace_set_apps` |
+| `hyprmacctl workspace clear_apps chat` | `workspace.clear_apps` | `workspace_clear_apps` |
 
-Die erste Aktion erwartet `workspace`, `monitor` und `layout`. Die zweite
-erwartet nur `workspace`. Alle Parameter sind Zeichenketten. `monitor`
-akzeptiert `main`, `portrait` oder eine Monitor-UUID. Beim Setzen über die API
-ist das Startlayout `dwindle` oder `master` erforderlich. Vorhandene Workspaces
-behalten ihr Layout. Entfernen löst die Bindung und erhält den aktuellen Ort.
+Alle Parameter sind Zeichenketten. `workspace.set_rule` erwartet `workspace`,
+`monitor` (`main`, `portrait` oder eine Monitor-UUID) und `layout` (`dwindle`
+oder `master`). Vorhandene Workspaces behalten ihr aktuelles Layout und
+ihre [festen App-Plätze](Workspaces.md#feste-app-plätze).
 
-Beide Aktionen gelten bis zum nächsten erfolgreichen Lua-Reload oder
+`workspace.set_apps` ersetzt bei einer vorhandenen Regel die App-Liste.
+Übergib `workspace` und `apps`. Ein Komma trennt Reihen und ein Pluszeichen
+trennt Bundle-IDs innerhalb derselben Reihe. Eine Zahl vor dem Doppelpunkt
+gewichtet die Reihe, Standard ist `1`. Für das [Lua-Beispiel](Lua.md#feste-app-plätze)
+lautet der Wert `37:com.example.a,37:com.example.b,26:com.example.c+com.example.d`.
+Bei einer ungültigen oder doppelt vergebenen Kennung bleibt die Regel erhalten.
+
+Für den Vorrang gegenüber Fensterregeln zählt die Position von `workspace`
+in Lua, auch wenn du die App-Liste erst später setzt, löschst oder ersetzt.
+Eine mit `workspace.set_rule` neu angelegte Regel folgt allen Lua-Fensterregeln.
+
+Beide Löschbefehle erwarten nur `workspace`. `workspace.clear_apps` entfernt
+die App-Plätze und behält die Monitorbindung. `workspace.clear_rule` entfernt
+die ganze Regel. Der Workspace bleibt am aktuellen Ort.
+
+Alle vier Aktionen gelten bis zum nächsten erfolgreichen Lua-Reload oder
 App-Neustart. Bei pausiertem Tiling, während einer Geste oder bei einem
 Monitorwechsel wartet die [Platzierung](Workspaces.md#monitorregeln)
 auf den nächsten stabilen Abgleich.
 
 `desktop.status` meldet die zuletzt bestätigte Hauptmonitor-UUID in
 `primaryDisplay` und die Regeln nach Workspace-Name in `workspaceRules`.
-Jeder Eintrag enthält `monitor`, `initialLayout` und `pending`. `display`
+Jeder Eintrag enthält `monitor`, `initialLayout` und `pending`. Bei festen
+App-Plätzen enthält `apps` pro Reihe eine Liste von Bundle-IDs, auch bei
+einer einzelnen App. `weights` enthält die Gewichte in derselben Reihenfolge.
+Beide Felder beschreiben die Regel unabhängig von der aktuellen Belegung. `display`
 gibt die tatsächliche Zuordnung an, sofern vorhanden. Bei stabilem aktivem
 Tiling zeigt `targetDisplay` das aufgelöste Ziel und `fallback`, ob der
 Hauptmonitor einspringt. `pending` ist wahr, wenn die Zuordnung aussteht

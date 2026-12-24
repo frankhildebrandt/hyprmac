@@ -36,6 +36,14 @@ extension Command {
       "workspace.clear_rule", ["workspace"],
       "Remove a rule until the next config reload, keeping the workspace in place"),
     Command(
+      "workspace.set_apps", ["workspace", "apps"],
+      "Set app rows on a workspace rule until reload. Use commas between rows, + between "
+        + "bundle IDs and optional weight prefixes, e.g. 2:com.example.a,com.example.b+com.example.c",
+      stringFields: ["apps"]),
+    Command(
+      "workspace.clear_apps", ["workspace"],
+      "Remove fixed app rows until reload, keeping the display rule"),
+    Command(
       WorkspaceStep.next.rawValue, [],
       "Cycle to the next occupied workspace on the active display and macOS desktop"),
     Command(
@@ -113,6 +121,11 @@ extension Command {
     else { throw CommandError("Unknown command or invalid arguments") }
     if command.name.hasPrefix("voice.word.") {
       _ = try VoiceWordCommand(args)
+      return command
+    }
+    if command.name == "workspace.set_apps" || command.name == "workspace.clear_apps" {
+      try WorkspaceRule.validateName(args[1])
+      if args.count == 3 { _ = try AppRow.parse(args[2]) }
       return command
     }
     guard args.dropFirst().allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 }) else {

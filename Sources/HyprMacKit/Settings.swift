@@ -39,14 +39,24 @@ struct Settings: Codable {
     switch (fields.first, fields.count) {
     case ("workspace.clear_rule", 2):
       workspaceRules[fields[1]] = nil
-    case ("workspace", 4), ("workspace.set_rule", 4):
+    case ("workspace.clear_apps", 2):
+      workspaceRules[fields[1]]?.apps = nil
+    case ("workspace.set_apps", 3):
+      let name = fields[1]
+      guard var rule = workspaceRules[name] else { throw CommandError("Unknown workspace rule") }
+      rule.apps = try appRows(fields[2], for: name)
+      workspaceRules[name] = rule
+    case ("workspace", 4...5), ("workspace.set_rule", 4):
       let name = fields[1]
       try WorkspaceRule.validateName(name)
       if fields[0] == "workspace", workspaceRules[name] != nil {
         throw CommandError("Duplicate workspace name: " + name)
       }
       guard let layout = Layout(rawValue: fields[3]) else { throw CommandError("Invalid layout") }
-      workspaceRules[name] = try WorkspaceRule(monitor: fields[2], layout: layout)
+      var rule = try WorkspaceRule(monitor: fields[2], layout: layout)
+      rule.ruleIndex = workspaceRules[name]?.ruleIndex ?? rules.count
+      rule.apps = fields.count == 5 ? try appRows(fields[4], for: name) : workspaceRules[name]?.apps
+      workspaceRules[name] = rule
     case ("stream", 2), ("live_resize", 2):
       try Command.validateBundle(fields[1])
       if fields[0] == "stream" {
@@ -101,5 +111,13 @@ struct Settings: Codable {
           workspace: fields[2].isEmpty ? nil : fields[2], floating: floating))
     default: throw CommandError("Invalid declaration: " + fields.joined(separator: " "))
     }
+  }
+
+  private func appRows(_ value: String, for name: String) throws -> WorkspaceApps {
+    let others = workspaceRules.filter { $0.key != name }.values.compactMap(\.apps)
+    let rows = try AppRow.parse(value, excluding: Set(others.flatMap(\.rows).flatMap(\.apps)))
+    let listed = Set(rows.flatMap(\.apps))
+    let earlier = rules.prefix(workspaceRules[name]?.ruleIndex ?? rules.count)
+    return WorkspaceApps(rows: rows, precedingRules: earlier.filter { listed.contains($0.bundle) })
   }
 }

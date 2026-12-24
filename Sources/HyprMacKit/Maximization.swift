@@ -39,7 +39,7 @@ extension Desktop {
         let area = layoutArea(on: display)
       else { continue }
       space.maximized = false
-      for id in space.order where targets[id] == nil { space.remove(id) }
+      space = space.excluding(Set(space.order).subtracting(targets.keys))
       frames[focus] = space.frames(in: area, gap: gap, minimums: minimums)[focus]
     }
     return frames

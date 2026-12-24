@@ -46,7 +46,7 @@ extension Host {
     case "launcher.list": return ["entries": launcher.list(in: self).map(\.status)]
     case "window.activate": try activate(args[1])
     case NamedAction.run: perform(try settings.action(args[1]).steps)
-    case "workspace.set_rule", "workspace.clear_rule":
+    case "workspace.set_rule", "workspace.clear_rule", "workspace.set_apps", "workspace.clear_apps":
       try settings.apply(args)
       applyWorkspaceRules()
     case "animation.stream", "animation.live_resize":
@@ -97,7 +97,7 @@ extension Host {
       } else {
         try desktop.execute(
           args, frames: targets, gap: settings.gap, minimums: minimums,
-          excluding: step == nil ? [] : excluded)
+          excluding: step != nil || command.name == "layout.ratio" ? excluded : [])
         if step != nil && previous == desktop.name { break }
         apply()
       }
