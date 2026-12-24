@@ -111,9 +111,7 @@ Folie beginnen gleichzeitig. Plane nach `spin` mindestens vier Sekunden bis zur
 nächsten Änderung ein. Probe, übersprungene Folien und Film berücksichtigen die
 Schritte und die Sprechdauer. Beim manuellen Blättern zählt die verstrichene
 Zeit. Eine übersprungene Drehung erscheint auf der Zielfolie in ihrer Endstellung.
-Konflikte stehen mit Foliennummer und Grund in `problems`. Während des Vortrags
-nennt `avatar_status` die letzten zehn unterschiedlichen Probleme des automatischen
-Blätterns. Ein neuer Vortrag oder das Schließen löscht diese Liste.
+Konflikte stehen mit Foliennummer und Grund in [`problems`](AvatarTalks.md#eigene-folien).
 
 ## Eine Requisite mit Funktionen
 
@@ -387,8 +385,8 @@ KTX2-Texturen werden nicht unterstützt.
 - Einheiten sind Meter. `x` zeigt nach rechts, `y` nach oben, `z` zum Publikum.
 - Der Ursprung von `root` liegt auf dem Boden, die Vorderseite zeigt nach `+z`.
   Position, Drehung und Größe setzt die Bühne auf einer Gruppe um `root`.
-- Axo ist 1,5 Meter groß und steht beim Start in der Mitte. Ohne Angabe
-  erscheint eine Requisite bei `x = 1`.
+- Axo ist 1,5 Meter groß und steht beim Start in der Mitte. Ohne `x`
+  und `z` sucht sich eine Requisite selbst einen freien Platz neben der Figur.
 - Baue eine Requisite in ihrer echten Größe. Die Kamera misst sie nach dem
   Laden und nimmt sie mit ins Bild.
 - `castShadow = true` erzeugt weiche Bodenschatten bis etwa zwei Meter um die
@@ -818,7 +816,8 @@ Add-ons laufen abgeschottet. Netz, andere Dateien, `eval`, Worker und Frames
 sind gesperrt. Lege alles, was du brauchst, in den Ordner.
 
 - Bis zu 256 Dateien und 64 MiB. Erlaubt sind `js`, `mjs`, `json`, `glb`, `png`,
-  `jpg`, `jpeg`, `webp`, `svg`, `woff2`, `woff`, `ttf`, `otf`, `md` und `txt`. Verknüpfungen werden abgelehnt.
+  `jpg`, `jpeg`, `webp`, `svg`, `woff2`, `woff`, `ttf`, `otf`, `md` und `txt`.
+  Symbolische Links werden abgelehnt.
 - Bis zu 24 Requisiten stehen gleichzeitig auf der Bühne.
 - Ein Fehler in `update` hält nur dieses Add-on an und erscheint in
   `addonErrors`. Lässt es sich danach nicht zeichnen, etwa ohne Material, blendet

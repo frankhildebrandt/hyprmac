@@ -101,7 +101,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | An introductory sentence between title and content. |
 | `items` | Numbered list with up to 8 points. `"bullets": true` shows dots instead of numbers. |
 | `number` | One large number with `value` and `unit`. |
-| `chart` | Chart with `kind`, `values` and `unit`: `bars` up to 12, `line` up to 31 or `ring` up to 8 values. `waterfall` shows up to 12 [steps from one amount to another](#waterfall), `heatmap` a [table of colours](#heatmap), `funnel` with up to 8 steps a [funnel](#funnel) and `scatter` up to 24 [points between two axes](#scatter-plot). See below [which chart fits which question](#the-right-chart). Except for percentages, the middle of a ring shows the sum, with `focus` the share. A short unit such as `%` or `km` stands beside every amount, a longer one once above the chart, and with more than eight columns so does the short one. A long line names the amount of its last or chosen point. With `series` it shows [several series](#several-series), with `solid` the [bars stand in space](#bars-in-space). |
+| `chart` | Chart with `kind`, `values` and `unit`. [The right chart](#the-right-chart) tells you which kind fits and how many values it shows. |
 | `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
 | `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
 | `decisions` | Up to 5 open [decisions](#decisions) with a proposal and an answer. |
@@ -173,7 +173,14 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
 | How many remain from step to step? | `funnel` | there are gains and losses: `waterfall` |
 | Do two quantities belong together? | `scatter` | one of them is time: `line` |
 
-Agents find the same help with the limits over MCP in the description of `kind`.
+`bars` and `waterfall` show up to 12 values, `line` up to 31 and `ring` up to 8. The limits of
+the other kinds are in their sections. Agents find the same help over MCP in the description
+of `kind`.
+
+- A short unit such as `%` or `km` stands beside every amount. A longer one stands once above
+  the chart, and with more than eight columns so does the short one.
+- The middle of a ring shows the sum, with `focus` the share. For percentages it stays empty.
+- A long line names only the amount of its last or chosen point.
 
 #### Several series
 

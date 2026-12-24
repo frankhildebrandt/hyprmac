@@ -1,6 +1,6 @@
 # Try HyprMac
 
-HyprMac 0.2 is an initial release you can run locally on Apple Silicon with macOS 26 or later.
+HyprMac 0.2 is an initial release for Apple Silicon with macOS 26 or later.
 It automatically arranges your app windows and keeps the familiar macOS window frames.
 
 The [shared DMG on GitHub](https://github.com/frankhildebrandt/hyprmac/releases/latest)
@@ -81,7 +81,7 @@ chapters point to the corresponding commit on GitHub.
 
 The build uses [Icon Composer](https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer)
 to create the app icon from the vector layers in `App/AppIcon.icon`. It checks the asset
-catalog and the ICNS file in the bundle. The menu bar icon still shows the current tiling state.
+catalog and the ICNS file in the bundle. The menu bar icon shows the current tiling state.
 
 Tests and the shared DMG are covered in the [Development](Development.md) chapter.
 
@@ -237,7 +237,7 @@ On another display, it joins the visible workspace there. A floating window stay
 
 ### Tiling preview
 
-When you move or enlarge a window, HyprMac highlights the future tile in the macOS accent
+When you move or resize a window, HyprMac highlights the future tile in the macOS accent
 color. Light outlines show the new positions of affected neighbors. When you switch
 displays, you can also see how the gap closes on the original display. The preview
 disappears on release and requires no screen recording. The result may differ if an app
@@ -285,17 +285,8 @@ rule("com.apple.Terminal", "code", false)
 ```
 
 `main` is the main display. `portrait` selects the only display in portrait orientation.
-For a specific display, copy its UUID from the keys of `displays` in
-`hyprmacctl desktop status`. The UUID of a Mission Control desktop refers to a different target.
-
-If the specified UUID is missing or there's no unique portrait display, the main display
-takes over temporarily. HyprMac moves the workspace back as soon as it can identify the
-target unambiguously again. The move waits during full screen or while the macOS desktop
-is inactive.
-
-New workspaces start in the background. The optional `layout` applies at creation and defaults
-to `dwindle`. Existing layouts stay intact. `workspace(7, ...)` and `workspace("7", ...)`
-refer to the same workspace. Each name can have only one rule.
+The [Lua manual](Lua.md#workspaces-and-displays) explains how to name a specific display and
+what happens when a display is missing.
 
 Saving a changed rule can move the entire visible workspace. On the destination display,
 use **Last Used** to return to the previous workspace. You can try the following
@@ -482,7 +473,7 @@ shows the last geometry check with a tolerance of one point.
 
 ### Choose MCP toolsets
 
-`hyprmacctl mcp` still offers all available tools. If you only need the
+Without an option, `hyprmacctl mcp` offers all available tools. If you only need the
 stage, start the server with the `avatar` toolset. It waits for requests
 over stdio.
 
@@ -558,5 +549,5 @@ Persistent subscriptions remain on the roadmap.
   or a window moves between displays. Speed depends on the target app. If the system
   runs its own animations, resizing and movement may happen in sequence.
 - The [adaptive mask](../../../Experiments/WindowAnimation/AdaptiveParking.md) for parked
-  windows remains experimental. Special workspaces, custom Lua plugins, and
-  programmable event handlers are planned for later stages.
+  windows remains experimental. A scrolling layout, special workspaces, custom Lua
+  plugins, and programmable event handlers are planned for later stages.

@@ -4,8 +4,8 @@
 [Animations](Animations.md)
 
 The [initial release](GettingStarted.md#cli-and-mcp) supports one local JSON-RPC request per
-socket connection and keeps a bounded event history in memory. Subscriptions, templates, and Lua
-extensions in the design below are still pending.
+socket connection and keeps a bounded event history in memory. Subscriptions, templates, and more
+Lua functions are planned.
 
 Every user action should be available through CLI and MCP. The responsible process implements an
 action once with typed parameters, results, and errors. In the [Lua configuration](Lua.md),
@@ -240,12 +240,14 @@ The [stage](HyprAvatar.md) accepts all commands directly and doesn't need
 HyprMac. The [command list](HyprAvatar.md#control-through-cli-and-mcp) gives
 values and limits.
 
-`avatar.scene.set` is the first command with a structured parameter. Over MCP,
-pass `scene` as an object. `tools/list` describes each field and its limits.
+Some commands take an object, such as `scene` in `avatar.scene.set`. Over MCP,
+pass it as an object. `tools/list` describes each field and its limits.
 The CLI and Lua pass the same object as JSON text of up to 16 KiB. An invalid
-value rejects the whole change. The same applies to `photo` in
-`avatar.photo.set`, `display` in `avatar.display.set`, `deck` in
-`avatar.deck.open` and `film` in `avatar.film.export` (up to 256 KiB each), `prop` in `avatar.prop.set` and `values` in `avatar.prop.call` and `avatar.addon.call`.
+value rejects the whole change. The same applies to `photo` in `avatar.photo.set`,
+`display` in `avatar.display.set`, `notice` in `avatar.notice.set`, `voice` in
+`avatar.voice.set`, `prop` in `avatar.prop.set`, and `values` in `avatar.prop.call`
+and `avatar.addon.call`. `deck` in `avatar.deck.open` and `film` in
+`avatar.film.export` can be up to 256 KiB.
 
 When a client connects, the MCP server describes itself with a short main prompt
 (`instructions`). It points the model to props and the display for slides. Which ones exist and what they
@@ -289,7 +291,7 @@ All MCP arguments are strings, including numbers.
 | `shader hot-pink-clouds glow 0.9` | `terminal_view_shader` with `shader`, `parameter`, `value` | Changes one control for this effect. |
 | `save` | `terminal_view_save` | Saves this window’s adjustments as the default for new windows. |
 | `restore` | `terminal_view_restore` | Loads the saved default into this window. |
-| `reset` | `terminal_view_reset` | Uses the personal Lua settings read at launch. |
+| `reset` | `terminal_view_reset` | Uses the personal Lua settings read when this window opened. |
 
 For `set`, use the [personal options](HyprTerm.md#appearance-per-window)
 `font_size`, `font_family`, `foreground_color`, `background_color`,
@@ -446,14 +448,14 @@ and `canResume`.
 | `status Docs` | Query connection, operation in progress, tab UUID, permissions, history length, thread status, errors, and delivery status. |
 | `refresh Docs`, `earlier Docs` | Load the latest or earlier messages in the view, respectively. `hasEarlier` indicates additional pages. |
 | `projects Docs first` | Load projects from the server. Use `next` for subsequent pages. |
-| `threads Docs <Projekt-Key> first` | Use the project key to load a page of threads. Here too, `next` advances to the next page. |
+| `threads Docs <Project-Key> first` | Load a page of the project's threads. Here too, `next` advances to the next page. |
 | `catalog Docs` | Retrieve the most recently loaded projects and threads, including sensitive titles and temporary keys. |
 | `choose Docs tab <Thread-Key>` | Open a result as a tab or use `window` for a dedicated window. |
 | `receipt Docs <requestID>` | Query the last write request of this sign-in by UUID. |
 | `lookup Docs <requestID>` | Check whether a thread exists after an unconfirmed launch. |
 | `reviewed Docs <requestID>` | Clear the write block after manual verification. The browser sends nothing. |
 | `send Docs <Tab-UUID> "Bitte prüfen"` | After loading, send exactly one message to the selected writable thread. |
-| `launch Docs <Projekt-Key> "Bitte prüfen"` | Start a thread with the specified project key. Then use the `launched` key from `catalog` with `choose` to open it. |
+| `launch Docs <Project-Key> "Bitte prüfen"` | Start a thread in the project. Then use the `launched` key from `catalog` with `choose` to open it. |
 
 If the session has expired, `status` reports `canResume: true` to indicate that `connect` at the
 same endpoint can reuse the existing grant. After a connection error, check `canResume` again.
@@ -694,8 +696,7 @@ display. The status fields are `liveResizeApps` and `desktopEdge`.
 reload. Status reports it under `dragPreview`. During a gesture, `drag` contains the ID of the
 window being dragged, the action (`kind` equal to `drop` or `resize`), the calculated target
 rectangles (`frames`), the directly adjusted neighbors (`live`), and the number of visible
-preview windows (`panels`). Coordinates use the form `[x, y, Breite, Höhe]` in global points,
-with width and height in the last two positions.
+preview windows (`panels`). Coordinates use the form `[x, y, width, height]` in global points.
 
 ## Transport and results
 
@@ -721,19 +722,16 @@ The MCP adapter communicates with the agent over
 [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) into the
 corresponding Command API. No open network port is required.
 
-For longer actions, we distinguish acceptance from completion. Under the proposed `--wait`
-behavior, the server answers the request only once the target is reached, the operation is
-superseded, or an error is detected. Without waiting, it confirms acceptance. Subscribed clients
-could track later changes as events. The request ID associates the response with the request.
-The [window revision](Synchronization.md) associates the effect of an action with the current
-layout target.
+For longer actions, the response confirms only acceptance. Use `events.since` and
+`desktop.status` to see what happens next. A `--wait` option that waits for completion is
+planned.
 
 ## Permissions
 
-Access to terminal input and browser content requires deliberately granted permissions. Plans
-include local sockets with restrictive file permissions and configurable MCP permissions.
-Detailed checks on calling processes and safeguards for direct socket access still need design.
-Filtering in the MCP adapter alone cannot protect the IPC servers.
+Only programs running under your user account can reach the [sockets](#transport-and-results). The
+servers can't tell these programs apart, so connect only MCP clients you trust. Separate
+permissions for each MCP client are planned. Filtering in the MCP adapter alone would not
+protect the IPC servers.
 
 ## Lua and live reload
 

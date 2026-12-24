@@ -1,6 +1,6 @@
 # HyprMac ausprobieren
 
-HyprMac 0.2 ist eine lokale Basisversion für Apple Silicon ab macOS 26.
+HyprMac 0.2 ist eine Basisversion für Apple Silicon ab macOS 26.
 Sie ordnet die Fenster deiner Apps automatisch an und behält die gewohnten
 macOS-Fensterrahmen bei.
 
@@ -92,7 +92,7 @@ Git-Repository zum jeweiligen Commit auf GitHub.
 Das App-Symbol wird aus den Vektorebenen in `App/AppIcon.icon` mit
 [Icon Composer](https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer)
 gebaut. Der Build prüft den Asset-Katalog und die ICNS-Datei im Bundle.
-Das Menüleistensymbol zeigt weiterhin den aktuellen Tiling-Zustand an.
+Das Menüleistensymbol zeigt den aktuellen Tiling-Zustand an.
 
 Tests und der Bau der gemeinsamen DMG stehen im Kapitel [Entwicklung](Development.md).
 
@@ -263,8 +263,8 @@ bleibt frei.
 
 ### Tiling-Vorschau
 
-Beim Verschieben oder Vergrößern hebt HyprMac die künftige Kachel in
-der macOS-Akzentfarbe hervor. Helle Umrisse zeigen die neuen Positionen
+Beim Verschieben und Ändern der Größe hebt HyprMac die künftige Kachel
+in der macOS-Akzentfarbe hervor. Helle Umrisse zeigen die neuen Positionen
 der betroffenen Nachbarn. Beim Wechsel des Monitors siehst du auch,
 wie sich die Lücke auf dem bisherigen Monitor schließt. Die Vorschau
 verschwindet beim Loslassen und benötigt keine Bildschirmaufnahme.
@@ -316,19 +316,8 @@ rule("com.apple.Terminal", "code", false)
 ```
 
 `main` ist der Hauptmonitor. `portrait` wählt den einzigen Hochkantmonitor.
-Für einen bestimmten Bildschirm kopierst du die Monitor-UUID aus den
-Schlüsseln von `displays` in `hyprmacctl desktop status`. Die UUID eines
-Mission-Control-Schreibtischs bezeichnet ein anderes Ziel.
-
-Bei einer fehlenden UUID oder keinem eindeutigen Hochkantmonitor übernimmt
-vorübergehend der Hauptmonitor. Sobald das Ziel wieder eindeutig verfügbar
-ist, verschiebt HyprMac den Workspace zurück.
-Bei Vollbild oder einem inaktiven macOS-Schreibtisch wartet der Umzug.
-
-Neue Workspaces starten im Hintergrund. Das optionale `layout` gilt beim
-Anlegen und ist standardmäßig `dwindle`. Ein vorhandenes Layout bleibt
-erhalten. `workspace(7, ...)` und `workspace("7", ...)` bezeichnen denselben
-Workspace. Pro Name ist genau eine Regel erlaubt.
+Wie du einen bestimmten Bildschirm angibst und was bei einem fehlenden Monitor
+passiert, steht im [Lua-Handbuch](Lua.md#workspaces-und-monitore).
 
 Eine geänderte Regel kann beim Speichern den gesamten sichtbaren Workspace
 verschieben. Über **Zuletzt** erreichst du am Ziel den vorherigen Workspace.
@@ -532,7 +521,7 @@ auf 0,1 bis 0,9. Eine Annahmebestätigung kann der Animation vorausgehen.
 
 ### MCP-Toolsets auswählen
 
-`hyprmacctl mcp` bietet weiterhin alle verfügbaren Werkzeuge an. Wenn du
+Ohne Option bietet `hyprmacctl mcp` alle verfügbaren Werkzeuge an. Wenn du
 nur die Bühne brauchst, starte den Server mit dem Toolset `avatar`.
 Er wartet auf Anfragen über stdio.
 
@@ -614,5 +603,6 @@ Dauerhafte Abonnements sind noch offen.
   hängt von der Zielanwendung ab. Bei eigenen Systemanimationen können
   Größenänderung und Bewegung nacheinander ablaufen.
 - Die [adaptive Maske](../Experiments/WindowAnimation/AdaptiveParking.md)
-  für geparkte Fenster bleibt ein Experiment. Spezial-Workspaces,
-  eigene Lua-Plugins und programmierbare Event-Handler sind spätere Ausbaustufen.
+  für geparkte Fenster bleibt ein Experiment. Ein Scrolling-Layout,
+  Spezial-Workspaces, eigene Lua-Plugins und programmierbare Event-Handler
+  sind spätere Ausbaustufen.
