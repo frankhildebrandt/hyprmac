@@ -2,6 +2,7 @@ mod common;
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
@@ -87,6 +88,16 @@ impl Disk {
             }
         });
         findings.into_inner().unwrap()
+    }
+
+    fn warnings(&self) -> Vec<String> {
+        let warnings = Mutex::new(vec![]);
+        self.scan(&|event| {
+            if let StorageEvent::Warning(warning) = event {
+                warnings.lock().unwrap().push(warning);
+            }
+        });
+        warnings.into_inner().unwrap()
     }
 
     fn one(&self, path: &Path) -> Finding {
@@ -245,7 +256,6 @@ fn hard_links_count_once() {
 
 #[test]
 fn unreadable_content_is_not_offered() {
-    use std::os::unix::fs::PermissionsExt;
     let disk = Disk::new();
     let folder = disk.tmp().join("folder");
     fill(&folder);
@@ -552,6 +562,32 @@ fn residues_need_a_list_of_installed_apps() {
     disk.places.spotlight = None;
     disk.places.app_folders = vec![];
     assert_eq!(disk.one(&folder).protections, [Protection::Unchecked]);
+}
+
+#[test]
+fn residues_need_a_complete_list_of_owners() {
+    let mut disk = Disk::new();
+    disk.projects = vec![disk.sandbox.outside("shop")];
+    let removed = disk.places.app_support.join("Removed Tool");
+    let owned = disk.places.app_support.join("shop");
+    fill(&removed);
+    fill(&owned);
+    disk.places.tool_folders.push("/missing/bin".into());
+    assert!(disk.one(&removed).is_offered(), "a missing folder is fine");
+    assert!(disk.warnings().is_empty());
+
+    for folder in [&disk.places.tool_folders[0], &disk.places.launch_agents[0]] {
+        fs::set_permissions(folder, fs::Permissions::from_mode(0o000)).unwrap();
+        let (findings, warnings) = (disk.find(), disk.warnings());
+        fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(findings[&removed].protections, [Protection::Unchecked]);
+        let owner = "shop".into();
+        assert_eq!(findings[&owned].protections, [Protection::Owned { owner }]);
+        let [warning] = &warnings[..] else {
+            panic!("expected one warning: {warnings:?}");
+        };
+        assert!(warning.contains(folder.to_str().unwrap()), "{warning}");
+    }
 }
 
 #[test]
