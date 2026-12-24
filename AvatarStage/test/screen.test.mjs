@@ -7,7 +7,7 @@ const mark = { x: 0, z: 0 }
 const shapes = { flat: { width: 1600, height: 900 }, square: { width: 900, height: 900 } }
 const load = async source => ({ image: shapes[source], dispose() {} })
 
-/** The width of the room that the camera keeps for the display. */
+/** A display whose slides have loaded before it is drawn. */
 function screen() {
   const scene = new Scene(), shown = display(scene, assert.fail, load)
   return {
@@ -18,6 +18,7 @@ function screen() {
       await shown.settled()
       shown.draw(time, mark, 1.5, { aspect: 1.6 })
     },
+    /** The width of the room that the camera keeps for the display. */
     width(time) {
       shown.draw(time, mark, 1.5, { aspect: 1.6 })
       return shown.space.getSize(new Vector3()).x
@@ -102,7 +103,7 @@ test('new values reach the same card, another card replaces it', async () => {
   show('sales', 1, 0)
   show('sales', 2, 5)
   assert.deepEqual(cards, [[1, 2]])
-  assert.ok(shown.attention.strength === 1 || shown.attention.goal.x > 0)
+  assert.equal(shown.attention.strength, 1)
   show('team', 3, 6)
   assert.equal(cards.length, 2)
   shown.draw(20, mark, 1.5, { aspect: 1.6 })

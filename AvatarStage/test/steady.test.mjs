@@ -131,7 +131,10 @@ test('the names of the series glide when their amounts need more room', () => {
       set(card, k * pause)
       for (let time = k * pause; time < (k + 1) * pause; time += 1 / 200) {
         const next = seen(card, time)
-        next.forEach(({ x, size }, i) => near(x, last[i].x, 6, `${names[i]} at ${time}`) ?? near(size, last[i].size, 1, `size of ${names[i]} at ${time}`))
+        next.forEach(({ x, size }, i) => {
+          near(x, last[i].x, 6, `${names[i]} at ${time}`)
+          near(size, last[i].size, 1, `size of ${names[i]} at ${time}`)
+        })
         last = next
       }
     })

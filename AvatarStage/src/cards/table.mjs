@@ -1,6 +1,6 @@
 /** Rows of short texts. The columns share the width by their longest text, numbers align to the right. */
 import { apart, font, ink, legible, soft } from './style.mjs'
-import { rise } from './text.mjs'
+import { leading, rise } from './text.mjs'
 
 const gap = 70, largest = 72, least = 26
 
@@ -57,7 +57,7 @@ export function paint(context, card, box, now) {
     const block = { lines: [text], size, weight: look.weight ?? weightOf(i) }
     context.font = font(size, block.weight)
     const squeeze = Math.min(1, width / Math.max(1, context.measureText(text).width))
-    if (text) rise(context, { ...block, size: size * squeeze }, { x, y: y + (height - size * 1.18) / 2, align, ...look })
+    if (text) rise(context, { ...block, size: size * squeeze }, { x, y: y + (height - size * leading) / 2, align, ...look })
   })
   if (columns) {
     row(columns, box.y, { weight: 600, colour: legible(card.accent), progress: now.enter(2) })

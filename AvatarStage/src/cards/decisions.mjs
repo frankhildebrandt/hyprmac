@@ -1,7 +1,7 @@
 /** Questions that somebody has to answer. The answer takes the place of the proposal, and a tick that of the number. */
 import { MathUtils } from 'three'
 import { seal } from './rating.mjs'
-import { apart, font, glowing, ink, legible, over, ratings, soft } from './style.mjs'
+import { apart, disc, font, ink, legible, over, ratings, soft } from './style.mjs'
 import { alike, fit, heightOf, rise } from './text.mjs'
 
 const { clamp } = MathUtils
@@ -40,12 +40,7 @@ function number(context, text, place, radius, colour, progress) {
   if (!progress) return
   apart(context, () => {
     context.globalAlpha *= progress
-    glowing(context, colour, 30, faint => {
-      context.fillStyle = faint(colour)
-      context.beginPath()
-      context.arc(...place, radius, 0, 7)
-      context.fill()
-    })
+    disc(context, place, radius, colour, 30)
     Object.assign(context, { fillStyle: over(colour), font: font(radius * 1.05, 700), textAlign: 'center', textBaseline: 'middle' })
     context.fillText(text, place[0], place[1] + radius * .05)
   })

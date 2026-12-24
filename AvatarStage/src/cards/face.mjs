@@ -22,7 +22,7 @@ import * as series from './series.mjs'
 import * as song from './song.mjs'
 import * as steps from './steps.mjs'
 import { signature } from './signature.mjs'
-import { accent, background as grounds, blend, font, ground, height, ink, legible, margin, soft, width } from './style.mjs'
+import { accent, background as grounds, blend, ground, height, ink, legible, margin, soft, width } from './style.mjs'
 import * as table from './table.mjs'
 import { fit, heightOf, rise } from './text.mjs'
 import * as tiles from './tiles.mjs'
@@ -136,7 +136,7 @@ export function background(context, colour = accent) {
 /** The glass dims a block like a night. In a design it fades into the background instead. */
 const settled = ({ colour, light, ...block }) => ({ ...block, colour: blend([[colour, light], [ground, 1 - light]]), light: 1 })
 
-/** The answer are the parts that stand out of the display as blocks. */
+/** Returns the parts that stand out of the display as blocks. */
 export function face(context, plain, now, locale) {
   const card = grounds ? { ...plain, accent } : { accent, ...plain }
   const { body, label, title, lead, text, author, mark, top, box, leadTop, captionTop, authorTop } = layout(context, card)
@@ -155,6 +155,5 @@ export function face(context, plain, now, locale) {
   if (mark) quote.paintMark(context, { x: margin, y: top, colour: card.accent, progress: now.enter(1) })
   if (author) rise(context, author, { x: margin, y: authorTop, colour: soft, progress: now.enter(5) })
   if (text) rise(context, text, { x: margin, y: captionTop, colour: title || body ? soft : ink, progress: body ? now.caption : now.enter(2) })
-  context.font = font(40)
   return grounds ? blocks.map(settled) : blocks
 }

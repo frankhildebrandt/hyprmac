@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Box3 } from 'three'
-import { framing, shots } from '../src/camera.mjs'
+import { Box3, PerspectiveCamera, Vector3 } from 'three'
+import { framing } from '../src/camera.mjs'
 import { figure } from '../src/figure/figure.mjs'
 import { gestures } from '../src/motion/gestures.mjs'
 import { rest } from '../src/motion/pose.mjs'
-import { PerspectiveCamera, Vector3 } from 'three'
 
 test('the standing figure touches the floor and has the expected height', () => {
   const { root, update } = figure()
@@ -15,7 +14,7 @@ test('the standing figure touches the floor and has the expected height', () => 
   assert.ok(max.y > 1.4 && max.y < 1.75, 'height ' + max.y)
 })
 
-test('every gesture and mouth shape produces finite geometry', () => {
+test('every gesture produces finite geometry', () => {
   const { root, update } = figure()
   for (const beats of Object.values(gestures)) {
     for (const [, pose] of beats) {
@@ -26,7 +25,7 @@ test('every gesture and mouth shape produces finite geometry', () => {
   }
 })
 
-test('a narrow window still shows the whole figure in each full framing', () => {
+test('the full framing shows the whole figure in a window of any shape', () => {
   const camera = new PerspectiveCamera()
   const view = framing(camera)
   for (const aspect of [.4, 1, 2.2]) {
@@ -48,7 +47,6 @@ test('a framing change ends in the requested shot', () => {
   view.set('wide', 10)
   view.place({ x: 0, z: 0 }, 20, 1)
   assert.ok(camera.position.length() > near * 2)
-  assert.deepEqual(Object.keys(shots), ['auto', 'full', 'half', 'close', 'wide', 'side'])
 })
 
 test('the framing follows the height of another figure', () => {

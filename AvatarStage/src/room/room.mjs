@@ -1,4 +1,4 @@
-/** Seamless white stage. State changes run on the clock that the caller passes in. */
+/** The room of the stage: its lights, its floor shadow and the wall of the holodeck. State changes run on the clock that the caller passes in. */
 import { Color, DirectionalLight, Group, Scene } from 'three'
 import { backdrop, holodeck, panel } from './backdrop.mjs'
 import { pictures } from '../pictures.mjs'
@@ -18,9 +18,7 @@ export function room(renderer, camera, root, report) {
   const scene = new Scene()
   const tint = new Color()
   scene.background = tint
-  const { front } = softboxes(scene, renderer, { key: 0xfffcf8, fill: 0xf0f6ff, edge: 0xbbe8ff, exposure: .4 })
-  front.position.y = 6.4
-  front.intensity = 2.3
+  const front = softboxes(scene, renderer)
   const fill = new DirectionalLight(0xffffff, .28)
   fill.position.set(-1.6, 6, 2.8)
   const actors = new Group().add(root), presentation = new Group(), particles = new Group()
@@ -63,9 +61,9 @@ export function room(renderer, camera, root, report) {
   }
 
   /** The boxes hold everything that casts a soft shadow on the floor. A show may change the light and send waves. */
-  function draw(time, boxes, show = {}) {
+  function draw(time, boxes, show) {
     shown = mood.at(time)
-    lit = show.light ? show.light(shown) : shown
+    lit = show.light(shown)
     dress(time, show)
     tint.set(lit.backdrop).multiplyScalar(lit.ambient)
     scene.environmentIntensity = exposure * lit.ambient

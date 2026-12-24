@@ -16,7 +16,7 @@ export function player({ samples }, paint, createDecoder) {
   function rewind(index) {
     for (const frame of frames) frame.close()
     decoder?.close()
-    decoder = createDecoder({ samples }, take)
+    decoder = createDecoder(take)
     frames = []
     next = index
     last = undefined

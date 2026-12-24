@@ -4,14 +4,13 @@
  * every part once. Without it the first picture of a large room takes seconds.
  */
 import { Object3D, Vector4, WebGLRenderTarget } from 'three'
+import { isDrawable } from '../room/shot.mjs'
 import { breath } from './breath.mjs'
 import { texturesOf } from './free.mjs'
 import { visitor } from './visit.mjs'
 
 /** The time of a picture that a portion may take, in milliseconds. */
 const portion = 5
-
-const isDrawable = part => part.isMesh || part.isPoints || part.isLine || part.isSprite
 
 /** A mirror and thick glass draw the stage into a picture of their own, which needs other shaders than the screen. */
 const isMirror = part => part.onBeforeRender !== Object3D.prototype.onBeforeRender || part.material?.transmission > 0
@@ -48,7 +47,7 @@ function alone(parts, work) {
 export function warmer(renderer, scene, camera) {
   const area = new Vector4(), mirrored = new WebGLRenderTarget(1, 1)
 
-  /** One point of the picture is enough. The next picture of the stage replaces it. The question for errors waits until it is there. */
+  /** Draws a single pixel, which the next picture of the stage replaces. getError() blocks until the graphics card has finished it. */
   function drawPoint() {
     const isCut = renderer.getScissorTest()
     renderer.getScissor(area)

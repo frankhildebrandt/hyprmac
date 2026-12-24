@@ -4,6 +4,7 @@ import { dayOf, nameOf, ticks } from '../src/cards/dates.mjs'
 import { entries, face, origins, values } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
 import { separate } from '../src/cards/separate.mjs'
+import { assertPlaced, painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const plan = { title: 'Der Umzug', timeline: { today: '2026-03-10', entries: [
@@ -15,13 +16,8 @@ const story = { title: 'Wie es begann', timeline: { entries: [
   { text: 'Gründung', from: '2019' }, { text: 'Erster Kunde', from: '2019-06' }, { text: 'Zweites Büro', from: '2023-02-14', note: 'Hamburg' }, { text: 'Heute', from: '2026' },
 ] } }
 
-function shown(content, time = 30) {
-  const now = moment(), { context, written } = surface()
-  now.set({ values: values(content), origins: origins(content), count: content.timeline.entries.length }, 0)
-  face(context, content, now.at(time), 'de')
-  return written
-}
-const words = (...args) => shown(...args).map(({ text }) => text)
+const shown = (content, time) => painted(content, { time }).written
+const words = content => painted(content).words
 
 test('a date can be a day, a month or a year', () => {
   assert.deepEqual(['1970-01-02', '1970-02', '1971'].map(date => dayOf(date)), [1, 31, 365])
@@ -72,13 +68,7 @@ test('today has room above the first row of a plan', () => {
 test('every entry has a place of its own on the card', () => {
   const crowded = { timeline: { entries: Array.from({ length: 10 }, (_, i) => ({ text: 'Ereignis Nummer ' + i, from: `2026-01-${10 + i}` })) } }
   for (const content of [plan, story, crowded, { ...plan, picture: '/a.png', image: { width: 900, height: 1200 } }]) {
-    const areas = entries(surface().context, content)
-    areas.forEach((a, i) => {
-      assert.ok(a.x - a.width / 2 >= 0 && a.x + a.width / 2 <= 1 && a.y - a.height / 2 >= 0 && a.y + a.height / 2 <= 1, JSON.stringify(a))
-      for (const b of areas.slice(i + 1)) {
-        assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 - 1e-6 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2 - 1e-6, JSON.stringify([a, b]))
-      }
-    })
+    assertPlaced(entries(surface().context, content))
   }
 })
 
@@ -99,11 +89,9 @@ function changing(first, second, seconds) {
   set(second, 20)
   return seconds.map(time => {
     const { context, written } = surface(), bars = [], tips = []
-    const recorder = new Proxy(context, {
-      get: (target, name) => name === 'roundRect' ? (x, y, width) => bars.push({ x, width }) : name === 'lineTo' ? x => tips.push(x) : target[name],
-      set: (target, name, value) => { target[name] = value; return true },
-    })
-    face(recorder, second, now.at(20 + time), 'de')
+    context.roundRect = (x, y, width) => bars.push({ x, width })
+    context.lineTo = x => tips.push(x)
+    face(context, second, now.at(20 + time), 'de')
     return { bars, tips, written }
   })
 }

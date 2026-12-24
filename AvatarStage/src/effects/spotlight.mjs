@@ -2,7 +2,9 @@
 import { MathUtils } from 'three'
 
 const { lerp, smootherstep } = MathUtils
-const found = 3.1, end = 6.4
+/** How long the search takes, until the light has returned. */
+export const searching = 6.4
+const found = 3.1
 const colors = ['#9fe2ff', '#ffe0b0']
 
 /** Both beams swing in opposite curves that end on the figure. */
@@ -26,7 +28,7 @@ export function dusk(room, age, duration, level) {
 
 /** The room at an age of the effect. It never needs more than the three lamps of the stage. */
 export function spotlight(room, age, subject) {
-  const dark = smootherstep(age, 0, .9) * (1 - smootherstep(age, end - 1.5, end))
+  const dark = smootherstep(age, 0, .9) * (1 - smootherstep(age, searching - 1.5, searching))
   if (dark === 0) return room
   const [key] = room.spots
   return {

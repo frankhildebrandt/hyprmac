@@ -1,25 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { entries, face, origins, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
+import { entries } from '../src/cards/face.mjs'
 import { ratings } from '../src/cards/style.mjs'
 import { neededBy } from '../src/display/content.mjs'
 import { loadTexture, uploading } from '../src/texture.mjs'
+import { painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const image = { seconds: 200, levels: Array.from({ length: 240 }, (_, i) => i < 24 ? .2 : 1) }
 const names = ['Intro', 'Strophe', 'Drop'], parts = [{ text: 'Intro', from: 0 }, { text: 'Strophe', from: 20 }, { text: 'Drop', from: 100 }]
 const content = song => ({ title: 'Verlauf', image, song: { file: '/slides/a.wave', sections: parts, ...song } })
 
-function drawn(card, { time = 30, focus, before } = {}) {
-  const now = moment(), { context, written, colours } = surface(), blocks = [], lines = []
-  const set = (next, at) => now.set({ values: values(next), origins: origins(next), count: next.song.sections.length, focus }, at)
-  if (before) set(before, -30)
-  set(card, 0)
-  context.rect = (x, y, width, height) => blocks.push({ x, y, width, height })
-  context.fillRect = (x, y, width, height) => lines.push({ x, y, width, height })
-  face(context, card, now.at(time), 'de')
-  return { written, blocks, lines, colours, words: written.map(({ text }) => text), find: text => written.find(entry => entry.text === text) }
+function drawn(card, options) {
+  const blocks = [], lines = [], record = context => {
+    context.rect = (x, y, width, height) => blocks.push({ x, y, width, height })
+    context.fillRect = (x, y, width, height) => lines.push({ x, y, width, height })
+  }
+  return { ...painted(card, { ...options, record }), blocks, lines }
 }
 
 test('the wave is as high as the song is loud and fills the width', () => {

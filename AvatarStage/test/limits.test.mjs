@@ -1,27 +1,17 @@
 /** Cards at their limits: everything that the app accepts can be drawn and read. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { entries, face, origins, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
 import { ratings } from '../src/cards/style.mjs'
-import { surface } from './surface.mjs'
+import { boxOf, painted } from './painting.mjs'
 
 const words = count => 'Ein Satz mit vielen kurzen Worten, der so lange weitergeht, bis er seine Grenze erreicht hat. '.repeat(3).slice(0, count).trim()
 const heavy = { label: 'Stand der Dinge', title: words(70), lead: words(150), text: words(150) }
 const picture = { picture: '/a.png', image: { width: 1600, height: 900 } }
 
-function drawn(card, { time = 30, before } = {}) {
-  const now = moment(), { context, written, colours } = surface(), radii = []
-  context.roundRect = (x, y, width, height, radius) => radii.push(radius)
-  const set = (next, at) => now.set({ values: values(next), origins: origins(next), count: entries(context, next).length }, at)
-  if (before) set(before, -30)
-  set(card, 0)
-  face(context, card, now.at(time), 'de')
-  const extents = written.map(entry => {
-    const wide = entry.text.length * entry.size / 2
-    return { ...entry, left: entry.x - { left: 0, start: 0, center: wide / 2, right: wide }[entry.align ?? 'left'], wide }
-  })
-  return { extents, radii, colours, texts: written.map(({ text }) => text) }
+function drawn(card, options) {
+  const radii = [], record = context => { context.roundRect = (x, y, width, height, radius) => radii.push(radius) }
+  const { written, colours, words } = painted(card, { ...options, record })
+  return { extents: written.map(entry => ({ ...entry, ...boxOf(entry) })), radii, colours, texts: words }
 }
 
 const tasks = count => ({ board: { lanes: ['Du', 'Prüfung'], entries: Array.from({ length: count }, (_, i) => ({ text: `Aufgabe ${i}`, lane: 'Du' })) } })
@@ -50,8 +40,8 @@ test('sixteen rows and messages stay apart below long headings', () => {
 test('long words of a message stay inside of the card, wherever its actor stands', () => {
   const actors = ['App', 'Anmeldung', 'API'], text = 'Send back the short-lived token with all of its new rights'
   for (const extra of [{}, picture]) for (const from of actors) for (const to of actors) {
-    const card = { title: 'Zugang', ...extra, sequence: { actors, messages: [{ from, to, text }] } }, right = extra.picture ? 1000 : 1791
-    for (const { left, wide, text } of drawn(card).extents) assert.ok(left >= 129 && left + wide <= right, `${from} ${to} ${text} ${left} ${left + wide}`)
+    const card = { title: 'Zugang', ...extra, sequence: { actors, messages: [{ from, to, text }] } }, edge = extra.picture ? 1000 : 1791
+    for (const { left, right, text } of drawn(card).extents) assert.ok(left >= 129 && right <= edge, `${from} ${to} ${text} ${left} ${right}`)
     if (!extra.picture) assert.ok(!drawn(card).texts.some(text => text.includes('…')))
   }
 })

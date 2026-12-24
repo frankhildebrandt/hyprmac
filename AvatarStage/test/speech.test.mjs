@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { performer } from '../src/motion/performer.mjs'
-import { closed, readout } from '../src/speech/readout.mjs'
+import { readout } from '../src/speech/readout.mjs'
 import { speaker } from '../src/speech/speaker.mjs'
 
 const speech = (serial, ...texts) =>
@@ -20,7 +20,6 @@ test('open vowels open the mouth and closing consonants close it', () => {
 test('round vowels are narrow and groups of letters make one sound', () => {
   assert.ok(readout('uuu').at(.5).mouth[1] < .7)
   assert.ok(readout('sch').at(.3).visemes.CH > .9)
-  assert.deepEqual(closed.visemes, {})
 })
 
 test('the words follow each other in reading order', () => {

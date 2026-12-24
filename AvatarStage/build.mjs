@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 const here = new URL('.', import.meta.url)
-const output = new URL(process.argv[2] ? 'file://' + process.argv[2] + '/' : '../.build/avatar-stage/', here)
+const output = new URL('../.build/avatar-stage/', here)
 
 await rm(output, { recursive: true, force: true })
 await mkdir(output, { recursive: true })

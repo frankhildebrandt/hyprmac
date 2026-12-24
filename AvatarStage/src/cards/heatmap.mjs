@@ -1,8 +1,8 @@
 /** A table of colours: a row for every entry, a column for every series. The brighter a cell, the higher its value. */
 import { MathUtils } from 'three'
 import { decimals, format } from './number.mjs'
-import { apart, blend, ink, low as lowest, over, soft } from './style.mjs'
-import { fit, heightOf, rise, widthOf } from './text.mjs'
+import { apart, blend, low as lowest, over, soft } from './style.mjs'
+import { common, fit, heightOf, rise, widthOf } from './text.mjs'
 
 const { clamp } = MathUtils
 const legendHeight = 66, headHeight = 56, highest = 170
@@ -12,9 +12,6 @@ const readable = 22
 export const values = ({ chart }) => chart.values.flatMap(entry => entry.values)
 /** The colours are right from the beginning, only the cells appear one after the other. */
 export const origins = values
-
-/** One size for all of these texts. */
-const common = (context, texts, limits) => Math.min(...texts.map(text => fit(context, text, limits).size))
 
 function layout(context, { chart }, box) {
   const rows = chart.values.length, columns = chart.series.length, top = box.y + legendHeight + headHeight
