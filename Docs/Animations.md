@@ -2,15 +2,12 @@
 
 [Übersicht](../README.md) · [Fenstersynchronisation](Synchronization.md) · [IPC](Control.md)
 
-Die [Basisversion](GettingStarted.md) bewegt Fenster über Accessibility (AX).
+[HyprMac](GettingStarted.md) bewegt Fenster über Accessibility (AX).
 Für einzelne Apps kann eine SCStream-Vorschau die Bewegung darstellen,
-während AX das echte Fenster am Ziel platziert.
-
-Der [Systemintegritätsschutz (SIP)](GettingStarted.md#systemschutz-und-berechtigungen) bleibt vollständig
-aktiviert. Ziel sind unterbrechbare Bewegungen und
-Größenänderungen mit konfigurierbaren Bézier-Kurven. Die Geschwindigkeit
-hängt auch von der Zielanwendung ab. Native macOS-Fensterrahmen genügen
-für die erste Version. Eigene Gradient-Borders haben geringere Priorität.
+während AX das echte Fenster am Ziel platziert. Der
+[Systemintegritätsschutz (SIP)](GettingStarted.md#systemschutz-und-berechtigungen)
+bleibt vollständig aktiviert. Jede Bewegung lässt sich unterbrechen. Ihre
+Geschwindigkeit hängt auch von der Zielanwendung ab.
 
 ## Animationsdauer
 
@@ -34,15 +31,11 @@ und vergrößert sie bei Bedarf am Ziel. Zwischen den Schritten prüft es
 begrenzt die sichtbaren Rahmen im WindowServer. Die App-Einstellung bleibt
 unverändert. Dauer und Kurve dieser Schritte bestimmt macOS.
 
-Im [Live-Test mit drei Monitoren](ThreeDisplayTest.md) brauchten vier
-Fenster beim erneuten Wechsel zu Master 586 ms bis zum stabilen Layout.
-Neu erkannte Mindestgrößen korrigiert HyprMac ohne zusätzliche eigene
-Animation. Die erste Ermittlung der Grenzen verlängert den Wechsel dennoch.
-
-Im [Vergleich von 250 und 300 ms](../Experiments/WindowAnimation/LiveTest.md#vergleich-von-250-und-300-ms)
-erreichten Teams, Grok Bot und vzctl bei 300 ms in beiden Läufen ihre Ziele
-bis zur ersten Prüfung. Bei 250 ms gab der Prototyp das Fenster von vzctl
-erst 77 bis 81 ms nach Animationsende frei.
+Die 300 ms für Layoutänderungen stammen aus dem
+[Vergleich mit 250 ms](../Experiments/WindowAnimation/LiveTest.md#vergleich-von-250-und-300-ms).
+Bei 250 ms hinkte eine von drei Apps dem Ende der Animation hinterher. Neu
+erkannte Mindestgrößen korrigiert HyprMac ohne weitere Animation. Die erste
+Ermittlung der Grenzen [verlängert den Wechsel](ThreeDisplayTest.md#zeit-bis-zum-stabilen-layout) dennoch.
 
 ## SCStream für ausgewählte Apps
 
@@ -95,108 +88,37 @@ HyprMac die Vorschauen, Panels und Quellen vor der nächsten Fenstererfassung.
 Der [Systemtest auf drei Monitoren](ThreeDisplayTest.md#scstream-mit-separaten-testfenstern)
 prüft sechs Fenster, die Übergaben und den Abbau der Panels.
 
-## Zwei Wege zum selben Layoutziel
+## Bewegung per Accessibility
 
-**HyprBrowser 0.1** erhält seine Geometrie wie andere Apps über Accessibility.
-Für **HyprBrowser und [HyprTerm](HyprTerm.md)** ist eine direkte Übergabe
-vorgesehen. HyprMac soll Ziel, Dauer, Kurve, Revision und einen gemeinsamen
-monotonen Startzeitpunkt per IPC übermitteln.
-Die Apps berechnen ihre Zwischenbilder lokal. Ein neuer Auftrag setzt die
-Bewegung an der aktuellen Position fort. Ob dabei der Inhalt flüssig mitwächst,
-müssen wir für Terminal und Webseiten separat messen.
-
-Eigene Apps können Fenster inaktiver Workspaces mit
-[`NSWindow.orderOut`](https://developer.apple.com/documentation/appkit/nswindow/orderout%28_%3A%29)
-ausblenden und offen halten. Die Apps müssen die Fenster auch nach einem
-[Verbindungsabbruch](Persistence.md) wieder zugänglich machen können.
-
-**Fremde Fenster** erhalten Positions- und Größenänderungen per Accessibility.
 Bei direkter Animation berechnet HyprMac die aktuelle Geometrie aus der
 verstrichenen Zeit. Hinkt eine App hinterher, zählt das neueste Zwischenziel.
-Die App stellt alte Zwischenbilder nicht in eine Warteschlange.
+Pro Fenster läuft höchstens ein Auftrag, damit eine langsame App
+[die anderen nicht blockiert](../Experiments/WindowAnimation/LiveTest.md#beobachtung-auf-monitor-3).
 
-## Experimente zum Parken von Fenstern
+## Warum HyprMac so arbeitet
 
-Die Basisversion minimiert Fenster inaktiver Workspaces. Die folgenden
-Versuche zur Verdeckung von Randflächen sind vom Layoutübergang unabhängig.
+- **Minimieren statt Parken.** Am Bildschirmrand geparkte Fenster lassen
+  [sichtbare Reste](../Experiments/WindowAnimation/Parking.md), auch auf
+  Nachbarmonitoren. [AeroSpace](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces)
+  dokumentiert dasselbe. Eine [Maske](../Experiments/WindowAnimation/ParkingOverlay.md)
+  kann den Rest verdecken, belastet aber [dauerhaft die GPU](../Experiments/WindowAnimation/ParkingStream.md).
+  Die [adaptive Maske](../Experiments/WindowAnimation/AdaptiveParking.md) spart
+  Last im Stillstand, zeigt das erste geänderte Bild aber erst nach 86 bis
+  210 ms. Sie bleibt ein Experiment.
+- **Keine privaten Aufrufe zum Bewegen.** Im [SkyLight-Versuch](../Experiments/WindowAnimation/SkyLight.md)
+  mit aktivem SIP blieb ein fremdes Fenster bei allen neun Varianten sichtbar
+  und an derselben Stelle. Ein [anderer Test](https://github.com/OmniNull/OmniWM/issues/870)
+  kommt zum selben Ergebnis.
+- **Laufende Streams statt einzelner Aufnahmen.** Eine Aufnahme bei Bedarf
+  kostete [119 bis 176 ms](../Experiments/WindowAnimation/LiveTest.md#snapshot-test).
+  Laufende Streams liefern das Bild sofort. Wie viel viele Streams zugleich
+  kosten, ist noch nicht gemessen.
+- **Jede Kachel einzeln freigeben.** So wartet ein fertiges Fenster
+  [nicht auf ein langsames](../Experiments/WindowAnimation/LiveTest.md#übergabe-pro-fenster).
 
-Für inaktive fremde Fenster prüfen wir das Parken am Bildschirmrand.
-[AeroSpace](https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces)
-dokumentiert sichtbare Restkanten und Einschränkungen bei bestimmten
-Monitoranordnungen. Gerade bei benachbarten Displays darf ein Übergang keine
-fremden Fenster unbeabsichtigt auf dem zweiten Display zeigen.
+## Geplant
 
-Im [Parkversuch mit drei Monitoren](../Experiments/WindowAnimation/Parking.md)
-ragte das Testfenster in einem Fall 432 × 99 Punkte auf den Nachbarmonitor,
-obwohl das Ziel außerhalb lag. Bei einem Punkt geplanter Überlappung
-blieben an den drei freien Ecken jeweils 1 × 32 Punkte des Fensterrahmens
-auf dem Zieldisplay. Die tatsächliche Geometrie muss nach dem Verschieben
-auf allen Monitoren geprüft werden.
-
-Im [Overlay-Versuch](../Experiments/WindowAnimation/ParkingOverlay.md) genügte
-eine Maske über dem 1 × 32 Punkte großen Rest. Nach einem Hintergrundwechsel
-rekonstruierte ScreenCaptureKit den Ausschnitt unter Ausschluss des geparkten
-Fensters und des Overlays. An den drei getesteten Ecken stimmten anschließend
-alle gemessenen Pixel mit der freien Ecke überein.
-
-Mit [laufendem SCStream](../Experiments/WindowAnimation/ParkingStream.md)
-folgte die Maske bewegten Streifen in zwei Messläufen mit bis zu einem Punkt
-Versatz. Ein Vergleich der verdeckten Pixel verhinderte fortlaufende
-Aktualisierungen im Stillstand. Die systemweite GPU-Last blieb erhöht.
-Vor einem Dauereinsatz sind längere Vergleichsmessungen und Tests mit
-Mauseingaben nötig. Beim [adaptiven Versuch](../Experiments/WindowAnimation/AdaptiveParking.md)
-sank die systemweite GPU-Last im Stillstand. Das erste geänderte Bild kam
-nach 86–210 ms, im Dauerbetrieb nach 11–36 ms. Die adaptive Maske bleibt
-deshalb vorerst ein Experiment.
-
-## Grenzen und Alternativen
-
-- Private APIs kommen gezielt für Fensteridentifikation und Ereignisse infrage.
-  Ein [Vergleichstest zu SkyLight](https://github.com/OmniNull/OmniWM/issues/870)
-  meldet unter macOS 27.2 erfolgreiche Aufrufe ohne sichtbare Wirkung auf
-  fremde Fenster. In unserem [SkyLight-Versuch](../Experiments/WindowAnimation/SkyLight.md)
-  unter macOS 26.6.2 mit aktivem SIP blieb das Fenster eines zweiten Prozesses
-  bei allen neun Varianten sichtbar und an derselben Position. Diese Aufrufe
-  sind für uns daher keine verlässliche Grundlage für Workspace-Wechsel.
-- Animierte Abbilder über [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit)
-  benötigen Zugriff auf die Bildschirmaufnahme. Im
-  [Snapshot-Test](../Experiments/WindowAnimation/LiveTest.md#snapshot-test)
-  bewegten sich die drei Abbilder unabhängig von der Dauer der AX-Aufträge.
-  Die Aufnahme bei Bedarf kostete allein 119 bis 176 ms. Im
-  [SCStream-Test](../Experiments/WindowAnimation/LiveTest.md#scstream-test)
-  brauchten drei Streams einmalig rund 390 ms bis zu den ersten Bildern.
-  Mit [einem Bildintervall für das Panel](../Experiments/WindowAnimation/LiveTest.md#kürzerer-vorlauf)
-  lag der geplante Vorlauf bei laufenden Streams auf dem 60-Hz-Monitor
-  bei 19 bis 38 ms. Bei der [Übergabe pro Fenster](../Experiments/WindowAnimation/LiveTest.md#übergabe-pro-fenster)
-  gibt eine Maske fertige, nicht überlappende Fenster einzeln frei. So konnten
-  Teams und Grok Bot beim kurzen Anordnen nach rund 1 ms übernehmen, während
-  vzctl noch 124 ms benötigte. Die Messung erfasst die Freigabe im Prototyp.
-  Für interaktives Tiling bleiben der Ressourcenbedarf
-  vieler laufender Streams, die Eingabe während der Bewegung und der Wechsel
-  vom skalierten Standbild zum frisch gezeichneten Fenster offene Fragen.
-- Für eigene Terminals wollen wir Ghosttys [Metal-Renderer](https://ghostty.org/docs/features)
-  nutzen. Die dafür betrachtete [Einbettungsschnittstelle](https://github.com/ghostty-org/ghostty/blob/main/include/ghostty.h)
-  ist intern. Eine festgelegte Ghostty-Version und ein schmaler Adapter sollen
-  Änderungen abfangen. Der Integrationsaufwand ist zu prüfen.
-
-## Erste Versuche
-
-Der [Animationsprototyp](../Experiments/WindowAnimation/README.md) prüft
-Bewegung, Größenänderung und Umkehr mit AppKit und Accessibility. Im
-[Live-Test mit drei Apps](../Experiments/WindowAnimation/LiveTest.md) blockierten
-synchrone AX-Aufrufe auf dem Hauptthread die anderen Fenster. Das Experiment
-begrenzte deshalb die Zahl laufender Aufträge auf einen pro Fenster und
-übersprang überholte Zwischenziele.
-
-| Versuch | Worauf wir achten |
-| --- | --- |
-| Ein Fenster verschieben, dann skalieren | Positions- und Größenänderungen getrennt messen |
-| Zwei Fenster tauschen, vier neu anordnen | Langsame Apps, Abstände und zeitlicher Versatz |
-| Während der Bewegung umkehren oder per Maus eingreifen | Kein Sprung zum alten Ziel, keine nachgeholten Frames |
-| Workspace mit eigenen und fremden Fenstern wechseln | Fokus, sichtbare Restkanten und benachbarte Displays |
-| HyprMac bei ausgeblendeten Fenstern beenden | Fenster erreichbar, Terminalprozess läuft weiter |
-
-Für jeden Versuch Systemversion, Displayfrequenz und beteiligte Apps festhalten.
-Die Dauer der Accessibility-Aufrufe, tatsächlich sichtbare Bildwechsel,
-Eingabeverzögerung und CPU-Last getrennt erfassen. Ein schneller API-Aufruf
-allein belegt keine flüssige Darstellung.
+HyprBrowser und HyprTerm sollen ihre Bewegung selbst zeichnen und Fenster
+inaktiver Workspaces ausblenden, statt sie zu minimieren. HyprMac übergibt
+ihnen dafür Ziel, Dauer, Kurve und einen gemeinsamen Startzeitpunkt per IPC.
+Heute bewegt HyprMac sie wie alle anderen Apps über Accessibility.

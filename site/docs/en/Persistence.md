@@ -2,44 +2,34 @@
 
 [Overview](../../../README.md) · [Workspaces](Workspaces.md) · [Synchronization](Synchronization.md)
 
-Persistence is part of the first release. HyprMac saves the desktop arrangement.
-[HyprBrowser](HyprBrowser.md#storage-and-boundaries) owns its sessions.
-[HyprTerm](HyprTerm.md#detaching-and-reattaching) is designed to do the same.
-Restarting the window manager must leave running shells and browser windows open.
+HyprMac saves the desktop arrangement. [HyprBrowser](HyprBrowser.md#storage-and-boundaries)
+owns its sessions. Restarting the window manager ends neither shells nor browser windows.
 
 ## Two restart scenarios
 
 | State | Only HyprMac restarts | macOS restarts |
 | --- | --- | --- |
-| Workspaces | Reconcile existing workspaces with open windows | Restore workspace definitions and persistent workspaces |
-| Displays | Retain preferred assignments and visible workspaces where possible | Reconcile assignments with connected displays |
-| Layouts | Load the active layout and all previously used layout states per workspace | Keep the active layout and preferences, rebuild window references |
-| Windows | Match open windows and check that floating geometry keeps them visible | Rediscover windows and apply rules |
-| Focus | Use the last focused window as a hint | Take current system focus into account |
-| Actions in progress | Discard animations, mouse interactions, and pending operations | Discard these as well |
+| Workspaces | Names, displays, and windows remain | Names and displays remain, windows are missing at first |
+| Layouts | Both layouts return in full | The active layout and main window share remain, the arrangement is rebuilt |
+| Windows | Open windows return to their positions | HyprMac rediscovers them and applies the rules |
+| Actions in progress | Animations, mouse interactions, and pending operations are dropped | Dropped as well |
 
-The first release makes no guarantee of exact restoration of other apps' windows across a
-system restart. A title like “README.md” cannot uniquely identify a window. You can explicitly
-open a workspace with a template. Restoration skips the template's startup commands.
+After a macOS restart, other apps' windows cannot be recognized. A title like “README.md”
+cannot uniquely identify a window.
 
-## Proposed saved state
+## Saved state
 
-HyprMac writes a versioned JSON file using Swift `Codable`. The saved state has its own data
-structure. The Lua configuration describes defaults and rules, while the saved state holds the
-most recently chosen arrangement. A manually adjusted split takes precedence over the default
-on the next launch.
+HyprMac writes `~/.hyprmac/state.json` as a versioned JSON file. Lua describes defaults and
+rules, while the file holds the most recently chosen arrangement. A manually adjusted split
+takes precedence over the default on the next launch.
 
-- **Desktop** contains the format version, current system session identifier, and mapping of
-  visible workspaces to displays.
-- **Workspace** contains the ID, name, type, persistence when empty, preferred display, active
-  layout, last focused window ID, and set of windows.
-- **Layout** contains state only for layouts already used, such as the Dwindle tree or the
-  Master order and ratios.
-- **Window** contains a reference to the running window instance, its floating state, and,
-  where applicable, the last manually set rectangle.
+- **Desktop** contains the format version, current system session identifier, active display,
+  visible workspaces per display, and the list of windows minimized by HyprMac.
+- **Workspace** contains the display and desktop, active layout, last focused window, Dwindle
+  tree, Master order and shares, and the rectangles of floating windows.
 
-Only HyprMac writes this file. It excludes Accessibility objects, socket connections, terminal
-output, web pages, and animation frames.
+Only HyprMac writes this file. It excludes Accessibility objects and intermediate animation
+frames.
 
 ### Mission Control mapping
 
@@ -49,7 +39,7 @@ and master share. Numeric Space IDs serve only to reconcile the current state wi
 WindowServer.
 
 The selected workspace can store the name of its predecessor in `lastWorkspace`. This survives
-app and system restarts. If an older file lacks this field, navigation starts without history.
+app and system restarts. Without this field, navigation starts without history.
 **Last Used** ignores a name that now points to another display or desktop.
 
 At startup, [display rules](Workspaces.md#display-rules) come from Lua. The saved state
@@ -63,51 +53,41 @@ since become inactive, the window waits there until it can move. Confirmation at
 destination or assignment to another desktop ends this transition. After a macOS restart, these
 entries expire along with the window IDs.
 
-HyprMac can still read version 1 state without `location`. It assigns previously visible
-workspaces to the active desktops and places known windows according to their actual Space
-membership. A previously hidden workspace is assigned based on its windows and initially stays
-in the background.
-
 If Accessibility returns no windows for another desktop, HyprMac checks the stored process ID
 and start time. If the WindowServer reports the known window number on an inactive desktop, the
 window keeps its place in that layout. HyprMac can move it again once Accessibility returns it.
 
 ### When to write
 
-After logical changes, submit a consistent snapshot for writing. Coalesce changes made in rapid
-succession and replace the file serially and atomically outside state management. Save the
-latest state after a manual resize and on normal exit. A crash can lose the latest unsaved
-changes.
+HyprMac saves after logical changes, after a manual resize, and on normal exit. It coalesces
+changes made in rapid succession and replaces the file atomically. A crash can lose the latest
+unsaved changes.
 
 ## Startup sequence
 
-1. Load configuration and saved state. Check the format version and references. Preserve
-   unreadable or unknown newer versions for diagnosis and build the desktop from the current
-   environment.
-2. Enumerate displays, open windows, and reachable apps. Wait for this reconciliation before
-   moving windows or discarding empty workspaces.
-3. Check the system session. If identity is uncertain, carry over only safe preferences.
-   HyprTerm and HyprBrowser should provide stable IDs for their open windows over IPC. Match
-   other apps' windows only when unambiguous and within the same session. Treat ambiguous
-   candidates as new windows.
-4. Remove stale references, assign new windows through rules, and reconcile the active layout
-   for each workspace. Clean up inactive layouts the next time they become active. Never reopen
-   a missing window solely on the basis of its stored ID.
-5. Calculate targets from the current work areas and apply them through normal [state
-   reconciliation](Synchronization.md). Only then save the reconciled state.
+1. HyprMac loads the configuration and saved state and checks the format version and
+   references. An unreadable file or unknown version is kept under another name for diagnosis.
+   The desktop is then built from the current environment.
+2. It enumerates displays, open windows, and reachable apps. It moves no windows before this
+   reconciliation.
+3. It checks the system session. For a new or uncertain session, it carries over only the
+   mapping, layout, and main window share.
+4. It removes stale references and assigns new windows through rules. It never reopens a
+   missing window on the basis of its stored ID.
+5. It calculates targets from the current work areas and applies them through normal [state
+   reconciliation](Synchronization.md).
 
 ## Interactive resizing
 
 Dwindle stores changes to affected split ratios. In addition to `masterRatio`, Master can store
 per-window `stackWeights`. Weights describe relative heights and must be positive and at most
-one. Missing weights take the average of visible rows. Older files continue to use equal row
-heights. Changes take effect only on release. When the boot session changes, weights expire
+one. Missing weights take the average of visible rows. Changes take effect only on release. When the boot session changes, weights expire
 along with window IDs.
 
 ## Launch at login
 
-`tiling` stores the last explicit decision to enable or pause tiling. Older files without this
-optional field start paused. Automatically restoring windows on exit leaves the setting
+`tiling` stores the last explicit decision to enable or pause tiling. Without this field, HyprMac
+starts paused. Automatically restoring windows on exit leaves the setting
 unchanged. macOS manages launch at login through the app's login item.
 
 ## Recovery after a crash
@@ -118,7 +98,7 @@ the last atomic save, and reconciles it with the current set of windows. It disc
 references. Crash monitoring resumes only after one minute. The child process exits when tiling
 pauses and before a normal quit. HyprMac stays off after SIGTERM and SIGKILL.
 
-## Display changes and disconnections
+## Display changes
 
 Window movements and screen previews pause during sleep. After waking, HyprMac waits five
 seconds for the Dock. A change to displays or active desktops requires two complete, identical
@@ -134,11 +114,6 @@ on the original display, the group follows it back. Shared desktops keep separat
 per display. For disconnected displays without a matching UUID, the group remains stored. If
 macOS assigns individual windows to another desktop, their current assignment takes precedence.
 HyprMac never moves native Spaces.
-
-If HyprTerm or HyprBrowser loses its connection to the window manager, it must be able to make
-windows hidden by HyprMac accessible again. Windows minimized by the user stay minimized. After
-reconnecting, the apps report their current inventory. Parked windows belonging to other apps
-need a dedicated recovery test.
 
 ## Browser session
 
@@ -176,11 +151,3 @@ collections on close. If there are pins or tabs in other profiles, the browser w
 architecture](HyprBrowser.md) explains how website data and tab metadata are kept separate.
 Addresses may contain sensitive paths and query parameters. The database lives in the private
 app directory and is itself unencrypted.
-
-## Open questions
-
-- How can we reliably identify the same system session and the same window instance in another
-  app, even when a numeric ID has been reused?
-- How can we distinguish two similar displays after switching docks?
-- What happens on cold start, late IPC registration, file corruption, or a crash during a save?
-  Tests should cover these cases.

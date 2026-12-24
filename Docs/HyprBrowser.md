@@ -4,7 +4,7 @@
 
 HyprBrowser ist eine eigenständige App für Apple Silicon ab macOS 26.
 Sie startet mit AppKit und WebKit, auch wenn HyprMac beendet ist. SIP bleibt aktiv.
-Dieses Dokument beschreibt das vereinbarte Zielbild und die Reihenfolge der Umsetzung.
+Dieses Dokument beschreibt den Aufbau und die offenen Etappen.
 
 ## Module
 
@@ -18,7 +18,6 @@ Dieses Dokument beschreibt das vereinbarte Zielbild und die Reihenfolge der Umse
 | `HyprBrowserApp` | Fenster, SwiftUI-Ansichten, WebKit und Abgleich mit der gespeicherten Sitzung |
 
 Die App benötigt weder den HyprMac-Prozess noch dessen Layoutkern.
-Linksammlungen und eigene Skripte und Stile folgen später.
 
 ## Wer besitzt was?
 
@@ -61,7 +60,7 @@ aus. WebKit erhält für diesen Tab weder WebView noch Datenspeicher.
 Webnavigation und Weiterleitungen können keine T3-Aktionen anfordern.
 
 Die Verbindung gehört zum Profil. Native T3-Aktionen laufen asynchron, pro Profil
-höchstens einer gleichzeitig. Die Antwort gehört zur ursprünglichen
+höchstens eine gleichzeitig. Die Antwort gehört zur ursprünglichen
 Tab-ID und Verbindung. Nach dem Entladen kann sie keine andere Ansicht
 überschreiben. Der [Schnellstart](BrowserGettingStarted.md#t3-code-öffnen)
 erklärt Anmeldung und Bedienung.
@@ -116,11 +115,8 @@ Adressen bleiben unverändert. MCP-Freigabe und Website-Kopplung sind getrennt.
    stets den Speicher des Herkunftsprofils. Das gilt auch beim ersten
    Laden eines Pins nach Entladen oder Neustart. Die Tab-ID bleibt der
    Schlüssel für dieselbe WebView, solange diese geladen ist.
-5. HyprMac kann die Fenster zunächst über seine normale macOS-Integration
-   verwalten. Die spätere direkte [Animationsübergabe](Animations.md#zwei-wege-zum-selben-layoutziel)
-   verwendet Fenster-ID, Revision, Ziel, gemeinsamen Start, Dauer und Kurve.
-   Eine Bewegung hat genau einen Ausführenden. Nach Verbindungsabbruch bleiben
-   eigene Fenster und Sitzungen im Browser erreichbar.
+5. HyprMac verwaltet die Fenster wie die anderer Apps über Accessibility. Eine
+   direkte [Animationsübergabe](Animations.md#geplant) ist geplant.
 
 ## Navigation angehefteter Tabs
 
@@ -162,35 +158,27 @@ die Zuordnung von IDs, Tabs und Auswahl der
 Ein unbekanntes Schema oder eine beschädigte Sitzung führt zu einer
 verständlichen Fehlermeldung. Die Originaldaten bleiben für die Diagnose erhalten.
 
-Cookies, Local Storage, IndexedDB und Caches verwaltet die Engine je Workspace.
-HyprBrowser kopiert sie weder in die Sitzung noch in Statusantworten. Beim
-Wechsel der Engine erhält derselbe Workspace einen eigenen Speicher für diese
-Engine. Ein erneutes Anmelden kann erforderlich sein. Sitzungswiederherstellung
-garantiert weder ungespeicherte Formulare noch eine laufende Webanwendung.
+Cookies, Local Storage, IndexedDB und Caches verwaltet WebKit je Workspace.
+HyprBrowser kopiert sie weder in die Sitzung noch in Statusantworten.
+Die Wiederherstellung garantiert weder ungespeicherte Formulare noch eine
+laufende Webanwendung.
 
-Der Modellkern kennt keine AppKit- oder WebKit-Typen. Die erste Anbindung
-kapselt WebKit. Die Schnittstelle wächst mit tatsächlich benötigten
-Operationen. Für Chromium ist [CEF](https://github.com/chromiumembedded/cef)
-der Kandidat. Für Gecko ist ein gesonderter macOS-Machbarkeitstest nötig.
-[GeckoView](https://source.firefox.dev/docs/mobile/android/geckoview/index.html)
-richtet sich an Android. Geplant sind eine Standard-Engine, Workspace-Vorgaben
-und gezielte Ausnahmen pro Domain oder Tab.
+Der Modellkern kennt keine AppKit- oder WebKit-Typen. Weitere Engines sind
+geplant. Für Chromium ist [CEF](https://github.com/chromiumembedded/cef) der
+Kandidat, für Gecko fehlt ein Machbarkeitstest auf macOS. Eine andere Engine
+erhält je Workspace einen eigenen Speicher.
 
-## Etappen und Abnahme
+## Offene Etappen
 
 | Etappe | Prüfkriterium |
 | --- | --- |
-| Gemeinsames IPC | Zwei lokale Server laufen unabhängig. Bestehende HyprMac-Befehle bleiben kompatibel. |
-| Sitzungskern | Zwei benannte Fenster behalten nach Wechsel, Schließen und Neustart je Workspace ihre eigenen Tabs. |
-| HyprBrowser 0.1 | Eigenes App-Bundle, WebKit, Adressleiste, Tabs, Workspaces, SQLite, Lua mit Live Reload, CLI und MCP. Der Browser funktioniert ohne Window Manager. |
-| Pins | Profilgebundene und fensterweite Pins verwenden auch nach dem Entladen und Neustart ihr Herkunftsprofil. |
-| HyprMac-Integration | Lua-Kürzel erreichen benannte Fenster, direkte Zuordnung und Animationen werden auf mehreren Monitoren geprüft. |
-| Ausbau | [Smart Folders und Speicherregeln](BrowserInteraction.md), Skripte, Wiederherstellung geschlossener Elemente, benannte Sitzungsstände, lokale Backups, JSON-Export und Import aus Zen und Firefox. |
+| HyprMac-Integration | Direkte Zuordnung und Animationen werden auf mehreren Monitoren geprüft. |
+| Ausbau | [Smart Folders und Speicherregeln](BrowserInteraction.md#speicher-und-wiederaufnahme), Skripte, Wiederherstellung geschlossener Elemente, benannte Sitzungsstände, lokale Backups, JSON-Export und Import aus Zen und Firefox. |
+
+## Tests
 
 Die fensterlosen Tests prüfen Modell, Persistenz, Berechtigungsgrenzen am lokalen
-Socket und dieselben Befehle über CLI und MCP. Für die spätere Lastmessung
-dienen 500 und 1.000 gespeicherte Tabs, Startzeit, Speicherbedarf und Zahl
-aktiver WebViews. Jeder sichtbare Systemtest erfordert vorher Franks ausdrückliche
+Socket und dieselben Befehle über CLI und MCP. Jeder sichtbare Systemtest erfordert vorher Franks ausdrückliche
 Freigabe für genau diesen Lauf.
 
 ### Separater WebKit-Test für Pins

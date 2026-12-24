@@ -16,6 +16,7 @@ the app menu.
 - [Notify](#notices): notices with progress, also from scripts and Claude Code
 - [Watch](#watch-a-project): the state of your pull requests and tickets, which keeps itself up to date
 - [Equip](#add-ons): further figures, rooms and props with functions of their own
+- [Company design](AvatarAddons.md#a-company-design): cards with your own colors, logo and font
 
 The app runs on Apple Silicon with macOS 26 or later, independently of
 [HyprBrowser](BrowserGettingStarted.md), [HyprTerm](HyprTerm.md) and [HyprVoice](HyprVoice.md).
@@ -25,7 +26,7 @@ bar disappears and the stage fills the whole tile.
 
 ## Build and launch
 
-HyprAvatar isn't part of the shared DMG yet. To build it yourself, you need
+HyprAvatar isn't part of the shared DMG yet and gets no updates. To build it yourself, you need
 Xcode with the macOS 26 SDK, Node.js 24 or later, XcodeGen and, for the Lua
 file, LuaJIT at `/opt/homebrew/opt/luajit/bin/luajit`.
 
@@ -452,10 +453,9 @@ the stage, but nobody speaks them.
 
 ## Add-ons
 
-An add-on is a figure, a room or a prop. The repository contains three
-[examples](../../../Examples/avatar-addons): a lucky wheel, a tin robot and a
-gallery. Choose **Install Add-on…** in the **HyprAvatar** menu or pass the absolute
-path of the folder:
+An add-on is a figure, a room, a prop or a company design. The repository contains
+[examples](../../../Examples/avatar-addons) of each kind. Choose **Install Add-on…**
+in the **HyprAvatar** menu or pass the absolute path of the folder:
 
 ```sh
 hyprmacctl avatar addon install "$PWD/Examples/avatar-addons/lucky-wheel"
@@ -557,19 +557,8 @@ isn't running yet. Assign each global shortcut in only one of the two files.
 
 ## Structure
 
-The Swift part owns the entire state. `HyprAvatarControl` contains the
-commands, the scene with its limits and the MCP schema generated from them.
-`HyprAvatarApp` manages the configuration, socket and window. After each
-change, the stage receives the complete state and only draws it.
-
-The stage in `AvatarStage/` uses [Three.js](https://threejs.org) in WebKit. It
-loads from the app bundle through its own URL scheme and has no access to the
-network or to files. Add-ons run in the same page under the same rules.
-`AddonDesk` checks and copies them, and the stage only loads their modules. Each picture follows from the state and the clock alone,
-so the same code also makes a film frame by frame: `Director` plays the talk through in advance
-with a film clock, a second stage without a window draws and compresses the pictures, and
-`FilmFile` puts them into the MP4 together with the sound. For a PDF, the same stage only paints
-the cards, and `SlideDocument` lays their words invisibly over each page.
+Swift owns the state, and the stage in `AvatarStage/` only draws it. The
+[system architecture](Architecture.md) describes what each part does.
 
 ```sh
 bash scripts/check-avatar-stage.sh
@@ -578,7 +567,3 @@ bash scripts/check-avatar-stage.sh
 This command tests the stage, bundles it and lets WebKit render it
 with the example add-ons and without a window. It also makes short films and a PDF and reads the files again. `swift test` covers the scene, configuration and socket.
 Neither opens a window.
-
-## Still to come
-
-- Updates and inclusion in the shared DMG

@@ -26,16 +26,12 @@ das Ziel vor jedem Audiopaket und schließt die Eingabe beim Loslassen ab.
 GPT-Transcribe und die beiden Groq-Modelle erhalten die fertige WAV-Datei
 erst nach dem Loslassen und einer erneuten Zielprüfung. OpenAI und Groq
 verwenden getrennte Einträge im Schlüsselbund und feste API-Adressen.
-Das [Wörterbuch](HyprVoice.md#persönliches-wörterbuch) führt die separat
-gespeicherten persönlichen Einträge und Lua-Regeln beim Start eines Diktats
-im Profil der Ziel-App zusammen. Lokale Ersetzungen folgen der optionalen
-Textkorrektur. Vor dem Versand an einen Cloud-Sprachanbieter beschränkt
+Das [Wörterbuch](HyprVoice.md#persönliches-wörterbuch) führt persönliche
+Einträge und Lua-Regeln beim Start eines Diktats im Profil der Ziel-App
+zusammen. Vor dem Versand an einen Cloud-Sprachanbieter beschränkt
 HyprVoice die anfangs freigegebenen Schreibweisen auf die weiterhin
-erlaubten. Bei ungültigen Dateien entfallen die Hinweise.
-Für Groq sortiert HyprVoice die verbleibenden Schreibweisen nach Treffern
-im freigegebenen Feldtext, App, Favoriten und lokaler Nutzung.
-Der MainActor prüft das Ziel vor dem Einfügen erneut. Erst nach bestätigter
-Einfügung und erneuter Regelprüfung aktualisiert HyprVoice die Wortzähler.
+erlaubten. Bei ungültigen Dateien entfallen die Hinweise. Der MainActor
+prüft das Ziel vor dem Einfügen erneut.
 Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
 keine Transkripte oder Wörterbucheinträge aus. Änderungen am Wörterbuch
 erfordern eine lokale Bestätigung. Für die optional gemeinsam genutzten Bedienungshilfen
@@ -50,35 +46,41 @@ HyprMac prüft den Fokus vor und nach dem Bereichsabruf. Bei älteren
 Gegenstellen bleibt der Abruf aus. Der öffentliche Socket gibt keinen
 Feldinhalt zurück. Eine Wörterbuchfreigabe gilt nur für die Schreibweise.
 
-Für Sitzungen, die auch das Beenden von [HyprTerm](HyprTerm.md) überleben,
-bevorzugen wir einen eigenen Sitzungsdienst. Die
-[Übergabe an Ghosttys Metal-Renderer](HyprTerm.md#voraussetzungen-für-die-übernahme-mit-metal)
-gelang im fensterlosen Versuch. Der separate
-[Fensterprototyp](HyprTerm.md#das-erste-native-fenster) verwaltet mehrere
-Fenster in einem App-Prozess. Jedes Fenster besitzt eine temporäre Sitzung
-mit eigener PTY und Shell. [Sitzungen im Hintergrund](HyprTerm.md#sitzungen-im-hintergrund)
-behalten ihre PTY und verarbeiten weiter Ausgaben. Die Sitzungsauswahl und
-die Adressleiste des Browsers teilen Suchfeld und Trefferzeilen in
-`HyprWindowing`. Ein gemeinsamer lokaler Socket nimmt Aufträge
-zum Öffnen und Schließen von Fenstern entgegen. `terminal.copy` und
-`terminal.paste` erfordern eine Bestätigung im fokussierten Terminal. Die
-[Darstellung](HyprTerm.md#darstellung-pro-fenster) lässt sich über AppKit
-und `terminal.view.*` direkt ändern. Das Fenster hält die Anpassungen im
-Speicher. Nur `terminal.view.save` schreibt sie in die App-Einstellungen.
-Bei einem Schriftwechsel bleiben PTY und Terminalzustand erhalten.
+[HyprTerm](HyprTerm.md) verwaltet mehrere Fenster in einem Prozess. Jedes
+Fenster besitzt eine Sitzung mit eigener PTY und Shell, auch
+[im Hintergrund](HyprTerm.md#sitzungen-im-hintergrund). Die Sitzungen enden
+mit der App. Ein [eigener Sitzungsdienst](HyprTerm.md#trennen-und-wiederverbinden)
+soll sie später weiterlaufen lassen. Die Sitzungsauswahl und die Adressleiste
+des Browsers teilen Suchfeld und Trefferzeilen in `HyprWindowing`.
+[Anpassungen der Darstellung](HyprTerm.md#darstellung-pro-fenster) hält das
+Fenster im Speicher. Nur `terminal.view.save` schreibt sie in die App-Einstellungen.
 
 [HyprAvatar](HyprAvatar.md) trennt Zustand und Darstellung. Swift prüft jeden
-Befehl und besitzt die vollständige Szene. Die Bühne mit Three.js läuft in
-WebKit, erhält nach jeder Änderung den ganzen Zustand und kann deshalb
-jederzeit neu geladen werden. Sie hat keinen Zugriff auf Netz oder Dateien.
-Folien und Fotos bereitet Swift als Kopien auf. Swift holt auch die optionale
-[Stimme](AvatarTalks.md#stimme) bei Google Cloud oder der Gemini API, die Schlüssel liegen im Schlüsselbund.
-Beim [Beobachten eines Projekts](HyprAvatar.md#ein-projekt-beobachten) fragt Swift einmal pro Minute über `gh` und `acli` nach.
-Die Anmeldungen bleiben dort, HyprAvatar liest nur.
-Jedes Bild folgt allein aus Zustand und Uhrzeit. Für einen [Film](AvatarTalks.md#film)
-zeichnet deshalb eine zweite Bühne ohne Fenster denselben Vortrag Bild für Bild.
-[Add-ons](AvatarAddons.md) liefern Figuren, Räume und Requisiten als Module für
-diese Seite. Auch der letzte Aufruf jeder Requisite gehört zum Zustand in Swift.
+Befehl und besitzt die vollständige Szene samt dem letzten Aufruf jeder
+Requisite. `HyprAvatarControl` enthält die Befehle, die Szene mit ihren
+Grenzwerten und das daraus erzeugte MCP-Schema. `HyprAvatarApp` verwaltet
+Konfiguration, Socket und Fenster.
+
+Die Bühne in `AvatarStage/` nutzt [Three.js](https://threejs.org) in WebKit.
+Sie erhält nach jeder Änderung den ganzen Zustand und kann deshalb jederzeit
+neu geladen werden. Ein eigenes URL-Schema lädt sie aus dem App-Bundle. Sie
+hat keinen Zugriff auf Netz oder Dateien, Folien und Fotos bereitet Swift als
+Kopien auf. [Add-ons](AvatarAddons.md) liefern Figuren, Räume, Requisiten und
+Firmendesigns. `AddonDesk` prüft und kopiert sie, ihre Module laufen unter
+denselben Regeln in derselben Seite.
+
+Jedes Bild folgt allein aus Zustand und Uhrzeit. Bei einem harten Schnitt geht
+die Bühne die Zeit bis zur Ruhe durch, ohne ein Bild davon zu zeigen. Für einen
+[Film](AvatarTalks.md#film) spielt `Director` den Vortrag mit einer Filmuhr
+vorab durch. Eine zweite Bühne ohne Fenster zeichnet und komprimiert die
+Bilder, `FilmFile` legt sie mit dem Ton in das MP4. Für ein PDF malt dieselbe
+Bühne nur die Karten, und `SlideDocument` legt ihre Wörter unsichtbar über
+jede Seite.
+
+Swift holt auch die optionale [Stimme](AvatarTalks.md#stimme) bei Google Cloud
+oder der Gemini API. Die Schlüssel liegen im Schlüsselbund. Beim
+[Beobachten eines Projekts](HyprAvatar.md#ein-projekt-beobachten) fragt Swift
+über `gh` und `acli` nach. Die Anmeldungen bleiben dort, HyprAvatar liest nur.
 
 ## Zuständigkeiten
 
@@ -89,7 +91,7 @@ diese Seite. Auch der letzte Aufruf jeder Requisite gehört zum Zustand in Swift
 | [HyprBrowser](HyprBrowser.md) | Profile, benannte Fenster, Tabs, Pins und Navigation | AppKit, SwiftUI und WebKit |
 | [HyprAvatar](HyprAvatar.md) | Szene, Figur, Kamera, Vortrag, Hinweise, Sprache und eigene Lichtstimmungen | AppKit, WebKit mit WebGL, AVFoundation und Speech |
 | [HyprTerm](HyprTerm.md#das-erste-native-fenster) | Eine temporäre Sitzung pro Fenster. Tabs und Splits sind geplant. | AppKit, SwiftUI und Ghostty mit Metal |
-| [HyprTerm-Sitzungsdienst](HyprTerm.md#trennen-und-wiederverbinden) (bevorzugte Variante) | Prozesse, Terminalzustand, Ein- und Ausgabe | Pseudoterminals (PTYs) |
+| [HyprTerm-Sitzungsdienst](HyprTerm.md#trennen-und-wiederverbinden) (geplant) | Prozesse, Terminalzustand, Ein- und Ausgabe | Pseudoterminals (PTYs) |
 
 HyprMac legt die Position des Fensters auf dem Desktop fest.
 Das gewählte [Browserprofil](BrowserGettingStarted.md#fenster-und-profile)
@@ -167,21 +169,11 @@ gehören ausschließlich zum Browser.
 ## Sprache der Apps
 
 Jede App verwendet die in macOS für sie gewählte Sprache, sofern ihre
-Lua-Datei keine eigene Sprache vorgibt. HyprMac, HyprBrowser, HyprVoice und HyprAvatar
-teilen die Sprachwahl und Textsuche in `HyprConfig`. Jede App liefert ihren eigenen
+Lua-Datei keine eigene Sprache vorgibt. Alle fünf teilen
+die Sprachwahl und Textsuche in `HyprConfig`. Jede App liefert ihren eigenen
 `Localizable.xcstrings` im Xcode-Target mit. Englisch ist Entwicklungs- und
 Quellsprache. Jeder Aufruf enthält den englischen Rückfalltext. Pflege alle
 fünf Übersetzungen im Katalog auch für Texte aus Swift-Paketen.
 
-Der HyprTerm-Fensterprototyp verwendet dieselbe Sprachwahl und einen
-eigenen Katalog. Die fensterlosen Versuche brauchen keinen Katalog.
 CLI, MCP, Befehle, Lua-Schlüssel, Statusdaten und Diagnosen bleiben
 sprachunabhängig.
-
-## Reihenfolge
-
-Die erste Ausbaustufe umfasst Dwindle und Master, eigene virtuelle Workspaces,
-Persistenz, Floating Windows, Regeln, Gaps, Keybindings, optionalen Mausfokus
-und Lua mit Live Reload. CLI und MCP gehören von Anfang an zur API.
-Scrolling-Layout und Plugin-System folgen später. Vor der Festlegung des
-Animationsverfahrens stehen [Messungen auf echter Hardware](Animations.md) an.

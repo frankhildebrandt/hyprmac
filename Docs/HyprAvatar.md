@@ -25,8 +25,8 @@ die Titelzeile und die Bühne füllt die ganze Kachel.
 
 ## Bauen und starten
 
-HyprAvatar ist noch nicht in der gemeinsamen DMG enthalten. Für den eigenen
-Build brauchst du Xcode mit dem macOS-26-SDK, Node.js ab 24, XcodeGen und für
+HyprAvatar ist noch nicht in der gemeinsamen DMG enthalten und erhält noch keine
+Updates. Für den eigenen Build brauchst du Xcode mit dem macOS-26-SDK, Node.js ab 24, XcodeGen und für
 die Lua-Datei LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`.
 
 ```sh
@@ -461,10 +461,9 @@ erscheinen auf der Bühne, gesprochen werden sie nicht.
 
 ## Add-ons
 
-Ein Add-on ist eine Figur, ein Raum oder eine Requisite. Im Repository liegen
-drei [Beispiele](../Examples/avatar-addons): ein Glücksrad, ein Blechroboter und
-eine Galerie. Wähle im Menü **HyprAvatar** den Eintrag **Add-on installieren …**
-oder nenne den absoluten Pfad des Ordners:
+Ein Add-on ist eine Figur, ein Raum, eine Requisite oder ein Firmendesign. Im
+Repository liegen [Beispiele](../Examples/avatar-addons) für jede Art. Wähle im
+Menü **HyprAvatar** den Eintrag **Add-on installieren …** oder nenne den absoluten Pfad des Ordners:
 
 ```sh
 hyprmacctl avatar addon install "$PWD/Examples/avatar-addons/lucky-wheel"
@@ -570,21 +569,8 @@ nur in einer der beiden Dateien.
 
 ## Aufbau
 
-Der Swift-Teil besitzt den gesamten Zustand. `HyprAvatarControl` enthält die
-Befehle, die Szene mit ihren Grenzwerten und das daraus erzeugte MCP-Schema.
-`HyprAvatarApp` verwaltet Konfiguration, Socket und Fenster. Nach jeder
-Änderung erhält die Bühne den vollständigen Zustand und zeichnet ihn nur.
-
-Die Bühne in `AvatarStage/` nutzt [Three.js](https://threejs.org) in WebKit.
-Sie wird aus dem App-Bundle über ein eigenes URL-Schema geladen und hat
-keinen Zugriff auf Netz oder Dateien. Add-ons laufen in derselben Seite unter
-denselben Regeln. `AddonDesk` prüft und kopiert sie, die Bühne lädt nur ihre
-Module. Jedes Bild folgt allein aus Zustand und
-Uhrzeit. Bei einem harten Schnitt geht die Bühne die Zeit bis zur Ruhe durch, ohne dass
-jemand ein Bild davon sieht. Deshalb erzeugt derselbe Code auch einen Film Bild für Bild: `Director` spielt den
-Vortrag mit einer Filmuhr vorab durch, eine zweite Bühne ohne Fenster zeichnet und
-komprimiert die Bilder, `FilmFile` legt sie mit dem Ton in das MP4. Für ein PDF malt dieselbe Bühne nur die Karten,
-und `SlideDocument` legt ihre Wörter unsichtbar über jede Seite.
+Swift besitzt den Zustand, die Bühne in `AvatarStage/` zeichnet ihn nur. Der
+[Systemaufbau](Architecture.md) beschreibt, was welcher Teil übernimmt.
 
 ```sh
 bash scripts/check-avatar-stage.sh
@@ -593,7 +579,3 @@ bash scripts/check-avatar-stage.sh
 Der Befehl testet die Bühne, bündelt sie und lässt WebKit sie mit den
 Beispiel-Add-ons ohne Fenster rendern. Er macht auch kurze Filme und ein PDF und liest die Dateien wieder ein. `swift test` prüft Szene, Konfiguration und Socket. Beide
 öffnen kein Fenster.
-
-## Noch offen
-
-- Updates und Aufnahme in die gemeinsame DMG
