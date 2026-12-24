@@ -17,9 +17,7 @@ extension MetalTests {
       #expect(texture.height == large.cellHeight * 8)
     }
   }
-}
 
-extension MetalTests {
   @Test func aSystemFontChangesTheRenderedTextAndTheDefaultIsRestorable() throws {
     let source = try Terminal()
     try source.resize(columns: 12, rows: 2)
