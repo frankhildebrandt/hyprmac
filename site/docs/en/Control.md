@@ -176,6 +176,9 @@ default `0.4`). This level also applies if player status is unclear in `pause` m
 Confirm changes, resets and download actions in Settings.
 Starting, finishing and copying via the socket require local confirmation in
 the overlay. `confirmationRequired` does not report successful completion.
+If the Lua file is faulty, `voice.reload` answers with the line and the reason,
+never with source text or values from the file. If a dictation, a notice or
+another change is still open, the refusal says so.
 The server never returns audio, transcripts, dictionary entries, target details or keys.
 `voice.hold` pairs key presses with releases and is only available as a
 [local Lua binding](HyprVoice.md#keyboard-and-preview).
