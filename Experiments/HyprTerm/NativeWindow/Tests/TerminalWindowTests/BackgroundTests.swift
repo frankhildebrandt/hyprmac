@@ -11,9 +11,7 @@ extension SessionTests {
     let window = WindowSession(
       program: .fixture(fixture), transparentBackground: true,
       display: { frame in
-        let texture = try testTexture(width: frame.grid.width, height: frame.grid.height)
-        try frame.draw(into: texture)
-        output.yield((frame.grid.width, readPixels(texture)[0]))
+        output.yield((frame.grid.width, try readPixels(frame)[0]))
       },
       event: { _ in output.finish() })
     defer { window.close() }

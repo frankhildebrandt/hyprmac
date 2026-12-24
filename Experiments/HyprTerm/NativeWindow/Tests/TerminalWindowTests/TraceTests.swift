@@ -1,5 +1,4 @@
 import Foundation
-import Metal
 import TerminalWindow
 import Testing
 
@@ -7,11 +6,7 @@ import Testing
   let target = try testTexture(width: 1280, height: 800)
   let pipeline = try BackgroundPipeline(device: target.device)
   let style = ShaderStyle(shader: .harmonograph, opacity: 1, settings: ["frequency_ratio": 3])
-  let command = try pipeline.encode(into: target, at: 0, style: style)
-  command.commit()
-  command.waitUntilCompleted()
-  try #require(command.status == .completed)
-  let pixels = readPixels(target)
+  let pixels = try renderPixels(pipeline, into: target, at: 0, style: style)
 
   // Sample the continuous pendulum path between the renderer's control points.
   let misses = (0..<16).count { i in

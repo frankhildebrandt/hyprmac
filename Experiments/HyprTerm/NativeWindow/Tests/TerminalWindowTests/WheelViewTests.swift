@@ -13,9 +13,7 @@ extension SessionTests {
     let session = WindowSession(
       program: .fixture(fixture),
       display: { frame in
-        let image = try testTexture(width: frame.grid.width, height: frame.grid.height)
-        try frame.draw(into: image)
-        let pixels = readPixels(image)
+        let pixels = try readPixels(frame)
         report.yield((frame.grid, pixels.contains(0xFF18_5080), pixels.contains(0xFF75_D1B4)))
       },
       event: { _ in report.finish() })

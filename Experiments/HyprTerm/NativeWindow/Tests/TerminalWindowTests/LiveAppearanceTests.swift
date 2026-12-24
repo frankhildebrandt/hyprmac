@@ -47,10 +47,7 @@ extension BackgroundSettingsTests {
         option('background_color', '#E03070')
         option('background_shader_opacity', \(strength))
         """)
-      let command = try pipeline.encode(into: texture, at: 1, style: style.shaderStyle)
-      command.commit()
-      command.waitUntilCompleted()
-      return readPixels(texture)
+      return try renderPixels(pipeline, into: texture, at: 1, style: style.shaderStyle)
     }
     let solid = try sample(0)
     #expect(solid.allSatisfy { $0 == 0xffE0_3070 })
@@ -72,9 +69,7 @@ extension SessionTests {
     let window = WindowSession(
       program: .fixture(fixture), transparentBackground: true,
       display: { frame in
-        let image = try testTexture(width: frame.grid.width, height: frame.grid.height)
-        try frame.draw(into: image)
-        let pixels = readPixels(image)
+        let pixels = try readPixels(frame)
         if pixels.contains(0xff75_D1B4) {
           if frame.grid.cellHeight > 24, frame.grid.columns < 61,
             pixels.contains(0xff44_AAFF), pixels.contains(0xffCC_FF00)
@@ -116,9 +111,7 @@ extension SessionTests {
     let window = WindowSession(
       program: .fixture(fixture), appearance: look,
       display: { frame in
-        let image = try testTexture(width: frame.grid.width, height: frame.grid.height)
-        try frame.draw(into: image)
-        output.yield((frame.grid, readPixels(image)))
+        output.yield((frame.grid, try readPixels(frame)))
       }, event: { _ in output.finish() })
     defer { window.close() }
     var stream = snapshots.makeAsyncIterator()
