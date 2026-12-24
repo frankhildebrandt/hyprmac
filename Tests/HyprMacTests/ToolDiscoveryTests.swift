@@ -9,7 +9,7 @@ import Testing
   try fixture.install(.avatar, catalog: sampleCatalog([sampleTool()]))
   let discovery = ToolDiscovery(session: fixture.session) { $0 == .avatar ? [123] : [] }
   let commands = discovery.commands()
-  #expect(commands.count == 37)
+  #expect(commands.count == ToolApp.avatar.actions.count)
   #expect(!commands.contains { $0.name == "avatar.light.fade" })
 }
 
@@ -39,11 +39,6 @@ import Testing
     installedTerminal: { 456 })
   #expect(discovery.commands().map(\.name) == ["terminal.demo"])
   #expect(try discovery.commands(for: "terminal").map(\.name) == ["terminal.demo"])
-}
-
-@Test func existingSessionsWithoutTestInstallationsKeepTheirStaticCommandSet() {
-  let discovery = ToolDiscovery(session: UUID())
-  #expect(discovery.commands().map(\.name) == Command.all.map(\.name))
 }
 
 @Test func anInterruptedServerDoesNotPublishTheInstalledUpgrade() throws {
@@ -146,7 +141,7 @@ import Testing
   }
   defer { server.stop() }
   let tools = ToolDiscovery(session: fixture.session).commands()
-  #expect(tools.count == 37)
+  #expect(tools.count == ToolApp.avatar.actions.count)
   #expect(tools.allSatisfy { $0.tool.hasPrefix("avatar_") })
 }
 

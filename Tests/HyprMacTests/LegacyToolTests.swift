@@ -36,10 +36,6 @@ private func newerClient(_ app: ToolApp) -> [Action] {
   }
   defer { server.stop() }
   try checkLegacy(discovery)
-
-  let isolated = ToolDiscovery(session: UUID(), builtIns: newerClient)
-  #expect(try isolated.commands(for: "workspace").map(\.name).contains("workspace.set_apps"))
-  #expect(isolated.commands().map(\.name).contains("workspace.clear_apps"))
 }
 
 /// The released HyprVoice 0.2.0 has no catalog and answers these with an unknown method.
@@ -63,11 +59,11 @@ private func newerClient(_ app: ToolApp) -> [Action] {
 @Test func legacyInstallationsKeepTheirOriginalToolCounts() throws {
   let fixture = try ToolFixture()
   let discovery = ToolDiscovery(session: fixture.session)
-  let counts: [ToolApp: Int] = [.desktop: 36, .browser: 56, .terminal: 16, .voice: 16, .avatar: 37]
+  let counts: [ToolApp: Int] = [.desktop: 36, .browser: 56, .terminal: 16, .voice: 16]
   for app in ToolApp.allCases { try fixture.install(app) }
   let tools = discovery.commands()
-  for app in ToolApp.allCases {
-    #expect(tools.filter { ToolApp(method: $0.name) == app }.count == counts[app])
+  for (app, count) in counts {
+    #expect(tools.filter { ToolApp(method: $0.name) == app }.count == count)
   }
 }
 

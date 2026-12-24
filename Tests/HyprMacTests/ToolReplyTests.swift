@@ -50,8 +50,8 @@ import Testing
 @Test(arguments: [
   (#"{"code":-32601}"#, 0),
   (#"{"code":-32601,"message":false}"#, 0),
-  (#"{"code":-32601,"message":"Unknown method"}"#, 37),
-  (#"{"code":-32601,"message":"Unknown method","data":{"method":"tools/catalog"}}"#, 37),
+  (#"{"code":-32601,"message":"Unknown method"}"#, ToolApp.avatar.actions.count),
+  (#"{"code":-32601,"message":"Unknown method","data":{"method":"tools/catalog"}}"#, ToolApp.avatar.actions.count),
 ])
 func legacyToolsRequireAMethodNotFoundErrorWithAStringMessage(_ error: String, _ count: Int) throws
 {

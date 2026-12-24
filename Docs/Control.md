@@ -101,6 +101,7 @@ Bundles zuerst in `/Applications`, dann in `~/Applications`. Fehlt einer
 älteren App der Katalog oder antwortet sie mit `-32601` (Methode unbekannt),
 gilt der eingebaute Befehlssatz aus der Zeit vor Einführung der Kataloge.
 Bei HyprVoice ist das der Umfang der veröffentlichten Version 0.2.0.
+Von HyprAvatar gibt es keinen älteren Befehlssatz.
 Spätere Ergänzungen setzen einen Katalog voraus. Das gilt auch für eine bekannte
 laufende App ohne erreichbaren Socket. Ungültige Kataloge, abgebrochene
 Antworten und Zeitüberschreitungen blenden die App in der Liste aus.

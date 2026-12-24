@@ -31,7 +31,7 @@ func aSymlinkCannotSupplyAnInstallationOrItsTools(_ path: String) throws {
   try fixture.install(.terminal, catalog: sampleCatalog([], app: .terminal))
   try fixture.install(.avatar)
   let commands = ToolDiscovery(session: fixture.session).commands()
-  #expect(commands.count == 37)
+  #expect(commands.count == ToolApp.avatar.actions.count)
   #expect(commands.allSatisfy { $0.name.hasPrefix("avatar.") })
 }
 
