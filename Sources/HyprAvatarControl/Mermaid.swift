@@ -145,7 +145,7 @@ struct Mermaid {
   }
 
   /// One line without quotation marks and emphasis.
-  private static func plain(_ text: Substring) -> String? {
+  static func plain(_ text: Substring) -> String? {
     let words = text.trimmingCharacters(in: .whitespaces.union(["\"", "`"]))
     let plain = MarkdownText.plain(words.replacing("\\n", with: " ")).replacing("\n", with: " ")
     return plain.isEmpty ? nil : plain
@@ -161,7 +161,7 @@ struct Mermaid {
   }
 
   /// Everything except comments and the facts at the head, with the numbers of the lines. Several blanks count as one.
-  private static func lines(_ source: String) -> [(number: Int, text: String)] {
+  static func lines(_ source: String) -> [(number: Int, text: String)] {
     var lines = source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
       .enumerated().map {
         (number: $0 + 1, text: $1.trimmingCharacters(in: .whitespaces).replacing(/\s+/, with: " "))

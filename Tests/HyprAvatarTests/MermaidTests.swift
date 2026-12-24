@@ -89,5 +89,5 @@ private func slide(_ markdown: String) throws -> Card? {
 }
 
 @Test func anotherMermaidDiagramStaysSourceCode() throws {
-  #expect(try slide("```mermaid\nsequenceDiagram\n  A->>B: Hi\n```")?.code != nil)
+  #expect(try slide("```mermaid\npie\n  \"Yes\" : 3\n```")?.code != nil)
 }

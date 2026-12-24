@@ -55,6 +55,7 @@ extension Card {
           "rows": list(1...Table.maxRows, row),
         ], ["rows"], "Rows with one text per column. Columns of numbers align to the right."),
       "flow": flow,
+      "sequence": Sequence.schema,
       "timeline": timeline,
       "code": [
         "type": "string",

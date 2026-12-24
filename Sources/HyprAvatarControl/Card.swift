@@ -10,7 +10,7 @@ package struct Card: Codable, Equatable, Sendable {
   }
 
   static let contents =
-    "items, number, chart, tiles, steps, decisions, board, matrix, changes, song, columns, table, flow, timeline, code, timer and pictures"
+    "items, number, chart, tiles, steps, decisions, board, matrix, changes, song, columns, table, flow, sequence, timeline, code, timer and pictures"
   static let maxItems = 8
   static let itemLimit = 160
   static let maxTitle = 160
@@ -39,6 +39,7 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var columns: [Column]?
   package private(set) var table: Table?
   package private(set) var flow: Flow?
+  package private(set) var sequence: Sequence?
   package private(set) var timeline: Timeline?
   package private(set) var code: String?
   package private(set) var timer: Timer?
@@ -49,14 +50,14 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var qr: String?
   package private(set) var accent: String?
 
-  /// List items, values, tiles, steps, decisions, tasks of a board, changes, sections of a song, columns, rows of a matrix or table, boxes of a flow, entries of a timeline, lines of code or pictures. The figure can point at each of them.
+  /// List items, values, tiles, steps, decisions, tasks of a board, changes, sections of a song, columns, rows of a matrix or table, boxes of a flow, messages of a sequence, entries of a timeline, lines of code or pictures. The figure can point at each of them.
   package var entries: Int {
     let lines = code?.split(separator: "\n", omittingEmptySubsequences: false)
     let counts: [Int?] = [
       items?.count, chart?.values.count, tiles?.count, steps?.count, decisions?.count,
       board?.entries.count, matrix?.rows.count, changes?.count, song?.sections.count,
-      columns?.count, table?.rows.count, flow?.nodes.count, timeline?.entries.count, lines?.count,
-      pictures?.count,
+      columns?.count, table?.rows.count, flow?.nodes.count, sequence?.messages.count,
+      timeline?.entries.count, lines?.count, pictures?.count,
     ]
     return counts.compactMap(\.self).first ?? 0
   }
@@ -88,6 +89,7 @@ package struct Card: Codable, Equatable, Sendable {
     }
     table = try fields.take("table").map(Table.init)
     flow = try fields.take("flow").map(Flow.init)
+    sequence = try fields.take("sequence").map(Sequence.init)
     timeline = try fields.take("timeline").map(Timeline.init)
     code = try fields.take("code").map(Self.code)
     timer = try fields.take("timer").map(Timer.init)
@@ -105,7 +107,7 @@ package struct Card: Codable, Equatable, Sendable {
     }
     let contents = [
       items as Any?, number, chart, tiles, steps, decisions, board, matrix, changes, song,
-      columns, table, flow, timeline, code, timer, pictures,
+      columns, table, flow, sequence, timeline, code, timer, pictures,
     ].count {
       $0 != nil
     }
@@ -151,6 +153,7 @@ package struct Card: Codable, Equatable, Sendable {
     card.changes = changes?.map(\.withoutLiveParts)
     card.song = song?.withoutLiveParts
     card.flow = flow?.withoutLiveParts
+    card.sequence = sequence?.withoutLiveParts
     card.timeline = timeline?.withoutLiveParts
     if entries > 0 || number != nil || timer != nil { card.text = text.map { _ in "" } }
     return card
