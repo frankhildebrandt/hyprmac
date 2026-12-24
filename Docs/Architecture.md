@@ -106,6 +106,7 @@ Nur der externe Client stellt seine Befehle bei der
 [Werkzeugerkennung](Control.md#werkzeugerkennung) neu zusammen. Host, Lua und
 IPC-Server behalten ihre eigenen Definitionen und prüfen die Aktionen lokal.
 Tests mit `HYPRMAC_TEST_SESSION` verwenden ausschließlich private Test-Sockets.
+Ist der Wert keine UUID, beenden sich HyprMac und `hyprmacctl` mit einem Fehler.
 Für die Erkennung legen sie Test-Bundles unter
 `/private/tmp/hyprmac-<UUID>/Applications` ab. Fehlt dieser Ordner, gilt
 für bestehende Tests der im Client enthaltene Befehlssatz.

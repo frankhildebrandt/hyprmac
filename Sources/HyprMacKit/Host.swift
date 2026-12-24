@@ -54,6 +54,10 @@ import HyprIPC
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
 
   public func applicationDidFinishLaunching(_ notification: Notification) {
+    do { _ = try Paths.session(in: ProcessInfo.processInfo.environment) } catch {
+      NSLog("%@", error.localizedDescription)
+      exit(1)
+    }
     if Paths.test != nil {
       let args = Array(CommandLine.arguments.dropFirst(watchdog.policy.restartedAt == nil ? 1 : 3))
       guard args.count == 2, args[0] == "--test", let pid = pid_t(args[1]), pid > 1 else { exit(1) }
