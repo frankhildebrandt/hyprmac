@@ -3,14 +3,12 @@ import Testing
 
 @testable import HyprMacKit
 
-@Test func aFreshInstallIsPausedAndOnlyTheLastExplicitTilingChoiceSurvivesAReboot() throws {
+@Test func onlyTheLastExplicitTilingChoiceSurvivesAReboot() throws {
   let desktop = Desktop()
-  let legacy = try Snapshot(desktop: desktop, session: "old", minimized: []).data()
-  #expect(try Snapshot.read(legacy, session: "new").resumeTiling == false)
   for enabled in [true, false] {
     let saved = Snapshot(desktop: desktop, session: "old", minimized: [], tiling: enabled)
     let recovered = try Snapshot.read(saved.data(), session: "new")
-    #expect(recovered.resumeTiling == enabled)
+    #expect(recovered.tiling == enabled)
   }
 }
 

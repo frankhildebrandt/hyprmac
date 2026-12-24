@@ -5,7 +5,7 @@ import Testing
 @testable import HyprMacKit
 
 @Test func hoveringTheCenterOrAnEdgePredictsExactlyTheDropWithoutMovingWindows() throws {
-  let d = tiledPair()
+  let d = Desktop.tiled(["a", "b"], width: 1600)
   let initial = d.frames(gap: 8)
   let a = try #require(initial["a"])
   let b = try #require(initial["b"])
@@ -22,22 +22,9 @@ import Testing
   }
 }
 
-private func tiledPair() -> Desktop {
-  var d = Desktop()
-  d.connect(["main": CGRect(x: 0, y: 30, width: 1600, height: 1000)])
-  d.add("a", on: "main")
-  d.add("b", on: "main")
-  return d
-}
-
 @Test func feedbackCanBeSwitchedOffByLuaAndTheCommandAPI() throws {
-  var settings = Settings()
-  #expect(settings.dragPreview)
-  let config = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: config) }
-  try "option('drag_preview',false)".write(to: config, atomically: true, encoding: .utf8)
-  try settings.reload(config)
-  #expect(!settings.dragPreview)
+  #expect(Settings().dragPreview)
+  #expect(try !Settings.load("option('drag_preview',false)").dragPreview)
   #expect(try Command.parse(["desktop.preview", "true"]).tool == "desktop_preview")
   #expect(throws: CommandError.self) { try Command.parse(["desktop.preview", "force"]) }
 }

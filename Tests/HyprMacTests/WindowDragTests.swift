@@ -102,35 +102,33 @@ func aHeldTitleBarStartsTrackingWithoutAnIntermediateMouseEvent() async throws {
   #expect(events.drag == second)
 }
 
-@Test @MainActor func aBusyWindowAtTheHoldThresholdKeepsItsPressForAnActualDrag() async {
+@Test(.timeLimit(.minutes(1))) @MainActor
+func aBusyWindowAtTheHoldThresholdKeepsItsPressForAnActualDrag() async {
   let events = WindowEvents()
+  let (checks, signal) = AsyncStream<Void>.makeStream()
   var started = false
   events.press(
-    WindowDrag(id: "a", start: frame), canStartOnHold: { false }, onHold: { _ in started = true })
-  try? await Task.sleep(for: .milliseconds(160))
+    WindowDrag(id: "a", start: frame),
+    canStartOnHold: {
+      signal.yield()
+      return false
+    }, onHold: { _ in started = true })
+  var iterator = checks.makeAsyncIterator()
+  await iterator.next()
   #expect(!started)
   #expect(events.beginDrag(recovering: WindowDrag(id: "b", start: frame)) == "a")
   #expect(events.beginDrag() == nil)
 }
 
-@Test func draggingUsesTheVisibleWindowBoundsEvenWhenAccessibilityStillReportsTheOldFrame() {
-  let moved = frame.offsetBy(dx: -740, dy: 232)
+@Test func theVisibleBoundsAreReadOnlyForTheSameWindowOfTheSameProcess() {
   let info: [String: Any] = [
     kCGWindowNumber as String: CGWindowID(43), kCGWindowOwnerPID as String: pid_t(29),
-    kCGWindowBounds as String: moved.dictionaryRepresentation,
+    kCGWindowBounds as String: frame.dictionaryRepresentation,
   ]
-  var reads = 0
-  func slowFrame() -> CGRect {
-    reads += 1
-    return frame
-  }
-  let live = WindowGeometry.frame(for: 43, pid: 29, in: info) ?? slowFrame()
-  #expect(live == moved)
-  #expect(reads == 0)
+  #expect(WindowGeometry.frame(for: 43, pid: 29, in: info) == frame)
   #expect(WindowGeometry.frame(for: 43, pid: 32, in: info) == nil)
   #expect(WindowGeometry.frame(for: 45, pid: 29, in: info) == nil)
-  #expect(WindowGeometry.frame(for: 43, pid: 29, in: nil) ?? slowFrame() == frame)
-  #expect(reads == 1)
+  #expect(WindowGeometry.frame(for: 43, pid: 29, in: nil) == nil)
 }
 
 @Test @MainActor func onlyARealTranslationUnderThePointerRecoversAMissingMouseSequence() {

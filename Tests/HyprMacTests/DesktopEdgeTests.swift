@@ -1,5 +1,4 @@
 import CoreGraphics
-import Foundation
 import Testing
 
 @testable import HyprMacKit
@@ -31,17 +30,11 @@ import Testing
 }
 
 @Test func theDesktopShortcutCanBeReplacedInLua() throws {
-  var defaults = Settings()
-  try defaults.reload(defaultConfigURL)
+  let defaults = try Settings.read(defaultConfigURL)
   let key = "cmd+ctrl+alt+right"
   #expect(defaults.bindings[key] == ["desktop.reveal", "toggle"])
   #expect(try Shortcut(key).key == 124)
-  let config = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: config) }
-  try "bind('cmd+ctrl+option+left','desktop.reveal','toggle')".write(
-    to: config, atomically: true, encoding: .utf8)
-  var custom = Settings()
-  try custom.reload(config)
+  let custom = try Settings.load("bind('cmd+ctrl+option+left','desktop.reveal','toggle')")
   #expect(custom.bindings[key] == nil)
   #expect(try Shortcut("cmd+ctrl+option+left").key == 123)
   #expect(try Command.parse(["desktop.reveal", "on"]).tool == "desktop_reveal")

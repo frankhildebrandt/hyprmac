@@ -22,8 +22,7 @@ extension WorkspaceAppTests {
     #expect(before["a"]?.height == 60)
     try desktop.execute(["window.resize_step", "a", "up", "10"], frames: before)
     #expect(desktop.frames(gap: 0)["a"]?.height == 50)
-    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
-    desktop = try Snapshot.read(data, session: "boot").desktop
+    desktop = try restarted(desktop)
     try connect(&desktop, rows: rows)
     #expect(desktop.frames(gap: 0)["a"]?.height == 50)
   }

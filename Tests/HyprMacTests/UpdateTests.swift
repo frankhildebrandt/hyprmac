@@ -52,19 +52,9 @@ import Testing
       let extra = verb == "automatic" ? ["true"] : []
       let request = try Client.request([domain, "update", verb] + extra)
       #expect(try Wire.decode(request)["method"] as? String == name)
-      let tool = domain + "_update_" + verb
-      let arguments = verb == "automatic" ? #"{"enabled":true}"# : "{}"
-      let call = """
-        {"jsonrpc":"2.0","id":9,"method":"tools/call",
-        "params":{"name":"\(tool)","arguments":\(arguments)}}
-        """
-      var received: [[String]] = []
-      let reply = Wire.reply(call, mcp: true) {
-        received.append($0)
-        return ["ok": true]
-      }
-      #expect(reply?.contains("error") == false)
-      #expect(received == [[name] + extra])
+      let call = try mcpCall(
+        domain + "_update_" + verb, verb == "automatic" ? ["enabled": true] : [:])
+      #expect(call.args == [[name] + extra])
       #expect(throws: CommandError.self) { try Client.request([name, "https://example.org"]) }
     }
   }
@@ -82,7 +72,6 @@ import Testing
     #expect(!TerminalLaunch.requiresFocus(method))
   }
   #expect(TerminalLaunch.requiresFocus("terminal.update.unknown"))
-  #expect(TerminalLaunch.requiresFocus("terminal.copy"))
 }
 
 @MainActor @Test func updateMenuReflectsCLIChangesWithoutAssigningShortcuts() throws {

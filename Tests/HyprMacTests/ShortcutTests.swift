@@ -5,17 +5,9 @@ import Testing
 @testable import HyprMacKit
 
 @Test func noKeyboardShortcutIsReservedWithoutAnActiveLuaBinding() throws {
+  #expect(Settings().bindings.isEmpty)
   let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: file) }
-  var settings = Settings()
-  #expect(settings.bindings.isEmpty)
-  try "bind('cmd+ctrl+alt+right','desktop.reveal','toggle')".write(
-    to: file, atomically: true, encoding: .utf8)
-  try settings.reload(file)
-  #expect(settings.bindings.count == 1)
-  try FileManager.default.removeItem(at: file)
-  try settings.reload(file)
-  #expect(settings.bindings.isEmpty)
+  #expect(try Settings.read(file).bindings.isEmpty)
 }
 
 let defaultConfigURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -23,8 +15,7 @@ let defaultConfigURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent
     "Examples/config.lua")
 
 @Test func distributedLuaBindsAllDirectionsAndKeepsTheDesktopShortcutSeparate() throws {
-  var settings = Settings()
-  try settings.reload(defaultConfigURL)
+  let settings = try Settings.read(defaultConfigURL)
   for direction in ["left", "right", "up", "down"] {
     #expect(settings.bindings["ctrl+alt+" + direction] == ["window.focus", direction])
     #expect(
@@ -41,18 +32,14 @@ let defaultConfigURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent
   #expect(settings.bindings["cmd+ctrl+alt+right"] == ["desktop.reveal", "toggle"])
 }
 
-@Test func maximizeUsesReturnOnlyWhenTheLuaBindingIsLoaded() throws {
-  var settings = Settings()
-  #expect(settings.bindings["ctrl+alt+return"] == nil)
-  try settings.reload(defaultConfigURL)
+@Test func theTemplateMaximizesWithReturn() throws {
+  let settings = try Settings.read(defaultConfigURL)
   #expect(settings.bindings["ctrl+alt+return"] == ["window.maximize", "focused", "toggle"])
   #expect(try Shortcut("ctrl+alt+return").key == 36)
 }
 
-@Test func workspaceShortcutsComeOnlyFromTheLuaTemplate() throws {
-  var settings = Settings()
-  #expect(settings.bindings.isEmpty)
-  try settings.reload(defaultConfigURL)
+@Test func theTemplateSwitchesWorkspaces() throws {
+  let settings = try Settings.read(defaultConfigURL)
   #expect(settings.bindings["ctrl+alt+tab"] == ["workspace.next"])
   #expect(settings.bindings["ctrl+alt+shift+tab"] == ["workspace.previous"])
   #expect(settings.bindings["ctrl+alt+space"] == ["workspace.last"])
@@ -60,8 +47,7 @@ let defaultConfigURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent
 }
 
 @Test func theTemplateOpensTheGlobalSearchWithoutAnActiveExampleAction() throws {
-  var settings = Settings()
-  try settings.reload(defaultConfigURL)
+  let settings = try Settings.read(defaultConfigURL)
   #expect(settings.bindings["ctrl+alt+cmd+p"] == ["launcher.show"])
   #expect(settings.actions.isEmpty)
 }

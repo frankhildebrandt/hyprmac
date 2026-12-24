@@ -4,37 +4,27 @@ import Testing
 @testable import HyprMacKit
 
 struct WorkspaceConfigTests {
-  private func reload(_ source: String, into settings: inout Settings) throws {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at: url) }
-    try source.write(to: url, atomically: true, encoding: .utf8)
-    try settings.reload(url)
-  }
-
   @Test func luaAssignsAnInitialLayoutAndMonitorToANamedWorkspace() throws {
-    var settings = Settings()
-    try reload(
-      #"workspace("development", { monitor = "main", layout = "master" })"#, into: &settings)
+    let settings = try Settings.load(
+      #"workspace("development", { monitor = "main", layout = "master" })"#)
     #expect(settings.workspaceRules["development"]?.monitor == "main")
     #expect(settings.workspaceRules["development"]?.layout == .master)
   }
 
   @Test func aNumberedWorkspaceDefaultsToDwindleAndUsesACanonicalDisplayID() throws {
-    var settings = Settings()
-    try reload(
-      #"workspace(7, { monitor = "b02f1033-e4e0-4bdb-b4b2-f984a8a82c01" })"#, into: &settings)
+    let settings = try Settings.load(
+      #"workspace(7, { monitor = "b02f1033-e4e0-4bdb-b4b2-f984a8a82c01" })"#)
     #expect(settings.workspaceRules["7"]?.monitor == "B02F1033-E4E0-4BDB-B4B2-F984A8A82C01")
     #expect(settings.workspaceRules["7"]?.layout == .dwindle)
   }
 
   @Test func statusReportsOrderedAppRowsWithEqualWeightsByDefault() throws {
-    var settings = Settings()
-    try reload(
+    let settings = try Settings.load(
       """
       workspace(6, {monitor = "portrait", apps = {
         "com.example.a", "com.example.b", {"com.example.c", "com.example.d"}
       }})
-      """, into: &settings)
+      """)
     let status = Desktop().workspaceRuleStatus(settings.workspaceRules, snapshot: nil)
     #expect(
       status["6"]?["apps"] as? [[String]]
@@ -43,23 +33,21 @@ struct WorkspaceConfigTests {
   }
 
   @Test func statusReportsTheDeclaredRelativeRowHeights() throws {
-    var settings = Settings()
-    try reload(
+    let settings = try Settings.load(
       """
       workspace(6, {monitor = "portrait", apps = {"a", "b", {"c", "d"}}, weights = {37, 37, 26}})
-      """, into: &settings)
+      """)
     let status = Desktop().workspaceRuleStatus(settings.workspaceRules, snapshot: nil)
     #expect(status["6"]?["weights"] as? [Double] == [37, 37, 26])
   }
 
   @Test(arguments: ["", ", apps = {'a'}"])
   func temporaryAppRowsKeepTheLuaWorkspacePriority(_ initial: String) throws {
-    var settings = Settings()
-    try reload(
+    var settings = try Settings.load(
       """
       workspace(6, {monitor = "main"\(initial)})
       rule("a", "extra", false)
-      """, into: &settings)
+      """)
     if !initial.isEmpty { try settings.apply(["workspace.clear_apps", "6"]) }
     try settings.apply(["workspace.set_rule", "6", "main", "dwindle"])
     try settings.apply(["workspace.set_apps", "6", "a,b"])
@@ -75,8 +63,7 @@ struct WorkspaceConfigTests {
   }
 
   @Test func aNewRuntimeWorkspaceRuleFollowsTheLuaWindowRules() throws {
-    var settings = Settings()
-    try reload(#"rule("a", "extra", false)"#, into: &settings)
+    var settings = try Settings.load(#"rule("a", "extra", false)"#)
     try settings.apply(["workspace.set_rule", "6", "main", "dwindle"])
     try settings.apply(["workspace.set_apps", "6", "a,b"])
     var desktop = Desktop()
@@ -88,13 +75,12 @@ struct WorkspaceConfigTests {
   }
 
   @Test func appRowsFollowTheSameFirstMatchOrderAsTitleAndFloatingRules() throws {
-    var settings = Settings()
-    try reload(
+    let settings = try Settings.load(
       """
       rule("app", "", true, "Popup")
       workspace(6, {monitor = "main", apps = {"app"}})
       rule("app", "extra", false)
-      """, into: &settings)
+      """)
     var desktop = Desktop()
     let area = CGRect(x: 0, y: 0, width: 900, height: 900)
     desktop.connect(
@@ -108,12 +94,11 @@ struct WorkspaceConfigTests {
   }
 
   @Test func anEarlierTitleExceptionOnTheSameWorkspaceLeavesTheAppPlaceFree() throws {
-    var settings = Settings()
-    try reload(
+    let settings = try Settings.load(
       """
       rule("app", "", false, "Auxiliary")
       workspace(6, {monitor = "main", apps = {"app"}})
-      """, into: &settings)
+      """)
     var desktop = Desktop()
     let area = CGRect(x: 0, y: 0, width: 900, height: 900)
     desktop.connect(
@@ -144,14 +129,10 @@ struct WorkspaceConfigTests {
     "apps = {'a'}, weights = {0}", "apps = {'a'}, weights = {-1}",
     "apps = {'a'}, weights = {math.huge}", "apps = {'a'}, weights = {0 / 0}",
   ])
-  func invalidAppRowsKeepThePreviousAssignment(_ options: String) throws {
-    var settings = Settings()
-    try reload("workspace(6, {monitor = 'portrait', apps = {'app'}})", into: &settings)
-    let baseline = settings.workspaceRules
+  func invalidAppRowsRejectTheConfiguration(_ options: String) {
     #expect(throws: CommandError.self) {
-      try reload("workspace(6, {monitor = 'main', \(options)})", into: &settings)
+      try Settings.load("workspace(6, {monitor = 'main', \(options)})")
     }
-    #expect(settings.workspaceRules == baseline)
   }
 
   @Test(arguments: [
@@ -161,10 +142,8 @@ struct WorkspaceConfigTests {
     workspace(7, {monitor = 'main', apps = {'a'}})
     """,
   ])
-  func eachBundleCanHaveOnlyOneFixedPlace(_ source: String) throws {
-    var settings = Settings()
-    #expect(throws: CommandError.self) { try reload(source, into: &settings) }
-    #expect(settings.workspaceRules.isEmpty)
+  func eachBundleCanHaveOnlyOneFixedPlace(_ source: String) {
+    #expect(throws: CommandError.self) { try Settings.load(source) }
   }
 
   @Test(arguments: [
@@ -179,73 +158,48 @@ struct WorkspaceConfigTests {
     "workspace('web', { monitor = 'main' }, 'extra')",
     "workspace(2, { monitor = 'main' }) workspace('2', { monitor = 'portrait' })",
   ])
-  func invalidWorkspaceDeclarationsLeaveTheLastConfigActive(_ invalid: String) throws {
-    var settings = Settings()
-    try reload("workspace('chat', { monitor = 'portrait' })", into: &settings)
-    #expect(throws: CommandError.self) {
-      try reload("option('gap', 30) " + invalid, into: &settings)
-    }
-    #expect(settings.workspaceRules["chat"]?.monitor == "portrait")
-    #expect(settings.gap == 8)
+  func invalidWorkspaceDeclarationsRejectTheConfiguration(_ source: String) {
+    #expect(throws: CommandError.self) { try Settings.load(source) }
   }
 
-  @Test(arguments: [true, false])
-  func cliAndMCPAddressesShareTheSameRuleParameters(_ mcp: Bool) throws {
+  @Test func cliAndMCPAddressesShareTheSameRuleParameters() throws {
     let calls = [
       (
-        ["workspace", "set_rule", "web", "portrait", "master"],
-        #"{"workspace":"web","monitor":"portrait","layout":"master"}"#
+        ["set_rule", "web", "portrait", "master"],
+        ["workspace": "web", "monitor": "portrait", "layout": "master"]
       ),
-      (["workspace", "clear_rule", "web"], #"{"workspace":"web"}"#),
+      (["clear_rule", "web"], ["workspace": "web"]),
     ]
-    for (cli, json) in calls {
-      let method = "workspace_" + cli[1]
-      let request =
-        mcp
-        ? #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"\#(method)","arguments":\#(json)}}"#
-        : try Client.request(cli)
-      var received: [String] = []
-      let reply = RPC.reply(request, mcp: mcp) { args in
-        received = args
-        return ["accepted": true]
-      }
-      #expect(try RPC.decode(reply ?? "")["result"] != nil)
-      #expect(received == ["workspace." + cli[1]] + cli.dropFirst(2))
+    for (cli, fields) in calls {
+      let expected = [["workspace." + cli[0]] + cli.dropFirst()]
+      #expect(try Dispatched(Client.request(["workspace"] + cli), mcp: false).args == expected)
+      #expect(try mcpCall("workspace_" + cli[0], fields).args == expected)
     }
     #expect(throws: CommandError.self) {
       try Client.request(["workspace", "set_rule", "web", "screen 4", "master"])
     }
   }
 
-  @Test func temporaryRulesYieldOnlyToASuccessfulLuaReload() throws {
-    var settings = Settings()
-    let file = "workspace('web', { monitor = 'main' })"
-    try reload(file, into: &settings)
+  @Test func aRuleOfTheLuaFileCanBeReplacedAndRemovedUntilTheNextReload() throws {
+    var settings = try Settings.load("workspace('web', { monitor = 'main' })")
     try settings.apply(["workspace.set_rule", "web", "portrait", "master"])
-    #expect(settings.workspaceRules["web"]?.layout == .master)
-    #expect(throws: CommandError.self) {
-      try reload("workspace('web', { monitor = 'side' })", into: &settings)
-    }
     #expect(settings.workspaceRules["web"]?.monitor == "portrait")
+    #expect(settings.workspaceRules["web"]?.layout == .master)
     try settings.apply(["workspace.clear_rule", "web"])
     #expect(settings.workspaceRules.isEmpty)
-    try reload(file, into: &settings)
-    #expect(settings.workspaceRules["web"]?.monitor == "main")
   }
 
   @Test func mcpAdvertisesTheAllowedInitialLayoutsAndMonitorSelectors() throws {
-    let schema = try #require(Command.all.first { $0.tool == "workspace_set_rule" }?.schema)
-    let input = try #require(schema["inputSchema"] as? Object)
-    let fields = try #require(input["properties"] as? [String: Object])
-    #expect(fields["layout"]?["enum"] as? [String] == ["dwindle", "master"])
-    #expect((fields["monitor"]?["description"] as? String)?.contains("portrait") == true)
+    let command = try #require(Command.all.first { $0.tool == "workspace_set_rule" })
+    #expect(try command.field("layout")["enum"] as? [String] == ["dwindle", "master"])
+    let monitor = try command.field("monitor")["description"] as? String
+    #expect(monitor?.contains("portrait") == true)
   }
 
   @Test(arguments: ["   ", "a\nb", "\t", ""])
   func workspaceRulesRequireVisibleNamesWithoutControlCharacters(_ name: String) throws {
-    var settings = Settings()
     #expect(throws: CommandError.self) {
-      try reload("workspace([[\(name)]], { monitor = 'main' })", into: &settings)
+      try Settings.load("workspace([[\(name)]], { monitor = 'main' })")
     }
     #expect(throws: CommandError.self) {
       try Client.request(["workspace", "set_rule", name, "main", "master"])

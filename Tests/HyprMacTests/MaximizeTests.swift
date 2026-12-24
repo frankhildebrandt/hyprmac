@@ -4,16 +4,9 @@ import Testing
 
 @testable import HyprMacKit
 
-private func tiledDesktop() -> Desktop {
-  var d = Desktop()
-  d.connect(["main": CGRect(x: 0, y: 30, width: 1400, height: 1000)])
-  for id in ["one", "two", "three"] { d.add(id, on: "main") }
-  return d
-}
-
 @Test func maximizingATilePreservesBothLayoutsAndRespectsTheDesktopEdge() throws {
   for layout in [Layout.dwindle, .master] {
-    var d = tiledDesktop()
+    var d = Desktop.tiled()
     d.revealDesktop(on: "main", icons: [])
     try d.execute(["layout.set", layout.rawValue])
     try d.execute(["layout.ratio", "0.38"])
@@ -29,7 +22,7 @@ private func tiledDesktop() -> Desktop {
 
 @Test func changingFocusFromTheKeyboardOrFromMacOSRestoresTheEntireWorkspace() throws {
   for method in ["next", "one", "macOS"] {
-    var d = tiledDesktop()
+    var d = Desktop.tiled()
     let original = d.frames(gap: 8)
     try d.execute(["window.maximize", "focused", "toggle"], frames: original)
     if method == "macOS" {
@@ -43,7 +36,7 @@ private func tiledDesktop() -> Desktop {
 }
 
 @Test func directionalFocusUsesTheOriginalTileEvenWhenItIsCovered() throws {
-  var d = tiledDesktop()
+  var d = Desktop.tiled()
   let original = d.frames(gap: 8)
   try d.execute(["window.maximize", "focused", "toggle"], frames: original)
   let enlarged = d.frames(gap: 8)
@@ -55,7 +48,7 @@ private func tiledDesktop() -> Desktop {
 }
 
 @Test func maximizationIsNeverRestoredFromSavedState() throws {
-  var d = tiledDesktop()
+  var d = Desktop.tiled()
   let original = d.frames(gap: 8)
   try d.execute(["window.maximize", "focused", "toggle"], frames: original)
   let data = try Snapshot(desktop: d, session: "test", minimized: []).data()
@@ -66,7 +59,7 @@ private func tiledDesktop() -> Desktop {
 }
 
 @Test func explicitMaximizeTargetsAVisibleWindowAndIsIndependentOnEachMonitor() throws {
-  var d = tiledDesktop()
+  var d = Desktop.tiled()
   d.connect(["main": d.areas["main"]!, "other": CGRect(x: 1400, y: 0, width: 900, height: 880)])
   d.add("four", on: "other")
   d.add("five", on: "other")
@@ -88,21 +81,20 @@ private func tiledDesktop() -> Desktop {
 }
 
 @Test func maximizeAcceptsTheSameExplicitModesInCLIAndMCP() throws {
-  for mode in ["on", "off", "toggle"] {
-    let request = try RPC.decode(Client.request(["window", "maximize", "focused", mode]))
-    #expect(request["method"] as? String == "window.maximize")
-    let command = try Command.parse(["window.maximize", "focused", mode])
-    #expect(command.tool == "window_maximize")
-    let schema = try #require(command.schema["inputSchema"] as? Object)
-    let properties = try #require(schema["properties"] as? Object)
-    let modes = try #require(properties["mode"] as? Object)
-    #expect(modes["enum"] as? [String] == ["on", "off", "toggle"])
+  let modes = ["on", "off", "toggle"]
+  for mode in modes {
+    let args = ["window.maximize", "focused", mode]
+    let request = try Client.request(["window", "maximize", "focused", mode])
+    #expect(try Dispatched(request, mcp: false).args == [args])
+    #expect(try mcpCall("window_maximize", ["window": "focused", "mode": mode]).args == [args])
   }
+  let command = try Command.parse(["window.maximize", "focused", "on"])
+  #expect(try command.field("mode")["enum"] as? [String] == modes)
   #expect(throws: CommandError.self) { try Command.parse(["window.maximize", "focused", "full"]) }
 }
 
 @Test func menuUsesTheSameToggleForMaximizingAndRestoringTheFocusedWindow() throws {
-  var d = tiledDesktop()
+  var d = Desktop.tiled()
   func label() -> String? {
     MenuActions.entries(desktop: d, enabled: true, trusted: true).first {
       $0.args == ["window.maximize", "three", "toggle"]
@@ -118,7 +110,7 @@ private func tiledDesktop() -> Desktop {
     ["layout.set", "master"], ["layout.ratio", "0.33"], ["window.swap", "focused", "up"],
     ["window.resize_step", "focused", "up", "40"], ["window.drop", "focused", "200", "300"],
   ] {
-    var baseline = tiledDesktop()
+    var baseline = Desktop.tiled()
     var d = baseline
     try d.execute(["window.maximize", "focused", "on"], frames: d.frames(gap: 8))
     try baseline.execute(args, frames: baseline.frames(gap: 8), gap: 8)
@@ -130,7 +122,7 @@ private func tiledDesktop() -> Desktop {
 
 @Test func hidingOrMinimizingTheEnlargedWindowPreventsItFromCoveringTheWorkspaceLater() throws {
   for reason in ["hidden", "minimized", "pause", "inactive"] {
-    var d = tiledDesktop()
+    var d = Desktop.tiled()
     let original = d.frames(gap: 8)
     try d.execute(["window.maximize", "focused", "on"], frames: original)
     if reason == "hidden" { d.hidden = ["three"] }

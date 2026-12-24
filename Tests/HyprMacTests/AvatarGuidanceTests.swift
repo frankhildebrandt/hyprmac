@@ -3,24 +3,16 @@ import Testing
 
 @testable import HyprMacKit
 
-private func tool(_ name: String) throws -> Object {
-  try #require(Command.all.first { $0.tool == name }?.schema)
-}
-
-private func field(_ tool: Object, _ path: String...) throws -> Object {
-  var schema = try #require(tool["inputSchema"] as? Object)
-  for key in path {
-    schema = try #require((schema["properties"] as? Object)?[key] as? Object)
-  }
-  return schema
+private func tool(_ name: String) throws -> Command {
+  try #require(Command.all.first { $0.tool == name })
 }
 
 @Test func theDisplayExplainsWhenToChooseEachCardAndChart() throws {
   let display = try tool("avatar_display_set")
-  let summary = try #require(display["description"] as? String)
-  let card = try field(display, "display", "card")
+  let summary = try #require(display.schema["description"] as? String)
+  let card = try display.field("display", "card")
   let fields = try #require(card["properties"] as? Object)
-  let kind = try field(display, "display", "card", "chart", "kind")
+  let kind = try display.field("display", "card", "chart", "kind")
   let charts = try #require(kind["enum"] as? [String])
   let choices = [
     "title for a headline", "text for a quote", "items for lists", "number for one result",
@@ -43,19 +35,19 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
 
 @Test func aPercentageOnACardAndBackgroundProgressUseDifferentScales() throws {
   let display = try tool("avatar_display_set")
-  let summary = try #require(display["description"] as? String)
+  let summary = try #require(display.schema["description"] as? String)
   #expect(summary.contains("avatar_notice_set"))
-  let number = try field(display, "display", "card", "number")
+  let number = try display.field("display", "card", "number")
   let help = try #require(number["description"] as? String)
   #expect(help.contains(#"{"value":75,"unit":"%"}"#))
   let notice = try tool("avatar_notice_set")
-  let progress = try #require(notice["description"] as? String)
+  let progress = try #require(notice.schema["description"] as? String)
   #expect(progress.contains("0.75 for 75%"))
   #expect(progress.contains("same id"))
 }
 
 @Test func theFlowHelpExplainsWhichMermaidDiagramsNeedAnImage() throws {
-  let flow = try field(tool("avatar_display_set"), "display", "card", "flow")
+  let flow = try tool("avatar_display_set").field("display", "card", "flow")
   let forms = try #require(flow["anyOf"] as? [Object])
   let mermaid = try #require(forms.first { $0["type"] as? String == "string" })
   let help = try #require(mermaid["description"] as? String)
@@ -68,7 +60,7 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
 }
 
 @Test func theChartHelpDistinguishesTotalsAndRequiredSeries() throws {
-  let chart = try field(tool("avatar_display_set"), "display", "card", "chart")
+  let chart = try tool("avatar_display_set").field("display", "card", "chart")
   let help = try #require(chart["description"] as? String)
   #expect(help.contains("Start a waterfall with value"))
   #expect(help.contains("total=true without value"))
@@ -84,11 +76,11 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
 
 @Test func slidesExplainHowToTimeCommandsAndKeepDottedExamples() throws {
   let deck = try tool("avatar_deck_open")
-  let summary = try #require(deck["description"] as? String)
+  let summary = try #require(deck.schema["description"] as? String)
   #expect(summary.contains("12 commands"))
   #expect(summary.contains("separate slides"))
   #expect(summary.contains("avatar_deck_go"))
-  let slides = try field(deck, "deck", "slides")
+  let slides = try deck.field("deck", "slides")
   let help = try #require(slides["description"] as? String)
   #expect(help.contains("Before the first file or card there is no display"))
   #expect(help.contains("zoom"))
@@ -101,27 +93,27 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
 }
 
 @Test func sceneHelpSeparatesRoomSelectionLightingAndExpression() throws {
-  let scene = try #require(tool("avatar_scene_set")["description"] as? String)
+  let scene = try #require(tool("avatar_scene_set").schema["description"] as? String)
   for choice in ["avatar_light", "avatar_mood", "avatar_use"] {
     #expect(scene.contains(choice))
   }
-  let light = try #require(tool("avatar_light")["description"] as? String)
+  let light = try #require(tool("avatar_light").schema["description"] as? String)
   for preset in ["holodeck", "day", "studio", "evening", "stage", "night"] {
     #expect(light.contains(preset))
   }
   #expect(light.contains("avatar_status"))
-  let use = try #require(tool("avatar_use")["description"] as? String)
+  let use = try #require(tool("avatar_use").schema["description"] as? String)
   #expect(use.contains("axo"))
   #expect(use.contains("construct"))
   #expect(use.contains("props and lighting"))
 }
 
 @Test func theStageHelpDistinguishesTheCurrentAndConfiguredDesign() throws {
-  let status = try #require(tool("avatar_status")["description"] as? String)
+  let status = try #require(tool("avatar_status").schema["description"] as? String)
   for hint in ["design", "display", "avatar_addon_list", "avatar_prop_list"] {
     #expect(status.contains(hint))
   }
-  let reset = try #require(tool("avatar_scene_reset")["description"] as? String)
+  let reset = try #require(tool("avatar_scene_reset").schema["description"] as? String)
   #expect(reset.contains("configured"))
   #expect(reset.contains("design"))
   #expect(reset.contains("notices"))
@@ -140,14 +132,14 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
 }
 
 @Test func theAgentCanDiscoverBoardControlsAndCustomGestures() throws {
-  let props = try #require(tool("avatar_prop_list")["description"] as? String)
+  let props = try #require(tool("avatar_prop_list").schema["description"] as? String)
   for hint in ["writable board", "onStage", "avatar_prop_set", "avatar_prop_call"] {
     #expect(props.contains(hint))
   }
-  let gesture = try #require(tool("avatar_gesture")["description"] as? String)
+  let gesture = try #require(tool("avatar_gesture").schema["description"] as? String)
   #expect(gesture.contains("avatar_addon_list"))
   #expect(gesture.contains("avatar_addon_call"))
-  let addons = try #require(tool("avatar_addon_list")["description"] as? String)
+  let addons = try #require(tool("avatar_addon_list").schema["description"] as? String)
   #expect(addons.contains("onStage"))
   #expect(addons.contains("avatar_use"))
   #expect(addons.contains("designs"))

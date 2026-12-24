@@ -35,8 +35,7 @@ extension WorkspaceAppTests {
     try desktop.execute(["window.swap", "a", "down"], frames: before)
     let after = desktop.frames(gap: 12)
     #expect(after["a"] == before["c"])
-    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
-    desktop = try Snapshot.read(data, session: "boot").desktop
+    desktop = try restarted(desktop)
     try connect(&desktop, rows: "b")
     #expect(desktop.frames(gap: 12) == after)
   }
@@ -47,21 +46,16 @@ extension WorkspaceAppTests {
     try connect(&desktop)
     try desktop.execute(["workspace.focus", "6"])
     for id in ["a", "b", "c"] { open(id, in: &desktop) }
-    if restart {
-      let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
-      desktop = try Snapshot.read(data, session: "boot").desktop
-    }
+    if restart { desktop = try restarted(desktop) }
     desktop.connect(displays, primary: "main", native: native, rules: [:])
     try desktop.drop("b", at: CGPoint(x: 1220, y: 120), frames: desktop.frames(gap: 12))
     #expect(desktop.frames(gap: 12)["b"]?.width == 382)
-    _ = try Snapshot.read(
-      Snapshot(desktop: desktop, session: "boot", minimized: []).data(), session: "boot")
+    _ = try restarted(desktop)
     desktop.current.remove("b")
     let before = desktop.frames(gap: 12)
     try desktop.execute(["window.swap", "a", "down"], frames: before)
     #expect(desktop.frames(gap: 12)["a"] == before["c"])
-    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
-    _ = try Snapshot.read(data, session: "boot")
+    _ = try restarted(desktop)
   }
 
   @Test func largeFiniteWeightsStillLeaveProportionalSpaceForOtherWindows() throws {
@@ -72,8 +66,7 @@ extension WorkspaceAppTests {
     open("a", in: &desktop)
     open("other", in: &desktop, on: "side")
     #expect(desktop.frames(gap: 0)["other"]?.height == 400)
-    _ = try Snapshot.read(
-      Snapshot(desktop: desktop, session: "boot", minimized: []).data(), session: "boot")
+    _ = try restarted(desktop)
   }
 
   @Test(arguments: ["1:a,99:b", "99:a,1:b"])
@@ -83,8 +76,7 @@ extension WorkspaceAppTests {
     try desktop.execute(["workspace.focus", "6"])
     open("b", in: &desktop)
     open("a", in: &desktop)
-    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
-    desktop = try Snapshot.read(data, session: "boot").desktop
+    desktop = try restarted(desktop)
     try connect(&desktop, rows: rows)
     #expect(desktop.frames(gap: 0)[rows.hasPrefix("1:") ? "a" : "b"]?.height == 12)
   }
@@ -200,8 +192,7 @@ extension WorkspaceAppTests {
     #expect(frames["foreign"]?.width == 400)
     #expect(frames["second"]?.width == 400)
     #expect(desktop.current.focus == "second")
-    _ = try Snapshot.read(
-      Snapshot(desktop: desktop, session: "boot", minimized: []).data(), session: "boot")
+    _ = try restarted(desktop)
   }
 
   @Test(arguments: openingOrders(["a", "b", "c", "d"]))

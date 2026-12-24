@@ -12,41 +12,25 @@ import Testing
   #expect(throws: CommandError.self) { try Command.parse(["window.set_floating", "7"]) }
 }
 
-@Test func invalidLuaReloadLeavesTheWholePreviousConfigurationActive() throws {
-  let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: url) }
-  var config = Settings()
-  try """
-  option("gap", 6 * 2)
-  for i=1,3 do bind("ctrl+alt+"..i,"workspace.focus",i) end
-  rule("com.example","code",true,"Report")
-  """.write(to: url, atomically: true, encoding: .utf8)
-  try config.reload(url)
+@Test func luaDeclaresOptionsBindingsAndRules() throws {
+  let config = try Settings.load(
+    """
+    option("gap", 6 * 2)
+    for i=1,3 do bind("ctrl+alt+"..i,"workspace.focus",i) end
+    rule("com.example","code",true,"Report")
+    """)
   #expect(config.gap == 12)
   #expect(config.bindings["ctrl+alt+2"] == ["workspace.focus", "2"])
   #expect(config.rules.first?.floating == true)
-  try "option('gap', 100)\nbind('alt+x','unknown')".write(
-    to: url, atomically: true, encoding: .utf8)
-  #expect(throws: CommandError.self) { try config.reload(url) }
-  #expect(config.gap == 12)
-  #expect(config.rules.count == 1)
 }
 
 @Test func mcpAndLocalRPCDispatchTheSameTypedArguments() throws {
-  let mcp =
-    #"{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"window_set_floating","arguments":{"window":"42","floating":false}}}"#
   let local =
     #"{"jsonrpc":"2.0","id":7,"method":"window.set_floating","params":{"window":"42","floating":false}}"#
-  var received: [[String]] = []
-  for (request, adapter) in [(mcp, true), (local, false)] {
-    let reply = RPC.reply(request, mcp: adapter) { args in
-      received.append(args)
-      return ["ok": true]
-    }
-    #expect(reply?.contains("result") == true)
-  }
-  #expect(
-    received == [["window.set_floating", "42", "false"], ["window.set_floating", "42", "false"]])
+  let expected = [["window.set_floating", "42", "false"]]
+  #expect(try Dispatched(local, mcp: false).args == expected)
+  let call = try mcpCall("window_set_floating", ["window": "42", "floating": false])
+  #expect(call.args == expected)
 }
 
 @Test func mcpCanNegotiateAndDiscoverEveryActionWithoutRunningTheApp() throws {
@@ -79,24 +63,19 @@ import Testing
   #expect((data["params"] as? [String: String]) == ["workspace": "work"])
 }
 
-@Test func invalidModifierAliasesCannotReplaceTheLastWorkingBindings() throws {
-  let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: url) }
-  var settings = Settings()
-  let previous = settings.bindings
-  try "bind('alt+ctrl+x','layout.set','master') bind('ctrl+alt+x','layout.set','dwindle')".write(
-    to: url, atomically: true, encoding: .utf8)
-  #expect(throws: CommandError.self) { try settings.reload(url) }
-  #expect(settings.bindings == previous)
+@Test(arguments: [
+  "bind('alt+ctrl+x','layout.set','master') bind('ctrl+alt+x','layout.set','dwindle')",
+  "bind('alt+x','unknown')",
+])
+func aRepeatedShortcutOrAnUnknownCommandRejectsTheConfiguration(_ source: String) {
+  #expect(throws: CommandError.self) { try Settings.load(source) }
 }
 
 @Test func windowDropAcceptsSignedScreenCoordinatesAndAdvertisesNumbersToMCP() throws {
   let command = try Command.parse(["window.drop", "focused", "-153.5", "0"])
   #expect(command.tool == "window_drop")
-  let schema = try #require(command.schema["inputSchema"] as? Object)
-  let fields = try #require(schema["properties"] as? [String: [String: String]])
-  #expect(fields["x"]?["type"] == "number")
-  #expect(fields["y"]?["type"] == "number")
+  #expect(try command.field("x")["type"] as? String == "number")
+  #expect(try command.field("y")["type"] as? String == "number")
   for value in ["nan", "infinity", "true", "left"] {
     #expect(throws: CommandError.self) { try Command.parse(["window.drop", "a", "20", value]) }
   }

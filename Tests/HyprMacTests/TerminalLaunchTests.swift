@@ -5,23 +5,12 @@ import Testing
 
 @Test func aNewTerminalUsesTheSameArgumentFreeCommandFromLuaCLIAndMCP() throws {
   var settings = Settings()
-  #expect(settings.bindings.isEmpty)
   try settings.apply(["bind", "ctrl+alt+cmd+return", "app.new_terminal"])
   let action = try #require(settings.bindings["ctrl+alt+cmd+return"])
   #expect(try Shortcut("ctrl+alt+cmd+return") != Shortcut("ctrl+alt+return"))
   let cli = try Client.request(["app", "new_terminal"])
-  let mcp = """
-    {"jsonrpc":"2.0","id":9,"method":"tools/call",
-    "params":{"name":"app_new_terminal","arguments":{}}}
-    """
-  var requests: [[String]] = []
-  for (request, adapter) in [(cli, false), (mcp, true)] {
-    _ = RPC.reply(request, mcp: adapter) { args in
-      requests.append(args)
-      return ["accepted": true]
-    }
-  }
-  #expect(requests == [action, action])
+  #expect(try Dispatched(cli, mcp: false).args == [action])
+  #expect(try mcpCall("app_new_terminal").args == [action])
   #expect(throws: CommandError.self) { try Client.request(["app", "new_terminal", "pwd"]) }
 }
 

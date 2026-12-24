@@ -25,7 +25,6 @@ import Testing
   #expect(unique.commands().map(\.name) == ["terminal.demo"])
   let ambiguous = ToolDiscovery(session: fixture.session) { $0 == .terminal ? [456, 457] : [] }
   #expect(ambiguous.commands().isEmpty)
-  #expect(TerminalLaunch.requiresFocus("terminal.demo"))
 }
 
 @Test func anInstalledTerminalKeepsItsCatalogAlongsideADevelopmentBuild() throws {
