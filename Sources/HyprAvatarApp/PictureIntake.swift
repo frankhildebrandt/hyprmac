@@ -15,7 +15,7 @@ final class PictureIntake: Sendable {
   /// How long a client may take to come back for the reason of a failure.
   private let memory: Duration
   private let work = Mutex(Work())
-  private let queue = OperationQueue()
+  let queue = OperationQueue()
 
   init(_ store: PictureStore, memory: Duration = .seconds(60)) {
     (self.store, self.memory) = (store, memory)
@@ -51,11 +51,12 @@ final class PictureIntake: Sendable {
   private func reading(
     _ path: String, _ read: @escaping @Sendable (String) throws -> [String]
   ) -> PictureReading {
+    let version = PictureReading.version(of: path)
     let (reading, isNew) = work.withLock { work in
       let past = ContinuousClock.now - memory
       work.readings = work.readings.filter { !$0.value.hasFailed(before: past) }
-      if let known = work.readings[path], !known.isOutdated { return (known, false) }
-      let reading = PictureReading(path)
+      if let known = work.readings[path], !known.isOutdated(by: version) { return (known, false) }
+      let reading = PictureReading(path, version: version)
       work.readings[path] = reading
       return (reading, true)
     }

@@ -11,14 +11,14 @@ final class PictureReading: Sendable {
   let path: String
   private let state = Mutex(State.running)
 
-  /// When somebody has last written the file.
   private let version: Date?
 
-  init(_ path: String) { (self.path, version) = (path, Self.version(of: path)) }
+  init(_ path: String, version: Date?) { (self.path, self.version) = (path, version) }
 
-  private static func version(of path: String) -> Date? {
-    let file = try? FileManager.default.attributesOfItem(atPath: path)
-    return file?[.modificationDate] as? Date
+  /// When somebody has last written the file behind this path. A slow drive takes its time to answer.
+  static func version(of path: String) -> Date? {
+    let file = URL(filePath: path).resolvingSymlinksInPath()
+    return try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
   }
 
   var isRunning: Bool { state.withLock { if case .running = $0 { true } else { false } } }
@@ -32,7 +32,7 @@ final class PictureReading: Sendable {
   }
 
   /// Somebody has written the file anew after it could not be read.
-  var isOutdated: Bool { failure != nil && version != Self.version(of: path) }
+  func isOutdated(by version: Date?) -> Bool { failure != nil && version != self.version }
 
   func hasFailed(before time: ContinuousClock.Instant) -> Bool {
     state.withLock { if case .failed(_, let end) = $0 { end < time } else { false } }

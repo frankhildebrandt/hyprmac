@@ -63,17 +63,17 @@ private final class Damaged: Sendable {
   #expect(files.ask(.seconds(10)) == "Damaged 2")
 }
 
-/// Nobody has fetched the reason of the damaged file yet.
-@Test func aFileThatWasRepairedIsReadAtOnce() throws {
+/// Nobody has fetched the reason of the damaged file yet. People also show files through a link.
+@Test(arguments: [false, true])
+func aFileThatWasRepairedIsReadAtOnce(_ isLinked: Bool) throws {
   let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: root) }
   try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-  let file = root.appending(path: "a.txt")
+  let (file, link) = (root.appending(path: "a.txt"), root.appending(path: "link.txt"))
+  try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
   let intake = PictureIntake(PictureStore(root, .slides))
-  let failed = DispatchSemaphore(value: 0)
   func ask(_ patience: Duration) throws {
-    try intake.prepare([file.path], patience: patience) {
-      defer { failed.signal() }
+    try intake.prepare([isLinked ? link.path : file.path], patience: patience) {
       guard try String(contentsOfFile: $0, encoding: .utf8) == "good" else {
         throw CommandError("Damaged")
       }
@@ -82,7 +82,7 @@ private final class Damaged: Sendable {
   }
   try Data("bad".utf8).write(to: file)
   #expect(throws: CommandError.self) { try ask(.zero) }
-  #expect(failed.wait(timeout: .now() + 10) == .success)
+  intake.queue.waitUntilAllOperationsAreFinished()
   try Data("good".utf8).write(to: file)
   try ask(.seconds(10))
 }
