@@ -53,16 +53,9 @@ func aVoiceNeedsItsFullName(_ name: String) {
   #expect(abs(speech.phrases[1].start - 1.45) < 1e-9 && abs(speech.seconds - 11.45) < 1e-9)
 }
 
-private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
-  let desk = VoiceDesk(send: { try google.send($0) }, listen: { _, _ in [] })
-  desk.use(try Voice("de-DE-Chirp3-HD-Kore"))
-  desk.unlock([.cloud: "secret"])
-  return desk
-}
-
 @Test func everySentenceIsSpokenOnceAndThenKept() throws {
   let google = FakeGoogle()
-  let desk = try desk(google)
+  let desk = try spokenVoice(google)
   try desk.prepare(["Eins. Zwei. Eins."], patience: .seconds(10))
   try desk.prepare(["Zwei."], patience: .seconds(10))
   #expect(google.texts == ["Eins.", "Zwei."])
@@ -94,7 +87,7 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
 
 @Test func aSentenceThatFailedIsStillMissing() throws {
   let google = FakeGoogle()
-  let desk = try desk(google)
+  let desk = try spokenVoice(google)
   google.answer(403)
   try desk.prepare(["Eins."], patience: .seconds(10))
   #expect(desk.lacks(["Eins."]) && desk.failure != nil)
@@ -105,7 +98,7 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
 
 @Test func withoutAKeyOrAVoiceNothingIsSent() throws {
   let google = FakeGoogle()
-  let desk = try desk(google)
+  let desk = try spokenVoice(google)
   desk.unlock([:])
   try desk.prepare(["Eins."], patience: .zero)
   desk.unlock([.cloud: "secret"])
@@ -116,7 +109,7 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
 
 @Test func aFailureStopsTheRestAndTheNextTryStartsAgain() throws {
   let google = FakeGoogle()
-  let desk = try desk(google)
+  let desk = try spokenVoice(google)
   google.answer(403, after: 0.05)
   let text = (1...60).map { "Satz \($0)." }.joined(separator: " ")
   try desk.prepare([text], patience: .seconds(10))
@@ -128,22 +121,11 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
 
 @Test func aSlowVoiceAsksForAnotherTryAndGoesOnMeanwhile() throws {
   let google = FakeGoogle()
-  let desk = try desk(google)
+  let desk = try spokenVoice(google)
   google.answer(200, after: 0.3)
   #expect(throws: CommandError.self) { try desk.prepare(["Eins."], patience: .zero) }
   try desk.prepare(["Eins."], patience: .seconds(10))
   #expect(google.requests.count == 1)
-}
-
-/// A running app with a voice.
-@MainActor private func speaking(
-  _ google: FakeGoogle, config: String? = nil, listen: @escaping VoiceDesk.Listener = { _, _ in [] }
-) throws -> RuntimeFixture {
-  let fixture = try RuntimeFixture(
-    config: config ?? #"option("voice", "de-DE-Chirp3-HD-Kore")"#, google: google, listen: listen)
-  try fixture.runtime.start()
-  fixture.runtime.useVoiceKey("secret", for: .cloud)
-  return fixture
 }
 
 @MainActor @Test func theFigureSpeaksAloudAndTheWordsFollowTheSound() async throws {
@@ -175,21 +157,22 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
 }
 
 /// A slower Mac speaks in time, only its subtitles stay an estimate.
-@MainActor @Test func theVoiceDoesNotWaitForASlowListener() async throws {
+@Test func theVoiceDoesNotWaitForASlowListener() throws {
   let release = DispatchSemaphore(value: 0)
-  let fixture = try speaking(
-    FakeGoogle(),
+  defer { release.signal() }
+  let google = FakeGoogle()
+  let desk = VoiceDesk(
+    send: { try google.send($0) },
     listen: { _, _ in
       release.wait()
       return []
     })
-  defer { fixture.close() }
-  defer { release.signal() }
+  desk.use(try Voice("de-DE-Chirp3-HD-Kore"))
+  desk.unlock([.cloud: "secret"])
   let start = ContinuousClock.now
-  _ = try await fixture.call("avatar.say", ["text": "Guten Tag."])
+  try desk.prepare(["Guten Tag."], patience: .seconds(10))
   #expect(ContinuousClock.now - start < .seconds(2))
-  let phrase = try #require(fixture.shown.last?.speech?.phrases.first)
-  #expect(phrase.words == nil && phrase.end == 1 && fixture.sounds.count == 1)
+  #expect(desk.words.isEmpty && desk.sound(of: "Guten Tag.")?.seconds == 1)
 }
 
 @MainActor @Test func aTalkHasItsWholeVoiceBeforeItBegins() async throws {
@@ -236,7 +219,7 @@ private func desk(_ google: FakeGoogle) throws -> VoiceDesk {
   #expect(notice.text?.count == Notice.textLimit)
 }
 
-@MainActor @Test func theVoiceFollowsTheConfiguration() throws {
+@Test func theVoiceFollowsTheConfiguration() throws {
   let off = try AvatarSettings.read(from: #"option("voice", "off")"#)
   #expect(off.voice == nil)
   #expect(

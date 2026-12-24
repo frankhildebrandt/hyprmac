@@ -123,10 +123,12 @@ private let four = ["Eins.", "Zwei.", "Drei.", "Vier."]
   let google = FakeGoogle()
   let studio = try Studio.speaking(google)
   defer { studio.fixture.close() }
-  google.answer(200, after: 0.2)
+  let gate = DispatchSemaphore(value: 0)
+  google.answer(200, gate: gate)
   try studio.export(sentences((1...30).map { "Satz \($0)." }.joined(separator: " ")))
   #expect(await eventually { !google.requests.isEmpty })
   studio.fixture.runtime.useVoiceKey(nil, for: .cloud)
+  for _ in 1...30 { gate.signal() }
   #expect(await eventually { studio.has("failed") })
   #expect((try studio.status?["error"] as? String)?.contains("key") == true)
 }

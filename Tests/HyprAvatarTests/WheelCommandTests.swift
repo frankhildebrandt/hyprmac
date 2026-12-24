@@ -25,6 +25,7 @@ private enum Adapter: CaseIterable, Sendable {
   {
     let session = try #require(fixture.environment.session)
     let json = try Wire.encode(values)
+    await Task.yield()
     let response: String = try await withCheckedThrowingContinuation { continuation in
       DispatchQueue(label: "HyprAvatarTests.socket").async {
         continuation.resume(with: Result { try reply(function, json, session: session) })

@@ -99,7 +99,10 @@ func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -
     try config.write(to: environment.config, atomically: true, encoding: .utf8)
   }
 
+  /// Ask through the socket like a client, which gives up after five seconds. So first let the tests go on that
+  /// already wait for the main thread.
   func call(_ method: String, _ params: Message = [:]) async throws -> Message {
+    await Task.yield()
     let line = try Wire.encode(["jsonrpc": "2.0", "id": 1, "method": method, "params": params])
     let reply = try await Endpoint.avatar.exchange(line, session: environment.session)
     return try Wire.decode(reply)
