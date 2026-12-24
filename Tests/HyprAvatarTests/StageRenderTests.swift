@@ -55,6 +55,33 @@ func theSceneReturnsAfterThePageWasReloaded() async throws {
   #expect(try #require(picture.colorAt(x: 4, y: 4)).brightnessComponent < 0.2)
 }
 
+/// A usual change of the light takes its time. After a cut the page goes on drawing and still follows the next state.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aCutOnTheLiveStageIsReadyInItsFirstPicture() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  let lights = LightTable()
+  var state = try StageState(light: "day", camera: .full, lights: lights)
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  func brightness() async throws -> CGFloat {
+    let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
+    return try #require(picture.colorAt(x: 4, y: 4)).brightnessComponent
+  }
+  try await Task.sleep(for: .seconds(2.6))
+  #expect(try await brightness() > 0.9)
+  try state.apply(["avatar.light", "night"], lights: lights)
+  state.cutHere()
+  stage.show(state)
+  try await Task.sleep(for: .milliseconds(50))
+  #expect(try await brightness() < 0.2)
+  try state.apply(["avatar.light", "day"], lights: lights)
+  stage.show(state)
+  try await Task.sleep(for: .milliseconds(50))
+  #expect(try await brightness() < 0.9)
+  try await Task.sleep(for: .seconds(3))
+  #expect(try await brightness() > 0.9)
+}
+
 /// The photo fills the picture after the grid has passed, and it follows the light.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aPhotoAppearsBehindTheGridAndDimsWithTheLight() async throws {
