@@ -191,11 +191,18 @@ package final class VoiceDesk: Sendable {
   /// Without the times the subtitles stay an estimate.
   private func time(_ sentence: Line, _ recording: Recording, _ voice: Voice) {
     if let take = stage?.take(of: sentence, by: voice) { return adopt(sentence, take, voice) }
-    let heard = (try? listen(recording, voice.language)) ?? []
-    let words = WordTimes.of(sentence.text, heard: heard, pauses: recording.pauses)
+    let words = WordTimes.of(
+      sentence.text, heard: heard(recording, voice.language), pauses: recording.pauses)
     let take = Take(recording: recording, words: words)
     stage?.adopt(sentence, take, voice)
     adopt(sentence, take, voice)
+  }
+
+  private func heard(_ recording: Recording, _ language: String) -> [HeardWord] {
+    do { return try listen(recording, language) } catch {
+      NSLog("Word times: %@", error.localizedDescription)
+      return []
+    }
   }
 
   /// A complete sentence that the stage has or is about to get. Another request would cost again.
