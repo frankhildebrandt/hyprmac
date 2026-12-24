@@ -50,10 +50,10 @@ package struct DisplayPatch {
     to display: Display?, sources: [String], side usual: Display.Side, size: Display.Size? = nil
   ) throws -> Display {
     var card = card
-    guard card == nil || sources.allSatisfy({ MovieSource.seconds($0) == nil }) else {
-      throw CommandError("A card shows only pictures. Name the movie in file.")
+    guard card != nil || sources.allSatisfy({ SongSource.seconds($0) == nil }) else {
+      throw CommandError("The display shows a sound only as song of a card")
     }
-    card?.use(sources)
+    try card?.use(sources)
     guard let source = card?.source ?? sources.first ?? display?.source else {
       throw CommandError(
         "The display shows nothing yet. Name a picture in file or describe a card.")

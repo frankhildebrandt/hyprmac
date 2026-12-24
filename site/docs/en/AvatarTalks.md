@@ -76,6 +76,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `board` | [Board](#who-is-next) with up to 12 tasks in 2 to 5 lanes. |
 | `matrix` | [Status matrix](#status-matrix) with up to 16 rows and 8 columns of signs. |
 | `changes` | Up to 6 [measurements before and after](#before-and-after) with a factor. |
+| `song` | [Course of a song](#course-of-a-song) as a wave with up to 16 sections. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `flow` | [Process or architecture](#processes-and-architecture) made of up to 12 boxes in `nodes` and arrows in `links`. |
@@ -88,8 +89,8 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Color, such as `#46d6ff`. With a [company design](AvatarAddons.md#a-company-design), its colours apply. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `decisions`,
-`board`, `matrix`, `changes`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
-no room for these beside `pictures`. With `focus` the
+`board`, `matrix`, `changes`, `song`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+no room for these beside `pictures` and `song`. With `focus` the
 figure points at an entry, such as a point, a tile or a line of code, and the others
 step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
 
@@ -386,6 +387,23 @@ the change as a percentage. Between two amounts in `%` it shows the percentage p
 was 0, the result stays empty. `better` says with `lower` or `higher` what counts as an
 improvement, which turns green, while the opposite turns red. `goal` adds a target line. Send the
 card again with new measurements, and the bars and the result glide there.
+
+#### Course of a song
+
+`song` shows how a song is built: its loudness as a wave with the sections above. This way you can
+talk about a place instead of only describing it:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "focus": 3, "card": { "title": "The build-up is too long", "song": {
+  "file": "/Users/me/Music/song.mp3", "at": 70, "sections": [
+    { "text": "Intro", "from": 0 }, { "text": "Verse", "from": 18 },
+    { "text": "Build-up", "from": 62, "rating": "warning" }, { "text": "Drop", "from": 78 }] } } }'
+```
+
+HyprAvatar reads the loudness from the file itself, such as MP3, M4A or WAV, and plays no sound.
+`from` is the beginning of a section in seconds. It lasts until the next one, and there is room for
+up to 16. `at` marks a second. Send the card again with another `at`, and the mark glides there.
+`focus` and `shown` count the sections. There is no room for `picture` or `qr` beside it.
 
 #### Countdown
 
