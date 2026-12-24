@@ -30,6 +30,20 @@ extension ToolSettingsTests {
     let plain = try read("")
     #expect(terminalMenu(plain).item(withTitle: "Tools") == nil)
   }
+
+  /// AppKit matches one key press against one character, never against the name of a key.
+  @Test @MainActor func pageKeysOpenToolsFromTheMenu() throws {
+    let settings = try read(
+      """
+      tool("older", { program = "less" })
+      tool("newer", { program = "tail" })
+      bind("cmd+pageup", "app.open_terminal_tool", "older")
+      bind("cmd+pagedown", "app.open_terminal_tool", "newer")
+      """)
+    let tools = try #require(terminalMenu(settings).item(withTitle: "Tools")?.submenu)
+    let keys = [NSPageUpFunctionKey, NSPageDownFunctionKey].compactMap(UnicodeScalar.init)
+    #expect(tools.items.map(\.keyEquivalent) == keys.map(String.init))
+  }
 }
 
 extension ToolSettingsTests {
