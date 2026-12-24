@@ -31,16 +31,32 @@ import Testing
   }
 }
 
+private let root = URL(filePath: #filePath).deletingLastPathComponent()
+  .appending(path: "../..").standardized
+
+private func translated() throws -> Set<String> {
+  let file = root.appending(path: "Avatar/Localizable.xcstrings")
+  let catalog = try Wire.decode(String(contentsOf: file, encoding: .utf8))
+  return try Set(#require(catalog["strings"] as? Message).keys)
+}
+
 @MainActor @Test func everyMenuTitleIsTranslated() throws {
-  let file = URL(filePath: #filePath).deletingLastPathComponent()
-    .appending(path: "../../Avatar/Localizable.xcstrings").standardized
-  let catalog = try Wire.decode(String(contentsOf: file, encoding: .utf8))["strings"] as? Message
   let sections = try plan()
   let voices = sections.flatMap(\.actions).filter { $0.args[0] == AvatarCommand.setVoice.rawValue }
   let names = Set(["HyprAvatar", "Axo"] + voices.map(\.title))
-  for title in sections.flatMap(\.titles) where !names.contains(title) {
-    #expect(catalog?[title] != nil, "\(title)")
+  #expect(try Set(sections.flatMap(\.titles)).subtracting(names).subtracting(translated()) == [])
+}
+
+@Test func everyTextInTheCodeIsTranslated() throws {
+  let folder = root.appending(path: "Sources/HyprAvatarApp")
+  let files = try FileManager.default.contentsOfDirectory(
+    at: folder, includingPropertiesForKeys: nil)
+  let texts = try files.flatMap { file in
+    try String(contentsOf: file, encoding: .utf8).matches(of: /text\(\s*"([^"\\]+)"/)
+      .map { String($0.1) }
   }
+  #expect(texts.count > 30)
+  #expect(try Set(texts).subtracting(translated()) == [])
 }
 
 /// No menu bar appears. The menus are only filled as if somebody had opened them.

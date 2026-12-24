@@ -37,8 +37,8 @@ extension Array {
 }
 
 /// The part of the endless white floor that the figure and the lights can use.
-enum Floor {
-  static let x = -5.8...5.8
+package enum Floor {
+  package static let x = -5.8...5.8
   static let y = 0.0...8.0
   static let z = -15.0...27.0
 }

@@ -30,7 +30,7 @@ light("showroom", {
   },
 })
 
--- These shortcuts apply only while the stage window is active.
+-- These shortcuts apply only while the stage or the director's console is active.
 bind("cmd+1", "avatar.light", "day")
 bind("cmd+2", "avatar.light", "stage")
 bind("cmd+3", "avatar.light", "showroom")
@@ -46,6 +46,7 @@ bind("pageup", "avatar.deck.go", "previous")
 -- bind("cmd+r", "avatar.prop.call", "lucky-wheel", "spin", '{"field":3}')
 -- bind("cmd+shift+e", "avatar.film.export", '{"file":"/Users/me/Movies/talk.mp4"}') -- the open talk
 -- bind("cmd+shift+p", "avatar.film.export", '{"file":"/Users/me/Documents/talk.pdf"}') -- its slides
+-- bind("cmd+d", "avatar.console", "toggle") -- the director's console
 -- bind("cmd+shift+m", "avatar.microphone", "toggle") -- lips follow your voice
 bind("cmd+0", "avatar.scene.reset")
 bind("cmd+q", "avatar.quit")

@@ -1,3 +1,5 @@
+import HyprAvatarControl
+
 /// One menu in the menu bar. The menus follow the things on the stage.
 struct MenuSection: Equatable {
   enum Entry: Equatable {
@@ -42,11 +44,16 @@ struct MenuSection: Equatable {
     return MenuSection(
       title: text("Stage"),
       entries: [
-        .action(stage.showStage), .separator, .choice(text("Light"), stage.lights),
-        .choice(text("Camera"), stage.cameras), .choice(text("Room"), stage.rooms),
-        .choice(text("Props"), stage.props), .choice(text("Effects"), stage.effects), .separator,
-        .action(stage.setPhoto), .action(stage.removePhoto), .separator, .action(stage.resetScene),
-      ])
+        .action(stage.showStage), .action(stage.console), .separator,
+        .choice(text("Light"), stage.lights),
+        .choice(text("Camera"), stage.cameras), .choice(text("Effects"), stage.effects), .separator,
+        .choice(text("Room"), stage.rooms),
+      ] + specials(stage, .room) + [.choice(text("Props"), stage.props)] + specials(stage, .prop)
+        + [
+          .separator,
+          .action(stage.setPhoto), .action(stage.removePhoto), .separator,
+          .action(stage.resetScene),
+        ])
   }
 
   private static func figure(_ stage: StageActions) -> MenuSection {
@@ -55,9 +62,21 @@ struct MenuSection: Equatable {
       title: text("Figure"),
       entries: [
         .choice(text("Appearance"), stage.figures), .choice(text("Mood"), stage.moods),
-        .choice(text("Gestures"), stage.gestures), .separator, .action(stage.microphone),
-        .action(stage.silence),
+        .choice(text("Gestures"), stage.gestures),
+        .choice(text("Direction"), stage.directions),
+      ] + specials(stage, .avatar) + [
+        .separator, .action(stage.microphone), .action(stage.silence),
       ])
+  }
+
+  /// Everything that the add-ons on the stage bring along, with the name of the figure, the room or the prop.
+  private static func specials(_ stage: StageActions, _ kind: AddonManifest.Kind) -> [Entry] {
+    stage.specials.filter { $0.kind == kind }.flatMap { special in
+      special.groups.map { group in
+        .choice(
+          [special.owner, group.title].compactMap(\.self).joined(separator: ": "), group.actions)
+      }
+    }
   }
 
   private static func voice(_ stage: StageActions) -> MenuSection {

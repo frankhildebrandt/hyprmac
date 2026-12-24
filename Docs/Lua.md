@@ -526,6 +526,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.effect", "confetti"` | [Effekt](HyprAvatar.md#effekte) abspielen. Weitere Werte sind `"fireworks"`, `"sparkle"`, `"pulse"`, `"spotlight"`, `"beam"` und `"snow"`. |
 | `"avatar.say", "Hallo zusammen!"` | Die Figur [sprechen](AvatarTalks.md#sprechen) lassen. |
 | `"avatar.silence"` | Das Sprechen beenden. |
+| `"avatar.console", "toggle"` | Die [Regie](HyprAvatar.md#regie) öffnen oder schließen. Weitere Werte sind `"on"` und `"off"`. |
 | `"avatar.microphone", "toggle"` | Die Lippen der [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen oder damit aufhören. Weitere Werte sind `"on"` und `"off"`. |
 | `"avatar.voice.list"` | Modelle, Stimmen und Sprachen lesen. |
 | `"avatar.voice.set", '{"voice":"Puck"}'` | [Stimme](AvatarTalks.md#stimme), Modell, Sprache oder Sprechweise wählen. |

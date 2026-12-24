@@ -8,12 +8,16 @@ struct StageActions {
   let addons: [AddonManifest]
   let voice: Voice?
   let isExporting: Bool
+  let isConsoleOpen: Bool
 
   var text: AppText { AppText(settings.language) }
 }
 
 extension StageActions {
   var showStage: StageAction { StageAction(text("Show Stage"), .activate) }
+  var console: StageAction {
+    StageAction(text("Director’s Console"), .console, "toggle", isOn: isConsoleOpen)
+  }
   var resetScene: StageAction { StageAction(text("Reset Scene"), .resetScene) }
   var installAddon: StageAction {
     StageAction(text("Install Add-on…"), .installAddon, panel: .addon)
@@ -56,9 +60,8 @@ extension StageActions {
       guard !copies.isEmpty else {
         return [StageAction(addon.name, .setProp, #"{"id":"\#(addon.id)"}"#)]
       }
-      return copies.map { prop in
-        let name = prop.id == addon.id ? addon.name : "\(addon.name) (\(prop.id))"
-        return StageAction(name, .removeProp, prop.id, isOn: true)
+      return copies.map {
+        StageAction(addon.title(for: $0.id), .removeProp, $0.id, isOn: true)
       }
     }
   }
@@ -79,16 +82,29 @@ extension StageActions {
       + installed(.avatar, instead: state.figure.addon)
   }
 
+  /// The own moods of the figure and the shared ones that suit it.
   var moods: [StageAction] {
-    Mood.allCases.map {
-      StageAction(
-        text($0.rawValue.capitalized), .mood, $0.rawValue,
-        isOn: (state.avatar.mood ?? .neutral) == $0)
-    }
+    own("mood")
+      + (figure?.moods ?? Mood.allCases).map {
+        StageAction(
+          text($0.rawValue.capitalized), .mood, $0.rawValue,
+          isOn: (state.avatar.mood ?? .neutral) == $0)
+      }
   }
 
+  /// The own gestures of the figure and the shared ones that suit it. An own one replaces a shared one of the same name.
   var gestures: [StageAction] {
-    Gesture.allCases.map { StageAction(text($0.rawValue.capitalized), .gesture, $0.rawValue) }
+    let own = own("gesture").map { StageAction($0.title, calling: $0.args) }
+    let shared = (figure?.gestures ?? Gesture.allCases).map {
+      StageAction(text($0.rawValue.capitalized), .gesture, $0.rawValue)
+    }
+    return own + shared.filter { action in !own.contains { $0.title == action.title } }
+  }
+
+  var directions: [StageAction] {
+    [("To the Left", "-60"), ("To the Audience", "0"), ("To the Right", "60")].map {
+      StageAction(text($0), .turn, $1, isOn: Double($1) == state.avatar.yaw)
+    }
   }
 
   var silence: StageAction {
@@ -105,6 +121,16 @@ extension StageActions {
 extension StageActions {
   var openTalk: StageAction {
     StageAction(text("Open Presentation…"), .openDeck, panel: .talk)
+  }
+
+  /// Every slide with its number, to jump there.
+  var slides: [StageAction] {
+    (state.deck?.slides ?? []).enumerated().map { index, slide in
+      let number = String(index + 1)
+      return StageAction(
+        [number, slide.title].compactMap(\.self).joined(separator: " · "), .goDeck, number,
+        isOn: state.deck?.index == index)
+    }
   }
 
   var playback: StageAction {
@@ -159,6 +185,11 @@ extension StageActions {
   private func installed(_ kind: AddonManifest.Kind, instead current: String) -> [StageAction] {
     addons.filter { $0.kind == kind }.map { use($0.name, $0.id, instead: current) }
   }
+}
+
+extension Deck.Slide {
+  /// A picture or a page of a document has none.
+  fileprivate var title: String? { display.card?.title }
 }
 
 extension CameraShot {

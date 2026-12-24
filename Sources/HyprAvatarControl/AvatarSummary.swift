@@ -66,6 +66,8 @@ extension AvatarCommand {
     case .picture:
       "Save the current picture of the stage as PNG and return its path. It replaces the last one. Wait two seconds after a change, because everything arrives with an animation."
     case .activate: "Show the stage window and bring HyprAvatar to the front"
+    case .console:
+      "Open or close the director's console, a window of its own beside the stage. There the user sees the notes and the next slide and directs the talk, the figure, the light and the props by hand. on also brings an open one to the front. It never appears in the picture of the stage or in a film."
     case .reload: "Reload the personal HyprAvatar Lua configuration"
     case .quit: "Quit HyprAvatar"
     }

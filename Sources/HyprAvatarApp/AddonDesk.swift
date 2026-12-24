@@ -35,6 +35,8 @@ package typealias AddonConsent =
     let addons = try sorted.map(\.manifest).map { addon in
       var message = addon.introduction
       message["kind"] = addon.kind.rawValue
+      message["gestures"] = addon.gestures?.map(\.rawValue)
+      message["moods"] = addon.moods?.map(\.rawValue)
       if addon.kind != .prop {
         if addon.kind != .design { message["functions"] = try addon.declaredFunctions() }
         message["onStage"] = stage.contains(addon.id)

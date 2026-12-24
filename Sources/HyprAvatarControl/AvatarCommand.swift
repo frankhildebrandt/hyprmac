@@ -15,9 +15,11 @@ package enum Effect: String, CaseIterable, Codable, Sendable {
   case confetti, fireworks, sparkle, pulse, spotlight, beam, snow
 }
 
-/// Whether the figure moves its lips to the voice that the microphone hears.
-package enum MicrophoneMode: String, CaseIterable, Sendable {
+/// How a command changes something that is either on or off.
+package enum SwitchMode: String, CaseIterable, Sendable {
   case on, off, toggle
+
+  package func applied(to isOn: Bool) -> Bool { self == .toggle ? !isOn : self == .on }
 }
 
 package enum CameraShot: String, CaseIterable, Codable, Sendable {
@@ -65,6 +67,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case callAddon = "avatar.addon.call"
   case picture = "avatar.picture"
   case activate = "avatar.activate"
+  case console = "avatar.console"
   case reload = "avatar.reload"
   case quit = "avatar.quit"
 
@@ -90,7 +93,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .say:
       [("text", Self.json(["type": "string", "minLength": 1, "maxLength": Speech.limit]))]
     case .setVoice: [("voice", Self.json(VoicePatch.schema))]
-    case .microphone: [("mode", Self.choice(MicrophoneMode.allCases.map(\.rawValue)))]
+    case .microphone, .console: [("mode", Self.choice(SwitchMode.allCases.map(\.rawValue)))]
     case .effect: [("effect", Self.choice(Effect.allCases.map(\.rawValue)))]
     case .move: [("x", Self.number(Floor.x)), ("z", Self.number(Floor.z))]
     case .turn: [("yaw", Self.number(-360...360))]
@@ -202,8 +205,8 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
           "Expected words of up to \(Speech.limit) characters, not only directions or sounds")
       }
     case .setVoice: _ = try VoicePatch(values[0])
-    case .microphone:
-      guard MicrophoneMode(rawValue: values[0]) != nil else {
+    case .microphone, .console:
+      guard SwitchMode(rawValue: values[0]) != nil else {
         throw CommandError("Expected on, off or toggle")
       }
     case .effect:

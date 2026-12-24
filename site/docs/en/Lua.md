@@ -495,6 +495,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.effect", "confetti"` | Play an [effect](HyprAvatar.md#effects). Other values are `"fireworks"`, `"sparkle"`, `"pulse"`, `"spotlight"`, `"beam"` and `"snow"`. |
 | `"avatar.say", "Hallo zusammen!"` | Let the figure [speak](AvatarTalks.md#speech). |
 | `"avatar.silence"` | Stop speaking. |
+| `"avatar.console", "toggle"` | Open or close the [director’s console](HyprAvatar.md#directors-console). Other values are `"on"` and `"off"`. |
 | `"avatar.microphone", "toggle"` | Let the lips follow [the voice in the microphone](AvatarTalks.md#speak-through-the-figure) or stop that. Other values are `"on"` and `"off"`. |
 | `"avatar.voice.list"` | Read the models, voices and languages. |
 | `"avatar.voice.set", '{"voice":"Puck"}'` | Choose the [voice](AvatarTalks.md#voice), model, language or manner of speaking. |
