@@ -17,6 +17,16 @@ extension Desktop {
     discover(id, on: display, bundle: "", title: "", frame: .zero, rules: [])
   }
 
+  /// Connect displays that each show one macOS desktop.
+  mutating func connect(_ screens: [String: CGRect]) {
+    connect(screens, native: screens.reduce(into: [:]) { $0[$1.key] = "desktop-" + $1.key })
+  }
+
+  /// State files from before the support of macOS desktops hold no locations.
+  mutating func forgetLocations() {
+    for name in spaces.keys { spaces[name]?.location = nil }
+  }
+
   /// One display with a tile for each window.
   static func tiled(_ ids: [String] = ["one", "two", "three"], width: CGFloat = 1400) -> Desktop {
     var desktop = Desktop()
