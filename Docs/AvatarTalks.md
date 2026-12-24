@@ -383,9 +383,9 @@ mit anderen Zellen, wechseln nur deren Zeichen. `focus` und `shown` zählen die 
 Sekunden keine Millisekunden verdecken:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Die Liste öffnet schneller", "changes": [
-  { "text": "Liste öffnen", "before": 1520, "after": 200, "unit": "ms", "goal": 250, "better": "lower" },
-  { "text": "Treffer im Zwischenspeicher", "before": 62, "after": 94, "unit": "%", "better": "higher" }] } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "The list opens faster", "changes": [
+  { "text": "Opening the list", "before": 1520, "after": 200, "unit": "ms", "goal": 250, "better": "lower" },
+  { "text": "Cache hits", "before": 62, "after": 94, "unit": "%", "better": "higher" }] } }'
 ```
 
 Das Ergebnis rechnet die Bühne aus: ab dem Doppelten oder der Hälfte einen Faktor wie `7,6×`,
