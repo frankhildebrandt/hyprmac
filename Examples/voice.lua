@@ -43,7 +43,7 @@ word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})
 -- favorite=true prioritizes approved Groq hints without granting sharing permission.
 -- word("com.example.editor", "CodeKit", {"Code Kit"}, {cloud=true, favorite=true})
 
--- Existing one-to-one replacements always stay local.
+-- replace() swaps one spoken phrase for one spelling. It ignores case and always stays local.
 replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
 
 -- Download local models from Settings > Models. Without a custom path,
