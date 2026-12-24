@@ -596,6 +596,11 @@ Menü, mit `file` oder so:
 hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
+Ein Lagebericht mit [Tafel](#wer-ist-am-zug), [Statusmatrix](#statusmatrix),
+[Messungen](#vorher-und-nachher) und [Entscheidungen](#entscheidungen) liegt in
+[`Examples/avatar-status.json`](../Examples/avatar-status.json). Ein Agent kann damit den Stand
+seiner Arbeit vorstellen. Er läuft nicht von selbst, du blätterst mit `next`.
+
 `playing` in der Antwort zeigt, dass der Vortrag läuft, `seconds` beim Öffnen nennt seine
 Länge. Fünf Sekunden nach der letzten Folie endet er von selbst und räumt die Bühne auf.
 Mit `pause` bleibt er stehen, ebenso nach einem Neustart. Mit `"loop": true` beginnt er

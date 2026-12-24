@@ -588,6 +588,11 @@ the menu, with `file` or like this:
 hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
 
+A status report with a [board](#who-is-next), a [status matrix](#status-matrix),
+[measurements](#before-and-after) and [decisions](#decisions) is in
+[`Examples/avatar-status.json`](../../../Examples/avatar-status.json). An agent can present the
+state of its work with it. It does not run by itself, you turn the pages with `next`.
+
 `playing` in the reply shows that the talk is running, and `seconds` tells its length when
 it opens. Five seconds after the last slide it ends by itself and tidies up the stage. With
 `pause` it stops, and so it does after a restart. With `"loop": true` it begins again instead
