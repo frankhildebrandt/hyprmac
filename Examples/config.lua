@@ -78,6 +78,8 @@ bind("ctrl+alt+t", "window.set_floating", "focused", false)
 -- Match bundle ID, destination (empty means current), floating, optional title substring.
 -- rule("com.apple.calculator", "", true)
 -- rule("com.apple.Terminal", "code", false, "HyprMac")
+-- Programs without a bundle ID need an empty one and a title.
+-- rule("", "", true, "Android Emulator")
 
 -- Optional. Install the separate prototype at /Applications/HyprTerm.app first.
 -- bind("ctrl+alt+cmd+return", "app.new_terminal")

@@ -11,14 +11,9 @@ struct WindowAnimation {
       print(
         "WindowAnimation --skylight (test own and helper windows, requires Screen Recording and AX)"
       )
-      print(
-        "WindowAnimation --live DISPLAY MS ID1 ID2 ID3 (temporarily rearranges three real windows)")
       print("WindowAnimation --park-overlay (test corner masks, requires Screen Recording and AX)")
       print("WindowAnimation --park-stream (test streamed masks over moving stripes)")
       print("WindowAnimation --park-adaptive (compare continuous and adaptive masks)")
-      print(
-        "Use --snapshot (on demand) or --stream (prewarmed) for previews. Screen Recording required."
-      )
       return
     }
     let app = NSApplication.shared
@@ -35,12 +30,6 @@ struct WindowAnimation {
     }
     if args.count == 1, let mode = ParkingOverlayExperiment.Mode(rawValue: args[0]) {
       Task { await ParkingOverlayExperiment.run(mode: mode) }
-      app.run()
-      return
-    }
-    if let flag = args.first, let mode = LiveExperiment.Mode(rawValue: flag) {
-      let arguments = Array(args.dropFirst())
-      DispatchQueue.main.async { LiveExperiment(arguments: arguments, mode: mode).run() }
       app.run()
       return
     }
