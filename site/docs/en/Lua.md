@@ -729,6 +729,8 @@ indicates whether tiling is active and `trusted` shows Accessibility permission.
 | `Shortcut unavailable` | Another app or macOS may already use the shortcut. Choose an available combination. |
 | `Unknown command or invalid arguments` | Compare spelling and the number of values against the [command list](#commands-for-bind). In Lua, use `layout.set` with a dot. |
 | `Duplicate workspace name` | Combine both display rules. Check quoted numbers too. |
+| `Lua configuration timed out` | Evaluation took longer than two seconds. Simplify expensive search patterns and large loops. |
+| `Lua interpreter failed` | LuaJIT ended without a message. Check its installation and reload the configuration. |
 | The file won't load. | Check the file name including its extension and the LuaJIT path `/opt/homebrew/opt/luajit/bin/luajit`. |
 | A shortcut doesn't respond. | Start tiling in the menu. Pausing releases all shortcuts. Execution errors appear under `error`. |
 

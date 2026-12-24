@@ -52,9 +52,18 @@ package enum LuaReader {
     }
     let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
     process.waitUntilExit()
-    guard process.terminationStatus == 0 else { throw CommandError(String(text.prefix(512))) }
+    guard process.terminationStatus == 0 else { throw failure(process, output: text) }
     return text.split(separator: "\n").map {
       $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
     }
+  }
+
+  /// An interpreter that was stopped from outside has written nothing. An empty message would
+  /// look like a configuration without errors.
+  private static func failure(_ process: Process, output: String) -> CommandError {
+    if process.terminationReason == .uncaughtSignal, process.terminationStatus == SIGTERM {
+      return CommandError("Lua configuration timed out")
+    }
+    return CommandError(output.isEmpty ? "Lua interpreter failed" : String(output.prefix(512)))
   }
 }
