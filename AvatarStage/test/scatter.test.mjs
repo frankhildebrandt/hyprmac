@@ -3,21 +3,17 @@ import { test } from 'node:test'
 import { entries, face, origins, values } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
 import { scaleOf } from '../src/cards/scale.mjs'
+import { boxOf, painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const content = (points, series = ['Preis', 'Note']) => ({ title: 'Preis und Note', chart: { kind: 'scatter', series, values: points.map(([label, ...values]) => ({ label, values })) } })
 const phones = content([['Alpha', 200, 3], ['Beta', 600, 4], ['Gamma', 1000, 1]])
 
 /** Points are the only circles in the plot. The last ones that are drawn are not part of the legend. */
-function drawn(card, { time = 30, focus, shown, before } = {}) {
-  const now = moment(), { context, written } = surface(), circles = []
-  const set = (next, at) => now.set({ values: values(next), origins: origins(next), count: next.chart.values.length, focus, shown }, at)
-  if (before) set(before, -30)
-  set(card, 0)
-  context.arc = (x, y, radius) => circles.push({ x, y, radius })
-  face(context, card, now.at(time), 'en')
-  const visible = written.filter(({ alpha }) => alpha), of = text => visible.find(entry => entry.text === text)
-  return { circles, written: visible, of, points: circles.slice(-card.chart.values.length) }
+function drawn(card, options) {
+  const circles = [], record = context => { context.arc = (x, y, radius) => circles.push({ x, y, radius }) }
+  const { written } = painted(card, { locale: 'en', ...options, record }), visible = written.filter(({ alpha }) => alpha)
+  return { written: visible, of: text => visible.find(entry => entry.text === text), points: circles.slice(-card.chart.values.length) }
 }
 
 test('a point lies further to the right and higher, the larger its two values are', () => {
@@ -38,11 +34,6 @@ test('a third number is the area of the point', () => {
   assert.ok(points.every(({ radius }) => radius >= 8) && of('Umsatz'))
 })
 
-/** The box around a written text. */
-const area = ({ text, x, y, size, align }) => {
-  const width = text.length * size / 2, left = x - width * { left: 0, center: .5, right: 1 }[align]
-  return { left, right: left + width, top: y - size * .75, bottom: y }
-}
 const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
 test('names never cover each other or a point, a crowded one is left out until it is chosen', () => {
@@ -50,12 +41,12 @@ test('names never cover each other or a point, a crowded one is left out until i
   const { written, points } = drawn(crowd), names = written.filter(({ text }) => text.startsWith('Gerät'))
   assert.ok(names.length > 8 && names.length < 24, String(names.length))
   for (const [i, name] of names.entries()) {
-    const own = area(name)
+    const own = boxOf(name)
     assert.ok(own.left >= 130 && own.right <= 1791 && own.top > 200 && own.bottom < 1000)
-    for (const other of names.slice(i + 1)) assert.ok(!meet(own, area(other)), `${name.text} ${other.text}`)
+    for (const other of names.slice(i + 1)) assert.ok(!meet(own, boxOf(other)), `${name.text} ${other.text}`)
     for (const { x, y, radius } of points) assert.ok(!meet(own, { left: x - radius, right: x + radius, top: y - radius, bottom: y + radius }))
   }
-  for (const { left } of names.map(area)) assert.ok(left >= 288)
+  for (const { left } of names.map(boxOf)) assert.ok(left >= 288)
   const missing = crowd.chart.values.findIndex(({ label }) => !names.some(({ text }) => text === label))
   assert.ok(drawn(crowd, { focus: missing + 1 }).of(crowd.chart.values[missing].label))
 })

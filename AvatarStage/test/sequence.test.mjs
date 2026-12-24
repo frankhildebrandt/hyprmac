@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { entries, face, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
+import { entries } from '../src/cards/face.mjs'
 import { ratings } from '../src/cards/style.mjs'
+import { assertReadable, boxOf, painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const actors = ['App', 'Anmeldung', 'API']
@@ -12,14 +12,9 @@ const messages = [
 ]
 const content = next => ({ title: 'Zugang', sequence: { actors, messages, ...next } })
 
-function drawn(card, { time = 30, focus, shown } = {}) {
-  const now = moment(), { context, written, colours } = surface(), moves = [], dashes = []
-  now.set({ values: values(card), count: card.sequence.messages.length, focus, shown }, 0)
-  context.moveTo = (x, y) => moves.push({ x, y })
-  context.lineTo = (x, y) => moves.push({ x, y })
-  context.setLineDash = dash => dashes.push(dash.length)
-  face(context, card, now.at(time), 'de')
-  return { written, moves, dashes, colours, words: written.map(({ text }) => text), find: text => written.find(entry => entry.text === text) }
+function drawn(card, options) {
+  const dashes = [], record = context => { context.setLineDash = dash => dashes.push(dash.length) }
+  return { dashes, ...painted(card, { ...options, record }) }
 }
 
 test('actors stand side by side and messages below each other in their order', () => {
@@ -52,9 +47,9 @@ test('words that are longer than their arrow keep clear of its number', () => {
   const text = 'Kurzlebiges Zugriffstoken erneuern', six = ['a', 'b', 'c', 'd', 'e', 'f']
   for (const [from, to] of [['a', 'b'], ['b', 'a'], ['e', 'f'], ['f', 'e'], ['c', 'd']]) {
     const { find } = drawn(content({ actors: six, messages: Array.from({ length: 16 }, () => ({ from, to, text, reply: false })) })), words = find(text), number = find('1')
-    const wide = text.length * words.size / 2, left = { left: words.x, center: words.x - wide / 2, right: words.x - wide }[words.align]
-    assert.ok(left > number.x + 13 || left + wide < number.x - 13, `${from} to ${to}`)
-    assert.ok(left >= 129 && left + wide <= 1791, `${from} to ${to}`)
+    const { left, right } = boxOf(words)
+    assert.ok(left > number.x + 13 || right < number.x - 13, `${from} to ${to}`)
+    assert.ok(left >= 129 && right <= 1791, `${from} to ${to}`)
   }
 })
 
@@ -62,8 +57,5 @@ test('sixteen messages between six systems can be read', () => {
   const many = ['Browser der Kundin', 'Anmeldung', 'Verzeichnisdienst', 'API', 'Datenbank', 'Warteschlange der Post']
   const { written } = drawn(content({ actors: many, messages: Array.from({ length: 16 }, (_, i) => ({ from: many[i % 6], to: many[(i * 5 + 1) % 6], text: 'Kurzlebiges Zugriffstoken jetzt erneuern', reply: false })) }))
   assert.ok(written.length >= 38)
-  for (const { x, y, text, size, align } of written) {
-    const wide = text.length * size / 2, left = align === 'center' ? x - wide / 2 : align === 'right' ? x - wide : x
-    assert.ok(left >= 129 && left + wide <= 1791 && y < 1000 && size >= 18, `${text} ${x} ${y} ${size}`)
-  }
+  assertReadable(written, 18)
 })

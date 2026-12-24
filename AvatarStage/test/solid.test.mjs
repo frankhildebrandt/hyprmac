@@ -1,21 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Matrix4, Vector3 } from 'three'
-import { face, origins, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
 import { emergence, solids, standing } from '../src/display/solid.mjs'
-import { surface } from './surface.mjs'
+import { painted } from './painting.mjs'
 
 const simple = { title: 'Umsatz', chart: { kind: 'bars', solid: true, values: [{ label: 'Q1', value: 2 }, { label: 'Q2', value: 4 }] } }
 const several = { chart: { kind: 'bars', solid: true, series: ['Nord', 'Süd'], values: [{ label: 'Q1', values: [2, 1] }, { label: 'Q2', values: [4, 2] }] } }
 
-function drawn(content, time = 30, focus) {
-  const now = moment()
-  now.set({ values: values(content), origins: origins(content), count: content.chart?.values.length ?? 0, focus }, 0)
-  const { context, written } = surface()
-  return { blocks: face(context, content, now.at(time), 'de'), written }
-}
-const blocks = (...args) => drawn(...args).blocks
+const blocks = (content, time, focus) => painted(content, { time, focus }).blocks
 
 test('only a solid chart has blocks, one for every bar', () => {
   assert.equal(blocks({ chart: { ...simple.chart, solid: undefined } }).length, 0)
@@ -33,7 +25,7 @@ test('every part of a series is a block, side by side or on top of each other', 
 
 test('the names stay readable below the blocks', () => {
   for (const content of [simple, several]) {
-    const { blocks, written } = drawn(content), name = written.find(({ text }) => text === 'Q1')
+    const { blocks, written } = painted(content), name = written.find(({ text }) => text === 'Q1')
     assert.ok(name.y - name.size - blocks[0].y - blocks[0].height > 18, JSON.stringify([name, blocks[0]]))
   }
 })

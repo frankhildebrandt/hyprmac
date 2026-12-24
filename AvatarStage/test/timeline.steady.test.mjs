@@ -55,12 +55,9 @@ test('events that begin or end on the same day change places calmly, too', () =>
 test('an event that is out of sight leaves no ring', () => {
   const beta = date => plan(undefined, ['Alpha', '2026-01'], ['Beta', date], ['Gamma', '2026-06']), now = moment()
   const { context } = surface(), fills = []
-  const recorder = new Proxy(context, {
-    get: (target, name) => name === 'fill' ? () => target.shadowBlur && target.globalAlpha && fills.push(target.fillStyle) : target[name],
-    set: (target, name, value) => { target[name] = value; return true },
-  })
+  context.fill = () => context.shadowBlur && context.globalAlpha && fills.push(context.fillStyle)
   for (const [date, time] of [['2026-04', -30], ['2026-09', 0]]) now.set({ values: values(beta(date)), origins: origins(beta(date)), count: 3 }, time)
-  face(recorder, beta('2026-09'), now.at(.6), 'en')
+  face(context, beta('2026-09'), now.at(.6), 'en')
   const isSolid = colour => /^#/.test(colour)
   assert.equal(fills.filter(isSolid).length, 2, JSON.stringify(fills))
 })

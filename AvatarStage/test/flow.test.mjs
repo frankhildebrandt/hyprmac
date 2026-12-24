@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { card } from '../src/cards/card.mjs'
-import { entries, face, values } from '../src/cards/face.mjs'
-import { moment } from '../src/cards/moment.mjs'
+import { entries, values } from '../src/cards/face.mjs'
+import { assertPlaced, painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const shop = {
@@ -21,21 +21,14 @@ const chain = count => ({ flow: {
 } })
 const withLinks = (content, change) => ({ ...content, flow: { ...content.flow, links: content.flow.links.map(link => ({ ...link, ...change })) } })
 
-function shown(content, { time = 30, count = content.flow.nodes.length } = {}) {
-  const now = moment(), { context, written } = surface()
-  now.set({ values: values(content), count: content.flow.nodes.length, shown: count }, 0)
-  face(context, content, now.at(time), 'de')
-  return written.map(({ text }) => text)
-}
-
 test('a flow shows the texts of its boxes and links', () => {
-  const words = shown(shop)
+  const { words } = painted(shop)
   for (const text of ['Shop', 'Next.js', 'API', 'Bezahlt?', 'Bestellungen', 'E-Mail', 'HTTPS', 'ja', 'nein']) assert.ok(words.includes(text), text)
 })
 
 test('a link appears together with the later one of its boxes', () => {
-  assert.ok(!shown(shop, { count: 3 }).includes('ja'))
-  assert.ok(shown(shop, { count: 4 }).includes('ja'))
+  assert.ok(!painted(shop, { shown: 3 }).words.includes('ja'))
+  assert.ok(painted(shop, { shown: 4 }).words.includes('ja'))
 })
 
 test('every box has a place of its own on the card, also beside a picture', () => {
@@ -43,12 +36,7 @@ test('every box has a place of its own on the card, also beside a picture', () =
   for (const content of [shop, chain(1), chain(5), chain(12), { ...shop, ...picture }]) {
     const areas = entries(surface().context, content)
     assert.equal(areas.length, content.flow.nodes.length)
-    areas.forEach((a, i) => {
-      assert.ok(a.x - a.width / 2 >= 0 && a.x + a.width / 2 <= 1 && a.y - a.height / 2 >= 0 && a.y + a.height / 2 <= 1, JSON.stringify(a))
-      for (const b of areas.slice(i + 1)) {
-        assert.ok(Math.abs(a.x - b.x) >= (a.width + b.width) / 2 - 1e-6 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2 - 1e-6, JSON.stringify([a, b]))
-      }
-    })
+    assertPlaced(areas)
   }
 })
 

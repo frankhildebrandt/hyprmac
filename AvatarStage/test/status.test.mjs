@@ -4,6 +4,7 @@ import { card } from '../src/cards/card.mjs'
 import { entries, face, values } from '../src/cards/face.mjs'
 import { moment } from '../src/cards/moment.mjs'
 import { ratings } from '../src/cards/style.mjs'
+import { assertPlaced, painted } from './painting.mjs'
 import { surface } from './surface.mjs'
 
 const tiles = [
@@ -14,21 +15,15 @@ const steps = [{ text: 'Bauen', state: 'done', note: '2 min' }, { text: 'Testen'
 const columns = [{ title: 'Vorher', rating: 'bad', items: [{ text: 'Alles von Hand' }, { text: 'Drei Werkzeuge' }] }, { title: 'Nachher', rating: 'good', items: [{ text: 'Ein Befehl' }] }]
 const contents = { tiles, steps, columns }
 
-function shown(content, time = 30) {
-  const now = moment(), { context, written } = surface()
-  now.set({ values: values(content), count: 9 }, 0)
-  face(context, content, now.at(time), 'de')
-  return written
-}
-const words = written => written.map(({ text }) => text).join(' ')
+const words = content => painted(content).words.join(' ')
 
 test('tiles show their value, unit and trend', () => {
-  assert.match(words(shown({ title: 'Heute', tiles })), /Heute.*12,5.*Besuche.*1\.280.*Fehler.*0,4.*%.*4.*Antwortzeit.*82.*ms/)
+  assert.match(words({ title: 'Heute', tiles }), /Heute.*12,5.*Besuche.*1\.280.*Fehler.*0,4.*%.*4.*Antwortzeit.*82.*ms/)
 })
 
 test('steps show their texts and notes, columns all of their points', () => {
-  assert.match(words(shown({ steps })), /Bauen.*2 min.*Testen.*Freigeben/)
-  assert.match(words(shown({ columns })), /Vorher.*Alles von Hand.*Drei Werkzeuge.*Nachher.*Ein Befehl/)
+  assert.match(words({ steps }), /Bauen.*2 min.*Testen.*Freigeben/)
+  assert.match(words({ columns }), /Vorher.*Alles von Hand.*Drei Werkzeuge.*Nachher.*Ein Befehl/)
 })
 
 test('every tile, step and column has a place of its own on the card, also beside a picture', () => {
@@ -36,11 +31,7 @@ test('every tile, step and column has a place of its own on the card, also besid
   for (const [name, list] of Object.entries(contents)) for (const beside of [{}, picture]) for (let count = 1; count <= list.length; count++) {
     const areas = entries(surface().context, { title: 'x', text: 'y', [name]: list.slice(0, count), ...beside })
     assert.equal(areas.length, count)
-    for (const { x, y, width, height } of areas) {
-      assert.ok(x - width / 2 >= 0 && x + width / 2 <= 1 && y - height / 2 >= 0 && y + height / 2 <= 1, name + JSON.stringify(areas))
-    }
-    const apart = (a, b) => Math.abs(a.x - b.x) >= (a.width + b.width) / 2 - 1e-6 || Math.abs(a.y - b.y) >= (a.height + b.height) / 2 - 1e-6
-    for (let i = 1; i < count; i++) assert.ok(apart(areas[i - 1], areas[i]), name)
+    assertPlaced(areas)
   }
 })
 
@@ -48,7 +39,7 @@ test('a longer history glides on without mixing up the tiles', () => {
   const before = values({ tiles }), after = values({ tiles: [{ ...tiles[0], history: [3, 5, 4, 8, 9] }, ...tiles.slice(1)] })
   assert.equal(before.length, after.length)
   assert.deepEqual(before.slice(0, 3), [1280, .4, 82])
-  assert.equal(after.filter((value, i) => value !== before[i]).length > 0, true)
+  assert.notDeepEqual(after, before)
 })
 
 test('a step in progress keeps its card alive with few pictures', () => {
@@ -78,7 +69,7 @@ test('a new caption comes in while the rest of the card stays', () => {
 
 test('few points of a comparison are larger and spread over the column', () => {
   const both = names => ['A', 'B'].map(title => ({ title, items: names.map(text => ({ text })) }))
-  const points = items => shown({ columns: both(items) }).filter(({ text }) => items.includes(text)).slice(0, items.length)
+  const points = items => painted({ columns: both(items) }).written.filter(({ text }) => items.includes(text)).slice(0, items.length)
   const few = points(['eins', 'zwei']), many = points(['eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs'])
   assert.ok(few[0].size > many[0].size * 1.3)
   assert.ok(few[1].y - few[0].y > (many[1].y - many[0].y) * 1.8)
