@@ -9,6 +9,7 @@ import TerminalWindow
   private let picker = SessionPresentation()
   private let loader = DispatchQueue(label: "HyprTerm.launch", qos: .userInitiated)
   private var control: TerminalControl?
+  private var configNotice = ConfigNotice()
 
   init(mode: Launch) {
     self.mode = mode
@@ -66,8 +67,10 @@ import TerminalWindow
           }
           return InteractiveWindow(settings: settings, application: self)
         }
+        let problem = self.configNotice.next(settings.configError)
         if let window, let program = launch.program {
           window.show(program: program, after: previous)
+          if let problem { window.alerts.showConfigError(problem) }
         } else if self.group.isEmpty {
           NSApp.terminate(nil)
         }

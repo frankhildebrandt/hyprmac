@@ -305,7 +305,8 @@ controls and how to pick a random effect per window and project.
 Animation pauses when the window is fully obscured. Turn on Reduce Motion
 in macOS for a still image. If you set an option more than once, the last value
 wins. Every value must be valid. Otherwise HyprTerm ignores the entire
-configuration, including local shortcuts.
+configuration, including local shortcuts, and names the line and the reason in
+the new window. You see this message once for each error.
 
 ### Project directories
 

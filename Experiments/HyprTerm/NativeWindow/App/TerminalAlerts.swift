@@ -9,8 +9,9 @@ import TerminalWindow
   static func cannotLaunchTool(_ settings: WindowSettings) {
     let alert = NSAlert()
     alert.messageText = settings.text("Cannot start tool")
-    alert.informativeText = settings.text(
-      "Check the program and working directory in your HyprTerm configuration.")
+    alert.informativeText =
+      settings.configError
+      ?? settings.text("Check the program and working directory in your HyprTerm configuration.")
     NSApp.activate()
     alert.runModal()
   }
@@ -42,6 +43,15 @@ import TerminalWindow
       }
     }
     return true
+  }
+
+  func showConfigError(_ problem: String) {
+    let alert = NSAlert()
+    alert.messageText = settings.text("Your HyprTerm configuration was not loaded")
+    alert.informativeText =
+      problem + "\n\n"
+      + settings.text("Default settings apply. Correct the file and open a new window.")
+    alert.beginSheetModal(for: window)
   }
 
   func showPasteWarning(_ warning: TerminalEditor.Warning) {

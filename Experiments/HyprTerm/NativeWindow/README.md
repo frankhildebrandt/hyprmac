@@ -225,6 +225,8 @@ Die eigenen Texte folgen macOS mit englischem Rückfall. Auch
 `option("language", "de")` ist möglich. Unterstützt werden `de`, `en`,
 `fr`, `es` und `it`. Ohne LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`
 oder bei ungültiger Konfiguration gelten macOS-Sprachwahl und kein Kürzel.
+Das neue Fenster zeigt dann einmal je Fehler Zeile und Grund, aber keine
+Werte aus der Datei.
 Die Grundfarbe bleibt deckend, sofern kein gespeicherter Standard oder
 Projektwert sie überschreibt. Für die eingeschränkte Lua-Auswertung
 und Übersetzung verweisen relative Symlinks auf die gemeinsam genutzten
