@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { MathUtils, Vector3 } from 'three'
 import { figure } from '../src/figure/figure.mjs'
 import { rest } from '../src/motion/pose.mjs'
-import { attend, yielding } from '../src/motion/attend.mjs'
+import { aimOf, attend, yielding } from '../src/motion/attend.mjs'
 import { performer } from '../src/motion/performer.mjs'
 
 const aim = (goal, sign, more) => ({ goal, sign, above: false, strength: 1, look: 1, ...more })
@@ -36,6 +36,15 @@ test('without a detail only the head and the body follow', () => {
   assert.deepEqual(pose.armL, rest.armL)
   assert.ok(pose.head[1] > 20)
   assert.deepEqual(attend(rest, undefined, 1.5), rest)
+})
+
+test('a detail on the display comes before a notice, and a notice before the open display', () => {
+  const detail = { strength: 1 }, open = { strength: 0 }, notice = { look: 1 }
+  assert.equal(aimOf(detail, notice), detail)
+  assert.equal(aimOf(open, notice), notice)
+  assert.equal(aimOf(open, undefined), open)
+  assert.equal(aimOf(undefined, notice), notice)
+  assert.equal(aimOf(undefined, undefined), undefined)
 })
 
 test('during a gesture the figure faces the audience and on the way it keeps its arm down', () => {
