@@ -1,6 +1,6 @@
 import Foundation
 
-struct AppRow: Codable, Equatable {
+struct AppRow: Equatable {
   let apps: [String]
   let weight: Double
 
@@ -23,13 +23,13 @@ struct AppRow: Codable, Equatable {
   }
 }
 
-struct WorkspaceApps: Codable, Equatable {
+struct WorkspaceApps: Equatable {
   let rows: [AppRow]
   /// Only explicit window rules above the declaration can override a free place.
   let precedingRules: [Rule]
 }
 
-struct WorkspaceRule: Codable, Equatable {
+struct WorkspaceRule: Equatable {
   let monitor: String
   let layout: Layout
   var ruleIndex = 0

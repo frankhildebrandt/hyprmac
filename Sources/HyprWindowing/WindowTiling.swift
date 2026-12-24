@@ -46,7 +46,7 @@ import HyprIPC
 
   @objc private func terminated(_ event: Notification) {
     let app = event.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-    if app?.bundleIdentifier == "de.frankhildebrandt.HyprMac" { refresh() }
+    if app?.bundleIdentifier == ToolApp.desktop.bundleIdentifier { refresh() }
   }
 
   /// Coalesce changes during a socket read and discard a reply that is already stale.
@@ -64,20 +64,18 @@ import HyprIPC
     }
   }
 
-  package static func read(session: UUID?) async -> Set<Int> {
-    await Task.detached {
-      let request = #"{"jsonrpc":"2.0","id":1,"method":"desktop.status"}"#
-      guard let response = try? Endpoint.desktop.call(request, session: session),
-        let status = try? Wire.decode(response)["result"] as? Message,
-        status["enabled"] as? Bool == true, status["trusted"] as? Bool == true,
-        let windows = status["windows"] as? [Message]
-      else { return Set<Int>() }
-      let pid = ProcessInfo.processInfo.processIdentifier
-      return Set(
-        windows.compactMap { window -> Int? in
-          guard window["pid"] as? Int32 == pid, window["tiled"] as? Bool == true else { return nil }
-          return window["number"] as? Int
-        })
-    }.value
+  @concurrent package static func read(session: UUID?) async -> Set<Int> {
+    let request = #"{"jsonrpc":"2.0","id":1,"method":"desktop.status"}"#
+    guard let response = try? await Endpoint.desktop.exchange(request, session: session),
+      let status = try? Wire.decode(response)["result"] as? Message,
+      status["enabled"] as? Bool == true, status["trusted"] as? Bool == true,
+      let windows = status["windows"] as? [Message]
+    else { return [] }
+    let pid = ProcessInfo.processInfo.processIdentifier
+    return Set(
+      windows.compactMap { window -> Int? in
+        guard window["pid"] as? Int32 == pid, window["tiled"] as? Bool == true else { return nil }
+        return window["number"] as? Int
+      })
   }
 }

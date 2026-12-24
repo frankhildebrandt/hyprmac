@@ -4,7 +4,7 @@ import HyprIPC
 @MainActor struct TerminalLaunch {
   private nonisolated static let installed = URL(
     filePath: "/Applications/HyprTerm.app", directoryHint: .isDirectory)
-  private nonisolated static let bundleID = "de.frankhildebrandt.HyprTerm.experiment"
+  private nonisolated static let bundleID = ToolApp.terminal.bundleIdentifier
   let configuration = NSWorkspace.OpenConfiguration()
 
   nonisolated static func installedPID(

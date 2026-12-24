@@ -1,6 +1,6 @@
 import HyprIPC
 
-package enum AppLanguage: String, CaseIterable, Codable, Sendable {
+package enum AppLanguage: String, CaseIterable, Sendable {
   case de, en, es, fr, it
 
   package init(_ code: String) throws {

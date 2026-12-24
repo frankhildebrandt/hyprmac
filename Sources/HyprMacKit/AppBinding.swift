@@ -1,23 +1,17 @@
 import AppKit
 import HyprAvatarControl
 import HyprBrowserControl
+import HyprIPC
 
-/// The app that owns a command outside HyprMac.
-enum OtherApp: String {
-  case terminal, voice, browser, avatar
-
-  init?(_ args: [String]) {
-    self.init(rawValue: String(args.first?.prefix { $0 != "." } ?? ""))
+extension ToolApp {
+  /// The app that owns a command outside HyprMac.
+  static func other(for args: [String]) -> ToolApp? {
+    let app = ToolApp(domain: args.first?.prefix { $0 != "." } ?? "")
+    return app == .desktop ? nil : app
   }
 
   @MainActor func send(_ args: [String]) async throws {
-    let bundle: String
-    switch self {
-    case .terminal, .voice: return try await Task.detached { _ = try Client.call(args) }.value
-    case .browser: bundle = "HyprBrowser"
-    case .avatar: bundle = "HyprAvatar"
-    }
-    try await AppBinding.send(args, session: Paths.test) { try await AppBinding.launch(bundle) }
+    try await AppBinding.send(args, session: Paths.test) { try await AppBinding.launch(self) }
   }
 }
 
@@ -44,11 +38,11 @@ enum OtherApp: String {
       || (args.first == BrowserCommand.activate.rawValue && args[1] != "current")
   }
 
-  static func launch(_ app: String) async throws {
+  fileprivate static func launch(_ app: ToolApp) async throws {
     guard Paths.test == nil,
       let url = NSWorkspace.shared.urlForApplication(
-        withBundleIdentifier: "de.frankhildebrandt." + app)
-    else { throw CommandError(app + " is not installed") }
+        withBundleIdentifier: app.bundleIdentifier)
+    else { throw CommandError(app.rawValue + " is not installed") }
     let options = NSWorkspace.OpenConfiguration()
     options.activates = false
     options.arguments = ["--await-activation"]

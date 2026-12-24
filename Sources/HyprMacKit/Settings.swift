@@ -3,7 +3,7 @@ import HyprConfig
 
 typealias Shortcut = HyprConfig.Shortcut
 
-struct Settings: Codable {
+struct Settings {
   var language: AppLanguage?
   var gap = 8.0
   var animation = Animation()
@@ -26,13 +26,13 @@ struct Settings: Codable {
     }
   }
 
-  mutating func reload(_ url: URL) throws {
-    var next = Settings()
+  static func read(_ url: URL) throws -> Settings {
+    var settings = Settings()
     if FileManager.default.fileExists(atPath: url.path) {
-      for fields in try Lua.read(url) { try next.apply(fields) }
+      for fields in try Lua.read(url) { try settings.apply(fields) }
     }
-    try next.checkActionBindings()
-    self = next
+    try settings.checkActionBindings()
+    return settings
   }
 
   mutating func apply(_ fields: [String]) throws {

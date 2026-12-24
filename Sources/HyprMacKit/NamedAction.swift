@@ -1,5 +1,5 @@
 /// A name for commands that the user composed in Lua.
-struct NamedAction: Codable, Equatable {
+struct NamedAction: Equatable {
   static let run = "action.run"
   let name: String
   var steps: [[String]]
