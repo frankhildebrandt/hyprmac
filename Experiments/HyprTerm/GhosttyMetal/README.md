@@ -46,8 +46,9 @@ wendet das Skript den [lokalen Patch](Native/offscreen.patch) auf denselben
 temporären Quellbaum an und baut die Clientbibliothek unter `.build/native`.
 Zig prüft seine nachgeladenen Pakete anhand ihrer Paket-Hashes. Beim Verlassen
 entfernt das Skript Quellen, Compiler und Zig-Cache. Nach dem Löschen eines
-der beiden `.build`-Verzeichnisse die Vorbereitung wiederholen. Es gibt
-keine systemweite Installation.
+der beiden `.build`-Verzeichnisse oder nach Änderungen an der Brücke die
+Vorbereitung wiederholen. [stamp.sh](stamp.sh) hält dafür die Prüfsummen der
+Quellen und Ergebnisse fest. Es gibt keine systemweite Installation.
 
 ## Der Eingriff in Ghostty
 
@@ -86,10 +87,8 @@ Größe werden bei der Erzeugung des Rasters an Ghostty übergeben. Die
 eingebettete Schrift bleibt als Rückfall erhalten. Auf Wunsch lässt Ghostty
 den normalen Zellhintergrund transparent. Explizite Zellfarben bleiben
 deckend. Der CLI-Versuch bleibt bei 16 Punkt, 1× und deckendem Hintergrund.
-Nach dem Wechsel zur Brücke mit `hypr_metal_create_font_surface` einmal
-`bash prepare.sh` wiederholen. Wer die Textur für einen GPU-Transfer nutzt,
-muss diesen vor der Rückgabe abschließen. Ein verschachtelter Draw auf
-demselben Renderer schlägt fehl.
+Wer die Textur für einen GPU-Transfer nutzt, muss diesen vor der Rückgabe
+abschließen. Ein verschachtelter Draw auf demselben Renderer schlägt fehl.
 
 ## Was der Versuch prüft
 

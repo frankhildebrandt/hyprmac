@@ -57,9 +57,9 @@ HYPRTERM_TEST_APP="$PWD/.build/xcode/Build/Products/Release/HyprTerm.app" \
 
 Die [Vorbereitung](../GhosttyMetal/prepare.sh) lädt die festgelegten
 Versionen von Ghostty und Zig, prüft die Archive und baut beide nativen
-Bibliotheken. Die Schriftauswahl braucht die Metal-Brücke mit
-`hypr_metal_create_font_surface`. Nach Änderungen an der Brücke oder
-Löschen der Bibliotheken erneut ausführen. Der Build erzeugt und prüft
+Bibliotheken. Nach Änderungen an der Brücke oder Löschen der Bibliotheken
+erneut ausführen. `build.sh` prüft das und bricht bei einer veralteten
+Brücke ab. Der Build für die DMG erneuert sie selbst. Der Build erzeugt und prüft
 das lokal ad hoc signierte `.build/xcode/Build/Products/Release/HyprTerm.app`
 einschließlich `HyprTermFixture` und dem [App-Icon](App/AppIcon.icon).
 Die Pakettests prüfen die ICNS-Datei und das 1024-Pixel-Bild im kompilierten

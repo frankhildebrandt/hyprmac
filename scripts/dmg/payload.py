@@ -21,8 +21,8 @@ def build(source):
     env = dict(os.environ, HYPRMAC_SIGN_IDENTITY="-")
     for app in ("HyprMac", "HyprBrowser", "HyprVoice"):
         subprocess.run(["bash", "scripts/build.sh", app], env=env, cwd=source, check=True)
-    if not (source / NATIVE / "ThirdParty.txt").is_file():
-        bridge = source / TERMINAL.parent / "GhosttyMetal"
+    bridge = source / TERMINAL.parent / "GhosttyMetal"
+    if subprocess.run(["bash", "stamp.sh", "--check"], cwd=bridge).returncode:
         subprocess.run(["bash", "prepare.sh"], cwd=bridge, check=True)
     subprocess.run(["bash", TERMINAL / "build.sh"], cwd=source, check=True)
 
