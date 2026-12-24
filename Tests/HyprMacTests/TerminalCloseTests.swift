@@ -23,17 +23,7 @@ import Testing
   try settings.apply(["bind", "ctrl+alt+x", "app.close_terminal"])
   let action = try #require(settings.bindings["ctrl+alt+x"])
   let cli = try Client.request(["app", "close_terminal"])
-  let mcp = """
-    {"jsonrpc":"2.0","id":9,"method":"tools/call",
-    "params":{"name":"app_close_terminal","arguments":{}}}
-    """
-  var requests: [[String]] = []
-  for (request, adapter) in [(cli, false), (mcp, true)] {
-    _ = RPC.reply(request, mcp: adapter) { args in
-      requests.append(args)
-      return ["accepted": true]
-    }
-  }
-  #expect(requests == [action, action])
+  #expect(try Dispatched(cli, mcp: false).args == [action])
+  #expect(try mcpCall("app_close_terminal").args == [action])
   #expect(throws: CommandError.self) { try Client.request(["app", "close_terminal", "force"]) }
 }

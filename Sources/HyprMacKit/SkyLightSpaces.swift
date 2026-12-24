@@ -7,6 +7,9 @@ struct SkyLightSpaces {
   private typealias DisplaySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
   private typealias WindowSpaces = @convention(c) (Int32, UInt32, CFArray) -> Unmanaged<CFArray>?
 
+  /// The bits for current, other and user Spaces, which CGSInternal calls kCGSAllSpacesMask.
+  private static let allSpaces: UInt32 = 0x7
+
   static let shared = SkyLightSpaces()
 
   private let connection: Int32
@@ -35,7 +38,7 @@ struct SkyLightSpaces {
 
   func memberships(of window: CGWindowID) -> [UInt64]? {
     let list = [NSNumber(value: window)] as CFArray
-    let ids = copySpaces(connection, 0x7, list)?.takeRetainedValue() as? [NSNumber]
+    let ids = copySpaces(connection, Self.allSpaces, list)?.takeRetainedValue() as? [NSNumber]
     return ids?.map(\.uint64Value)
   }
 }

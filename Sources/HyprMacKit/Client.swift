@@ -19,10 +19,6 @@ enum Paths {
 }
 
 public enum Client {
-  static func request(_ arguments: [String]) throws -> String {
-    try ClientRequest(arguments, commands: Command.all).line
-  }
-
   static func call(_ args: [String]) throws -> Object {
     try call(args, session: Paths.test)
   }

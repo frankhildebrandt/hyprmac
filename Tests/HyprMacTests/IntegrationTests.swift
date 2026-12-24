@@ -17,12 +17,8 @@ import Testing
 }
 
 @Test func luaCanDisableMovesAndSetTheCurveAndMouseFocus() throws {
-  let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: url) }
-  try "option('move_ms',0) option('focus_mouse',true) bezier(0,0,1,1)".write(
-    to: url, atomically: true, encoding: .utf8)
-  var settings = Settings()
-  try settings.reload(url)
+  let settings = try Settings.load(
+    "option('move_ms',0) option('focus_mouse',true) bezier(0,0,1,1)")
   #expect(settings.animation.move == 0)
   #expect(settings.animation.curve == [0, 0, 1, 1])
   #expect(settings.focusMouse)

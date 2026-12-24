@@ -10,18 +10,20 @@ extension View {
   }
 }
 
-public struct PickerLabel: View {
+/// One result of a palette. The keyboard selection is also visible to assistive technology.
+public struct PickerRow: View {
   private let icon: String
   private let image: NSImage?
   private let title: String
   private let subtitle: String
   private let action: String?
   private let selected: Bool
+  private let choose: () -> Void
 
   /// An app image replaces the symbol.
   public init(
     icon: String, image: NSImage? = nil, title: String, subtitle: String, action: String?,
-    selected: Bool
+    selected: Bool, choose: @escaping () -> Void
   ) {
     self.icon = icon
     self.image = image
@@ -29,9 +31,16 @@ public struct PickerLabel: View {
     self.subtitle = subtitle
     self.action = action
     self.selected = selected
+    self.choose = choose
   }
 
   public var body: some View {
+    Button(action: choose) { label }
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+
+  private var label: some View {
     HStack(spacing: 12) {
       if let image {
         Image(nsImage: image).resizable().frame(width: 20, height: 20)

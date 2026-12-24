@@ -36,18 +36,7 @@ import AppKit
 
   init(screen: NSScreen, area: CGRect) {
     self.area = area
-    let frame = screen.visibleFrame
-    window = NSPanel(
-      contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
-      defer: false)
-    window.level = .floating
-    window.hidesOnDeactivate = false
-    window.hasShadow = false
-    window.isOpaque = false
-    window.ignoresMouseEvents = true
-    window.backgroundColor = .clear
-    window.collectionBehavior = [.transient, .ignoresCycle]
-    window.setFrame(frame, display: false)
+    window = NSPanel(overlaying: screen, level: .floating)
     window.contentView?.layer = root
     window.contentView?.wantsLayer = true
   }
@@ -82,5 +71,23 @@ import AppKit
     }
     CATransaction.commit()
     if !window.isVisible { window.orderFrontRegardless() }
+  }
+}
+
+extension NSPanel {
+  /// A transparent surface over the usable area of a screen that never takes clicks or focus.
+  convenience init(overlaying screen: NSScreen, level: NSWindow.Level) {
+    let frame = screen.visibleFrame
+    self.init(
+      contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
+      defer: false)
+    self.level = level
+    hidesOnDeactivate = false
+    hasShadow = false
+    isOpaque = false
+    ignoresMouseEvents = true
+    backgroundColor = .clear
+    collectionBehavior = [.transient, .ignoresCycle]
+    setFrame(frame, display: false)
   }
 }

@@ -1,19 +1,9 @@
-import Foundation
 import Testing
 
 @testable import HyprMacKit
 
-private func load(_ source: String) throws -> Settings {
-  let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: file) }
-  try source.write(to: file, atomically: true, encoding: .utf8)
-  var settings = Settings()
-  try settings.reload(file)
-  return settings
-}
-
 @Test func aLuaFunctionBecomesANamedActionWithItsCommandsInOrder() throws {
-  let settings = try load(
+  let settings = try Settings.load(
     """
     local function open(...)
       for _, bundle in ipairs({...}) do run("app.open", bundle) end
@@ -34,7 +24,7 @@ private func load(_ source: String) throws -> Settings {
 }
 
 @Test func aShortcutMayRunAnActionThatIsDefinedFurtherDown() throws {
-  let settings = try load(
+  let settings = try Settings.load(
     "bind('ctrl+alt+x','action.run','Tidy') action('Tidy','layout.set','master')")
   #expect(settings.bindings["ctrl+alt+x"] == ["action.run", "Tidy"])
 }
@@ -52,5 +42,5 @@ private func load(_ source: String) throws -> Settings {
   "bind('ctrl+alt+x','action.run','Typo')",
 ])
 func anInvalidActionRejectsTheConfiguration(_ source: String) {
-  #expect(throws: CommandError.self) { try load(source) }
+  #expect(throws: CommandError.self) { try Settings.load(source) }
 }

@@ -8,7 +8,8 @@ import Testing
   let fixture = try ToolFixture()
   let directory = Endpoint.voice.directory(session: fixture.session)
   let command = Action(
-    "voice.update.automatic", ["enabled"], "Select the update policy", stringFields: ["enabled"])
+    "voice.update.automatic", ["enabled"], "Select the update policy",
+    schemas: ["enabled": #"{"type":"string"}"#])
   let server = try LocalServer(directory: directory) { line in
     Wire.reply(line, commands: [command], app: .voice) { args in
       #expect(args == ["voice.update.automatic", "manual"])
@@ -174,7 +175,6 @@ import Testing
   let directory = Endpoint.terminal(client.processIdentifier).directory(session: fixture.session)
   let command = Action(
     "terminal.view.set", ["key", "value"], "Set the font size from 8 to 72.",
-    stringFields: ["key", "value"],
     choices: ["key": TerminalViewCommand.Key.allCases.map(\.rawValue)])
   let original = try #require(ToolApp.terminal.actions.first { $0.name == command.name })
   #expect(try Wire.encode(original.properties) == Wire.encode(command.properties))

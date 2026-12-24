@@ -1,3 +1,4 @@
+import HyprIPC
 import Testing
 
 @testable import HyprMacKit
@@ -10,14 +11,14 @@ import Testing
     (["app", "open", "com.apple.mail"], "app.open"),
   ] {
     #expect(try RPC.decode(Client.request(cli))["method"] as? String == method)
-    #expect(OtherApp([method]) == nil)
+    #expect(ToolApp.other(for: [method]) == nil)
     #expect(Command.desktop.contains { $0.name == method })
   }
 }
 
 @Test func commandsOfOtherAppsLeaveHyprMac() {
-  #expect(OtherApp(["browser.tab.select", "A", "1"]) == .browser)
-  #expect(OtherApp(["terminal.copy"]) == .terminal)
-  #expect(OtherApp(["voice.start"]) == .voice)
-  #expect(OtherApp(["avatar.activate"]) == .avatar)
+  #expect(ToolApp.other(for: ["browser.tab.select", "A", "1"]) == .browser)
+  #expect(ToolApp.other(for: ["terminal.copy"]) == .terminal)
+  #expect(ToolApp.other(for: ["voice.start"]) == .voice)
+  #expect(ToolApp.other(for: ["avatar.activate"]) == .avatar)
 }

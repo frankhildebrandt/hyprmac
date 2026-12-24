@@ -46,6 +46,11 @@ private func fault(_ source: String) throws -> String {
   }
 }
 
+@Test(arguments: ["{'a', 2}", "{'a', nil, 'b'}", "{x = 'a'}", "{[1.5] = 'a'}", "'a'"])
+func theVariantsOfAWordMustBeADenseListOfTexts(_ variants: String) {
+  #expect(throws: CommandError.self) { try config("word('*', 'Name', \(variants))") }
+}
+
 @Test func aFaultyConfigurationNeverRepeatsItsSource() throws {
   let secret = "AIzaSecret42"
   for source in [

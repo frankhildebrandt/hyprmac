@@ -14,17 +14,7 @@ import Testing
     let method = "terminal.session." + verb
     #expect(request["method"] as? String == method)
     #expect(request["params"] as? [String: String] == params)
-    let call = try Wire.encode([
-      "jsonrpc": "2.0", "id": 8, "method": "tools/call",
-      "params": ["name": "terminal_session_" + verb, "arguments": params] as Message,
-    ])
-    var received: [[String]] = []
-    let reply = RPC.reply(call, mcp: true) {
-      received.append($0)
-      return ["accepted": true]
-    }
-    #expect(reply?.contains("accepted") == true)
-    #expect(received == [[method] + args])
+    #expect(try mcpCall("terminal_session_" + verb, params).args == [[method] + args])
     #expect(throws: CommandError.self) { try Client.request([method] + args + ["force"]) }
   }
   #expect(throws: CommandError.self) { try Client.request(["terminal.session.activate", "1"]) }

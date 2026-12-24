@@ -11,15 +11,12 @@ struct WorkspaceLocation: Codable, Equatable {
 }
 
 extension Desktop {
-  mutating func connect(_ screens: [String: CGRect], native: [String: String]? = nil) {
-    areas = screens.filter { native == nil || native?[$0.key] != nil }
+  mutating func connect(_ screens: [String: CGRect], native: [String: String]) {
+    areas = screens.filter { native[$0.key] != nil }
     let ids = areas.keys.sorted { screens[$0]!.minX < screens[$1]!.minX }
     if areas[active] == nil { active = ids.first ?? "" }
     for id in ids {
-      guard let uuid = native?[id] else {
-        if visible[id] == nil { visible[id] = newWorkspace() }
-        continue
-      }
+      guard let uuid = native[id] else { continue }
       let screen = NativeDesktop(display: id, uuid: uuid)
       if let name = visible[id], spaces[name]?.location == nil {
         spaces[name]?.location = WorkspaceLocation(screen: screen)
@@ -114,7 +111,7 @@ extension Desktop {
     return newWorkspace(at: WorkspaceLocation(screen: screen))
   }
 
-  private mutating func newWorkspace(at location: WorkspaceLocation? = nil) -> String {
+  private mutating func newWorkspace(at location: WorkspaceLocation) -> String {
     var index = 1
     while spaces[String(index)] != nil || reservedWorkspaces.contains(String(index)) { index += 1 }
     let name = String(index)

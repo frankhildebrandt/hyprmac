@@ -50,13 +50,12 @@ struct AvatarSettings: Equatable, Sendable {
     var settings = Self()
     guard FileManager.default.fileExists(atPath: url.path) else { return settings }
     var defined = Set<String>()
-    let rows = try LuaReader.read(url, declarations: declarations)
-    for row in rows.filter({ $0[1] == "light" }) + rows.filter({ $0[1] != "light" }) {
-      do {
-        try settings.add(Array(row.dropFirst()), &defined)
+    let rows = try LuaReader.declarations(in: url, program: declarations)
+    let lights = rows.filter { $0.fields[0] == "light" }
+    for row in lights + rows.filter({ $0.fields[0] != "light" }) {
+      try row.check {
+        try settings.add($0, &defined)
         _ = try settings.start(addons)
-      } catch let error as CommandError {
-        throw LuaFault.at(row[0].isEmpty ? nil : row[0], error.reason)
       }
     }
     return settings

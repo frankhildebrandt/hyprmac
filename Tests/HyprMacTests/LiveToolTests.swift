@@ -97,7 +97,7 @@ import Testing
   }
   defer { legacy.stop() }
   try client.expectChange()
-  #expect(try client.list().count == 37)
+  #expect(try client.list().count == ToolApp.avatar.actions.count)
 }
 
 @Test func aSlowPartialRequestCannotStarveIdleNotifications() throws {

@@ -66,19 +66,21 @@ package final class LocalChannel: @unchecked Sendable {
     guard count > 0 else { return close() }
     pending.append(contentsOf: bytes.prefix(count))
     while let end = pending.firstIndex(of: 10) {
-      guard end - pending.startIndex <= 1_048_576,
+      guard end - pending.startIndex <= LocalSocket.messageLimit,
         let line = String(data: pending[..<end], encoding: .utf8),
         case .enqueued = stream.yield(line)
       else { return close() }
       pending.removeSubrange(...end)
     }
-    if pending.count > 1_048_576 { close() }
+    if pending.count > LocalSocket.messageLimit { close() }
   }
 
   package func send(_ line: String) {
     queue.async { [self] in
       guard !reader.isCancelled else { return }
-      guard line.utf8.count <= 1_048_576, !line.utf8.contains(10) else { return close() }
+      guard line.utf8.count <= LocalSocket.messageLimit, !line.utf8.contains(10) else {
+        return close()
+      }
       do { try LocalSocket.send(line, to: fd) } catch { close() }
     }
   }

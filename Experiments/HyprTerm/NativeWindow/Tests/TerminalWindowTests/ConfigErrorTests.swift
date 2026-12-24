@@ -35,6 +35,11 @@ extension ToolSettingsTests {
     #expect(settings.tools.isEmpty)
   }
 
+  @Test(arguments: ["{'a', 2}", "{'a', nil, 'b'}", "{x = 'a'}", "{[1.5] = 'a'}", "'a'"])
+  func theArgumentsOfAToolMustBeADenseListOfTexts(_ args: String) throws {
+    #expect(try read("tool('x', { program = 'a', args = \(args) })").configError != nil)
+  }
+
   /// The message appears on screen, and a configuration can hold private names and paths.
   @Test func aRejectedConfigurationNeverRepeatsItsValues() throws {
     let secret = "Secret42"

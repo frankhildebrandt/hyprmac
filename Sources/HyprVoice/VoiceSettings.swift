@@ -97,21 +97,22 @@ package struct VoiceSettings: Sendable {
 
   package static func read(_ url: URL) throws -> VoiceSettings {
     guard FileManager.default.fileExists(atPath: url.path) else { return VoiceSettings() }
-    let declarations = try VoiceDeclaration.read(url)
+    let declarations = try LuaReader.declarations(
+      in: url, program: VoiceDeclarations.program)
     var line: String?
     do { return try collect(declarations, line: &line) } catch let error as CommandError {
-      throw LuaFault.at(line, error.message)
+      throw LuaFault.at(line, error.reason)
     }
   }
 
   /// The messages must not contain values. The line stays at the declaration that failed.
-  private static func collect(_ declarations: [VoiceDeclaration], line: inout String?) throws
+  private static func collect(_ declarations: [LuaDeclaration], line: inout String?) throws
     -> VoiceSettings
   {
     var settings = VoiceSettings()
     var keys = Set<Shortcut>()
-    for declaration in declarations where declaration.row.first == "bind" {
-      let row = declaration.row
+    for declaration in declarations where declaration.fields.first == "bind" {
+      let row = declaration.fields
       line = declaration.line
       guard row.count == 3 else { throw CommandError("Expected key and voice action") }
       let key = row[1].lowercased()
@@ -125,8 +126,8 @@ package struct VoiceSettings: Sendable {
       settings.bindings[key] = [row[2]]
       settings.bindingLines[key] = line
     }
-    for declaration in declarations where declaration.row.first == "option" {
-      let row = declaration.row
+    for declaration in declarations where declaration.fields.first == "option" {
+      let row = declaration.fields
       line = declaration.line
       guard row.count == 3 else { throw CommandError("Expected name and value") }
       switch row[1] {
@@ -143,8 +144,8 @@ package struct VoiceSettings: Sendable {
       default: try settings.defaults.apply(row[1], row[2])
       }
     }
-    for declaration in declarations where declaration.row.first == "app" {
-      let row = declaration.row
+    for declaration in declarations where declaration.fields.first == "app" {
+      let row = declaration.fields
       line = declaration.line
       guard row.count == 4 else { throw CommandError("Invalid app rule") }
       if row[2] == "context" { settings.contextApps.insert(row[1]) }
@@ -152,8 +153,8 @@ package struct VoiceSettings: Sendable {
       try profile.apply(row[2], row[3])
       settings.apps[row[1]] = profile
     }
-    for declaration in declarations where declaration.row.first == "replace" {
-      let row = declaration.row
+    for declaration in declarations where declaration.fields.first == "replace" {
+      let row = declaration.fields
       line = declaration.line
       guard row.count == 4, !row[2].isEmpty, row[2].count <= 128, row[3].count <= 256
       else { throw CommandError("Invalid replacement") }
@@ -162,9 +163,9 @@ package struct VoiceSettings: Sendable {
       }
       settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]
     }
-    let words = declarations.filter { $0.row.first == "word" }
+    let words = declarations.filter { $0.fields.first == "word" }
     for declaration in words {
-      let row = declaration.row
+      let row = declaration.fields
       line = declaration.line
       guard row.count >= 5 else { throw CommandError("Invalid dictionary entry") }
       settings.words.append(

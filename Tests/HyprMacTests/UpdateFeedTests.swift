@@ -2,20 +2,11 @@ import Foundation
 import Testing
 
 private func python(_ script: String, arguments: [String] = []) throws -> Data {
-  let process = Process()
-  let scripts = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-    .deletingLastPathComponent().appending(path: "scripts/dmg")
-  process.currentDirectoryURL = scripts
-  process.executableURL = URL(filePath: "/usr/bin/python3")
-  process.arguments = ["-c", script] + arguments
-  process.environment = ["PATH": "/usr/bin:/bin"]
-  let pipe = Pipe()
-  process.standardOutput = pipe
-  try process.run()
-  let data = pipe.fileHandleForReading.readDataToEndOfFile()
-  process.waitUntilExit()
-  try #require(process.terminationStatus == 0)
-  return data
+  let result = try run(
+    "/usr/bin/python3", ["-c", script] + arguments, in: project.appending(path: "scripts/dmg"),
+    environment: ["PATH": "/usr/bin:/bin"])
+  try #require(result.status == 0)
+  return result.output
 }
 
 @Test func distributionSubscribesToFourBoundSignedFeedsWithManualInstallation() throws {
@@ -134,17 +125,16 @@ private func python(_ script: String, arguments: [String] = []) throws -> Data {
         with patch('subprocess.check_output', return_value='signature') as sign, \
           patch('subprocess.run') as tool:
             feeds = appcast.create(root, apps, image, '1.0')
-            if feeds:
-                sign.assert_called_once()
-                assert sign.call_args.args[0][-2:] == ['-p', image]
-                assert len(tool.call_args_list) == 9
-                assert tool.call_args_list[0].args[0][-3:] == ['--verify', image, 'signature']
-                for index, file in enumerate(feeds):
-                    assert tool.call_args_list[1+2*index].args[0][-1] == file
-                    assert tool.call_args_list[2+2*index].args[0][-2:] == ['--verify', file]
-                    assert 'length="11"' in file.read_text()
-                    assert '/download/v1.0/HyprMac-1.0-arm64.dmg' in file.read_text()
-                assert all(call.kwargs['check'] for call in tool.call_args_list)
+            sign.assert_called_once()
+            assert sign.call_args.args[0][-2:] == ['-p', image]
+            assert len(tool.call_args_list) == 9
+            assert tool.call_args_list[0].args[0][-3:] == ['--verify', image, 'signature']
+            for index, file in enumerate(feeds):
+                assert tool.call_args_list[1+2*index].args[0][-1] == file
+                assert tool.call_args_list[2+2*index].args[0][-2:] == ['--verify', file]
+                assert 'length="11"' in file.read_text()
+                assert '/download/v1.0/HyprMac-1.0-arm64.dmg' in file.read_text()
+            assert all(call.kwargs['check'] for call in tool.call_args_list)
             print(json.dumps([path.name for path in feeds]))
     """)
   let names = try JSONDecoder().decode([String].self, from: data)

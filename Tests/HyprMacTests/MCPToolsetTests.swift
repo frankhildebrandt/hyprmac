@@ -29,16 +29,10 @@ import Testing
   #expect(try tools.map(Wire.encode) == expected.map(Wire.encode))
 }
 
-@Test func staticTestSessionsKeepOnlyTheSelectedBuiltInActions() throws {
+@Test func directLookupExcludesUnselectedApps() throws {
   let fixture = try ToolFixture()
-  try FileManager.default.removeItem(at: fixture.applications)
-  let client = try ToolConnection(fixture, toolsets: "avatar")
-  let tools = try client.list()
-  #expect(tools.compactMap { $0["name"] as? String } == ToolApp.avatar.actions.map(\.tool))
-}
-
-@Test func directLookupInAStaticTestSessionExcludesUnselectedApps() throws {
-  let discovery = ToolDiscovery(session: UUID(), apps: [.avatar])
+  for app in [ToolApp.voice, .avatar] { try fixture.install(app) }
+  let discovery = ToolDiscovery(session: fixture.session, apps: [.avatar])
   #expect(try discovery.commands(for: "voice").isEmpty)
   #expect(try discovery.commands(for: "avatar") == ToolApp.avatar.actions)
 }

@@ -38,7 +38,6 @@ struct ToolDiscovery: Sendable {
 
   /// Each blocking socket gets its own queue so a silent peer cannot starve the next app.
   func commands() -> [Command] {
-    if staticTestSession { return apps.flatMap(builtIns) }
     let results = Mutex([ToolApp: [Command]]())
     let group = DispatchGroup()
     let deadline = ContinuousClock.now + .milliseconds(250)
@@ -54,7 +53,6 @@ struct ToolDiscovery: Sendable {
 
   func commands(for domain: Substring) throws -> [Command] {
     guard let app = ToolApp(domain: domain), apps.contains(app) else { return [] }
-    if staticTestSession { return builtIns(app) }
     return try commands(app, until: .now + .seconds(5))
   }
 
@@ -87,11 +85,10 @@ struct ToolDiscovery: Sendable {
   }
 
   /// New commands require a catalog. Keep pre-catalog definitions shared with the host.
+  /// Every released HyprAvatar has a catalog, so its commands need no entry here.
   private static let catalogOnly: Set<String> = [
     "action.run", "app.open", "launcher.list", "launcher.show", "window.activate",
     "workspace.clear_apps", "workspace.set_apps",
-    "avatar.watch", "avatar.recap", "avatar.console",
-    "avatar.microphone", "avatar.voice.list", "avatar.voice.set",
     "voice.context", "voice.dictionary", "voice.reset_usage",
     "voice.word.favorite", "voice.word.remove", "voice.word.set",
   ]

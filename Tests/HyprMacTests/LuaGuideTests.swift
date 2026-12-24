@@ -5,34 +5,23 @@ import Testing
 
 struct LuaGuideTests {
   private func guide() throws -> String {
-    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-      .appendingPathComponent("../../Docs/Lua.md")
-    return try String(contentsOf: url, encoding: .utf8)
+    try String(contentsOf: project.appending(path: "Docs/Lua.md"), encoding: .utf8)
   }
 
   private func examples() throws -> [String] {
     try guide().matches(of: /```lua\n(?s:(.*?))\n```/).map { String($0.1) }
   }
 
-  private func load(_ source: String) throws -> Settings {
-    let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at: file) }
-    try source.write(to: file, atomically: true, encoding: .utf8)
-    var settings = Settings()
-    try settings.reload(file)
-    return settings
-  }
-
   @Test func eachLuaExampleLoadsAsAStandaloneConfiguration() throws {
     let sources = try examples()
     try #require(!sources.isEmpty)
     for source in sources {
-      #expect(throws: Never.self, "\(source)") { _ = try load(source) }
+      #expect(throws: Never.self, "\(source)") { _ = try Settings.load(source) }
     }
   }
 
   @Test func followingTheGuideInOrderCreatesAWorkingConfiguration() throws {
-    let settings = try load(examples().joined(separator: "\n"))
+    let settings = try Settings.load(examples().joined(separator: "\n"))
     #expect(settings.bindings["ctrl+alt+m"] == ["layout.set", "master"])
     #expect(settings.bindings["ctrl+alt+shift+3"] == ["window.move", "focused", "3"])
     #expect(settings.bindings["ctrl+alt+c"] == ["workspace.focus", "code"])
@@ -51,7 +40,7 @@ struct LuaGuideTests {
     let rows = try guide().matches(of: /\| `("[^`\n]+)` \|/)
     var commands = Set<String>()
     for row in rows {
-      let settings = try load(
+      let settings = try Settings.load(
         #"action("Calendar", "config.reload") bind("ctrl+alt+x", \#(row.1))"#)
       commands.insert(try #require(settings.bindings["ctrl+alt+x"]?.first))
     }

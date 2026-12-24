@@ -94,11 +94,6 @@ extension Host {
         }
         guard !Task.isCancelled else { return }
         if let preview { streams.previews.finish(id, preview: preview, actual: result?.frame) }
-        if testPID != nil, result?.frame?.matches(target) != true {
-          NSLog(
-            "Fixture placement %@ requested %@, observed %@", id,
-            NSStringFromRect(target), result?.frame.map(NSStringFromRect) ?? "no AX frame")
-        }
         jobs[id] = nil
         if let actual = result?.frame { native[id]?.frame = actual }
         if let size = result?.newMinimum(after: minimums[id] ?? .zero),

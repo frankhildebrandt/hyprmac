@@ -1,9 +1,6 @@
 import Foundation
 import Testing
 
-private let script = URL(filePath: #filePath).deletingLastPathComponent()
-  .appending(path: "../../scripts/sign-sparkle.sh").standardizedFileURL
-
 /// Replace codesign with a recorder, so no test needs a certificate or the keychain.
 private func signSparkle(identity: String, failing part: String = "none") throws
   -> (status: Int32, calls: [String])
@@ -20,14 +17,11 @@ private func signSparkle(identity: String, failing part: String = "none") throws
   [[ "$*" != *"\(part)" ]]
   """.write(to: tool, atomically: true, encoding: .utf8)
   try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
-  let process = Process()
-  process.executableURL = URL(filePath: "/bin/bash")
-  process.arguments = [script.path, "Demo.app", identity]
-  process.environment = ["PATH": root.path + ":/usr/bin:/bin"]
-  try process.run()
-  process.waitUntilExit()
+  let result = try run(
+    "/bin/bash", ["scripts/sign-sparkle.sh", "Demo.app", identity],
+    environment: ["PATH": root.path + ":/usr/bin:/bin"])
   let calls = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
-  return (process.terminationStatus, calls.split(separator: "\n").map(String.init))
+  return (result.status, calls.split(separator: "\n").map(String.init))
 }
 
 @Test func sparkleIsSignedFromTheInsideOutWithTheIdentityOfTheApp() throws {

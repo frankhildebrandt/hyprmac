@@ -3,14 +3,6 @@ import Foundation
 import HyprIPC
 
 extension ToolDiscovery {
-  /// Older test sessions have no installation fixtures and must never consult this Mac's apps.
-  var staticTestSession: Bool {
-    guard let session else { return false }
-    let path = Endpoint.desktop.directory(session: session).appending(path: "Applications").path
-    var info = stat()
-    return fstatat(AT_FDCWD, path, &info, AT_SYMLINK_NOFOLLOW_ANY) != 0 && errno == ENOENT
-  }
-
   private var applicationDirectories: [URL] {
     if let session {
       return [Endpoint.desktop.directory(session: session).appending(path: "Applications")]

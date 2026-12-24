@@ -4,11 +4,11 @@ import HyprIPC
 
 typealias CommandError = HyprIPC.CommandError
 
-struct Rule: Codable, Equatable {
+struct Rule: Equatable {
   var bundle: String
   var title: String?
   var workspace: String?
-  var floating: Bool?
+  var floating = false
 }
 
 struct Desktop {
@@ -91,16 +91,12 @@ struct Desktop {
     expectRelocation(
       id, from: spaces[front]?.location?.screen, to: spaces[target]?.location?.screen)
     if !bundle.isEmpty { spaces[target, default: Workspace()].bundles[id] = app }
-    if rule?.floating == true {
+    if let rule, rule.floating {
       spaces[target, default: Workspace()].setFloating(id, frame: frame)
     } else {
       let destination = layoutArea(for: target) ?? area
       spaces[target, default: Workspace()].insert(id, in: destination)
     }
-  }
-
-  mutating func add(_ id: String, on display: String) {
-    discover(id, on: display, bundle: "", title: "", frame: .zero, rules: [])
   }
 
   func activeTiles(in frames: [String: CGRect]) -> Set<String> {

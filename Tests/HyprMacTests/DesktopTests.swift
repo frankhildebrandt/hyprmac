@@ -119,12 +119,13 @@ private let area = CGRect(x: -800, y: 30, width: 800, height: 600)
   #expect(fresh.minimized.isEmpty)
 }
 
-@Test func onlyWindowsMinimizedByTheManagerAreRestored() {
-  let visible = Visibility(visible: true, minimized: true, owned: false)
-  #expect(visible.action == .leave)
-  #expect(Visibility(visible: true, minimized: true, owned: true).action == .restore)
-  #expect(Visibility(visible: false, minimized: false, owned: false).action == .minimize)
-  #expect(Visibility(visible: false, minimized: true, owned: false).action == .leave)
+@Test func onlyWindowsMinimizedByTheManagerAreRestored() throws {
+  var desktop = Desktop.tiled(["a"])
+  try desktop.execute(["workspace.focus", "2"])
+  #expect(desktop.visibility(of: "2", minimized: true, owned: false) == .leave)
+  #expect(desktop.visibility(of: "2", minimized: true, owned: true) == .restore)
+  #expect(desktop.visibility(of: "1", minimized: false, owned: false) == .minimize)
+  #expect(desktop.visibility(of: "1", minimized: true, owned: false) == .leave)
 }
 
 @Test func userMinimizedWindowKeepsItsSplitButLeavesNoGap() throws {

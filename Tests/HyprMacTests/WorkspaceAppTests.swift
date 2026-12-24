@@ -21,6 +21,12 @@ struct WorkspaceAppTests {
     desktop.discover(id, on: display, bundle: bundle ?? id, title: "", frame: wide, rules: [])
   }
 
+  /// Save and read back, which also validates the stored layout.
+  func restarted(_ desktop: Desktop) throws -> Desktop {
+    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
+    return try Snapshot.read(data, session: "boot").desktop
+  }
+
   @Test func onlyTheFirstWindowOfAListedAppGoesToTheBackgroundWorkspace() throws {
     var desktop = Desktop()
     try connect(&desktop)
@@ -65,8 +71,7 @@ struct WorkspaceAppTests {
     var desktop = Desktop()
     try connect(&desktop)
     open("first", in: &desktop, bundle: "a")
-    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
-    desktop = try Snapshot.read(data, session: "boot").desktop
+    desktop = try restarted(desktop)
     try connect(&desktop)
     open("second", in: &desktop, bundle: "a")
     open("first", in: &desktop, bundle: "a")
@@ -95,8 +100,7 @@ struct WorkspaceAppTests {
     try desktop.execute(["workspace.focus", "2"])
     try desktop.execute(["workspace.focus", "6"])
     open("first", in: &desktop, bundle: "a", on: "side")
-    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
-    desktop = try Snapshot.read(data, session: "boot").desktop
+    desktop = try restarted(desktop)
     try connect(&desktop)
     let scan = desktop.orderedForDiscovery(["first", "elsewhere", "another"], by: \.self)
     for id in scan {

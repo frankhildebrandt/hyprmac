@@ -24,19 +24,8 @@ final class StreamPanel {
   private init?(screen: NSScreen, area: CGRect) {
     self.area = area
     fps = screen.maximumFramesPerSecond
-    let frame = screen.visibleFrame
-    window = NSPanel(
-      contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
-      backing: .buffered, defer: false)
-    window.level = .normal
-    window.hidesOnDeactivate = false
-    window.hasShadow = false
-    window.isOpaque = false
-    window.ignoresMouseEvents = true
-    window.backgroundColor = .clear
-    window.collectionBehavior = [.transient, .ignoresCycle]
-    window.setFrame(frame, display: false)
-    guard window.frame == frame, let view = window.contentView else { return nil }
+    window = NSPanel(overlaying: screen, level: .normal)
+    guard window.frame == screen.visibleFrame, let view = window.contentView else { return nil }
     let root = CALayer()
     view.layer = root
     view.wantsLayer = true

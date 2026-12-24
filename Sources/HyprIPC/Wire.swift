@@ -62,27 +62,7 @@ package enum Wire {
         throw CommandError("Expected named arguments")
       }
       let values = mcp ? params["arguments"] as? Message ?? [:] : params
-      guard Set(values.keys) == Set(command.fields) else {
-        throw CommandError("Invalid parameters")
-      }
-      var args = [command.name]
-      let properties = mcp ? command.properties : [:]
-      for field in command.fields {
-        if mcp, !matches(values[field], schema: properties[field] as? Message) {
-          throw CommandError("Invalid value for " + field)
-        }
-        if let value = values[field] as? String {
-          args.append(value)
-        } else if !command.stringFields.contains(field), let value = values[field] as? NSNumber {
-          args.append(
-            CFGetTypeID(value) == CFBooleanGetTypeID() ? String(value.boolValue) : value.stringValue
-          )
-        } else if command.schemas[field] != nil, let value = values[field] as? Message {
-          args.append(try encode(value))
-        } else {
-          throw CommandError("Invalid value")
-        }
-      }
+      let args = try arguments(for: command, from: values, mcp: mcp)
       try validate(command, args)
       code = -32000
       let result = try execute(args)
@@ -99,9 +79,31 @@ package enum Wire {
     return try? encode(response)
   }
 
-  /// MCP passes JSON values. The local protocol also accepts the CLI's textual form.
-  private static func matches(_ value: Any?, schema: Message?) -> Bool {
-    let type = schema?["type"] as? String
+  /// Bring named values into the order of the command line. MCP passes JSON values that match the
+  /// schema. The local protocol also accepts the CLI's textual form.
+  private static func arguments(for command: Action, from values: Message, mcp: Bool) throws
+    -> [String]
+  {
+    guard Set(values.keys) == Set(command.fields) else { throw CommandError("Invalid parameters") }
+    let properties = command.properties
+    return try [command.name]
+      + command.fields.map { field in
+        let type = (properties[field] as? Message)?["type"] as? String
+        if mcp, !matches(values[field], type: type) {
+          throw CommandError("Invalid value for " + field)
+        }
+        switch values[field] {
+        case let value as String: return value
+        case let value as NSNumber where type != "string":
+          return CFGetTypeID(value) == CFBooleanGetTypeID()
+            ? String(value.boolValue) : value.stringValue
+        case let value as Message where command.schemas[field] != nil: return try encode(value)
+        default: throw CommandError("Invalid value")
+        }
+      }
+  }
+
+  private static func matches(_ value: Any?, type: String?) -> Bool {
     if value is String { return type == "string" }
     if value is Message { return type == "object" }
     guard let number = value as? NSNumber else { return false }

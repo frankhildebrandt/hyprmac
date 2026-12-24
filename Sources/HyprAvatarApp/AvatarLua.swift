@@ -2,7 +2,6 @@ import HyprConfig
 
 extension AvatarSettings {
   /// Lights, props, the voice and watched projects are plain Lua tables. They travel as JSON and use the same checks as MCP.
-  /// Every row starts with the line of its call.
   static let declarations =
     AppShortcuts.declaration + "\n" + #"""
       local function json(value)
@@ -44,16 +43,6 @@ extension AvatarSettings {
           "Expected watch(name, { ... })")
         record("watch")(name, json(sources))
       end
-      local function located(declare)
-        return function(...)
-          local caller = debug.getinfo(2, "Sl")
-          local line = caller and caller.source == "@config.lua" and caller.currentline
-          declare(...)
-          lines[#lines] = (line or "").."\t"..lines[#lines]
-        end
-      end
-      setfenv(config, {option=located(record("option")),bind=located(bind),light=located(light),prop=located(prop),
-        voice=located(voice),watch=located(watch),pairs=pairs,ipairs=ipairs,
-        tostring=tostring,tonumber=tonumber,math=math,string=string,table=table})
+      setfenv(config, withLibrary({option=record("option"),bind=bind,light=light,prop=prop,voice=voice,watch=watch}))
       """#
 }

@@ -4,20 +4,18 @@ package struct Action: Equatable, Sendable {
   package let name: String
   package let fields: [String]
   package let description: String
-  package let stringFields: Set<String>
-  /// Explicit field schemas take precedence over string declarations and default types.
+  /// Explicit field schemas take precedence over the choices and the default types.
   package let schemas: [String: String]
   package let fromCatalog: Bool
   private let choices: [String: [String]]
 
   package init(
-    _ name: String, _ fields: [String], _ description: String, stringFields: Set<String> = [],
+    _ name: String, _ fields: [String], _ description: String,
     schemas: [String: String] = [:], choices: [String: [String]] = [:], fromCatalog: Bool = false
   ) {
     self.name = name
     self.fields = fields
     self.description = description
-    self.stringFields = stringFields
     self.schemas = schemas
     self.fromCatalog = fromCatalog
     self.choices = choices
@@ -41,8 +39,6 @@ package struct Action: Equatable, Sendable {
         properties[field] = try? Wire.decode(schema)
       } else if let values = choices[field] {
         properties[field] = ["type": "string", "enum": values] as Message
-      } else if stringFields.contains(field) {
-        properties[field] = ["type": "string"]
       } else {
         properties[field] = Self.property(field)
       }

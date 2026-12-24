@@ -5,8 +5,7 @@ public enum TerminalScrollCommand: Equatable, Sendable {
 
   package static let action = Action(
     "terminal.scroll", ["rows"],
-    "Scroll the focused terminal by -10000…10000 nonzero rows, or go to top or bottom.",
-    stringFields: ["rows"])
+    "Scroll the focused terminal by -10000…10000 nonzero rows, or go to top or bottom.")
 
   package init(_ args: [String]) throws {
     guard args.count == 2, args.first == Self.action.name else {

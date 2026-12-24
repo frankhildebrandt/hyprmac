@@ -13,28 +13,11 @@ import Testing
     var settings = Settings()
     try settings.apply(["bind", "ctrl+alt+x", name])
     #expect(settings.bindings["ctrl+alt+x"] == [name])
-    let call = """
-      {"jsonrpc":"2.0","id":9,"method":"tools/call",
-       "params":{"name":"terminal_\(verb)","arguments":{}}}
-      """
-    var actions: [[String]] = []
-    let reply = RPC.reply(call, mcp: true) { args in
-      actions.append(args)
-      return ["accepted": true]
-    }
-    #expect(reply?.contains("accepted") == true)
-    let extra = call.replacingOccurrences(of: "{}", with: #"{"text":"hello"}"#)
-    let bad = RPC.reply(extra, mcp: true) {
-      actions.append($0)
-      return [:]
-    }
-    #expect(bad?.contains("-32602") == true)
-    let desktop = RPC.reply(cli, mcp: false) {
-      actions.append($0)
-      return [:]
-    }
-    #expect(desktop?.contains("-32601") == true)
-    #expect(actions == [[name]])
+    #expect(try mcpCall("terminal_" + verb).args == [[name]])
+    let extra = try mcpCall("terminal_" + verb, ["text": "hello"])
+    #expect(extra.args.isEmpty && extra.error == -32602)
+    let desktop = try Dispatched(cli, mcp: false)
+    #expect(desktop.args.isEmpty && desktop.error == -32601)
   }
 }
 

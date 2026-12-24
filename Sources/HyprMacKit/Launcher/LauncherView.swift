@@ -66,16 +66,11 @@ struct LauncherView: View {
   }
 
   private func row(_ entry: LauncherEntry, selected: Bool) -> some View {
-    Button {
-      finish(entry)
-    } label: {
-      PickerLabel(
-        icon: entry.kind.symbol, image: entry.bundle.flatMap(AppIcons.icon), title: entry.title,
-        subtitle: entry.subtitle.isEmpty ? text(entry.kind.label) : entry.subtitle,
-        action: entry.detail, selected: selected)
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(selected ? .isSelected : [])
+    PickerRow(
+      icon: entry.kind.symbol, image: entry.bundle.flatMap(AppIcons.icon), title: entry.title,
+      subtitle: entry.subtitle.isEmpty ? text(entry.kind.label) : entry.subtitle,
+      action: entry.detail, selected: selected
+    ) { finish(entry) }
   }
 }
 

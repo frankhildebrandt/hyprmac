@@ -2,8 +2,7 @@
 public struct TerminalToolCommand: Equatable, Sendable {
   package static let action = Action(
     "app.open_terminal_tool", ["name"],
-    "Open a named tool from the personal HyprTerm configuration.",
-    stringFields: ["name"])
+    "Open a named tool from the personal HyprTerm configuration.")
   public let name: String
 
   package init(_ name: String) throws {

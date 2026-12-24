@@ -13,28 +13,11 @@ import Testing
     let request = try Client.request(["voice", verb])
     #expect(try Wire.decode(request)["method"] as? String == name)
     #expect(throws: CommandError.self) { try Client.request([name, "recording"]) }
-    let mcp = """
-      {"jsonrpc":"2.0","id":9,"method":"tools/call",
-       "params":{"name":"voice_\(verb)","arguments":{}}}
-      """
-    var actions: [[String]] = []
-    let reply = RPC.reply(mcp, mcp: true) { args in
-      actions.append(args)
-      return ["accepted": true]
-    }
-    #expect(reply?.contains("accepted") == true)
-    let extra = mcp.replacingOccurrences(of: "{}", with: #"{"token":"private"}"#)
-    let bad = RPC.reply(extra, mcp: true) {
-      actions.append($0)
-      return [:]
-    }
-    #expect(bad?.contains("-32602") == true)
-    let desktop = RPC.reply(request, mcp: false) {
-      actions.append($0)
-      return [:]
-    }
-    #expect(desktop?.contains("-32601") == true)
-    #expect(actions == [[name]])
+    #expect(try mcpCall("voice_" + verb).args == [[name]])
+    let extra = try mcpCall("voice_" + verb, ["token": "private"])
+    #expect(extra.args.isEmpty && extra.error == -32602)
+    let desktop = try Dispatched(request, mcp: false)
+    #expect(desktop.args.isEmpty && desktop.error == -32601)
   }
 }
 
@@ -65,16 +48,7 @@ import Testing
     #expect(request["method"] as? String == name)
     #expect(request["params"] as? [String: String] == fields)
     #expect(throws: CommandError.self) { try Client.request(["voice"] + args + ["private"]) }
-    let call = try Wire.encode([
-      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
-      "params": ["name": "voice_" + args[0], "arguments": fields] as Message,
-    ])
-    var actions = [[String]]()
-    _ = RPC.reply(call, mcp: true) {
-      actions.append($0)
-      return ["confirmationRequired": true]
-    }
-    #expect(actions == [[name] + args.dropFirst()])
+    #expect(try mcpCall("voice_" + args[0], fields).args == [[name] + args.dropFirst()])
   }
 }
 
@@ -103,18 +77,10 @@ import Testing
     let cli = try Client.request(["voice", "word", verb] + values)
     #expect(try Wire.decode(cli)["method"] as? String == name)
     #expect(try Wire.decode(cli)["params"] as? [String: String] == fields)
-    let mcp = try Wire.encode([
-      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
-      "params": ["name": "voice_word_" + verb, "arguments": fields] as Message,
-    ])
-    var requests: [[String]] = []
-    let reply = RPC.reply(mcp, mcp: true) {
-      requests.append($0)
-      return ["confirmationRequired": true]
-    }
-    #expect(requests == [[name] + values])
-    #expect(reply?.contains("confirmationRequired") == true)
-    #expect(reply?.contains("HyprVoice") == false)
+    let call = try mcpCall("voice_word_" + verb, fields)
+    #expect(call.args == [[name] + values])
+    #expect(call.reply.contains("accepted"))
+    #expect(!call.reply.contains("HyprVoice"))
   }
 }
 
@@ -147,10 +113,8 @@ import Testing
     ("voice.word.favorite", "favorite", ["on", "off"]),
   ] {
     let command = try #require(Command.all.first { $0.name == name })
-    let input = try #require(command.schema["inputSchema"] as? Message)
-    let fields = try #require(input["properties"] as? Message)
-    let option = try #require(fields[field] as? Message)
-    #expect(option["enum"] as? [String] == choices)
+    let input = try command.field()
+    #expect(try command.field(field)["enum"] as? [String] == choices)
     #expect((input["required"] as? [String])?.contains(field) == true)
     #expect(input["additionalProperties"] as? Bool == false)
   }
@@ -158,26 +122,15 @@ import Testing
 
 @Test func voiceContextHasItsOwnModesAcrossMCPAndCLI() throws {
   let command = try #require(Command.all.first { $0.name == "voice.context" })
-  let input = try #require(command.schema["inputSchema"] as? Message)
-  let fields = try #require(input["properties"] as? Message)
-  let mode = try #require(fields["mode"] as? Message)
   let modes = ["off", "local", "cloud", "lua"]
-  #expect(mode["enum"] as? [String] == modes)
+  #expect(try command.field("mode")["enum"] as? [String] == modes)
   for choice in modes {
     let args = ["voice", "context", "com.example.chat", choice]
     let line = try Client.request(args)
     let params = ["bundle": "com.example.chat", "mode": choice]
     #expect(try Wire.decode(line)["params"] as? [String: String] == params)
-    let request = try Wire.encode([
-      "jsonrpc": "2.0", "id": 9, "method": "tools/call",
-      "params": ["name": "voice_context", "arguments": params] as Message,
-    ])
-    var actions = [[String]]()
-    _ = RPC.reply(request, mcp: true) {
-      actions.append($0)
-      return ["confirmationRequired": true]
-    }
-    #expect(actions == [["voice.context", "com.example.chat", choice]])
+    let call = try mcpCall("voice_context", params)
+    #expect(call.args == [["voice.context", "com.example.chat", choice]])
   }
   for (bundle, value) in [("*", "cloud"), ("team", "toggle"), ("app", "on"), ("app", "yes")] {
     #expect(throws: CommandError.self) { _ = try Client.request(["voice.context", bundle, value]) }

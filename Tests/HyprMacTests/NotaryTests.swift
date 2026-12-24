@@ -18,17 +18,13 @@ import Testing
   esac
   """.write(to: xcrun, atomically: true, encoding: .utf8)
   try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: xcrun.path)
-  let scripts = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-    .deletingLastPathComponent().appending(path: "scripts/dmg")
-  let process = Process()
-  process.executableURL = URL(filePath: "/usr/bin/python3")
-  process.currentDirectoryURL = root
-  process.environment = ["PATH": root.path, "PYTHONPATH": scripts.path]
-  process.arguments = ["-c", "from notary import notarize; notarize('example.dmg', 'Test')"]
-  process.standardError = FileHandle.nullDevice
-  try process.run()
-  process.waitUntilExit()
-  #expect(process.terminationStatus == 1)
+  let result = try run(
+    "/usr/bin/python3",
+    ["-c", "from notary import notarize; notarize('example.dmg', 'Test')"], in: root,
+    environment: [
+      "PATH": root.path, "PYTHONPATH": project.appending(path: "scripts/dmg").path,
+    ], capturesErrors: true)
+  #expect(result.status == 1)
   let calls = try String(contentsOf: root.appending(path: "calls"), encoding: .utf8)
   #expect(calls == "notarytool submit\nnotarytool wait\n")
 }

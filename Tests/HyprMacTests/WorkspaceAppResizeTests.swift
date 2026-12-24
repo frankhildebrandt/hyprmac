@@ -17,8 +17,7 @@ extension WorkspaceAppTests {
     #expect(desktop.frames(gap: 0)["b"]?.height == 300)
     #expect(desktop.frames(gap: 0)["extra"]?.height == 900)
 
-    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
-    desktop = try Snapshot.read(data, session: "boot").desktop
+    desktop = try restarted(desktop)
     try connect(&desktop, rows: rows)
     #expect(desktop.frames(gap: 0) == full)
     desktop.hidden = ["a"]
@@ -89,8 +88,7 @@ extension WorkspaceAppTests {
     for id in ["a", "b", "c"] { open(id, in: &desktop) }
     desktop.hidden = ["c"]
     try desktop.execute(["layout.ratio", "0.1"])
-    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
-    desktop = try Snapshot.read(data, session: "boot").desktop
+    desktop = try restarted(desktop)
     try connect(&desktop, rows: "a,b,c")
     #expect(desktop.frames(gap: 0)["a"]?.height == 80)
     desktop.hidden = ["c"]

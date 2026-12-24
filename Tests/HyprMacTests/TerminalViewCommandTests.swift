@@ -10,17 +10,8 @@ import Testing
     let json = try Wire.decode(line)
     #expect(json["method"] as? String == "terminal.view.open")
     #expect(json["params"] as? [String: String] == ["section": tab])
-    let request = """
-      {"jsonrpc":"2.0","id":9,"method":"tools/call",
-       "params":{"name":"terminal_view_open","arguments":{"section":"\(tab)"}}}
-      """
-    var actions: [[String]] = []
-    let reply = RPC.reply(request, mcp: true) {
-      actions.append($0)
-      return ["accepted": true]
-    }
-    #expect(reply?.contains("accepted") == true)
-    #expect(actions == [["terminal.view.open", tab]])
+    let call = try mcpCall("terminal_view_open", ["section": tab])
+    #expect(call.args == [["terminal.view.open", tab]])
   }
   #expect(throws: CommandError.self) { try Client.request(["terminal.view.open", "window"]) }
 }

@@ -6,17 +6,12 @@ import Testing
 @testable import HyprMacKit
 
 @Test func anAgentAndTheCommandLineSendTheSameScene() throws {
-  let request =
-    #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"avatar_scene_set","arguments":{"scene":{"ambient":0.5,"spots":[{"id":"key"}]}}}}"#
-  var received: [String] = []
-  let reply = RPC.reply(request, mcp: true) { args in
-    received = args
-    return [:]
-  }
-  #expect(reply?.contains("error") == false)
   let scene = #"{"ambient":0.5,"spots":[{"id":"key"}]}"#
-  #expect(received == ["avatar.scene.set", scene])
-  #expect(try Client.request(["avatar", "scene", "set", scene]) == Client.request(received))
+  let call = try mcpCall("avatar_scene_set", ["scene": Wire.decode(scene)])
+  #expect(call.args == [["avatar.scene.set", scene]])
+  #expect(
+    try Client.request(["avatar", "scene", "set", scene])
+      == Client.request(#require(call.args.first)))
 }
 
 @Test func aSceneMayBeLongerThanAnOrdinaryArgument() throws {
@@ -30,9 +25,7 @@ import Testing
 
 @Test func theSceneToolDescribesItsStructureAndLimits() throws {
   let command = try #require(Command.all.first { $0.name == "avatar.scene.set" })
-  let input = try #require(command.schema["inputSchema"] as? Object)
-  let scene = try #require((input["properties"] as? Object)?["scene"] as? Object)
-  let fields = try #require(scene["properties"] as? Object)
+  let fields = try #require(command.field("scene")["properties"] as? Object)
   #expect(Set(fields.keys) == ["ambient", "backdrop", "spots", "removeSpots", "duration"])
   #expect((fields["ambient"] as? Object)?["maximum"] as? Double == 1.5)
 }
@@ -45,16 +38,11 @@ import Testing
 }
 
 @Test func theLuaConfigurationChecksAvatarBindingsWhileLoading() throws {
-  let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-  defer { try? FileManager.default.removeItem(at: file) }
-  var settings = Settings()
-  try #"bind("ctrl+alt+a", "avatar.gesture", "wave")"#.write(
-    to: file, atomically: true, encoding: .utf8)
-  try settings.reload(file)
+  let settings = try Settings.load(#"bind("ctrl+alt+a", "avatar.gesture", "wave")"#)
   #expect(settings.bindings["ctrl+alt+a"] == ["avatar.gesture", "wave"])
-  try #"bind("ctrl+alt+a", "avatar.gesture", "fly")"#.write(
-    to: file, atomically: true, encoding: .utf8)
-  #expect(throws: CommandError.self) { try settings.reload(file) }
+  #expect(throws: CommandError.self) {
+    try Settings.load(#"bind("ctrl+alt+a", "avatar.gesture", "fly")"#)
+  }
 }
 
 @MainActor @Test func onlyActivationStartsHyprAvatar() async throws {
@@ -111,14 +99,11 @@ import Testing
 @Test func theDisplayAndDeckToolsExplainEachProjectionAndSlideTransition() throws {
   for (name, field) in [("avatar.display.set", "display"), ("avatar.deck.open", "deck")] {
     let command = try #require(Command.all.first { $0.name == name })
-    let input = try #require(command.schema["inputSchema"] as? Object)
-    let argument = try #require((input["properties"] as? Object)?[field] as? Object)
-    let fields = try #require(argument["properties"] as? Object)
     for (key, values) in [
       "projection": ["unfold", "scan", "tiles", "line"],
       "transition": ["dissolve", "wipe", "slide", "cut"],
     ] {
-      let choice = try #require(fields[key] as? Object)
+      let choice = try command.field(field, key)
       #expect(choice["enum"] as? [String] == values)
       let help = try #require(choice["description"] as? String)
       for value in values { #expect(help.contains(value)) }
@@ -129,10 +114,7 @@ import Testing
 @Test(arguments: Card.Chart.Kind.allCases)
 func anAgentLearnsWhichChartFitsItsQuestion(_ kind: Card.Chart.Kind) throws {
   let command = try #require(Command.all.first { $0.name == "avatar.display.set" })
-  var schema = try #require(command.schema["inputSchema"] as? Object)
-  for name in ["display", "card", "chart", "kind"] {
-    schema = try #require((schema["properties"] as? Object)?[name] as? Object)
-  }
+  let schema = try command.field("display", "card", "chart", "kind")
   let help = try #require(schema["description"] as? String)
   #expect(help.contains("\(kind.rawValue) (up to \(kind.limit) "), "\(help)")
 }

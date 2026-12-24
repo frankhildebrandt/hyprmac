@@ -20,7 +20,9 @@ struct ClientRequest {
     command = action
     let params = Dictionary(uniqueKeysWithValues: zip(action.fields, values))
     line = try Wire.encode(["jsonrpc": "2.0", "id": 1, "method": action.name, "params": params])
-    guard line.utf8.count <= 1_048_576 else { throw CommandError("Message too large") }
+    guard line.utf8.count <= LocalSocket.messageLimit else {
+      throw CommandError("Message too large")
+    }
   }
 }
 

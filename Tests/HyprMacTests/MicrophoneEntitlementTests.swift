@@ -1,15 +1,9 @@
 import Foundation
 import Testing
 
-private let project = URL(filePath: #filePath).deletingLastPathComponent()
-  .deletingLastPathComponent().deletingLastPathComponent()
-
 /// Sign a harmless copy ad hoc and let the release scripts inspect it.
 private func inspect(entitlements: String) throws -> (status: Int32, output: String) {
-  let process = Process()
-  process.currentDirectoryURL = project.appending(path: "scripts/dmg")
-  process.executableURL = URL(filePath: "/usr/bin/python3")
-  process.arguments = [
+  let arguments = [
     "-c",
     """
     import shutil, tempfile
@@ -22,14 +16,10 @@ private func inspect(entitlements: String) throws -> (status: Int32, output: Str
         check_microphone(tool)
     """,
   ]
-  process.environment = ["PATH": "/usr/bin:/bin"]
-  let pipe = Pipe()
-  process.standardOutput = pipe
-  process.standardError = pipe
-  try process.run()
-  let output = pipe.fileHandleForReading.readDataToEndOfFile()
-  process.waitUntilExit()
-  return (process.terminationStatus, String(decoding: output, as: UTF8.self))
+  let result = try run(
+    "/usr/bin/python3", arguments, in: project.appending(path: "scripts/dmg"),
+    environment: ["PATH": "/usr/bin:/bin"], capturesErrors: true)
+  return (result.status, String(decoding: result.output, as: UTF8.self))
 }
 
 @Test func hyprVoiceIsSignedWithTheMicrophoneEntitlement() throws {

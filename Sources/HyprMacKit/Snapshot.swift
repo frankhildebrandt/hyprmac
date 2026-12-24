@@ -2,8 +2,7 @@ import Foundation
 
 struct Snapshot: Codable {
   var version = 1
-  private var tiling: Bool?
-  var resumeTiling: Bool { tiling ?? false }
+  var tiling: Bool
   var session: String
   var minimized: Set<String>
   var active: String
@@ -11,7 +10,7 @@ struct Snapshot: Codable {
   var spaces: [String: Workspace]
   private var relocationSources: [String: NativeDesktop]?
 
-  init(desktop: Desktop, session: String, minimized: Set<String>, tiling: Bool? = nil) {
+  init(desktop: Desktop, session: String, minimized: Set<String>, tiling: Bool = false) {
     self.tiling = tiling
     self.session = session
     self.minimized = minimized

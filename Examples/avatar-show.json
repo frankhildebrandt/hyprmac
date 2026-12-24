@@ -54,8 +54,8 @@
       "card": {
         "title": "Wer macht was?",
         "table": {
-          "columns": ["Wer", "Aufgabe", "Folien"],
-          "rows": [["Agent", "Schreibt den Ablauf", "10"], ["Axo", "Trägt ihn vor", "10"], ["Du", "Schaust zu", "0"]]
+          "columns": ["Wer", "Aufgabe", "Werkzeug"],
+          "rows": [["Agent", "Schreibt den Ablauf", "MCP"], ["Axo", "Trägt ihn vor", "Stimme"], ["Du", "Schaust zu", "Augen"]]
         }
       },
       "size": "large",

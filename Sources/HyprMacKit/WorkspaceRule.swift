@@ -1,6 +1,6 @@
 import Foundation
 
-struct AppRow: Codable, Equatable {
+struct AppRow: Equatable {
   let apps: [String]
   let weight: Double
 
@@ -15,7 +15,7 @@ struct AppRow: Codable, Equatable {
       for app in apps {
         try Command.validateBundle(app)
         guard seen.insert(app).inserted else {
-          throw CommandError("Duplicate workspace app: " + app)
+          throw CommandError("Duplicate workspace app")
         }
       }
       return AppRow(apps: apps, weight: weight)
@@ -23,13 +23,13 @@ struct AppRow: Codable, Equatable {
   }
 }
 
-struct WorkspaceApps: Codable, Equatable {
+struct WorkspaceApps: Equatable {
   let rows: [AppRow]
   /// Only explicit window rules above the declaration can override a free place.
   let precedingRules: [Rule]
 }
 
-struct WorkspaceRule: Codable, Equatable {
+struct WorkspaceRule: Equatable {
   let monitor: String
   let layout: Layout
   var ruleIndex = 0

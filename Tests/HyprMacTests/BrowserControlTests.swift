@@ -9,22 +9,10 @@ import Testing
   let request = try RPC.decode(cli)
   #expect(request["method"] as? String == "browser.window.activate")
   #expect(request["params"] as? [String: String] == ["window": "Development"])
-  let mcp = """
-    {"jsonrpc":"2.0","id":9,"method":"tools/call",
-    "params":{"name":"browser_window_activate","arguments":{"window":"Development"}}}
-    """.replacingOccurrences(of: "\n", with: "")
-  var received: [[String]] = []
-  let reply = RPC.reply(mcp, mcp: true) {
-    received.append($0)
-    return ["ok": true]
-  }
-  #expect(reply?.contains("result") == true)
-  let rejected = RPC.reply(cli, mcp: false) {
-    received.append($0)
-    return [:]
-  }
-  #expect(rejected?.contains("-32601") == true)
-  #expect(received == [["browser.window.activate", "Development"]])
+  let call = try mcpCall("browser_window_activate", ["window": "Development"])
+  #expect(call.args == [["browser.window.activate", "Development"]])
+  let rejected = try Dispatched(cli, mcp: false)
+  #expect(rejected.args.isEmpty && rejected.error == -32601)
 }
 
 @Test func aBrowserRequestReachesOnlyItsOwnRunningServer() throws {
@@ -79,10 +67,7 @@ import Testing
 
 @Test func mcpAdvertisesExactlyTheTwoPinScopesUnderstoodByTheCLI() throws {
   let command = try Command.parse(["browser.tab.pin", "Docs", "current", "window"])
-  let schema = try #require(command.schema["inputSchema"] as? Object)
-  let fields = try #require(schema["properties"] as? Object)
-  let scope = try #require(fields["scope"] as? Object)
-  #expect(scope["enum"] as? [String] == ["workspace", "window"])
+  #expect(try command.field("scope")["enum"] as? [String] == ["workspace", "window"])
   #expect(throws: CommandError.self) {
     try Client.request(["browser", "tab", "pin", "Docs", "current", "global"])
   }
@@ -94,21 +79,9 @@ import Testing
   let request = try RPC.decode(cli)
   let params = try #require(request["params"] as? [String: String])
   #expect(params == ["window": "Docs", "placement": "window", "link": link])
-  let mcp = try RPC.encode([
-    "jsonrpc": "2.0", "id": 9, "method": "tools/call",
-    "params": ["name": "browser_t3_open", "arguments": params] as Object,
-  ])
-  var calls: [[String]] = []
-  _ = RPC.reply(mcp, mcp: true) {
-    calls.append($0)
-    return [:]
-  }
-  #expect(calls == [["browser.t3.open", "Docs", "window", link]])
-  let command = try Command.parse(calls[0])
-  let schema = try #require(command.schema["inputSchema"] as? Object)
-  let fields = try #require(schema["properties"] as? Object)
-  let placement = try #require(fields["placement"] as? Object)
-  #expect(placement["enum"] as? [String] == ["tab", "window"])
+  let args = ["browser.t3.open", "Docs", "window", link]
+  #expect(try mcpCall("browser_t3_open", params).args == [args])
+  #expect(try Command.parse(args).field("placement")["enum"] as? [String] == ["tab", "window"])
 }
 
 @MainActor @Test func aGlobalBrowserUpdateBindingUsesTheRunningBrowserOnly() async throws {

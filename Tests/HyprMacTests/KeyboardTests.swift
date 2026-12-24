@@ -4,15 +4,8 @@ import Testing
 
 @testable import HyprMacKit
 
-private func keyboardDesktop() -> Desktop {
-  var d = Desktop()
-  d.connect(["main": CGRect(x: 0, y: 30, width: 1400, height: 1000)])
-  for id in ["one", "two", "three"] { d.add(id, on: "main") }
-  return d
-}
-
 @Test func arrowsFocusTheAdjacentTileInScreenCoordinates() throws {
-  var d = keyboardDesktop()
+  var d = Desktop.tiled()
   let positions = d.frames(gap: 8)
   try d.execute(["window.focus", "three"])
   try d.execute(["window.focus", "up"], frames: positions)
@@ -52,7 +45,7 @@ private func keyboardDesktop() -> Desktop {
 
 @Test func swappingByDirectionKeepsTheGrabbedTileFocusedAndTheOtherLayoutUnchanged() throws {
   for layout in [Layout.dwindle, .master] {
-    var d = keyboardDesktop()
+    var d = Desktop.tiled()
     let other = layout == .dwindle ? "master" : "dwindle"
     try d.execute(["layout.set", other])
     let previous = d.frames(gap: 8)
@@ -75,15 +68,12 @@ private func keyboardDesktop() -> Desktop {
   #expect(request["method"] as? String == "window.swap")
   let command = try Command.parse(["window.swap", "focused", "right"])
   #expect(command.tool == "window_swap")
-  let schema = try #require(command.schema["inputSchema"] as? Object)
-  let fields = try #require(schema["properties"] as? Object)
-  let direction = try #require(fields["direction"] as? Object)
-  #expect(direction["enum"] as? [String] == ["left", "right", "up", "down"])
+  #expect(try command.field("direction")["enum"] as? [String] == ["left", "right", "up", "down"])
   #expect(throws: CommandError.self) { try Command.parse(["window.swap", "focused", "north"]) }
 }
 
 @Test func monitorMoveRetilesOnlyTheSourceAndNearestVisibleDestinationAndFollowsFocus() throws {
-  var d = keyboardDesktop()
+  var d = Desktop.tiled()
   d.connect([
     "left": CGRect(x: -1000, y: 110, width: 1000, height: 840),
     "main": d.areas["main"]!, "right": CGRect(x: 1400, y: -250, width: 700, height: 1500),
@@ -108,7 +98,7 @@ private func keyboardDesktop() -> Desktop {
 
 @Test func resizeStepsGrowOrShrinkTheFocusedTileEvenAtTheRightAndBottomEdges() throws {
   for layout in [Layout.dwindle, .master] {
-    var d = keyboardDesktop()
+    var d = Desktop.tiled()
     d.current.layout = layout
     let original = d.frames(gap: 8)
     let last = try #require(original["three"])
@@ -129,9 +119,7 @@ private func keyboardDesktop() -> Desktop {
 @Test func resizeStepAcceptsWholePointsAndRejectsInvalidLuaArguments() throws {
   let command = try Command.parse(["window.resize_step", "focused", "down", "40"])
   #expect(command.tool == "window_resize_step")
-  let schema = try #require(command.schema["inputSchema"] as? Object)
-  let fields = try #require(schema["properties"] as? Object)
-  #expect((fields["points"] as? Object)?["type"] as? String == "integer")
+  #expect(try command.field("points")["type"] as? String == "integer")
   for bad in ["-40", "0", "1", "1.5", "nan", "true"] {
     #expect(throws: CommandError.self) {
       try Command.parse(["window.resize_step", "focused", "left", bad])
@@ -140,7 +128,7 @@ private func keyboardDesktop() -> Desktop {
 }
 
 @Test func resizingAFloatingWindowKeepsItsOriginAndLeavesTilesAlone() throws {
-  var d = keyboardDesktop()
+  var d = Desktop.tiled()
   try d.execute(["window.set_floating", "three", "true"])
   let before = d.frames(gap: 8)
   let original = try #require(before["three"])

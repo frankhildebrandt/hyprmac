@@ -29,6 +29,7 @@ extension NativeDesktopTests {
     for id in ["a", "b", "c"] { d.add(id, on: "left") }
     try d.execute(["window.set_floating", "c", "true"])
     let floating = d.current.floating["c"]
+    d.forgetLocations()
     let snapshot = try Snapshot(desktop: d, session: "boot", minimized: []).data()
     var restored = try Snapshot.read(snapshot, session: "boot").desktop
     restored.connect(screens, native: first)
@@ -80,6 +81,7 @@ extension NativeDesktopTests {
     d.connect(screens)
     d.add("a", on: "left")
     try d.execute(["window.move", "a", "legacy"])
+    d.forgetLocations()
     d.connect(screens, native: first)
     d.assign("a", to: NativeDesktop(display: "left", uuid: "work"), in: monitor)
     #expect(d.owner(of: "a") == "legacy")
@@ -108,6 +110,7 @@ extension NativeDesktopTests {
     d.add("42-10-95", on: "left")
     try d.execute(["window.set_floating", "42-10-95", "true"])
     let frame = d.current.floating["42-10-95"]
+    d.forgetLocations()
     d.connect(screens, native: first)
     let hidden = NativeDesktop(display: "left", uuid: "mail")
     let missing = d.resolveMissingWindows(seen: ["42-10-94"], running: [42: 10], unreadable: []) {

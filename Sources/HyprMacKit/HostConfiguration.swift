@@ -1,11 +1,11 @@
 import Foundation
 import HyprConfig
+import HyprIPC
 
 extension Host: HotKeyReceiver {
   func reload() throws {
     do {
-      var candidate = Settings()
-      try candidate.reload(Paths.config)
+      let candidate = try Settings.read(Paths.config)
       if testPID == nil && enabled { try keys.replace(candidate.bindings) }
       let placementChanged = candidate.workspaceRules != settings.workspaceRules
       let languageChanged = candidate.language != settings.language
@@ -24,7 +24,7 @@ extension Host: HotKeyReceiver {
   }
 
   package func performCommand(_ args: [String]) {
-    guard OtherApp(args) == nil else { return perform([args]) }
+    guard ToolApp.other(for: args) == nil else { return perform([args]) }
     do { _ = try execute(args) } catch {
       diagnostics.commandFailed(args, message: error.localizedDescription)
     }
@@ -36,7 +36,11 @@ extension Host: HotKeyReceiver {
     Task {
       for args in steps {
         do {
-          if let app = OtherApp(args) { try await app.send(args) } else { _ = try execute(args) }
+          if let app = ToolApp.other(for: args) {
+            try await app.send(args)
+          } else {
+            _ = try execute(args)
+          }
         } catch { return diagnostics.commandFailed(args, message: error.localizedDescription) }
       }
     }

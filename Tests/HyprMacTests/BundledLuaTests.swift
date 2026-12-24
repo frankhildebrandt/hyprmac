@@ -14,7 +14,7 @@ private func read(interpreter script: String) throws -> [[String]] {
   let executable = helpers.appending(path: "luajit")
   try ("#!/bin/sh\n" + script).write(to: executable, atomically: true, encoding: .utf8)
   try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path)
-  return try LuaReader.read(config, declarations: "", app: app)
+  return try LuaReader.declarations(in: config, program: "", app: app).map(\.fields)
 }
 
 @Test func aDistributedAppReadsItsConfigurationWithItsOwnInterpreter() throws {
@@ -22,7 +22,7 @@ private func read(interpreter script: String) throws -> [[String]] {
     interpreter: """
       test "$1" = -joff || exit 1
       read -r option
-      printf 'option\\t%s\\tfr\\n' "$option"
+      printf '1\\toption\\t%s\\tfr\\n' "$option"
       """)
   #expect(rows == [["option", "language", "fr"]])
 }

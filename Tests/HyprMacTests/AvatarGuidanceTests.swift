@@ -3,24 +3,16 @@ import Testing
 
 @testable import HyprMacKit
 
-private func tool(_ name: String) throws -> Object {
-  try #require(Command.all.first { $0.tool == name }?.schema)
-}
-
-private func field(_ tool: Object, _ path: String...) throws -> Object {
-  var schema = try #require(tool["inputSchema"] as? Object)
-  for key in path {
-    schema = try #require((schema["properties"] as? Object)?[key] as? Object)
-  }
-  return schema
+private func tool(_ name: String) throws -> Command {
+  try #require(Command.all.first { $0.tool == name })
 }
 
 @Test func theDisplayExplainsWhenToChooseEachCardAndChart() throws {
   let display = try tool("avatar_display_set")
-  let summary = try #require(display["description"] as? String)
-  let card = try field(display, "display", "card")
+  let summary = try #require(display.schema["description"] as? String)
+  let card = try display.field("display", "card")
   let fields = try #require(card["properties"] as? Object)
-  let kind = try field(display, "display", "card", "chart", "kind")
+  let kind = try display.field("display", "card", "chart", "kind")
   let charts = try #require(kind["enum"] as? [String])
   let choices = [
     "title for a headline", "text for a quote", "items for lists", "number for one result",

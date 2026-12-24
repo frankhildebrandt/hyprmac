@@ -44,6 +44,47 @@ func withConfig(_ source: String, _ run: (URL) throws -> Void) throws {
   }
 }
 
+private func fault(_ source: String) throws -> String {
+  var message: String?
+  try withConfig(source) { url in
+    message = #expect(throws: CommandError.self) { try BrowserSettings.read(url) }?.message
+  }
+  return try #require(message)
+}
+
+@Test func aFaultyBrowserConfigurationNamesItsLineAndReason() throws {
+  for (source, message) in [
+    ("\noption('modus', 'vertical')", "2: Invalid browser option"),
+    ("workspace('a')\nworkspace('a')", "2: Duplicate browser workspace"),
+    ("window('a')\nwindow('a')", "2: Duplicate browser window"),
+    ("window('a')\nwindow('b', {workspace='c'})\nwindow('d')", "2: Undefined browser workspace"),
+    ("\nbind('x', 'browser.back', 'current')", "2: Invalid shortcut"),
+    (
+      "bind('cmd+j', 'browser.back', 'current')\nbind('cmd+j', 'browser.back', 'current')",
+      "2: Duplicate shortcut"
+    ),
+    ("\nbind('cmd+j', 'browser.unknown')", "2: Unknown browser command or invalid arguments"),
+  ] {
+    #expect(try fault(source) == "config.lua:" + message, "\(source)")
+  }
+}
+
+/// Everybody can read the error, and a configuration can hold private names.
+@Test func aFaultyBrowserConfigurationNeverRepeatsItsValues() throws {
+  let secret = "Secret42"
+  for source in [
+    "option('\(secret)', 1)", "option('mode', '\(secret)')", "option('language', '\(secret)')",
+    "option('search_engine', '\(secret)')", "bind('\(secret)', 'browser.back', 'current')",
+    "bind('cmd+j', '\(secret)')", "window('a', {workspace='\(secret)'})",
+    "window('a', {mode='\(secret)'})", "workspace('\(secret)') workspace('\(secret)')",
+    "window('\(secret)') window('\(secret)')", "window('\(secret) ')",
+  ] {
+    let message = try fault(source)
+    #expect(message.hasPrefix("config.lua:1: "), "\(source)")
+    #expect(!message.contains(secret), "\(source)")
+  }
+}
+
 @Test func keyboardBindingsRemainLocalUnlessLuaExplicitlyChoosesGlobalScope() throws {
   #expect(BrowserSettings().localBindings.isEmpty)
   #expect(BrowserSettings().globalBindings.isEmpty)

@@ -77,7 +77,7 @@ import HyprIPC
       if let saved = try state.load() {
         desktop = saved.desktop
         owned = saved.minimized
-        resumeTiling = saved.resumeTiling
+        resumeTiling = saved.tiling
       }
       loaded = true
       events.start(self)

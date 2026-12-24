@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-struct Animation: Codable {
+struct Animation {
   static let correction = Animation(layout: 0, move: 0, resize: 0)
 
   var layout = 300

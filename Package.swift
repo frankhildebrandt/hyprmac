@@ -55,12 +55,15 @@ let package = Package(
       ]),
     .testTarget(
       name: "LocalizationTests",
-      dependencies: ["HyprConfig", "HyprMacKit", "HyprBrowserKit", "HyprBrowserApp", "HyprT3"]),
+      dependencies: [
+        "HyprConfig", "HyprMacKit", "HyprBrowserKit", "HyprBrowserApp", "HyprBrowserControl",
+        "HyprT3",
+      ]),
     .testTarget(
       name: "HyprMacTests",
-      dependencies: ["HyprMacKit", "HyprIPC", "HyprConfig", "HyprWindowing"]),
+      dependencies: ["HyprMacKit", "HyprAvatarControl", "HyprIPC", "HyprConfig", "HyprWindowing"]),
     .testTarget(
       name: "HyprBrowserTests",
-      dependencies: ["HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig"]),
+      dependencies: ["HyprT3", "HyprBrowserKit", "HyprIPC", "HyprBrowserControl", "HyprConfig"]),
   ]
 )
