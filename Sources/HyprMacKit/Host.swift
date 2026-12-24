@@ -28,6 +28,7 @@ import HyprIPC
   let events = WindowEvents()
   let feedback = DragFeedback()
   let streams = WindowStreams()
+  let launcher = Launcher()
   var history = EventLog()
   var loaded = false
   let watcher = ConfigWatch()
@@ -60,8 +61,8 @@ import HyprIPC
     }
     do {
       server = try LocalServer(directory: Paths.directory) { [weak self] line in
-        DispatchQueue.main.sync {
-          RPC.reply(line, mcp: false) { args in
+        RPC.reply(line, mcp: false) { args in
+          try DispatchQueue.main.sync {
             guard let self else { throw CommandError("Server stopping") }
             return try self.execute(args)
           }

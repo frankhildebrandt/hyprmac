@@ -25,6 +25,11 @@ targets:
   HyprTerm:
     type: application
     platform: macOS
+    postBuildScripts:
+      - name: Export tool catalog
+        basedOnDependencyAnalysis: false
+        script: bash ../../../scripts/write-tool-catalog.sh
+        outputFiles: ["$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/HyprTools.json"]
     sources: [App, ../../../Updates]
     dependencies:
       - framework: ../../../.build/sparkle/sdk/Sparkle.xcframework

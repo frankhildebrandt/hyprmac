@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Box3, PerspectiveCamera, Scene, Vector3 } from 'three'
-import { framing } from '../src/camera.mjs'
+import { body, framing, sight } from '../src/camera.mjs'
 import { display } from '../src/display/display.mjs'
+import { border, placeAt } from '../src/display/layout.mjs'
 import { follow } from '../src/follow.mjs'
 import { footing } from '../src/speech/subtitle.mjs'
 
@@ -100,6 +101,30 @@ test('in a small room the camera stays inside and still shows everyone', () => {
     view.place(middle, 0, aspect, 1.5, props)
     assert.ok(camera.position.distanceTo(new Vector3(0, .8, 0)) < 3.2, label)
     for (const { box } of [{ box: figure }, ...props]) assertVisible(camera, box, label)
+  }
+})
+
+test('in a small room everyone stays visible wherever the figure stands', () => {
+  for (const z of [-1, .9, 2.5]) {
+    const camera = new PerspectiveCamera(), view = framing(camera), subject = { x: 0, z }
+    const sign = { id: 'sign', box: box(-1.2, 1.7, z - .2, 1.2, 3, z) }
+    view.set('auto', 0, 4)
+    view.place(subject, 9, .5625, 1.5, [sign])
+    view.place(subject, 30, .5625, 1.5, [sign])
+    assertVisible(camera, sign.box, `sign ${z}`)
+    assertVisible(camera, body(subject, 1.5), `figure ${z}`)
+  }
+})
+
+test('an upright display is never wider than a small room lets the camera see', () => {
+  for (const size of [0, 1, 2]) {
+    const { center, width, height, margin } = placeAt(size, .5625, 16 / 9, 'right', 1.5, sight(3.6, .5625))
+    const camera = new PerspectiveCamera(), view = framing(camera)
+    const panel = { id: 'display', margin, box: new Box3().setFromCenterAndSize(center, new Vector3(width + 2 * border, height + 2 * border, .2)) }
+    view.set('auto', 0, 3.6)
+    view.place(middle, 9, .5625, 1.5, [panel])
+    view.place(middle, 30, .5625, 1.5, [panel])
+    assertVisible(camera, panel.box, `display ${size}`)
   }
 })
 
@@ -218,7 +243,7 @@ test('opening and closing a cinema slide keeps the figure steady between frames 
         screen.set(time === 2 ? { source: 'slide', size: 'cinema', side: 'right', zoom: 1 } : undefined)
         await screen.settled()
       }
-      screen.draw(time, middle, aspect, 1.5)
+      screen.draw(time, middle, 1.5, { aspect })
       const bottom = screen.space.isEmpty() ? 0 : footing(aspect) * voice.at(time)
       view.place(middle, time, aspect, 1.5, screen.boxes(), false, { bottom })
       camera.updateMatrixWorld()

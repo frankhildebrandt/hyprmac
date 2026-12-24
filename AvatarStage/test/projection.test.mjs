@@ -60,7 +60,7 @@ test('the lens lights first and remains after fan and glass', async () => {
   const fan = scene.getObjectByName('Light fan')
   const glass = scene.getObjectByName('Glass')
   const draw = time => {
-    screen.draw(time, new Vector3(), 1.6, 1.5)
+    screen.draw(time, new Vector3(), 1.5, { aspect: 1.6 })
     return [lamp.value > .1, fan.visible, glass.visible]
   }
   screen.set(slide('scan'))
@@ -83,7 +83,7 @@ test('film and live begin a ready slide at the cue even between frames', async (
     const screen = display(scene, assert.fail, async () => ({ image: { width: 160, height: 90 }, dispose() {} }))
     const live = {
       resize() {},
-      draw: time => screen.draw(time, new Vector3(), 1.6, 1.5),
+      draw: time => screen.draw(time, new Vector3(), 1.5, { aspect: 1.6 }),
       show: (state, time) => screen.set(state, undefined, undefined, time),
       settled: screen.settled,
     }
@@ -105,7 +105,7 @@ test('film and live begin a ready slide at the cue even between frames', async (
 test('remove and set between consecutive draws still finish the old projection', async () => {
   const scene = new Scene()
   const screen = display(scene, assert.fail, async () => ({ image: { width: 160, height: 90 }, dispose() {} }))
-  const draw = time => screen.draw(time, new Vector3(), 1.6, 1.5)
+  const draw = time => screen.draw(time, new Vector3(), 1.5, { aspect: 1.6 })
   screen.set(slide('unfold'), undefined, undefined, 0)
   await screen.settled()
   draw(0)
@@ -130,7 +130,7 @@ test('a later update cannot change an opening that started between draws', () =>
 test('resizing across portrait keeps the interrupted front anchored on its original edge', async () => {
   const scene = new Scene()
   const screen = display(scene, assert.fail, async () => ({ image: { width: 160, height: 90 }, dispose() {} }))
-  const draw = (time, aspect) => screen.draw(time, new Vector3(), aspect, 1.5)
+  const draw = (time, aspect) => screen.draw(time, new Vector3(), 1.5, { aspect })
   screen.set(slide('unfold'))
   await screen.settled()
   draw(0, 1.6)
@@ -149,7 +149,7 @@ test('a late image cancels the queued slide before the next projection begins', 
   let finish
   const screen = display(scene, assert.fail, source => source === 'late'
     ? new Promise(resolve => { finish = resolve }) : texture)
-  const draw = time => screen.draw(time, new Vector3(), 1.6, 1.5)
+  const draw = time => screen.draw(time, new Vector3(), 1.5, { aspect: 1.6 })
   screen.set(slide('unfold'), undefined, undefined, 0)
   await screen.settled()
   draw(0)
@@ -181,7 +181,7 @@ test('changing sides closes at the cue even while the next texture loads', async
   let finish
   const screen = display(scene, assert.fail, source => source === 'late'
     ? new Promise(resolve => { finish = resolve }) : texture)
-  const draw = time => screen.draw(time, new Vector3(), 1.6, 1.5)
+  const draw = time => screen.draw(time, new Vector3(), 1.5, { aspect: 1.6 })
   screen.set(slide('unfold'), undefined, undefined, 0)
   await screen.settled()
   draw(0)
@@ -192,4 +192,26 @@ test('changing sides closes at the cue even while the next texture loads', async
   draw(2.6)
   draw(3.1)
   assert.equal(screen.side, 'left')
+})
+
+test('a cropped picture withdraws an upright display with its beam and its lens', async () => {
+  const scene = new Scene()
+  const screen = display(scene, assert.fail, async () => ({ image: { width: 160, height: 90 }, dispose() {} }))
+  const draw = (time, isCropped) => screen.draw(time, new Vector3(), 1.5, { aspect: .6, isCropped })
+  screen.set(slide('scan'))
+  await screen.settled()
+  draw(0)
+  draw(3)
+  const { power, retire, lamp } = scene.getObjectByName('Light fan').material.uniforms
+  const levels = () => [power, lamp].map(({ value }) => value)
+  assert.deepEqual([...levels(), retire.value], [1, 1, 0])
+  draw(3, true)
+  draw(3.4, true)
+  assert.ok(retire.value > 0 && retire.value < 1)
+  assert.ok(levels().every(level => level < 1))
+  draw(5, true)
+  assert.equal(scene.getObjectByName('Display').visible, false)
+  draw(5)
+  draw(7)
+  assert.deepEqual([...levels(), retire.value], [1, 1, 0])
 })

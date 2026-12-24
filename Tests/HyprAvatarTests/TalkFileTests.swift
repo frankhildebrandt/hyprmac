@@ -28,20 +28,20 @@ private func slides(_ markdown: String) throws -> [Deck.Slide] {
 
     > The best talk is the one you do not notice.
     """)
-  #expect(deck.map(\.display.card?.title) == ["Our year", "Three goals", nil])
-  #expect(deck[0].display.card?.text == "Welcome to a short look back at 2026.")
-  #expect(deck[1].display.card?.items == ["Measure", "Understand", "Act"])
-  #expect(deck[1].display.card?.bullets == true)
-  #expect(deck[1].display.shown == nil)
-  #expect(deck[2].display.card?.text == "The best talk is the one you do not notice.")
+  #expect(deck.map(\.display?.card?.title) == ["Our year", "Three goals", nil])
+  #expect(deck[0].display?.card?.text == "Welcome to a short look back at 2026.")
+  #expect(deck[1].display?.card?.items == ["Measure", "Understand", "Act"])
+  #expect(deck[1].display?.card?.bullets == true)
+  #expect(deck[1].display?.shown == nil)
+  #expect(deck[2].display?.card?.text == "The best talk is the one you do not notice.")
 }
 
 @Test func starsRevealTheirPointsOneByOneAndTasksBecomeSteps() throws {
   let deck = try slides("# A\n* one\n* two\n# B\n- [x] Build\n- [ ] Ship\n# C\n1. first\n2. second")
-  #expect(deck[0].display.shown == 1 && deck[0].display.card?.items == ["one", "two"])
-  #expect(deck[1].display.card?.steps?.map(\.state) == [.done, .open])
-  #expect(deck[2].display.card?.items == ["first", "second"] && deck[2].display.shown == nil)
-  #expect(deck[2].display.card?.bullets == nil)
+  #expect(deck[0].display?.shown == 1 && deck[0].display?.card?.items == ["one", "two"])
+  #expect(deck[1].display?.card?.steps?.map(\.state) == [.done, .open])
+  #expect(deck[2].display?.card?.items == ["first", "second"] && deck[2].display?.shown == nil)
+  #expect(deck[2].display?.card?.bullets == nil)
 }
 
 @Test func tablesAndSourceCodeKeepTheirShape() throws {
@@ -62,17 +62,17 @@ private func slides(_ markdown: String) throws -> [Deck.Slide] {
     ```
     """)
   #expect(deck.count == 2)
-  #expect(deck[0].display.card?.table?.columns == ["Team", "2026"])
-  #expect(deck[0].display.card?.table?.rows == [["North", "5.6"], ["South | West", "2.9"]])
-  #expect(deck[1].display.card?.code == "# no heading\nlet a = 1\n\n---")
+  #expect(deck[0].display?.card?.table?.columns == ["Team", "2026"])
+  #expect(deck[0].display?.card?.table?.rows == [["North", "5.6"], ["South | West", "2.9"]])
+  #expect(deck[1].display?.card?.code == "# no heading\nlet a = 1\n\n---")
 }
 
 @Test func aPictureFillsTheSlideOrStandsBesideTheText() throws {
   let deck = try slides(
     "![](img/map%20one.png)\n\n---\n# Map\n![A map](/maps/two.png)\n\n---\n![](clip.mov)")
-  #expect(deck.map(\.display.source).first == "/talks/img/map one.png")
-  #expect(deck[1].display.card?.picture == "/maps/two.png")
-  #expect(deck[2].display.source == "/talks/clip.mov")
+  #expect(deck.map(\.display?.source).first == "/talks/img/map one.png")
+  #expect(deck[1].display?.card?.picture == "/maps/two.png")
+  #expect(deck[2].display?.source == "/talks/clip.mov")
 }
 
 @Test func commentsHoldNotesAndWordsAndABlockAddsEverythingElse() throws {
@@ -89,7 +89,7 @@ private func slides(_ markdown: String) throws -> [Deck.Slide] {
   let slide = try #require(deck.first)
   #expect(slide.notes == "Greet\neveryone." && slide.say == "Welcome to my talk!")
   #expect(slide.gesture == .wave && slide.commands == [["avatar.light", "stage"]])
-  #expect(slide.display.card?.title == "Hello" && slide.display.card?.label == "2026")
+  #expect(slide.display?.card?.title == "Hello" && slide.display?.card?.label == "2026")
 }
 
 @Test func theHeadOfTheFileSetsTheTalkAndTheCommandWins() throws {
@@ -97,7 +97,7 @@ private func slides(_ markdown: String) throws -> [Deck.Slide] {
   let expanded = try TalkFile.expanded(#"{"file":"/a.md","size":"large"}"#) { _ in markdown }
   let deck = try DeckPlan(expanded).deck(pages: [], side: .right) { $0 }
   #expect(deck.isPlaying && deck.slides.count == 2)
-  #expect(deck.slides[0].display.transition == .wipe && deck.slides[0].display.size == .large)
+  #expect(deck.slides[0].display?.transition == .wipe && deck.slides[0].display?.size == .large)
   #expect(deck.slides[0].seconds == 7)
 }
 
@@ -174,13 +174,13 @@ func aHeadWithoutAUsualNumberIsAnError(_ value: String) throws {
     {"transition":"cut"}
     ```
     """)
-  #expect(deck.map(\.display.projection) == [.line, .scan])
-  #expect(deck.map(\.display.transition) == [.wipe, .cut])
+  #expect(deck.map(\.display?.projection) == [.line, .scan])
+  #expect(deck.map(\.display?.transition) == [.wipe, .cut])
 }
 
 @Test func theProjectionAppliesToEveryPageOfAPDF() throws {
   let deck = try DeckPlan(#"{"file":"/a.pdf","projection":"tiles","transition":"slide"}"#)
     .deck(pages: ["a", "b"], side: .right) { $0 }
-  #expect(deck.slides.map(\.display.projection) == [.tiles, .tiles])
-  #expect(deck.slides.map(\.display.transition) == [.slide, .slide])
+  #expect(deck.slides.map(\.display?.projection) == [.tiles, .tiles])
+  #expect(deck.slides.map(\.display?.transition) == [.slide, .slide])
 }

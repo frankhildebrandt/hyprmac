@@ -36,7 +36,7 @@ const de = {
   avatar:
     'Der Status nennt Szene, Figur, Kamera und den Stand eines Vortrags oder Films. HyprAvatar gibt es bisher nur als eigenen Build.',
   stage: 'Vortragen und benachrichtigen',
-  talk: 'HyprAvatar zeigt eine Figur auf einer Bühne. `avatar_deck_open` öffnet einen Vortrag aus einem PDF, einer Markdown-Datei oder eigenen Folien. `avatar_display_set` zeigt ein Bild oder eine Karte mit Text, Zahlen und Diagrammen. `avatar_notice_set` blendet einen Hinweis ein, `avatar_film_export` speichert den Vortrag als MP4.',
+  talk: 'HyprAvatar zeigt eine Figur auf einer Bühne. `avatar_deck_open` öffnet einen Vortrag aus einem PDF, einer Markdown-Datei oder eigenen Folien. `avatar_display_set` zeigt ein Bild oder eine Karte mit Text, Zahlen und Diagrammen. `avatar_notice_set` blendet einen Hinweis ein, `avatar_film_export` speichert den Vortrag als MP4 oder seine Folien als PDF.',
   talkGuide: 'Vorträge mit HyprAvatar',
   talks: 'AvatarTalks.md#vorträge',
   props:
@@ -83,7 +83,7 @@ const en: typeof de = {
   avatar:
     'Status reports the scene, figure and camera and the state of a talk or film. HyprAvatar is only available as a local build so far.',
   stage: 'Give talks and show notices',
-  talk: 'HyprAvatar shows a figure on a stage. `avatar_deck_open` opens a talk from a PDF, a Markdown file or your own slides. `avatar_display_set` shows a picture or a card with text, numbers and charts. `avatar_notice_set` shows a notice and `avatar_film_export` saves the talk as an MP4.',
+  talk: 'HyprAvatar shows a figure on a stage. `avatar_deck_open` opens a talk from a PDF, a Markdown file or your own slides. `avatar_display_set` shows a picture or a card with text, numbers and charts. `avatar_notice_set` shows a notice and `avatar_film_export` saves the talk as an MP4 or its slides as a PDF.',
   talkGuide: 'Talks with HyprAvatar',
   talks: 'AvatarTalks.md#talks',
   props:

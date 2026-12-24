@@ -8,7 +8,8 @@ struct AddonFolder {
   static let served = [
     "js": "text/javascript", "mjs": "text/javascript", "json": "application/json",
     "glb": "model/gltf-binary", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
-    "webp": "image/webp",
+    "webp": "image/webp", "svg": "image/svg+xml", "woff2": "font/woff2", "woff": "font/woff",
+    "ttf": "font/ttf", "otf": "font/otf",
   ]
   private static let documents: Set = ["md", "txt"]
   private static let maxFiles = 256
@@ -18,15 +19,29 @@ struct AddonFolder {
   let files: [String]
   let manifest: AddonManifest
 
-  /// Hidden files are left out. Links could lead out of the folder and are refused.
+  /// Hidden files are left out, and all that a design does not name. Links could lead out of the folder and are refused.
   init(_ url: URL) throws {
     root = url.resolvingSymlinksInPath()
-    files = try Self.list(root)
-    guard files.contains("addon.json"),
+    let found = try Self.list(root)
+    guard found.contains("addon.json"),
       let json = try? String(contentsOf: root.appending(path: "addon.json"), encoding: .utf8)
     else { throw CommandError("Expected a readable addon.json in " + root.path) }
     manifest = try AddonManifest(json)
-    guard files.contains(manifest.main) else { throw CommandError("Missing " + manifest.main) }
+    if let missing = manifest.files.first(where: { !found.contains($0) }) {
+      throw CommandError("Missing " + missing)
+    }
+    let named = Set(manifest.files + ["addon.json"])
+    files = manifest.kind == .design ? found.filter(named.contains) : found
+    if let logo = manifest.design?.logo { try Self.check(logo: root.appending(path: logo)) }
+  }
+
+  /// WebKit does not hand out a picture on which it has drawn foreign content, so there would be no PDF.
+  private static func check(logo: URL) throws {
+    guard logo.pathExtension.lowercased() == "svg",
+      try Data(contentsOf: logo).range(of: Data("<foreignObject".utf8)) != nil
+    else { return }
+    throw CommandError(
+      "\(logo.lastPathComponent) contains foreignObject. Save the logo as a plain SVG or as a PNG.")
   }
 
   func copy(to target: URL) throws {

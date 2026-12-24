@@ -73,7 +73,10 @@ private func round(_ list: [Double]) -> [Double] { list.map { ($0 * 1000).rounde
 @Test func aLongSentenceBreaksWhereItsWordsDo() throws {
   let long = Array(repeating: "Wort", count: 40).joined(separator: " ") + "."
   let words = (0..<40).map { Span(start: Double($0), end: Double($0) + 0.8) }
-  let phrases = Speech(long, after: nil, lengths: [long: 41], words: [long: words]).phrases
+  let phrases = Speech(
+    long, after: nil, lengths: [Line(stringLiteral: long): 41],
+    words: [Line(stringLiteral: long): words]
+  ).phrases
   #expect(phrases.count > 1 && round([phrases.last?.end ?? 0]) == [41])
   for phrase in phrases {
     let count = phrase.text.split(separator: " ").count

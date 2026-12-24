@@ -56,6 +56,40 @@ import Testing
   #expect(studio.fixture.shown.last?.notices?.first?.kind == .success)
 }
 
+@MainActor @Test func slidesAreMadeLikeAFilmButWithoutTheVoice() async throws {
+  let google = FakeGoogle()
+  let studio = try Studio(google: google, config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#)
+  defer { studio.fixture.close() }
+  studio.fixture.runtime.useVoiceKey("secret", for: .cloud)
+  google.answer(403)
+  let deck: Message = [
+    "slides": [["card": ["title": "a"], "say": "Hallo."], ["card": ["title": "b"]]]
+  ]
+  let file = studio.file.replacingOccurrences(of: ".mp4", with: ".pdf")
+  let reply = try studio.export(["file": file, "deck": deck])
+  #expect(reply["pages"] as? Int == 2 && reply["seconds"] == nil)
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  #expect(try studio.files == [".talk.pdf.partial.pdf"])
+  studio.fixture.shoots[0].end(nil)
+  #expect(await eventually { studio.has("done") })
+  #expect(try studio.files == ["talk.pdf"])
+  #expect(studio.fixture.shown.last?.notices?.first?.title == "The slides are ready")
+}
+
+@MainActor @Test func aTalkCanBeCheckedWithoutAFilm() async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  let states = studio.fixture.shown.count
+  let deck: Message = [
+    "slides": [["seconds": 4, "commands": [["avatar.prop.remove", "wheel"]]], ["blank": true]]
+  ]
+  let reply = try studio.export(["check": true, "deck": deck])
+  #expect((reply["problems"] as? [String])?.first?.contains("slide 1") == true)
+  #expect(reply["seconds"] as? Double == 10 && reply["file"] == nil)
+  #expect(try studio.status == nil && studio.files.isEmpty)
+  #expect(studio.fixture.shown.count == states)
+}
+
 @MainActor @Test func theLiveStageDoesNotNoticeTheFilm() async throws {
   let studio = try Studio()
   defer { studio.fixture.close() }
@@ -157,7 +191,7 @@ import Testing
   let google = FakeGoogle()
   let studio = try Studio(google: google, config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#)
   defer { studio.fixture.close() }
-  studio.fixture.runtime.useVoiceKey("secret")
+  studio.fixture.runtime.useVoiceKey("secret", for: .cloud)
   google.answer(200, after: 0.3)
   let deck: Message = ["slides": [["card": ["title": "a"], "say": "Guten Tag."]]]
   try studio.export(["deck": deck])
@@ -171,6 +205,17 @@ import Testing
   try studio.export(["deck": other, "replace": true])
   #expect(await eventually { studio.has("failed") })
   #expect(try studio.status?["error"] as? String == "Google: API key not valid.")
+}
+
+/// Without a network an answer can come before the film looks for it the first time.
+@MainActor @Test func aVoiceThatFailsAtOnceNeverLeadsToASilentFilm() async throws {
+  let google = FakeGoogle()
+  google.answer(403)
+  let talks = try (0..<300).map { _ in
+    try talk(#"{"slides":[{"card":{"title":"a"},"say":"Hallo."}]}"#, google)
+  }
+  let waits = talks.map { talk in Task { try await talk.waitForVoice() } }
+  for wait in waits { await #expect(throws: CommandError.self) { try await wait.value } }
 }
 
 extension Studio {

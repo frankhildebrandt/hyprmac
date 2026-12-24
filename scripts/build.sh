@@ -18,6 +18,7 @@ xcodebuild -quiet -project HyprMac.xcodeproj -scheme "$target" -configuration Re
 
 bundle=".build/xcode/Build/Products/Release/$target.app"
 cli=.build/release/hyprmacctl
+test -s "$bundle/Contents/Resources/HyprTools.json"
 [[ "$(plutil -extract CFBundleDevelopmentRegion raw -o - "$bundle/Contents/Info.plist")" == en ]] || {
   echo "$target: expected CFBundleDevelopmentRegion to be en" >&2
   exit 1
@@ -45,6 +46,9 @@ if [[ "$target" == HyprVoice ]]; then
   bash scripts/check-voice-engine.sh .build/voice-engine/v2.0.4
   codesign --force --timestamp=none --options runtime --sign "$identity" \
     "$bundle/Contents/Helpers/hyprvoice-asr"
+fi
+if [[ "$identity" != "-" && -d "$bundle/Contents/Frameworks/Sparkle.framework" ]]; then
+  bash scripts/sign-sparkle.sh "$bundle" "$identity"
 fi
 if [[ "$identity" != "-" && ( "$target" == HyprMac || "$target" == HyprVoice ) ]]; then
   codesign --force --timestamp=none --options runtime --sign "$identity" "$bundle"

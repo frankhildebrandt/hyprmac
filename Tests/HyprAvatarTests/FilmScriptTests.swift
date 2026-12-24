@@ -62,6 +62,28 @@ private func prop(_ id: String) throws -> Addon {
   #expect(script.sound.parts.isEmpty)
 }
 
+/// The mouth moves to a song that somebody adds later.
+@MainActor @Test func aFigureCanMoveItsLipsWithoutSoundAndSubtitles() throws {
+  let script = try script(
+    #"{"slides":[{"say":"Guten Tag.","silent":true,"subtitles":false},{"say":"Bis bald."}]}"#)
+  #expect(script.sound.parts.map(\.recording.seconds) == [0.9])
+  let spoken = script.cues.compactMap { $0.state["speech"] as? Message }
+  #expect(spoken.map { $0["subtitles"] as? Bool } == [false, nil])
+  #expect((spoken[0]["phrases"] as? [Message])?.count == 1)
+}
+
+@Test func theVoiceDoesNotRecordSilentWords() throws {
+  let deck =
+    #"{"slides":[{"say":"La.","silent":true},{"say":"Hallo."},{"say":"Na.","subtitles":false}]}"#
+  #expect(AvatarCommand.words(["avatar.deck.open", deck]) == ["Hallo.", "Na."])
+  #expect(try DeckPlan(deck).deck(pages: [], side: .right) { $0 }.words == ["Hallo.", "Na."])
+  for field in ["silent", "subtitles"] {
+    #expect(throws: CommandError.self) {
+      try DeckPlan(#"{"slides":[{"card":{"title":"a"},"\#(field)":true}]}"#)
+    }
+  }
+}
+
 /// The next slide says nothing, so the sound stops with the words.
 @MainActor @Test func aSlideThatEndsEarlyCutsTheVoice() throws {
   let script = try script(

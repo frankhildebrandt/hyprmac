@@ -143,6 +143,17 @@ test('the note of a growing bar stays on its side', () => {
   assert.equal(new Set(sides).size, 1)
 })
 
+test('a note without room beside its bar stands inside of it', () => {
+  const plans = [['2026-01', '2026-12'], ['2026-02', '2026-12'], ['2026-01', '2026-02'], ['2026-11', '2026-12']].map(([from, to]) =>
+    at([{ text: 'Planung', from: '2026-01', to: '2026-12' }, { text: 'Ausbau', from, to, note: 'mit drei Firmen' }]))
+  const found = plans.map(content => {
+    const [{ bars, written }] = changing(content, content, [10]), { x, align } = written.find(({ text }) => text === 'mit drei Firmen'), bar = bars.at(-1), wide = 15 * 16
+    const left = align === 'right' ? x - wide : x
+    return left >= bar.x + bar.width ? 'after' : left + wide <= bar.x ? 'before' : left >= bar.x && left + wide <= bar.x + bar.width ? 'inside' : 'across'
+  })
+  assert.deepEqual(found, ['inside', 'inside', 'after', 'before'])
+})
+
 test('a scale also has steps for a thousand years, and blank names do no harm', () => {
   assert.ok(ticks(dayOf('1100'), dayOf('2026'), 6, 'de').length >= 3)
   assert.ok(shown(at([{ text: ' ', from: '2026', to: '2027' }])).every(({ x, y }) => Number.isFinite(x + y)))

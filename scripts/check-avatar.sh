@@ -13,5 +13,10 @@ for file in index.html stage.css stage.js Three.txt; do
   cmp ".build/avatar-stage/$file" "$bundle/Contents/Resources/Stage/$file"
 done
 bash scripts/check-icon.sh "$bundle"
-"$cli" --help | grep 'avatar scene set <scene>' >/dev/null
+# Without this text macOS ends the app as soon as it asks for the microphone.
+[[ -n "$(plutil -extract NSMicrophoneUsageDescription raw -o - "$bundle/Contents/Info.plist")" ]]
+for language in en de fr es it; do
+  plutil -extract NSMicrophoneUsageDescription raw -o - "$bundle/Contents/Resources/$language.lproj/InfoPlist.strings" >/dev/null
+done
+bash scripts/bundle-help.sh "$bundle" "$cli" | grep 'avatar scene set <scene>' >/dev/null
 echo "Verified avatar bundle, stage files, WebKit linkage and CLI."

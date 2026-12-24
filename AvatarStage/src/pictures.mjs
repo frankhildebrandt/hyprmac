@@ -41,6 +41,11 @@ export function pictures(report, load = loadTexture) {
     }
   }
 
+  /** The stage has moved on by these seconds, but the movies have not. */
+  function postpone(seconds) {
+    for (const texture of textures) if (texture.start !== undefined) texture.start += seconds
+  }
+
   /** Wait until everything has loaded. The answer tells whether a movie has a picture that nobody has seen yet. */
   async function settled() {
     await loading
@@ -48,5 +53,5 @@ export function pictures(report, load = loadTexture) {
     return late.some(Boolean)
   }
 
-  return { use, release, play, get: source => source === wanted ? ready : undefined, settled }
+  return { use, release, play, postpone, get: source => source === wanted ? ready : undefined, settled }
 }

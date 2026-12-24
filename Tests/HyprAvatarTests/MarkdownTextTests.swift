@@ -6,7 +6,7 @@ import Testing
 /// The cards of a Markdown file as the display would show them.
 private func cards(_ markdown: String) throws -> [Card] {
   try DeckPlan(TalkFile.expanded(#"{"file":"/talks/year.md"}"#) { _ in markdown })
-    .deck(pages: [], side: .right) { $0 }.slides.compactMap(\.display.card)
+    .deck(pages: [], side: .right) { $0 }.slides.compactMap(\.display?.card)
 }
 
 private func fault(_ markdown: String) -> String {

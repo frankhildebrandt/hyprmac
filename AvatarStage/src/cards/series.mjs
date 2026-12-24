@@ -1,9 +1,9 @@
 /** Several series in one chart: bars side by side or on top of each other, lines, or areas on top of each other. */
-import { axis, baseline, names } from './axis.mjs'
+import { axis, baseline, beside, names, turning } from './axis.mjs'
 import { bar } from './bar.mjs'
 import { legend } from './legend.mjs'
 import { decimals, format } from './number.mjs'
-import { apart, colourOf, ink } from './style.mjs'
+import { apart, colourOf, faded, ink, soft } from './style.mjs'
 import { fit, rise } from './text.mjs'
 import { band, dot, progressOf, stroke, trail } from './trace.mjs'
 
@@ -53,7 +53,8 @@ function bars(context, { chart, accent }, scale, now, { digits, locale }) {
           bar(context, shape)
           blocks.push({ ...shape, light })
         }
-        if (!stacked && size >= 18) write(to, x + width / 2 - 3, to < 0 ? end + 8 : end - size * 1.3, { progress: arrival })
+        const k = i * series.length + s, { side, opacity } = now.glide(all => all[k] < 0, k, turning)
+        if (!stacked && size >= 18) write(to, x + width / 2 - 3, beside(end, size, side), { progress: arrival, opacity })
       })
       const top = list.at(-1)[1]
       if (stacked) write(top, scale.middle(i), scale.level(0) + (scale.level(top) - scale.level(0)) * arrival - size * 1.35, { progress: arrival })
@@ -66,7 +67,7 @@ function lines(context, { chart, accent }, scale, now) {
   const { values, series, stacked } = chart, share = progressOf(values.length, now), entries = values.map((_, i) => parts(chart, now, i))
   const edge = (s, end) => trail(entries.map((entry, i) => [scale.middle(i), scale.level(entry[s][end])]), share)
   values.forEach((_, i) => {
-    context.fillStyle = `rgba(157,180,198,${.4 * now.chosen(i)})`
+    context.fillStyle = faded(soft, .4 * now.chosen(i))
     if (now.chosen(i)) context.fillRect(scale.middle(i) - 1.5, scale.top, 3, scale.level(0) - scale.top)
   })
   series.forEach((_, s) => {
@@ -81,7 +82,7 @@ function lines(context, { chart, accent }, scale, now) {
 export function paint(context, card, box, now, locale) {
   const { chart } = card, inner = plot(box), digits = decimals(chart.values.flatMap(entry => entry.values), chart.unit)
   const high = chart.stacked ? Math.max(...chart.values.map((_, i) => parts(chart, now, i).at(-1)[1])) : 0
-  const scale = axis(card, inner, { low: now.range.low, high: Math.max(now.range.high, high) })
+  const scale = axis(card, inner, { ...now.range, high: Math.max(now.range.high, high) })
   legend(context, card, box, now, { digits, locale })
   baseline(context, inner, scale.level(0), now.enter(1))
   if (chart.kind === 'line') lines(context, card, scale, now)

@@ -18,6 +18,10 @@ struct Snapshot: Codable {
     active = desktop.active
     visible = desktop.visible
     spaces = desktop.spaces
+    for (name, space) in spaces where space.appBundles != nil {
+      let apps = Set(space.appRule?.rows.flatMap(\.apps) ?? [])
+      spaces[name]?.bundles = space.bundles.filter { apps.contains($0.value.bundle) }
+    }
     relocationSources = desktop.relocationSources.isEmpty ? nil : desktop.relocationSources
   }
 
@@ -40,6 +44,7 @@ struct Snapshot: Codable {
       }
       let ids = space.order + space.floating.keys
       guard (0.1...0.9).contains(space.masterRatio), space.tree?.valid ?? true,
+        space.bundles.keys.allSatisfy(ids.contains),
         space.stackWeights?.allSatisfy({ id, weight in
           space.order.contains(id) && weight >= CGFloat.ulpOfOne && weight <= 1
         }) ?? true,

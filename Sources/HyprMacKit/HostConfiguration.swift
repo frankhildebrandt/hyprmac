@@ -24,25 +24,21 @@ extension Host: HotKeyReceiver {
   }
 
   package func performCommand(_ args: [String]) {
-    if args.first?.hasPrefix("terminal.") == true || args.first?.hasPrefix("voice.") == true {
-      Task {
-        do {
-          try await Task.detached { _ = try Client.call(args) }.value
-        } catch { diagnostics.failure = error.localizedDescription }
-      }
-      return
-    }
-    let apps = ["browser": "HyprBrowser", "avatar": "HyprAvatar"]
-    if let app = args.first?.split(separator: ".").first.flatMap({ apps[String($0)] }) {
-      Task {
-        do {
-          try await AppBinding.send(args, session: Paths.test) { try await AppBinding.launch(app) }
-        } catch { diagnostics.failure = error.localizedDescription }
-      }
-      return
-    }
+    guard OtherApp(args) == nil else { return perform([args]) }
     do { _ = try execute(args) } catch {
       diagnostics.commandFailed(args, message: error.localizedDescription)
+    }
+  }
+
+  /// Run commands one after another. A failure keeps the remaining ones from acting on a wrong
+  /// window.
+  func perform(_ steps: [[String]]) {
+    Task {
+      for args in steps {
+        do {
+          if let app = OtherApp(args) { try await app.send(args) } else { _ = try execute(args) }
+        } catch { return diagnostics.commandFailed(args, message: error.localizedDescription) }
+      }
     }
   }
 }

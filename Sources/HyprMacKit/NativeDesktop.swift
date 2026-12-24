@@ -95,7 +95,9 @@ extension Desktop {
 
   mutating func transfer(_ id: String, from source: String, to target: String, in area: CGRect) {
     let floating = spaces[source]?.floating[id]
+    let bundle = spaces[source]?.bundles[id]
     spaces[source]?.remove(id)
+    spaces[target, default: Workspace()].bundles[id] = bundle
     if let floating {
       spaces[target, default: Workspace()].setFloating(id, frame: floating)
     } else {

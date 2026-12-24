@@ -1,16 +1,13 @@
 /** A table of colours: a row for every entry, a column for every series. The brighter a cell, the higher its value. */
 import { MathUtils } from 'three'
 import { decimals, format } from './number.mjs'
-import { apart, blend, ink, soft } from './style.mjs'
+import { apart, blend, ink, low as lowest, over, soft } from './style.mjs'
 import { fit, heightOf, rise, widthOf } from './text.mjs'
 
 const { clamp } = MathUtils
-const dark = '#11303f', onLight = '#04202c'
 const legendHeight = 66, headHeight = 56, highest = 170
 /** Smaller amounts cannot be read from a distance. */
 const readable = 22
-/** From this share on, dark amounts are easier to read than light ones. */
-const half = .5
 
 export const values = ({ chart }) => chart.values.flatMap(entry => entry.values)
 /** The colours are right from the beginning, only the cells appear one after the other. */
@@ -48,7 +45,7 @@ function scale(context, { chart, accent }, box, now, [low, high]) {
   const type = { size: 34, weight: 500 }, progress = now.enter(2), from = { ...type, lines: [low] }, to = { ...type, lines: [chart.unit ? `${high} ${chart.unit}` : high] }
   const right = box.x + box.width, width = 260, x = right - widthOf(context, to) - 18 - width
   const colours = context.createLinearGradient(x, 0, x + width, 0)
-  colours.addColorStop(0, dark)
+  colours.addColorStop(0, lowest)
   colours.addColorStop(1, accent)
   apart(context, () => {
     context.globalAlpha = progress
@@ -72,17 +69,17 @@ export function paint(context, card, box, now, locale) {
     rise(context, label, { x: box.x, y: y + (high - heightOf(label)) / 2, colour: soft, progress: arrival, opacity: light })
     for (let k = 0; k < columns; k++) {
       /** A row fills up from the left. */
-      const share = (shown[i * columns + k] - low) / range, alpha = clamp(arrival * 2 - k / columns, 0, 1) * light
+      const share = (shown[i * columns + k] - low) / range, colour = blend([[lowest, 1 - share], [accent, share]]), alpha = clamp(arrival * 2 - k / columns, 0, 1) * light
       if (!alpha) continue
       apart(context, () => {
         context.globalAlpha = alpha
-        context.fillStyle = blend([[dark, 1 - share], [accent, share]])
+        context.fillStyle = colour
         context.beginPath()
         context.roundRect(left + k * wide + gap / 2, y + gap / 2, wide - gap, high - gap, Math.min(10, high * .14))
         context.fill()
       })
       const text = { lines: [written(shown[i * columns + k])], size, weight: 600 }
-      if (size >= readable) rise(context, text, { x: left + (k + .5) * wide, y: y + (high - heightOf(text)) / 2, colour: share < half ? ink : onLight, progress: 1, align: 'center', opacity: alpha })
+      if (size >= readable) rise(context, text, { x: left + (k + .5) * wide, y: y + (high - heightOf(text)) / 2, colour: over(colour), progress: 1, align: 'center', opacity: alpha })
     }
   })
 }

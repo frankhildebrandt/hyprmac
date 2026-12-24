@@ -38,13 +38,21 @@ struct LuaGuideTests {
     #expect(settings.bindings["ctrl+alt+c"] == ["workspace.focus", "code"])
     #expect(settings.bindings["ctrl+alt+cmd+return"] == ["app.new_terminal"])
     #expect(settings.workspaceRules["code"]?.layout == .master)
+    let rows = try #require(settings.workspaceRules["6"]?.apps?.rows)
+    #expect(rows.map(\.weight) == [37, 37, 26])
+    #expect(
+      rows.map(\.apps) == [
+        ["com.example.a"], ["com.example.b"], ["com.example.c", "com.example.d"],
+      ])
+    #expect(settings.actions.map(\.name) == ["Morning", "Calendar"])
   }
 
   @Test func theBindingReferenceCoversEveryCommandWithValidArguments() throws {
     let rows = try guide().matches(of: /\| `("[^`\n]+)` \|/)
     var commands = Set<String>()
     for row in rows {
-      let settings = try load(#"bind("ctrl+alt+x", \#(row.1))"#)
+      let settings = try load(
+        #"action("Calendar", "config.reload") bind("ctrl+alt+x", \#(row.1))"#)
       commands.insert(try #require(settings.bindings["ctrl+alt+x"]?.first))
     }
     #expect(commands == Set(Command.all.map(\.name)))
