@@ -35,7 +35,9 @@ private final class SlowServer {
   let slow = try SlowServer()
   let client = try slow.request()
   defer { close(client) }
-  DispatchQueue(label: "test.answer").asyncAfter(deadline: .now() + 0.1) { slow.answer.signal() }
+  DispatchQueue(label: "test.answer").asyncAfter(deadline: .now() + 0.1) {
+    [answer = slow.answer] in answer.signal()
+  }
   slow.server.stop()
   var arrived = pollfd(fd: client, events: Int16(POLLIN), revents: 0)
   try #require(poll(&arrived, 1, 0) == 1)
