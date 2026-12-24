@@ -324,3 +324,16 @@ func aKeyIsOnePrintableWord(_ key: String) {
   runtime.useVoiceKey("secret", for: .cloud)
   #expect((try runtime.execute(["avatar.status"])["voice"] as? Message)?["error"] == nil)
 }
+
+@MainActor @Test func aVoiceThatDoesNotAnswerInTimeIsNamedOnTheStage() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  google.answer(200, after: 1)
+  fixture.runtime.tryVoice(
+    "Hallo!", problem: "The voice does not work", patience: .milliseconds(50))
+  #expect(await eventually { fixture.shown.last?.notices?.isEmpty == false })
+  let notice = try #require(fixture.shown.last?.notices?.first)
+  #expect(notice.text == "Google did not answer in time. Try again later.")
+  #expect(fixture.shown.last?.speech == nil)
+}

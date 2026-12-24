@@ -145,18 +145,21 @@ import HyprIPC
     voices.unlock(enteredKeys.merging(settings.voiceKeys.mapValues(VoiceKey.known)) { $1 })
   }
 
-  /// Say something with a new key. If that fails, a notice names the reason.
-  package func tryVoice(_ greeting: String, problem: String) {
+  /// Say something with a new key. If that fails, a notice names the reason. The usual patience is longer than that of
+  /// every request.
+  package func tryVoice(
+    _ greeting: String, problem: String, patience: Duration = .seconds(75)
+  ) {
     let voice = voices
+    let late = AppText(settings.language)("Google did not answer in time. Try again later.")
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-      try? voice.prepare([greeting], patience: .seconds(20))
+      let isLate = (try? voice.prepare([greeting], patience: patience)) == nil
       DispatchQueue.main.async {
-        self?.log {
-          guard let failure = voice.failure else {
-            return try self?.execute([AvatarCommand.say.rawValue, greeting])
-          }
-          self?.notify(.error, problem, failure)
-          return nil
+        guard let self else { return }
+        if let reason = voice.failure ?? (isLate ? late : nil) {
+          self.notify(.error, problem, reason)
+        } else {
+          self.log { try self.execute([AvatarCommand.say.rawValue, greeting]) }
         }
       }
     }

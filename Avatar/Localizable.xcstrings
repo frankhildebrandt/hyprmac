@@ -3710,6 +3710,41 @@
           }
         }
       }
+    },
+    "Google did not answer in time. Try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google did not answer in time. Try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google hat nicht rechtzeitig geantwortet. Versuche es später noch einmal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google n’a pas répondu à temps. Réessayez plus tard."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google no respondió a tiempo. Vuelve a intentarlo más tarde."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google non ha risposto in tempo. Riprova più tardi."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
