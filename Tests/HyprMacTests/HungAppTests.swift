@@ -5,30 +5,37 @@ import Testing
 @testable import HyprMacKit
 
 /// Window moves and scans share the Swift pool with these calls. The two servers together keep
-/// more callers waiting than the pool has threads.
-@Test func hungAppsLeaveTheSwiftPoolToOtherWork() async throws {
+/// more callers waiting than the pool has threads. A blocked pool resumes this test only after the
+/// calls have timed out, which takes five seconds.
+@Test(.timeLimit(.minutes(1))) func hungAppsLeaveTheSwiftPoolToOtherWork() async throws {
   let session = UUID()
+  let apps = [(Endpoint.browser, "browser.status"), (.avatar, "avatar.status")]
+  let directories = apps.map { $0.0.directory(session: session) }
+  let (arrivals, arrived) = AsyncStream<Void>.makeStream()
   let stall = DispatchGroup()
   stall.enter()
-  let directories = [Endpoint.browser, .avatar].map { $0.directory(session: session) }
   let servers = try directories.map { directory in
     try LocalServer(directory: directory) { _ in
+      arrived.yield()
       stall.wait()
       return nil
     }
   }
   defer {
-    stall.leave()
     for server in servers { server.stop() }
     for directory in directories { try? FileManager.default.removeItem(at: directory) }
   }
   let start = ContinuousClock.now
-  for command in ["browser.status", "avatar.status"] {
-    for _ in 0..<16 {
+  let calls = apps.flatMap { _, command in
+    (0..<16).map { _ in
       Task { try? await AppBinding.send([command], session: session) {} }
     }
   }
-  try await Task.sleep(for: .milliseconds(200))
+  let waiting = await arrivals.prefix(calls.count).reduce(0) { count, _ in count + 1 }
   await Task.detached {}.value
-  #expect(start.duration(to: .now) < .seconds(2))
+  let elapsed = start.duration(to: .now)
+  stall.leave()
+  for call in calls { await call.value }
+  #expect(waiting == calls.count)
+  #expect(elapsed < .seconds(4))
 }
