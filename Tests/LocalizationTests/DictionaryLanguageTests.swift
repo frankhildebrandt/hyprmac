@@ -17,36 +17,13 @@ import Testing
   }
 }
 
-@Test func personalDictionaryActionsAndFailureMessagesAreLocalized() throws {
+/// These texts reach the catalog through a variable, so the search for literals misses them.
+@Test func theDictionarySectionsAreTranslated() throws {
   try withCatalog("Voice") { bundle in
     for language in [AppLanguage.de, .fr, .es, .it] {
       let text = AppText(language, bundle: bundle)
       for key in [
-        "Reset word counts",
-        "Clear Groq word counts for all apps? Favorites and sharing stay unchanged.",
-        "Couldn’t reset word counts.",
-        "To rank Groq hints, HyprVoice counts shared words locally per app after insertion with any model.",
-        "Favorite for Groq", "Add word", "Edit word", "Remove word", "Local only", "Cloud sharing",
-        "No matching personal entry.", "Couldn’t save. Check the file and conflicting entries.",
-        "Changing this entry can restore earlier sharing rules.",
-        "Share this spelling with cloud speech recognition",
-      ] {
-        #expect(text(key) != key)
-      }
-    }
-  }
-}
-
-@Test func theDictionaryEditorAndItsPersistenceNoticeAreTranslated() throws {
-  try withCatalog("Voice") { bundle in
-    for language in [AppLanguage.de, .fr, .es, .it] {
-      let text = AppText(language, bundle: bundle)
-      for key in [
-        "Dictionary", "Personal entries", "Lua entries (read-only)", "Personal copy",
-        "Overridden", "Edit copy",
-        "Find a spelling, variant or app", "No words found", "One app", "App bundle ID",
-        "Preferred spelling", "Variants (one per line)", "Save",
-        "Personal entries are saved, even when you return to Lua.",
+        "Personal entries", "Lua entries (read-only)", "Personal copy", "Edit copy",
         "Check ~/.hyprvoice/dictionary.json. Editing and cloud hints are paused.",
         "Check the Lua file. Cloud hints are paused.",
       ] {

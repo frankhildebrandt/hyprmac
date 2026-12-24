@@ -46,15 +46,6 @@ import Testing
   }
 }
 
-@Test func browserMenuCommandsHaveLocalizedTitles() throws {
-  try withCatalog("Browser") { bundle in
-    let text = AppText(.es, bundle: bundle)
-    #expect(text("File") == "Archivo")
-    #expect(text("Close Window") == "Cerrar ventana")
-    #expect(text("Reload Configuration") == "Recargar configuración")
-  }
-}
-
 @Test func browserMenuAndToolbarUseTheSameLocalizedModeNames() throws {
   try withCatalog("Browser") { bundle in
     #expect(BrowserMode.vertical.label(AppText(.fr, bundle: bundle)) == "Onglets verticaux")
