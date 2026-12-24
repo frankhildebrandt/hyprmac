@@ -26,9 +26,9 @@ bar disappears and the stage fills the whole tile.
 
 ## Build and launch
 
-HyprAvatar isn't part of the shared DMG yet and gets no updates. To build it yourself, you need
-Xcode with the macOS 26 SDK, Node.js 24 or later, XcodeGen and, for the Lua
-file, LuaJIT at `/opt/homebrew/opt/luajit/bin/luajit`.
+HyprAvatar isn't part of the shared DMG yet. To build it yourself, you need Xcode with the
+macOS 26 SDK, Node.js 24 or later, XcodeGen and, for the Lua file, LuaJIT at
+`/opt/homebrew/opt/luajit/bin/luajit`.
 
 ```sh
 brew install node xcodegen luajit
@@ -567,3 +567,7 @@ bash scripts/check-avatar-stage.sh
 This command tests the stage, bundles it and lets WebKit render it
 with the example add-ons and without a window. It also makes short films and a PDF and reads the files again. `swift test` covers the scene, configuration and socket.
 Neither opens a window.
+
+## Still to come
+
+- Updates and inclusion in the shared DMG

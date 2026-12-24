@@ -25,9 +25,9 @@ die Titelzeile und die Bühne füllt die ganze Kachel.
 
 ## Bauen und starten
 
-HyprAvatar ist noch nicht in der gemeinsamen DMG enthalten und erhält noch keine Updates.
-Für den eigenen Build brauchst du Xcode mit dem macOS-26-SDK, Node.js ab 24, XcodeGen und
-für die Lua-Datei LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`.
+HyprAvatar ist noch nicht in der gemeinsamen DMG enthalten. Für den eigenen Build
+brauchst du Xcode mit dem macOS-26-SDK, Node.js ab 24, XcodeGen und für die Lua-Datei
+LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`.
 
 ```sh
 brew install node xcodegen luajit
@@ -579,3 +579,7 @@ bash scripts/check-avatar-stage.sh
 Der Befehl testet die Bühne, bündelt sie und lässt WebKit sie mit den
 Beispiel-Add-ons ohne Fenster rendern. Er macht auch kurze Filme und ein PDF und liest die Dateien wieder ein. `swift test` prüft Szene, Konfiguration und Socket. Beide
 öffnen kein Fenster.
+
+## Noch offen
+
+- Updates und Aufnahme in die gemeinsame DMG
