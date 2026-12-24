@@ -10,15 +10,22 @@ import { track } from './track.mjs'
 const { clamp } = MathUtils
 const leaving = .6
 
+/** Use the figure's walking limits as a hint that scenery may obstruct the projector. */
+function beyond(frame, mark, room) {
+  if (!room) return 0
+  const x = frame.center.x + mark.x, z = frame.center.z + mark.z
+  return Number(x < room.minX || x > room.maxX || z < room.minZ || z > room.maxZ)
+}
+
 export function display(scene, report, load, createCard) {
   const content = contents(report, load, createCard)
   const plate = glassPlate(), shown = track(), blocks = solids()
   plate.panel.visible = false
   plate.panel.add(blocks.mesh)
   scene.add(plate.panel)
-  let frame, attention, grown, presence, deck, side
+  let frame, attention, grown, presence, suspension, deck, side, foreground
   const progress = follow(0, .9), talking = follow(0, .9)
-  const space = new Box3()
+  const space = new Box3(), base = new Box3()
 
   /** The previous slide stays until the next one has loaded. */
   function request(time) {
@@ -62,18 +69,18 @@ export function display(scene, report, load, createCard) {
 
   /**
    * sight is the width that the camera can see in the room. A display above the figure steps out of a cropped
-   * picture, because only its lower edge would be left of it.
+   * picture, because only its lower edge would be left of it. room holds the walking limits of the figure.
    */
-  function draw(time, mark, figureHeight, { aspect, sight, isCropped }) {
+  function draw(time, mark, figureHeight, { aspect, sight, isCropped, room }) {
     request(time)
     const now = shown.at(time)
     content.draw(time, shown.uses)
     plate.panel.visible = Boolean(now)
-    attention = undefined
+    attention = foreground = undefined
     side = now?.side
     space.makeEmpty()
     if (!now) {
-      grown = presence = undefined
+      grown = presence = suspension = undefined
       return
     }
     const step = grow(now.size, time)
@@ -82,7 +89,11 @@ export function display(scene, report, load, createCard) {
     frame = now.outgoing ? between(standing(now.outgoing.texture), target, now.fraction) : target
     const present = appear(isCropped && frame.above ? 0 : 1, time)
     plate.panel.visible = present > 0
-    plate.place(frame, mark)
+    const outside = beyond(frame, mark, room)
+    if (outside && present > 0) foreground = plate.panel
+    suspension ??= follow(outside, .9)
+    suspension.go(outside, time)
+    plate.place(frame, mark, suspension.at(time))
     plate.show({ ...now, ...advance(time), alpha: now.alpha * present }, time)
     const { texture, emerged } = blocksAt(now)
     blocks.show(content.blocks(texture), emerged * present, frame)
@@ -102,7 +113,17 @@ export function display(scene, report, load, createCard) {
   function reserve({ center, width, height }, { x, z }) {
     const size = new Vector3(width + 2 * border, height + 2 * border, .2)
     space.setFromCenterAndSize(center.clone().add(new Vector3(x, 0, z)), size)
+    base.setFromObject(plate.device)
   }
 
-  return { set, draw, space, settled: content.settled, postpone: content.postpone, get attention() { return attention }, get side() { return side }, get margin() { return frame?.margin } }
+  /** The depth of the base must not move the whole slide closer to the camera. */
+  const boxes = () => space.isEmpty() ? [] : [
+    { id: `display ${side}`, box: space, margin: frame.margin },
+    { id: 'display projector', box: base },
+  ]
+
+  return {
+    set, draw, boxes, space, settled: content.settled, postpone: content.postpone,
+    get attention() { return attention }, get side() { return side }, get foreground() { return foreground },
+  }
 }

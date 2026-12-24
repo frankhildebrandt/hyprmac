@@ -521,6 +521,13 @@ freien Platz. Würde die Kamera hinter einer Wand stehen, bleibt sie im erlaubte
 Abstand und nutzt einen größeren Blickwinkel. Ab etwa zwei bis drei Metern sieht
 das noch natürlich aus. Requisiten dürfen überall stehen.
 
+Liegt die Mitte des Displays außerhalb des Bewegungsbereichs, zeichnet die
+Bühne transparente Requisiten vor der Folie mit einer festen Kontur. Bei
+`depthWrite: false` verdecken Pixel ab 50 % Deckkraft die Folie vollständig.
+Das gilt für Basic-, Standard-, Lambert- und Phong-Materialien mit normaler
+Alpha-Mischung ohne Transmission. Schwächere Pixel und eigene Shader können
+hinter der Folie verschwinden.
+
 Kommt oder geht der Raum, zeigt die Bühne anderthalb Sekunden lang sein Bild auf der
 Holowand: Es baut sich auf oder zerbricht. Das klappt mit jedem Material, auch mit einem
 eigenen `ShaderMaterial`. Teile, die näher an der Kamera stehen als die Figur, liegen

@@ -386,6 +386,33 @@ func theOutlineIsAsThickOnALargeDisplay() async throws {
   #expect(normal > 6 && abs(normal - large) <= 1, "\(normal) \(large)")
 }
 
+/// A bright lens remains visible between the cinema screen and two lines of captions.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aCinemaProjectorClearsTheSubtitles() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  try await stage.prepareForFilm()
+  let empty = try StageState(light: "night", camera: .auto, lights: LightTable())
+  var talk = empty
+  talk.show(
+    try DisplayPatch(#"{"size":"cinema","card":{"title":"Test"}}"#)
+      .applied(to: nil, sources: [], side: .right))
+  talk.speech = Speech("The beam of light comes from the lens of the projector.", after: nil)
+  let data = try await stage.still(
+    [(empty, seconds: 0), (talk, seconds: 6)], at: 8.5, width: 960, height: 540)
+  let image = try #require(NSBitmapImageRep(data: data))
+
+  func cyan(_ x: Int, _ y: Int) throws -> Bool {
+    let pixel = try #require(image.colorAt(x: x, y: y))
+    return pixel.redComponent < 0.6 && pixel.greenComponent > 0.82 && pixel.blueComponent > 0.9
+  }
+
+  /// The thin edge of the glass does not light two full rows.
+  let columns = try (470..<585).count { x in
+    try (340..<444).contains { y in try cyan(x, y) && cyan(x, y + 1) }
+  }
+  #expect(columns >= 5, "Visible lens width in pixels: \(columns)")
+}
+
 /// The lips follow the microphone while the page draws on its own, without a new state for every sound.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aHeardVowelOpensTheMouthAndSilenceClosesIt() async throws {

@@ -519,6 +519,12 @@ If the camera would stand behind a wall, it stays within the allowed distance an
 uses a wider angle. This still looks natural from about two to three metres.
 Props may stand anywhere.
 
+When the center of the display lies outside the walking area, the stage preserves the
+silhouette of translucent props in front of it. With normal alpha blending and
+`depthWrite: false`, pixels at least 50% opaque block the slide completely.
+This applies to Basic, Standard, Lambert and Phong materials without transmission.
+Fainter pixels and custom shaders may disappear behind the slide.
+
 When the room comes or goes, the stage shows its picture on the holo wall for one and a
 half seconds, where it builds up or falls apart. This works with every material, also with
 a `ShaderMaterial` of your own. Parts that are closer to the camera than the figure lie

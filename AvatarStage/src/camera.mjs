@@ -173,12 +173,13 @@ export function framing(camera) {
     const present = [hasPhoto, ...props.map(({ id }) => id).sort()].join()
     if (name === 'auto' && present !== members) depart(time)
     members = present
-    const scene = { subject, aspect, figureHeight, props, hasPhoto }
     const isGroup = name === 'auto' && (hasPhoto || props.length)
-    const target = isGroup ? inside(group(shots.auto, scene), limit, scene)
-      : inside(portrait(shots[name], scene), limit, { ...scene, props: [] })
-    shown = from ? blend(from, target, smootherstep(time - start, 0, change)) : target
-    const view = yielding(glide.along(shown, time, hasPhoto), { ...uncovered, ...covered }, { ...scene, props: isGroup ? props : [] })
+    const scene = { subject, aspect, figureHeight, props: isGroup ? props : [], hasPhoto }
+    const shot = isGroup ? group(shots.auto, scene) : portrait(shots[name], scene)
+    const aim = glide.along(inside(shot, limit, scene), time, hasPhoto)
+    const target = yielding(aim, { ...uncovered, ...covered }, scene)
+    const view = from ? blend(from, target, smootherstep(time - start, 0, change)) : target
+    shown = view
     camera.position.copy(direction(view)).multiplyScalar(view.distance).add(view.focus)
     camera.fov = 2 * radToDeg(Math.atan(view.slope))
     camera.aspect = aspect

@@ -46,11 +46,11 @@ export function stage(canvas, report, measured) {
   const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const place = venue(set.scene, set.wall)
   const scenery = holder({ create: source => create(source, place.body), report, parent: place.body, light: place })
-  const furniture = props(set.scene, { create, report })
-  const screen = display(set.scene, report, uploading(renderer))
-  const news = notices(set.scene)
-  const captions = subtitle(set.scene), cube = seat(set.scene)
-  const acting = performer(), special = effects(set.scene)
+  const furniture = props(set.actors, { create, report })
+  const screen = display(set.presentation, report, uploading(renderer))
+  const news = notices(set.presentation)
+  const captions = subtitle(set.presentation), cube = seat(set.actors)
+  const acting = performer(), special = effects(set.particles)
   const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
   let photo, isAuto, isCropped, limit, home, idle, resident
@@ -132,9 +132,9 @@ export function stage(canvas, report, measured) {
     return { step, pose: attend(towardsAudience(pose, step.yaw - walked.yaw, aim?.look ?? 0), aim, height) }
   }
 
-  /** What notices and words cover. Below a display or in a tall window the words would stand in front of the figure. */
+  /** Keep spoken words clear of the projector, and of the figure in a narrow window. */
   function covered(time, aspect) {
-    const isBelow = isAuto && (aspect < 1 || screen.attention?.above)
+    const isBelow = isAuto && (aspect < 1 || !screen.space.isEmpty())
     return { ...news.covered(time, aspect), bottom: isBelow ? speaking.at(time) * footing(aspect) : 0 }
   }
 
@@ -145,15 +145,15 @@ export function stage(canvas, report, measured) {
     const { pose, step, busy, words } = acting.at(time, news.feeling(time))
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
-    /** The display does not follow a figure that is still on its way back to it. */
-    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, height,
-      { aspect, sight: limit && sight(limit, aspect), isCropped })
     if (!scenery.isLoading) set.change(time, scenery.isLeaving && !place.isLeaving ? place.body : undefined)
     scenery.advance(time)
     scenery.update(scenery.calls(time), time)
+    /** The display does not follow a figure that is still on its way back to it. */
+    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, height,
+      { aspect, sight: limit && sight(limit, aspect), isCropped, room: scenery.space })
     furniture.draw(time)
     const boxes = furniture.boxes()
-    const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: `display ${screen.side}`, box: screen.space, margin: screen.margin }]
+    const seen = [...boxes, ...screen.boxes()]
     tall.go(height, time)
     const around = step.isRoaming ? [{ id: 'way', box: surroundings(home, wandering(), height) }] : []
     frame.place(step.isRoaming ? home : mark.position, time, aspect, tall.at(time), [...seen, ...around], Boolean(photo), covered(time, aspect))
@@ -165,6 +165,7 @@ export function stage(canvas, report, measured) {
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
     set.draw(time, shades.filter(shade => !shade.isEmpty()), {
+      display: screen.foreground, venue: place.body,
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(accompany(room, mark.position), time, subject),
     })
   }
