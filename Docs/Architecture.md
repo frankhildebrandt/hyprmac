@@ -73,8 +73,8 @@ WebKit, erhält nach jeder Änderung den ganzen Zustand und kann deshalb
 jederzeit neu geladen werden. Sie hat keinen Zugriff auf Netz oder Dateien.
 Folien und Fotos bereitet Swift als Kopien auf. Swift holt auch die optionale
 [Stimme](AvatarTalks.md#stimme) bei Google Cloud oder der Gemini API, die Schlüssel liegen im Schlüsselbund.
-Beim [Beobachten eines Projekts](HyprAvatar.md#ein-projekt-beobachten) fragt Swift einmal pro Minute über `gh` nach.
-Die Anmeldung bleibt bei `gh`, HyprAvatar liest nur.
+Beim [Beobachten eines Projekts](HyprAvatar.md#ein-projekt-beobachten) fragt Swift einmal pro Minute über `gh` und `acli` nach.
+Die Anmeldungen bleiben dort, HyprAvatar liest nur.
 Jedes Bild folgt allein aus Zustand und Uhrzeit. Für einen [Film](AvatarTalks.md#film)
 zeichnet deshalb eine zweite Bühne ohne Fenster denselben Vortrag Bild für Bild.
 [Add-ons](AvatarAddons.md) liefern Figuren, Räume und Requisiten als Module für

@@ -14,7 +14,7 @@ CLI, Lua oder das App-Menü.
 - [Filmen](AvatarTalks.md#film): einen Vortrag als MP4 mit Ton speichern
 - [Folien weitergeben](AvatarTalks.md#folien-als-pdf): die Folien eines Vortrags als PDF speichern
 - [Benachrichtigen](#hinweise): Hinweise mit Fortschritt, auch aus Skripten und Claude Code
-- [Beobachten](#ein-projekt-beobachten): der Stand deiner Pull Requests, der sich selbst aktuell hält
+- [Beobachten](#ein-projekt-beobachten): der Stand deiner Pull Requests und Tickets, der sich selbst aktuell hält
 - [Ausstatten](#add-ons): weitere Figuren, Räume und Requisiten mit eigenen Funktionen
 - [Firmendesign](AvatarAddons.md#ein-firmendesign): Karten mit eigenen Farben, Logo und Schrift
 
@@ -382,19 +382,28 @@ Trage das Skript mit seinem ganzen Pfad in `~/.claude/settings.json` ein:
 
 ## Ein Projekt beobachten
 
-HyprAvatar zeigt den Stand deiner Pull Requests auf GitHub und hält ihn selbst aktuell. Dafür
-braucht es weder einen Agenten noch ein Skript. Installiere einmal das Werkzeug
-[gh](https://cli.github.com) und melde dich an:
+HyprAvatar zeigt den Stand deiner Pull Requests auf GitHub und deiner Tickets in Jira und hält ihn
+selbst aktuell. Dafür braucht es weder einen Agenten noch ein Skript. Installiere einmal die
+Werkzeuge [gh](https://cli.github.com) und [acli](https://developer.atlassian.com/cloud/acli/) und
+melde dich an. Nutzt dein Projekt nur einen der beiden Dienste, reicht dessen Werkzeug.
 
 ```sh
 brew install gh
 gh auth login
+
+brew tap atlassian/homebrew-acli
+brew install acli
+acli jira auth login
 ```
 
-Nenne danach dein Projekt und seine Repositories in der [Lua-Datei](#lua-konfiguration):
+Nenne danach dein Projekt in der [Lua-Datei](#lua-konfiguration), mit seinen Repositories und den
+Kürzeln seiner Jira-Projekte:
 
 ```lua
-watch("teashop", { github = { "octo/teashop", "octo/teashop-docs" } })
+watch("teashop", {
+  github = { "octo/teashop", "octo/teashop-docs" },
+  jira = { "TEA" },
+})
 ```
 
 ```sh
@@ -407,27 +416,34 @@ beobachtet HyprAvatar dasselbe Projekt weiter.
 
 ### Was die Projektwand zeigt
 
-| Spur | Pull Requests |
+| Spur | Aufgaben |
 | --- | --- |
-| **In Arbeit** | Entwürfe und fremde, an denen noch etwas zu tun ist. |
+| **In Arbeit** | Laufende Tickets ohne offenen Pull Request, Entwürfe und fremde Pull Requests, an denen noch etwas zu tun ist. |
 | **In Prüfung** | Der Build läuft noch, oder jemand anderes soll prüfen. |
 | **Wartet auf dich** | Dein Review ist gefragt, oder dein eigener ist bereit, hat einen Konflikt, einen roten Build oder Änderungswünsche. |
-| **Fertig** | In den letzten 24 Stunden gemergt. |
+| **Fertig** | In den letzten 24 Stunden erledigt oder gemergt. |
 
-Zwölf haben Platz. Jede Spur bekommt zuerst ihre drei zuletzt geänderten, die übrigen Plätze
+Nennt ein Pull Request in Titel oder Branch ein Ticket, etwa `TEA-12`, stehen beide als eine Aufgabe
+auf der Wand. Titel und Nummer kommen vom Ticket. In welcher Spur es steht, entscheidet sein
+dringendster offener Pull Request. Ist alles gemergt, zählt wieder der Status in Jira. Tickets, die
+noch niemand begonnen hat, fehlen.
+
+Zwölf Aufgaben haben Platz. Jede Spur bekommt zuerst ihre drei zuletzt geänderten, die übrigen Plätze
 gehen an das, was auf dich wartet. Wie viele fehlen, steht unter der Wand.
 
 Schlägt ein Build fehl oder kommt ein Review von jemand anderem dazu, zeigt die Figur für eine Minute
 darauf. Sonst bleibt es ruhig.
 
-Unter der Wand steht immer, von wann die Angaben sind. Erreicht HyprAvatar GitHub mehrmals nicht,
-wird die Wand grau und behält ihren letzten Stand. HyprAvatar fragt dann seltener nach, spätestens
-alle 15 Minuten. Den Grund nennt `avatar.status` unter `watch`.
+Unter der Wand steht immer, von wann die Angaben sind. Erreicht HyprAvatar einen Dienst mehrmals
+nicht, bleibt dessen letzter Stand stehen. Seine Aufgaben verlieren ihre Farbe und nennen ihre
+Uhrzeit, der andere Dienst bleibt aktuell. Antwortet keiner mehr, wird die ganze Wand grau.
+HyprAvatar fragt dann seltener nach, spätestens alle 15 Minuten. Das Alter jedes Dienstes und den
+Grund nennt `avatar.status` unter `watch`.
 
 Eigene Anzeigen und Vorträge gehen vor. Sind sie vorbei, kommt die Wand mit der nächsten Abfrage
 zurück. Schließt du die Wand selbst, endet das Beobachten.
 
-HyprAvatar liest nur und fragt einmal pro Minute. Deine Anmeldung bleibt bei `gh`. Die Titel
+HyprAvatar liest nur und fragt einmal pro Minute. Deine Anmeldungen bleiben bei `gh` und `acli`. Die Titel
 erscheinen auf der Bühne, gesprochen werden sie nicht.
 
 ## Add-ons
