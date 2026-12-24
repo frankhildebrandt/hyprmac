@@ -69,14 +69,24 @@ import HyprWindowing
   }
 
   /// Ask for the key of the voice on the stage. The answer without a key removes the last one, Cancel gives none.
-  func askForVoiceKey(_ text: AppText, answer: @escaping @MainActor (String?) -> Void) {
+  func askForVoiceKey(
+    _ text: AppText, of service: VoiceService, answer: @escaping @MainActor (String?) -> Void
+  ) {
     guard window.attachedSheet == nil else { return }
     let alert = NSAlert()
     let field = KeyField(frame: CGRect(x: 0, y: 0, width: 300, height: 24))
     alert.messageText = text("Key for the voice")
-    alert.informativeText = text(
-      "The figure speaks with Google Cloud Text-to-Speech. Everything it says goes to Google and may cost money. The key stays in the keychain of this Mac."
-    )
+    alert.informativeText =
+      switch service {
+      case .cloud:
+        text(
+          "The figure speaks with Google Cloud Text-to-Speech. Everything it says goes to Google and may cost money. The key stays in the keychain of this Mac."
+        )
+      case .gemini:
+        text(
+          "The figure speaks with the Gemini API of Google. Everything it says goes to Google and may cost money. The key stays in the keychain of this Mac."
+        )
+      }
     alert.accessoryView = field
     for title in ["Save", "Cancel", "Remove Key"] { alert.addButton(withTitle: text(title)) }
     alert.window.initialFirstResponder = field

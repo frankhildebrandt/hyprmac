@@ -103,6 +103,8 @@ The file contains only the certificate name. The key stays in Keychain.
 Use `HYPRMAC_SIGN_IDENTITY=- bash scripts/build.sh` for an ad hoc signed test build.
 An invalid selection stops the build. The script signs for local use without a timestamp
 or notarization.
+With a Developer ID it also signs the embedded Sparkle. Otherwise macOS would
+terminate the app at launch.
 
 The optional path in the verification command identifies a version already signed with
 a Developer ID. HyprMac then also checks whether the new app meets the
@@ -154,6 +156,7 @@ If you already have your own file, copy just the missing bindings from the templ
 | Ctrl + Option + D or M | Select Dwindle or Master |
 | Ctrl + Option + Return | Temporarily maximize or restore the window |
 | Ctrl + Option + N | Focus the next window |
+| Ctrl + Option + Cmd + P | Open or close the [global search](#global-search) |
 | Cmd + Ctrl + Option + → | Reveal or close the right edge of the desktop |
 
 Right Arrow increases width and Left Arrow decreases it. Down Arrow increases height and
@@ -173,6 +176,32 @@ HyprMac numbers the first automatic workspaces from left to right, skipping numb
 reserved in Lua. Without a display rule, a new name opens a workspace on the active
 display. The menu offers the first four numbers and the existing workspaces on the
 active desktops.
+
+### Global search
+
+**Ctrl + Option + Cmd + P** opens a search across all apps. Before you type, it shows your
+windows and your [Lua actions](Lua.md#actions-for-the-search). The other window you used last
+is at the top, so **Return** takes you straight back to it. Once you type, HyprMac searches
+everything else too.
+
+| Entry | On Return |
+| --- | --- |
+| Window | Bring it forward, even if it's minimized, hidden, or in another workspace |
+| Lua action | Run the commands defined with `action` |
+| Browser tab | Select the tab in HyprBrowser if the browser is running |
+| Lua shortcut | Run the command assigned with `bind` |
+| Workspace and menu command | Switch, choose a layout, pause tiling, and more |
+| App | Open it or bring it forward |
+| Search the web | Search for the text in an open HyprBrowser window |
+
+Use the arrow keys to choose. **Esc** or a click outside closes the search. Every word must
+appear in the title or the app name. Case and accents don't matter. The workspace or the
+matching shortcut appears on the right.
+
+All shortcuts are free while tiling is paused. In that case, open the search from the menu with
+**Search…** or run `hyprmacctl launcher show`. Windows on another macOS desktop appear once
+HyprMac has seen them. Reach any others, such as full-screen windows, through the entry for
+their app.
 
 ## Arrange windows
 
@@ -419,6 +448,16 @@ for [troubleshooting](Lua.md#troubleshooting) hints.
 Menu actions, key bindings, and both external interfaces use the same
 [commands](../../../Sources/HyprMacKit/Command.swift). The CLI returns results as JSON.
 
+`hyprmacctl --help` and `hyprmacctl mcp` show tools from apps that are running
+or installed in `/Applications` or `~/Applications`. The running version takes
+precedence even after an update on disk. The app must be running to execute
+its commands. Discovery opens no windows.
+
+Replace an older CLI without [tool discovery](Control.md#tool-discovery) once
+at the path used by your MCP client. The same CLI then picks up new commands
+and changed arguments from compatible app updates. If your MCP client still
+shows the previous list, reconnect it.
+
 ```sh
 ctl=.build/release/hyprmacctl
 "$ctl" --help
@@ -440,20 +479,52 @@ The app may acknowledge a command before the animation starts. `windows[].atTarg
 shows the last geometry check with a tolerance of one point.
 `desktop refresh` requests another check.
 
-An MCP client launches `hyprmacctl` by its absolute path with the argument `mcp` over
-stdio. This example assumes a client with an `mcpServers` configuration and an
-installation in the Applications folder.
+### Choose MCP toolsets
+
+`hyprmacctl mcp` still offers all available tools. If you only need the
+stage, start the server with the `avatar` toolset. It waits for requests
+over stdio.
+
+```sh
+hyprmacctl mcp --toolsets avatar
+```
+
+Each toolset includes all public commands offered by one app. For example,
+HyprMac handles `app_new_terminal`, while `terminal_session_list` goes directly to HyprTerm.
+
+| Toolset | App | Examples |
+| --- | --- | --- |
+| `avatar` | HyprAvatar | `avatar_status`, `avatar_display_set` |
+| `windows` | HyprMac | `app_new_terminal`, `desktop_status`, `workspace_focus` |
+| `browser` | HyprBrowser | `browser_status`, `browser_tab_list` |
+| `terminal` | HyprTerm | `terminal_session_list`, `terminal_copy` |
+| `voice` | HyprVoice | `voice_status`, `voice_start` |
+
+For the stage and window management, use `hyprmacctl mcp --toolsets avatar,windows`.
+Pass lowercase names as one comma-separated argument without spaces.
+Duplicate names count once. If a name is empty or unknown, or you pass
+extra arguments, the CLI writes an error to `stderr` and exits with a nonzero status.
+`hyprmacctl mcp --help` shows the options.
+
+Use the absolute path to your CLI in your MCP client. This entry selects
+both toolsets. Use `"args": ["mcp"]` to get all available tools again.
 
 ```json
 {
   "mcpServers": {
     "hyprmac": {
       "command": "/Applications/HyprMac/hyprmacctl",
-      "args": ["mcp"]
+      "args": ["mcp", "--toolsets", "avatar,windows"]
     }
   }
 }
 ```
+
+The selection applies only to this MCP process. It discovers and accepts
+tools only from the selected apps. The list can start out empty and change
+when an app starts or updates. Direct CLI commands and other MCP entries
+are unaffected. If several entries are active at once, their combined
+tool lists can use more context.
 
 For example, `workspace_focus` expects `{"workspace":"code"}`.
 `window_set_floating` accepts `{"window":"focused","floating":true}`.

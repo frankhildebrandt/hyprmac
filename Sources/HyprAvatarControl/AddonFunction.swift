@@ -3,13 +3,15 @@ import HyprIPC
 /// Something that a prop can do. Its last values are the state that the stage draws.
 package struct AddonFunction: Equatable, Sendable {
   static let maxParameters = 16
-  private let parameters: [String: AddonParameter]
+  package let description: String
+  package let parameters: [String: AddonParameter]
 
   init(_ name: String, _ fields: Message) throws {
     try Manifest.expect(fields, only: ["description", "parameters"], in: name)
     guard let description = fields["description"] as? String, !description.isEmpty else {
       throw CommandError("The function \(name) needs a description")
     }
+    self.description = description
     let entries = try Manifest.objects(fields["parameters"], in: name + ".parameters")
     guard entries.count <= Self.maxParameters else {
       throw CommandError("Function \(name) has more than \(Self.maxParameters) parameters")

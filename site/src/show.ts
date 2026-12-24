@@ -11,7 +11,7 @@ const de = {
   points: [
     {
       name: 'Vorträge',
-      text: 'aus PDF oder Markdown, auf Wunsch mit Stimme über Google Cloud',
+      text: 'aus PDF oder Markdown, auf Wunsch mit Stimme von Google',
       guide: 'AvatarTalks.md#vorträge',
     },
     {
@@ -19,10 +19,14 @@ const de = {
       text: 'aus Skripten und von deinen AI Agents',
       guide: 'HyprAvatar.md#hinweise',
     },
-    { name: 'Filme', text: 'speichern einen Vortrag als MP4', guide: 'AvatarTalks.md#film' },
+    {
+      name: 'Filme',
+      text: 'speichern einen Vortrag als MP4 oder PDF',
+      guide: 'AvatarTalks.md#film',
+    },
     {
       name: 'Add-ons',
-      text: 'mit eigenen Figuren, Räumen und Requisiten',
+      text: 'mit eigenen Figuren, Räumen, Requisiten und Firmendesigns',
       guide: 'HyprAvatar.md#add-ons',
     },
   ],
@@ -40,14 +44,14 @@ const en: typeof de = {
   points: [
     {
       name: 'Talks',
-      text: 'from a PDF or Markdown, with an optional Google Cloud voice',
+      text: 'from a PDF or Markdown, with an optional voice by Google',
       guide: 'AvatarTalks.md#talks',
     },
     { name: 'Notices', text: 'from scripts and your AI agents', guide: 'HyprAvatar.md#notices' },
-    { name: 'Films', text: 'that save a talk as an MP4', guide: 'AvatarTalks.md#film' },
+    { name: 'Films', text: 'that save a talk as an MP4 or PDF', guide: 'AvatarTalks.md#film' },
     {
       name: 'Add-ons',
-      text: 'with your own figures, rooms and props',
+      text: 'with your own figures, rooms, props and company designs',
       guide: 'HyprAvatar.md#add-ons',
     },
   ],

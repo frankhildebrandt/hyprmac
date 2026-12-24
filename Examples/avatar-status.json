@@ -1,0 +1,77 @@
+{
+  "transition": "slide",
+  "slides": [
+    {
+      "card": { "label": "Lagebericht", "title": "Was läuft, was geprüft ist und was du entscheidest" },
+      "gesture": "wave",
+      "notes": "Erst der Überblick, dann die Belege, am Ende die Fragen."
+    },
+    {
+      "card": {
+        "title": "Wer ist am Zug?",
+        "board": {
+          "lanes": ["Du", "Prüfung läuft", "Fertig"],
+          "entries": [
+            { "text": "Suche im Shop", "lane": "Du", "note": "Freigabe fehlt" },
+            { "text": "Anmeldung", "lane": "Du", "note": "Frage offen" },
+            { "text": "Export als PDF", "lane": "Prüfung läuft", "note": "Seit 10 Minuten" },
+            { "text": "Neue Startseite", "lane": "Fertig", "rating": "good" }
+          ]
+        }
+      },
+      "notes": "Zwei Aufgaben warten auf eine Antwort, der Rest läuft ohne Hilfe."
+    },
+    {
+      "card": {
+        "title": "Was ist geprüft?",
+        "matrix": {
+          "columns": ["Tests", "Testsystem", "Produktiv"],
+          "rows": [
+            { "text": "Suche im Shop", "cells": ["yes", "yes", "open"] },
+            { "text": "Anmeldung", "cells": ["yes", "partial", "open"] },
+            { "text": "Export als PDF", "cells": ["yes", "open", "open"] },
+            { "text": "Neue Startseite", "cells": ["yes", "yes", "yes"] }
+          ]
+        },
+        "text": "Ein leerer Ring heißt: noch nicht geprüft"
+      },
+      "notes": "Nur nennen, was wirklich geprüft wurde."
+    },
+    {
+      "card": {
+        "title": "Die Suche antwortet schneller",
+        "changes": [
+          { "text": "Antwort der Suche", "before": 1520, "after": 200, "unit": "ms", "goal": 250, "better": "lower" },
+          { "text": "Treffer im Zwischenspeicher", "before": 62, "after": 94, "unit": "%", "better": "higher" }
+        ]
+      },
+      "effect": "sparkle"
+    },
+    {
+      "card": {
+        "title": "So meldet sich die App an",
+        "sequence": {
+          "actors": ["App", "Anmeldung", "Shop"],
+          "messages": [
+            { "from": "App", "to": "Anmeldung", "text": "Zugang holen" },
+            { "from": "Anmeldung", "to": "App", "text": "Kurzlebiges Token", "reply": true },
+            { "from": "App", "to": "Shop", "text": "Bestellung mit Token" }
+          ]
+        }
+      },
+      "shown": 1,
+      "notes": "Mit next kommt ein Schritt nach dem anderen."
+    },
+    {
+      "card": {
+        "title": "Was entscheidest du?",
+        "decisions": [
+          { "text": "Darf die Suche produktiv gehen?", "proposal": "Ja, heute", "note": "Zurück geht es in einer Minute." },
+          { "text": "Wie lange gilt eine Anmeldung?", "proposal": "8 Stunden", "note": "Einmal am Tag anmelden." }
+        ]
+      },
+      "gesture": "present",
+      "notes": "Auf die Antworten warten und sie mit answer auf der Karte eintragen."
+    }
+  ]
+}

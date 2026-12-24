@@ -3,10 +3,21 @@ import Foundation
 
 enum Layout: String, Codable, CaseIterable { case dwindle, master }
 
+/// Window rules match at discovery time. A later title change must not undo their decision.
+struct WindowApp: Codable, Equatable {
+  private enum CodingKeys: String, CodingKey { case bundle, isException }
+  let bundle: String
+  /// Nil until this bundle is covered by an app list for the first time.
+  let isException: Bool?
+  var pendingMatch: Rule?
+  var place: String? { isException == true ? nil : bundle }
+}
+
 struct Workspace: Codable, Equatable {
   /// Persist selection and layout without temporary maximization.
   private enum CodingKeys: String, CodingKey {
     case location, lastWorkspace, layout, masterRatio, stackWeights, focus, tree, order, floating
+    case appBundles
   }
 
   var location: WorkspaceLocation?
@@ -22,31 +33,54 @@ struct Workspace: Codable, Equatable {
   var tree: Split?
   var order: [String] = []
   var floating: [String: CGRect] = [:]
+  var appRule: WorkspaceApps?
+  var appBundles: [String: WindowApp]?
+  var bundles: [String: WindowApp] {
+    get { appBundles ?? [:] }
+    set { appBundles = newValue.isEmpty ? nil : newValue }
+  }
+
+  func lists(_ bundle: String) -> Bool {
+    appRule?.rows.contains { $0.apps.contains(bundle) } == true
+  }
+
+  func hasTile(for bundle: String) -> Bool {
+    order.contains { bundles[$0]?.place == bundle }
+  }
 
   mutating func remove(_ id: String) {
-    tree = tree?.removing(id)
-    order.removeAll { $0 == id }
-    stackWeights?[id] = nil
+    removeTile(id)
+    bundles[id] = nil
     floating[id] = nil
     if focus == id { focus = order.last ?? floating.keys.sorted().first }
   }
 
+  private mutating func removeTile(_ id: String) {
+    guard let index = order.firstIndex(of: id) else { return }
+    tree = tree?.removing(id)
+    order.remove(at: index)
+    stackWeights?[id] = nil
+    arrangeApps()
+  }
+
   mutating func setFloating(_ id: String, frame: CGRect) {
-    remove(id)
+    removeTile(id)
     floating[id] = frame
+    maximized = false
     focus = id
   }
 
   mutating func insert(_ id: String, in area: CGRect) {
     guard !order.contains(id) else { return }
     floating[id] = nil
-    if let target = focus.flatMap({ order.contains($0) ? $0 : nil }) ?? order.last, let tree {
+    if let target = insertionTarget, let tree {
       self.tree = tree.inserting(id, beside: target, in: area)
     } else {
       tree = .leaf(id)
     }
     order.append(id)
     focus = id
+    arrangeApps()
   }
 
   func frames(in area: CGRect, gap: Double, minimums: [String: CGSize] = [:]) -> [String: CGRect] {

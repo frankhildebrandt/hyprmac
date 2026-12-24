@@ -8,6 +8,7 @@ import { solids, standing as blocksAt } from './solid.mjs'
 import { track } from './track.mjs'
 
 const { clamp } = MathUtils
+const leaving = .6
 
 /** Use the figure's walking limits as a hint that scenery may obstruct the projector. */
 function beyond(frame, mark, room) {
@@ -22,7 +23,7 @@ export function display(scene, report, load, createCard) {
   plate.panel.visible = false
   plate.panel.add(blocks.mesh)
   scene.add(plate.panel)
-  let frame, attention, grown, suspension, deck, side, foreground, housing
+  let frame, attention, grown, presence, suspension, deck, side, foreground, housing
   const progress = follow(0, .9), talking = follow(0, .9)
   const space = new Box3(), base = new Box3()
 
@@ -46,6 +47,13 @@ export function display(scene, report, load, createCard) {
     return grown.at(time)
   }
 
+  /** Whether the picture has a place for the display. A new one knows that from the beginning. */
+  function appear(goal, time) {
+    presence ??= follow(goal, leaving)
+    presence.go(goal, time)
+    return presence.at(time)
+  }
+
   /** The line below the slide shows how far the talk has come. */
   function advance(time) {
     talking.go(deck ? 1 : 0, time)
@@ -59,7 +67,11 @@ export function display(scene, report, load, createCard) {
     deck = talk
   }
 
-  function draw(time, mark, aspect, figureHeight, room, projector) {
+  /**
+   * sight is the width that the camera can see in the room. A display above the figure steps out of a cropped
+   * picture, because only its lower edge would be left of it. room holds the walking limits of the figure.
+   */
+  function draw(time, mark, figureHeight, { aspect, sight, isCropped, room, projector }) {
     housing = undefined
     request(time)
     const now = shown.at(time)
@@ -69,21 +81,23 @@ export function display(scene, report, load, createCard) {
     side = now?.side
     space.makeEmpty()
     if (!now) {
-      grown = suspension = undefined
+      grown = presence = suspension = undefined
       return
     }
     const step = grow(now.size, time)
-    const standing = texture => placeAt(step, aspect, ratioOf(texture), now.side, figureHeight)
+    const standing = texture => placeAt(step, aspect, ratioOf(texture), now.side, figureHeight, sight)
     const target = standing(now.texture)
     frame = now.outgoing ? between(standing(now.outgoing.texture), target, now.fraction) : target
+    const present = appear(isCropped && frame.above ? 0 : 1, time)
+    plate.panel.visible = present > 0
     const outside = beyond(frame, mark, room)
     suspension ??= follow(outside, .9)
     suspension.go(outside, time)
-    const lift = suspension.at(time), state = { ...now, ...advance(time) }
+    const lift = suspension.at(time), state = { ...now, ...advance(time), alpha: now.alpha * present }
     const { texture, emerged } = blocksAt(now)
-    blocks.show(content.blocks(texture), emerged, frame)
+    blocks.show(content.blocks(texture), emerged * present, frame)
     function position(source) {
-      foreground = outside || source?.model ? plate.panel : undefined
+      foreground = present > 0 && (outside || source?.model) ? plate.panel : undefined
       plate.place(frame, mark, lift, source)
       plate.show(state, time)
       plate.panel.updateMatrixWorld()
@@ -96,7 +110,10 @@ export function display(scene, report, load, createCard) {
       recover(error)
     }
     const { sign, above } = frame, { strength, look, facing, turning, turned } = now
-    attention = { goal: locate(now.goal, now.view), sign, above, strength, look, facing, turning, turned }
+    attention = {
+      goal: locate(now.goal, now.view), sign, above, turning, turned,
+      strength: strength * present, look: look * present, facing: facing * present,
+    }
   }
 
   /** Retry once with the standard device. Only blame the projector if the same frame succeeds. */
@@ -137,7 +154,8 @@ export function display(scene, report, load, createCard) {
   ]
 
   return {
-    set, draw, render, boxes, space, settled: content.settled, get attention() { return attention },
-    get hasHousing() { return Boolean(housing) }, get side() { return side }, get foreground() { return foreground },
+    set, draw, render, boxes, space, settled: content.settled, postpone: content.postpone,
+    get attention() { return attention }, get side() { return side }, get foreground() { return foreground },
+    get hasHousing() { return Boolean(housing) },
   }
 }

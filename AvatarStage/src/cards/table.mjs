@@ -1,5 +1,5 @@
 /** Rows of short texts. The columns share the width by their longest text, numbers align to the right. */
-import { apart, font, ink, soft } from './style.mjs'
+import { apart, font, ink, legible, soft } from './style.mjs'
 import { rise } from './text.mjs'
 
 const gap = 70, largest = 72, least = 26
@@ -60,7 +60,7 @@ export function paint(context, card, box, now) {
     if (text) rise(context, { ...block, size: size * squeeze }, { x, y: y + (height - size * 1.18) / 2, align, ...look })
   })
   if (columns) {
-    row(columns, box.y, { weight: 600, colour: card.accent, progress: now.enter(2) })
+    row(columns, box.y, { weight: 600, colour: legible(card.accent), progress: now.enter(2) })
     line(context, box, top, card.accent, now.enter(2))
   }
   rows.forEach((cells, i) => {

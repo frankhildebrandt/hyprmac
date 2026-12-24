@@ -9,7 +9,7 @@ private func plan(_ markdown: String) throws -> Deck {
 }
 
 private func card(_ markdown: String) throws -> Card? {
-  try plan(markdown).slides.first?.display.card
+  try plan(markdown).slides.first?.display?.card
 }
 
 @Test(arguments: [
@@ -33,7 +33,7 @@ func onlyTagsOfHTMLDisappear(_ markdown: String, _ title: String) throws {
 
 @Test func aPictureCanBeAnHTMLTag() throws {
   let slides = try plan("<img width=\"300\" src=\"a.png\" />").slides
-  #expect(slides.first?.display.source == "/talks/a.png")
+  #expect(slides.first?.display?.source == "/talks/a.png")
 }
 
 @Test func aCommentAtTheEndOfALineIsStillAComment() throws {
@@ -42,8 +42,8 @@ func onlyTagsOfHTMLDisappear(_ markdown: String, _ title: String) throws {
       "# Hi <!-- slowly -->\n- one <!-- say: Hello -->\n<!-- wait --> \n  - `<!--` detail\n- two"
     ).slides.first)
   #expect(slide.say == "Hello" && slide.notes == "slowly\nwait")
-  #expect(slide.display.card?.title == "Hi")
-  #expect(slide.display.card?.items == ["one: <!-- detail", "two"])
+  #expect(slide.display?.card?.title == "Hi")
+  #expect(slide.display?.card?.items == ["one: <!-- detail", "two"])
   #expect(try card("<!-- a --> Hello")?.text == "Hello")
 }
 

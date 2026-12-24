@@ -114,6 +114,8 @@ Die Datei enthält nur den Zertifikatsnamen. Der Schlüssel bleibt im Schlüssel
 Mit `HYPRMAC_SIGN_IDENTITY=- bash scripts/build.sh` erstellst du einen
 ad hoc signierten Test-Build. Eine ungültige Auswahl bricht den Build ab.
 Das Skript signiert für lokale Nutzung ohne Zeitstempel und ohne Notarisierung.
+Mit einer Developer ID signiert es auch das eingebettete Sparkle. Sonst würde
+macOS die App beim Start beenden.
 
 Der optionale Pfad beim Prüfen bezeichnet eine bereits mit Developer ID
 signierte Version. HyprMac prüft dann zusätzlich, ob die neue App die
@@ -168,6 +170,7 @@ Hast du schon eine eigene Datei, übernimm aus der Vorlage nur die fehlenden Bel
 | Ctrl + Option + D oder M | Dwindle oder Master auswählen |
 | Ctrl + Option + Return | Fenster temporär maximieren oder wiederherstellen |
 | Ctrl + Option + N | Nächstes Fenster fokussieren |
+| Ctrl + Option + Cmd + P | [Globale Suche](#globale-suche) öffnen oder schließen |
 | Cmd + Ctrl + Option + → | Rechten Schreibtischrand freigeben oder schließen |
 
 Pfeil rechts vergrößert die Breite, links verkleinert sie. Pfeil runter
@@ -189,6 +192,34 @@ Die ersten automatischen Workspaces werden von links nach rechts nummeriert.
 In Lua reservierte Nummern bleiben dabei frei. Ohne Monitorregel öffnet ein
 neuer Name einen Workspace auf dem aktiven Monitor. Im Menü sind die ersten
 vier Nummern und die vorhandenen Workspaces der aktiven Schreibtische erreichbar.
+
+### Globale Suche
+
+**Ctrl + Option + Cmd + P** öffnet eine Suche über alle Apps. Ohne Eingabe
+siehst du deine Fenster und deine [Lua-Aktionen](Lua.md#aktionen-für-die-suche).
+Das zuletzt benutzte andere Fenster steht oben. Mit **Return** springst du
+also direkt dorthin zurück. Sobald du tippst, durchsucht HyprMac auch den Rest.
+
+| Eintrag | Bei Return |
+| --- | --- |
+| Fenster | Nach vorn holen, auch minimiert, ausgeblendet oder aus einem anderen Workspace |
+| Lua-Aktion | Die mit `action` definierten Befehle ausführen |
+| Browser-Tab | Den Tab in HyprBrowser auswählen, sofern der Browser läuft |
+| Lua-Kürzel | Den mit `bind` belegten Befehl ausführen |
+| Workspace und Menübefehl | Wechseln, Layout wählen, Tiling pausieren und mehr |
+| App | Öffnen oder nach vorn holen |
+| Im Web suchen | Den Text in einem offenen HyprBrowser-Fenster suchen |
+
+Mit den Pfeiltasten wählst du aus, **Esc** oder ein Klick daneben schließt
+die Suche. Jedes Wort muss im Titel oder im App-Namen vorkommen. Groß- und
+Kleinschreibung und Akzente spielen keine Rolle. Rechts steht der Workspace
+oder das passende Kürzel.
+
+Bei pausiertem Tiling sind alle Kürzel frei. Dann öffnest du die Suche im
+Menü über **Suchen …** oder mit `hyprmacctl launcher show`.
+Fenster auf einem anderen macOS-Schreibtisch erscheinen, wenn HyprMac sie
+schon einmal gesehen hat. Alle übrigen, etwa Vollbildfenster, erreichst du über
+den Eintrag ihrer App.
 
 ## Fenster anordnen
 
@@ -467,6 +498,16 @@ Alle Menüaktionen, die Tastenbelegungen und beide externen Zugänge
 verwenden dieselben [Befehle](../Sources/HyprMacKit/Command.swift).
 Die CLI gibt Ergebnisse als JSON aus.
 
+`hyprmacctl --help` und `hyprmacctl mcp` zeigen die Werkzeuge der laufenden
+oder unter `/Applications` oder `~/Applications` installierten Apps.
+Die laufende Version hat Vorrang, auch nach einem Update auf der Festplatte.
+Zum Ausführen muss die zuständige App laufen. Die Erkennung öffnet kein Fenster.
+
+Ersetze eine ältere CLI ohne [Werkzeugerkennung](Control.md#werkzeugerkennung)
+einmal am Pfad, den dein MCP-Client verwendet. Danach übernimmt dieselbe CLI
+auch neue Befehle und geänderte Argumente aus kompatiblen App-Updates.
+Zeigt dein MCP-Client noch die alte Liste, verbinde ihn erneut.
+
 ```sh
 ctl=.build/release/hyprmacctl
 "$ctl" --help
@@ -488,20 +529,53 @@ auf 0,1 bis 0,9. Eine Annahmebestätigung kann der Animation vorausgehen.
 `windows[].atTarget` zeigt den letzten Geometrieabgleich mit einem Punkt Toleranz.
 `desktop refresh` fordert einen erneuten Abgleich an.
 
-Ein MCP-Client startet den absoluten Pfad zu `hyprmacctl` mit dem Argument
-`mcp` über stdio. Beispiel für einen Client mit `mcpServers`-Konfiguration
-und einem angenommenen Installationspfad im Anwendungsordner.
+### MCP-Toolsets auswählen
+
+`hyprmacctl mcp` bietet weiterhin alle verfügbaren Werkzeuge an. Wenn du
+nur die Bühne brauchst, starte den Server mit dem Toolset `avatar`.
+Er wartet auf Anfragen über stdio.
+
+```sh
+hyprmacctl mcp --toolsets avatar
+```
+
+Jedes Toolset enthält alle öffentlichen Befehle einer App. So nimmt HyprMac
+`app_new_terminal` entgegen, während `terminal_session_list` direkt an HyprTerm geht.
+
+| Toolset | App | Beispiele |
+| --- | --- | --- |
+| `avatar` | HyprAvatar | `avatar_status`, `avatar_display_set` |
+| `windows` | HyprMac | `app_new_terminal`, `desktop_status`, `workspace_focus` |
+| `browser` | HyprBrowser | `browser_status`, `browser_tab_list` |
+| `terminal` | HyprTerm | `terminal_session_list`, `terminal_copy` |
+| `voice` | HyprVoice | `voice_status`, `voice_start` |
+
+Für Bühne und Fensterverwaltung nutze `hyprmacctl mcp --toolsets avatar,windows`.
+Gib die Namen kleingeschrieben als ein Argument mit Kommas und ohne Leerzeichen
+an. Doppelte Namen zählen einmal. Bei leeren oder unbekannten Namen oder
+zusätzlichen Argumenten meldet die CLI den Fehler auf `stderr` und beendet
+sich mit einem Fehlercode.
+`hyprmacctl mcp --help` zeigt die Optionen.
+
+Trage im MCP-Client den absoluten Pfad zu deiner CLI ein. Dieses Beispiel
+wählt beide Toolsets. Mit `"args": ["mcp"]` erhältst du wieder alle verfügbaren Werkzeuge.
 
 ```json
 {
   "mcpServers": {
     "hyprmac": {
       "command": "/Applications/HyprMac/hyprmacctl",
-      "args": ["mcp"]
+      "args": ["mcp", "--toolsets", "avatar,windows"]
     }
   }
 }
 ```
+
+Die Auswahl gilt nur für diesen MCP-Prozess. Er erkennt und akzeptiert
+ausschließlich Werkzeuge der gewählten Apps. Die Liste kann anfangs leer
+sein und sich beim Start oder Update einer App ändern. Direkte CLI-Aufrufe
+und andere MCP-Einträge bleiben unverändert. Sind mehrere Einträge zugleich
+aktiv, können ihre Werkzeuglisten zusammen mehr Kontext belegen.
 
 `workspace_focus` erwartet zum Beispiel `{"workspace":"code"}`.
 `window_set_floating` nimmt `{"window":"focused","floating":true}` an.

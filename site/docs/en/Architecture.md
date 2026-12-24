@@ -66,7 +66,7 @@ Changing the font preserves the PTY and terminal state.
 command and owns the complete scene. The Three.js stage runs in WebKit,
 receives the whole state after each change and can therefore be reloaded at any
 time. It has no access to the network or to files. Swift prepares copies of slides
-and photos. It also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud and
+and photos. It also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud or the Gemini API and
 keeps the key in the keychain. Every picture follows from state and time alone, so
 a second stage without a window can draw the same talk picture by picture for a
 [film](AvatarTalks.md#film). [Add-ons](AvatarAddons.md) provide figures, rooms and props as modules for this page. The last call of each
@@ -86,6 +86,22 @@ prop is part of the state in Swift as well.
 HyprMac positions the window on the desktop. The selected [browser
 profile](BrowserGettingStarted.md#windows-and-profiles) determines the website data and tab
 list inside that window. The two apps switch workspaces independently.
+
+## Tool catalogs
+
+Each app answers `tools/catalog` from its own public `Action` definitions.
+During the build, `HyprToolCatalog` writes the same data to
+`Contents/Resources/HyprTools.json` before signing. Both XcodeGen projects
+run this step, including the separate HyprTerm project. The catalog contains
+no programs or socket addresses.
+
+Only the external client assembles commands through
+[tool discovery](Control.md#tool-discovery). The host, Lua and IPC servers
+keep their own definitions and validate actions locally.
+Tests with `HYPRMAC_TEST_SESSION` use private test sockets exclusively.
+For discovery, they place fixture bundles in
+`/private/tmp/hyprmac-<UUID>/Applications`. Without that directory, existing
+tests use the client's built-in commands.
 
 ## Native desktops
 

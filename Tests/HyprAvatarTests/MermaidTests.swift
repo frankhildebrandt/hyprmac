@@ -80,7 +80,7 @@ func aFaultyMermaidTextNamesItsFault(_ text: String, _ reason: String) {
 
 private func slide(_ markdown: String) throws -> Card? {
   try DeckPlan(TalkFile.expanded(#"{"file":"/talks/year.md"}"#) { _ in markdown })
-    .deck(pages: [], side: .right) { $0 }.slides.first?.display.card
+    .deck(pages: [], side: .right) { $0 }.slides.first?.display?.card
 }
 
 @Test func aFlowchartInAMarkdownTalkIsDrawn() throws {
@@ -89,5 +89,5 @@ private func slide(_ markdown: String) throws -> Card? {
 }
 
 @Test func anotherMermaidDiagramStaysSourceCode() throws {
-  #expect(try slide("```mermaid\nsequenceDiagram\n  A->>B: Hi\n```")?.code != nil)
+  #expect(try slide("```mermaid\npie\n  \"Yes\" : 3\n```")?.code != nil)
 }

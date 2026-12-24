@@ -79,6 +79,44 @@ private let agenda =
   #expect(talk.display?.zoom == 1 && talk.display?.point == nil)
 }
 
+@MainActor @Test func aSlideCanDirectTheStageWithoutADisplay() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(
+    #"{"slides":[{"seconds":2,"commands":[["avatar.light","night"]]},{"card":{"title":"Map"}},{"gesture":"nod"},{"blank":true},{"effect":"snow"},{"card":{"title":"End"}}]}"#
+  )
+  var titles = [talk.display?.card?.title]
+  #expect(talk.fixture.shown.last?.light == "night")
+  for _ in 1...5 {
+    try talk.go("next")
+    titles.append(talk.display?.card?.title)
+  }
+  #expect(titles == [nil, "Map", "Map", nil, nil, "End"])
+}
+
+@MainActor @Test func everyCutOfATalkHasItsOwnNumber() throws {
+  let talk = try Talk()
+  defer { talk.fixture.close() }
+  try talk.open(
+    #"{"slides":[{"card":{"title":"a","items":["1","2"]},"shown":1,"cut":true},{"card":{"title":"b"}},{"blank":true,"cut":true}]}"#
+  )
+  var cuts = [talk.fixture.shown.last?.cut]
+  for _ in 1...3 {
+    try talk.go("next")
+    cuts.append(talk.fixture.shown.last?.cut)
+  }
+  #expect(cuts == [1, 1, 1, 2])
+}
+
+@Test(arguments: [
+  #"{"slides":[{"zoom":2}]}"#, #"{"slides":[{}]}"#, #"{"slides":[{"blank":false}]}"#,
+  #"{"slides":[{"card":{"title":"a"},"blank":true}]}"#,
+  #"{"slides":[{"card":{"title":"a"}},{"blank":true},{"zoom":2}]}"#,
+])
+func aSlideThatChangesNothingOrAMissingDisplayIsRejected(_ json: String) {
+  #expect(throws: CommandError.self) { try AvatarCommand.validated(["avatar.deck.open", json]) }
+}
+
 @MainActor @Test func thePagesOfADocumentBecomeSharpSlides() throws {
   let talk = try Talk()
   defer { talk.fixture.close() }

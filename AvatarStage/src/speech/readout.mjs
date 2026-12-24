@@ -23,6 +23,10 @@ const unknown = ['?', 'aa', 'nn'], digit = ['?', 'aa', 'nn', 'E', 'nn']
 
 export const closed = { mouth: [0, 1], visemes: {} }
 
+/** Opening and width of a mouth that mixes several shapes. */
+export const shapeOf = visemes => closed.mouth.map((rest, i) =>
+  Object.entries(visemes).reduce((sum, [name, weight]) => sum + weight * (shapes[name][i] - rest), rest))
+
 function shapesOf(word) {
   const list = []
   for (let rest = word.toLowerCase().normalize('NFC'); rest;) {

@@ -1,4 +1,5 @@
 import Foundation
+import HyprAvatarControl
 import HyprIPC
 import Testing
 
@@ -87,11 +88,22 @@ import Testing
   for tool in [
     "avatar_prop_list", "avatar_prop_set", "avatar_prop_call", "avatar_display_set",
     "avatar_notice_set", "avatar_deck_open", "avatar_say",
-    "avatar_addon_list", "avatar_addon_call",
+    "avatar_addon_list", "avatar_addon_call", "avatar_film_export", "avatar_use",
+    "avatar_status", "avatar_scene_reset",
   ] {
     #expect(instructions.contains(tool))
     #expect(Command.all.contains { $0.tool == tool })
   }
+  #expect(instructions.contains("Read the status of an app before you change it."))
+  #expect(instructions.contains("writable board"))
+  #expect(instructions.contains("available formats"))
+  for format in ["lists", "KPIs", "charts", "flowcharts", "project plans", "tables", "images"] {
+    #expect(instructions.contains(" \(format)"))
+  }
+  #expect(instructions.contains("talk as an MP4"))
+  #expect(instructions.contains("slides as a PDF"))
+  #expect(instructions.contains("talk with an optional company design"))
+  #expect(instructions.contains("hologram"))
   #expect(instructions.utf8.count < 1000)
 }
 
@@ -103,5 +115,33 @@ import Testing
   for command in Command.all {
     let text = try #require(command.schema["description"] as? String)
     #expect(!Command.all.contains { text.contains($0.name) }, "\(command.name)")
+  }
+}
+
+@Test(arguments: Card.Chart.Kind.allCases)
+func anAgentLearnsWhichChartFitsItsQuestion(_ kind: Card.Chart.Kind) throws {
+  let command = try #require(Command.all.first { $0.name == "avatar.display.set" })
+  var schema = try #require(command.schema["inputSchema"] as? Object)
+  for name in ["display", "card", "chart", "kind"] {
+    schema = try #require((schema["properties"] as? Object)?[name] as? Object)
+  }
+  let help = try #require(schema["description"] as? String)
+  #expect(help.contains("\(kind.rawValue) (up to \(kind.limit) "), "\(help)")
+}
+
+/// One longer text and a client rejects the tools of the whole app.
+@Test func aCatalogOfToolsAcceptsEveryText() {
+  func texts(_ value: Any) -> [String] {
+    if let list = value as? [Any] { return list.flatMap(texts) }
+    guard let fields = value as? Object else { return [] }
+    return fields.flatMap { key, value in
+      key == "description" ? (value as? String).map { [$0] } ?? texts(value) : texts(value)
+    }
+  }
+  let found = Command.all.filter { $0.name.hasPrefix("avatar.") }.flatMap { texts($0.schema) }
+  #expect(found.count > 100)
+  for text in found {
+    #expect(1...1024 ~= text.utf8.count, "\(text)")
+    #expect(text.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil, "\(text)")
   }
 }

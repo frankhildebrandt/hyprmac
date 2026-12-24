@@ -2,7 +2,7 @@
 import { liveTexture } from '../live.mjs'
 import { entries, face, origins, pace, values } from './face.mjs'
 import { moment } from './moment.mjs'
-import { height, width } from './style.mjs'
+import { dressed, height, width } from './style.mjs'
 
 const afterglow = 5
 const browserCanvas = () => Object.assign(document.createElement('canvas'), { width, height })
@@ -12,17 +12,18 @@ export function card(createCanvas = browserCanvas, paint = face) {
   const texture = liveTexture(canvas, { isOpaque: true })
   texture.anisotropy = 8
   const now = moment()
-  let content, areas = [], blocks = [], isFinished = false, wanted, timer, tick
+  let content, outfit, areas = [], blocks = [], isFinished = false, wanted, timer, tick
 
-  /** shown is the number of visible entries, focus the entry that stands out. ends is the time at which a timer is over, image and images the loaded pictures of the card. */
-  function set({ card: plain, image, images, shown, focus, ends }, time) {
+  /** shown is the number of visible entries, focus the entry that stands out. ends is the time at which a timer is over, image and images the loaded pictures of the card, outfit its loaded design. */
+  function set({ card: plain, outfit: worn, image, images, shown, focus, ends }, time) {
     const next = { ...plain, image, images }
     timer = ends
     const key = JSON.stringify([plain, shown, focus])
-    if (key === wanted) return
+    if (key === wanted && outfit === worn) return
     wanted = key
     content = next
-    areas = entries(context, next)
+    outfit = worn
+    areas = dressed(outfit, () => entries(context, next))
     now.set({ values: values(next), origins: origins(next), count: areas.length, shown, focus, caption: next.text }, time)
     isFinished = false
   }
@@ -40,8 +41,9 @@ export function card(createCanvas = browserCanvas, paint = face) {
   function draw(time) {
     if (!ticks(time) && isFinished) return
     isFinished = !now.moves(time)
-    blocks = paint(context, content, { ...now.at(time), remaining: timer === undefined ? undefined : timer - time })
+    const state = { ...now.at(time), remaining: timer === undefined ? undefined : timer - time }
+    blocks = dressed(outfit, () => paint(context, content, state))
     texture.needsUpdate = true
   }
-  return { texture, set, draw, area: entry => areas[entry - 1], dispose: () => texture.dispose(), get blocks() { return blocks } }
+  return { texture, set, draw, area: entry => areas[entry - 1], dispose: () => texture.dispose(), get blocks() { return blocks }, get outfit() { return outfit } }
 }
