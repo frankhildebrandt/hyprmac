@@ -21,9 +21,7 @@ private struct Staged {
   }
 
   static func manifest(_ id: String, _ kind: String, _ extra: String = "") throws -> AddonManifest {
-    try AddonManifest(
-      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"\#(extra)}"#
-    )
+    try AddonManifest(addonManifest(id, kind, extra))
   }
 
   mutating func place(_ prop: String) throws {

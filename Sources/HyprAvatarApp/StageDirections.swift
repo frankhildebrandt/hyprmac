@@ -33,8 +33,7 @@ extension StageState {
       do {
         try apply(command, lights: lights, addons: addons, now: now, visible: visible)
       } catch {
-        let reason = (error as? CommandError)?.message ?? error.localizedDescription
-        return "In slide \(index + 1): \(command[0]): \(reason)"
+        return "In slide \(index + 1): \(command[0]): \(error.localizedDescription)"
       }
       return nil
     }

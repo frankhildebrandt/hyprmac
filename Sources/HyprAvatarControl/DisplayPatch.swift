@@ -3,7 +3,7 @@ import HyprIPC
 
 /// Another slide, another detail of the shown one, or both.
 package struct DisplayPatch {
-  /// The pictures that the caller copies, for the whole display or for the card.
+  /// The pictures, movies and songs that the caller copies, for the whole display or for the card.
   package let files: [String]
   private let card: Card?
   package var hasCard: Bool { card != nil }
@@ -21,26 +21,26 @@ package struct DisplayPatch {
 
   static let names = ScenePatch.names(in: schema)
 
-  package init(_ json: String) throws { try self.init(AddonFunction.decode(json)) }
+  package init(_ json: String) throws { try self.init(ObjectFields.decode(json)) }
 
   init(_ values: Message) throws {
-    var fields = values
-    try ObjectFields.expect(values, only: Self.names, in: "display")
-    guard !fields.isEmpty else { throw CommandError("Expected a file or a change to the display") }
-    let picture = try PictureFile.take(from: &fields)
-    card = try fields.removeValue(forKey: "card").map(Card.init)
+    guard !values.isEmpty else { throw CommandError("Expected a file or a change to the display") }
+    var fields = try ObjectFields(values, in: "display")
+    let picture = try fields.path("file", of: "a picture")
+    card = try fields.take("card").map(Card.init)
     guard picture == nil || card == nil else { throw CommandError("Expected either file or card") }
     files = picture.map { [$0] } ?? card?.files ?? []
-    shown = try Self.count("shown", from: &fields)
-    focus = try Self.count("focus", from: &fields)
-    side = try ObjectFields.choice("side", from: &fields)
-    size = try ObjectFields.choice("size", from: &fields)
-    projection = try ObjectFields.choice("projection", from: &fields)
-    transition = try ObjectFields.choice("transition", from: &fields)
-    loop = try ObjectFields.flag("loop", from: &fields)
-    changesPoint = fields["point"] != nil
-    point = try fields.removeValue(forKey: "point").flatMap(Self.point)
-    numbers = fields
+    shown = try fields.whole("shown", in: 0...Card.maxEntries)
+    focus = try fields.whole("focus", in: 0...Card.maxEntries)
+    side = try fields.choice("side")
+    size = try fields.choice("size")
+    projection = try fields.choice("projection")
+    transition = try fields.choice("transition")
+    loop = try fields.optionalFlag("loop")
+    changesPoint = values["point"] != nil
+    point = try fields.take("point").flatMap(Self.point)
+    try fields.finish(others: Display.numbers.map(\.name))
+    numbers = fields.rest
     _ = try changed(Display(source: "", side: .right))
   }
 
@@ -52,7 +52,7 @@ package struct DisplayPatch {
     to display: Display?, sources: [String], side usual: Display.Side, size: Display.Size? = nil
   ) throws -> Display {
     var card = card
-    guard card != nil || sources.allSatisfy({ SongSource.seconds($0) == nil }) else {
+    guard card != nil || sources.allSatisfy({ TimedSource.song.seconds($0) == nil }) else {
       throw CommandError("The display shows a sound only as song of a card")
     }
     try card?.use(sources)
@@ -85,14 +85,6 @@ package struct DisplayPatch {
     if let focus { (next.point, next.focus) = (nil, focus == 0 ? nil : focus) }
     try Display.numbers.write(numbers, to: &next, owner: "display")
     return next
-  }
-
-  private static func count(_ name: String, from fields: inout Message) throws -> Int? {
-    guard let value = fields.removeValue(forKey: name) else { return nil }
-    guard case .number(let number)? = AddonValue(value), let count = Int(exactly: number),
-      0...Card.maxEntries ~= count
-    else { throw CommandError("Expected \(name) as a whole number from 0") }
-    return count
   }
 
   /// null takes the detail away.

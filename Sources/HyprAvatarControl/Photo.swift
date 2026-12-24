@@ -20,11 +20,13 @@ package struct PhotoPatch {
   private let numbers: Message
 
   package init(_ json: String) throws {
-    var fields = try AddonFunction.decode(json)
-    guard !fields.isEmpty else { throw CommandError("Expected a file or a change to the photo") }
-    try ObjectFields.expect(fields, only: ScenePatch.names(in: Self.schema), in: "photo")
-    file = try PictureFile.take(from: &fields)
-    numbers = fields
+    var fields = try ObjectFields(ObjectFields.decode(json), in: "photo")
+    guard !fields.rest.isEmpty else {
+      throw CommandError("Expected a file or a change to the photo")
+    }
+    file = try fields.path("file", of: "a picture")
+    try fields.finish(others: Photo.numbers.map(\.name))
+    numbers = fields.rest
     _ = try applied(to: nil, source: "")
   }
 

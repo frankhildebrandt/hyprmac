@@ -3,12 +3,6 @@ import HyprIPC
 
 /// A fresh interpreter collects declarations. No application commands run while loading.
 package enum LuaReader {
-  package static func read(
-    _ url: URL, declarations: String, app: URL = Bundle.main.bundleURL
-  ) throws -> [[String]] {
-    try self.declarations(in: url, program: declarations, app: app).map(\.fields)
-  }
-
   package static func declarations(
     in url: URL, program: String, app: URL = Bundle.main.bundleURL
   ) throws -> [LuaDeclaration] {

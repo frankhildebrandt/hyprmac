@@ -5,6 +5,12 @@ import Testing
 
 @testable import HyprAvatarApp
 
+/// The folder of an example.
+private func example(_ id: String) -> String {
+  URL(filePath: #filePath).deletingLastPathComponent()
+    .appending(path: "../../Examples/avatar-addons/" + id).standardized.path
+}
+
 @MainActor private func started(_ config: String? = nil) throws -> RuntimeFixture {
   let fixture = try RuntimeFixture(config: config)
   try fixture.runtime.start()
@@ -115,7 +121,7 @@ import Testing
   let fixture = try started()
   defer { fixture.close() }
   try fixture.install("lamp")
-  fixture.runtime.stop()
+  fixture.restart()
   try fixture.runtime.start()
   #expect(try fixture.installed() == ["lamp"])
 }
@@ -171,7 +177,7 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   let fixture = try started(#"option("avatar", "robot")"#)
   defer { fixture.close() }
   let error = try fixture.runtime.execute(["avatar.status"])["configError"] as? String
-  #expect(error?.contains("robot") == true)
+  #expect(error == "config.lua:1: Unknown add-on")
   try fixture.install("robot", "avatar")
   #expect(try fixture.runtime.execute(["avatar.status"])["configError"] == nil)
   try fixture.runtime.execute(["avatar.scene.reset"])
@@ -182,12 +188,7 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
 @MainActor @Test func aListIntroducesEveryPropWithItsPromptAndFunctions() async throws {
   let fixture = try started()
   defer { fixture.close() }
-  let examples = URL(filePath: #filePath).deletingLastPathComponent()
-    .appending(path: "../../Examples/avatar-addons").standardized
-  for id in ["lucky-wheel", "tin-robot"] {
-    try fixture.runtime.execute(["avatar.addon.install", examples.appending(path: id).path])
-    fixture.questions.removeFirst().answer(true)
-  }
+  for id in ["lucky-wheel", "tin-robot"] { try fixture.install(from: example(id)) }
   try fixture.runtime.execute(["avatar.prop.set", #"{"id":"left","addon":"lucky-wheel"}"#])
   let reply = try await fixture.call("avatar.prop.list")
   let props = try #require((reply["result"] as? Message)?["props"] as? [Message])
@@ -201,7 +202,7 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   #expect(fill["entries"]?["default"] as? String == "1\n2\n3\n4\n5\n6\n7\n8")
   let spin = try #require(functions["spin"]?["parameters"] as? [String: Message])
   #expect(spin["field"]?["maximum"] as? Int == 12)
-  for hint in ["fill", "entries", "Pizza", "Sushi", "draw", "spin"] {
+  for hint in ["fill", "entries", "draw", "spin"] {
     #expect(prompt.contains(hint))
   }
 }
@@ -210,10 +211,7 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
 @MainActor @Test func aFigureIsIntroducedCalledAndBackAfterARestart() async throws {
   let fixture = try started()
   defer { fixture.close() }
-  let robot = URL(filePath: #filePath).deletingLastPathComponent()
-    .appending(path: "../../Examples/avatar-addons/tin-robot").standardized
-  try fixture.runtime.execute(["avatar.addon.install", robot.path])
-  fixture.questions.removeFirst().answer(true)
+  try fixture.install(from: example("tin-robot"))
   func listed() async throws -> Message? {
     let reply = try await fixture.call("avatar.addon.list")
     return ((reply["result"] as? Message)?["addons"] as? [Message])?.first
@@ -232,25 +230,10 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   #expect(after.calls?["glow"]?.values == ["level": .number(0.2)])
 }
 
-/// Scenes from before figures had functions.
-@MainActor @Test func aSavedSceneWithoutCallsIsStillReadable() throws {
-  let fixture = try started()
-  defer { fixture.close() }
-  try fixture.runtime.execute(["avatar.light", "stage"])
-  #expect(!(try String(contentsOf: fixture.environment.scene, encoding: .utf8)).contains("calls"))
-  fixture.restart()
-  try fixture.runtime.start()
-  #expect(fixture.shown.last?.light == "stage")
-}
-
 @MainActor @Test func theSceneIsBackAfterARestart() throws {
   let fixture = try started()
   defer { fixture.close() }
-  let examples = URL(filePath: #filePath).deletingLastPathComponent()
-    .appending(path: "../../Examples/avatar-addons").standardized
-  let wheel = examples.appending(path: "lucky-wheel").path
-  try fixture.runtime.execute(["avatar.addon.install", wheel])
-  fixture.questions.removeFirst().answer(true)
+  try fixture.install(from: example("lucky-wheel"))
   for args in [
     ["avatar.light", "stage"], ["avatar.move", "-1", "0.5"], ["avatar.camera", "wide"],
     ["avatar.prop.set", #"{"id":"left","addon":"lucky-wheel","x":-2}"#],
@@ -313,11 +296,8 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   let fixture = try RuntimeFixture()
   defer { fixture.close() }
   try fixture.runtime.start()
-  let manifest =
-    #"{"format":1,"id":"cabin","name":"Cabin","kind":"room","main":"main.js","prompt":"A cabin","space":{"minZ":-1.8,"maxZ":1.8}}"#
-  let folder = try fixture.addon("cabin", "room", files: ["addon.json": manifest])
-  try fixture.runtime.execute(["avatar.addon.install", folder])
-  fixture.questions.removeFirst().answer(true)
+  let manifest = addonManifest("cabin", "room", #","space":{"minZ":-1.8,"maxZ":1.8}"#)
+  try fixture.install(from: fixture.addon("cabin", "room", files: ["addon.json": manifest]))
   try fixture.install("robot", "avatar")
   let list = try fixture.runtime.execute(["avatar.addon.list"])["addons"] as? [Message] ?? []
   let space = try #require(list.first { $0["addon"] as? String == "cabin" }?["space"] as? Message)

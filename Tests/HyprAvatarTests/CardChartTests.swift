@@ -2,13 +2,10 @@ import HyprAvatarControl
 import HyprIPC
 import Testing
 
-private func card(_ json: String) throws -> Card {
-  let patch = try DisplayPatch(#"{"card":{"chart":\#(json)}}"#)
-  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
-}
+private func chartCard(_ json: String) throws -> Card { try card(#"{"chart":\#(json)}"#) }
 
 @Test func aChartCanHaveSeveralSeries() throws {
-  let card = try card(
+  let card = try chartCard(
     #"{"kind":"bars","series":["2025","2026"],"stacked":true,"values":[{"label":"Q1","values":[2,3]},{"label":"Q2","values":[4,1.5]}]}"#
   )
   #expect(card.entries == 2 && card.chart?.stacked == true)
@@ -17,7 +14,7 @@ private func card(_ json: String) throws -> Card {
 
 @Test func aChartWithSeriesStaysTheSameWhileItsNumbersChange() throws {
   let chart = { (numbers: String) in
-    try card(#"{"kind":"line","series":["a","b"],"values":[\#(numbers)]}"#).source
+    try chartCard(#"{"kind":"line","series":["a","b"],"values":[\#(numbers)]}"#).source
   }
   let first = try chart(#"{"label":"x","values":[1,2]},{"label":"y","values":[3,4]}"#)
   #expect(try chart(#"{"label":"x","values":[9,2]},{"label":"y","values":[3,0]}"#) == first)
@@ -29,13 +26,13 @@ private func card(_ json: String) throws -> Card {
   let numbers = (0..<24).map(String.init).joined(separator: ",")
   let day =
     #"{"kind":"heatmap","series":[\#(hours)],"values":[{"label":"Mo","values":[\#(numbers)]}]}"#
-  let card = try card(day)
+  let card = try chartCard(day)
   #expect(card.entries == 1 && card.chart?.series?.count == 24)
 }
 
 @Test func barsCanBeSolid() throws {
   let chart = { (more: String) in
-    try card(#"{"kind":"bars","values":[{"label":"x","value":1}]\#(more)}"#).chart?.solid
+    try chartCard(#"{"kind":"bars","values":[{"label":"x","value":1}]\#(more)}"#).chart?.solid
   }
   #expect(try chart(#","solid":true"#) == true)
   #expect(try chart(#","solid":false"#) == nil && chart("") == nil)
@@ -43,7 +40,7 @@ private func card(_ json: String) throws -> Card {
 
 @Test func aWaterfallAddsUpItsTotals() throws {
   let chart = { (tax: Int) in
-    try card(
+    try chartCard(
       #"{"kind":"waterfall","solid":true,"values":[{"label":"Sales","value":100},{"label":"Costs","value":-60},{"label":"Profit","total":true},{"label":"Tax","value":\#(tax)},{"label":"Rest","total":true}]}"#
     )
   }
@@ -55,7 +52,7 @@ private func card(_ json: String) throws -> Card {
 
 @Test func aScatterPlacesPointsByTwoOrThreeNumbers() throws {
   let chart = { (note: Double) in
-    try card(
+    try chartCard(
       #"{"kind":"scatter","series":["Price","Rating","Sales"],"values":[{"label":"A","values":[200,-3,40]},{"label":"B","values":[600,\#(note),25]}]}"#
     )
   }
@@ -65,7 +62,7 @@ private func card(_ json: String) throws -> Card {
 
 @Test func aFunnelShowsHowManyGoOn() throws {
   let chart = { (orders: Int) in
-    try card(
+    try chartCard(
       #"{"kind":"funnel","values":[{"label":"Visits","value":1000},{"label":"Orders","value":\#(orders)}]}"#
     )
   }
@@ -125,6 +122,6 @@ private func card(_ json: String) throws -> Card {
   ),
 ])
 func aFaultyChartNamesItsFault(_ json: String, _ reason: String) {
-  let error = #expect(throws: CommandError.self) { try card(json) }
+  let error = #expect(throws: CommandError.self) { try chartCard(json) }
   #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
 }

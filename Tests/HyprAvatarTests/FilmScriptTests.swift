@@ -11,9 +11,7 @@ private func start(of slide: Int, in script: FilmScript) -> Double? {
 }
 
 private func prop(_ id: String) throws -> Addon {
-  let manifest =
-    #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"prop","main":"main.js","prompt":"A \#(id)"}"#
-  return Addon(manifest: try AddonManifest(manifest), revision: 1)
+  Addon(manifest: try AddonManifest(addonManifest(id)), revision: 1)
 }
 
 @MainActor @Test func aFilmTurnsItsPagesAtTheTimesOfTheLiveTalk() throws {

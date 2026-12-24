@@ -5,7 +5,6 @@ struct SpecialsPanel: View {
   let specials: StageSpecials
   let stage: StageActions
   let console: Console
-  @State private var isOpen = false
 
   var body: some View {
     ConsoleSection(title: specials.owner) {
@@ -16,7 +15,7 @@ struct SpecialsPanel: View {
         ActionGrid(actions: group.actions, perform: console.perform)
       }
       if !specials.forms.isEmpty {
-        DisclosureGroup(isExpanded: $isOpen) {
+        DisclosureGroup {
           VStack(alignment: .leading, spacing: 16) {
             ForEach(specials.forms) { FunctionForm(function: $0, console: console) }
           }

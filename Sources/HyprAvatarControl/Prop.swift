@@ -115,7 +115,7 @@ package struct PropPatch {
   private let numbers: Message
 
   package init(_ json: String) throws {
-    var fields = try ObjectFields(AddonFunction.decode(json), in: "prop")
+    var fields = try ObjectFields(ObjectFields.decode(json), in: "prop")
     guard let id = fields.take("id") as? String,
       ScenePatch.matches(id, ScenePatch.idPattern)
     else { throw CommandError("Every prop needs an ID of letters, digits, _ or -") }
@@ -127,7 +127,9 @@ package struct PropPatch {
 
   package func applied(to prop: Prop) throws -> Prop {
     guard addon == nil || addon == prop.addon else {
-      throw CommandError("\(id) already uses \(prop.addon). Remove it first or choose another ID.")
+      throw CommandError(
+        "\(id) already uses \(prop.addon). Remove it first or choose another ID.",
+        reason: "Two props have the same ID")
     }
     var prop = prop
     try Prop.numbers.write(numbers, to: &prop, owner: "prop")

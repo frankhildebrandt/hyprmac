@@ -34,21 +34,13 @@ extension Card {
 
     init(_ value: Any) throws {
       var fields = try ObjectFields(value, in: "matrix")
-      let columns = try Card.list(
-        "columns", 1...Self.maxColumns, fields.take("columns") ?? [], Self.column)
+      let columns = try Card.names(
+        "columns of matrix", 1...Self.maxColumns, upTo: Self.columnLimit, fields.take("columns"))
       self.columns = columns
       rows = try Card.list("rows", 1...Self.maxRows, fields.take("rows") ?? []) {
         try Row($0, width: columns.count)
       }
       try fields.finish()
-    }
-
-    private static func column(_ value: Any) throws -> String {
-      guard let name = value as? String, 1...columnLimit ~= name.count else {
-        throw CommandError(
-          "Expected columns of matrix as texts of 1 to \(columnLimit) characters")
-      }
-      return name
     }
 
     private static func cell(_ value: Any) throws -> Cell {

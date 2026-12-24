@@ -1,17 +1,17 @@
 import HyprAvatarControl
 
 /// The figure or the room with the address of its module. Built-in ones have none.
-package struct StageSource: Codable, Equatable, Sendable {
-  package static let axo = StageSource(addon: "axo")
-  package static let construct = StageSource(addon: "construct")
+struct StageSource: Codable, Equatable, Sendable {
+  static let axo = StageSource(addon: "axo")
+  static let construct = StageSource(addon: "construct")
 
-  package let addon: String
-  package let source: String?
+  let addon: String
+  let source: String?
   /// The last calls of its functions. Built-in ones have none.
-  package var calls: AddonCalls?
+  var calls: AddonCalls?
 
   /// The walls that a room declares.
-  package private(set) var space: RoomSpace?
+  private(set) var space: RoomSpace?
 
   init(addon: String, source: String? = nil) {
     self.addon = addon

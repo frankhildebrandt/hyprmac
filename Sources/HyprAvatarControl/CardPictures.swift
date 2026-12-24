@@ -4,6 +4,7 @@ extension Card {
   /// One of several pictures that stand side by side, such as before and after.
   package struct Picture: Codable, Equatable, Sendable {
     static let range = 2...4
+    static let labelLimit = 60
 
     /// First the path of the file, then the address of the copy.
     package fileprivate(set) var file: String
@@ -16,7 +17,7 @@ extension Card {
         throw CommandError("Expected file of pictures")
       }
       self.file = file
-      label = try fields.text("label", limit: 60)
+      label = try fields.text("label", limit: Self.labelLimit)
       try fields.finish()
     }
   }
@@ -33,7 +34,10 @@ extension Card {
       try song?.checkLength()
       return
     }
-    guard copies.allSatisfy({ MovieSource.seconds($0) == nil && SongSource.seconds($0) == nil })
+    guard
+      copies.allSatisfy({
+        TimedSource.movie.seconds($0) == nil && TimedSource.song.seconds($0) == nil
+      })
     else {
       throw CommandError("A card shows only pictures. Name a movie in file and a sound in song.")
     }

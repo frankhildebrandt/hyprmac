@@ -54,7 +54,7 @@ extension Prop {
     if args[2] == "spin" { return (args, ["accepted": true]) }
     guard args[2] == "draw" else { return nil }
     try requireIdle(at: now)
-    guard try AddonFunction.decode(args[3]).isEmpty else {
+    guard try ObjectFields.decode(args[3]).isEmpty else {
       throw CommandError("Use draw with {} for a random choice or spin with a field to choose it")
     }
     let wheel = try Wheel(calls["fill"]?.values["entries"])

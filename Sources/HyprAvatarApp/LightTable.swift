@@ -2,8 +2,8 @@ import HyprAvatarControl
 import HyprIPC
 
 /// Named light moods. The Lua configuration can add own ones or replace the built-in ones.
-package struct LightTable: Equatable, Sendable {
-  package static let builtIn = ["holodeck", "day", "studio", "evening", "stage", "night"]
+struct LightTable: Equatable, Sendable {
+  static let builtIn = ["holodeck", "day", "studio", "evening", "stage", "night"]
 
   private var scenes: [String: String] = [
     "holodeck": ##"""
@@ -38,20 +38,23 @@ package struct LightTable: Equatable, Sendable {
     """##,
   ]
 
-  package init() {}
-
-  package var names: [String] {
+  var names: [String] {
     Self.builtIn + scenes.keys.filter { !Self.builtIn.contains($0) }.sorted()
   }
 
-  package mutating func define(_ name: String, scene: String) throws {
+  mutating func define(_ name: String, scene: String) throws {
     try AvatarCommand.validated([AvatarCommand.light.rawValue, name])
     _ = try ScenePatch(scene).applied(to: Room())
     scenes[name] = scene
   }
 
-  package func room(_ name: String) throws -> Room {
-    guard let scene = scenes[name] else { throw CommandError("Unknown light " + name) }
+  func room(_ name: String) throws -> Room {
+    guard let scene = scenes[name] else {
+      let known = Self.builtIn.joined(separator: ", ")
+      throw CommandError(
+        "Unknown light " + name,
+        reason: "Unknown light. Expected one of \(known) or a light of this file")
+    }
     return try ScenePatch(scene).applied(to: Room())
   }
 }

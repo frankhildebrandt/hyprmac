@@ -101,7 +101,7 @@ package struct VoiceSettings: Sendable {
       in: url, program: VoiceDeclarations.program)
     var line: String?
     do { return try collect(declarations, line: &line) } catch let error as CommandError {
-      throw LuaFault.at(line, error.message)
+      throw LuaFault.at(line, error.reason)
     }
   }
 

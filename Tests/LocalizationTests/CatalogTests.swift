@@ -22,7 +22,10 @@ func everyLanguageShipsTheSameMessagesAndArguments(_ app: String) throws {
   }
 }
 
-@Test(arguments: [("App", "HyprMacKit"), ("Browser", "HyprBrowserApp"), ("Voice", "HyprVoice")])
+@Test(arguments: [
+  ("App", "HyprMacKit"), ("Avatar", "HyprAvatarApp"), ("Browser", "HyprBrowserApp"),
+  ("Voice", "HyprVoice"),
+])
 func everyTextInTheCodeIsInTheCatalog(_ app: String, _ module: String) throws {
   let files = try FileManager.default.subpathsOfDirectory(
     atPath: root.appending(path: "Sources/" + module).path

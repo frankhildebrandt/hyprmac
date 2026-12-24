@@ -1,4 +1,5 @@
 import Foundation
+import HyprAvatarControl
 import HyprConfig
 import HyprIPC
 import Testing
@@ -6,11 +7,11 @@ import Testing
 @testable import HyprAvatarApp
 
 extension AvatarSettings {
-  static func read(from source: String) throws -> Self {
+  static func read(from source: String, addons: [String: Addon] = [:]) throws -> Self {
     let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: file) }
     try source.write(to: file, atomically: true, encoding: .utf8)
-    return try read(file)
+    return try read(file, addons: addons)
   }
 }
 
@@ -84,4 +85,57 @@ private func load(_ source: String) throws -> AvatarSettings { try .read(from: s
 ])
 func anInvalidConfigurationIsRejected(_ source: String) {
   #expect(throws: CommandError.self) { try load(source) }
+}
+
+/// Every agent can read the message, and the file can hold the key of the voice.
+@Test func aRejectedConfigurationNeverRepeatsItsValues() throws {
+  let secret = "secret42"
+  let lamp = Addon(manifest: try AddonManifest(addonManifest(secret)), revision: 1)
+  let spots = "{ spots = { { id = '\(secret)' }, { id = '\(secret)' } } }"
+  for source in [
+    "option('\(secret)', 1)", "option('camera', '\(secret)')", "option('light', '\(secret)')",
+    "option('language', '\(secret)')", "option('voice', '\(secret)')",
+    "option('voice_key', '\(secret) x')", "option('gemini_key', '\(secret) x')",
+    "option('avatar', '\(secret)x')", "option('room', '\(secret)')",
+    "option('design', '\(secret)x')",
+    "light('\(secret) x', { ambient = 1 })", "light('x', { \(secret) = 1 })",
+    "light('x', { backdrop = '\(secret)' })", "light('x', \(spots))",
+    "light('x', { spots = { { id = 'key', \(secret) = 1 } } })",
+    "light('x', { removeSpots = { '\(secret)' } })",
+    "light('\(secret)', { ambient = 1 }) light('\(secret)', { ambient = 1 })",
+    "light('\(secret)', { ambient = 1 }) option('light', 'x')",
+    "voice({ model = '\(secret)' })", "voice({ language = '\(secret)' })",
+    "voice({ voice = '\(secret)' })", "voice({ \(secret) = 'x' })", "voice({ '\(secret)' })",
+    "watch('\(secret) x', { jira = { 'TEA' } })", "watch('x', { \(secret) = 1 })",
+    "watch('x', { github = { '\(secret)' } })", "watch('x', { jira = { '\(secret)' } })",
+    "prop('\(secret)x', {})", "prop('\(secret) x', {})", "prop('x', { addon = '\(secret)x' })",
+    "prop('\(secret)', { \(secret) = 1 })", "prop('\(secret)', { x = '\(secret)' })",
+    "prop('\(secret)', {}) prop('\(secret)', { addon = 'x' })",
+    "bind('\(secret)', 'avatar.quit')", "bind('x', '\(secret)')",
+    "bind('x', 'avatar.light', '\(secret) x')", "bind('x', 'avatar.mood', '\(secret)')",
+    "bind('x', 'avatar.scene.set', '{\"\(secret)\":1}')",
+    "bind('cmd+\(secret)', 'avatar.quit')",
+  ] {
+    let error = #expect(throws: CommandError.self, "\(source)") {
+      try AvatarSettings.read(from: source, addons: [secret: lamp])
+    }
+    let message = error?.message ?? ""
+    #expect(message.hasPrefix("config.lua:1: "), "\(source): \(message)")
+    #expect(!message.contains(secret), "\(source): \(message)")
+  }
+}
+
+/// The order of the declarations is free, but the message names the line that is wrong.
+@Test func aRejectedConfigurationNamesTheLineAndTheAllowedValues() {
+  for (source, message) in [
+    ("option('camera', 'x')", "2: Expected camera as one of auto, "),
+    ("option('lamp', 'x')", "2: Unknown option. Expected one of language, light, "),
+    ("option('light', 'x')", "2: Unknown light. Expected one of holodeck, "),
+    ("bind('cmd+q', 'avatar.quit')\nbind('cmd+q', 'avatar.quit')", "3: Duplicate shortcut"),
+  ] {
+    let error = #expect(throws: CommandError.self) {
+      try load("option('language', 'de')\n\(source)\nlight('own', { ambient = 1 })")
+    }
+    #expect(error?.message.hasPrefix("config.lua:" + message) == true, "\(error?.message ?? "")")
+  }
 }

@@ -11,8 +11,8 @@ struct PictureStore: Sendable {
   enum Place: String, CaseIterable { case photos, slides }
 
   static let types = [
-    "jpg": "image/jpeg", "png": "image/png", MovieSource.type: "application/octet-stream",
-    SongSource.type: "application/json",
+    "jpg": "image/jpeg", "png": "image/png", TimedSource.movie.rawValue: "application/octet-stream",
+    TimedSource.song.rawValue: "application/json",
   ]
   private static let maxPixels = 3840
   private static let maxBytes = 200 << 20
@@ -39,18 +39,18 @@ struct PictureStore: Sendable {
     return try save(image, as: type, id)
   }
 
-  /// A picture as it is, a movie as a clip or the wave of a song. Only slides show songs.
+  /// The copy of a picture, a movie as a clip or the wave of a song. Only slides show songs.
   func take(_ path: String) throws -> String {
     if MovieClip.isMovie(path) {
       return try takeOnce(path) { file, id in
         let clip = try MovieClip(file)
-        return (MovieSource.name(id, seconds: clip.header.seconds), try clip.encoded)
+        return (TimedSource.movie.name(id, seconds: clip.header.seconds), try clip.encoded)
       }
     }
     if place == .slides, SoundWave.isSound(path) {
       return try takeOnce(path) { file, id in
         let wave = try SoundWave(file)
-        return (SongSource.name(id, seconds: wave.seconds), try JSONEncoder().encode(wave))
+        return (TimedSource.song.name(id, seconds: wave.seconds), try JSONEncoder().encode(wave))
       }
     }
     return try takePicture(path)

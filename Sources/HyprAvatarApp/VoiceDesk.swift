@@ -5,11 +5,11 @@ import Synchronization
 
 /// Orders the sentences of the stage or of one film before the figure needs them. Without a key or a voice it stays
 /// silent. What nobody else needs may go with the desk.
-package final class VoiceDesk: Sendable {
-  package typealias Transport = @Sendable (URLRequest) throws -> (Data, Int)
+final class VoiceDesk: Sendable {
+  typealias Transport = @Sendable (URLRequest) throws -> (Data, Int)
 
   /// When the words of a recording in this language are spoken. It may take its time.
-  package typealias Listener = @Sendable (Recording, String) throws -> [HeardWord]
+  typealias Listener = @Sendable (Recording, String) throws -> [HeardWord]
 
   private let id = UUID()
   private let booth: VoiceBooth
@@ -17,7 +17,7 @@ package final class VoiceDesk: Sendable {
   private let queue = OperationQueue()
 
   /// The usual limit holds about one hour and a half of speech.
-  package convenience init(
+  convenience init(
     limit: Int = 256 << 20, send: @escaping Transport, listen: @escaping Listener
   ) {
     self.init(VoiceBooth(limit: limit, send: send, listen: listen), VoiceOrder())

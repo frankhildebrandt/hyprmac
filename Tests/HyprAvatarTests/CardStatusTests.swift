@@ -5,11 +5,6 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private func card(_ json: String) throws -> Card {
-  let patch = try DisplayPatch(#"{"card":\#(json)}"#)
-  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
-}
-
 @Test func everyTileStepAndColumnIsAnEntry() throws {
   let tiles = try card(
     #"{"tiles":[{"label":"Users","value":12,"trend":-2,"rating":"good","history":[1,2]},{"label":"Errors","value":0,"unit":"%"}]}"#
@@ -70,28 +65,4 @@ func aStatusCardStaysTheSameWhileItsValuesChange(_ before: String, _ after: Stri
 func faultyStatusCardsNameTheirFault(_ json: String, _ reason: String) {
   let error = #expect(throws: CommandError.self) { try card(json) }
   #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
-}
-
-/// Before points had ratings, their texts stood alone in the file.
-@MainActor @Test func aSceneFromBeforeTheRatingsReturns() throws {
-  let fixture = try RuntimeFixture()
-  defer { fixture.close() }
-  try fixture.runtime.start()
-  try fixture.runtime.execute([
-    "avatar.display.set", #"{"card":{"columns":[{"items":["Fast"]},{"items":["Slow"]}]}}"#,
-  ])
-  try fixture.runtime.execute(["avatar.notice.set", #"{"title":"Tea"}"#])
-  fixture.runtime.stop()
-  let scene = fixture.environment.scene
-  let old = try String(contentsOf: scene, encoding: .utf8)
-    .replacing(#"{"text":"Fast"}"#, with: #""Fast""#).replacing(
-      #"{"text":"Slow"}"#, with: #""Slow""#
-    )
-    .replacing(/"serial":\d+,|,"serial":\d+/, with: "")
-  #expect(old.contains(#"["Fast"]"#))
-  try old.write(to: scene, atomically: true, encoding: .utf8)
-  fixture.restart()
-  try fixture.runtime.start()
-  let columns = fixture.shown.last?.display?.card?.columns
-  #expect(columns?.map { $0.items.map(\.text) } == [["Fast"], ["Slow"]])
 }

@@ -4,7 +4,7 @@ import HyprConfig
 import HyprIPC
 
 /// Owns the scene, the control socket and the configuration. It needs neither a window nor WebKit.
-@MainActor package final class AvatarRuntime {
+@MainActor final class AvatarRuntime {
   private let environment: AvatarEnvironment
   private let register: ([String: [String]]) throws -> Void
   private let present: (StageState) -> Void
@@ -43,17 +43,17 @@ import HyprIPC
     })
   private let files: FileDesk
   private var scene: SavedScene { SavedScene(url: environment.scene) }
-  package private(set) var settings = AvatarSettings()
+  private(set) var settings = AvatarSettings()
   /// The window follows this, also when the user closes it. It stays closed after a restart.
   private(set) var isConsoleOpen = false
 
   /// Who speaks at the moment. Missing if the figure stays silent.
-  package var voice: Voice? { state?.voice ?? settings.voice }
+  var voice: Voice? { state?.voice ?? settings.voice }
 
   /// A key that the app only cannot read is not missing.
-  package var lacksVoiceKey: Bool { voice != nil && voices.lacksKey }
+  var lacksVoiceKey: Bool { voice != nil && voices.lacksKey }
 
-  package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
+  var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
 
   /// Missing until the first scene is there.
   var actions: StageActions? {
@@ -64,7 +64,7 @@ import HyprIPC
     }
   }
 
-  package init(
+  init(
     environment: AvatarEnvironment, voice: VoiceDesk,
     service: @escaping WorkSource.Service,
     play: @escaping @MainActor (Data?) -> Void,
@@ -87,7 +87,7 @@ import HyprIPC
     self.shoot = shoot
   }
 
-  package func start() throws {
+  func start() throws {
     let (files, voice) = (files, voices)
     server = try LocalServer(directory: environment.root) { [weak self] line in
       Wire.reply(line, commands: AvatarCommand.actions, app: .avatar) { args in
@@ -111,7 +111,7 @@ import HyprIPC
     }
   }
 
-  package func stop() {
+  func stop() {
     watcher.stop()
     watch?.stop()
     timers.cancelAll()
@@ -123,7 +123,7 @@ import HyprIPC
 
   /// For the menu, the console and shortcuts. Files and the voice arrive in the background, so that the stage goes on
   /// meanwhile. failed gets the reason if the command does not work.
-  package func run(
+  func run(
     _ args: [String], failed: @escaping @MainActor (String) -> Void = { _ in }
   ) {
     let words = AvatarCommand.words(args)
@@ -142,14 +142,14 @@ import HyprIPC
   }
 
   /// The user has entered a key, or macOS asks whether the app may read it. An open talk gets its voice at once.
-  package func useVoiceKey(_ key: VoiceKey?, for service: VoiceService) {
+  func useVoiceKey(_ key: VoiceKey?, for service: VoiceService) {
     enteredKeys[service] = key
     unlockVoice()
     voices.fetch(state?.deck?.words ?? [])
   }
 
   /// The keychain may answer late. A key that the user has entered or removed meanwhile counts.
-  package func keychainAnswered(_ key: VoiceKey?, for service: VoiceService) {
+  func keychainAnswered(_ key: VoiceKey?, for service: VoiceService) {
     guard enteredKeys[service] == .requested else { return }
     useVoiceKey(key, for: service)
   }
@@ -161,7 +161,7 @@ import HyprIPC
 
   /// Say something with a new key. If that fails, a notice names the reason. The usual patience is longer than that of
   /// every request.
-  package func tryVoice(
+  func tryVoice(
     _ greeting: String, problem: String, patience: Duration = .seconds(75)
   ) {
     let voice = voices
@@ -199,7 +199,7 @@ import HyprIPC
   }
 
   @discardableResult
-  package func execute(_ args: [String]) throws -> Message {
+  func execute(_ args: [String]) throws -> Message {
     guard let director else { throw CommandError("HyprAvatar is not ready") }
     var next = director.state
     let args = try TalkFile.expanded(args)
@@ -347,14 +347,14 @@ import HyprIPC
   }
 
   /// The mode ends without a microphone. A notice names the reason, because macOS may answer long after the command.
-  package func microphoneFailed(_ reason: String) {
+  func microphoneFailed(_ reason: String) {
     let title = AppText(settings.language)("The microphone does not work")
     log { try execute([AvatarCommand.microphone.rawValue, "off"]) }
     notify(.error, title, reason, id: "microphone")
   }
 
   /// The stage has built an add-on and knows its size.
-  package func measured(_ source: String, _ box: Box) {
+  func measured(_ source: String, _ box: Box) {
     director?.measured(source, box)
   }
 

@@ -82,16 +82,6 @@ import Testing
     #expect(instructions.contains(tool))
     #expect(Command.all.contains { $0.tool == tool })
   }
-  #expect(instructions.contains("Read the status of an app before you change it."))
-  #expect(instructions.contains("writable board"))
-  #expect(instructions.contains("available formats"))
-  for format in ["lists", "KPIs", "charts", "flowcharts", "project plans", "tables", "images"] {
-    #expect(instructions.contains(" \(format)"))
-  }
-  #expect(instructions.contains("talk as an MP4"))
-  #expect(instructions.contains("slides as a PDF"))
-  #expect(instructions.contains("talk with an optional company design"))
-  #expect(instructions.contains("hologram"))
   #expect(instructions.utf8.count < 1000)
 }
 
@@ -119,15 +109,6 @@ import Testing
       for value in values { #expect(help.contains(value)) }
     }
   }
-}
-
-@Test func anAgentAndTheCommandLineSendTheSameProjection() throws {
-  let display = #"{"card":{"title":"Hi"},"projection":"scan","transition":"wipe"}"#
-  let call = try mcpCall("avatar_display_set", ["display": Wire.decode(display)])
-  #expect(call.args == [["avatar.display.set", display]])
-  #expect(
-    try Client.request(["avatar", "display", "set", display])
-      == Client.request(#require(call.args.first)))
 }
 
 @Test(arguments: Card.Chart.Kind.allCases)

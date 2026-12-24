@@ -2,7 +2,8 @@ import Foundation
 import HyprIPC
 import Security
 
-/// Keeps the keys for the voice in the keychain of this Mac. Nothing else on the disk or in a command holds it.
+/// Keeps the keys for the voice in the keychain of this Mac. No command takes one. Keys in the Lua configuration go
+/// first and lie there as plain text.
 enum VoiceKeychain {
   private static func item(_ service: VoiceService) -> [String: Any] {
     let account =

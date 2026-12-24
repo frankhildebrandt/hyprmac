@@ -4,10 +4,6 @@ import HyprIPC
 enum Manifest {
   static let namePattern = "^[a-z][A-Za-z0-9_]{0,47}$"
 
-  static func expect(_ fields: Message, only known: Set<String>, in owner: String) throws {
-    try ObjectFields.expect(fields, only: Array(known), in: owner)
-  }
-
   /// Named objects. The names become JavaScript identifiers.
   static func objects(_ value: Any?, in owner: String) throws -> [String: Message] {
     guard let value else { return [:] }

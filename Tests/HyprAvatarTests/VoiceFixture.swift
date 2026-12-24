@@ -83,9 +83,20 @@ final class FakeGoogle: Sendable {
   }
 }
 
+/// A running app with a voice and its key.
+@MainActor func speaking(
+  _ google: FakeGoogle, listen: @escaping VoiceDesk.Listener = { _, _ in [] }
+) throws -> RuntimeFixture {
+  let fixture = try RuntimeFixture(
+    config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#, google: google, listen: listen)
+  try fixture.runtime.start()
+  fixture.runtime.useVoiceKey("secret", for: .cloud)
+  return fixture
+}
+
 extension Recording {
-  static func silence(_ seconds: Double, rate: Int = 1000) -> Recording {
-    Recording(samples: Data(count: 2 * Int((seconds * Double(rate)).rounded())), rate: rate)
+  static func silence(_ seconds: Double) -> Recording {
+    Recording(samples: Data(count: 2 * Int((seconds * 1000).rounded())), rate: 1000)
   }
 }
 

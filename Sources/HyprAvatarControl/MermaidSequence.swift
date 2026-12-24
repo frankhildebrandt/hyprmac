@@ -11,7 +11,7 @@ struct MermaidSequence {
     Mermaid.lines(source).first?.text.prefixMatch(of: /sequenceDiagram\b/) != nil
   }
 
-  /// Others stay source code in a talk, as every sequence diagram once did.
+  /// Others stay source code in a talk, so that it still opens.
   static func fitsCard(_ source: String) -> Bool {
     isDiagram(source) && (try? Card.Sequence(source)) != nil
   }

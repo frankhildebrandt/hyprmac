@@ -2,11 +2,6 @@ import HyprAvatarControl
 import HyprIPC
 import Testing
 
-private func card(_ json: String) throws -> Card {
-  let patch = try DisplayPatch(#"{"card":\#(json)}"#)
-  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
-}
-
 @Test func everyDecisionIsAnEntry() throws {
   let open = try card(
     #"{"decisions":[{"text":"Merge #564?","proposal":"Yes","note":"Then #566 can begin"},{"text":"Which name?"}]}"#

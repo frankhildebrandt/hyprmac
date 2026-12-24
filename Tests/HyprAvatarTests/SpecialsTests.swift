@@ -17,10 +17,7 @@ private func manifest(
   -> String
 {
   let list = functions.map { #""\#($0)":{"description":"\#($0)","parameters":{\#($1)}}"# }
-  return #"""
-    {"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)",
-     \#(more)"functions":{\#(list.joined(separator: ","))}}
-    """#
+  return addonManifest(id, kind, #"\#(more),"functions":{\#(list.joined(separator: ","))}"#)
 }
 
 private let robot = manifest(
@@ -30,7 +27,7 @@ private let robot = manifest(
     "temper": #""mood":\#(parameter("calm", "furious"))"#,
     "posture": #""pose":\#(parameter("stand", "sit"))"#, "cry": #""on":\#(flag)"#, "blink": "",
     "mouth": #""shape":\#(parameter("aa", "O")),"hold":\#(flag)"#,
-  ], more: #""gestures":["nod","bow"],"moods":["neutral","sad"],"#)
+  ], more: #","gestures":["nod","bow"],"moods":["neutral","sad"]"#)
 
 private let hall = manifest(
   "hall", "room",
@@ -41,9 +38,7 @@ private let hall = manifest(
   defer { fixture.close() }
   try fixture.runtime.start()
   for (id, kind, manifest) in [("robot", "avatar", robot), ("hall", "room", hall)] {
-    let folder = try fixture.addon(id, kind, files: ["addon.json": manifest])
-    try fixture.runtime.execute(["avatar.addon.install", folder])
-    fixture.questions.removeFirst().answer(true)
+    try fixture.install(from: fixture.addon(id, kind, files: ["addon.json": manifest]))
   }
   try check(fixture.runtime)
 }
@@ -134,8 +129,8 @@ private let hall = manifest(
 }
 
 @Test(arguments: [
-  (#""gestures":["fly"],"#, "avatar", "gestures"), (#""moods":"sad","#, "avatar", "moods"),
-  (#""gestures":["nod"],"#, "prop", "figure"),
+  (#","gestures":["fly"]"#, "avatar", "gestures"), (#","moods":"sad""#, "avatar", "moods"),
+  (#","gestures":["nod"]"#, "prop", "figure"),
 ])
 func aFigureNamesOnlySharedGesturesAndMoods(_ field: String, _ kind: String, _ hint: String) {
   let error = #expect(throws: CommandError.self) {

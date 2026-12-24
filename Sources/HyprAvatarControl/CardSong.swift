@@ -49,7 +49,7 @@ extension Card {
 
     /// Everything on the card has to lie within the song.
     func checkLength() throws {
-      guard let seconds = SongSource.seconds(file) else {
+      guard let seconds = TimedSource.song.seconds(file) else {
         throw CommandError("Expected a sound file such as MP3, M4A or WAV in file of song")
       }
       for moment in sections.map(\.from) + [at ?? 0] where moment > seconds {

@@ -28,33 +28,30 @@ import Testing
   #expect(await eventually { desk.notices.isEmpty })
 }
 
-@MainActor @Test func anUpdateKeepsTheNoticeAndItsOtherValues() async throws {
-  let desk = try Desk()
-  defer { desk.fixture.close() }
-  try desk.notify(#"{"id":"build","title":"Build","text":"Release","seconds":0.05}"#)
-  try desk.notify(#"{"id":"build","progress":0.4}"#)
-  let running = try #require(desk.notices.first)
+@MainActor @Test func anUpdateKeepsTheNoticeAndItsOtherValues() throws {
+  let clock = FilmClock()
+  let director = try director(clock)
+  _ = try director.notify(
+    NoticePatch(#"{"id":"build","title":"Build","text":"Release","seconds":0.05}"#))
+  let running = try director.notify(NoticePatch(#"{"id":"build","progress":0.4}"#))
   #expect(running.title == "Build" && running.text == "Release" && running.progress == 0.4)
   #expect(running.seconds == 0)
-  try await Task.sleep(for: .milliseconds(150))
-  #expect(desk.notices == [running])
-  try desk.notify(#"{"id":"build","progress":1,"kind":"success"}"#)
-  #expect(desk.notices.first?.seconds == 8 && desk.notices.first?.kind == .success)
+  #expect(!clock.step() && director.state.notices == [running])
+  let done = try director.notify(NoticePatch(#"{"id":"build","progress":1,"kind":"success"}"#))
+  #expect(done.seconds == 8 && done.kind == .success && director.state.notices == [done])
 }
 
 /// The stage draws how much time is left. It has to notice that the time begins again.
-@MainActor @Test func theSameNoticeAgainBeginsItsTimeAgain() async throws {
-  let desk = try Desk()
-  defer { desk.fixture.close() }
-  let tea = #"{"id":"tea","title":"Tea","seconds":0.6}"#
-  try desk.notify(tea)
-  let first = desk.notices
-  try await Task.sleep(for: .milliseconds(400))
-  try desk.notify(tea)
-  #expect(desk.notices != first && desk.notices.count == 1)
-  try await Task.sleep(for: .milliseconds(400))
-  #expect(desk.notices.count == 1)
-  #expect(await eventually { desk.notices.isEmpty })
+@MainActor @Test func theSameNoticeAgainBeginsItsTimeAgain() throws {
+  let clock = FilmClock()
+  let director = try director(clock)
+  let tea = try NoticePatch(#"{"id":"tea","title":"Tea","seconds":0.6}"#)
+  let first = try director.notify(tea)
+  clock.set("later", after: 0.4) {}
+  clock.step()
+  let second = try director.notify(tea)
+  #expect(second != first && director.state.notices == [second])
+  #expect(clock.step() && clock.seconds == 1 && director.state.notices == nil)
 }
 
 @MainActor @Test func anErrorStaysWhileOthersCanMakeRoom() throws {
@@ -109,7 +106,7 @@ func aFaultyNoticeNamesItsFault(_ json: String, _ reason: String) {
   #expect(desk.notices.first?.seconds == 0 && desk.notices.first?.text == "Room 2")
 }
 
-@MainActor @Test func aNoticeThatIsReplacedByTheSameOneGetsItsWholeTime() async throws {
+@MainActor @Test func aNoticeThatIsReplacedByTheSameOneGetsItsWholeTime() throws {
   let desk = try Desk()
   defer { desk.fixture.close() }
   try desk.notify(#"{"id":"tea","title":"Tea"}"#)

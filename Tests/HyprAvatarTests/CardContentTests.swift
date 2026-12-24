@@ -6,11 +6,6 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private func card(_ json: String) throws -> Card {
-  let patch = try DisplayPatch(#"{"card":\#(json)}"#)
-  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
-}
-
 @Test func everyRowOfATableIsAnEntry() throws {
   let table = try card(
     #"{"table":{"columns":["Team","2025"],"rows":[["Nord","4,1"],["Süd","5,6"],["West"]]}}"#)

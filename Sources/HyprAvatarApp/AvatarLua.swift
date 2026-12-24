@@ -43,7 +43,6 @@ extension AvatarSettings {
           "Expected watch(name, { ... })")
         record("watch")(name, json(sources))
       end
-      setfenv(config, {option=record("option"),bind=bind,light=light,prop=prop,voice=voice,watch=watch,pairs=pairs,ipairs=ipairs,
-        tostring=tostring,tonumber=tonumber,math=math,string=string,table=table})
+      setfenv(config, withLibrary({option=record("option"),bind=bind,light=light,prop=prop,voice=voice,watch=watch}))
       """#
 }

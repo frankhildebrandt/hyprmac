@@ -45,7 +45,7 @@ import Testing
   #expect(fixture.shown.count == count)
 }
 
-@MainActor @Test func aBrokenConfigurationKeepsTheLastOneAndIsReported() async throws {
+@MainActor @Test func aBrokenConfigurationKeepsTheLastOneAndIsReported() throws {
   let fixture = try RuntimeFixture(config: #"light("mine", { ambient = 0.5 })"#)
   defer { fixture.close() }
   try fixture.runtime.start()
@@ -57,7 +57,7 @@ import Testing
   #expect((status["lights"] as? [String])?.contains("mine") == true)
 }
 
-@MainActor @Test func reloadingShowsAnEditedLightAtOnce() async throws {
+@MainActor @Test func reloadingShowsAnEditedLightAtOnce() throws {
   let fixture = try RuntimeFixture(config: #"light("mine", { ambient = 0.5 })"#)
   defer { fixture.close() }
   try fixture.runtime.start()

@@ -1,6 +1,5 @@
 import HyprIPC
 
-/// The pictures of a film.
 package struct FilmFormat: Equatable, Sendable {
   package let width: Int
   package let height: Int
@@ -27,7 +26,7 @@ package struct FilmPlan {
   private static let rates = 12...60
 
   package init(_ json: String) throws {
-    var fields = try ObjectFields(AddonFunction.decode(json, kibibytes: 256), in: "film")
+    var fields = try ObjectFields(ObjectFields.decode(json, "the film", kibibytes: 256), in: "film")
     guard let file = try fields.path("file", of: "the film"),
       let kind = [".mp4", ".pdf"].first(where: file.lowercased().hasSuffix)
     else { throw CommandError("Expected file as the absolute path of an MP4 or PDF file") }
@@ -35,40 +34,20 @@ package struct FilmPlan {
     format = kind == ".mp4" ? try Self.format(&fields) : nil
     replace = try fields.flag("replace")
     isCheck = try fields.flag("check")
-    deck = try fields.take("deck").map(Self.deck)
+    deck = try fields.take("deck").map(DeckPlan.init(fields:))
     try fields.finish()
   }
 
   private static func format(_ fields: inout ObjectFields) throws -> FilmFormat {
     let usual = FilmFormat()
     let format = FilmFormat(
-      width: try whole("width", in: sides, from: &fields) ?? usual.width,
-      height: try whole("height", in: sides, from: &fields) ?? usual.height,
-      fps: try whole("fps", in: rates, from: &fields) ?? usual.fps)
+      width: try fields.whole("width", in: sides) ?? usual.width,
+      height: try fields.whole("height", in: sides) ?? usual.height,
+      fps: try fields.whole("fps", in: rates) ?? usual.fps)
     guard format.width % 2 == 0, format.height % 2 == 0 else {
       throw CommandError("Expected an even width and height")
     }
     return format
-  }
-
-  private static func deck(_ value: Any) throws -> DeckPlan {
-    guard let fields = value as? Message else {
-      throw CommandError("Expected deck as an object like the one of avatar.deck.open")
-    }
-    return try DeckPlan(Wire.encode(fields))
-  }
-
-  private static func whole(
-    _ name: String, in range: ClosedRange<Int>, from fields: inout ObjectFields
-  ) throws -> Int? {
-    guard let value = fields.take(name) else { return nil }
-    guard case .number(let number)? = AddonValue(value), let whole = Int(exactly: number),
-      range.contains(whole)
-    else {
-      throw CommandError(
-        "Expected \(name) as a whole number from \(range.lowerBound) to \(range.upperBound)")
-    }
-    return whole
   }
 }
 

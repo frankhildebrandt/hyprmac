@@ -3,7 +3,7 @@ import HyprAvatarControl
 import HyprIPC
 
 /// Draws a talk into a new file, without a format as the pages of a PDF, and tells from 0 to 1 how far it is. A cancelled task ends with an error.
-package typealias FilmShoot =
+typealias FilmShoot =
   @MainActor (
     _ talk: FilmTalk, _ format: FilmFormat?, _ file: URL, _ progress: @escaping (Double) -> Void
   ) async throws -> Void

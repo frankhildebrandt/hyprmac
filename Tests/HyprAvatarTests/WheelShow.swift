@@ -1,6 +1,5 @@
 import Foundation
 import HyprAvatarControl
-import HyprIPC
 
 @testable import HyprAvatarApp
 
@@ -13,10 +12,16 @@ struct WheelShow {
   let addons: [String: Addon]
   var stage: StageState
 
+  static func manifest() throws -> String {
+    try String(contentsOf: folder.appending(path: "addon.json"), encoding: .utf8)
+  }
+
+  static func addon() throws -> Addon {
+    Addon(manifest: try AddonManifest(manifest()), revision: 1)
+  }
+
   init() throws {
-    let url = Self.folder.appending(path: "addon.json")
-    let manifest = try AddonManifest(String(contentsOf: url, encoding: .utf8))
-    addons = [manifest.id: Addon(manifest: manifest, revision: 1)]
+    addons = ["lucky-wheel": try Self.addon()]
     stage = try StageState(light: "day", camera: .auto, lights: lights)
     try stage.apply(Self.place, lights: lights, addons: addons)
   }

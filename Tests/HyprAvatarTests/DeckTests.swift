@@ -207,18 +207,18 @@ func aSlideThatChangesNothingOrAMissingDisplayIsRejected(_ json: String) {
   #expect(steps == steps.sorted() && steps.contains(2))
 }
 
-@MainActor @Test func aPausedDeckWaitsUntilItPlaysAgain() async throws {
-  let talk = try Talk()
-  defer { talk.fixture.close() }
-  var place: Message? { talk.fixture.shown.last?.deck?.summary }
-  try talk.open(
-    #"{"autoplay":true,"seconds":0.5,"slides":[{"card":{"title":"a"}},{"card":{"title":"b"}}]}"#)
-  try talk.go("pause")
-  try await Task.sleep(for: .seconds(0.7))
-  #expect(place?["slide"] as? Int == 1 && place?["playing"] == nil)
-  try talk.go("play")
+@MainActor @Test func aPausedDeckWaitsUntilItPlaysAgain() throws {
+  let clock = FilmClock()
+  let director = try director(clock)
+  var place: Message? { director.state.deck?.summary }
+  _ = director.begin(
+    try DeckPlan(#"{"autoplay":true,"slides":[{"card":{"title":"a"}},{"card":{"title":"b"}}]}"#)
+      .deck(pages: [], side: .right) { $0 })
+  _ = try director.go("pause")
+  #expect(!clock.step() && place?["slide"] as? Int == 1 && place?["playing"] == nil)
+  _ = try director.go("play")
   #expect(place?["playing"] as? Bool == true)
-  #expect(await eventually { place?["slide"] as? Int == 2 })
+  #expect(clock.step() && place?["slide"] as? Int == 2)
 }
 
 @MainActor @Test func aSlideDirectsTheWholeStage() throws {

@@ -47,8 +47,7 @@ extension StageView {
   /// WebKit slows down pages that nobody sees. A film stage has to keep its pace.
   func prepareForFilm() async throws {
     view.configuration.preferences.inactiveSchedulingPolicy = .none
-    while phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
-    if case .failed(let reason) = phase { throw CommandError(reason) }
+    try await waitUntilReady()
   }
 
   /// Build every add-on once and return the sizes. One that cannot be built is an error.

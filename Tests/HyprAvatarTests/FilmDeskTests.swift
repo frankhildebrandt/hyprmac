@@ -43,7 +43,7 @@ import Testing
   #expect(studio.fixture.shown.last?.notices?.first?.title == "The slides are ready")
 }
 
-@MainActor @Test func aTalkCanBeCheckedWithoutAFilm() async throws {
+@MainActor @Test func aTalkCanBeCheckedWithoutAFilm() throws {
   let studio = try Studio()
   defer { studio.fixture.close() }
   let states = studio.fixture.shown.count
@@ -117,7 +117,7 @@ import Testing
   #expect(try studio.content() == "film" && studio.files == ["talk.mp4"])
 }
 
-@MainActor @Test func onlyOneFilmIsMadeAtATime() async throws {
+@MainActor @Test func onlyOneFilmIsMadeAtATime() throws {
   let studio = try Studio()
   defer { studio.fixture.close() }
   try studio.export()
@@ -142,9 +142,10 @@ import Testing
   let studio = try Studio()
   defer { studio.fixture.close() }
   let picture = studio.fixture.environment.root.appending(path: "a.png")
-  try onePixel.write(to: picture)
+  try save(redAndBlue(), to: picture)
   try studio.export(["deck": ["slides": [["file": picture.path]]]])
-  let source = try #require(await studio.source())
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let source = try #require(studio.fixture.shoots.first?.talk.deck.pictures.first)
   try studio.fixture.runtime.execute(["avatar.light", "night"])
   let copy = studio.fixture.environment.root.appending(path: source).path
   #expect(FileManager.default.fileExists(atPath: copy))
@@ -239,12 +240,12 @@ import Testing
   let google = FakeGoogle()
   let studio = try Studio.speaking(google)
   defer { studio.fixture.close() }
-  google.answer(200, after: 0.2)
+  google.answer(200, after: 0.05)
   try studio.export(sentences((1...300).map { "Satz \($0)." }.joined(separator: " ")))
   #expect(await eventually { !google.requests.isEmpty })
   try studio.cancel()
   let count = google.requests.count
-  blockMainThread(0.7)
+  blockMainThread(0.2)
   #expect(google.requests.count <= count + 8, "only what is already on its way")
 }
 
@@ -293,18 +294,6 @@ import Testing
   let waits = talks.map { talk in Task { try await talk.waitForVoice() } }
   for wait in waits { await #expect(throws: CommandError.self) { try await wait.value } }
 }
-
-extension Studio {
-  fileprivate func source() async -> String? {
-    _ = await eventually { !self.fixture.shoots.isEmpty }
-    return fixture.shoots.first?.talk.deck.pictures.first
-  }
-}
-
-private let onePixel = Data(
-  base64Encoded:
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-)!
 
 @MainActor @Test(arguments: ["", #","projection":"tiles""#])
 func theFilmRepeatsTheLiveOpeningAfterEarlierDisplays(_ choice: String) async throws {

@@ -1,6 +1,6 @@
 import WebKit
 
-/// Collects what went wrong in an add-on or in a change of the scene. The page can send nothing but these short texts.
+/// Collects what went wrong in an add-on or in a change of the scene. This channel accepts only a source and a short text.
 @MainActor final class StageProblems: NSObject, WKScriptMessageHandler {
   static let name = "problem"
 
