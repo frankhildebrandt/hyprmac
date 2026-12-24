@@ -286,6 +286,16 @@ known windows in place. Test a changed rule with a **new window**. If the target
 inactive macOS desktop, the window stays on the current workspace. The choice between floating
 and tiled still applies.
 
+Some programs have no bundle ID, such as the Android Emulator. Status then shows `app: ""`.
+Leave the identifier empty and specify part of the title:
+
+```lua
+rule("", "", true, "Android Emulator")
+```
+
+An empty identifier only matches windows **without a bundle ID**. The title is required here.
+Without it, HyprMac rejects the configuration.
+
 ## Per-app preview
 
 If an app responds quickly when you drag a divider, HyprMac can resize its window directly

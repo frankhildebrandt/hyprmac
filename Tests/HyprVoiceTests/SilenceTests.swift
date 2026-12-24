@@ -78,3 +78,17 @@ func silentLiveAudioCancelsTheSingleTurnWithoutACommitOrAnError() async throws {
   #expect(voice.state.words.isEmpty)
   #expect(peer.types == ["session.update", "input_audio_buffer.append"])
 }
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func anUnsafeTranscriptEndsWithAnErrorInsteadOfLookingLikeSilence() async throws {
+  let voice = runtime()
+  voice.live = { audio, _, _ in
+    for try await _ in audio {}
+    return "Five minutes\u{1B}[3~"
+  }
+  try voice.execute(.start)
+  try voice.execute(.stop)
+  try await waitForVoice { voice.state.dictation.phase == .idle }
+  #expect(voice.state.failure == .recognizer)
+  #expect(voice.state.pending == nil)
+}

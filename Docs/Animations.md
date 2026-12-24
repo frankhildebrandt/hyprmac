@@ -185,8 +185,8 @@ Der [Animationsprototyp](../Experiments/WindowAnimation/README.md) prüft
 Bewegung, Größenänderung und Umkehr mit AppKit und Accessibility. Im
 [Live-Test mit drei Apps](../Experiments/WindowAnimation/LiveTest.md) blockierten
 synchrone AX-Aufrufe auf dem Hauptthread die anderen Fenster. Das Experiment
-begrenzt deshalb die Zahl laufender Aufträge auf einen pro Fenster und
-überspringt überholte Zwischenziele.
+begrenzte deshalb die Zahl laufender Aufträge auf einen pro Fenster und
+übersprang überholte Zwischenziele.
 
 | Versuch | Worauf wir achten |
 | --- | --- |

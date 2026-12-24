@@ -10,9 +10,7 @@ final class AXWindow {
   var processID: pid_t { process.processIdentifier }
 
   init(scenario: Scenario, screen: NSScreen) {
-    guard AXIsProcessTrusted() else {
-      fail("Accessibility access unavailable. Run without --ax for the AppKit baseline.")
-    }
+    guard AXIsProcessTrusted() else { fail("Accessibility access unavailable.") }
     guard scenario != .grid, scenario != .swap else { fail("--ax supports one window only.") }
 
     let child = Process()
@@ -34,9 +32,7 @@ final class AXWindow {
     AXUIElementSetMessagingTimeout(app, 0.25)
     let deadline = CACurrentMediaTime() + 3
     while child.isRunning && CACurrentMediaTime() < deadline {
-      var value: CFTypeRef?
-      let status = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value)
-      if status == .success, let windows = value as? [AXUIElement], windows.count == 1 {
+      if let windows = app.attribute(kAXWindowsAttribute) as? [AXUIElement], windows.count == 1 {
         return windows[0]
       }
       Thread.sleep(forTimeInterval: 0.04)

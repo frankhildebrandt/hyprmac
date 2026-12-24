@@ -29,13 +29,16 @@ package struct Dictation {
 
   package mutating func cancel() { self = Dictation() }
 
-  package mutating func complete(_ text: String, for id: UUID) -> String? {
+  /// Nothing remains after silence. Control characters never reach the target app, so they end in an error.
+  package mutating func complete(_ text: String, for id: UUID) throws -> String? {
     guard self.id == id, phase == .transcribing else { return nil }
     cancel()
     let result = text.trimmingCharacters(in: .whitespacesAndNewlines)
       .replacingOccurrences(of: "\r\n", with: "\n")
-    guard !result.isEmpty, !result.utf8.contains(where: { ($0 < 32 && $0 != 10) || $0 == 127 })
-    else { return nil }
-    return result
+      .replacingOccurrences(of: "\r", with: "\n")
+      .replacingOccurrences(of: "\t", with: " ")
+    guard !result.utf8.contains(where: { ($0 < 32 && $0 != 10) || $0 == 127 })
+    else { throw VoiceFailure.recognizer }
+    return result.isEmpty ? nil : result
   }
 }

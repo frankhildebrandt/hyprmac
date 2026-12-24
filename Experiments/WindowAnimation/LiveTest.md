@@ -1,27 +1,17 @@
 # Live-Test mit drei echten Fenstern
 
-Alle drei Modi verschieben und skalieren drei offene Fenster. Sie benötigen
-Zugriff auf die Bedienungshilfen. `--snapshot` und `--stream` brauchen zusätzlich
-die Berechtigung zur Bildschirmaufnahme. Die normalen Tests bleiben davon getrennt.
+Dies ist ein abgeschlossenes Messprotokoll. Die Modi `--live`, `--snapshot` und
+`--stream` sind nicht mehr Teil des Prototyps. Code, Aufruf und Parameter stehen im
+[letzten Stand mit Live-Test](https://github.com/frankhildebrandt/hyprmac/tree/ae640721aea0ae7c5b6b5fc7d8a78716f600e399/Experiments/WindowAnimation).
+Die folgenden Abschnitte beschreiben diesen Stand.
 
-```text
-.build/release/WindowAnimation --live DISPLAY MS ID1 ID2 ID3
-.build/release/WindowAnimation --snapshot DISPLAY MS ID1 ID2 ID3
-.build/release/WindowAnimation --stream DISPLAY MS ID1 ID2 ID3
-```
+Alle drei Modi verschoben und skalierten drei offene Fenster. Sie benötigten
+Zugriff auf die Bedienungshilfen, `--snapshot` und `--stream` zusätzlich
+die Berechtigung zur Bildschirmaufnahme.
 
-- `DISPLAY` zählt ab 1 in der aktuellen Reihenfolge von `NSScreen.screens`.
-- `MS` ist die Dauer pro Bewegung von 100 bis 2000 ms.
-- Die drei IDs sind aktuelle numerische WindowServer-IDs. Keine Prozess-IDs
-  oder gespeicherten Werte eines früheren Laufs verwenden. Die Fenster müssen
-  vollständig auf dem gewählten Display liegen und über Prozess und Geometrie
-  eindeutig einem normalen, veränderbaren AX-Fenster zuzuordnen sein.
-
-Das Experiment merkt sich die Ausgangsrahmen, ordnet die Fenster untereinander
-an, tauscht ihre Plätze zyklisch und reduziert die Breite auf 80 %. Danach
-setzt es die Ausgangsrahmen zurück und prüft das Ergebnis über den WindowServer.
-Währenddessen die Fenster nicht selbst bewegen. Bei Ctrl+C versucht der Prozess
-ebenfalls die Wiederherstellung. Ein harter Prozessabbruch kann sie verhindern.
+Das Experiment merkte sich die Ausgangsrahmen, ordnete die Fenster untereinander
+an, tauschte ihre Plätze zyklisch und reduzierte die Breite auf 80 %. Danach
+setzte es die Ausgangsrahmen zurück und prüfte das Ergebnis über den WindowServer.
 
 ## Beobachtung auf Monitor 3
 
@@ -174,10 +164,10 @@ diesem kurzen Lauf nicht isolieren.
 `--stream` reserviert jetzt ein Bildintervall anhand der maximalen
 Displayfrequenz, auf Monitor 3 also 16,67 ms bei 60 Hz. Bei unbekannter
 Frequenz bleiben 33 ms. `--snapshot` und `--live` behalten ihren Vorlauf.
-Vor dem ersten AX-Auftrag jeder Phase prüft der Prototyp ab dem geplanten
-Start, ob AppKit das Panel als sichtbar meldet und alle drei Präsentationslayer
-verfügbar sind. Andernfalls wartet er auf den nächsten Tick und bricht bei
-Erreichen des Animationsendes ab.
+In diesem Lauf prüfte der Prototyp vor dem ersten AX-Auftrag jeder Phase ab dem
+geplanten Start, ob AppKit das Panel als sichtbar meldete und alle drei
+Präsentationslayer verfügbar waren. Andernfalls wartete er auf den nächsten Tick
+und brach bei Erreichen des Animationsendes ab.
 
 Je ein weiterer Lauf mit denselben drei Fenstern. Die Streams waren nach
 525 bzw. 377 ms bereit. Dieser einmalige Aufwand bleibt separat.
@@ -192,7 +182,8 @@ Je ein weiterer Lauf mit denselben drei Fenstern. Die Streams waren nach
 | 500 ms | Breite ändern | 38,9 → 18,9 ms | 4,1 ms | 14,0 ms | 552 → 533 ms |
 
 Die Gesamtzeit reicht von der Vorbereitung bis zum Ausblenden des Panels.
-`ready_after_start_ms` liegt innerhalb der Animation. In allen sechs Phasen
+`ready_after_start_ms` liegt innerhalb der Animation. Seit der Übergabe pro
+Fenster heißt das Feld `ready_offset_ms`. In allen sechs Phasen
 war das Panel beim ersten geprüften Tick bereit (`deferred_ticks=0`). Nach Rückkehr
 von `CATransaction.flush()` blieben 14,2–16,2 ms bis zum geplanten Start
 (`flush_margin_ms`). Das belegt weder den ersten sichtbaren Bildwechsel
