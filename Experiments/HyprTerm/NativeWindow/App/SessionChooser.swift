@@ -62,16 +62,11 @@ struct SessionChooser: View {
             Text(settings.text("No Results")).foregroundStyle(.secondary).frame(height: 48)
           }
           ForEach(rows) { row in
-            Button {
-              finish(row.id)
-            } label: {
-              PickerLabel(
-                icon: row.state == .background ? "moon" : "terminal",
-                title: row.title, subtitle: row.directory, action: stateName(row.state),
-                selected: selected == row.id)
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(selected == row.id ? .isSelected : [])
+            PickerRow(
+              icon: row.state == .background ? "moon" : "terminal",
+              title: row.title, subtitle: row.directory, action: stateName(row.state),
+              selected: selected == row.id
+            ) { finish(row.id) }
           }
         }
         .padding(7)

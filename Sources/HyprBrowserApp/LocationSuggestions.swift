@@ -82,15 +82,12 @@ struct LocationSuggestions: View {
   private func row(icon: String, title: String, subtitle: String, id: UUID?, action: String? = nil)
     -> some View
   {
-    let selected = selection == id
-    return Button {
+    PickerRow(
+      icon: icon, title: title, subtitle: subtitle, action: action, selected: selection == id
+    ) {
       guard scene.location?.id == entry.id, scene.location?.input == entry.input else { return }
       scene.location?.selection = id
       scene.submitLocation()
-    } label: {
-      PickerLabel(icon: icon, title: title, subtitle: subtitle, action: action, selected: selected)
     }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(selected ? .isSelected : [])
   }
 }
