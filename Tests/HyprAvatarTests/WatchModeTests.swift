@@ -10,7 +10,7 @@ private let config = #"watch("tea", { github = { "octo/tea" } })"#
 /// A stage that has watched the project long enough to show its wall.
 @MainActor private func watching() async throws -> RuntimeFixture {
   let answer = GitHubFixture.answer(open: [GitHubFixture.pull(1), GitHubFixture.pull(2)])
-  let fixture = try RuntimeFixture(config: config, github: FakeGitHub(answer))
+  let fixture = try RuntimeFixture(config: config, github: FakeService(answer))
   try fixture.runtime.start()
   try fixture.runtime.execute(["avatar.watch", "tea"])
   try #require(await eventually { fixture.wall != nil })

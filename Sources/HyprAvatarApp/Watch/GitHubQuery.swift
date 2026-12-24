@@ -16,7 +16,7 @@ enum GitHubQuery {
       open: pullRequests(states: OPEN, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) {
         totalCount
         nodes {
-          number title isDraft mergeable updatedAt author { login }
+          number title headRefName isDraft mergeable updatedAt author { login }
           reviewRequests(first: 10) {
             nodes { requestedReviewer { ... on User { login } } }
           }
@@ -28,7 +28,7 @@ enum GitHubQuery {
       merged: pullRequests(
         states: MERGED, first: 10, orderBy: {field: UPDATED_AT, direction: DESC}
       ) {
-        nodes { number title mergedAt }
+        nodes { number title headRefName mergedAt }
       }
     }
     """

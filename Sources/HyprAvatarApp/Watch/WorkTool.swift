@@ -45,18 +45,23 @@ extension WorkSource {
   fileprivate var program: String {
     switch self {
     case .github: "gh"
+    case .jira: "acli"
     }
   }
 
   fileprivate var signIn: String {
     switch self {
     case .github: "gh auth login"
+    case .jira: "acli jira auth login"
     }
   }
 
   fileprivate func arguments(_ question: String) -> [String] {
     switch self {
     case .github: ["api", "graphql", "-f", "query=" + question]
+    case .jira:
+      ["jira", "workitem", "search", "--paginate", "--json", "--fields", "key,summary,status"]
+        + ["--jql", question]
     }
   }
 }

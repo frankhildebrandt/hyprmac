@@ -24,7 +24,8 @@ import HyprIPC
     self.clock = clock
     self.service = service
     self.draw = draw
-    feeds = [.github: WorkFeed()]
+    let used = WorkSource.allCases.filter { $0.question(for: plan) != nil }
+    feeds = Dictionary(uniqueKeysWithValues: used.map { ($0, WorkFeed()) })
   }
 
   func start() {
@@ -48,9 +49,10 @@ import HyprIPC
     let (plan, service, now) = (plan, service, clock.now)
     asked = Set(feeds.filter { $0.value.due < now + 1 }.keys)
     for source in asked {
+      guard let question = source.question(for: plan) else { continue }
       DispatchQueue.global(qos: .utility).async { [weak self] in
         let answer = Result {
-          try source.report(service(source, source.question(for: plan)), now: now)
+          try source.report(service(source, question), for: plan, now: now)
         }
         DispatchQueue.main.async { self?.arrive(answer, from: source, asked: now) }
       }

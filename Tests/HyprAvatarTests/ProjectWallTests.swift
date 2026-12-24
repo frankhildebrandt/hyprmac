@@ -99,6 +99,40 @@ private func numbers(_ card: Card) -> [String] {
   #expect(stale.board?.entries[0].rating == nil && fresh.board?.entries[0].rating == .good)
 }
 
+/// Whatever GitHub says stays current while Jira is silent.
+@Test func onlyTheSilentServiceLosesItsColours() throws {
+  let old = now.addingTimeInterval(-600)
+  let ticket = WorkItem(
+    id: "TEA-1", title: "Green", lane: .done, updated: old, status: "Served", source: .jira)
+  let feeds: [WorkSource: WorkFeed] = [
+    .github: WorkFeed(WorkReport(items: items(.done, 5)), taken: now),
+    .jira: WorkFeed(WorkReport(items: [ticket]), taken: old, isStale: true),
+  ]
+  let fields = wall.display(feeds, now: now)
+  let card = try #require(
+    try DisplayPatch(Wire.encode(fields)).applied(to: nil, sources: [], side: .right).card)
+  let style = Date.FormatStyle(
+    date: .omitted, time: .shortened, locale: Locale(identifier: "en"))
+  let (then, today) = (old.formatted(style), now.formatted(style))
+  #expect(card.text == "No current data from Jira (As of \(then)) · As of \(today)")
+  #expect(card.accent == nil)
+  let entries = try #require(card.board?.entries)
+  #expect(entries.map(\.text) == ["TEA-1 Green", "#5 Pull"])
+  #expect(entries.map(\.rating) == [nil, .good])
+  #expect(entries.map(\.note) == ["Served · \(then)", nil])
+}
+
+/// The number of the pull request leads to it, even beside a long name of its repository.
+@Test func aTicketNamesItsPullRequest() throws {
+  let repository = String(repeating: "tea", count: 20)
+  let list = [("TEA-2", "#7"), ("TEA-1", "\(repository)#8")].map { id, pull in
+    WorkItem(id: id, title: "Green", lane: .you, remark: .buildFailed, updated: now, pulls: [pull])
+  }
+  let entries = try #require(try draw(WorkReport(items: list)).card.board?.entries)
+  #expect(entries.first?.note == "#7 Build failed")
+  #expect(entries.last?.note?.count == 40)
+}
+
 /// The same card only gets another time, so that the stage stays calm.
 @Test func anEmptyProjectHasNothingOpen() throws {
   let card = try draw(WorkReport()).card

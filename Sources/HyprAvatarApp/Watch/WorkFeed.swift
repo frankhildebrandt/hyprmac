@@ -18,6 +18,9 @@ struct WorkFeed {
   /// One lost answer happens. The time on the wall tells the truth anyway.
   var isStale: Bool { failures > (last == nil ? 0 : 1) }
 
+  /// The time of the last answer when there should be a newer one.
+  var silence: Date? { isStale ? last?.taken : nil }
+
   /// How old the news is and why there is no newer one.
   var status: Message {
     var status: Message = [:]

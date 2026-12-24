@@ -5,6 +5,7 @@ import HyprIPC
 /// Draws the work of a project as a card with one lane for everybody who has to act.
 struct ProjectWall {
   private static let textLimit = 60
+  private static let noteLimit = 40
   private static let faded = "#8a94a3"
 
   let project: String
@@ -14,10 +15,13 @@ struct ProjectWall {
   func display(_ feeds: [WorkSource: WorkFeed], now: Date) -> Message {
     var card: Message = ["title": project]
     if feeds.values.allSatisfy(\.isStale) { card["accent"] = Self.faded }
-    guard let report = feeds[.github]?.last?.report else {
+    let reports = feeds.compactMapValues(\.last?.report)
+    guard !reports.isEmpty else {
       card["text"] = ages(feeds, now: now).joined(separator: " · ")
       return ["card": card]
     }
+    let report = WorkLink.join(
+      reports[.jira] ?? WorkReport(), reports[.github] ?? WorkReport())
     let news = feeds.values.compactMap(\.news).first
     let chosen = WorkChoice.from(report.items, news: news)
     let hidden = report.items.count - chosen.count + report.omitted
@@ -28,10 +32,12 @@ struct ProjectWall {
     } else {
       card["board"] = [
         "lanes": WorkItem.Lane.allCases.map(name),
-        "entries": chosen.map { entry($0, isStale: feeds[.github]?.isStale == true) },
+        "entries": chosen.map {
+          entry($0, since: feeds[$0.source]?.silence.map { time($0, now: now) })
+        },
       ]
     }
-    return ["card": card, "focus": chosen.firstIndex { $0.id == news }.map { $0 + 1 } ?? 0]
+    return ["card": card, "focus": chosen.firstIndex { $0.concerns(news) }.map { $0 + 1 } ?? 0]
   }
 
   /// Names every service without current data. The oldest answer counts for the others.
@@ -44,19 +50,25 @@ struct ProjectWall {
     return silent + (oldest.map { [text("As of %@", time($0, now: now))] } ?? [])
   }
 
-  /// Old news has no colour, so that nobody takes it for the current state.
-  private func entry(_ item: WorkItem, isStale: Bool) -> Message {
+  /// Old news has its time and no colour, so that nobody takes it for the current state.
+  private func entry(_ item: WorkItem, since silence: String?) -> Message {
     var entry: Message = ["text": Self.short(item), "lane": name(item.lane)]
-    entry["note"] = item.remark.map(note)
-    entry["rating"] = isStale ? nil : rating(item)
+    let words = [item.pulls.first, item.remark.map(note) ?? item.status].compactMap(\.self)
+    let end = silence.map { words.isEmpty ? $0 : " · " + $0 } ?? ""
+    let note = Self.short(words.joined(separator: " "), Self.noteLimit - end.count) + end
+    entry["note"] = note.isEmpty ? nil : note
+    entry["rating"] = silence == nil ? rating(item) : nil
     return entry
   }
 
   /// The number and the words that tell the tasks apart, without a prefix such as fix(ldap).
   private static func short(_ item: WorkItem) -> String {
     let title = item.title.trimmingPrefix(/[a-z]+(\([^)]*\))?!?: +(?=\S)/)
-    let text = "\(item.id) \(title)".trimmingCharacters(in: .whitespaces)
-    return text.count > textLimit ? text.prefix(textLimit - 1) + "…" : text
+    return short("\(item.id) \(title)".trimmingCharacters(in: .whitespaces), textLimit)
+  }
+
+  private static func short(_ text: String, _ limit: Int) -> String {
+    text.count > limit ? text.prefix(limit - 1) + "…" : text
   }
 
   /// Older news also needs its day.

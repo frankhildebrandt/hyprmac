@@ -20,7 +20,8 @@ enum GitHubFixture {
   static func pull(
     _ number: Int, by author: String = "me", draft: Bool = false, checks: String? = "SUCCESS",
     mergeable: String = "MERGEABLE", asks: [String] = [], opinions: [(String, String)] = [],
-    reviews: [(String, Date)] = [], updated: Date = now
+    reviews: [(String, Date)] = [], updated: Date = now, title: String? = nil,
+    branch: String = "main"
   ) -> String {
     let asked = asks.map { #"{"requestedReviewer":{"login":"\#($0)"}}"# }
     let opinions = opinions.map { #"{"author":{"login":"\#($0)"},"state":"\#($1)"}"# }
@@ -29,7 +30,7 @@ enum GitHubFixture {
     }
     let rollup = checks.map { #"{"state":"\#($0)"}"# } ?? "null"
     return #"""
-      {"number":\#(number),"title":"Pull \#(number)","isDraft":\#(draft),"mergeable":"\#(mergeable)",
+      {"number":\#(number),"title":"\#(title ?? "Pull \(number)")","headRefName":"\#(branch)","isDraft":\#(draft),"mergeable":"\#(mergeable)",
       "updatedAt":"\#(updated.ISO8601Format())","author":{"login":"\#(author)"},
       "reviewRequests":{"nodes":[\#(asked.joined(separator: ","))]},
       "latestOpinionatedReviews":{"nodes":[\#(opinions.joined(separator: ","))]},
@@ -38,13 +39,13 @@ enum GitHubFixture {
       """#
   }
 
-  static func merged(_ number: Int, at date: Date) -> String {
-    #"{"number":\#(number),"title":"Pull \#(number)","mergedAt":"\#(date.ISO8601Format())"}"#
+  static func merged(_ number: Int, at date: Date, branch: String = "main") -> String {
+    #"{"number":\#(number),"title":"Pull \#(number)","headRefName":"\#(branch)","mergedAt":"\#(date.ISO8601Format())"}"#
   }
 }
 
-/// Answers like GitHub. Without an answer it cannot be reached.
-final class FakeGitHub: Sendable {
+/// Answers like GitHub or Jira. Without an answer it cannot be reached.
+final class FakeService: Sendable {
   private let state = Mutex<(answer: Data?, questions: Int)>((nil, 0))
 
   init(_ answer: Data? = nil) { self.answer = answer }
@@ -58,7 +59,7 @@ final class FakeGitHub: Sendable {
   func ask(_ query: String) throws -> Data {
     try state.withLock {
       $0.questions += 1
-      guard let answer = $0.answer else { throw CommandError("GitHub: offline") }
+      guard let answer = $0.answer else { throw CommandError("offline") }
       return answer
     }
   }
