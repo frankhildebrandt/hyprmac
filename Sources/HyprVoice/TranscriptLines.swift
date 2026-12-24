@@ -5,6 +5,8 @@ import CoreText
 package struct TranscriptLines {
   static var font: NSFont { .systemFont(ofSize: 17, weight: .medium) }
   static let inset: CGFloat = 19
+  static let rowHeight: CGFloat = 24
+  private static let padding: CGFloat = 15
   package struct Row: Identifiable {
     package let id: Int
     package let text: String
@@ -14,6 +16,9 @@ package struct TranscriptLines {
   package let rows: [Row]
   package let height: CGFloat
   package var overflows: Bool { rows.count > 3 }
+
+  /// The card height for up to three rows.
+  static func height(rows: Int) -> CGFloat { 2 * padding + CGFloat(min(3, rows)) * rowHeight }
 
   /// Always catch up with a long recognition update within ten frames.
   package static func steps(from previous: String, to next: String, reduced: Bool) -> [Substring] {
@@ -31,9 +36,9 @@ package struct TranscriptLines {
     let lines = Self.wrap(words, width: max(1, width - 2 * Self.inset))
     let first = max(0, lines.count - 3)
     rows = lines.indices.suffix(4).map { index in
-      Row(id: index, text: lines[index], y: 15 + CGFloat(index - first) * 24)
+      Row(id: index, text: lines[index], y: Self.padding + CGFloat(index - first) * Self.rowHeight)
     }
-    height = 30 + CGFloat(min(3, lines.count)) * 24
+    height = Self.height(rows: lines.count)
   }
 
   private static func wrap(_ words: String, width: CGFloat) -> [String] {
