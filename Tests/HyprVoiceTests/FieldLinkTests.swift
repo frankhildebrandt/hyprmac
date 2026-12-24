@@ -81,14 +81,13 @@ import Testing
     try await withLink { link, _ in
       let id = try #require(await link.capture()?.ticket)
       field.onRead = { [weak access, unowned field] in
-        access?.current = { [weak access] in
+        field.onTarget = { [weak access, unowned field] in
           switch change {
           case "ticket": access?.discard()
           case "permission": field.trusted = false
           case "bundle": field.bundle = "other.app"
           default: field.selection = NSRange(location: 1, length: 0)
           }
-          return field.target()
         }
       }
       #expect(await link.precedingText(id) == nil)

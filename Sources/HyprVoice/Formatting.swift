@@ -1,4 +1,5 @@
 import Foundation
+import HyprDictation
 
 extension VoiceProfile {
   package enum Punctuation: String, CaseIterable, Sendable { case keep, trim, sentence }
@@ -49,11 +50,11 @@ extension VoiceProfile {
       let word = source.substring(with: match.range)
       result += source.substring(with: NSRange(location: end, length: match.range.location - end))
       result += vocabulary[Self.vocabularyKey(word)] ?? word
-      if result.utf8.count > 131_072 { return text }
+      if result.utf8.count > DictationText.byteLimit { return text }
       end = NSMaxRange(match.range)
     }
     result += source.substring(from: end)
-    return result.utf8.count <= 131_072 ? result : text
+    return result.utf8.count <= DictationText.byteLimit ? result : text
   }
 
   package func format(_ text: String) -> String {
