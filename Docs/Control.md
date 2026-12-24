@@ -253,14 +253,16 @@ HyprMac nicht. Die [Befehlsliste](HyprAvatar.md#mit-cli-und-mcp-steuern) nennt
 Werte und Grenzen.
 
 Einige Befehle nehmen ein Objekt entgegen, etwa `scene` in `avatar.scene.set`.
-Über MCP übergibst du es als Objekt. `tools/list` beschreibt jedes Feld
-mit seinen Grenzwerten. CLI und Lua übergeben dasselbe Objekt als JSON-Text
+Über MCP übergibst du es als Objekt. `tools/list` beschreibt die festen Felder
+mit ihren Grenzwerten. CLI und Lua übergeben dasselbe Objekt als JSON-Text
 mit höchstens 16 KiB. Ein ungültiger Wert verwirft die ganze Änderung.
 Dasselbe gilt für `photo` in `avatar.photo.set`, `display` in `avatar.display.set`,
 `notice` in `avatar.notice.set`, `voice` in `avatar.voice.set`, `prop` in
 `avatar.prop.set` und `values` in `avatar.prop.call` und `avatar.addon.call`.
+Welche `values` eine Funktion kennt, zeigen `avatar.prop.list` und `avatar.addon.list`.
 `deck` in `avatar.deck.open` und `film` in `avatar.film.export` dürfen bis zu
-256 KiB groß sein.
+256 KiB groß sein. In einer Lua-Datei müssen alle Deklarationen zusammen
+[unter 64 KiB](Lua.md) bleiben.
 
 Der MCP-Server beschreibt sich beim Verbinden mit einem kurzen Hauptprompt
 (`instructions`). Er weist das Modell auf Requisiten und die Anzeige für Folien hin. Welche es gibt und was
@@ -788,9 +790,11 @@ Der MCP-Adapter spricht über [stdio](https://modelcontextprotocol.io/specificat
 mit dem Agenten und übersetzt [MCP-Tools](https://modelcontextprotocol.io/specification/latest/server/tools)
 in die jeweilige Command API. Ein offener Netzwerkport ist nicht erforderlich.
 
-Bei länger laufenden Aktionen bestätigt die Antwort nur die Annahme. Was
-danach geschieht, liest du mit `events.since` und `desktop.status`. Eine
-Option `--wait`, die bis zum Abschluss wartet, ist geplant.
+Bei länger laufenden Aktionen bestätigt die Antwort nur die Annahme. Wie es
+weitergeht, zeigt der Statusbefehl der jeweiligen App, bei Fenstern
+`desktop.status` und bei einem Film `avatar.status`. HyprMac meldet Änderungen
+außerdem über `events.since`. Eine Option `--wait`, die bis zum Abschluss
+wartet, ist geplant.
 
 ## Berechtigungen
 

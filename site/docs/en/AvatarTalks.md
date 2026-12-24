@@ -177,8 +177,9 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
 the other kinds are in their sections. Agents find the same help over MCP in the description
 of `kind`.
 
-- A short unit such as `%` or `km` stands beside every amount. A longer one stands once above
-  the chart, and with more than eight columns so does the short one.
+- In columns, lines and waterfalls, a short unit such as `%` or `km` stands beside the amount.
+  A longer one stands once above the chart, and with 9 to 12 values so does the short one.
+- A ring names the unit beside every amount.
 - The middle of a ring shows the sum, with `focus` the share. For percentages it stays empty.
 - A long line names only the amount of its last or chosen point.
 

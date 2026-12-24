@@ -79,13 +79,13 @@ die jüngsten noch ungesicherten Änderungen kosten.
 ## Reihenfolge beim Start
 
 1. HyprMac lädt Konfiguration und gespeicherten Zustand und prüft Formatversion
-   und Referenzen. Eine unlesbare Datei oder eine unbekannte Version bleibt
+   und Referenzen. Eine beschädigte Datei oder eine unbekannte Version bleibt
    unter anderem Namen für die Diagnose erhalten. Der Desktop entsteht dann aus
    der aktuellen Umgebung.
-2. Es erfasst Monitore, laufende Fenster und erreichbare Anwendungen. Vor
+2. Es prüft die Systemsitzung. Nach einem Neustart von macOS verwirft es die
+   Fensterbezüge. Zuordnung, Verlauf, Layout und Anteil des Hauptfensters bleiben.
+3. Es erfasst Monitore, laufende Fenster und erreichbare Anwendungen. Vor
    diesem Abgleich bewegt es keine Fenster.
-3. Es prüft die Systemsitzung. Bei einer neuen oder unklaren Sitzung übernimmt
-   es nur Zuordnung, Layout und Anteil des Hauptfensters.
 4. Es entfernt veraltete Verweise und ordnet neue Fenster über Regeln zu. Ein
    verschwundenes Fenster öffnet es nie anhand der gespeicherten ID.
 5. Es berechnet die Ziele aus den aktuellen Arbeitsflächen und wendet sie über
@@ -103,7 +103,7 @@ verfallen die Gewichte zusammen mit den Fenster-IDs.
 ## Anmeldestart
 
 `tiling` speichert die letzte explizite Entscheidung über Aktivieren oder
-Pausieren. Fehlt das Feld, startet HyprMac pausiert.
+Pausieren.
 Automatisches Wiederherstellen der Fenster beim Beenden ändert die Einstellung
 nicht. Die Anmeldung selbst verwaltet macOS als Anmeldeobjekt der App.
 

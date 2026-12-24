@@ -114,7 +114,8 @@ Pro Fenster läuft höchstens ein Auftrag, damit eine langsame App
   Laufende Streams liefern das Bild sofort. Wie viel viele Streams zugleich
   kosten, ist noch nicht gemessen.
 - **Jede Kachel einzeln freigeben.** So wartet ein fertiges Fenster
-  [nicht auf ein langsames](../Experiments/WindowAnimation/LiveTest.md#übergabe-pro-fenster).
+  [nicht auf ein langsames](../Experiments/WindowAnimation/LiveTest.md#übergabe-pro-fenster),
+  sobald sich kein anderes mehr über seine Fläche bewegt.
 
 ## Geplant
 

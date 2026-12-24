@@ -241,13 +241,14 @@ HyprMac. The [command list](HyprAvatar.md#control-through-cli-and-mcp) gives
 values and limits.
 
 Some commands take an object, such as `scene` in `avatar.scene.set`. Over MCP,
-pass it as an object. `tools/list` describes each field and its limits.
+pass it as an object. `tools/list` describes the fixed fields and their limits.
 The CLI and Lua pass the same object as JSON text of up to 16 KiB. An invalid
 value rejects the whole change. The same applies to `photo` in `avatar.photo.set`,
 `display` in `avatar.display.set`, `notice` in `avatar.notice.set`, `voice` in
 `avatar.voice.set`, `prop` in `avatar.prop.set`, and `values` in `avatar.prop.call`
-and `avatar.addon.call`. `deck` in `avatar.deck.open` and `film` in
-`avatar.film.export` can be up to 256 KiB.
+and `avatar.addon.call`. `avatar.prop.list` and `avatar.addon.list` show which `values` a
+function takes. `deck` in `avatar.deck.open` and `film` in `avatar.film.export` can be up to
+256 KiB. In a Lua file, all declarations together must stay [below 64 KiB](Lua.md).
 
 When a client connects, the MCP server describes itself with a short main prompt
 (`instructions`). It points the model to props and the display for slides. Which ones exist and what they
@@ -722,8 +723,9 @@ The MCP adapter communicates with the agent over
 [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) into the
 corresponding Command API. No open network port is required.
 
-For longer actions, the response confirms only acceptance. Use `events.since` and
-`desktop.status` to see what happens next. A `--wait` option that waits for completion is
+For longer actions, the response confirms only acceptance. The status command of each app
+shows what happens next, `desktop.status` for windows and `avatar.status` for a film. HyprMac
+also reports changes through `events.since`. A `--wait` option that waits for completion is
 planned.
 
 ## Permissions

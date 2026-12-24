@@ -66,12 +66,12 @@ unsaved changes.
 ## Startup sequence
 
 1. HyprMac loads the configuration and saved state and checks the format version and
-   references. An unreadable file or unknown version is kept under another name for diagnosis.
+   references. A damaged file or unknown version is kept under another name for diagnosis.
    The desktop is then built from the current environment.
-2. It enumerates displays, open windows, and reachable apps. It moves no windows before this
+2. It checks the system session. After a restart of macOS, it drops all references to windows.
+   The mapping, history, layout, and main window share remain.
+3. It enumerates displays, open windows, and reachable apps. It moves no windows before this
    reconciliation.
-3. It checks the system session. For a new or uncertain session, it carries over only the
-   mapping, layout, and main window share.
 4. It removes stale references and assigns new windows through rules. It never reopens a
    missing window on the basis of its stored ID.
 5. It calculates targets from the current work areas and applies them through normal [state
@@ -86,9 +86,8 @@ When the boot session changes, weights expire along with window IDs.
 
 ## Launch at login
 
-`tiling` stores the last explicit decision to enable or pause tiling. Without this field, HyprMac
-starts paused. Automatically restoring windows on exit leaves the setting
-unchanged. macOS manages launch at login through the app's login item.
+`tiling` stores the last explicit decision to enable or pause tiling. Automatically
+restoring windows on exit leaves the setting unchanged. macOS manages launch at login through the app's login item.
 
 ## Recovery after a crash
 

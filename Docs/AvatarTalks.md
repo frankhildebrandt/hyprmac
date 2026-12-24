@@ -183,8 +183,9 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
 Grenzen der übrigen Arten stehen in ihren Abschnitten. Agenten finden dieselbe Hilfe über
 MCP in der Beschreibung von `kind`.
 
-- Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag. Eine längere steht einmal über
-  dem Diagramm, bei mehr als acht Säulen auch die kurze.
+- Bei Säulen, Linien und Wasserfällen steht eine kurze Einheit wie `%` oder `km` am Betrag.
+  Eine längere steht einmal über dem Diagramm, bei 9 bis 12 Werten auch die kurze.
+- Ein Ring nennt die Einheit bei jedem Betrag.
 - In der Mitte eines Rings steht die Summe, mit `focus` der Anteil. Bei Prozent bleibt sie leer.
 - Eine lange Linie nennt nur den Betrag des letzten oder gewählten Punkts.
 

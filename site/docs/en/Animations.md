@@ -100,7 +100,8 @@ others](../../../Experiments/WindowAnimation/LiveTest.md#beobachtung-auf-monitor
   176 ms](../../../Experiments/WindowAnimation/LiveTest.md#snapshot-test). Running streams
   deliver the image at once. The cost of many streams at the same time is not measured yet.
 - **Revealing each tile individually.** A finished window [does not wait for a slow
-  one](../../../Experiments/WindowAnimation/LiveTest.md#übergabe-pro-fenster).
+  one](../../../Experiments/WindowAnimation/LiveTest.md#übergabe-pro-fenster) once no other
+  window moves across its area.
 
 ## Planned
 
