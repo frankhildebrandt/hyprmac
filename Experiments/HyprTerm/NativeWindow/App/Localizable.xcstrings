@@ -8606,7 +8606,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puoi tornare a questo terminale da «Sessioni». Terminando la sessione potresti interrompere programmi e perdere dati non salvati."
+            "value" : "Puoi tornare a questo terminale da “Sessioni”. Terminando la sessione potresti interrompere programmi e perdere dati non salvati."
           }
         }
       }
