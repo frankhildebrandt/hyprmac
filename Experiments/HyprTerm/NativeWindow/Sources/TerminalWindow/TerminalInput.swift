@@ -81,8 +81,8 @@ public struct TerminalInput: Sendable {
   }
 
   /// Preserve classic control bytes (including Ctrl+I, Ctrl+M and Ctrl+[) outside extended modes.
-  func bytes(in terminal: Terminal?, applicationCursor: Bool = false) throws -> Data {
-    if !shift, !option, let byte = controlByte, try terminal?.usesExtendedKeys != true {
+  package func bytes(in terminal: Terminal) throws -> Data {
+    if !shift, !option, let byte = controlByte, try !terminal.usesExtendedKeys {
       return Data([byte])
     }
     guard let key else {
@@ -90,12 +90,6 @@ public struct TerminalInput: Sendable {
         ? Data() : Data(characters.utf8)
     }
     return try key.encode(
-      in: terminal, applicationCursor: applicationCursor, shift: shift || characters == "\u{19}",
-      control: control, option: option)
-  }
-
-  /// Encode without a live program, using the default terminal modes.
-  public func bytes(applicationCursor: Bool = false) -> Data {
-    (try? bytes(in: nil, applicationCursor: applicationCursor)) ?? Data()
+      in: terminal, shift: shift || characters == "\u{19}", control: control, option: option)
   }
 }
