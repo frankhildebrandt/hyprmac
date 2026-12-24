@@ -85,7 +85,7 @@ struct ProfileMenu: View {
         }
       }
       Divider()
-      Button(scene.text("New Workspace…")) { scene.beginNaming(.workspace) }
+      Button(scene.text("New Profile…")) { scene.beginNaming(.workspace) }
       if scene.activeConnection != nil {
         Button(scene.text("Disconnect T3 in This Profile")) { scene.perform(.disconnectT3) }
       }
@@ -96,6 +96,6 @@ struct ProfileMenu: View {
       ).lineLimit(1)
     }
     .menuStyle(.borderlessButton).frame(maxWidth: 150)
-    .help(scene.text("Switch Workspace"))
+    .help(scene.text("Switch Profile"))
   }
 }

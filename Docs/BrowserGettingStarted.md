@@ -91,7 +91,7 @@ kann wie jede andere aufgerufene URL in der Sitzung gespeichert werden.
 
 ## Fenster und Profile
 
-Ein Browser-Workspace ist ein Profil. Der Wechsel verschiebt kein Fenster
+In Befehlen und Lua heißt ein Profil `workspace`. Der Wechsel verschiebt kein Fenster
 auf einen anderen HyprMac-Workspace oder macOS-Schreibtisch.
 Jedes Fenster behält pro Profil
 seine eigene Tab-Liste. Öffnest du in zwei Fenstern dasselbe Profil,
@@ -106,7 +106,7 @@ einer Website. Andere Profile verwenden eigene Website-Daten.
 ```
 
 Im Ansichtsmenü neben der Navigation kannst du **Fenster benennen …**
-wählen. Im Profilmenü legt **Neuer Workspace …** ein Profil an. Wähle es
+wählen. Im Profilmenü legt **Neues Profil …** ein Profil an. Wähle es
 anschließend aus, wenn du in diesem Fenster dorthin wechseln möchtest.
 
 Benannte Fenster behalten ihre Sammlung auch beim Schließen. Beim
@@ -277,7 +277,7 @@ den Verlauf oder die Threadliste. HyprBrowser wiederholt keine Schreibaktion.
 
 Mit **Trennen** kannst du den Server wechseln. Das betrifft alle Fenster
 dieses Profils. Auch nach dem Schließen des letzten T3-Tabs kannst du im
-Workspace-Menü **T3 im aktuellen Profil trennen** wählen. Schließen und
+Profilmenü **T3 im aktuellen Profil trennen** wählen. Schließen und
 Entladen entfernen nur die Browseransicht. Die Aufgabe in T3 läuft weiter. Ein
 fensterweiter Pin zeigt in anderen Profilen nur seine Herkunft. Mit
 **Zum Profil wechseln** kehrst du zum Thread zurück. Nach einem Neustart

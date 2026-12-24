@@ -8,7 +8,7 @@ import Observation
 @MainActor @Observable final class T3Connections {
   let discover: BrowserRuntime.DiscoverT3
   @ObservationIgnored var pendingNavigation: [UUID: DesktopRequest] = [:]
-  private(set) var profiles: [UUID: T3Connection] = [:]
+  private(set) var byProfile: [UUID: T3Connection] = [:]
 
   init(discover: @escaping BrowserRuntime.DiscoverT3) { self.discover = discover }
 
@@ -18,10 +18,10 @@ import Observation
   ) throws -> Message {
     let profile = window.workspace
     if command == .disconnectT3 {
-      profiles.removeValue(forKey: profile)?.disconnect()
+      byProfile.removeValue(forKey: profile)?.disconnect()
       return ["accepted": true]
     }
-    let current = profiles[profile]
+    let current = byProfile[profile]
     if command == .searchT3 {
       guard let desktop else {
         return ["state": "offline", "reason": "desktopUnavailable", "threads": [Message]()]
@@ -55,7 +55,7 @@ import Observation
         } catch {
           throw CommandError("Invalid or unavailable T3 endpoint")
         }
-        profiles[profile] = connection
+        byProfile[profile] = connection
         connection.connect()
       }
       return ["accepted": true]
@@ -139,15 +139,15 @@ import Observation
   }
 
   func reconcile(_ session: BrowserSession) {
-    guard !profiles.isEmpty else { return }
+    guard !byProfile.isEmpty else { return }
     let live = Set(session.windows.filter(\.isOpen).flatMap(\.retainedTabIDs))
-    for profile in profiles.values {
-      profile.views = profile.views.filter { live.contains($0.key) }
+    for connection in byProfile.values {
+      connection.views = connection.views.filter { live.contains($0.key) }
     }
   }
 
   func stop() {
-    for profile in profiles.values { profile.disconnect() }
-    profiles.removeAll()
+    for connection in byProfile.values { connection.disconnect() }
+    byProfile.removeAll()
   }
 }

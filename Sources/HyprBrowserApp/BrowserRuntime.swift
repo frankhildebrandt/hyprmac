@@ -90,7 +90,7 @@ import HyprT3
       args.first == BrowserCommand.openLink.rawValue ? active ?? recentWindows.last : active
     let result = try controller.execute(args, current: destination, desktop: desktop) {
       profile, key in
-      guard let desktop, let connection = connections.profiles[profile],
+      guard let desktop, let connection = connections.byProfile[profile],
         connection.matches(desktop), connection.capabilities != nil
       else {
         return nil

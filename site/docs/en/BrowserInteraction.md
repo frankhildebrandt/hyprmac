@@ -64,7 +64,7 @@ file or a shortcut already in use leaves the last working configuration active.
 
 ## Interface
 
-The vertical sidebar (`vertical`) contains the address, tabs, search, and workspace selector. `horizontal` places
+The vertical sidebar (`vertical`) contains the address, tabs, search, and profile selector. `horizontal` places
 the address and tab rows above the web page. **Compact Bar** (`minimal`) groups tabs in a menu.
 **Content Only** (`content`) shows the web page with a sidebar you can hide along the left edge. A
 manual selection applies per window and takes precedence over Lua defaults until you select `configured`.
@@ -79,7 +79,7 @@ A floating window keeps its normal title bar. Pausing or quitting HyprMac restor
 other windows too. This leaves the selected view, profile, and tabs unchanged. Older HyprMac
 versions without tiling status retain the normal appearance.
 
-In the view menu, **Name Window…** lets you edit the existing name. **New Workspace…** in the
+In the view menu, **Name Window…** lets you edit the existing name. **New Profile…** in the
 profile menu creates an additional profile. Switching to it remains a separate action.
 
 Search filters titles, addresses, pin names, and start addresses of visible tabs in this
