@@ -58,7 +58,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
       {text.skip}
     </a>
     <header>
-      <div class="wrap bar">
+      <div class="bar">
         <a class="brand" href={overview}>
           <img src={icon.src} alt="" width="44" height="44" />
           HyprMac
@@ -95,7 +95,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
       <slot />
     </main>
     <Copy lang={lang} />
-    <footer class="wrap">
+    <footer>
       <a class="credit" href="https://github.com/frankhildebrandt/slop3.js">
         {text.credits} <Icon name="external" size={13} />
       </a>
@@ -112,7 +112,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
   }
   .bar,
   footer {
-    width: min(calc(97% - 14px), 1666px);
+    width: var(--page);
+    margin-inline: auto;
   }
   .bar,
   nav,

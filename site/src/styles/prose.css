@@ -75,7 +75,7 @@
   overflow: auto;
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: #0c0b12 !important;
+  background: var(--bg) !important;
   font: 440 14px/1.65 var(--mono);
   tab-size: 2;
 }
