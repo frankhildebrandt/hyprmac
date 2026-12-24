@@ -47,7 +47,8 @@ extension BackgroundSettingsTests {
         option('background_color', '#E03070')
         option('background_shader_opacity', \(strength))
         """)
-      return try renderPixels(pipeline, into: texture, at: 1, style: style.shaderStyle)
+      return try renderPixels(
+        pipeline, into: texture, at: 1, style: style.background(in: nil).shaderStyle)
     }
     let solid = try sample(0)
     #expect(solid.allSatisfy { $0 == 0xffE0_3070 })
@@ -67,7 +68,7 @@ extension SessionTests {
     let changed = DispatchSemaphore(value: 0)
     let ended = DispatchSemaphore(value: 0)
     let window = WindowSession(
-      program: .fixture(fixture), transparentBackground: true,
+      program: .fixture(fixture),
       display: { frame in
         let pixels = try readPixels(frame)
         if pixels.contains(0xff75_D1B4) {
@@ -104,7 +105,6 @@ extension SessionTests {
     try look.set(.size, to: "25")
     try look.set(.cursor, to: "#44AAFF")
     try look.set(.foreground, to: "#FFDD22")
-    try look.set(.background, to: "#280624")
     let (snapshots, output) = AsyncStream<(Grid, [UInt32])>.makeStream()
     let window = WindowSession(
       program: .fixture(fixture), appearance: look,
@@ -116,8 +116,7 @@ extension SessionTests {
     window.resize(width: 640, height: 360, scale: 1)
     let (grid, pixels) = try #require(await stream.next())
     #expect(grid.cellHeight > 24)
-    #expect(pixels.first == 0xff28_0624)
-    #expect(pixels[grid.top * grid.width + grid.left + 500] == 0xff28_0624)
+    #expect(pixels.first == 0)
     #expect(pixels.contains(0xff44_AAFF))
     #expect(pixels.contains(0xffFF_DD22))
   }

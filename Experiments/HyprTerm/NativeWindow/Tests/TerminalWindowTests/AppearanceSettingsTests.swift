@@ -49,8 +49,8 @@ extension BackgroundSettingsTests {
     try look.set(.opacity, to: "0.5")
     try look.set(.shaderOpacity, to: "0.4")
     let live = base.applying(look)
-    #expect(live.backgroundShader == .water)
-    #expect(live.backgroundOpacity == 0.5)
+    #expect(live.appearance.shader == .water)
+    #expect(live.appearance.opacity == 0.5)
     let project = live.background(in: path)
     #expect(project.opacity == 0.7)
     #expect(project.shaderStyle.shader == .aurora)
@@ -62,6 +62,6 @@ extension BackgroundSettingsTests {
     #expect(local.opacity == 0.7)
     #expect(local.shaderStyle.opacity == 0.4)
     #expect(live.closeKey == "w")
-    #expect(base.backgroundShader == .hotPinkClouds)
+    #expect(base.appearance.shader == .hotPinkClouds)
   }
 }

@@ -43,7 +43,7 @@ extension SessionTests {
       display: { frame in
         let pixels = try readPixels(frame)
         if pixels.contains(0xFF75_D1B4) { echoed.signal() }
-        if pixels.filter({ $0 != 0xFF16_181D }).count > 300 { ready.signal() }
+        if pixels.filter({ $0 != 0 }).count > 300 { ready.signal() }
       },
       event: { if $0 == .stopped { stopped.signal() } })
     window.resize(width: 640, height: 360, scale: 1)

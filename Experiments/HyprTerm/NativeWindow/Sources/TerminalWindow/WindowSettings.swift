@@ -14,10 +14,6 @@ public struct WindowSettings: Sendable {
   public let closeKey: String
   public let copyKey: String
   public let pasteKey: String
-  public var backgroundOpacity: Double { appearance.opacity }
-  public var shaderStyle: ShaderStyle { shaderStyle(in: nil) }
-  public var backgroundShader: BackgroundShader { shaderStyle.shader }
-  public var backgroundShaderOpacity: Double { shaderStyle.opacity }
   private let translations: AppText
   private var projects: ProjectShaders
 
@@ -51,12 +47,6 @@ public struct WindowSettings: Sendable {
   }
 
   public func text(_ english: String) -> String { translations(english) }
-
-  public func shaderStyle(in directory: URL?) -> ShaderStyle {
-    let rule = projects.match(for: directory?.standardizedFileURL.pathComponents ?? [])
-    return appearance.controls.apply(to: rule.style, baseColor: appearance.backgroundColor)
-      .shaderStyle
-  }
 
   /// Resolve the nearest project file off the main actor and the PTY queue.
   public func background(in directory: URL?) -> BackgroundStyle {

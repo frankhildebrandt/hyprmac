@@ -40,11 +40,11 @@ struct BackgroundSettingsTests {
       option("background_shader_opacity", 0.6)
       """)
     let layers = TerminalLayers(settings: style)
-    #expect(style.backgroundShader == .hotPinkClouds)
-    #expect(style.backgroundShaderOpacity == 0.6)
+    #expect(style.appearance.shader == .hotPinkClouds)
+    #expect(style.appearance.shaderOpacity == 0.6)
     #expect(layers.shaderLayer?.opacity == 0.8)
     #expect(layers.text.opacity == 1)
-    #expect(try settings("").backgroundShaderOpacity == 1)
+    #expect(try settings("").appearance.shaderOpacity == 1)
   }
 
   @Test(arguments: [
@@ -53,7 +53,7 @@ struct BackgroundSettingsTests {
   ])
   @MainActor func cloudPalettesShareTheSameLayerAndOpacityRules(_ name: String) throws {
     let style = try settings("option('background_shader', '\(name)')")
-    #expect(style.backgroundShader.rawValue == name)
+    #expect(style.appearance.shader.rawValue == name)
     #expect(TerminalLayers(settings: style).shaderLayer?.opacity == 1)
     #expect(style.closeKey == "w")
   }
@@ -107,7 +107,7 @@ struct BackgroundSettingsTests {
   @Test(arguments: ["-0.1", "1.01", "0/0", "1/0", "'eighty'"])
   func invalidOpacityRejectsTheConfiguration(_ value: String) throws {
     let style = try settings("option('background_opacity', \(value))")
-    #expect(style.backgroundOpacity == 1)
+    #expect(style.appearance.opacity == 1)
     #expect(style.closeKey.isEmpty)
   }
 
@@ -120,8 +120,8 @@ struct BackgroundSettingsTests {
   ])
   func unknownOrInvalidOptionsRejectTheConfiguration(_ options: String) throws {
     let style = try settings(options)
-    #expect(style.backgroundOpacity == 1)
-    #expect(style.backgroundShader == .none)
+    #expect(style.appearance.opacity == 1)
+    #expect(style.appearance.shader == .none)
     #expect(style.closeKey.isEmpty)
   }
 
@@ -135,7 +135,7 @@ struct BackgroundSettingsTests {
       option("link_target", "new_tab")
       option("language", "fr")
       """)
-    #expect(style.backgroundOpacity == 0.6)
+    #expect(style.appearance.opacity == 0.6)
     #expect(style.linkTarget == .newTab)
     #expect(style.closeKey == "w")
   }

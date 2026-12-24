@@ -13,7 +13,7 @@ extension SessionTests {
         let pixels = try readPixels(frame)
         let start = (grid.top + grid.cellHeight) * grid.width
         let row = pixels[start..<(start + grid.cellHeight * grid.width)]
-        report.yield((grid, pixels.contains(0xFF75_D1B4), row.contains { $0 != 0xFF16_181D }))
+        report.yield((grid, pixels.contains(0xFF75_D1B4), row.contains { $0 != 0 }))
       }, event: { _ in report.finish() })
     defer { window.close() }
     var images = frames.makeAsyncIterator()

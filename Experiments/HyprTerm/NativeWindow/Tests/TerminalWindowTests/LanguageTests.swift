@@ -57,7 +57,7 @@ func theTerminalExampleBindsSessionsCloseCopyAndPaste() {
   #expect(settings.sessionKey == "p")
   #expect(settings.backgroundKey.isEmpty)
   #expect(!settings.background(in: nil).drawsShader)
-  #expect(settings.backgroundOpacity == 1)
+  #expect(settings.appearance.opacity == 1)
 }
 
 @Test(.enabled(if: luaIsInstalled))
@@ -69,9 +69,9 @@ func theOptionalCloudExampleKeepsTheCloseKey() throws {
     of: #"-- option("background_"#, with: #"option("background_"#)
   try example.write(to: config, atomically: true, encoding: .utf8)
   let enabled = WindowSettings(config: config)
-  #expect(enabled.backgroundShader == .hotPinkClouds)
-  #expect(enabled.backgroundOpacity == 0.8)
-  #expect(enabled.backgroundShaderOpacity == 0.6)
+  #expect(enabled.appearance.shader == .hotPinkClouds)
+  #expect(enabled.appearance.opacity == 0.8)
+  #expect(enabled.appearance.shaderOpacity == 0.6)
   #expect(enabled.closeKey == "w")
   #expect(enabled.copyKey == "c")
   #expect(enabled.pasteKey == "v")

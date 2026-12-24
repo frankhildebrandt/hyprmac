@@ -8,7 +8,7 @@ extension SessionTests {
   func theLiveSessionKeepsItsTransparentBackgroundAcrossScaleChanges() async throws {
     let (frames, output) = AsyncStream<(Int, UInt32)>.makeStream()
     let window = WindowSession(
-      program: .fixture(fixture), transparentBackground: true,
+      program: .fixture(fixture),
       display: { frame in
         output.yield((frame.grid.width, try readPixels(frame)[0]))
       },

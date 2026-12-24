@@ -38,7 +38,7 @@ func terminalClipboardBindingsCoexistWithCloseAndPersonalSettings() throws {
   #expect(settings.closeKey == "w")
   #expect(settings.copyKey == "c")
   #expect(settings.pasteKey == "v")
-  #expect(settings.backgroundOpacity == 0.8)
+  #expect(settings.appearance.opacity == 0.8)
 }
 
 @Test(.enabled(if: luaIsInstalled))

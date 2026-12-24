@@ -67,7 +67,7 @@ extension SessionTests {
     let window = WindowSession(
       program: .fixture(fixture),
       display: { frame in
-        let ink = try readPixels(frame).count { $0 != 0xFF16_181D }
+        let ink = try readPixels(frame).count { $0 != 0 }
         counts.withLock { $0.append(ink) }
         ready.signal()
       },
