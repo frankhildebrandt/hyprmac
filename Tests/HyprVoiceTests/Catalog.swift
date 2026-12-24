@@ -1,0 +1,1 @@
+../LocalizationTests/Catalog.swift

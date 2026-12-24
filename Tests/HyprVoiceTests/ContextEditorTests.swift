@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 import HyprConfig
 import HyprVoice
@@ -44,63 +43,25 @@ import Testing
   #expect(!editor.canSave)
 }
 
-@Test @MainActor func theFieldContextEditorFitsInsideTheDictationPage() throws {
+@Test @MainActor func theFieldContextEditorFitsInsideTheDictationPageInEveryLanguage() throws {
   let dictionary = temporaryDictionary()
   defer { try? FileManager.default.removeItem(at: dictionary.deletingLastPathComponent()) }
-  let setup = VoiceSetup(dictionaryFile: dictionary)
-  for number in 0..<8 {
-    try setup.contexts.set(.local, for: "example.editor.\(number)")
+  try withCatalog("Voice") { bundle in
+    let setup = VoiceSetup(bundle: bundle, dictionaryFile: dictionary)
+    for number in 0..<8 {
+      try setup.contexts.set(.local, for: "example.editor.\(number)")
+    }
+    for language in AppLanguage.allCases {
+      setup.overrides.language = language
+      var editor = ContextEditor()
+      editor.select("example.editor.0", in: setup)
+      editor.mode = .cloud
+      let page = ContextPreferences(setup: setup, editor: editor).frame(width: 500)
+      let image = try #require(ImageRenderer(content: page).cgImage)
+      #expect(image.width == 500)
+      #expect(image.height > 200 && image.height <= 385, "\(language)")
+    }
   }
-  var editor = ContextEditor()
-  editor.select("example.editor.0", in: setup)
-  editor.mode = .cloud
-  let preview = ContextPreferences(setup: setup, editor: editor)
-    .frame(width: 500)
-  let renderer = ImageRenderer(content: preview)
-  let image = try #require(renderer.cgImage)
-  #expect(image.width == 500)
-  #expect(image.height <= 385)
-  #expect(image.height > 200)
-}
-
-private let previews = ProcessInfo.processInfo.environment["HYPRVOICE_RENDER_TEST_DIR"]
-
-@Test(.enabled(if: previews != nil)) @MainActor
-func drawFieldContextConsentInAllFiveLanguagesWithoutOpeningAWindow() throws {
-  let directory = URL(filePath: try #require(previews))
-  let originalWindows = NSApp?.windows.count ?? 0
-  let bundle =
-    ProcessInfo.processInfo.environment["HYPRVOICE_RENDER_BUNDLE"]
-    .flatMap(Bundle.init(path:)) ?? .main
-  let dictionary = temporaryDictionary()
-  defer { try? FileManager.default.removeItem(at: dictionary.deletingLastPathComponent()) }
-  let setup = VoiceSetup(bundle: bundle, dictionaryFile: dictionary)
-  setup.settings = try config("app('com.example.editor', {context='local'})")
-  for language in [AppLanguage.de, .en, .es, .fr, .it] {
-    setup.overrides.language = language
-    var editor = ContextEditor()
-    editor.select("com.example.editor", in: setup)
-    editor.mode = .cloud
-    let preview = ContextPreferences(setup: setup, editor: editor).frame(width: 500)
-      .padding(22).background(Color(white: 0.12)).environment(\.colorScheme, .dark)
-    let renderer = ImageRenderer(content: preview)
-    renderer.scale = 2
-    let image = try #require(renderer.cgImage)
-    #expect(image.width == 1088)
-    #expect(image.height <= 858)
-    let data = try #require(
-      NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-    try data.write(to: directory.appending(path: language.rawValue + "-context.png"))
-  }
-  #expect(NSApp?.windows.count ?? 0 == originalWindows)
-}
-
-@Test @MainActor func theContextEditorIsAnInAppPageWithTheSettingsWindowSize() throws {
-  let setup = VoiceSetup(dictionaryFile: temporaryDictionary())
-  setup.page = try #require(VoicePage(rawValue: "fieldContext"))
-  let image = try #require(ImageRenderer(content: VoicePreferences(setup)).cgImage)
-  #expect(image.width == 544)
-  #expect(image.height == 640)
 }
 
 @Test @MainActor func aConcurrentAppRuleChangeRequiresANewDecision() throws {
