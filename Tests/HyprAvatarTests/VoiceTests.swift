@@ -327,6 +327,23 @@ func aKeyIsOnePrintableWord(_ key: String) {
   #expect((try runtime.execute(["avatar.status"])["voice"] as? Message)?["error"] == nil)
 }
 
+/// macOS may answer long after the user has entered another key in the menu.
+@MainActor @Test func aLateAnswerOfTheKeychainDoesNotReplaceAnEnteredKey() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  let runtime = fixture.runtime
+  runtime.useVoiceKey(.requested, for: .cloud)
+  runtime.useVoiceKey("entered", for: .cloud)
+  runtime.keychainAnswered("old", for: .cloud)
+  _ = try await fixture.call("avatar.say", ["text": "Guten Tag."])
+  #expect(google.keys == ["entered"])
+  runtime.useVoiceKey(.requested, for: .cloud)
+  runtime.keychainAnswered("stored", for: .cloud)
+  _ = try await fixture.call("avatar.say", ["text": "Bis bald."])
+  #expect(google.keys.last == "stored")
+}
+
 @MainActor @Test func aVoiceThatDoesNotAnswerInTimeIsNamedOnTheStage() async throws {
   let google = FakeGoogle()
   let fixture = try speaking(google)

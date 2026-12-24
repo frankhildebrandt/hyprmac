@@ -133,11 +133,17 @@ import HyprIPC
     }
   }
 
-  /// The user has entered a key, or the keychain has answered. An open talk gets its voice at once.
+  /// The user has entered a key, or macOS asks whether the app may read it. An open talk gets its voice at once.
   package func useVoiceKey(_ key: VoiceKey?, for service: VoiceService) {
     enteredKeys[service] = key
     unlockVoice()
     voices.fetch(state?.deck?.words ?? [])
+  }
+
+  /// The keychain may answer late. A key that the user has entered or removed meanwhile counts.
+  package func keychainAnswered(_ key: VoiceKey?, for service: VoiceService) {
+    guard enteredKeys[service] == .requested else { return }
+    useVoiceKey(key, for: service)
   }
 
   /// A key in the configuration goes first.
@@ -288,6 +294,7 @@ import HyprIPC
     guard
       let deck = try plan.deck.map({ try open($0, side: stage.freeSide) }) ?? state.deck
     else { throw CommandError("There is no talk. Open one or name it in deck.") }
+    let shown = try deck.film(from: plan.deck == nil ? 1 : deck.index + 1)
     let talk = FilmTalk(
       deck: shown, stage: stage, voice: voices.forFilm(shown.words), lights: settings.lights,
       addons: desk.addons)

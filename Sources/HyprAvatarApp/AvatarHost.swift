@@ -105,7 +105,7 @@ import HyprWindowing
       do { key = try VoiceKeychain.load(service).map(VoiceKey.known) } catch {
         key = .unreadable(error.localizedDescription)
       }
-      DispatchQueue.main.async { self?.runtime.useVoiceKey(key, for: service) }
+      DispatchQueue.main.async { self?.runtime.keychainAnswered(key, for: service) }
     }
   }
 
