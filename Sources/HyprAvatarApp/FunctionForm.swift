@@ -5,7 +5,7 @@ import SwiftUI
 struct FunctionForm: View {
   let function: StageFunction
   let console: Console
-  /// What the user has changed since the last call.
+  /// What the user has changed since the last call that worked.
   @State private var changes: [String: AddonValue] = [:]
 
   var body: some View {
@@ -14,8 +14,12 @@ struct FunctionForm: View {
       ForEach(function.parameters.sorted { $0.key < $1.key }, id: \.key) { name, parameter in
         ParameterField(name: name, parameter: parameter, value: value(name, parameter))
       }
-      Button(action: call) { Label(function.name.readable, systemImage: "play.fill").lineLimit(1) }
-        .buttonStyle(ConsoleButtonStyle())
+      Button {
+        console.call(function, &changes)
+      } label: {
+        Label(function.name.readable, systemImage: "play.fill").lineLimit(1)
+      }
+      .buttonStyle(ConsoleButtonStyle())
     }
   }
 
@@ -25,10 +29,5 @@ struct FunctionForm: View {
     } set: {
       changes[name] = $0
     }
-  }
-
-  private func call() {
-    do { console.send(try function.command(changes)) } catch { console.report(error) }
-    changes = [:]
   }
 }
