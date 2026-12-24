@@ -2,7 +2,7 @@
 import { loadTexture } from '../texture.mjs'
 import { hologram, paletteOf } from './palette.mjs'
 
-/** Every file is a font family of its own, so that two versions of a design never mix. The answer lets it go. */
+/** Every file is a font family of its own, so that two versions of a design never mix. Returns a function that removes it again. */
 async function loadFont(url, family) {
   const face = new FontFace(family, `url("${url}")`, { weight: '100 900' })
   document.fonts.add(await face.load())
