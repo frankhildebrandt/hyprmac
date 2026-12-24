@@ -45,19 +45,74 @@ dem Modul nur gültige Werte.
 hyprmacctl avatar addon install "$PWD/lucky-wheel"
 hyprmacctl avatar prop list
 hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2, "z": -0.3, "yaw": -14 }'
-hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+hyprmacctl avatar prop call lucky-wheel fill '{"entries":"Pizza\nSushi\nBurger\nSalat\nPasta"}'
+hyprmacctl avatar prop call lucky-wheel draw '{}'
+sleep 4
 hyprmacctl avatar status
 hyprmacctl avatar picture
 ```
 
-Über MCP sind `prop` in `avatar_prop_set` und `values` echte JSON-Objekte:
+## Glücksrad befüllen und ziehen
+
+Jede Instanz von `lucky-wheel` startet mit den Feldern 1 bis 8, oben beginnend im
+Uhrzeigersinn. `avatar_prop_list` beschreibt die Funktionen. Über MCP sind `prop`
+in `avatar_prop_set` und `values` in `avatar_prop_call` JSON-Objekte. Sende die
+beiden Aufrufe nacheinander.
 
 ```json
 {
   "name": "avatar_prop_call",
-  "arguments": { "prop": "lucky-wheel", "function": "spin", "values": { "field": 3 } }
+  "arguments": {
+    "prop": "lucky-wheel", "function": "fill",
+    "values": { "entries": "Pizza\nSushi\nBurger\nSalat\nPasta" }
+  }
 }
 ```
+
+```json
+{
+  "name": "avatar_prop_call",
+  "arguments": { "prop": "lucky-wheel", "function": "draw", "values": {} }
+}
+```
+
+- `fill` ersetzt alle Felder dieses Rads und stellt Feld 1 ohne Drehung nach oben.
+  Sende `entries` jedes Mal als **einen Text mit 2 bis 12 Zeilen**. In jede Zeile
+  gehört ein Kurztext oder Emoji. Schreibe Zeilenumbrüche in JSON als `\n`.
+  Der Text darf mit Leerzeichen und Zeilenumbrüchen höchstens 500 UTF-8-Byte
+  umfassen. HyprAvatar entfernt Leerzeichen am Zeilenanfang und -ende und erlaubt
+  dann bis zu 12 Zeichen pro Eintrag. Ein zusammengesetztes Emoji zählt als ein
+  Zeichen. Leere Zeilen, auch am Ende, sind ungültig.
+- `draw` mit `{}` lässt HyprAvatar genau einmal ziehen. Jedes Feld ist gleich
+  wahrscheinlich, auch wenn Texte mehrfach vorkommen. CLI und MCP liefern das
+  Ergebnis sofort, zum Beispiel `{"accepted":true,"field":3,"text":"Burger"}`.
+  Das erste Feld hat die Nummer 1. Das Modul erhält den fertigen `spin`.
+  Ein Standbild, ein Film oder das Wiederherstellen der Szene zieht kein neues Los.
+- Mit `spin` und `{"field":3,"turns":2}` wählst du selbst Feld 3 und zwei volle
+  Umdrehungen. `turns` erlaubt 0 bis 10, `draw` verwendet immer den Standard 5.
+  Die Drehung dauert auch bei `turns: 0` **vier Sekunden**. Erst danach sind
+  `fill`, `spin` und `draw` wieder möglich. `light` mit `{"on":true}` funktioniert
+  jederzeit. Bei `busy`, ungültigem Text oder einem Ziel außerhalb der aktuellen
+  Feldzahl bleibt das Rad unverändert.
+
+### Auf Folien und im Film
+
+Stelle das Rad vor dem Vortrag oder auf einer früheren Folie auf. Beim ersten
+Erscheinen zeigt die Bühne schon die Endstellung. Verwende in `commands` nur
+feste Ziele mit `spin`. Gib `field` und `turns` für eine reproduzierbare Drehung
+explizit an. `draw` ist ein Live-Aufruf. Bei gleicher Belegung bleibt eine
+Live-Auswahl nach dem Vortrag erhalten. Mit einer anderen Folienbelegung kehrt
+das ursprüngliche Rad mit seinem bisherigen Ziel zurück. Ein erst im Vortrag
+aufgestelltes Rad verschwindet beim Schließen.
+
+`fill` und danach `spin` dürfen auf derselben Folie stehen. Alle Befehle einer
+Folie beginnen gleichzeitig. Plane nach `spin` mindestens vier Sekunden bis zur
+nächsten Änderung ein. Probe, übersprungene Folien und Film berücksichtigen die
+Schritte und die Sprechdauer. Beim manuellen Blättern zählt die verstrichene
+Zeit. Eine übersprungene Drehung erscheint auf der Zielfolie in ihrer Endstellung.
+Konflikte stehen mit Foliennummer und Grund in `problems`. Während des Vortrags
+nennt `avatar_status` die letzten zehn unterschiedlichen Probleme des automatischen
+Blätterns. Ein neuer Vortrag oder das Schließen löscht diese Liste.
 
 ## Eine Requisite mit Funktionen
 
@@ -69,13 +124,26 @@ hyprmacctl avatar picture
   "id": "lucky-wheel",
   "name": "Lucky wheel",
   "kind": "prop",
+  "behavior": "wheel",
   "main": "main.js",
-  "prompt": "A wheel of fortune with eight coloured fields, numbered clockwise from the top. Use it for draws, quizzes or a dramatic decision. You choose the field where it stops, so pick at random yourself for a fair draw.",
+  "prompt": "Lucky wheel for raffles and decisions. Starts with 1 to 8 clockwise from the top. Use fill with one string, e.g. {\"entries\":\"Pizza\\nSushi\"}, then draw {} for a fair choice or spin {\"field\":2} to choose the target yourself. Each wheel has its own entries. Wait 4 seconds after a spin or draw before changing it.",
   "functions": {
-    "spin": {
-      "description": "Spin the wheel until the field is at the top",
+    "fill": {
+      "description": "Replace all fields and put the first entry at the top",
       "parameters": {
-        "field": { "type": "integer", "minimum": 1, "maximum": 8, "default": 1 },
+        "entries": {
+          "type": "string", "default": "1\n2\n3\n4\n5\n6\n7\n8",
+          "description": "2 to 12 lines, one short text or emoji per line. No blank lines. Up to 12 characters per entry and 500 UTF-8 bytes in total."
+        }
+      }
+    },
+    "draw": {
+      "description": "Call with {} for one uniform random choice by HyprAvatar. Returns field (1-based) and text immediately. For slides use spin instead."
+    },
+    "spin": {
+      "description": "Spin to a chosen field, from 1 to the current number of entries. Use draw for a random choice.",
+      "parameters": {
+        "field": { "type": "integer", "minimum": 1, "maximum": 12, "default": 1 },
         "turns": { "type": "integer", "minimum": 0, "maximum": 10, "default": 5 }
       }
     },
@@ -93,6 +161,7 @@ hyprmacctl avatar picture
 | `id` | Kleinbuchstaben, Ziffern und `-`, bis 48 Zeichen. Bleibt bei neuen Versionen gleich. |
 | `name` | Name für Menschen, bis 60 Zeichen. |
 | `kind` | `prop`, `avatar`, `room` oder `design`. |
+| `behavior` | Optional. `wheel` aktiviert die Regeln des Glücksrads für eine Requisite. |
 | `main` | Pfad des Moduls im Ordner, `.js` oder `.mjs`. |
 | `prompt` | Kurzer Prompt bis 400 Zeichen: Was ist es, was kann es und wann passt es? |
 | `functions` | Bis zu 32 Funktionen, bei jeder Art mit Code erlaubt. |
@@ -119,6 +188,14 @@ Aussehen beim Aufstellen. Eine `description` je Parameter ist möglich. Lässt e
 Aufruf einen Wert weg, bleibt der zuletzt gesetzte erhalten. Namen beginnen mit
 einem Kleinbuchstaben und enthalten Buchstaben, Ziffern oder `_`.
 
+Nur mit `"behavior": "wheel"` übernimmt HyprAvatar die Feldprüfung und Ziehung.
+Dafür braucht das Add-on `kind: "prop"`, `draw` ohne Parameter, `fill` mit genau
+einem freien String `entries` und `spin` mit `field` als `integer` von 1 bis 12
+und Standardwert 1. Der Standard für `entries` muss bereits gültig sein, ohne
+Randabstände und mit `\n` als Trenner. `fill` benötigt bei jedem Aufruf die
+vollständige Liste. Ohne `behavior` behalten gleichnamige Funktionen ihre
+bisherige Bedeutung.
+
 ### Knöpfe in Menü und Regie
 
 Was auf der Bühne steht, bringt seine Funktionen in Menü und
@@ -142,8 +219,45 @@ die gemeinsame mit demselben Namen. Passt eine gemeinsame nicht zur Figur, lass 
 `main.js` baut die Requisite einmal auf und zeichnet danach nur noch:
 
 ```js
-const fields = 8, radius = .55, height = .95
-const colors = ['#ff6f61', '#f6d365', '#62c5c6', '#26375f']
+const capacity = 12, radius = .55, height = .95, orbit = .33
+const navy = '#26375f'
+const colors = ['#ff6f61', '#f6d365', '#62c5c6', navy]
+
+/** When the palette would wrap to the first colour at the seam, skip it. */
+const color = (i, count) => i === count - 1 && i % colors.length === 0 ? '#b7a3ff' : colors[i % colors.length]
+
+/** Each field reads one row of the same texture. */
+function lettering(THREE) {
+  const canvas = document.createElement('canvas'), row = 160
+  canvas.width = 2 * row
+  canvas.height = capacity * row
+  const pen = canvas.getContext('2d')
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  const ink = new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false })
+
+  function line(i) {
+    const plane = new THREE.PlaneGeometry(1, .5)
+    const uv = plane.attributes.uv
+    for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - (i + 1 - uv.getY(j)) / capacity)
+    return plane
+  }
+
+  function write(entries) {
+    pen.clearRect(0, 0, canvas.width, canvas.height)
+    pen.textAlign = 'center'
+    pen.textBaseline = 'middle'
+    entries.forEach((text, i) => {
+      pen.fillStyle = color(i, entries.length) === navy ? '#ffffff' : '#101b33'
+      pen.font = 'bold 120px system-ui'
+      const width = canvas.width - 20, measured = pen.measureText(text).width
+      if (measured > width) pen.font = 'bold ' + Math.floor(120 * width / measured) + 'px system-ui'
+      pen.fillText(text, row, (i + .5) * row, width)
+    })
+    map.needsUpdate = true
+  }
+  return { ink, line, write }
+}
 
 export default function luckyWheel({ THREE, shape, ease }) {
   const root = new THREE.Group()
@@ -153,28 +267,56 @@ export default function luckyWheel({ THREE, shape, ease }) {
 
   shape.part(root, 'Post', new THREE.CylinderGeometry(.035, .05, height, 24), wood, [0, height / 2, -.08])
   shape.part(root, 'Foot', new THREE.CylinderGeometry(.24, .27, .05, 48), wood, [0, .025, -.08])
-  shape.part(root, 'Pointer', new THREE.ConeGeometry(.04, .11, 24).rotateX(Math.PI), metal,
-    [0, height + radius + .05, .04])
+  const pointer = shape.part(root, 'Pointer', new THREE.ConeGeometry(.055, .18, 4).rotateX(Math.PI),
+    new THREE.MeshBasicMaterial({ color: '#101b33' }), [0, height + radius - .01, .09])
+  shape.part(pointer, 'Arrow', new THREE.ConeGeometry(.038, .13, 4).rotateX(Math.PI),
+    new THREE.MeshBasicMaterial({ color: '#ffdc6b' }), [0, .009, .025])
 
   // The wheel turns around z. Its front faces the audience.
   const wheel = shape.joint(root, 'Wheel', [0, height, 0])
-  const step = 2 * Math.PI / fields
-  for (let i = 0; i < fields; i++) {
-    const face = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: .5 })
-    const wedge = new THREE.CylinderGeometry(radius, radius, .05, 12, 1, false, -step / 2, step)
+  const letters = lettering(THREE)
+  const fields = []
+  let wedge = new THREE.CylinderGeometry(radius, radius, .05, 48).rotateX(Math.PI / 2)
+  for (let i = 0; i < capacity; i++) {
+    const face = new THREE.MeshBasicMaterial({ toneMapped: false })
     const field = shape.joint(wheel, 'Field ' + (i + 1))
-    field.rotation.z = -i * step
-    shape.part(field, 'Wedge', wedge.rotateX(Math.PI / 2).rotateZ(Math.PI), face)
+    const sector = shape.part(field, 'Wedge', wedge, face)
+    const label = shape.part(field, 'Text', letters.line(i), letters.ink, [0, orbit, .028])
+    fields.push({ field, sector, label })
     shape.oval(field, 'Lamp', glass, [0, radius - .045, .03], [.018, .018, .014], 16)
   }
-  shape.part(wheel, 'Rim', new THREE.TorusGeometry(radius, .022, 16, 96), metal)
+  shape.part(wheel, 'Rim', new THREE.TorusGeometry(radius, .022, 16, 96), metal, [0, 0, .02])
   shape.oval(wheel, 'Hub', metal, [0, 0, .03], [.06, .06, .035])
 
-  function update({ spin, light }) {
+  let count, step, printed
+  function resize(size) {
+    count = size
+    step = 2 * Math.PI / count
+    wedge.dispose()
+    wedge = new THREE.CylinderGeometry(radius, radius, .05, 48, 1, false, -step / 2, step)
+    wedge.rotateX(Math.PI / 2).rotateZ(Math.PI)
+    const width = Math.min(.32, 1.75 * orbit * Math.sin(step / 2))
+    fields.forEach(({ field, sector, label }, i) => {
+      field.visible = i < count
+      field.rotation.z = -i * step
+      label.scale.setScalar(width)
+      sector.geometry = wedge
+      sector.material.color.set(color(i, count))
+    })
+  }
+
+  function update({ fill, spin, light }) {
+    if (printed !== fill.values.entries) {
+      printed = fill.values.entries
+      const entries = printed.split('\n')
+      if (count !== entries.length) resize(entries.length)
+      letters.write(entries)
+    }
     const { values, previous, since } = spin
     const eased = 1 - (1 - Math.min(since / 4, 1)) ** 3
-    const travel = values.field - previous.field + values.turns * fields
+    const travel = values.field - previous.field + values.turns * count
     wheel.rotation.z = (previous.field - 1 + travel * eased) * step
+    for (const { field, label } of fields) label.rotation.z = -wheel.rotation.z - field.rotation.z
     glass.emissiveIntensity = 3 * ease(light, 'on', .4)
   }
   return { root, update }
@@ -200,8 +342,8 @@ bei derselben Zeit wieder entstehen, denn Filme werden Bild für Bild gerendert.
 Deshalb gilt:
 
 - Verwende weder `Math.random()` noch `Date`, `setTimeout` oder
-  `requestAnimationFrame`. Braucht ein Ergebnis Zufall, ist es ein Parameter,
-  den der Aufrufer wählt. Das Glücksrad erhält so sein Feld.
+  `requestAnimationFrame`. Das Modul zeichnet das gewählte Ziel. Beim Glücksrad
+  legt es der Aufrufer mit `spin` oder HyprAvatar mit `draw` fest.
 - Zähle nichts von Bild zu Bild hoch. Berechne die Stellung aus `since`.
 - Behandle `since === Infinity` als fertige Bewegung. `ease` und
   `Math.min(since / 4, 1)` tun das von selbst.

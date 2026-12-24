@@ -1,3 +1,4 @@
+import Foundation
 import HyprIPC
 
 /// A talk. The display shows one of its slides, a card can take several steps.
@@ -51,7 +52,18 @@ package struct Deck: Codable, Equatable, Sendable {
 
   /// The time of the whole talk when it plays by itself.
   package func length(_ lengths: [Line: Double] = [:]) -> Double {
-    slides.reduce(0) { $0 + $1.pace(lengths) * Double($1.steps.count) }
+    slides.reduce(0) { $0 + $1.duration(lengths) }
+  }
+
+  /// The planned start of every slide if the current one starts now, including all earlier steps.
+  package func starts(at now: Date, lengths: [Line: Double]) -> [Date] {
+    var elapsed = 0.0
+    let times = slides.map { slide in
+      defer { elapsed += slide.duration(lengths) }
+      return elapsed
+    }
+    let current = times[index]
+    return times.map { now.addingTimeInterval($0 - current) }
   }
 
   /// Everything the figure says aloud during the talk.
@@ -131,6 +143,10 @@ package struct Deck: Codable, Equatable, Sendable {
 extension Deck.Slide {
   /// A slide without a display is one step.
   fileprivate var steps: [Display?] { display?.steps ?? [nil] }
+
+  fileprivate func duration(_ lengths: [Line: Double]) -> Double {
+    pace(lengths) * Double(steps.count)
+  }
 
   /// The time of each step in seconds.
   fileprivate func pace(_ lengths: [Line: Double]) -> Double {

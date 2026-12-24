@@ -615,6 +615,10 @@ und nennt in `problems`, was nicht klappen wird. Blätterst du zurück oder spri
 steht die Bühne wieder so da, wie sie zu der Folie gehört. Gesten, Effekte und Hinweise
 übersprungener Folien bleiben aus.
 
+Für automatisch umgeblätterte Folien nennt `avatar.status` unter `problems` bis zu
+zehn verschiedene aktuelle Meldungen. Beim Beenden oder Ersetzen des Vortrags
+leert HyprAvatar die Liste.
+
 #### Harter Schnitt
 
 `"transition": "cut"` wechselt nur das Bild auf der Anzeige. Mit `"cut": true` springt die ganze
@@ -744,6 +748,10 @@ Jede Folie bekommt eine Seite im Format 16:9, ohne Figur und Raum. `deck` und `r
 gelten wie beim Film, `width`, `height` und `fps` gibt es nur dort. Statt `seconds` nennt die
 Antwort mit `pages` die Zahl der Seiten. Auch `avatar.status`, der Hinweis am Ende und
 `avatar.film.cancel` arbeiten wie beim Film.
+
+Auch beim PDF-Export prüft HyprAvatar die Folienbefehle nach dem Zeitplan des Films.
+Versuchst du etwa, das Glücksrad während der Drehung mit `fill` neu zu befüllen, steht
+der Fehler in `problems`, selbst wenn die PDF-Seite nur die Karte zeigt.
 
 - Eine Karte zeigt alle ihre Einträge auf einmal und in voller Helligkeit, auch wenn der
   Vortrag sie mit `shown` nacheinander aufdeckt oder mit `focus` einen hervorhebt.

@@ -252,8 +252,9 @@ import HyprIPC
       .removeProp,
       .callProp,
       .callAddon, .removeNotice:
-      try next.keep { try $0.apply(args, lights: settings.lights, addons: desk.addons) }
+      let reply = try next.keep(args, lights: settings.lights, addons: desk.addons)
       show(next)
+      return reply
     }
     return ["accepted": true]
   }
@@ -407,6 +408,7 @@ import HyprIPC
 
   private func status(_ state: StageState) throws -> Message {
     var message = activity()
+    if let issues = director?.playbackProblems, !issues.isEmpty { message["problems"] = issues }
     message["scene"] = try state.message()
     message["overlaps"] = state.overlaps.isEmpty ? nil : state.overlaps
     message["lights"] = settings.lights.names

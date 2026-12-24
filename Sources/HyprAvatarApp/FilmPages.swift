@@ -22,7 +22,9 @@ extension FilmTalk {
   var pages: [Page] {
     var stage = stage
     let all = deck.slides.map { slide in
-      _ = stage.direct(slide.commands ?? [], lights: lights, addons: addons)
+      for command in slide.commands ?? [] {
+        try? stage.apply(command, lights: lights, addons: addons)
+      }
       return slide.display.map { Page($0, stage.design?.look) }
     }
     return all[deck.index...].compactMap(\.self).reduce(into: []) { pages, page in

@@ -7,6 +7,8 @@ import HyprIPC
   typealias Equipment = (lights: LightTable, addons: [String: Addon])
 
   private(set) var state: StageState
+  /// Autoplay has no caller to receive failures of a page turn.
+  private(set) var playbackProblems: [String] = []
   private let clock: any StageClock
   private let voice: VoiceDesk
   private let equipment: () -> Equipment
@@ -34,6 +36,7 @@ import HyprIPC
   }
 
   func show(_ next: StageState) {
+    if next.deck == nil { playbackProblems = [] }
     if next.timer != state.timer { watch(next.timer) }
     if next.speech == nil, state.speech != nil { play(nil) }
     state = next
@@ -47,13 +50,10 @@ import HyprIPC
 
   /// A talk that plays by itself also tells its length, because nobody has to turn its pages.
   func begin(_ deck: Deck) -> Message {
-    let (lights, addons) = equipment()
+    playbackProblems = []
     var next = state
-    let problems = next.rehearse(deck, lights: lights, addons: addons)
-    next.open(addons)
-    next.prepare(deck, after: -1, lights: lights, addons: addons)
-    var reply = turn(&next, to: deck, isNew: true, beginning: true)
-    reply["problems"] = problems.isEmpty ? nil : problems
+    next.open(equipment().addons)
+    var reply = turn(&next, to: deck, after: -1, isNew: true)
     reply["seconds"] = deck.isPlaying ? (deck.length(voice.lengths) + Deck.farewell).rounded() : nil
     return reply
   }
@@ -65,9 +65,7 @@ import HyprIPC
     }
     let last = deck.index
     let isNew = try deck.go(target)
-    let (lights, addons) = equipment()
-    if isNew { next.prepare(deck, after: last, lights: lights, addons: addons) }
-    return turn(&next, to: deck, isNew: isNew)
+    return turn(&next, to: deck, after: last, isNew: isNew)
   }
 
   func close() {
@@ -79,17 +77,25 @@ import HyprIPC
 
   /// The time of the current slide is over. After the last one the talk ends.
   func playOn() {
-    if state.deck?.isAtEnd == true { close() } else { _ = try? go("next") }
+    if state.deck?.isAtEnd == true { return close() }
+    guard let issues = try? go("next")["problems"] as? [String] else { return }
+    for issue in issues {
+      playbackProblems.removeAll { $0 == issue }
+      playbackProblems.append(issue)
+      if playbackProblems.count > 10 { playbackProblems.removeFirst() }
+    }
   }
 
   /// Show the current slide of the deck and tell what belongs to it. A new slide also starts its show.
-  private func turn(
-    _ next: inout StageState, to deck: Deck, isNew: Bool, beginning: Bool = false
-  ) -> Message {
+  private func turn(_ next: inout StageState, to deck: Deck, after last: Int, isNew: Bool)
+    -> Message
+  {
     var problems: [String] = []
     if isNew {
       let (lights, addons) = equipment()
-      problems = next.direct(deck.slide.commands ?? [], lights: lights, addons: addons)
+      problems = next.direct(
+        deck, after: last, lights: lights, addons: addons, now: clock.now, lengths: voice.lengths,
+        visible: state.props)
       let visible = state.notices ?? []
       next.notices?.filter { !visible.contains($0) }.forEach(expire)
       if deck.slide.say == nil, next.deck?.slide.say != nil { next.speech = nil }
@@ -103,7 +109,7 @@ import HyprIPC
       deck.display,
       timer: hasOwnCard ? .again : isNew && deck.isAtFirstSlide ? .againWhenOver : .goesOn,
       on: &next)
-    if beginning, deck.isAtFirstSlide, let style = next.display?.projection {
+    if last < 0, deck.isAtFirstSlide, let style = next.display?.projection {
       next.deck?.openingProjection = style
     }
     if isNew, let text = deck.slide.say {

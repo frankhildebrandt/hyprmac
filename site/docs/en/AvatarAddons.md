@@ -45,19 +45,70 @@ the module.
 hyprmacctl avatar addon install "$PWD/lucky-wheel"
 hyprmacctl avatar prop list
 hyprmacctl avatar prop set '{ "id": "lucky-wheel", "x": 1.2, "z": -0.3, "yaw": -14 }'
-hyprmacctl avatar prop call lucky-wheel spin '{ "field": 3 }'
+hyprmacctl avatar prop call lucky-wheel fill '{"entries":"Pizza\nSushi\nBurger\nSalat\nPasta"}'
+hyprmacctl avatar prop call lucky-wheel draw '{}'
+sleep 4
 hyprmacctl avatar status
 hyprmacctl avatar picture
 ```
 
-Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
+## Fill the lucky wheel and draw a winner
+
+Each instance of `lucky-wheel` starts with fields 1 to 8, clockwise from the top.
+`avatar_prop_list` describes its functions. Over MCP, `prop` in `avatar_prop_set`
+and `values` in `avatar_prop_call` are JSON objects. Send these calls in order.
 
 ```json
 {
   "name": "avatar_prop_call",
-  "arguments": { "prop": "lucky-wheel", "function": "spin", "values": { "field": 3 } }
+  "arguments": {
+    "prop": "lucky-wheel", "function": "fill",
+    "values": { "entries": "Pizza\nSushi\nBurger\nSalat\nPasta" }
+  }
 }
 ```
+
+```json
+{
+  "name": "avatar_prop_call",
+  "arguments": { "prop": "lucky-wheel", "function": "draw", "values": {} }
+}
+```
+
+- `fill` replaces all fields on this wheel and puts field 1 at the top without
+  spinning. Always send `entries` as **one string with 2 to 12 lines**, one short
+  text or emoji per line. Write line breaks as `\n` in JSON. The entire string
+  may contain up to 500 UTF-8 bytes before trimming. Each entry can have up to
+  12 characters after trimming leading and trailing spaces. A combined emoji
+  counts as one character. Blank lines, including a final empty line, are invalid.
+- `draw` with `{}` asks HyprAvatar to draw once. Each field has the same chance
+  of winning, even if some entries have the same text. CLI and MCP return the
+  result immediately, for example `{"accepted":true,"field":3,"text":"Burger"}`.
+  Fields start at 1. The module receives the resolved `spin`. Taking a still,
+  making a film or restoring the scene never draws another winner.
+- Use `spin` with `{"field":3,"turns":2}` to choose field 3 and two full turns.
+  `turns` accepts 0 to 10. `draw` always uses the default of 5. A spin takes
+  **four seconds**, even with `turns: 0`. Wait until it ends before calling
+  `fill`, `spin` or `draw` again. `light` with `{"on":true}` works at any time.
+  A busy wheel, invalid entries or a target outside the current field count
+  produce an error and leave the wheel unchanged.
+
+### On slides and in films
+
+Place the wheel before the talk or on an earlier slide. The stage shows the
+final position when the wheel first appears. Use `spin` with a fixed target in
+`commands`. Set both `field` and `turns` explicitly for a reproducible spin.
+`draw` is a live call. A live choice persists after the talk if the entries
+match. If a slide uses different entries, the original wheel returns with its
+previous target. A wheel first placed by the talk disappears when it closes.
+
+A slide may call `fill` followed by `spin`. All commands on one slide start at
+the same time. Allow at least four seconds after a spin before the next change.
+Rehearsal, skipped slides and films account for each step and the duration of
+speech. Manual page turns use actual elapsed time. The destination slide shows
+the final position of any skipped spin. `problems` gives the slide number and
+reason for each conflict. During a talk, `avatar_status` lists up to ten recent
+distinct autoplay problems. Closing the talk or starting a new one clears them.
 
 ## A prop with functions
 
@@ -69,13 +120,26 @@ Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
   "id": "lucky-wheel",
   "name": "Lucky wheel",
   "kind": "prop",
+  "behavior": "wheel",
   "main": "main.js",
-  "prompt": "A wheel of fortune with eight coloured fields, numbered clockwise from the top. Use it for draws, quizzes or a dramatic decision. You choose the field where it stops, so pick at random yourself for a fair draw.",
+  "prompt": "Lucky wheel for raffles and decisions. Starts with 1 to 8 clockwise from the top. Use fill with one string, e.g. {\"entries\":\"Pizza\\nSushi\"}, then draw {} for a fair choice or spin {\"field\":2} to choose the target yourself. Each wheel has its own entries. Wait 4 seconds after a spin or draw before changing it.",
   "functions": {
-    "spin": {
-      "description": "Spin the wheel until the field is at the top",
+    "fill": {
+      "description": "Replace all fields and put the first entry at the top",
       "parameters": {
-        "field": { "type": "integer", "minimum": 1, "maximum": 8, "default": 1 },
+        "entries": {
+          "type": "string", "default": "1\n2\n3\n4\n5\n6\n7\n8",
+          "description": "2 to 12 lines, one short text or emoji per line. No blank lines. Up to 12 characters per entry and 500 UTF-8 bytes in total."
+        }
+      }
+    },
+    "draw": {
+      "description": "Call with {} for one uniform random choice by HyprAvatar. Returns field (1-based) and text immediately. For slides use spin instead."
+    },
+    "spin": {
+      "description": "Spin to a chosen field, from 1 to the current number of entries. Use draw for a random choice.",
+      "parameters": {
+        "field": { "type": "integer", "minimum": 1, "maximum": 12, "default": 1 },
         "turns": { "type": "integer", "minimum": 0, "maximum": 10, "default": 5 }
       }
     },
@@ -93,6 +157,7 @@ Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
 | `id` | Lowercase letters, digits and `-`, up to 48 characters. Stays the same in new versions. |
 | `name` | A name for people, up to 60 characters. |
 | `kind` | `prop`, `avatar`, `room` or `design`. |
+| `behavior` | Optional. `wheel` enables the rules of the lucky wheel for a prop. |
 | `main` | Path of the module in the folder, `.js` or `.mjs`. |
 | `prompt` | A short prompt of up to 400 characters: what is it, what can it do and when does it fit? |
 | `functions` | Up to 32 functions, allowed for every kind with code. |
@@ -119,6 +184,13 @@ look of the prop when it is placed. A `description` per parameter is optional.
 If a call omits a value, the last one stays. Names start with a lowercase letter
 and contain letters, digits or `_`.
 
+With `"behavior": "wheel"` HyprAvatar validates the fields and draws the winner.
+This requires `kind: "prop"`, `draw` with no parameters, `fill` with a single
+free-form string `entries` and `spin` with an `integer` parameter `field` from
+1 to 12, default 1. The default entries must already be valid and trimmed, with
+`\n` as the separator. Every `fill` call needs the full list. Without `behavior`,
+functions with the same names keep their original meaning.
+
 ### Buttons in the menu and the console
 
 Whatever is on the stage brings its functions into the menu and the
@@ -142,8 +214,45 @@ of the same name. If a shared one does not suit the figure, leave it out of `ges
 `main.js` builds the prop once and only draws after that:
 
 ```js
-const fields = 8, radius = .55, height = .95
-const colors = ['#ff6f61', '#f6d365', '#62c5c6', '#26375f']
+const capacity = 12, radius = .55, height = .95, orbit = .33
+const navy = '#26375f'
+const colors = ['#ff6f61', '#f6d365', '#62c5c6', navy]
+
+/** When the palette would wrap to the first colour at the seam, skip it. */
+const color = (i, count) => i === count - 1 && i % colors.length === 0 ? '#b7a3ff' : colors[i % colors.length]
+
+/** Each field reads one row of the same texture. */
+function lettering(THREE) {
+  const canvas = document.createElement('canvas'), row = 160
+  canvas.width = 2 * row
+  canvas.height = capacity * row
+  const pen = canvas.getContext('2d')
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  const ink = new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false })
+
+  function line(i) {
+    const plane = new THREE.PlaneGeometry(1, .5)
+    const uv = plane.attributes.uv
+    for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - (i + 1 - uv.getY(j)) / capacity)
+    return plane
+  }
+
+  function write(entries) {
+    pen.clearRect(0, 0, canvas.width, canvas.height)
+    pen.textAlign = 'center'
+    pen.textBaseline = 'middle'
+    entries.forEach((text, i) => {
+      pen.fillStyle = color(i, entries.length) === navy ? '#ffffff' : '#101b33'
+      pen.font = 'bold 120px system-ui'
+      const width = canvas.width - 20, measured = pen.measureText(text).width
+      if (measured > width) pen.font = 'bold ' + Math.floor(120 * width / measured) + 'px system-ui'
+      pen.fillText(text, row, (i + .5) * row, width)
+    })
+    map.needsUpdate = true
+  }
+  return { ink, line, write }
+}
 
 export default function luckyWheel({ THREE, shape, ease }) {
   const root = new THREE.Group()
@@ -153,28 +262,56 @@ export default function luckyWheel({ THREE, shape, ease }) {
 
   shape.part(root, 'Post', new THREE.CylinderGeometry(.035, .05, height, 24), wood, [0, height / 2, -.08])
   shape.part(root, 'Foot', new THREE.CylinderGeometry(.24, .27, .05, 48), wood, [0, .025, -.08])
-  shape.part(root, 'Pointer', new THREE.ConeGeometry(.04, .11, 24).rotateX(Math.PI), metal,
-    [0, height + radius + .05, .04])
+  const pointer = shape.part(root, 'Pointer', new THREE.ConeGeometry(.055, .18, 4).rotateX(Math.PI),
+    new THREE.MeshBasicMaterial({ color: '#101b33' }), [0, height + radius - .01, .09])
+  shape.part(pointer, 'Arrow', new THREE.ConeGeometry(.038, .13, 4).rotateX(Math.PI),
+    new THREE.MeshBasicMaterial({ color: '#ffdc6b' }), [0, .009, .025])
 
   // The wheel turns around z. Its front faces the audience.
   const wheel = shape.joint(root, 'Wheel', [0, height, 0])
-  const step = 2 * Math.PI / fields
-  for (let i = 0; i < fields; i++) {
-    const face = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: .5 })
-    const wedge = new THREE.CylinderGeometry(radius, radius, .05, 12, 1, false, -step / 2, step)
+  const letters = lettering(THREE)
+  const fields = []
+  let wedge = new THREE.CylinderGeometry(radius, radius, .05, 48).rotateX(Math.PI / 2)
+  for (let i = 0; i < capacity; i++) {
+    const face = new THREE.MeshBasicMaterial({ toneMapped: false })
     const field = shape.joint(wheel, 'Field ' + (i + 1))
-    field.rotation.z = -i * step
-    shape.part(field, 'Wedge', wedge.rotateX(Math.PI / 2).rotateZ(Math.PI), face)
+    const sector = shape.part(field, 'Wedge', wedge, face)
+    const label = shape.part(field, 'Text', letters.line(i), letters.ink, [0, orbit, .028])
+    fields.push({ field, sector, label })
     shape.oval(field, 'Lamp', glass, [0, radius - .045, .03], [.018, .018, .014], 16)
   }
-  shape.part(wheel, 'Rim', new THREE.TorusGeometry(radius, .022, 16, 96), metal)
+  shape.part(wheel, 'Rim', new THREE.TorusGeometry(radius, .022, 16, 96), metal, [0, 0, .02])
   shape.oval(wheel, 'Hub', metal, [0, 0, .03], [.06, .06, .035])
 
-  function update({ spin, light }) {
+  let count, step, printed
+  function resize(size) {
+    count = size
+    step = 2 * Math.PI / count
+    wedge.dispose()
+    wedge = new THREE.CylinderGeometry(radius, radius, .05, 48, 1, false, -step / 2, step)
+    wedge.rotateX(Math.PI / 2).rotateZ(Math.PI)
+    const width = Math.min(.32, 1.75 * orbit * Math.sin(step / 2))
+    fields.forEach(({ field, sector, label }, i) => {
+      field.visible = i < count
+      field.rotation.z = -i * step
+      label.scale.setScalar(width)
+      sector.geometry = wedge
+      sector.material.color.set(color(i, count))
+    })
+  }
+
+  function update({ fill, spin, light }) {
+    if (printed !== fill.values.entries) {
+      printed = fill.values.entries
+      const entries = printed.split('\n')
+      if (count !== entries.length) resize(entries.length)
+      letters.write(entries)
+    }
     const { values, previous, since } = spin
     const eased = 1 - (1 - Math.min(since / 4, 1)) ** 3
-    const travel = values.field - previous.field + values.turns * fields
+    const travel = values.field - previous.field + values.turns * count
     wheel.rotation.z = (previous.field - 1 + travel * eased) * step
+    for (const { field, label } of fields) label.rotation.z = -wheel.rotation.z - field.rotation.z
     glass.emissiveIntensity = 3 * ease(light, 'on', .4)
   }
   return { root, update }
@@ -200,8 +337,8 @@ always give the same picture, because films are rendered frame by frame.
 Therefore:
 
 - Do not use `Math.random()`, `Date`, `setTimeout` or `requestAnimationFrame`.
-  If a result needs chance, it is a parameter that the caller chooses. This is
-  how the lucky wheel receives its field.
+  The module draws the chosen target. For the lucky wheel the caller chooses it
+  with `spin` or HyprAvatar picks it with `draw`.
 - Do not count from frame to frame. Calculate the position from `since`.
 - Treat `since === Infinity` as a finished movement. `ease` and
   `Math.min(since / 4, 1)` do so by themselves.

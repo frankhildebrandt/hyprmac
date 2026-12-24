@@ -1,4 +1,6 @@
+import Foundation
 import HyprAvatarControl
+import HyprIPC
 
 /// Everything on the stage that slides can change and that stays afterwards.
 struct StageSetting: Codable, Equatable, Sendable {
@@ -8,7 +10,7 @@ struct StageSetting: Codable, Equatable, Sendable {
   fileprivate let camera: CameraShot
   fileprivate let figure: StageSource
   fileprivate let place: StageSource
-  fileprivate let props: [Prop]
+  fileprivate var props: [Prop]
   fileprivate let design: StageDesign?
   fileprivate let avatar: StageState.Presenter
 
@@ -35,6 +37,26 @@ extension StageState {
       avatar = newValue.avatar
       avatar.gesture = gesture
     }
+  }
+
+  /// Resolve chance only once, even when the opening of a talk gets the same command.
+  mutating func keep(
+    _ args: [String], lights: LightTable, addons: [String: Addon], now: Date = .now,
+    choosing pick: (ClosedRange<Int>) -> Int = { Int.random(in: $0) }
+  ) throws -> Message {
+    if args.first == AvatarCommand.callProp.rawValue, args.count == 4,
+      let index = props.firstIndex(where: { $0.id == args[1] }),
+      let addon = addons[props[index].addon],
+      let spin = try props[index].resolveSpin(args, of: addon, at: now, choosing: pick)
+    {
+      try apply(spin.command, lights: lights, addons: addons, now: now)
+      if let saved = opening?.props.firstIndex(where: { $0.id == args[1] }) {
+        opening?.props[saved].keepSpin(from: props[index])
+      }
+      return spin.reply
+    }
+    try keep { try $0.apply(args, lights: lights, addons: addons, now: now) }
+    return ["accepted": true]
   }
 
   /// Change the stage for longer than the current talk, which otherwise undoes the change at its end.
@@ -72,29 +94,46 @@ extension StageState {
   /// Undo what the slides did on the stage. Everything else stays.
   private mutating func tidy(_ addons: [String: Addon]) {
     guard let opening else { return }
-    setting = opening
-    refresh(addons)
+    restore(opening, addons)
     for command in deck?.slides.flatMap({ $0.commands ?? [] }) ?? []
     where command[0] == AvatarCommand.setNotice.rawValue {
       if let id = try? NoticePatch(command[1]).id { _ = dismiss(id) }
     }
   }
 
-  /// Bring the stage to where the slides before this one leave it, unless it follows the current one. A way
-  /// back begins with the stage of the opening.
-  mutating func prepare(
-    _ deck: Deck, after last: Int, lights: LightTable, addons: [String: Addon]
+  private mutating func restore(_ opening: StageSetting, _ addons: [String: Addon]) {
+    let visible = props
+    setting = opening
+    refresh(addons)
+    settleProps(after: visible, addons: addons)
+  }
+
+  /// Skipped spins determine the next field, but only a new spin on the visible slide plays.
+  mutating func settleProps(
+    after visible: [Prop], addons: [String: Addon], exceptAt now: Date? = nil
   ) {
+    for index in props.indices {
+      let prop = props[index]
+      guard let addon = addons[prop.addon] else { continue }
+      props[index].settle(after: visible.first { $0.id == prop.id }, of: addon, exceptAt: now)
+    }
+  }
+
+  /// Bring the stage to where the slides before this one leave it, unless it follows the current one. A way
+  /// back begins with the stage of the opening. A skipped command can predate a still visible spin.
+  mutating func prepare(
+    _ deck: Deck, after last: Int, starts: [Date], lights: LightTable, addons: [String: Addon]
+  ) -> [String] {
     let next = deck.index
     guard next != last + 1, let opening, deck.slides.contains(where: { $0.commands != nil })
-    else { return }
+    else { return [] }
     let isBack = next <= last
-    if isBack {
-      setting = opening
-      refresh(addons)
-    }
-    for slide in deck.slides[(isBack ? 0 : last + 1)..<next] {
-      _ = direct((slide.commands ?? []).filter(Self.lasts), lights: lights, addons: addons)
+    if isBack { restore(opening, addons) }
+    let first = isBack ? 0 : last + 1
+    replayProps(from: starts[first], until: starts[next])
+    return (first..<next).flatMap { index in
+      let commands = (deck.slides[index].commands ?? []).filter(Self.lasts)
+      return direct(commands, on: index, lights: lights, addons: addons, now: starts[index])
     }
   }
 

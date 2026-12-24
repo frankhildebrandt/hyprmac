@@ -605,6 +605,9 @@ When a talk opens, HyprAvatar tries all commands on a copy of the scene and name
 `problems` what will not work. If you go back or jump, the stage looks again as it
 belongs to the slide. Gestures, effects and notices of skipped slides are left out.
 
+For automatic page turns, `avatar.status` lists up to ten recent distinct messages
+in `problems`. Ending or replacing the talk clears this list.
+
 #### Hard cut
 
 `"transition": "cut"` only changes the picture on the display. With `"cut": true` the whole stage
@@ -730,6 +733,10 @@ Every slide gets a page in 16:9, without the figure and the room. `deck` and `re
 for a film, while `width`, `height` and `fps` only exist there. Instead of `seconds`, the reply
 tells the number of `pages`. `avatar.status`, the notice at the end and `avatar.film.cancel`
 also work as for a film.
+
+HyprAvatar checks slide commands against the film’s timeline even when you export a PDF.
+If you try to refill the lucky wheel with `fill` while it’s still spinning, the reply lists
+the error in `problems` even if the PDF page shows only the card.
 
 - A card shows all its entries at once and in full brightness, even if the talk reveals them
   one by one with `shown` or highlights one with `focus`.

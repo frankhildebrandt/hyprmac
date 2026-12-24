@@ -38,7 +38,7 @@ let package = Package(
       dependencies: ["HyprAvatarControl", "HyprIPC", "HyprConfig", "HyprWindowing"]),
     .testTarget(
       name: "HyprAvatarTests",
-      dependencies: ["HyprAvatarApp", "HyprAvatarControl", "HyprIPC", "HyprConfig"]),
+      dependencies: ["HyprAvatarApp", "HyprAvatarControl", "HyprIPC", "HyprConfig", "HyprMacKit"]),
     .target(
       name: "HyprMacKit",
       dependencies: [

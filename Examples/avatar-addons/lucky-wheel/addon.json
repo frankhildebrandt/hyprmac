@@ -3,13 +3,26 @@
   "id": "lucky-wheel",
   "name": "Lucky wheel",
   "kind": "prop",
+  "behavior": "wheel",
   "main": "main.js",
-  "prompt": "A wheel of fortune with eight coloured fields, numbered clockwise from the top. Use it for draws, quizzes or a dramatic decision. You choose the field where it stops, so pick at random yourself for a fair draw.",
+  "prompt": "Lucky wheel for raffles and decisions. Starts with 1 to 8 clockwise from the top. Use fill with one string, e.g. {\"entries\":\"Pizza\\nSushi\"}, then draw {} for a fair choice or spin {\"field\":2} to choose the target yourself. Each wheel has its own entries. Wait 4 seconds after a spin or draw before changing it.",
   "functions": {
-    "spin": {
-      "description": "Spin the wheel until the field is at the top",
+    "fill": {
+      "description": "Replace all fields and put the first entry at the top",
       "parameters": {
-        "field": { "type": "integer", "minimum": 1, "maximum": 8, "default": 1 },
+        "entries": {
+          "type": "string", "default": "1\n2\n3\n4\n5\n6\n7\n8",
+          "description": "2 to 12 lines, one short text or emoji per line. No blank lines. Up to 12 characters per entry and 500 UTF-8 bytes in total."
+        }
+      }
+    },
+    "draw": {
+      "description": "Call with {} for one uniform random choice by HyprAvatar. Returns field (1-based) and text immediately. For slides use spin instead."
+    },
+    "spin": {
+      "description": "Spin to a chosen field, from 1 to the current number of entries. Use draw for a random choice.",
+      "parameters": {
+        "field": { "type": "integer", "minimum": 1, "maximum": 12, "default": 1 },
         "turns": { "type": "integer", "minimum": 0, "maximum": 10, "default": 5 }
       }
     },

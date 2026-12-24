@@ -194,9 +194,16 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   #expect(props.count == 1)
   let wheel = try #require(props.first)
   #expect(wheel["addon"] as? String == "lucky-wheel" && wheel["onStage"] as? [String] == ["left"])
-  #expect((wheel["prompt"] as? String)?.isEmpty == false)
-  let spin = try #require((wheel["functions"] as? [String: Message])?["spin"])
-  #expect((spin["parameters"] as? [String: Message])?["field"]?["maximum"] as? Int == 8)
+  let prompt = try #require(wheel["prompt"] as? String)
+  let functions = try #require(wheel["functions"] as? [String: Message])
+  #expect(Set(functions.keys) == ["fill", "draw", "spin", "light"])
+  let fill = try #require(functions["fill"]?["parameters"] as? [String: Message])
+  #expect(fill["entries"]?["default"] as? String == "1\n2\n3\n4\n5\n6\n7\n8")
+  let spin = try #require(functions["spin"]?["parameters"] as? [String: Message])
+  #expect(spin["field"]?["maximum"] as? Int == 12)
+  for hint in ["fill", "entries", "Pizza", "Sushi", "draw", "spin"] {
+    #expect(prompt.contains(hint))
+  }
 }
 
 /// Figures and rooms describe their functions in the list of add-ons and keep the last call.

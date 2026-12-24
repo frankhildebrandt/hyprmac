@@ -314,7 +314,36 @@
       }
     },
     {
-      "title": "Glücksrad auf Feld 3 drehen",
+      "title": "Glücksrad mit fünf Gerichten befüllen",
+      "readOnly": false,
+      "cli": [
+        "avatar",
+        "prop",
+        "call",
+        "lucky-wheel",
+        "fill",
+        "{\"entries\":\"Pizza\\nSushi\\nBurger\\nSalat\\nPasta\"}"
+      ],
+      "mcp": {
+        "name": "avatar_prop_call",
+        "arguments": {
+          "prop": "lucky-wheel",
+          "function": "fill",
+          "values": { "entries": "Pizza\nSushi\nBurger\nSalat\nPasta" }
+        }
+      }
+    },
+    {
+      "title": "Ein Gericht auslosen und Feldnummer und Text erhalten",
+      "readOnly": false,
+      "cli": ["avatar", "prop", "call", "lucky-wheel", "draw", "{}"],
+      "mcp": {
+        "name": "avatar_prop_call",
+        "arguments": { "prop": "lucky-wheel", "function": "draw", "values": {} }
+      }
+    },
+    {
+      "title": "Nach vier Sekunden das Glücksrad auf Feld 3 drehen",
       "readOnly": false,
       "cli": ["avatar", "prop", "call", "lucky-wheel", "spin", "{\"field\":3}"],
       "mcp": {

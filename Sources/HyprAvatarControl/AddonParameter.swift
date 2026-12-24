@@ -56,7 +56,7 @@ package struct AddonParameter: Equatable, Sendable {
 
   package let kind: Kind
   package let minimum: Double
-  package let maximum: Double
+  package internal(set) var maximum: Double
   package let choices: [String]?
   /// Tells an unfamiliar user what the value means.
   package let description: String?

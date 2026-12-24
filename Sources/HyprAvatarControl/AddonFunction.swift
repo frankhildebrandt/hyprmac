@@ -4,7 +4,7 @@ import HyprIPC
 package struct AddonFunction: Equatable, Sendable {
   static let maxParameters = 16
   package let description: String
-  package let parameters: [String: AddonParameter]
+  package internal(set) var parameters: [String: AddonParameter]
 
   init(_ name: String, _ fields: Message) throws {
     try Manifest.expect(fields, only: ["description", "parameters"], in: name)
