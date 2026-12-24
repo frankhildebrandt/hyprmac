@@ -47,13 +47,14 @@ beide Aktionen die [Rückfrage](Control.md#schließen-mit-bestätigung).
 
 ## Konfiguration und Start
 
-`~/.config/hyprbrowser/config.lua` gehört nur dem Browser. Einen
-Schnellstart mit der Vorlage zeigt [Lua-Konfiguration](BrowserGettingStarted.md#freiwillige-lua-konfiguration). Ohne Datei
+`~/.config/hyprbrowser/config.lua` gehört nur dem Browser. Einen Schnellstart mit der
+Vorlage zeigt
+[Lua-Konfiguration](BrowserGettingStarted.md#freiwillige-lua-konfiguration). Ohne Datei
 gibt es keine registrierten Tasten. Die Browser-Lua verwendet normale
-`bind("cmd+t", …)`-Aufrufe für lokale Kürzel und `bind({global = "…"}, …)`
-für systemweite Kürzel im laufenden Browser. In der separaten HyprMac-Lua
-bleibt `bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")`
-global. Nur eine der beiden Apps sollte diese Kombination registrieren.
+`bind("cmd+t", …)`-Aufrufe für lokale Kürzel und `bind({global = "…"}, …)` für
+systemweite Kürzel im laufenden Browser. In der separaten HyprMac-Lua bleibt
+`bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")` global. Nur eine der
+beiden Apps sollte diese Kombination registrieren.
 
 Die Deklarationen werden zuerst vollständig geprüft. Ein Reload darf Profile
 ergänzen und die Darstellung ändern. Er schließt keine Fenster und wendet

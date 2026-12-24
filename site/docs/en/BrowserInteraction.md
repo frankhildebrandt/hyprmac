@@ -43,10 +43,12 @@ discarding pins or tabs from other profiles in an unnamed window.
 ## Configuration and startup
 
 `~/.config/hyprbrowser/config.lua` belongs exclusively to the browser. The [quick
-start](BrowserGettingStarted.md#optional-lua-configuration) shows how to begin with the template. Without
-the file, no keys are registered. Browser Lua uses regular `bind("cmd+t", …)` calls for local shortcuts and `bind({global = "…"}, …)`
-for system-wide shortcuts while the browser is running. In the separate HyprMac Lua file, `bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")`
-remains global. Only one app should register this combination.
+start](BrowserGettingStarted.md#optional-lua-configuration) shows how to begin with the
+template. Without the file, no keys are registered. Browser Lua uses regular `bind("cmd+t", …)`
+calls for local shortcuts and `bind({global = "…"}, …)` for system-wide shortcuts while the
+browser is running. In the separate HyprMac Lua file,
+`bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")` remains global. Only one app
+should register this combination.
 
 HyprBrowser validates all declarations first. A reload can add profiles and change appearance.
 It leaves windows open and skips applying changed startup settings to open tabs. An invalid

@@ -177,9 +177,9 @@ erhält je Workspace einen eigenen Speicher.
 
 ## Tests
 
-Die fensterlosen Tests prüfen Modell, Persistenz, Berechtigungsgrenzen am lokalen
-Socket und dieselben Befehle über CLI und MCP. Jeder sichtbare Systemtest erfordert vorher Franks ausdrückliche
-Freigabe für genau diesen Lauf.
+Die fensterlosen Tests prüfen Modell, Persistenz, Berechtigungsgrenzen am
+lokalen Socket und dieselben Befehle über CLI und MCP. Jeder sichtbare
+Systemtest erfordert vorher Franks ausdrückliche Freigabe für genau diesen Lauf.
 
 ### Separater WebKit-Test für Pins
 

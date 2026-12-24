@@ -25,9 +25,9 @@ die Titelzeile und die Bühne füllt die ganze Kachel.
 
 ## Bauen und starten
 
-HyprAvatar ist noch nicht in der gemeinsamen DMG enthalten und erhält noch keine
-Updates. Für den eigenen Build brauchst du Xcode mit dem macOS-26-SDK, Node.js ab 24, XcodeGen und für
-die Lua-Datei LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`.
+HyprAvatar ist noch nicht in der gemeinsamen DMG enthalten und erhält noch keine Updates.
+Für den eigenen Build brauchst du Xcode mit dem macOS-26-SDK, Node.js ab 24, XcodeGen und
+für die Lua-Datei LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`.
 
 ```sh
 brew install node xcodegen luajit

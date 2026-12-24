@@ -81,8 +81,8 @@ unsaved changes.
 
 Dwindle stores changes to affected split ratios. In addition to `masterRatio`, Master can store
 per-window `stackWeights`. Weights describe relative heights and must be positive and at most
-one. Missing weights take the average of visible rows. Changes take effect only on release. When the boot session changes, weights expire
-along with window IDs.
+one. Missing weights take the average of visible rows. Changes take effect only on release.
+When the boot session changes, weights expire along with window IDs.
 
 ## Launch at login
 
