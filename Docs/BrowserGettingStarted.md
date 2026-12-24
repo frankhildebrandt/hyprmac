@@ -75,8 +75,7 @@ Beim Tippen fragt HyprBrowser keinen externen Dienst ab.
 ### Kürzel und Suchmaschine einstellen
 
 Die folgenden Zeilen gehören in `~/.config/hyprbrowser/config.lua`.
-Wenn du bereits die ältere Vorlage nutzt, ersetze die beiden bisherigen
-Belegungen für ⌘L und ⌘T. Jede Kombination darf nur einmal vorkommen.
+Jede Kombination darf nur einmal vorkommen.
 
 ```lua
 option("search_engine", "https://duckduckgo.com/?q={query}")
@@ -330,16 +329,9 @@ bind("cmd+v", "browser.edit", "current", "paste")
 
 ### Sprache der Oberfläche
 
-Ohne Vorgabe gilt die macOS-Sprachwahl für diese App. Für Französisch
-füge in ihrer `config.lua` die Zeile `option("language", "fr")` ein.
-Erlaubt sind `de` (Deutsch), `en` (Englisch), `fr` (Französisch),
-`es` (Spanisch) und `it` (Italienisch). Ohne Lua-Vorgabe verwendet macOS
-die erste unterstützte Sprache deiner Liste. Passt keine davon oder fehlt
-eine einzelne Übersetzung, erscheint der Text auf Englisch.
-
-Beim Speichern wechseln Menüs und Ansichten die Sprache. Bei ungültigen
-Werten bleibt die letzte gültige Konfiguration aktiv. Entferne die Zeile,
-um zur macOS-Auswahl zurückzukehren. Andere Apps bleiben unverändert.
+HyprBrowser folgt der macOS-Sprachwahl. Mit `option("language", "fr")` wählst
+du Französisch, möglich sind `de`, `en`, `fr`, `es` und `it`. Mehr dazu steht
+in der [Lua-Anleitung](Lua.md#sprache-der-oberfläche).
 
 ## CLI, MCP und gespeicherte Daten
 
@@ -363,8 +355,5 @@ Browsers schließt den lokalen Socket `~/.hyprbrowser/control.sock`.
 Beim Wiederherstellen lädt HyprBrowser nur die ausgewählten Webseiten.
 Einmal geladene Seiten können bis zum Schließen des Tabs oder Fensters
 Speicher belegen. Formularinhalte und der vollständige Verlauf werden
-beim Neustart nicht wiederhergestellt. Smart Folders, UserScripts,
-UserStyles und automatisches Entladen gehören zu den nächsten Etappen.
-Das Paket ist ein lokaler Entwicklungsbuild für die Erprobung.
-Weitere Details findest du unter [Bedienung](BrowserInteraction.md)
-und [Architektur und Etappen](HyprBrowser.md).
+beim Neustart nicht wiederhergestellt. Weitere Details findest du unter
+[Bedienung](BrowserInteraction.md) und [Architektur und Etappen](HyprBrowser.md).

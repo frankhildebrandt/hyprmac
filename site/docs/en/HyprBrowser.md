@@ -153,7 +153,7 @@ still needs a feasibility test on macOS. Another engine gets its own store per w
 | Milestone | Acceptance criteria |
 | --- | --- |
 | HyprMac integration | Direct assignment and animations are tested across multiple displays. |
-| Further development | [Smart Folders and memory policies](BrowserInteraction.md#memory-and-resuming-sessions), scripts, restoring closed items, named session snapshots, local backups, JSON export, and import from Zen and Firefox. |
+| Further development | [Smart Folders and automatic unloading](BrowserInteraction.md#planned), scripts, restoring closed items, named session snapshots, local backups, JSON export, and import from Zen and Firefox. |
 
 ## Tests
 

@@ -173,7 +173,7 @@ erhält je Workspace einen eigenen Speicher.
 | Etappe | Prüfkriterium |
 | --- | --- |
 | HyprMac-Integration | Direkte Zuordnung und Animationen werden auf mehreren Monitoren geprüft. |
-| Ausbau | [Smart Folders und Speicherregeln](BrowserInteraction.md#speicher-und-wiederaufnahme), Skripte, Wiederherstellung geschlossener Elemente, benannte Sitzungsstände, lokale Backups, JSON-Export und Import aus Zen und Firefox. |
+| Ausbau | [Smart Folders und automatisches Entladen](BrowserInteraction.md#geplant), Skripte, Wiederherstellung geschlossener Elemente, benannte Sitzungsstände, lokale Backups, JSON-Export und Import aus Zen und Firefox. |
 
 ## Tests
 
