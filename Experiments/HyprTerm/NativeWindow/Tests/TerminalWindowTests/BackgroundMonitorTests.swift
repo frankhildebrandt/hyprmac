@@ -59,9 +59,7 @@ extension SessionTests {
     #expect(await results.next() == .stopped)
     #expect(await session.waitStatus == 0)
   }
-}
 
-extension SessionTests {
   @Test(.timeLimit(.minutes(1))) @MainActor
   func updatingTheBackdropPreservesTheRandomChoiceAcrossVisibilityChanges() async throws {
     let source = WindowSettings(config: URL(filePath: "/dev/null"))

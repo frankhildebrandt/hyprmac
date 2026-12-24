@@ -19,6 +19,8 @@ struct ToolShortcut: Equatable, Sendable {
     case "right": key = "\u{f703}"
     case "up": key = "\u{f700}"
     case "down": key = "\u{f701}"
+    case "pageup": key = "\u{f72c}"
+    case "pagedown": key = "\u{f72d}"
     default: key = String(last)
     }
     var flags: NSEvent.ModifierFlags = []

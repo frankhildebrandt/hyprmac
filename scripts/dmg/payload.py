@@ -21,8 +21,8 @@ def build(source):
     env = dict(os.environ, HYPRMAC_SIGN_IDENTITY="-")
     for app in ("HyprMac", "HyprBrowser", "HyprVoice"):
         subprocess.run(["bash", "scripts/build.sh", app], env=env, cwd=source, check=True)
-    if not (source / NATIVE / "ThirdParty.txt").is_file():
-        bridge = source / TERMINAL.parent / "GhosttyMetal"
+    bridge = source / TERMINAL.parent / "GhosttyMetal"
+    if subprocess.run(["bash", "stamp.sh", "--check"], cwd=bridge).returncode:
         subprocess.run(["bash", "prepare.sh"], cwd=bridge, check=True)
     subprocess.run(["bash", TERMINAL / "build.sh"], cwd=source, check=True)
 
@@ -36,8 +36,6 @@ def code(folder):
         yield app / "Contents/Helpers/luajit", identifier + ".luajit"
         if name == "HyprVoice":
             yield app / "Contents/Helpers/hyprvoice-asr", identifier + ".asr"
-        if name == "HyprTerm":
-            yield app / "Contents/MacOS/HyprTermFixture", identifier + ".fixture"
         yield from updates.code(app)
         yield app, identifier
 
@@ -63,6 +61,8 @@ def stage(source, folder, identity):
         if identity != "-":
             updates.configure(app)
         if name == "HyprTerm":
+            # Only smoke.sh in the source tree needs the synthetic child.
+            (app / "Contents/MacOS/HyprTermFixture").unlink()
             shutil.copyfile(source / NATIVE / "ThirdParty.txt", resources / "ThirdParty.txt")
     for path, identifier in code(folder):
         microphone = path.name == "HyprVoice.app"

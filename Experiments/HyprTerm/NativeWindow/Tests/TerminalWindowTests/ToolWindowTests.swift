@@ -23,9 +23,7 @@ extension ToolSettingsTests {
     let next = try #require(group.finishOpening(for: stats) { TestWindow() })
     #expect(group.id(for: next) != id)
   }
-}
 
-extension ToolSettingsTests {
   @Test @MainActor func reuseOptOutCreatesMultipleWindowsWithoutMergingDistinctToolNames() throws {
     let settings = try read(
       """
@@ -45,8 +43,7 @@ extension ToolSettingsTests {
     group.finishOpening(for: settings.tools[0]) { nil }
     #expect(group.isEmpty)
   }
-}
-extension ToolSettingsTests {
+
   @Test @MainActor func thePickerFindsBothTheAliasAndTheForegroundProgram() throws {
     let settings = try read(#"tool("notes", { program = "nvim" })"#)
     let group = TerminalWindows<TestWindow>()

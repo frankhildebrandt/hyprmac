@@ -100,14 +100,8 @@ struct CloudTests {
     _ clouds: BackgroundPipeline, into target: MTLTexture, at time: Float,
     shader: WindowSettings.BackgroundShader = .hotPinkClouds, opacity: Double = 1,
     settings: [String: Double] = [:]
-  ) throws
-    -> [UInt32]
-  {
+  ) throws -> [UInt32] {
     let style = ShaderStyle(shader: shader, opacity: opacity, settings: settings)
-    let command = try clouds.encode(into: target, at: time, style: style)
-    command.commit()
-    command.waitUntilCompleted()
-    try #require(command.status == .completed)
-    return readPixels(target)
+    return try renderPixels(clouds, into: target, at: time, style: style)
   }
 }

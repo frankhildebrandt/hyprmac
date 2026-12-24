@@ -37,7 +37,7 @@ extension TerminalAlerts {
   }
 
   private func send(_ link: TerminalLink, confirmed: Bool) {
-    Task { @MainActor in
+    Task {
       do {
         try await link.open(
           in: settings.linkTarget, confirmed: confirmed, launch: Self.launchBrowser)

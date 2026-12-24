@@ -24,7 +24,7 @@ extension BackgroundSettingsTests {
     #expect(layers.text.opacity == 1)
     #expect(!layers.text.isOpaque)
     #expect(layers.root.sublayers?.last === text)
-    layers.apply(BackgroundStyle(opacity: 0.9, shaderStyle: active.shaderStyle))
+    layers.apply(BackgroundStyle(opacity: 0.9, shaderStyle: active.background(in: nil).shaderStyle))
     #expect(first === layers.shaderLayer)
     #expect(first.opacity == 0.9)
     layers.apply(plain.background(in: nil))

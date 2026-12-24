@@ -15,7 +15,7 @@ extension SessionTests {
     [[ $HOME -ef $PWD ]] || exit 34
     exit 0
     """.write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
-    let grid = try #require(Grid(width: 824, height: 500, scale: 1, cellWidth: 10, cellHeight: 20))
+    let grid = try testGrid()
     let session = try PTYSession(program: .shell(home: home, loginShell: "/bin/zsh"), grid: grid)
     do {
       let status = try session.waitForExit()

@@ -135,7 +135,6 @@ extension Terminal {
     public fileprivate(set) var y: UInt16 = 0
     public fileprivate(set) var visible = false
     public fileprivate(set) var alternate = false
-    public fileprivate(set) var applicationCursor = false
     public fileprivate(set) var paste = false
     public fileprivate(set) var bold = false
   }
@@ -150,7 +149,6 @@ extension Terminal {
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_VISIBLE, &state.visible))
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &screen))
     state.alternate = screen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE
-    state.applicationCursor = try mode(1)
     state.paste = try mode(2004)
     var style = GhosttyStyle()
     try check(ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_SGR_STYLE, &style))

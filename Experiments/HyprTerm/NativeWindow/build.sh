@@ -2,9 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-bridge=../GhosttyMetal/.build/native/lib/libhypr-metal.a
-if [[ ! -f "$bridge" || ! -f ../GhosttyVT/.build/vt/include/ghostty/vt.h ]] ||
-    ! nm -gU "$bridge" | grep ' _hypr_metal_create_font_surface$' >/dev/null; then
+if ! bash ../GhosttyMetal/stamp.sh --check; then
     echo "Run bash ../GhosttyMetal/prepare.sh first." >&2
     exit 1
 fi

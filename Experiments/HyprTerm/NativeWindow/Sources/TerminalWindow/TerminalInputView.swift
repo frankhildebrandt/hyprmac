@@ -2,7 +2,7 @@ import AppKit
 import VTSession
 
 /// The focused terminal handles local editing through AppKit's responder chain.
-@MainActor open class TerminalInputView: NSView {
+open class TerminalInputView: NSView {
   public var editor: TerminalEditor?
   private var linkOrigin: CGPoint?
   var marked = NSAttributedString(string: "")

@@ -65,7 +65,10 @@ import VTSession
   let owner = try Terminal()
   owner.write(Data("\u{1B}[?1h".utf8))
   let client = try Terminal(snapshot: owner.snapshot())
-  #expect(try client.state().applicationCursor)
+  func up() throws -> Data {
+    try TerminalKey.up.encode(in: client, shift: false, control: false, option: false)
+  }
+  #expect(try up() == Data("\u{1B}OA".utf8))
   client.write(Data("\u{1B}[?1l".utf8))
-  #expect(try !client.state().applicationCursor)
+  #expect(try up() == Data("\u{1B}[A".utf8))
 }

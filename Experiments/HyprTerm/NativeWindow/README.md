@@ -1,41 +1,11 @@
 # HyprTerm als natives Fenster
 
-Dieses Experiment verbindet ein AppKit-Fenster, eine eigene PTY und
-[Ghosttys Metal-Renderer](../GhosttyMetal/README.md). Es hat ein separates
-[XcodeGen-Projekt](project.yml). Der normale Build der Suite braucht weder
-Ghostty noch Zig. Es wird keine App installiert.
-
-**Stand vom 18. Dezember 2026.** Der dritte Versuch mit dem Testfenster
-bestand auf einem Apple M5 Pro unter macOS 26.6.2. Der Diagnose-Build
-(CDHash `95175caf`) verwendete ein synthetisches PTY-Kind und den
-Bildschirmmaßstab 1×. Die interaktive Shell und echte Tasten blieben
-ungeprüft. Der aktuelle interaktive Build enthält weitere Änderungen
-an Eingabe und PTY.
-
-| Vorgang | Zeit bis zur Präsentation laut Metal |
-| --- | ---: |
-| Startbild ab Eintritt in `main()` | 167,148 ms |
-| Farbiges UTF-8-Echo ab synthetischer Eingabe | 28,473 ms |
-| Größenwechsel mit erneuter Übergabe der VT-Ansicht | 27,691 ms |
-
-Beim ersten Zeichnen meldete Metal wieder `presentedTime = 0`. Die Zeit
-ab `main()` enthält deshalb einen zweiten Zeichenversuch für dasselbe
-Startbild. Echo und Größenwechsel gelangen jeweils beim ersten Versuch.
-Alle vier GPU-Kopien einschließlich der Ränder stimmten pixelgenau mit
-der Referenz überein. Das Panel wechselte von 640 × 360 auf 560 × 300
-Punkte und das Raster von 61 × 16 auf 53 × 13 Zellen. Die neue VT-Ansicht
-lief im selben Prozess. Das PTY-Kind meldete dieselbe PID.
-
-AppKit meldete das Panel bei jeder Prüfung auf dem aktiven Schreibtisch
-als mindestens teilweise sichtbar. Die Probe registrierte keine Aktivierung.
-Die Zeiten sind Einzelwerte mit Prüfaufwand. Die physische Displaylatenz
-bleibt offen.
-
-Bei `34c5a46` endete die Probe mit `noPresentation`. Beim zweiten Lauf
-(CDHash `aaf0dbe9`) stimmten beide GPU-Kopien des Startbildes mit der
-Referenz überein. Beide Zeitstempel blieben null. Der Lauf endete vor
-Echo und Größenwechsel. In allen drei Läufen beendeten sich die App und
-das synthetische Kind selbst.
+Dieses Paket enthält die App **HyprTerm**, die mit der Suite ausgeliefert
+wird. Sie verbindet AppKit-Fenster, eine eigene PTY pro Fenster und
+[Ghosttys Metal-Renderer](../GhosttyMetal/README.md). Die Bedienung
+beschreibt das [Handbuch](../../../Docs/HyprTerm.md). Hier stehen Aufbau,
+Build und Tests. HyprTerm hat ein separates [XcodeGen-Projekt](project.yml).
+Der normale Build der Suite braucht weder Ghostty noch Zig.
 
 ## Bauen und fensterlos testen
 
@@ -52,14 +22,14 @@ swift test --scratch-path .build/verify -j 3 -c release
 xcrun swift-format lint --strict -r Package.swift App Sources Tests
 bash build.sh
 HYPRTERM_TEST_APP="$PWD/.build/xcode/Build/Products/Release/HyprTerm.app" \
-  swift test --scratch-path .build/verify -j 3 --filter theInstalledWindowLaunchesAsAForegroundApplication
+  swift test --scratch-path .build/verify -j 3 --filter theBuiltAppIsNotMarkedAsABackgroundApplication
 ```
 
 Die [Vorbereitung](../GhosttyMetal/prepare.sh) lädt die festgelegten
 Versionen von Ghostty und Zig, prüft die Archive und baut beide nativen
-Bibliotheken. Die Schriftauswahl braucht die Metal-Brücke mit
-`hypr_metal_create_font_surface`. Nach Änderungen an der Brücke oder
-Löschen der Bibliotheken erneut ausführen. Der Build erzeugt und prüft
+Bibliotheken. Nach Änderungen an der Brücke oder Löschen der Bibliotheken
+erneut ausführen. `build.sh` prüft das und bricht bei einer veralteten
+Brücke ab. Der Build für die DMG erneuert sie selbst. Der Build erzeugt und prüft
 das lokal ad hoc signierte `.build/xcode/Build/Products/Release/HyprTerm.app`
 einschließlich `HyprTermFixture` und dem [App-Icon](App/AppIcon.icon).
 Die Pakettests prüfen die ICNS-Datei und das 1024-Pixel-Bild im kompilierten
@@ -102,15 +72,6 @@ Eine fehlgeschlagene Verbindung vor dem Versand darf erneut versucht werden.
 Bei verlorener Antwort wird der Auftrag nie wiederholt. Ein zusätzlich
 erzwungener Start ohne Argumente übergibt den Auftrag an die ältere App
 unter demselben Pfad und beendet sich.
-
-Im separaten Dock-Test nutzte eine Testkopie mit eigener Bundle-ID das
-synthetische PTY-Kind anstelle der Login-Shell. Zwei normale Aufträge
-und ein erzwungener Zweitstart ergaben drei Fenster mit jeweils neuem
-Tastaturfokus. Nach jedem Schritt meldete AppKit genau eine reguläre App
-und dieselbe PID. Beim Schließen in umgekehrter Reihenfolge blieben die
-anderen Fensternummern erhalten. Nach dem letzten Fenster waren die App
-und ihre Testprozesse beendet. Der Test zählt reguläre App-Prozesse und
-Fenster, ohne das Dock aufzuzeichnen.
 
 Für gekachelte Fenster nutzt HyprTerm wie HyprBrowser die gesamte Höhe
 einschließlich der Titelleiste und blendet die drei Fensterknöpfe aus.
@@ -221,10 +182,12 @@ kann über HyprMac das fokussierte Fenster schließen. Die anderen Sitzungen
 bleiben aktiv. Beim Beenden der App prüft HyprTerm die Fenster nacheinander.
 **Geöffnet lassen** bricht den Vorgang für die übrigen Fenster ab.
 
-Die eigenen Texte folgen macOS mit englischem Rückfall. Einmalig ist
-auch `option("language", "de")` möglich. Unterstützt werden `de`, `en`,
+Die eigenen Texte folgen macOS mit englischem Rückfall. Auch
+`option("language", "de")` ist möglich. Unterstützt werden `de`, `en`,
 `fr`, `es` und `it`. Ohne LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`
 oder bei ungültiger Konfiguration gelten macOS-Sprachwahl und kein Kürzel.
+Das neue Fenster zeigt dann einmal je Fehler Zeile und Grund, aber keine
+Werte aus der Datei.
 Die Grundfarbe bleibt deckend, sofern kein gespeicherter Standard oder
 Projektwert sie überschreibt. Für die eingeschränkte Lua-Auswertung
 und Übersetzung verweisen relative Symlinks auf die gemeinsam genutzten
@@ -276,7 +239,7 @@ option("background_shader", "hot-pink-clouds")
 option("background_shader_opacity", 0.6)
 ```
 
-Jede Option ist einmal zulässig. Die Deckkraft reicht von `0` bis `1`
+Bei mehreren Angaben zählt die letzte. Die Deckkraft reicht von `0` bis `1`
 (Vorgabe). Der Shader `"none"` (Vorgabe) lässt die Fläche einfarbig.
 Bei `0` entfällt der Shader. Die [Bedienungsanleitung](../../../Docs/HyprTerm.md#projektordner)
 zeigt die Auswahl pro Ordner. Die persönliche Lua-Datei wird beim Start
@@ -402,3 +365,30 @@ aus dem `addPresentedHandler` desselben Drawables auf der Zeitbasis von
 Die Werte sind Einzelstichproben einschließlich Testaufwand. Zeiten
 vor `main`, echte Tastaturereignisse und die physische Displaylatenz
 bleiben offen.
+
+### Ergebnis vom 18. Dezember 2026
+
+Der Versuch bestand auf einem Apple M5 Pro unter macOS 26.6.2. Der Diagnose-Build
+(CDHash `95175caf`) verwendete ein synthetisches PTY-Kind und den
+Bildschirmmaßstab 1×. Die interaktive Shell und echte Tasten blieben
+ungeprüft. Der aktuelle interaktive Build enthält weitere Änderungen
+an Eingabe und PTY.
+
+| Vorgang | Zeit bis zur Präsentation laut Metal |
+| --- | ---: |
+| Startbild ab Eintritt in `main()` | 167,148 ms |
+| Farbiges UTF-8-Echo ab synthetischer Eingabe | 28,473 ms |
+| Größenwechsel mit erneuter Übergabe der VT-Ansicht | 27,691 ms |
+
+Beim ersten Zeichnen meldete Metal `presentedTime = 0`. Die Zeit
+ab `main()` enthält deshalb einen zweiten Zeichenversuch für dasselbe
+Startbild. Echo und Größenwechsel gelangen jeweils beim ersten Versuch.
+Alle vier GPU-Kopien einschließlich der Ränder stimmten pixelgenau mit
+der Referenz überein. Das Panel wechselte von 640 × 360 auf 560 × 300
+Punkte und das Raster von 61 × 16 auf 53 × 13 Zellen. Die neue VT-Ansicht
+lief im selben Prozess. Das PTY-Kind meldete dieselbe PID.
+
+AppKit meldete das Panel bei jeder Prüfung auf dem aktiven Schreibtisch
+als mindestens teilweise sichtbar. Die Probe registrierte keine Aktivierung.
+Die Zeiten sind Einzelwerte mit Prüfaufwand. Die physische Displaylatenz
+bleibt offen.

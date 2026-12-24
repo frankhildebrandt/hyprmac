@@ -51,9 +51,7 @@ extension MetalTests {
     let frame = try Renderer(terminal).draw()
     #expect(throws: Mismatch.unicode) { try frame.checkControls(pattern) }
   }
-}
 
-extension MetalTests {
   @Test func retinaDrawsMorePixelsForTheSameGrid() throws {
     let source = try Terminal()
     let normal = try Renderer(source).draw()
@@ -61,9 +59,7 @@ extension MetalTests {
     #expect(retina.cell(1, 0).count > normal.cell(1, 0).count * 3)
     #expect(retina.cell(1, 0).allSatisfy { $0 == 0xFF00_0000 })
   }
-}
 
-extension MetalTests {
   @Test func theMeasuredCellMatchesTheBorrowedRetinaTexture() throws {
     let source = try Terminal()
     try source.resize(columns: 51, rows: 13)
@@ -74,9 +70,7 @@ extension MetalTests {
       #expect(texture.iosurface != nil)
     }
   }
-}
 
-extension MetalTests {
   @Test func aNestedDrawCannotInvalidateABorrowedTexture() throws {
     let source = try Terminal()
     let renderer = try GhosttyRenderer()
@@ -85,9 +79,7 @@ extension MetalTests {
     }
     try renderer.draw(source) { _ in }
   }
-}
 
-extension MetalTests {
   @Test func snapshotRendersTheOwnersDefaultBackground() throws {
     let source = try Terminal()
     try source.setColors(foreground: 0xE2_E6EF, background: 0x16_181D)

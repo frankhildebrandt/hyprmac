@@ -2,7 +2,7 @@ import AppKit
 import TerminalWindow
 
 /// Only hit-test while Command is held. A late reply must not affect another window.
-@MainActor final class LinkHover: NSResponder {
+final class LinkHover: NSResponder {
   private weak var view: TerminalInputView?
   private var lookup: Task<Void, Never>?
 

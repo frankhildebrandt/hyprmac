@@ -33,7 +33,7 @@ extension Launch {
     return earlier.min { ($0.started, $0.pid) < ($1.started, $1.pid) }?.pid
   }
 
-  /// Legacy launchers may force a new process. It forwards once and never owns a shell.
+  /// A forced second launch, such as `open -n`, forwards one request and never owns a shell.
   @MainActor public func redirectIfRunning() -> Bool {
     let current = NSRunningApplication.current
     guard self == .interactive, let id = current.bundleIdentifier, let url = current.bundleURL,

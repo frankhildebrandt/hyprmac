@@ -11,7 +11,7 @@ public final class PTYSession {
   private var writes = PTYWrites()
   var hasPendingWrites: Bool { !writes.isEmpty }
   private var reaped = false
-  private let kind: PTYProgram.Kind
+  private let isTool: Bool
   private let executable: String
   private let launch = Pipe()
   struct LaunchError: Error {}
@@ -42,7 +42,7 @@ public final class PTYSession {
   public init(
     program: PTYProgram, grid: Grid, appearance: TerminalAppearance = TerminalAppearance()
   ) throws {
-    kind = program.kind
+    isTool = program.isTool
     executable = URL(filePath: program.executable).resolvingSymlinksInPath().path
     owner = try grid.newTerminal(appearance)
     try owner.limitScrollback(lines: 10_000, bytes: 16 * 1024 * 1024)
@@ -59,12 +59,8 @@ public final class PTYSession {
   }
 
   deinit {
-    if kind != .fixture && !reaped { Self.reapOnExit(pid) }
+    if !reaped { Self.reapOnExit(pid) }
     close(master)
-    if kind == .fixture, !reaped, waitpid(pid, nil, WNOHANG) == 0 {
-      kill(pid, SIGKILL)
-      while waitpid(pid, nil, 0) == -1 && errno == EINTR {}
-    }
   }
 
   /// The app can outlive a closed window. Reap only its child without blocking another session.
@@ -79,7 +75,7 @@ public final class PTYSession {
 
   /// Only the original foreground program with no outstanding jobs may close silently.
   public var canCloseWithoutConfirmation: Bool {
-    kind != .tool && !reaped && !hasPendingWrites && pty_program_is_alone(master, pid, executable)
+    !isTool && !reaped && !hasPendingWrites && pty_program_is_alone(master, pid, executable)
   }
 
   /// Collect this child's wait status without hanging on an unresponsive fixture.

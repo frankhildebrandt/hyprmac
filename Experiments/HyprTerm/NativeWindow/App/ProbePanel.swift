@@ -3,7 +3,7 @@ import QuartzCore
 
 enum ProbeError: Error { case notVisible, missingTimestamp }
 
-@MainActor final class ProbePanel: NSPanel {
+final class ProbePanel: NSPanel {
   private var activated = false
 
   @objc func didActivate(_ notification: Notification) { activated = true }

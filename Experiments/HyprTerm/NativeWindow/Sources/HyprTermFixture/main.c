@@ -38,7 +38,7 @@ static int slow_reader(const sigset_t *prior) {
     char end;
     if (read(0, &end, 1) != 1 || end != '!') return 1;
     dprintf(1, "\r\n\033[38;2;117;209;180mcomplete\033[0m");
-    return read(0, &end, 1) == 1 && end == 4 ? 0 : 1;
+    return read(0, &end, 1) == 1 && end == CTRL('d') ? 0 : 1;
 }
 
 static int cursor_probe(int exit_on_reply) {
@@ -50,7 +50,7 @@ static int cursor_probe(int exit_on_reply) {
     }
     if (exit_on_reply) return 0;
     dprintf(1, "OK");
-    return read(0, &key, 1) == 1 && key == 4 ? 0 : 1;
+    return read(0, &key, 1) == 1 && key == CTRL('d') ? 0 : 1;
 }
 
 // Request the same mouse modes as crossterm. Compare every input byte up to the test marker.
@@ -86,26 +86,26 @@ int main(void) {
     char text[128];
     for (size_t i = 0; i < sizeof(text); i++) {
         if (read(0, &text[i], 1) != 1) return 1;
-        if (text[i] == 1) return mouse_probe();
-        if (text[i] == 4) return 0;
-        if (text[i] == 10) return job_probe();
-        if (text[i] == 15) return orphan_probe();
+        if (text[i] == CTRL('a')) return mouse_probe();
+        if (text[i] == CTRL('d')) return 0;
+        if (text[i] == CTRL('j')) return job_probe();
+        if (text[i] == CTRL('o')) return orphan_probe();
         // A switch to cat acknowledges that the PTY processed the clear and its cursor query.
-        if (text[i] == 2) {
+        if (text[i] == CTRL('b')) {
             dprintf(1, "\033[?2026h\033[2J");
             if (cursor_probe(1)) return 1;
         }
-        if (text[i] == 2 || text[i] == 25) {
+        if (text[i] == CTRL('b') || text[i] == CTRL('y')) {
             execl("/bin/cat", "cat", (char *)NULL);
             return 1;
         }
-        if (text[i] == 24) {
+        if (text[i] == CTRL('x')) {
             unsigned char code;
             return read(0, &code, 1) == 1 ? code : 1;
         }
-        if (text[i] == 5 || text[i] == 7) return cursor_probe(text[i] == 7);
-        if (text[i] == 6) return slow_reader(&prior);
-        if (text[i] == 19) {
+        if (text[i] == CTRL('e') || text[i] == CTRL('g')) return cursor_probe(text[i] == CTRL('g'));
+        if (text[i] == CTRL('f')) return slow_reader(&prior);
+        if (text[i] == CTRL('s')) {
             sigset_t mask;
             if (sigprocmask(SIG_SETMASK, NULL, &mask)) return 1;
             int blocked = sigismember(&mask, SIGALRM) || sigismember(&mask, SIGHUP)
@@ -113,9 +113,9 @@ int main(void) {
             dprintf(1, "%s", blocked ? "blocked" : "ready");
             return 0;
         }
-        if (text[i] == 14 || text[i] == 16) {
+        if (text[i] == CTRL('n') || text[i] == CTRL('p')) {
             if (ioctl(0, TIOCGWINSZ, &size)) return 1;
-            if (text[i] == 14) dprintf(1, "\033[?2026h");
+            if (text[i] == CTRL('n')) dprintf(1, "\033[?2026h");
             dprintf(1, "%ux%u", size.ws_xpixel, size.ws_ypixel);
             return 0;
         }
@@ -131,7 +131,7 @@ int main(void) {
         if (wait_for_resize(&prior) || ioctl(0, TIOCGWINSZ, &size)) return 1;
         dprintf(1, "\r\npid=%d %ux%u", getpid(), size.ws_col, size.ws_row);
         char key;
-        return read(0, &key, 1) == 1 && key == 4 ? 0 : 1;
+        return read(0, &key, 1) == 1 && key == CTRL('d') ? 0 : 1;
     }
     return 1;
 }

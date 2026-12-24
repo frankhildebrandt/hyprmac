@@ -11,9 +11,7 @@ extension SessionTests {
     let window = WindowSession(
       program: .fixture(fixture),
       display: { frame in
-        let image = try testTexture(width: frame.grid.width, height: frame.grid.height)
-        try frame.draw(into: image)
-        report.yield((frame.grid.width, readPixels(image).contains(0xFF75_D1B4)))
+        report.yield((frame.grid.width, try readPixels(frame).contains(0xFF75_D1B4)))
       }, event: { _ in report.finish() })
     defer { window.close() }
     var images = frames.makeAsyncIterator()

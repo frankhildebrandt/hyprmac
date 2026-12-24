@@ -3,10 +3,7 @@ import TerminalWindow
 import Testing
 
 extension SessionTests {
-  @Test(
-    .enabled(
-      if: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/opt/luajit/bin/luajit")),
-    .timeLimit(.minutes(1))) @MainActor
+  @Test(.enabled(if: luaIsInstalled), .timeLimit(.minutes(1))) @MainActor
   func copyingOnlyASelectionAndImmediatelyPastingRespectsEventOrder() async throws {
     let app = NSApplication.shared
     try #require(app.windows.isEmpty)
@@ -19,9 +16,7 @@ extension SessionTests {
     let window = WindowSession(
       program: .fixture(fixture),
       display: { frame in
-        let texture = try testTexture(width: frame.grid.width, height: frame.grid.height)
-        try frame.draw(into: texture)
-        report.yield((frame.grid, readPixels(texture).contains(0xFF75_D1B4)))
+        report.yield((frame.grid, try readPixels(frame).contains(0xFF75_D1B4)))
       },
       event: { _ in report.finish() })
     defer { window.close() }
