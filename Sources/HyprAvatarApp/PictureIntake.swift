@@ -4,20 +4,21 @@ import Synchronization
 
 /// Reads pictures, movies and documents in the background, so that neither the stage nor a client waits for them.
 final class PictureIntake: Sendable {
-  fileprivate struct Work {
-    var running: Set<String> = []
+  private struct Work {
+    /// Running ones, and failed ones until somebody has got the reason.
+    var readings: [String: PictureReading] = [:]
     /// Copies by the path of their original. They wait for the command that shows them.
     var ready: [String: [String]] = [:]
-    /// Why nothing could be read from a path. The next command that names it gets the reason.
-    var failed: [String: any Error] = [:]
   }
 
   let store: PictureStore
+  /// How long a client may take to come back for the reason of a failure.
+  private let memory: Duration
   private let work = Mutex(Work())
   private let queue = OperationQueue()
 
-  init(_ store: PictureStore) {
-    self.store = store
+  init(_ store: PictureStore, memory: Duration = .seconds(60)) {
+    (self.store, self.memory) = (store, memory)
     queue.maxConcurrentOperationCount = 4
     queue.qualityOfService = .userInitiated
   }
@@ -27,24 +28,50 @@ final class PictureIntake: Sendable {
   func prepare(
     _ paths: [String], patience: Duration, read: @escaping @Sendable (String) throws -> [String]
   ) throws {
-    for path in paths where work.withLock({ $0.begin(path) }) {
-      queue.addOperation {
-        let result = Result { try read(path) }
-        self.work.withLock { $0.end(path, result) }
-      }
-    }
+    let readings = paths.map { reading($0, read) }
     let deadline = ContinuousClock.now + patience
-    while let path = work.withLock({ $0.running.first(where: paths.contains) }) {
+    while let late = readings.first(where: \.isRunning) {
       guard ContinuousClock.now < deadline else {
         throw CommandError(
-          "HyprAvatar is still preparing \(path). Send the same command again in a few seconds.")
+          "HyprAvatar is still preparing \(late.path). Send the same command again in a few seconds."
+        )
       }
       Thread.sleep(forTimeInterval: 0.02)
     }
-    let failures = work.withLock { work in
-      paths.compactMap { work.failed.removeValue(forKey: $0) }
+    guard let failure = readings.lazy.compactMap(\.failure).first else { return }
+    work.withLock { work in
+      for reading in readings where work.readings[reading.path] === reading {
+        work.readings[reading.path] = nil
+      }
     }
-    if let first = failures.first { throw first }
+    throw failure
+  }
+
+  /// Join the pass that is already there, or start one.
+  private func reading(
+    _ path: String, _ read: @escaping @Sendable (String) throws -> [String]
+  ) -> PictureReading {
+    let (reading, isNew) = work.withLock { work in
+      let past = ContinuousClock.now - memory
+      work.readings = work.readings.filter { !$0.value.hasFailed(before: past) }
+      if let known = work.readings[path] { return (known, false) }
+      let reading = PictureReading(path)
+      work.readings[path] = reading
+      return (reading, true)
+    }
+    if isNew { queue.addOperation { [self] in run(reading, read) } }
+    return reading
+  }
+
+  private func run(_ reading: PictureReading, _ read: (String) throws -> [String]) {
+    do {
+      let sources = try read(reading.path)
+      work.withLock {
+        $0.ready[reading.path] = sources
+        $0.readings[reading.path] = nil
+      }
+      reading.end(nil)
+    } catch { reading.end(error) }
   }
 
   /// The prepared copy, or a new one if nobody has prepared it.
@@ -60,20 +87,12 @@ final class PictureIntake: Sendable {
     work.withLock { $0.ready.removeValue(forKey: path) }
   }
 
-  /// Remove what nobody shows and nobody waits for.
+  /// Remove what nobody shows and nobody waits for. A running pass may already have saved a part of its files, so
+  /// the next call after it tidies up.
   func keep(only sources: Set<String>) {
-    store.keep(only: work.withLock { $0.ready.values.reduce(sources) { $0.union($1) } })
-  }
-}
-
-extension PictureIntake.Work {
-  fileprivate mutating func begin(_ path: String) -> Bool {
-    failed[path] == nil && running.insert(path).inserted
-  }
-
-  fileprivate mutating func end(_ path: String, _ result: Result<[String], any Error>) {
-    running.remove(path)
-    ready[path] = try? result.get()
-    if case .failure(let error) = result { failed[path] = error }
+    work.withLock { work in
+      guard !work.readings.values.contains(where: \.isRunning) else { return }
+      store.keep(only: work.ready.values.reduce(sources) { $0.union($1) })
+    }
   }
 }
