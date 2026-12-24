@@ -48,7 +48,7 @@ struct MarkdownSlide {
       extras.merge(try Self.decoded(text)) { $1 }
     case .code(let text, language: "mermaid") where Mermaid.isFlowchart(text):
       try Self.set(&flow, text, "flowchart")
-    case .code(let text, language: "mermaid") where MermaidSequence.isDiagram(text):
+    case .code(let text, language: "mermaid") where MermaidSequence.fitsCard(text):
       try Self.set(&sequence, text, "sequence diagram")
     case .code(let text, _): try Self.set(&code, text, "block of source code")
     case .comment(let text): note(text)

@@ -413,8 +413,8 @@ hyprmacctl avatar display set '{ "size": "large", "card": { "title": "The list o
 ```
 
 Das Ergebnis rechnet die Bühne aus: ab dem Doppelten oder der Hälfte einen Faktor wie `7,6×`,
-sonst die Änderung in Prozent. Zwischen zwei Werten in `%` stehen die Prozentpunkte. War `before` 0,
-bleibt das Ergebnis leer. `better` sagt mit `lower` oder `higher`, was eine Verbesserung ist, und
+sonst die Änderung in Prozent. Bei Werten in `%` steht statt der Prozentangabe der Abstand in
+Prozentpunkten, ohne Einheit. War `before` 0, bleibt das Ergebnis leer. `better` sagt mit `lower` oder `higher`, was eine Verbesserung ist, und
 färbt sie grün, eine Verschlechterung rot. `goal` setzt eine Ziellinie. Schickst du die Karte mit
 neuen Messwerten, gleiten Balken und Ergebnis dorthin.
 
@@ -510,7 +510,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Tabelle, Codeblock | Tabelle und Quelltext auf der Karte. |
 | `![](bild.png)` | Allein füllt das Bild oder Video die Anzeige, sonst steht das Bild auf der Karte neben dem Text. Der Pfad gilt ab dem Ordner der Datei. |
 | Mehrere Bilder | 2 bis 4 stehen nebeneinander. Der Text in `![Vorher](a.png)` ist die Beschriftung. |
-| Codeblock `mermaid` | Ein `flowchart` wird als [Ablauf](#abläufe-und-architektur) gezeichnet, ein `sequenceDiagram` als [Ablauf zwischen Systemen](#ablauf-zwischen-systemen). Andere Diagramme erscheinen als Quelltext. |
+| Codeblock `mermaid` | Ein `flowchart` wird als [Ablauf](#abläufe-und-architektur) gezeichnet, ein `sequenceDiagram` als [Ablauf zwischen Systemen](#ablauf-zwischen-systemen), sofern es auf eine Karte passt. Andere Diagramme erscheinen als Quelltext. |
 | `<!-- Text -->` | Notizen für dich. |
 | `<!-- say: Text -->` | Diesen Text [spricht](#sprechen) die Figur. |
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |

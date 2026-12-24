@@ -65,30 +65,38 @@ function number(context, text, x, y, radius, colour) {
   rise(context, block, { x, y: y - block.size * .57, colour: over(colour), progress: 1, align: 'center' })
 }
 
-/** The words of a step of its own stand beside it. Those of an arrow stand above it, or begin at its number if they are longer. Close to an edge they turn to the other side. */
-function place(context, words, { start, end, y, back, radius }, box) {
-  const wide = widthOf(context, words), clear = radius + 10, right = box.x + box.width
-  const top = back ? y - back / 2 - heightOf(words) / 2 : y - radius * .8 - heightOf(words)
-  if (!back && wide <= Math.abs(end - start) - 2 * clear) return { x: (start + end) / 2, y: top, align: 'center' }
+/** Words keep their size if there is room for them, then they get smaller or take a second line. */
+function wording(context, text, width, pitch) {
+  const size = Math.max(least, Math.min(38, pitch * .4)), block = fit(context, text, { width, size, least, weight: 600 })
+  return block.isCut && pitch * .25 >= least ? fit(context, text, { width, lines: 2, size: pitch * .25, least, weight: 600 }) : block
+}
+
+/** The words of a step of its own stand beside it. Those of an arrow stand above it, or begin at its number if they are longer. They turn to the other side if they have more room there. */
+function placed(context, text, { start, end, y, back, radius }, box, pitch) {
+  const clear = radius + 10, inner = Math.abs(end - start) - 2 * clear, whole = wording(context, text, box.width, pitch), wide = widthOf(context, whole)
+  const topOf = words => back ? y - back / 2 - heightOf(words) / 2 : y - radius * .8 - heightOf(words)
+  if (!back && wide <= inner) return { words: whole, x: (start + end) / 2, y: topOf(whole), align: 'center' }
   const after = start + (back ? loop + 14 : clear), before = start - clear
-  const isAfter = end < start ? before - wide < box.x : after + wide <= right
-  return { x: isAfter ? after : before, y: top, align: isAfter ? 'left' : 'right' }
+  const right = { x: after, align: 'left', room: box.x + box.width - after }, left = { x: before, align: 'right', room: before - box.x }
+  const [first, second] = end < start ? [left, right] : [right, left]
+  const { room, ...side } = first.room >= Math.min(wide, second.room) ? first : second, words = wording(context, text, room, pitch)
+  return { ...side, words, y: topOf(words) }
 }
 
 export function paint(context, card, box, now) {
   const { actors, messages } = card.sequence, places = layout(context, card, box), { names, top, pitch, x } = places
-  const bottom = top + pitch * messages.length, radius = Math.min(21, Math.max(13, pitch * .24))
+  const bottom = top + pitch * messages.length, radius = Math.min(21, Math.max(11, pitch * .3))
   actors.forEach((name, i) => actor(context, names[i], x(name), { ...places, bottom }, box, card.accent, now.enter(2 + i * .4)))
   messages.forEach(({ from, to, text, reply, rating }, i) => {
     const progress = now.arrival(i), colour = ratings[rating] ?? card.accent
     if (!progress) return
     const way = { start: x(from), end: x(to), y: top + (i + alongLine) * pitch, back: from === to ? pitch * .42 : 0, isReply: reply, radius }
-    const words = fit(context, text, { width: box.width * .62, size: Math.max(least, Math.min(38, pitch * .4)), least, weight: 600 })
+    const { words, ...place } = placed(context, text, way, box, pitch)
     apart(context, () => {
       context.globalAlpha = now.light(i) * Math.min(1, progress * 3)
       line(context, { ...way, colour }, progress)
       number(context, String(i + 1), way.start, way.y - way.back, radius, colour)
-      rise(context, words, { ...place(context, words, way, box), colour: rating ? legible(colour) : ink, progress, halo: ground })
+      rise(context, words, { ...place, colour: rating ? legible(colour) : ink, progress, halo: ground })
     })
   })
 }

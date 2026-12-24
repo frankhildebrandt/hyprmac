@@ -59,7 +59,7 @@ extension Card {
         ], ["text", "before", "after"])
       return list(
         1...limit, change,
-        "Measurements before and after a change. Every one has its own scale and may have its own unit. The stage works out the result: a factor such as 7.6× from twice as much or half on, otherwise a percentage, and points between two amounts in %. Only use numbers that were measured."
+        "Measurements before and after a change. Every one has its own scale and may have its own unit. The stage works out the result: a factor such as 7.6× from twice as much or half on, otherwise a percentage. Two amounts in % that are closer together get their difference in points, without a unit. Only use numbers that were measured."
       )
     }
   }

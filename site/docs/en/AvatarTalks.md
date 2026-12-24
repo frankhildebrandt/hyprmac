@@ -406,8 +406,8 @@ hyprmacctl avatar display set '{ "size": "large", "card": { "title": "The list o
 ```
 
 The stage works out the result: a factor such as `7.6×` from twice as much or half on, otherwise
-the change as a percentage. Between two amounts in `%` it shows the percentage points. If `before`
-was 0, the result stays empty. `better` says with `lower` or `higher` what counts as an
+the change as a percentage. For amounts in `%` it shows the difference in percentage points instead
+of a percentage, without a unit. If `before` was 0, the result stays empty. `better` says with `lower` or `higher` what counts as an
 improvement, which turns green, while the opposite turns red. `goal` adds a target line. Send the
 card again with new measurements, and the bars and the result glide there.
 
@@ -503,7 +503,7 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Table, code block | Table and source code on the card. |
 | `![](picture.png)` | Alone, the picture or movie fills the display. Otherwise the picture stands on the card beside the text. The path starts at the folder of the file. |
 | Several pictures | 2 to 4 stand side by side. The text in `![Before](a.png)` is the label. |
-| Code block `mermaid` | A `flowchart` is drawn as a [flow](#processes-and-architecture), a `sequenceDiagram` as [calls between systems](#calls-between-systems). Other diagrams appear as source code. |
+| Code block `mermaid` | A `flowchart` is drawn as a [flow](#processes-and-architecture), a `sequenceDiagram` as [calls between systems](#calls-between-systems) if it fits on a card. Other diagrams appear as source code. |
 | `<!-- text -->` | Notes for you. |
 | `<!-- say: text -->` | The figure [speaks](#speech) this text. |
 | Code block `slide` | All other fields of a slide as JSON, such as gestures, effects and `commands`. |
