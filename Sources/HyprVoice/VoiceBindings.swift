@@ -50,7 +50,7 @@ extension VoiceHost {
 
   func reload() throws {
     setup.refresh()
-    try setup.loadConfiguration(VoiceSetup.config, register: keys.replace)
+    try setup.loadConfiguration(setup.config, register: keys.replace)
     hold = HoldKey()
     updateMonitor()
   }

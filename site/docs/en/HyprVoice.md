@@ -108,6 +108,9 @@ errors and **Copy** appear in an interactive panel when needed.
 Dictations are limited to five minutes. Reaching the time limit discards
 the recording.
 
+If the final transcript contains control characters, HyprVoice does not insert
+it and reports an error. Tabs become spaces.
+
 If the recording is silent or the final transcript is empty, the overlay
 and any preview disappear when you release the key. The text field and
 clipboard stay unchanged. Empty audio packets at the start or end are harmless.
@@ -172,7 +175,10 @@ If you already have an app rule, add the fields to the same `app(...)` call.
 ## Rules by app
 
 Changes to the Lua file apply to the next dictation. Errors leave the last
-valid configuration in place. `locale` sets the spoken language. `language`
+valid configuration in place. The menu, Settings and `hyprmacctl voice reload`
+then name the line and the reason, such as `config.lua:12: Unknown voice option`.
+They never show the Lua source or values from it, because it can contain keys.
+`locale` sets the spoken language. `language`
 only affects the interface. By default, HyprVoice follows macOS and falls
 back to English if none of its supported languages match.
 
@@ -193,7 +199,9 @@ app("com.apple.MobileSMS", { punctuation = "trim" })
 Use one rule for each app. For example, find Mail’s ID with
 `osascript -e 'id of app "Mail"'`. Your Mac processes the final text locally.
 
-- `replace` matches whole terms locally regardless of case. `"*"` applies everywhere.
+- `replace` matches whole terms locally regardless of case. `"*"` applies everywhere,
+  otherwise use the exact bundle ID. HyprVoice reports patterns such as
+  `"com.example.*"` as an error.
   An app rule takes precedence for the same term. When several terms start
   at the same position, the longest wins. Replacements apply once to the
   spoken text. If “Visual Studio Code” becomes “VS Code”, a separate rule
@@ -344,6 +352,9 @@ app("com.example.editor", { model = "apple-dictation", context = "local" })
 app("com.example.chat", { model = "openai", context = "cloud" })
 app("com.example.private", { context = "off" })
 ```
+
+If `~/.hyprvoice/field-context.json` is damaged or readable by other users,
+field context stays off in every app. The menu bar icon then shows a warning triangle.
 
 `option("context", ...)` accepts only `"off"` and `"local"`. The `"cloud"`
 mode requires a specific bundle ID. It does not change the selected model.

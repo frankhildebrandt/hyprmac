@@ -31,6 +31,7 @@ extension VoiceSetup {
   }
 
   /// Keep the last working setup on failure, but never reuse stale permission to send words.
+  /// The error names the line and the reason, never the source of the file.
   package func loadConfiguration(
     _ file: URL, register: ([String: [String]]) throws -> Void = { _ in }
   ) throws {
@@ -39,14 +40,16 @@ extension VoiceSetup {
     do {
       var next = try VoiceSettings.read(file)
       next.ruleFiles = (file, dictionary.file, contexts.file)
-      try register(next.carbon)
-      invalid = false
+      do { try register(next.carbon) } catch let error as CommandError {
+        throw next.unavailableShortcut(error)
+      }
+      configError = nil
       settings = next
       effective.pruneUsage()
     } catch {
-      invalid = true
+      configError = error.localizedDescription
       settingsChanged(effective)
-      throw CommandError("Check Lua configuration, LuaJIT and shortcut conflicts")
+      throw CommandError(error.localizedDescription)
     }
   }
 }

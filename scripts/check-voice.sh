@@ -39,6 +39,12 @@ for locale in en de fr es it; do
 done
 bash scripts/check-icon.sh "$bundle"
 codesign --verify --strict "$bundle"
+# The hardened runtime expects this entitlement before an app may ask for the microphone.
+[[ "$(codesign -d --entitlements - --xml "$bundle" 2>/dev/null \
+  | plutil -extract 'com\.apple\.security\.device\.audio-input' raw -o - - || true)" == true ]] || {
+  echo "Missing microphone entitlement in $bundle" >&2
+  exit 1
+}
 codesign --verify --strict "$cli"
 help="$(bash scripts/bundle-help.sh "$bundle" "$cli")"
 for action in status dictionary 'word set <target> <spelling> <variants> <sharing>' 'word remove <target> <spelling>' 'context <bundle> <mode>'; do

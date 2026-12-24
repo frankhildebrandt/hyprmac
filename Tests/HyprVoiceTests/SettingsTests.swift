@@ -213,3 +213,9 @@ func config(_ source: String) throws -> VoiceSettings {
   let spoken = "MUSTERSTRASSE, Musterstraße, Musterstraßen"
   #expect(prefs.profile(for: "mail").format(spoken) == "Hauptweg, Hauptweg, Musterstraßen")
 }
+
+@Test func replacementsForAnAppThatCanNeverMatchAreRejected() throws {
+  for bundle in ["com.example.editor ", "com.example.*", "", "**"] {
+    #expect(throws: CommandError.self) { try config("replace('\(bundle)', 'one', 'two')") }
+  }
+}

@@ -120,9 +120,10 @@ extension VoiceRuntime {
           if let action = VoiceCommand(rawValue: args[0]) {
             return try self.execute(action, remote: true)
           }
-          guard let propose = self.propose, !self.state.visible, self.opening == nil else {
-            throw CommandError("Settings unavailable")
+          guard !self.state.visible, self.opening == nil else {
+            throw CommandError("Finish or dismiss the current dictation first")
           }
+          guard let propose = self.propose else { throw CommandError("Settings unavailable") }
           try propose(args)
           return ["confirmationRequired": true]
         }

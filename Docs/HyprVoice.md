@@ -110,6 +110,9 @@ Bedarf in einem bedienbaren Fenster.
 Ein Diktat endet nach spätestens fünf Minuten. Bei Erreichen der Zeitgrenze
 verwirft HyprVoice die Aufnahme.
 
+Enthält das Endergebnis Steuerzeichen, fügt HyprVoice es nicht ein und
+meldet einen Fehler. Tabulatoren werden zu Leerzeichen.
+
 Bei Stille oder einem leeren Endergebnis schließt sich das Overlay nach
 dem Loslassen von selbst. Auch vorläufige Wörter verschwinden. Das Textfeld
 und die Zwischenablage bleiben unverändert. Leere Audiopakete am Anfang
@@ -179,7 +182,10 @@ Ergänze die Felder bei vorhandenen App-Regeln im selben `app(...)`-Aufruf.
 ## Regeln pro App
 
 Änderungen an der Lua-Datei gelten ab dem nächsten Diktat. Fehler lassen die
-letzte gültige Konfiguration aktiv. `locale` wählt die gesprochene Sprache.
+letzte gültige Konfiguration aktiv. Das Menü, die Einstellungen und
+`hyprmacctl voice reload` nennen dann Zeile und Grund, etwa
+`config.lua:12: Unknown voice option`. Den Lua-Quelltext und Werte daraus
+zeigen sie nie, weil dort Schlüssel stehen können. `locale` wählt die gesprochene Sprache.
 `language` betrifft nur die Oberfläche. Ohne Vorgabe folgt sie macOS und
 verwendet Englisch, wenn keine angebotene Sprache passt.
 
@@ -202,7 +208,8 @@ Eine Regel pro App genügt. Die ID von Mail findest du zum Beispiel mit
 erfolgt auf dem Mac.
 
 - `replace` ersetzt ganze Begriffe lokal und unabhängig von der Großschreibung.
-  `"*"` gilt überall. Bei gleichem Begriff gewinnt die Regel der App.
+  `"*"` gilt überall, sonst ist die exakte Bundle-ID nötig. Muster wie
+  `"com.example.*"` meldet HyprVoice als Fehler. Bei gleichem Begriff gewinnt die Regel der App.
   Beginnen mehrere Begriffe an derselben Stelle, gilt der längste.
   Jede Ersetzung gilt einmal für den gesprochenen Text. So bleibt „VS Code“
   als Ersatz für „Visual Studio Code“ auch bei einer eigenen Regel für „Code“ erhalten.
@@ -354,6 +361,9 @@ app("com.example.editor", { model = "apple-dictation", context = "local" })
 app("com.example.chat", { model = "openai", context = "cloud" })
 app("com.example.private", { context = "off" })
 ```
+
+Ist `~/.hyprvoice/field-context.json` beschädigt oder für andere Benutzer
+lesbar, bleibt der Feldkontext in allen Apps aus. Das Menüleistensymbol zeigt dann ein Warndreieck.
 
 Für `option("context", ...)` sind nur `"off"` und `"local"` erlaubt.
 `"cloud"` erfordert eine einzelne Bundle-ID. HyprVoice wählt dadurch
