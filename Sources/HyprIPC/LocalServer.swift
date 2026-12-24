@@ -43,19 +43,10 @@ package final class LocalServer {
     }
     var ready = false
     defer { if !ready { Self.releaseLock(lock) } }
-    if lstat(path, &info) == 0 {
-      guard (info.st_mode & S_IFMT) == S_IFSOCK else {
-        throw CommandError("Unexpected socket path")
-      }
-      unlink(path)
+    if lstat(path, &info) == 0, (info.st_mode & S_IFMT) != S_IFSOCK {
+      throw CommandError("Unexpected socket path")
     }
-    let fd = try LocalSocket.open(path, listening: true)
-    guard chmod(path, 0o600) == 0, listen(fd, 16) == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0,
-      lstat(path, &info) == 0
-    else {
-      close(fd)
-      throw CommandError("Cannot listen")
-    }
+    let fd = try Self.publish(path, preparedAt: root + "/control.new", as: &info)
     let limit = DispatchSemaphore(value: 16)
     source = DispatchSource.makeReadSource(
       fileDescriptor: fd, queue: DispatchQueue(label: "HyprIPC.accept"))
@@ -100,6 +91,23 @@ package final class LocalServer {
     }
     ready = true
     source.resume()
+  }
+
+  /// Clients see the socket only when it is private and accepts them. Until then they find none, or
+  /// one that nobody answers, and try again.
+  private static func publish(_ path: String, preparedAt draft: String, as info: inout stat) throws
+    -> Int32
+  {
+    unlink(draft)
+    let fd = try LocalSocket.open(draft, listening: true)
+    guard chmod(draft, 0o600) == 0, listen(fd, 16) == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0,
+      lstat(draft, &info) == 0, rename(draft, path) == 0
+    else {
+      close(fd)
+      unlink(draft)
+      throw CommandError("Cannot listen")
+    }
+    return fd
   }
 
   /// A concurrent process launch can briefly retain a duplicate of this descriptor.
