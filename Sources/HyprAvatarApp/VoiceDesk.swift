@@ -70,12 +70,29 @@ package final class VoiceDesk: Sendable {
     }
   }
 
-  func unlock(_ keys: [VoiceService: String]) {
+  func unlock(_ keys: [VoiceService: VoiceKey]) {
     work.withLock { ($0.keys, $0.failure) = (keys, nil) }
   }
 
-  var failure: String? { work.withLock(\.failure) }
+  /// Why the last sentence failed, or why there is no key for one.
+  var failure: String? {
+    work.withLock {
+      if case .unreadable(let reason)? = $0.entry { reason } else { $0.failure }
+    }
+  }
+
+  /// Nobody has entered a key yet.
+  var lacksKey: Bool { work.withLock { $0.entry == nil } }
   var hasKey: Bool { work.withLock { $0.key != nil } }
+
+  /// Whether macOS still asks if the app may read the key. A film learns the answer from the stage.
+  func awaitsKey() -> Bool {
+    if let stage, work.withLock({ $0.entry == .requested }) {
+      let keys = stage.work.withLock(\.keys)
+      work.withLock { $0.keys = keys }
+    }
+    return work.withLock { $0.entry == .requested }
+  }
 
   /// The length of every sentence that is ready, in seconds.
   var lengths: [Line: Double] { work.withLock { $0.ready.mapValues(\.recording.seconds) } }

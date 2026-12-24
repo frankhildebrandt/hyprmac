@@ -116,10 +116,13 @@ package typealias FilmShoot =
 }
 
 extension FilmTalk {
-  /// Wait for every sentence and the times of its words, however long that takes. If the voice fails, half of the
-  /// film would be silent.
+  /// Wait for the key, for every sentence and for the times of its words, however long that takes. If the voice fails,
+  /// half of the film would be silent.
   func waitForVoice() async throws {
     defer { voice.stop() }
+    guard !deck.words.isEmpty else { return }
+    while voice.awaitsKey() { try await Task.sleep(for: .milliseconds(200)) }
+    if !voice.hasKey, let failure = voice.failure { throw CommandError(failure) }
     while voice.lacks(deck.words) {
       voice.fetch(deck.words)
       try await Task.sleep(for: .milliseconds(200))

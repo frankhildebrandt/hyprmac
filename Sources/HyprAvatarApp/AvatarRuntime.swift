@@ -13,7 +13,7 @@ import HyprIPC
   private let picture: @MainActor () async throws -> Data
   private let voices: VoiceDesk
   /// The keys from the keychain or the menu.
-  private var enteredKeys: [VoiceService: String] = [:]
+  private var enteredKeys: [VoiceService: VoiceKey] = [:]
   /// Without a sound it only stops the last one.
   private let play: @MainActor (Data?) -> Void
   private let watcher = ConfigWatch()
@@ -47,7 +47,8 @@ import HyprIPC
   /// Who speaks at the moment. Missing if the figure stays silent.
   package var voice: Voice? { state?.voice ?? settings.voice }
 
-  package var lacksVoiceKey: Bool { voice != nil && !voices.hasKey }
+  /// A key that the app only cannot read is not missing.
+  package var lacksVoiceKey: Bool { voice != nil && voices.lacksKey }
 
   package var addons: [AddonManifest] { desk.sorted.map(\.manifest) }
 
@@ -132,8 +133,8 @@ import HyprIPC
     }
   }
 
-  /// The user has entered a key, or the app has found it. An open talk gets its voice at once.
-  package func useVoiceKey(_ key: String?, for service: VoiceService) {
+  /// The user has entered a key, or the keychain has answered. An open talk gets its voice at once.
+  package func useVoiceKey(_ key: VoiceKey?, for service: VoiceService) {
     enteredKeys[service] = key
     unlockVoice()
     voices.fetch(state?.deck?.words ?? [])
@@ -141,7 +142,7 @@ import HyprIPC
 
   /// A key in the configuration goes first.
   private func unlockVoice() {
-    voices.unlock(enteredKeys.merging(settings.voiceKeys) { $1 })
+    voices.unlock(enteredKeys.merging(settings.voiceKeys.mapValues(VoiceKey.known)) { $1 })
   }
 
   /// Say something with a new key. If that fails, a notice names the reason.

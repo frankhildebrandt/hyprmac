@@ -9,7 +9,7 @@ struct Take {
 /// All sentences of one voice, and what is still on its way.
 struct VoiceWork {
   var voice: Voice?
-  var keys: [VoiceService: String] = [:]
+  var keys: [VoiceService: VoiceKey] = [:]
   var running: Set<Line> = []
   var ready: [Line: Take] = [:]
   var listening: Set<Line> = []
@@ -19,7 +19,8 @@ struct VoiceWork {
   var wanted: Set<Line> = []
   var failure: String?
 
-  var key: String? { voice.flatMap { keys[$0.service] } }
+  var entry: VoiceKey? { voice.flatMap { keys[$0.service] } }
+  var key: String? { if case .known(let key)? = entry { key } else { nil } }
 
   mutating func keep(_ sentence: Line, _ take: Take, limit: Int) {
     if ready.updateValue(take, forKey: sentence) == nil { order.append(sentence) }

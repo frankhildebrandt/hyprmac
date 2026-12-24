@@ -83,6 +83,11 @@ extension Recording {
   }
 }
 
+/// A key that somebody has entered.
+extension VoiceKey: ExpressibleByStringLiteral {
+  public init(stringLiteral key: String) { self = .known(key) }
+}
+
 /// A sentence without a direction.
 extension Line: ExpressibleByStringLiteral {
   public init(stringLiteral text: String) { self = Line.all(in: text)[0] }

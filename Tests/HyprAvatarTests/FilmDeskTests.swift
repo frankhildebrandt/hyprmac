@@ -293,6 +293,41 @@ private func talk(_ sentences: String...) -> Message {
   #expect(google.requests.count < 20)
 }
 
+/// macOS may still ask whether the app can read the key. Without an answer the film would be silent.
+@MainActor @Test func aFilmWaitsUntilTheKeyMayBeRead() async throws {
+  let studio = try speaking(FakeGoogle())
+  defer { studio.fixture.close() }
+  let runtime = studio.fixture.runtime
+  runtime.useVoiceKey(.requested, for: .cloud)
+  try studio.export(talk("Guten Tag."))
+  try await Task.sleep(for: .milliseconds(500))
+  #expect(studio.fixture.shoots.isEmpty && studio.has("running"))
+  runtime.useVoiceKey("secret", for: .cloud)
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let shoot = try #require(studio.fixture.shoots.first)
+  #expect(shoot.talk.script().sound.parts.count == 1)
+  shoot.end(nil)
+}
+
+@MainActor @Test func aFilmWithoutWordsNeedsNoKey() async throws {
+  let studio = try speaking(FakeGoogle())
+  defer { studio.fixture.close() }
+  studio.fixture.runtime.useVoiceKey(.requested, for: .cloud)
+  try studio.export()
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  studio.fixture.shoots.first?.end(nil)
+}
+
+@MainActor @Test func aKeyThatCannotBeReadEndsTheFilmWithItsReason() async throws {
+  let studio = try speaking(FakeGoogle())
+  defer { studio.fixture.close() }
+  studio.fixture.runtime.useVoiceKey(.requested, for: .cloud)
+  try studio.export(talk("Guten Tag."))
+  studio.fixture.runtime.useVoiceKey(.unreadable("Keychain: denied"), for: .cloud)
+  #expect(await eventually { studio.has("failed") || !studio.fixture.shoots.isEmpty })
+  #expect(try studio.status?["error"] as? String == "Keychain: denied")
+}
+
 /// Without a network an answer can come before the film looks for it the first time.
 @MainActor @Test func aVoiceThatFailsAtOnceNeverLeadsToASilentFilm() async throws {
   let google = FakeGoogle()

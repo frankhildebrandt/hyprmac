@@ -1,6 +1,7 @@
 import Foundation
 import HyprAvatarControl
 import HyprIPC
+import Security
 import Testing
 
 @testable import HyprAvatarApp
@@ -292,4 +293,34 @@ func aFaultyConfigurationDoesNotRevealTheKey(_ config: String) throws {
 @Test(arguments: ["", "two words", "schlüssel", String(repeating: "a", count: 513)])
 func aKeyIsOnePrintableWord(_ key: String) {
   #expect(throws: CommandError.self) { try VoiceKeychain.validated(key) }
+}
+
+@Test func onlyAMissingEntryOfTheKeychainMeansThatThereIsNoKey() throws {
+  #expect(try VoiceKeychain.key(errSecItemNotFound, nil) == nil)
+  #expect(try VoiceKeychain.key(errSecSuccess, Data("secret".utf8)) == "secret")
+  #expect(throws: CommandError.self) { try VoiceKeychain.key(errSecUserCanceled, nil) }
+  let damaged = #expect(throws: CommandError.self) {
+    try VoiceKeychain.key(errSecSuccess, Data("two words".utf8))
+  }
+  #expect(damaged?.message.contains("two words") == false)
+}
+
+/// The app must not ask for a new key if one is stored that it only cannot read.
+@MainActor @Test func aKeyThatCannotBeReadIsNamedAndNotMissing() async throws {
+  let google = FakeGoogle()
+  let fixture = try speaking(google)
+  defer { fixture.close() }
+  let runtime = fixture.runtime
+  runtime.useVoiceKey(nil, for: .cloud)
+  #expect(runtime.lacksVoiceKey)
+  runtime.useVoiceKey(.unreadable("Keychain: denied"), for: .cloud)
+  #expect(!runtime.lacksVoiceKey)
+  let voice = try #require(try runtime.execute(["avatar.status"])["voice"] as? Message)
+  #expect(voice["error"] as? String == "Keychain: denied" && voice["hasKey"] as? Bool == false)
+  runtime.tryVoice("Hallo!", problem: "The voice does not work")
+  #expect(await eventually { fixture.shown.last?.notices?.isEmpty == false })
+  #expect(fixture.shown.last?.notices?.first?.text == "Keychain: denied")
+  #expect(fixture.shown.last?.speech == nil && google.requests.isEmpty)
+  runtime.useVoiceKey("secret", for: .cloud)
+  #expect((try runtime.execute(["avatar.status"])["voice"] as? Message)?["error"] == nil)
 }
