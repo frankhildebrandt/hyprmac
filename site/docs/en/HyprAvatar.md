@@ -109,6 +109,19 @@ and `stageError` gives the reason.
 
 The chapter [Talks with HyprAvatar](AvatarTalks.md) covers slides, cards, talks, speech and films.
 
+### Menu
+
+The menu follows the things on the stage. It reads the current state when it opens: A check
+mark shows what is on, and what is not possible right now is grey.
+
+| Menu | Content |
+| --- | --- |
+| **HyprAvatar** | Install add-ons, configuration, quit. |
+| **Stage** | Light, camera, room, props, effects, photo and reset. A prop with a check mark is on the stage, a click takes it off again. |
+| **Figure** | Appearance, mood, gestures, microphone and stop speaking. |
+| **Voice** | Choose the [model, language and voice](AvatarTalks.md#voice), enter the key. |
+| **Presentation** | Open, turn pages, play, end, single slides, design and export. |
+
 ### Camera and window
 
 `auto` is the default. The framing follows the size of the figure, the display, all props and
@@ -176,7 +189,7 @@ hyprmacctl avatar scene set '{ "backdrop": "holodeck", "ambient": 0.3 }'
 ### Photo as backdrop
 
 A photo fills the wall and floor behind the scene without distortion. Choose
-**Photo as Backdrop…** in the **Scene** menu or pass the absolute path:
+**Photo as Backdrop…** in the **Stage** menu or pass the absolute path:
 
 ```sh
 hyprmacctl avatar photo set '{ "file": "/Users/me/Pictures/bay.jpg" }'
@@ -314,7 +327,7 @@ the script with its whole path in `~/.claude/settings.json`:
 
 An add-on is a figure, a room or a prop. The repository contains three
 [examples](../../../Examples/avatar-addons): a lucky wheel, a tin robot and a
-gallery. Choose **Install Add-on…** in the **Add-ons** menu or pass the absolute
+gallery. Choose **Install Add-on…** in the **HyprAvatar** menu or pass the absolute
 path of the folder:
 
 ```sh

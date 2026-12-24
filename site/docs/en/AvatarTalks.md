@@ -9,7 +9,7 @@ and camera. It also covers [effects](HyprAvatar.md#effects) and [notices](HyprAv
 
 A glass plate beside the figure shows slides, charts and screenshots in their own
 colors. In a portrait window it floats above the figure. Choose **Show Slide…** in
-the **Scene** menu or pass the absolute path:
+the **Presentation** menu or pass the absolute path:
 
 ```sh
 hyprmacctl avatar display set '{ "file": "/Users/me/Slides/sales.png" }'
@@ -314,8 +314,8 @@ restart. At its end it lights up and a wave runs through the grid. In a talk wit
 ## Talks
 
 A talk is a row of slides on a large display. The easiest way is a PDF, for example
-from Keynote or PowerPoint: Choose **Open Presentation…** in the **Scene** menu or pass the
-absolute path. Every page becomes a slide. A line below the display shows how far
+from Keynote or PowerPoint: Choose **Open Presentation…** in the **Presentation** menu or
+pass the absolute path. Every page becomes a slide. A line below the display shows how far
 you have come.
 
 ```sh
@@ -521,7 +521,7 @@ is the file in its place.
 - Only one film or PDF is made at a time. If you quit the app, the unfinished one is lost.
 
 On an Apple Silicon Mac, an export in 1920 × 1080 with 30 pictures per second takes about half
-as long as the talk. In the menu it is under **Scene → Export as Film…**.
+as long as the talk. In the menu it is under **Presentation → Export as Film…**.
 
 ## Slides as a PDF
 
@@ -547,7 +547,7 @@ also work as for a film.
 - The text of the cards can be searched and copied in the PDF.
 - `say`, `notes` and `commands` are not in the PDF, so the export does not wait for the voice.
 
-In the menu it is under **Scene → Export Slides as PDF…**.
+In the menu it is under **Presentation → Export Slides as PDF…**.
 
 ## Speech
 
@@ -567,7 +567,7 @@ of speaking. Gestures, slides and effects can play at the same time.
 ### Speak through the figure
 
 The figure can also move its lips to your own voice, for example in a video call or a
-recording. Choose **HyprAvatar → Lips Follow the Microphone** in the menu or call the
+recording. Choose **Figure → Lips Follow the Microphone** in the menu or call the
 command:
 
 ```sh

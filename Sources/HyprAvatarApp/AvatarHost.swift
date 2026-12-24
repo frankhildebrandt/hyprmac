@@ -35,10 +35,11 @@ import HyprWindowing
   private var unlocked: Set<VoiceService> = []
   private let keychain = DispatchQueue(label: "keychain", qos: .userInitiated)
   private var speaking: Voice?
-  private var listed: [AddonManifest]?
   private var focused: FocusedKeys?
   private let loudspeaker = Loudspeaker()
-  private lazy var menu = AvatarMenu { [weak self] in self?.choose($0) }
+  private lazy var menu = AvatarMenu(
+    sections: { [weak self] in self?.runtime.actions.map(MenuSection.all) ?? [] },
+    send: { [weak self] in self?.choose($0) })
   private lazy var microphone = Microphone(
     heard: { [weak self] in self?.window.stage.hear($0) },
     failed: { [weak self] in self?.report($0) })
@@ -151,14 +152,13 @@ import HyprWindowing
   }
 
   private func present(_ state: StageState) {
-    if shown != runtime.settings || listed != runtime.addons || speaking != runtime.voice {
+    if shown != runtime.settings || speaking != runtime.voice {
       if shown != nil { unlockVoice() }
-      (shown, listed, speaking) = (runtime.settings, runtime.addons, runtime.voice)
+      (shown, speaking) = (runtime.settings, runtime.voice)
       focused = try? FocusedKeys(runtime.settings.shortcuts.local)
-      menu.update(runtime.settings, addons: runtime.addons, voice: runtime.voice)
+      NSApp.mainMenu = menu.bar()
     }
     window.stage.show(state)
-    menu.isListening = state.microphone == true
     microphone.listen(state.microphone == true)
   }
 
