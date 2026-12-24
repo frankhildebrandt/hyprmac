@@ -51,7 +51,7 @@ import Observation
       } else {
         let connection: T3Connection
         do {
-          connection = try T3Connection(client: make(url, profile), endpoint: url, desktop: desktop)
+          connection = try T3Connection(client: make(url), endpoint: url, desktop: desktop)
         } catch {
           throw CommandError("Invalid or unavailable T3 endpoint")
         }
@@ -60,9 +60,7 @@ import Observation
       }
       return ["accepted": true]
     }
-    guard let tab = window.selectedTab,
-      case .t3(let id) = tab.content, (tab.pin?.workspace ?? profile) == profile
-    else {
+    guard let tab = window.selectedTab, case .t3(let id) = tab.content else {
       if command == .statusT3 { return connectionStatus(current) }
       throw CommandError("Select a T3 tab in its original profile")
     }
@@ -117,9 +115,7 @@ import Observation
         else { throw CommandError("Unknown T3 thread key") }
         return try open(entry.item.id, current.endpoint)
       case .sendT3:
-        guard current.canSend(tab.id), UUID(uuidString: args[2]) == tab.id,
-          view.history?.thread.id == id
-        else {
+        guard current.canSend(tab.id), UUID(uuidString: args[2]) == tab.id else {
           throw CommandError("Refresh the selected T3 tab before sending")
         }
         return try current.write(args[3], to: .thread(id, tab.id))

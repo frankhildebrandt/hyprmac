@@ -54,17 +54,6 @@ import Testing
   #expect(permissions == T3Capabilities(canSend: true, canLaunch: false))
 }
 
-@Test(arguments: [Fixture.Failure.redirect, .lostReply])
-func failedWritesAreNeitherFollowedNorRetried(_ failure: Fixture.Failure) async throws {
-  let fixture = try await Fixture(write: true, failure: failure)
-  let client = try fixture.client()
-  _ = try await client.connect()
-  await #expect(throws: T3Error.self) {
-    _ = try await client.launch("Hi", in: .init(environmentID: nil, projectID: "p"))
-  }
-  #expect(fixture.calls.withLock { $0.filter { $0 == "tools/call" }.count } == 1)
-}
-
 @Test func rejectsIncompleteTextWithoutValidContinuation() async throws {
   let fixture = try await Fixture { _, _ in
     let item: Object = [

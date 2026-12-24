@@ -92,8 +92,8 @@ implementation](https://github.com/pingdotgg/t3code/blob/11bf6265d4f81c7c21274c7
 | `threads(project:cursor:)` | Lists threads in a specified project, including subagents, status, and `readOnly`. |
 | `threadSummaries(cursor:)` | Returns the title, project ID, and validated web link for threads across all projects in the connected environment, including subagents. |
 | `read(_:before:)` | Returns the latest page with `nil` and older pages with `earlierPosition`. Messages are in chronological order. |
-| `send(_:to:)` | Rechecks whether the thread is writable and sends an explicit text message. |
-| `launch(_:in:)` | Starts a thread with a message in the specified project and returns its ID. |
+| `send(_:to:clientRequestID:)` | Rechecks whether the thread is writable and sends an explicit text message. |
+| `launch(_:in:clientRequestID:)` | Starts a thread with a message in the specified project and returns its ID. |
 
 For local search, the client requests up to 100 entries per page over the existing session.
 Search text stays local. The client fetches no messages. Use `projects(cursor:)` for project
@@ -114,8 +114,8 @@ are rejected. Input and destination are each limited to 16,384 UTF-8 bytes.
 For the title required by T3, the client takes up to 72 characters from the first nonempty
 line. The message itself stays unchanged.
 
-Project and thread IDs remain separate from the environment ID. A missing `environmentID` refers to the
-configured server. For explicitly specified linked environments, the client passes the
+Projects always belong to the configured server. Thread IDs remain separate from the environment ID. A missing
+`environmentID` refers to the configured server. For threads in linked environments, the client passes the
 identifier unchanged to T3. Percent signs and colons are part of the IDs.
 
 For running tasks, the interface can read the latest page again and evaluate `thread.status`. For truncated
@@ -133,8 +133,7 @@ from external sources.
 
 ## Unconfirmed requests
 
-For each new request, the caller generates a UUID and passes it as `clientRequestID` to `send` or `launch`. The short forms
-generate their own UUID. While `send` is still checking whether the thread is writable, cancellation
+For each new request, the caller generates a UUID and passes it as `clientRequestID` to `send` or `launch`. While `send` is still checking whether the thread is writable, cancellation
 or a read error means no message has been sent yet. Once the write call begins, T3 may already
 have accepted the request. A valid receipt survives a later cancellation.
 

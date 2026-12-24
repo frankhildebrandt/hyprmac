@@ -15,7 +15,7 @@ import Testing
     var issued = false
     let runtime = BrowserRuntime(
       environment: env,
-      makeT3Client: { [original] _, _ in
+      makeT3Client: { [original] _ in
         defer { issued = true }
         return issued ? TestT3Client() : original
       }, present: { _, _, _ in })

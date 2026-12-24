@@ -19,7 +19,7 @@ private let status = ["browser.t3.status", "Docs"]
   defer { try? FileManager.default.removeItem(at: env.root) }
   let client = TestT3Client()
   let runtime = BrowserRuntime(
-    environment: env, makeT3Client: { _, _ in client }, discoverT3: discoverT3,
+    environment: env, makeT3Client: { _ in client }, discoverT3: discoverT3,
     present: { _, _, _ in })
   try runtime.start(waitingForActivation: true)
   defer { runtime.stop() }

@@ -111,8 +111,8 @@ und dessen [OAuth-Implementierung](https://github.com/pingdotgg/t3code/blob/11bf
 | `threads(project:cursor:)` | Listet Threads eines expliziten Projekts samt Unteragenten, Status und `readOnly`. |
 | `threadSummaries(cursor:)` | Liefert Titel, Projekt-ID und geprüften Weblink für Threads aller Projekte der verbundenen Umgebung einschließlich Unteragenten. |
 | `read(_:before:)` | Liefert die neueste Seite mit `nil`, ältere Seiten mit `earlierPosition`. Nachrichten stehen chronologisch. |
-| `send(_:to:)` | Prüft die Schreibbarkeit des Threads erneut und sendet eine explizite Textnachricht. |
-| `launch(_:in:)` | Startet einen Thread mit Nachricht im angegebenen Projekt und liefert seine ID. |
+| `send(_:to:clientRequestID:)` | Prüft die Schreibbarkeit des Threads erneut und sendet eine explizite Textnachricht. |
+| `launch(_:in:clientRequestID:)` | Startet einen Thread mit Nachricht im angegebenen Projekt und liefert seine ID. |
 
 Für die lokale Suche fordert der Client über die bestehende Sitzung je
 Seite bis zu 100 Einträge an. Suchtext bleibt lokal, Nachrichten werden
@@ -136,10 +136,10 @@ Eingabe und Ziel sind auf je 16.384 UTF-8-Bytes begrenzt.
 Für den von T3 benötigten Titel übernimmt der Client bis zu 72 Zeichen
 der ersten nicht leeren Zeile. Die Nachricht selbst bleibt unverändert.
 
-Projekt- und Thread-IDs bleiben getrennt von der Umgebungs-ID. Eine
-fehlende `environmentID` bezeichnet den konfigurierten Server. Bei explizit
-angegebenen verknüpften Umgebungen gibt der Client die Kennung unverändert
-an T3 weiter. Prozentzeichen und Doppelpunkte sind Bestandteile der IDs.
+Projekte gehören immer zum konfigurierten Server. Thread-IDs bleiben
+getrennt von der Umgebungs-ID. Eine fehlende `environmentID` bezeichnet
+den konfigurierten Server. Bei Threads aus verknüpften Umgebungen gibt der
+Client die Kennung unverändert an T3 weiter. Prozentzeichen und Doppelpunkte sind Bestandteile der IDs.
 
 Bei laufenden Aufträgen kann die Oberfläche die jüngste Seite erneut lesen
 und `thread.status` auswerten. Der Client folgt bei gekürzten Nachrichten
@@ -163,9 +163,9 @@ als `T3Error` oder `CancellationError` ohne fremde Meldungstexte.
 ## Unbestätigte Aufträge
 
 Für jeden neuen Auftrag erzeugt der Aufrufer eine UUID und übergibt sie
-als `clientRequestID` an `send` oder `launch`. Die Kurzformen erzeugen
-selbst eine UUID. Solange `send` nur die Schreibbarkeit des Threads prüft,
-hat ein Abbruch oder Lesefehler noch keine Nachricht ausgelöst. Sobald der
+als `clientRequestID` an `send` oder `launch`. Solange `send` nur die
+Schreibbarkeit des Threads prüft, hat ein Abbruch oder Lesefehler noch
+keine Nachricht ausgelöst. Sobald der
 Schreibaufruf begonnen hat, kann T3 den Auftrag bereits angenommen haben.
 Eine gültige Quittung bleibt auch bei einem späteren Abbruch erhalten.
 

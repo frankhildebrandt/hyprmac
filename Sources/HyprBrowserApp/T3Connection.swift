@@ -52,7 +52,6 @@ import Observation
     guard !earlier || cursor != nil else { throw CommandError("No earlier messages") }
     run {
       let page = try await self.client.read(id, before: cursor)
-      guard page.thread.id == id else { throw T3Error.invalidResponse }
       let messages = page.messages + (previous?.messages ?? [])
       guard Set(messages.map(\.position)).count == messages.count else {
         throw T3Error.invalidResponse

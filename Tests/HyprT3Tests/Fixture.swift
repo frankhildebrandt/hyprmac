@@ -70,7 +70,7 @@ final class Fixture: Sendable {
 
   func client() throws -> T3MCPClient {
     let url = try #require(URL(string: origin + "/mcp"))
-    return try T3MCPClient(endpoint: url, profileID: UUID()) { [self] url in
+    return try T3MCPClient(endpoint: url) { [self] url in
       let query = parameters(url.query())
       #expect(url.absoluteString.hasPrefix(origin + "/oauth/mcp/authorize?"))
       #expect(query["client_id"] == "public")

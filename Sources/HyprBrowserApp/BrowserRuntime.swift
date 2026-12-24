@@ -7,7 +7,7 @@ import HyprT3
 
 @MainActor package final class BrowserRuntime {
   package typealias Activity = (loadedPages: Int, visible: [UUID], tiled: [UUID])
-  package typealias MakeT3Client = @MainActor (URL, UUID) throws -> any T3Client
+  package typealias MakeT3Client = @MainActor (URL) throws -> any T3Client
   let connections: T3Connections
   private let makeT3Client: MakeT3Client
   private let environment: BrowserEnvironment
@@ -28,13 +28,13 @@ import HyprT3
     activity: @escaping () -> Activity = { (0, [], []) },
     canPin: @escaping (BrowserTab) -> Bool = { _ in true },
     register: @escaping ([String: [String]]) throws -> Void = { _ in },
-    makeT3Client: MakeT3Client? = nil,
+    makeT3Client: @escaping MakeT3Client = { _ in throw T3Error.unavailable },
     discoverT3: @escaping DiscoverT3 = { nil },
     present: @escaping (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   ) {
     self.environment = environment
     connections = T3Connections(discover: discoverT3)
-    self.makeT3Client = makeT3Client ?? { _, _ in throw T3Error.unavailable }
+    self.makeT3Client = makeT3Client
     self.present = present
     self.current = current
     self.canPin = canPin

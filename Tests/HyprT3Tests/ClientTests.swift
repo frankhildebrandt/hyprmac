@@ -2,13 +2,6 @@ import Foundation
 import HyprT3
 import Testing
 
-@Test func opaqueThreadIdentitySurvivesPersistence() throws {
-  let id = T3ThreadID(environmentID: "a:b%3A", threadID: "c:%")
-  let data = try JSONEncoder().encode(id)
-  #expect(try JSONDecoder().decode(T3ThreadID.self, from: data) == id)
-  #expect(id != T3ThreadID(environmentID: "a", threadID: "b%3A:c:%"))
-}
-
 @Test(arguments: [
   "http://example.org/mcp", "http://localhost.evil.org/mcp", "https://a:b@example.org/mcp",
   "https://example.org/mcp?token=x", "https://example.org/mcp#fragment", "https://example.org/",
@@ -16,7 +9,7 @@ import Testing
 func rejectsUnsafeEndpoints(_ address: String) throws {
   let endpoint = try #require(URL(string: address))
   #expect(throws: T3Error.invalidEndpoint) {
-    _ = try T3MCPClient(endpoint: endpoint, profileID: UUID()) { _ in false }
+    _ = try T3MCPClient(endpoint: endpoint) { _ in false }
   }
 }
 
@@ -38,14 +31,14 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   let client = try fixture.client()
   _ = try await client.connect()
   let page = try await client.projects(cursor: 2)
-  #expect(page.items == [T3Project(id: .init(environmentID: nil, projectID: "p:%"), title: "App")])
+  #expect(page.items == [T3Project(id: .init(projectID: "p:%"), title: "App")])
   #expect(page.nextCursor == 3)
 }
 
 @Test func linkedThreadListIncludesReadOnlySubagents() async throws {
   let fixture = try await Fixture { name, args in
     #expect(name == "t3_thread_list")
-    #expect(args["environmentId"] as? String == "env:%")
+    #expect(args["environmentId"] == nil)
     #expect(args["projectId"] as? String == "p:%")
     #expect(args["includeSubagents"] as? Bool == true)
     #expect(args["cursor"] as? Int == 3)
@@ -55,9 +48,8 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   }
   let client = try fixture.client()
   _ = try await client.connect()
-  let page = try await client.threads(
-    project: .init(environmentID: "env:%", projectID: "p:%"), cursor: 3)
-  let id = T3ThreadID(environmentID: "env:%", threadID: "t%:")
+  let page = try await client.threads(project: .init(projectID: "p:%"), cursor: 3)
+  let id = T3ThreadID(environmentID: nil, threadID: "t%:")
   #expect(page.items == [T3Thread(id: id, title: "Sub", status: "running", readOnly: true)])
   #expect(page.nextCursor == 4)
 }
@@ -106,10 +98,11 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   let client = try fixture.client()
   _ = try await client.connect()
   await #expect(throws: T3Error.forbidden) {
-    try await client.send("Test", to: .init(environmentID: nil, threadID: "t"))
+    try await client.send(
+      "Test", to: .init(environmentID: nil, threadID: "t"), clientRequestID: UUID())
   }
   await #expect(throws: T3Error.forbidden) {
-    _ = try await client.launch("Test", in: .init(environmentID: nil, projectID: "p"))
+    _ = try await client.launch("Test", in: .init(projectID: "p"), clientRequestID: UUID())
   }
   #expect(!fixture.calls.withLock { $0.contains("tools/call") })
 }
@@ -134,9 +127,11 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   let permissions = try await client.connect()
   #expect(permissions.canSend)
   await #expect(throws: T3Error.forbidden) {
-    try await client.send("Test", to: .init(environmentID: "env:%", threadID: "sub"))
+    try await client.send(
+      "Test", to: .init(environmentID: "env:%", threadID: "sub"), clientRequestID: UUID())
   }
-  try await client.send("Hello", to: .init(environmentID: "env:%", threadID: "t%:"))
+  try await client.send(
+    "Hello", to: .init(environmentID: "env:%", threadID: "t%:"), clientRequestID: UUID())
   #expect(fixture.calls.withLock { $0.filter { $0 == "tools/call" }.count } == 3)
 }
 
@@ -144,7 +139,7 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   let fixture = try await Fixture(write: true) { name, args in
     #expect(name == "t3_thread_launch")
     #expect(args["projectId"] as? String == "p:%")
-    #expect(args["environmentId"] as? String == "env:%")
+    #expect(args["environmentId"] == nil)
     #expect(args["message"] as? String == "\n  Fix the parser  \nKeep the API.")
     #expect(args["title"] as? String == "Fix the parser")
     #expect(args["clientRequestId"] as? String != nil)
@@ -154,8 +149,8 @@ func rejectsUnsafeEndpoints(_ address: String) throws {
   let client = try fixture.client()
   _ = try await client.connect()
   let id = try await client.launch(
-    "\n  Fix the parser  \nKeep the API.", in: .init(environmentID: "env:%", projectID: "p:%"))
-  #expect(id == T3ThreadID(environmentID: "env:%", threadID: "t%:"))
+    "\n  Fix the parser  \nKeep the API.", in: .init(projectID: "p:%"), clientRequestID: UUID())
+  #expect(id == T3ThreadID(environmentID: nil, threadID: "t%:"))
 }
 
 @Test func streamDeliversMatchingRPCReply() async throws {

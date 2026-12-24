@@ -47,7 +47,7 @@ actor TestT3Client: T3Client {
   func projects(cursor: Int?) -> T3Page<T3Project> {
     projectCursors.append(cursor)
     return .init(
-      items: [.init(id: .init(environmentID: nil, projectID: "work"), title: "Work")],
+      items: [.init(id: .init(projectID: "work"), title: "Work")],
       nextCursor: nil)
   }
   func threads(project: T3ProjectID, cursor: Int?) -> T3Page<T3Thread> {
@@ -74,7 +74,7 @@ actor TestT3Client: T3Client {
   var lookups: [UUID] = []
   func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup {
     lookups.append(clientRequestID)
-    return .found(.init(environmentID: project.environmentID, threadID: "recovered"))
+    return .found(.init(environmentID: nil, threadID: "recovered"))
   }
   var loseReceipt = false
   func dropReceipts() { loseReceipt = true }
@@ -82,7 +82,6 @@ actor TestT3Client: T3Client {
     requests.append(request)
     if loseReceipt { throw T3Error.unconfirmed(clientRequestID: request) }
   }
-  func send(_ message: String, to id: T3ThreadID) { Issue.record("Missing request ID") }
   func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
     try checkReceipt(clientRequestID)
     sent.append(id)
@@ -91,9 +90,6 @@ actor TestT3Client: T3Client {
     -> T3ThreadID
   {
     try checkReceipt(clientRequestID)
-    return launch(message, in: project)
-  }
-  func launch(_ message: String, in project: T3ProjectID) -> T3ThreadID {
-    .init(environmentID: project.environmentID, threadID: "new")
+    return .init(environmentID: nil, threadID: "new")
   }
 }

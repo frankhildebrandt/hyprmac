@@ -3,11 +3,10 @@ import Foundation
 public actor T3MCPClient: T3Client {
   public typealias OpenBrowser = @MainActor @Sendable (URL) -> Bool
 
-  public let profileID: UUID
   private let endpoint: URL
   private let openBrowser: OpenBrowser
 
-  public init(endpoint: URL, profileID: UUID, openBrowser: @escaping OpenBrowser) throws {
+  public init(endpoint: URL, openBrowser: @escaping OpenBrowser) throws {
     guard let parts = URLComponents(url: endpoint, resolvingAgainstBaseURL: false),
       let host = parts.host?.lowercased(), !host.isEmpty, parts.percentEncodedHost == host,
       parts.scheme == "https"
@@ -16,7 +15,6 @@ public actor T3MCPClient: T3Client {
       parts.percentEncodedPath == "/mcp", endpoint.baseURL == nil
     else { throw T3Error.invalidEndpoint }
     self.endpoint = endpoint
-    self.profileID = profileID
     self.openBrowser = openBrowser
   }
 
@@ -143,10 +141,6 @@ public actor T3MCPClient: T3Client {
     try await perform { try await $0.read(id, before: before) }
   }
 
-  public func send(_ message: String, to id: T3ThreadID) async throws {
-    try await send(message, to: id, clientRequestID: UUID())
-  }
-
   public func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
     try await perform(preservingReceipt: true) {
       try await $0.send(message, to: id, clientRequestID: clientRequestID)
@@ -157,10 +151,6 @@ public actor T3MCPClient: T3Client {
     -> T3LaunchLookup
   {
     try await perform { try await $0.lookupLaunch(clientRequestID: clientRequestID, in: project) }
-  }
-
-  public func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID {
-    try await launch(message, in: project, clientRequestID: UUID())
   }
 
   public func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws

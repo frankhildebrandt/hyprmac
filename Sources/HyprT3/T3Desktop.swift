@@ -42,7 +42,6 @@ public struct T3Desktop: Equatable, Sendable {
     let pid: pid_t
 
     static func read(from file: URL) -> Self? {
-      guard file.isFileURL else { return nil }
       let fd = open(file.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
       guard fd >= 0 else { return nil }
       let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)

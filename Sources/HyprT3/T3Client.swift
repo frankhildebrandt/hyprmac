@@ -9,37 +9,10 @@ public protocol T3Client: Sendable {
   func threadSummaries(cursor: Int?) async throws -> T3Page<T3ThreadSummary>
   func threads(project: T3ProjectID, cursor: Int?) async throws -> T3Page<T3Thread>
   func read(_ id: T3ThreadID, before: Int?) async throws -> T3History
-  func send(_ message: String, to id: T3ThreadID) async throws
   func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws
-  func launch(_ message: String, in project: T3ProjectID) async throws -> T3ThreadID
   func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
     -> T3ThreadID
   func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws -> T3LaunchLookup
-}
-
-/// Clients must opt in to resuming a grant and supporting explicit request IDs.
-extension T3Client {
-  public var canResume: Bool { false }
-
-  public func threadSummaries(cursor: Int?) async throws -> T3Page<T3ThreadSummary> {
-    throw T3Error.unavailable
-  }
-
-  public func lookupLaunch(clientRequestID: UUID, in project: T3ProjectID) async throws
-    -> T3LaunchLookup
-  {
-    .unsupported
-  }
-
-  public func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
-    throw T3Error.invalidInput
-  }
-
-  public func launch(_ message: String, in project: T3ProjectID, clientRequestID: UUID) async throws
-    -> T3ThreadID
-  {
-    throw T3Error.invalidInput
-  }
 }
 
 public enum T3LaunchLookup: Equatable, Sendable {
@@ -64,12 +37,10 @@ public struct T3ThreadID: Hashable, Codable, Sendable {
   }
 }
 
-public struct T3ProjectID: Hashable, Codable, Sendable {
-  public let environmentID: String?
+public struct T3ProjectID: Hashable, Sendable {
   public let projectID: String
 
-  public init(environmentID: String?, projectID: String) {
-    self.environmentID = environmentID
+  public init(projectID: String) {
     self.projectID = projectID
   }
 }

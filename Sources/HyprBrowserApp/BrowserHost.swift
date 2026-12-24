@@ -40,9 +40,9 @@ import enum HyprBrowserControl.BrowserCommand
     activity: { [weak self] in self?.windows.activity ?? (0, [], []) },
     canPin: { [weak self] in self?.windows.canPin($0) ?? false },
     register: { [weak self] in try self?.keys.replace($0) },
-    makeT3Client: { [environment] endpoint, profile in
+    makeT3Client: { [environment] endpoint in
       guard environment.session == nil else { throw T3Error.unavailable }
-      return try T3MCPClient(endpoint: endpoint, profileID: profile) { NSWorkspace.shared.open($0) }
+      return try T3MCPClient(endpoint: endpoint) { NSWorkspace.shared.open($0) }
     },
     discoverT3: { [environment] in
       guard environment.session == nil else { return nil }
