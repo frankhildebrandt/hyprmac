@@ -11,7 +11,7 @@ import { props } from './addon/props.mjs'
 import { sizeOf } from './addon/size.mjs'
 import { venue } from './addon/venue.mjs'
 import { warmer } from './addon/warm.mjs'
-import { across, body, framing, surroundings, usualHeight } from './camera.mjs'
+import { across, body, framing, sight, surroundings, usualHeight } from './camera.mjs'
 import { display } from './display/display.mjs'
 import { effects } from './effects/effects.mjs'
 import { figure } from './figure/figure.mjs'
@@ -53,7 +53,7 @@ export function stage(canvas, report, measured) {
   const acting = performer(), special = effects(set.scene)
   const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
-  let photo, isAuto, home, idle, resident
+  let photo, isAuto, isCropped, limit, home, idle, resident
   prepareStage()
 
   function prepare(root, predecessor, source) {
@@ -75,12 +75,14 @@ export function stage(canvas, report, measured) {
   function show(state, time) {
     photo = state.photo
     isAuto = state.camera === 'auto'
+    isCropped = !isAuto && state.camera !== 'wide'
+    limit = state.place.space?.cameraDistance
     set.set(state.room, photo)
     home = state.avatar
     set.wall.stand(home, time)
     acting.set(state.avatar, time, state.speech)
     speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
-    frame.set(state.camera, time, state.place.space?.cameraDistance)
+    frame.set(state.camera, time, limit)
     frame.ride(Boolean(state.deck), time)
     actor.set(state.figure, time)
     idle = hasTime(state) ? state : undefined
@@ -144,7 +146,8 @@ export function stage(canvas, report, measured) {
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     /** The display does not follow a figure that is still on its way back to it. */
-    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, aspect, height)
+    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, height,
+      { aspect, sight: limit && sight(limit, aspect), isCropped })
     if (!scenery.isLoading) set.change(time, scenery.isLeaving && !place.isLeaving ? place.body : undefined)
     scenery.advance(time)
     scenery.update(scenery.calls(time), time)
