@@ -51,3 +51,10 @@ func validAvatarCommandsAreAccepted(_ args: [String]) throws {
 func invalidAvatarCommandsAreRejected(_ args: [String]) {
   #expect(throws: CommandError.self) { try AvatarCommand.validated(args) }
 }
+
+@Test func anUnknownChoiceNamesTheKnownOnes() {
+  let error = #expect(throws: CommandError.self) {
+    try AvatarCommand.validated(["avatar.console", "open"])
+  }
+  #expect(error?.message == "Expected mode as one of on, off, toggle")
+}
