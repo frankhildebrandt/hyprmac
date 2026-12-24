@@ -12,26 +12,8 @@ HyprBrowser keeps
 `~/.config/hyprbrowser/config.lua`. To start the browser from HyprMac with a keystroke, use a
 [global HyprMac shortcut](#hyprbrowser).
 
-[HyprVoice](HyprVoice.md#rules-by-app) loads the language, model and
-replacements from `~/.config/hyprvoice/config.lua`. Put `bind("rightalt", "voice.hold")`
-in that file too. Only HyprVoice handles releasing the key.
-Add to the [personal dictionary](HyprVoice.md#personal-dictionary) there
-with `word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})`.
-Replace `"*"` with an exact bundle ID to limit the scope. Without variants,
-use `word("com.apple.mail", "GitHub")`. Only an explicit fourth argument
-`{cloud=true}` lets the selected cloud speech provider receive the spelling
-even if you never say it. Variants and `replace` rules stay local.
-
-Use `option("context", "off")` to skip [text before the cursor](HyprVoice.md#text-before-the-cursor).
-The default is `"local"` for vocabulary hints in Apple Dictation. Only
-per-app rules such as `app("com.example.editor", {context="cloud"})` can
-authorize sharing the excerpt with the selected cloud speech provider.
-A rule saved in Settings for this app takes precedence.
-
-With `model = "openai-live"`, audio streams to the paid OpenAI API as you
-speak. `groq-whisper-large-v3` and `groq-whisper-large-v3-turbo` send
-the finished recording to Groq when you release the key.
-See [models and privacy](HyprVoice.md#models-and-privacy) for per-app examples.
+[HyprVoice](HyprVoice.md#rules-by-app) reads its language, model, dictionary, and also its
+dictation key from `~/.config/hyprvoice/config.lua`.
 
 The terminal program [HyprKeepr](HyprKeepr.md#configuration) reads
 `~/.config/hyprkeepr/config.lua`.
@@ -156,7 +138,7 @@ These defaults apply to any options you omit.
 | `language` · macOS | Interface language, for example `option("language", "fr")` for French. |
 | `gap` · `8` | Gap between tiles and along the edge, from 0 to 128 points. |
 | `focus_mouse` · `false` | Activate the window under the pointer as soon as you move the mouse over it. |
-| `drag_preview` · `true` | Show outlines of future tiles when moving or enlarging a window. |
+| `drag_preview` · `true` | Show outlines of future tiles when moving or resizing a window. |
 | `move_ms` · `180` | Only the position changes. |
 | `resize_ms` · `250` | Only the size changes. |
 | `layout_ms` · `300` | Position and size change together. |
@@ -372,7 +354,7 @@ Directions are `"left"`, `"right"`, `"up"`, and `"down"`.
 | `"window.set_floating", "focused", true` | Float the window. Use `false` to tile it again. |
 | `"window.resize_step", "focused", "down", 40` | Increase height by 40 points. Use whole increments of at least 2. Right and down increase size, left and up decrease it. |
 | `"window.drop", "focused", 600, 400` | Drop at point `x, y` as if dragging with the mouse. |
-| `"window.resize", "focused", 80, 60, 900, 600` | Specify the target frame as `x, y, Breite, Höhe`. Width and height must be positive. |
+| `"window.resize", "focused", 80, 60, 900, 600` | Specify the target frame as `x, y, width, height`. Width and height must be positive. |
 
 Coordinates are points measured from the top left corner of the main display. The x value
 increases to the right and y increases downward. On other displays, values can be negative.
@@ -459,7 +441,7 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"terminal.view.shader", "hot-pink-clouds", "speed", "0.4"` | Adjust a control for a specific effect. |
 | `"terminal.view.save"` | Save this window’s changes as the default for new windows. |
 | `"terminal.view.restore"` | Load the saved default into this window. |
-| `"terminal.view.reset"` | Use the Lua settings read at launch in this window. |
+| `"terminal.view.reset"` | Return to the Lua settings read when this window opened. |
 | `"app.permissions"` | Open Accessibility in System Settings. |
 | `"app.screen_permissions"` | Open Screen Recording settings. |
 | `"app.update.status"` | Read HyprMac update settings. |
@@ -744,7 +726,7 @@ indicates whether tiling is active and `trusted` shows Accessibility permission.
 | `Duplicate workspace name` | Combine both display rules. Check quoted numbers too. |
 | `Lua configuration timed out` | Evaluation took longer than two seconds. Simplify expensive search patterns and large loops. |
 | `Lua interpreter failed` | LuaJIT ended without a message. Check its installation and reload the configuration. |
-| The file won't load. | Check the file name including its extension and the LuaJIT path `/opt/homebrew/opt/luajit/bin/luajit`. |
+| The file won't load. | Check the file name including its extension. A local build also needs LuaJIT at `/opt/homebrew/opt/luajit/bin/luajit`. |
 | A shortcut doesn't respond. | Start tiling in the menu. Pausing releases all shortcuts. Execution errors appear under `error`. |
 
 **Undo a change.** If an error occurs while the app is running, the previous valid configuration

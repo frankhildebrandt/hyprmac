@@ -107,9 +107,8 @@ A slide may call `fill` followed by `spin`. All commands on one slide start at
 the same time. Allow at least four seconds after a spin before the next change.
 Rehearsal, skipped slides and films account for each step and the duration of
 speech. Manual page turns use actual elapsed time. The destination slide shows
-the final position of any skipped spin. `problems` gives the slide number and
-reason for each conflict. During a talk, `avatar_status` lists up to ten recent
-distinct autoplay problems. Closing the talk or starting a new one clears them.
+the final position of any skipped spin. [`problems`](AvatarTalks.md#your-own-slides)
+gives the slide number and reason for each conflict.
 
 ## A prop with functions
 
@@ -381,8 +380,8 @@ not supported.
 - Units are metres. `x` points right, `y` up and `z` towards the audience.
 - The origin of `root` is on the floor and its front faces `+z`. The stage sets
   position, rotation and size on a group around `root`.
-- Axo is 1.5 metres tall and starts in the middle. Without a position, a prop
-  appears at `x = 1`.
+- Axo is 1.5 metres tall and starts in the middle. Without `x` and
+  `z`, a prop finds a free spot beside the figure.
 - Build a prop in its real size. The camera measures it after loading and
   includes it in the picture.
 - `castShadow = true` gives soft floor shadows up to about two metres around the
@@ -807,7 +806,8 @@ Add-ons run in isolation. The network, other files, `eval`, workers and frames
 are blocked. Put everything you need into the folder.
 
 - Up to 256 files and 64 MiB. Allowed types are `js`, `mjs`, `json`, `glb`,
-  `png`, `jpg`, `jpeg`, `webp`, `svg`, `woff2`, `woff`, `ttf`, `otf`, `md` and `txt`. Links are refused.
+  `png`, `jpg`, `jpeg`, `webp`, `svg`, `woff2`, `woff`, `ttf`, `otf`, `md` and `txt`.
+  Symbolic links are refused.
 - Up to 24 props can stand on the stage at the same time.
 - An error in `update` stops only this add-on and appears in `addonErrors`. If it
   cannot be drawn afterwards, for example without a material, the stage hides it and

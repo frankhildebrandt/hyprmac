@@ -9,7 +9,7 @@ dragged with the mouse may deviate from its layout target.
 | --- | --- | --- |
 | Desired state | Target geometry, visibility, and focus | Layout, rules, or explicit command |
 | Observed state | Last observed geometry, visibility, and focus | macOS or the app that owns the window |
-| Transition | Current operation with target and revision, or manual intervention | HyprMac |
+| Transition | Current operation with its target, or manual intervention | HyprMac |
 
 The running app determines whether a window exists. A saved layout tree must never bring back a
 closed window. A read error leaves the state unknown and doesn't count as a close event.
@@ -28,24 +28,22 @@ The preview belongs solely to the transition in progress.
 3. Complete the operation when the window reaches its target. Allow a small rounding tolerance
    for geometry.
 4. If the target is unchanged and an operation is in progress, skip sending a second change.
-5. For a new target, increment the revision, discard obsolete intermediate targets, and
-   continue moving from the current position.
+5. For a new target, cancel the current operation, wait for it to end, and continue moving
+   from the current position.
 6. After a timeout or contradictory feedback, read the observed state again. Limit retries and
    report any remaining discrepancy.
 
-The comparison can be tested using data alone. Only executing the resulting actions requires
-IPC or macOS. HyprMac processes responses from the same app in order. A stalled app must leave
+HyprMac processes responses from the same app in order. A stalled app must leave
 other apps free to proceed.
 
 ## When two changes conflict
 
-HyprMac sends revision 41 to move a window to the right. During the animation, the user drags
-the window to the left. HyprMac discards the operation and lets the user control the movement.
-A late IPC acknowledgment for 41 cannot overwrite the new position.
+If the user drags a window during an animation, HyprMac cancels the operation and lets the
+user control the movement. A canceled operation no longer writes a result.
 
 For other apps' windows, the standard [Accessibility
 callback](https://developer.apple.com/documentation/applicationservices/axobservercallback)
-carries no HyprMac operation revision. An event prompts a query for the current state. By
+has no link to a HyprMac operation. An event prompts a query for the current state. By
 itself, it proves neither user intent nor successful execution of a particular operation.
 
 When you grab a window, HyprMac records the window and its frame. If it misses the click, the
@@ -84,6 +82,5 @@ tiling pauses, or you run `hyprmacctl desktop refresh`. If no arrangement satisf
 constraints, `desktop status` reports the remaining discrepancy through `atTarget` and `error`.
 The window stays in the layout.
 
-HyprMac takes a fresh inventory at startup, after waking, when displays change, and after an
-IPC interruption. After failed operations, check the affected window first and broaden
-reconciliation if the inventory is uncertain. Regular polling is outside the initial plan.
+HyprMac takes a fresh inventory at startup, after waking, and when displays change. There is
+no regular polling.

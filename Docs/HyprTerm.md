@@ -80,7 +80,7 @@ unklarem Prozesszustand hast du drei Möglichkeiten.
 - **Sitzung beenden** kann Programme stoppen und ungespeicherte Daten verwerfen.
 
 **Ablage → In den Hintergrund legen** erhält auch eine freie Shell.
-Mit **⌘P** oder **Ablage → Sitzungen…** findest du offene und ausgeblendete
+Mit **⌘P** oder **Ablage → Sitzungen …** findest du offene und ausgeblendete
 Terminals. Die zuletzt verwendete andere Sitzung steht oben. Suche nach
 Programm, Arbeitsordner der Shell oder Nummer, etwa `#3`. Wähle mit ↑ und ↓
 und drücke Return oder klicke einen Treffer an. Escape schließt die Suche.
@@ -251,7 +251,7 @@ vollständig. Du kannst einen kürzeren Abschnitt wählen oder kurz warten.
 ### Darstellung pro Fenster
 
 Aktiviere HyprTerm und wähle in der macOS-Menüleiste **Darstellung**.
-**HyprTerm → Einstellungen…** öffnet den zuletzt verwendeten Bereich.
+**HyprTerm → Einstellungen …** öffnet den zuletzt verwendeten Bereich.
 
 - **Hintergrund** wählt ein Motiv und regelt die Deckkraft von Fläche
   und Shader getrennt. Bei einem bestimmten Motiv kannst du Tempo, Maßstab
@@ -354,8 +354,6 @@ MCP um Kopieren oder Einfügen bitten. Du bestätigst jeden externen
 Zwischenablageauftrag im aktiven Fenster. Die Antwort enthält keinen
 Terminal- oder Zwischenablagetext. Die [Darstellungsbefehle](Control.md#hyprterm-darstellung)
 wirken direkt. Erst `terminal.view.save` speichert den Standard.
-Für den geplanten Sitzungsdienst bleiben Protokoll, Zuständigkeit und
-die bei geschlossener Oberfläche verfügbaren Befehle offen.
 
 Terminaleingaben können Befehle ausführen. Vorschauen und Ausgaben können
 Geheimnisse enthalten. Für Eingaben und das Lesen von Inhalten braucht ein
@@ -365,65 +363,30 @@ Status, Suche und Protokolle enthalten weder Terminalinhalte noch Werte von
 Umgebungsvariablen. HyprTerm speichert keine Vorschauen. Auch über CLI und
 MCP gelten dieselben Rückfragen bei drohendem Datenverlust.
 
-Die eigene Lua-Datei unterstützt im Zielbild Live Reload. Globale Kürzel
-entstehen ausschließlich durch explizites `bind(...)`. Ohne Bindings bleiben
-alle Tasten frei. Das erste Fenster unterstützt Deutsch, Englisch, Französisch,
-Spanisch und Italienisch. Es gilt die macOS-Sprache der App mit
-englischem Rückfall, optional überschrieben durch Lua. Maschinenformate
-bleiben sprachunabhängig.
+Geplant ist, dass offene Fenster eine gespeicherte Lua-Datei sofort übernehmen.
 
 ## Versuche
 
 ### Was die Versuche zeigen
 
-Die drei Vorversuche liefen ohne Fenster und nutzten synthetische Ausgabe.
-In den ersten beiden Versuchen lief der Kindprozess nach dem
-abrupten Abbruch des Clients weiter. Ein neuer Client sah die während der
-Trennung geschriebene Ausgabe im Alternate Screen. Beide Versuche prüften
-Größenwechsel und die Rückkehr zum normalen Bildschirm.
+Vier Versuche mit synthetischer Ausgabe klärten, ob eine Sitzung ihre
+Oberfläche überleben kann.
 
-- Der [eigene PTY-Server mit libghostty-vt](../Experiments/HyprTerm/GhosttyVT/README.md)
-  übergab einen binären Snapshot an eine zweite Instanz derselben
-  Bibliotheksversion. Auch ein geteiltes UTF-8-Zeichen und eine begonnene
-  Steuersequenz ließen sich nach der Übergabe vervollständigen. 100 nummerierte
-  Zeilen kamen in Reihenfolge an. Das Kind erhielt auf eine Cursorabfrage
-  genau eine Antwort.
-- Beim [privaten tmux-Server](../Experiments/HyprTerm/Tmux/README.md)
-  las ein neuer tmux-Client das aktualisierte Bild über eine zusätzliche PTY.
-  Ob jeder Zwischenstand ankam, blieb offen.
-
-Beim Wiederverbinden maß der VT-Versuch im laufenden Prozess bis zum
-geprüften Text und beim Start eines neuen CLI-Clients bis zur Textmarke über
-eine Pipe. Bei tmux endete die Messung an der Client-PTY. Die unterschiedlichen
-Messwege und die wechselnde Systemlast erlauben keine Rangfolge.
-
-Im dritten Versuch mit [Ghosttys Metal-Renderer](https://github.com/frankhildebrandt/hyprmac/blob/ea780c14eba6b2b24256740639076110faac3cd2/Experiments/HyprTerm/GhosttyMetal/README.md)
-beendete der Treiber den ersten Client abrupt. Ein neuer Client lud den
-Snapshot des PTY-Servers. Die Prozess-ID des Kindes blieb gleich. Schon das
-erste von der GPU ausgelesene Bild samt Cursor stimmte pixelgenau mit der
-Referenz überein. Dafür verarbeitete ein zweites Ghostty-Terminal denselben
-Datenstrom ohne Unterbrechung und unabhängig vom Snapshot.
-
-Das Kind pausierte mitten in einem UTF-8-Zeichen oder einer Steuersequenz.
-Ein separater Test prüfte die lückenlose Übernahme bei laufender Ausgabe.
-Die Kombination ist noch ungeprüft. Der Wechsel von 120×40 auf 80×24 Zellen
-gelang. Das Kind erhielt jede getestete Eingabe und die Antwort auf seine
-Cursorabfrage genau einmal.
-
-Der erste Client hatte bereits mit demselben Renderer gezeichnet, als
-der neue Prozess startete. Die Messung endete beim Auslesen des GPU-Bildes.
-
-Im dritten Lauf mit einem Testfenster meldete Metal nach einmaligem
-Neuzeichnen einen Präsentationszeitpunkt für das Startbild. Startbild,
-farbiges UTF-8-Echo und das Bild nach dem Größenwechsel stimmten
-pixelgenau mit der Referenz überein. Die neue VT-Ansicht lief im selben
-Prozess. Das synthetische PTY-Kind behielt seine Prozess-ID. Die Zeit vom
-echten Tastendruck bis zur sichtbaren Reaktion auf dem Display bleibt offen.
+- Beim [eigenen PTY-Server mit libghostty-vt](../Experiments/HyprTerm/GhosttyVT/README.md)
+  und beim [privaten tmux-Server](../Experiments/HyprTerm/Tmux/README.md)
+  lief das Programm nach dem Abbruch des Clients weiter. Ein neuer Client
+  sah auch die Ausgabe aus der Zwischenzeit. Die Zeiten beider Versuche
+  enden an verschiedenen Messpunkten und erlauben keine Rangfolge.
+- Mit [Ghosttys Metal-Renderer](../Experiments/HyprTerm/GhosttyMetal/README.md)
+  zeichnete ein neuer Client den übergebenen Stand schon im ersten Bild
+  pixelgenau. Das [Testfenster](../Experiments/HyprTerm/NativeWindow/README.md)
+  bestätigte das auch nach Eingaben und einem Größenwechsel. Die Zeit vom
+  Tastendruck bis zur sichtbaren Reaktion ist noch nicht gemessen.
 
 ### Voraussetzungen für die Übernahme mit Metal
 
 Der Client benötigt einen lokalen Patch für Ghosttys
-[internen Renderer](Animations.md#grenzen-und-alternativen). Er ist an die
+[internen Renderer](../Experiments/HyprTerm/GhosttyMetal/README.md). Er ist an die
 getestete Revision von Ghostty vt-1.1.0 gebunden. Bei einem Versionswechsel
 müssen wir die Übergabe erneut prüfen.
 

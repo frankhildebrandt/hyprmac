@@ -457,7 +457,7 @@ deinen Benutzerrechten. Prüfe ihre Herkunft und ihr Netzwerkverhalten.
 
 Unter **Einstellungen → Allgemein → Schlüssel verwalten** wählst du
 **OpenAI** oder **Groq**. Drücke im geschützten Feld **⌘V** oder wähle
-**Einfügen**. Mit **Schlüssel sichern** speicherst du den API-Schlüssel im
+**Einfügen**. Mit **Schlüssel speichern** landet der API-Schlüssel im
 macOS-Schlüsselbund. Jeder Anbieter hat seinen eigenen Eintrag. Das Speichern
 allein aktiviert keine Cloud-Übertragung.
 
@@ -595,7 +595,7 @@ du die Vorschau. Fehlt der Text, kannst du ihn über **Kopieren** übernehmen.
 Das ersetzt den Inhalt der Zwischenablage. HyprVoice wiederholt das Einfügen
 bei unklarer Antwort nicht.
 
-## Steuerung und Tests
+## Steuerung
 
 ```sh
 hyprmacctl voice status
@@ -607,39 +607,3 @@ und Kopierbereitschaft. Für Anfragen über CLI oder MCP musst du Start,
 Einfügen, Kopieren sowie Änderungen am Wörterbuch oder am Feldkontext
 direkt am Mac bestätigen.
 `voice dictionary` öffnet die Einstellungen und liefert keine Einträge zurück.
-
-`swift test --filter HyprVoiceTests` nutzt simulierte Aufnahmen, Programme und
-Netzwerkantworten. Der folgende separate Test prüft die Live-Vorschau und
-die Einfügung in ein Testziel mit dem installierten deutschen Apple-Modell,
-einmal durchgehend und einmal mit einem simulierten Ausfall mitten im Satz.
-Er erzeugt die Audiodatei ohne Tonwiedergabe und öffnet kein Fenster.
-
-```sh
-mkdir -p .build/voice-checks
-say -v Anna -o .build/voice-checks/Anna.wav --file-format=WAVE --data-format=LEI16@16000 "Heute ist ein schöner Tag. Wir treffen uns um fünf Uhr. Bitte schick mir die Datei."
-HYPRVOICE_TEST_AUDIO="$PWD/.build/voice-checks/Anna.wav" swift test --filter appleSpeechRecognizesSyntheticGerman
-```
-
-Für den zweiten Test muss **Apple Diktat** auf Deutsch eingerichtet sein.
-Er prüft die Live-Vorschau und dieselbe Aufnahme mit „Sabrina Maier“ und
-„Sabrina Meyer“ als wechselnden Hinweisen. Die Schreibweise kommt einmal
-aus dem Wörterbuch und einmal aus einem simulierten Eingabefeld. Es gibt
-keine Ersetzungsregel zwischen den Varianten. Die Ergebnisse können je nach
-Version des lokalen Sprachmodells abweichen.
-
-```sh
-mkdir -p .build/voice-checks
-say -v Anna -o .build/voice-checks/names.wav --file-format=WAVE --data-format=LEI16@16000 "Sabrina Meier und Markus Schmitt arbeiten bei Meier Consulting."
-HYPRVOICE_DICTATION_AUDIO="$PWD/.build/voice-checks/names.wav" swift test --filter appleDictationRecognizesSyntheticNames
-```
-
-Dieser Test lässt die Taste direkt nach dem letzten Ton los und prüft das
-Wort „testen“. Nur **Apple Diktat** erhält am Ende 250 Millisekunden
-digitaler Stille. HyprVoice fügt diese Daten direkt an. Das Mikrofon bleibt
-dafür keine weitere Viertelsekunde geöffnet.
-
-```sh
-mkdir -p .build/voice-checks
-say -v Anna -o .build/voice-checks/ending.wav --file-format=WAVE --data-format=LEI16@16000 "Wir müssen das Projekt heute noch testen."
-HYPRVOICE_DICTATION_END_AUDIO="$PWD/.build/voice-checks/ending.wav" swift test --filter appleDictationFinishesTheLastWordOnRelease
-```

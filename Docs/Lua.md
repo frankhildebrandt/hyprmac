@@ -13,28 +13,8 @@ Für HyprBrowser liegen [Fenstervorgaben und lokale Kürzel](BrowserInteraction.
 in `~/.config/hyprbrowser/config.lua`. Wenn HyprMac den Browser per
 Tastendruck starten soll, verwende [ein globales HyprMac-Kürzel](#hyprbrowser).
 
-[HyprVoice](HyprVoice.md#regeln-pro-app) lädt Sprache, Modell und Ersetzungen
-aus `~/.config/hyprvoice/config.lua`. Lege auch `bind("rightalt", "voice.hold")`
-in dieser Datei an. Nur HyprVoice verarbeitet das Loslassen der Taste.
-Das [persönliche Wörterbuch](HyprVoice.md#persönliches-wörterbuch) ergänzt
-du dort mit `word("*", "HyprVoice", {"Hyper Voice", "Hyper-Voice", "HyperVoice"})`.
-Statt `"*"` kannst du eine genaue Bundle-ID angeben. Ohne Varianten genügt
-`word("com.apple.mail", "GitHub")`. Nur die ausdrückliche vierte Angabe
-`{cloud=true}` erlaubt dem gewählten Cloud-Sprachanbieter, die Schreibweise
-auch dann zu erhalten, wenn du sie nicht aussprichst. Varianten und
-`replace`-Regeln bleiben lokal.
-
-Mit `option("context", "off")` schaltest du den [Text vor dem Cursor](HyprVoice.md#text-vor-dem-cursor)
-aus. Standard ist `"local"` für Worthinweise in Apple Diktat. Nur App-Regeln
-wie `app("com.example.editor", {context="cloud"})` dürfen den Ausschnitt an
-den gewählten Cloud-Sprachanbieter freigeben. Eine in den Einstellungen
-gespeicherte Regel für diese App hat Vorrang.
-
-Mit `model = "openai-live"` sendest du schon beim Sprechen Audio an die
-kostenpflichtige OpenAI-API. `groq-whisper-large-v3` und
-`groq-whisper-large-v3-turbo` senden die fertige Aufnahme beim Loslassen an
-Groq. Die [Modellübersicht](HyprVoice.md#modelle-und-datenschutz) zeigt
-Regeln für einzelne Apps.
+[HyprVoice](HyprVoice.md#regeln-pro-app) liest Sprache, Modell, Wörterbuch
+und auch seine Taste zum Diktieren aus `~/.config/hyprvoice/config.lua`.
 
 Das Terminalprogramm [HyprKeepr](HyprKeepr.md#konfiguration) liest
 `~/.config/hyprkeepr/config.lua`.
@@ -165,7 +145,7 @@ Diese Standardwerte gelten für alle Optionen, die du weglässt.
 | `language` · macOS | Sprache der Oberfläche, etwa `option("language", "fr")` für Französisch. |
 | `gap` · `8` | Abstand zwischen den Kacheln und zum Rand, 0 bis 128 Punkte. |
 | `focus_mouse` · `false` | Aktiviert das Fenster unter dem Mauszeiger, sobald du die Maus darüber bewegst. |
-| `drag_preview` · `true` | Zeigt beim Verschieben und Vergrößern die Umrisse der künftigen Kacheln. |
+| `drag_preview` · `true` | Zeigt beim Verschieben und Ändern der Größe die Umrisse der künftigen Kacheln. |
 | `move_ms` · `180` | Nur die Position ändert sich. |
 | `resize_ms` · `250` | Nur die Größe ändert sich. |
 | `layout_ms` · `300` | Position und Größe ändern sich gleichzeitig. |
@@ -494,7 +474,7 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"terminal.view.shader", "hot-pink-clouds", "speed", "0.4"` | Einen Regler für ein bestimmtes Motiv ändern. |
 | `"terminal.view.save"` | Die Anpassungen dieses Fensters als Standard für neue Fenster speichern. |
 | `"terminal.view.restore"` | Den gespeicherten Standard für dieses Fenster laden. |
-| `"terminal.view.reset"` | Die beim Start gelesenen Lua-Werte für dieses Fenster verwenden. |
+| `"terminal.view.reset"` | Die beim Öffnen dieses Fensters gelesenen Lua-Werte verwenden. |
 | `"app.permissions"` | Systemeinstellungen für Bedienungshilfen öffnen. |
 | `"app.screen_permissions"` | Einstellungen zur Bildschirmaufnahme öffnen. |
 | `"app.update.status"` | Update-Einstellungen von HyprMac abfragen. |
@@ -790,7 +770,7 @@ das erneute Laden auch im Terminal auslösen.
 | `Duplicate workspace name` | Fasse beide Monitorregeln zusammen. Prüfe auch Nummern in Anführungszeichen. |
 | `Lua configuration timed out` | Die Auswertung dauerte länger als zwei Sekunden. Vereinfache aufwendige Suchmuster und große Schleifen. |
 | `Lua interpreter failed` | LuaJIT endete ohne Meldung. Prüfe die Installation und lade die Konfiguration neu. |
-| Die Datei wird nicht geladen. | Prüfe den Dateinamen inklusive Endung und den LuaJIT-Pfad `/opt/homebrew/opt/luajit/bin/luajit`. |
+| Die Datei wird nicht geladen. | Prüfe den Dateinamen inklusive Endung. Beim eigenen Build muss außerdem LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit` liegen. |
 | Ein Kürzel reagiert nicht. | Starte Tiling im Menü. Beim Pausieren gibt HyprMac alle Kürzel frei. Fehler beim Ausführen stehen unter `error`. |
 
 **Änderung zurücknehmen.** Bei einem Fehler im laufenden Betrieb bleibt

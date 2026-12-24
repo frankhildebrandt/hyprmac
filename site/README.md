@@ -53,16 +53,26 @@ Der statische Test vergleicht jedes Kapitelpaar nach dem Build.
 
 Die Oberflächentexte stehen in [ui.ts](src/ui.ts) und [agentText.ts](src/agentText.ts).
 [agents.json](src/agents.json) liefert die gemeinsamen Befehle und Beispiele.
+Swift-Tests prüfen sie ohne laufende App. Die Vorschau liest ihre Tastenkürzel
+aus [Examples/config.lua](../Examples/config.lua).
 Ergänze für neue Beispiele die englischen Titel in [examples.ts](src/examples.ts).
 Die veröffentlichten Dateien `agents.json`, `llms.txt` und `licenses.txt` gelten
 für beide Sprachen.
 
-## Ohne Browser prüfen
+## Lokale Vorschau
 
-Führe die folgenden Befehle im Verzeichnis `site` mit Node.js 24 aus.
+Führe alle Befehle im Verzeichnis `site` mit Node.js 24 aus.
 
 ```sh
 npm ci
+npm run dev
+```
+
+Die Vorschau liegt unter [localhost:4321/hyprmac/](http://localhost:4321/hyprmac/).
+
+## Prüfen
+
+```sh
 npm run format:check
 npm run check
 npm run build
@@ -71,5 +81,12 @@ npm run test:static
 
 Die statischen Tests lesen die erzeugten Dateien in `dist`. Sie prüfen
 Sprachwechsel, Metadaten, Kapitel, Textschlüssel, Beispiele und interne
-Verweise einschließlich der Abschnittsanker und eingebundener Dateien. Der Pages-Workflow führt
-anschließend auch die Playwright-Tests aus.
+Verweise einschließlich der Abschnittsanker und eingebundener Dateien.
+
+Für die Playwright-Tests installierst du einmal die Chromium Headless Shell.
+Der Pages-Workflow führt sie ebenfalls aus.
+
+```sh
+npx playwright install --only-shell chromium
+npm test
+```

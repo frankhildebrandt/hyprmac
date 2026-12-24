@@ -6,7 +6,7 @@ API](Control.md)
 
 HyprBrowser is a standalone app for Apple Silicon running macOS 26 or later. It starts with
 AppKit and WebKit even when HyprMac is closed. SIP stays enabled. This document describes the
-agreed design and implementation order.
+architecture and the remaining milestones.
 
 ## Modules
 
@@ -19,8 +19,7 @@ agreed design and implementation order.
 | `HyprBrowserKit` | Sessions, SQLite, startup rules, and command handling |
 | `HyprBrowserApp` | Windows, SwiftUI views, WebKit, and reconciliation with the saved session |
 
-The app requires neither the HyprMac process nor its layout core. Link collections and custom
-scripts and styles will follow later.
+The app requires neither the HyprMac process nor its layout core.
 
 ## Who owns what?
 
@@ -105,11 +104,8 @@ MCP authorization and website pairing remain separate.
    Before creating the WebView, the `PagePool` always selects the origin profile's store. This also
    applies the first time a pin loads after unloading or restarting. The tab ID remains the key
    for the same WebView as long as it stays loaded.
-5. HyprMac can initially manage the windows through its standard macOS integration. The future
-   direct [animation handoff](Animations.md#two-paths-to-the-same-layout-target) uses the
-   window ID, revision, target, shared start time, duration, and curve. Exactly one component
-   executes a movement. After a disconnection, the browser's own windows and sessions remain
-   accessible.
+5. HyprMac manages the windows through Accessibility like those of other apps. A direct
+   [animation handoff](Animations.md#planned) is planned.
 
 ## Pinned tab navigation
 
@@ -144,33 +140,25 @@ session](Persistence.md#browser-session). Changes write only affected index,
 window, and tab records. An unknown schema or damaged session produces a clear error message.
 The original data remains available for diagnosis.
 
-The engine manages cookies, Local Storage, IndexedDB, and caches per workspace. HyprBrowser
-copies them into neither the session nor status responses. When switching engines, the same
-workspace gets a separate store for that engine. You may need to sign in again. Session
-restoration guarantees neither unsaved forms nor a running web app.
+WebKit manages cookies, Local Storage, IndexedDB, and caches per workspace. HyprBrowser
+copies them into neither the session nor status responses. Session restoration guarantees
+neither unsaved forms nor a running web app.
 
-The model core is independent of AppKit and WebKit types. The first integration encapsulates
-WebKit. The interface grows as operations become necessary.
-[CEF](https://github.com/chromiumembedded/cef) is the candidate for Chromium. Gecko requires a
-separate feasibility test on macOS.
-[GeckoView](https://source.firefox.dev/docs/mobile/android/geckoview/index.html) targets
-Android. Plans include a default engine, workspace defaults, and specific overrides per domain
-or tab.
+The model core is independent of AppKit and WebKit types. More engines are planned.
+[CEF](https://github.com/chromiumembedded/cef) is the candidate for Chromium, while Gecko
+still needs a feasibility test on macOS. Another engine gets its own store per workspace.
 
-## Milestones and acceptance criteria
+## Remaining milestones
 
 | Milestone | Acceptance criteria |
 | --- | --- |
-| Shared IPC | Two local servers run independently. Existing HyprMac commands remain compatible. |
-| Session core | Two named windows retain their own tabs per workspace after switching, closing, and restarting. |
-| HyprBrowser 0.1 | Standalone app bundle, WebKit, address bar, tabs, workspaces, SQLite, Lua with live reload, CLI, and MCP. The browser works without the window manager. |
-| Pins | Profile-specific and window-wide pins use their origin profile even after unloading and restarting. |
-| HyprMac integration | Lua shortcuts reach named windows. Direct assignment and animations are tested across multiple displays. |
-| Further development | [Smart Folders and memory policies](BrowserInteraction.md), scripts, restoring closed items, named session snapshots, local backups, JSON export, and import from Zen and Firefox. |
+| HyprMac integration | Direct assignment and animations are tested across multiple displays. |
+| Further development | [Smart Folders and automatic unloading](BrowserInteraction.md#planned), scripts, restoring closed items, named session snapshots, local backups, JSON export, and import from Zen and Firefox. |
+
+## Tests
 
 Tests without windows check the model, persistence, permission boundaries at the local socket,
-and the same commands through CLI and MCP. Future load measurements will use 500 and 1,000
-saved tabs and track startup time, memory usage, and the number of active WebViews. Every
+and the same commands through CLI and MCP. Every
 visible system test requires Frank's explicit prior approval for that specific run.
 
 ### Separate WebKit test for pins

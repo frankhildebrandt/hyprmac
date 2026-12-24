@@ -3,9 +3,8 @@
 [Overview](../../../README.md) · [Synchronization](Synchronization.md) ·
 [Persistence](Persistence.md)
 
-The [initial release](GettingStarted.md) minimizes windows on inactive workspaces. It also
-retains empty workspaces. The following sections describe the intended design, including
-dynamic and special workspaces.
+[HyprMac](GettingStarted.md) minimizes windows on inactive workspaces. Empty workspaces are
+retained.
 
 ## Desktops in Mission Control
 
@@ -118,15 +117,9 @@ Suppose `1` and `10` are occupied and `3` is empty. From `3`, **Next** takes you
 ## Switching and focus
 
 - A switch affects only the associated display. If the destination workspace is visible on
-  another display, focus moves there. Moving and swapping workspaces are separate actions.
+  another display, focus moves there.
 - Each workspace remembers its last focused window. If that window still exists, it has
   priority for focus when you return.
-- Empty dynamic workspaces disappear when you leave them. Workspaces marked as persistent
-  remain even when empty.
-- A named special workspace temporarily overlays the regular workspace. Hiding it returns focus
-  to the previous window if still available.
-- An agent can create a workspace in the background and interact with its own terminals or
-  browsers there without switching the active workspace.
 
 ## One set of windows with multiple layout states
 
@@ -137,18 +130,17 @@ rules can specify assignments and floating behavior.
 | Layout | Stored state |
 | --- | --- |
 | Dwindle | Binary split tree with window IDs, axes, and split ratios |
-| Master | Window order, position, number, and area share of master windows |
+| Master | Window order, main window share, and weights of the stack rows |
 
-HyprMac creates layout state on first use **for each workspace and layout pair**. When you
-switch layouts, HyprMac reconciles the destination state with the current set of windows.
-Inactive layouts need no ongoing updates.
+Both layouts always contain the same windows. When a window arrives or leaves, HyprMac
+updates both. Swapping, dropping, and resizing affect only the active layout.
 
 ### Example layout switch
 
 1. In Dwindle, A occupies 65% of the width on the left. B and C share the rest on the right.
-2. The user switches to Master, closes B, and opens D.
-3. Back in Dwindle, HyprMac removes B and collapses the redundant split. A and C keep their
-   shared 65/35 split. The layout inserts D exactly once according to its insertion rule.
+2. The user switches to Master, closes B, and opens D. HyprMac also collapses the redundant
+   split in Dwindle and inserts D according to its rule.
+3. Back in Dwindle, A still occupies 65%. C and D share the rest if C had focus when D opened.
 
 If the windows haven't changed, the previous arrangement returns in full. If the display size
 changes, the layout computes rectangles from the current work area, ratios, and inner and outer
@@ -200,10 +192,7 @@ share or the weights of adjacent stack rows. Outer edges stay fixed to the work 
 [allowlist](GettingStarted.md#direct-resizing-without-screen-recording) determines which
 neighbors resize during the drag.
 
-## Templates
+## Planned
 
-The [Lua configuration](Lua.md) specifies the display, initial layout and optional fixed
-app positions. Templates
-with a working directory and automatically opened apps are a design for later. Only explicitly
-creating a workspace from a template should run startup commands. Reloading, switching, or
-restoring should preserve the existing arrangement.
+Special workspaces should temporarily overlay the current one. Templates should define the
+working directory and apps of a new workspace.

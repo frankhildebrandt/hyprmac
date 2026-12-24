@@ -241,7 +241,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consenti la ricerca locale dei thread per questo profilo. L’accesso al sito web è separato."
+            "value" : "Consenti la ricerca locale delle conversazioni per questo profilo. L’accesso al sito web è separato."
           }
         }
       }
@@ -608,7 +608,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prüfe Ziel, Nachricht und Schreibfreigabe. Die Anfrage wurde nicht gestartet."
+            "value" : "Prüfe Ziel, Nachricht und Schreibfreigabe. Der Auftrag wurde nicht gestartet."
           }
         },
         "fr" : {
@@ -3478,7 +3478,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einsetzen"
+            "value" : "Einfügen"
           }
         },
         "fr" : {
@@ -4581,7 +4581,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alcuni thread potrebbero mancare dai risultati."
+            "value" : "Alcune conversazioni potrebbero mancare dai risultati."
           }
         }
       }
@@ -5491,7 +5491,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digita @t3 per cercare thread di T3"
+            "value" : "Digita @t3 per cercare conversazioni di T3"
           }
         }
       }
@@ -5858,7 +5858,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ansicht"
+            "value" : "Darstellung"
           }
         },
         "fr" : {

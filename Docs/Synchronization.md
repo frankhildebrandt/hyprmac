@@ -9,7 +9,7 @@ animiert oder mit der Maus verschoben wird, darf vom Layoutziel abweichen.
 | --- | --- | --- |
 | Soll | Gewünschte Geometrie, Sichtbarkeit und Fokus | Layout, Regeln oder expliziter Befehl |
 | Ist | Zuletzt beobachtete Geometrie, Sichtbarkeit und Fokus | macOS oder die besitzende App |
-| Übergang | Aktueller Auftrag mit Ziel und Revision oder manueller Eingriff | HyprMac |
+| Übergang | Aktueller Auftrag mit Ziel oder manueller Eingriff | HyprMac |
 
 Die Existenz eines Fensters entscheidet die laufende Anwendung. Ein
 gespeicherter Layoutbaum darf ein geschlossenes Fenster nicht wiederbeleben.
@@ -30,25 +30,22 @@ Vorschau. Die Vorschau gehört ausschließlich zum laufenden Übergang.
 3. Bei erreichtem Ziel den Auftrag abschließen. Für Geometrien eine kleine
    Rundungstoleranz berücksichtigen.
 4. Bei unverändertem Ziel und laufendem Auftrag keine zweite Änderung senden.
-5. Bei neuem Ziel die Revision erhöhen, überholte Zwischenziele verwerfen und
-   die Bewegung an der aktuellen Position fortsetzen.
+5. Bei neuem Ziel den laufenden Auftrag abbrechen, sein Ende abwarten und die
+   Bewegung an der aktuellen Position fortsetzen.
 6. Nach Timeout oder widersprüchlicher Rückmeldung den Istzustand neu lesen.
    Wiederholungen begrenzen und eine verbleibende Abweichung melden.
 
-Der Vergleich lässt sich mit reinen Daten testen. Erst die Ausführung der
-resultierenden Aktionen braucht IPC oder macOS. Rückmeldungen derselben App
-werden geordnet verarbeitet. Eine blockierte App darf andere Apps nicht
-aufhalten.
+Rückmeldungen derselben App werden geordnet verarbeitet. Eine blockierte App
+darf andere Apps nicht aufhalten.
 
 ## Wenn zwei Änderungen kollidieren
 
-HyprMac sendet Revision 41 für eine Bewegung nach rechts. Noch während der
-Animation zieht der Benutzer das Fenster nach links. HyprMac verwirft den
-Auftrag und überlässt die Bewegung dem Benutzer. Eine verspätete IPC-Bestätigung
-für 41 kann die neue Position nicht überschreiben.
+Zieht der Benutzer ein Fenster während einer Animation, bricht HyprMac den
+Auftrag ab und überlässt die Bewegung dem Benutzer. Ein abgebrochener Auftrag
+schreibt kein Ergebnis mehr.
 
 Bei fremden Fenstern liefert der übliche [Accessibility-Callback](https://developer.apple.com/documentation/applicationservices/axobservercallback)
-keine Auftragsrevision von HyprMac. Ein Ereignis ist ein Anlass, den aktuellen
+keinen Bezug zu einem Auftrag von HyprMac. Ein Ereignis ist ein Anlass, den aktuellen
 Zustand abzufragen. Es belegt für sich allein weder eine Benutzerabsicht noch
 die erfolgreiche Ausführung eines bestimmten Auftrags.
 
@@ -95,7 +92,5 @@ bis zum Schließen des Fensters, Pausieren oder `hyprmacctl desktop refresh`.
 Bei einer unlösbaren Anordnung meldet `desktop status` die verbleibende
 Abweichung über `atTarget` und `error`. Das Fenster bleibt im Layout.
 
-Beim Start, nach dem Aufwachen, bei Monitorwechseln und nach einer
-IPC-Unterbrechung wird der Bestand neu erfasst. Nach fehlgeschlagenen
-Operationen zuerst das betroffene Fenster prüfen, bei unklarem Bestand den
-Abgleich erweitern. Regelmäßiges Polling ist zunächst nicht vorgesehen.
+Beim Start, nach dem Aufwachen und bei Monitorwechseln erfasst HyprMac den
+Bestand neu. Regelmäßiges Polling gibt es nicht.

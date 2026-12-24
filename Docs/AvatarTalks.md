@@ -105,7 +105,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `lead` | Ein einleitender Satz zwischen Titel und Inhalt. |
 | `items` | Nummerierte Liste mit bis zu 8 Punkten. Mit `"bullets": true` stehen Punkte statt Zahlen davor. |
 | `number` | Eine große Zahl mit `value` und `unit`. |
-| `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. `waterfall` zeigt bis zu 12 [Schritte von einem Betrag zum anderen](#wasserfall), `heatmap` eine [Tabelle aus Farben](#heatmap), `funnel` mit bis zu 8 Stufen einen [Trichter](#trichter) und `scatter` bis zu 24 [Punkte zwischen zwei Achsen](#streudiagramm). [Welches Diagramm wofür passt](#das-passende-diagramm), steht weiter unten. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
+| `chart` | Diagramm mit `kind`, `values` und `unit`. Welche Art wofür passt und wie viele Werte sie zeigt, steht unter [Das passende Diagramm](#das-passende-diagramm). |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
 | `decisions` | Bis zu 5 offene [Entscheidungen](#entscheidungen) mit Vorschlag und Antwort. |
@@ -179,7 +179,15 @@ hyprmacctl avatar display set '{ "card": { "title": "Der neue Ablauf", "columns"
 | Wie viele bleiben von Stufe zu Stufe? | `funnel` | es Zu- und Abgänge gibt: `waterfall` |
 | Hängen zwei Größen zusammen? | `scatter` | eine davon die Zeit ist: `line` |
 
-Agenten finden dieselbe Hilfe samt den Grenzen über MCP in der Beschreibung von `kind`.
+`bars` und `waterfall` zeigen bis zu 12 Werte, `line` bis zu 31 und `ring` bis zu 8. Die
+Grenzen der übrigen Arten stehen in ihren Abschnitten. Agenten finden dieselbe Hilfe über
+MCP in der Beschreibung von `kind`.
+
+- Bei Säulen, Linien und Wasserfällen steht eine kurze Einheit wie `%` oder `km` am Betrag.
+  Eine längere steht einmal über dem Diagramm, bei 9 bis 12 Werten auch die kurze.
+- Ein Ring nennt die Einheit bei jedem Betrag.
+- In der Mitte eines Rings steht die Summe, mit `focus` der Anteil. Bei Prozent bleibt sie leer.
+- Eine lange Linie nennt nur den Betrag des letzten oder gewählten Punkts.
 
 #### Mehrere Datenreihen
 
@@ -615,9 +623,9 @@ und nennt in `problems`, was nicht klappen wird. Blätterst du zurück oder spri
 steht die Bühne wieder so da, wie sie zu der Folie gehört. Gesten, Effekte und Hinweise
 übersprungener Folien bleiben aus.
 
-Für automatisch umgeblätterte Folien nennt `avatar.status` unter `problems` bis zu
-zehn verschiedene aktuelle Meldungen. Beim Beenden oder Ersetzen des Vortrags
-leert HyprAvatar die Liste.
+Für automatisch umgeblätterte Folien nennt `avatar.status` unter `problems` bis zu zehn
+verschiedene aktuelle Meldungen. Beim Beenden oder Ersetzen des Vortrags leert HyprAvatar
+die Liste.
 
 #### Harter Schnitt
 
@@ -734,7 +742,7 @@ der Bühne. Erst dann liegt die Datei an ihrem Platz.
 - Es entsteht immer nur ein Film oder PDF. Beendest du die App, geht der halbe verloren.
 
 Auf einem Apple-Silicon-Mac dauert der Export in 1920 × 1080 mit 30 Bildern je Sekunde etwa
-halb so lange wie der Vortrag. Im Menü findest du ihn unter **Vortrag → Als Film exportieren…**.
+halb so lange wie der Vortrag. Im Menü findest du ihn unter **Vortrag → Als Film exportieren …**.
 
 ## Folien als PDF
 
@@ -766,7 +774,7 @@ der Fehler in `problems`, selbst wenn die PDF-Seite nur die Karte zeigt.
 - `say`, `notes` und `commands` stehen nicht im PDF. Der Export wartet deshalb auch nicht auf
   die Stimme.
 
-Im Menü findest du ihn unter **Vortrag → Folien als PDF exportieren…**.
+Im Menü findest du ihn unter **Vortrag → Folien als PDF exportieren …**.
 
 ## Sprechen
 

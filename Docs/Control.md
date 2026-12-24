@@ -4,8 +4,7 @@
 
 Die [Basisversion](GettingStarted.md#cli-und-mcp) bietet eine lokale
 JSON-RPC-Anfrage pro Socket-Verbindung und einen speicherbegrenzten
-Ereignisverlauf. Abonnements, Vorlagen und Lua-Erweiterungen im folgenden
-Zielbild sind noch offen.
+Ereignisverlauf. Abonnements, Vorlagen und weitere Lua-Funktionen sind geplant.
 
 Jede Benutzeraktion soll über CLI und MCP steuerbar sein. Der zuständige
 Prozess implementiert eine Aktion einmal mit typisierten Parametern, Ergebnis
@@ -253,13 +252,17 @@ Die [Bühne](HyprAvatar.md) nimmt alle Befehle direkt an und braucht dafür
 HyprMac nicht. Die [Befehlsliste](HyprAvatar.md#mit-cli-und-mcp-steuern) nennt
 Werte und Grenzen.
 
-`avatar.scene.set` ist der erste Befehl mit einem strukturierten Parameter.
-Über MCP übergibst du `scene` als Objekt. `tools/list` beschreibt jedes Feld
-mit seinen Grenzwerten. CLI und Lua übergeben dasselbe Objekt als JSON-Text
+Einige Befehle nehmen ein Objekt entgegen, etwa `scene` in `avatar.scene.set`.
+Über MCP übergibst du es als Objekt. `tools/list` beschreibt die festen Felder
+mit ihren Grenzwerten. CLI und Lua übergeben dasselbe Objekt als JSON-Text
 mit höchstens 16 KiB. Ein ungültiger Wert verwirft die ganze Änderung.
 Dasselbe gilt für `photo` in `avatar.photo.set`, `display` in `avatar.display.set`,
-`deck` in `avatar.deck.open` und `film` in `avatar.film.export` (je bis 256 KiB), `prop` in `avatar.prop.set` und
-`values` in `avatar.prop.call` und `avatar.addon.call`.
+`notice` in `avatar.notice.set`, `voice` in `avatar.voice.set`, `prop` in
+`avatar.prop.set` und `values` in `avatar.prop.call` und `avatar.addon.call`.
+Welche `values` eine Funktion kennt, zeigen `avatar.prop.list` und `avatar.addon.list`.
+`deck` in `avatar.deck.open` und `film` in `avatar.film.export` dürfen bis zu
+256 KiB groß sein. In einer Lua-Datei müssen alle Deklarationen zusammen
+[unter 64 KiB](Lua.md) bleiben.
 
 Der MCP-Server beschreibt sich beim Verbinden mit einem kurzen Hauptprompt
 (`instructions`). Er weist das Modell auf Requisiten und die Anzeige für Folien hin. Welche es gibt und was
@@ -787,20 +790,18 @@ Der MCP-Adapter spricht über [stdio](https://modelcontextprotocol.io/specificat
 mit dem Agenten und übersetzt [MCP-Tools](https://modelcontextprotocol.io/specification/latest/server/tools)
 in die jeweilige Command API. Ein offener Netzwerkport ist nicht erforderlich.
 
-Bei länger laufenden Aktionen unterscheiden wir Annahme und Abschluss. Als
-Vorschlag für `--wait` beantwortet der Server den Request erst, wenn das Ziel
-erreicht, der Auftrag ersetzt oder ein Fehler festgestellt wurde. Ohne Warten
-bestätigt er die Annahme. Spätere Änderungen können abonnierte Clients als
-Events verfolgen. Die Request-ID ordnet die Antwort zu. Die [Fensterrevision](Synchronization.md)
-ordnet die Wirkung einer Aktion dem aktuellen Layoutziel zu.
+Bei länger laufenden Aktionen bestätigt die Antwort nur die Annahme. Wie es
+weitergeht, zeigt der Statusbefehl der jeweiligen App, bei Fenstern
+`desktop.status` und bei einem Film `avatar.status`. HyprMac meldet Änderungen
+außerdem über `events.since`. Eine Option `--wait`, die bis zum Abschluss
+wartet, ist geplant.
 
 ## Berechtigungen
 
-Zugriff auf Terminaleingaben und Browserinhalte erfordert bewusst vergebene
-Rechte. Vorgesehen sind lokale Sockets mit restriktiven Dateirechten und
-konfigurierbare MCP-Berechtigungen. Die genaue Prüfung aufrufender Prozesse
-und die Absicherung direkter Socket-Zugriffe sind noch zu entwerfen.
-Ein Filter im MCP-Adapter allein schützt die IPC-Server nicht.
+Nur Programme deines Benutzerkontos erreichen die [Sockets](#transport-und-ergebnisse).
+Zwischen diesen Programmen unterscheiden die Server nicht. Verbinde deshalb
+nur MCP-Clients, denen du vertraust. Eigene Rechte pro MCP-Client sind geplant.
+Ein Filter im MCP-Adapter allein würde die IPC-Server nicht schützen.
 
 ## Lua und Live Reload
 

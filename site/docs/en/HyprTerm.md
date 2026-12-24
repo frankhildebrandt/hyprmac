@@ -344,9 +344,7 @@ the [shared Command API](Control.md#independent-ipc-servers) to request a
 copy or paste. You confirm each external clipboard request in the active
 window. The response contains no terminal or clipboard text.
 [Appearance commands](Control.md#hyprterm-appearance) take effect directly.
-Only `terminal.view.save` saves the default. The protocol, server
-ownership and commands available while the UI is closed remain open
-questions for the planned session service.
+Only `terminal.view.save` saves the default.
 
 Terminal input can execute commands. Previews and output can expose secrets. Sending
 input and reading content require separate permissions enforced by the server. A user ID
@@ -355,61 +353,29 @@ search results, and logs exclude terminal content and environment variable value
 HyprTerm does not save previews. The CLI and MCP require the same confirmation when
 data is at risk.
 
-HyprTerm’s own Lua file will support live reload. Only explicit `bind(...)` calls register
-global shortcuts. Without bindings, all keys remain free. The first window supports
-German, English, French, Spanish, and Italian. The app uses its per-app macOS language
-with English as the fallback. Lua can override the selection. Machine-readable formats
-remain language-independent.
+Open windows will later pick up a saved Lua file right away.
 
 ## Experiments
 
 ### What the experiments show
 
-The three preliminary experiments ran without windows and used synthetic output.
-In the first two experiments, the child process kept running when the client
-was killed. A new client saw output written to the alternate screen while disconnected.
-Both experiments tested resizing and returning to the normal screen.
+Four experiments with synthetic output tested whether a session can outlive its interface.
 
-- The [custom PTY server with libghostty-vt (German)](../../../Experiments/HyprTerm/GhosttyVT/README.md)
-  handed a binary snapshot to a second instance of the same library version. The client
-  could finish decoding both a UTF-8 character and a control sequence split across the handoff.
-  All 100 numbered lines arrived in order. The child received exactly one reply to a cursor
-  position query.
-- With the [private tmux server (German)](../../../Experiments/HyprTerm/Tmux/README.md), a new
-  tmux client read the updated screen through an additional PTY. The experiment left open
-  whether every intermediate update reached the client.
-
-The VT reattachment test measured time to verified text in the running process
-and time to a marker received over a pipe for a new CLI client. The tmux
-measurement ended at the client PTY. The different measurement paths and varying
-system load prevent a reliable ranking.
-
-In the third experiment with [Ghostty’s Metal renderer (German)](https://github.com/frankhildebrandt/hyprmac/blob/ea780c14eba6b2b24256740639076110faac3cd2/Experiments/HyprTerm/GhosttyMetal/README.md),
-the driver killed the first client. A new client loaded the PTY server’s snapshot.
-The child kept the same PID. The first GPU readback, including the cursor, matched
-the reference pixel for pixel. A second Ghostty terminal produced the reference
-by processing the same uninterrupted stream independently of the snapshot.
-
-The child paused partway through a UTF-8 character or a control sequence. A separate
-test verified that reattaching during continuous output preserved every byte in order.
-The combination remains untested. Resizing from 120×40 to 80×24 cells succeeded.
-The child received each test input and the reply to its cursor position query
-exactly once.
-
-The first client had already drawn a frame with the same renderer when the new
-process started. Timing ended at GPU readback.
-
-On the third run with a test window, Metal reported a presentation
-timestamp for the initial frame after one redraw. The initial frame,
-colored UTF-8 echo, and frame after resizing all matched the reference
-pixel for pixel. The new VT view ran in the same process. The synthetic
-PTY child kept its PID. The time from a physical keystroke to a visible
-response on the display remains unmeasured.
+- With the [custom PTY server using libghostty-vt (German)](../../../Experiments/HyprTerm/GhosttyVT/README.md)
+  and the [private tmux server (German)](../../../Experiments/HyprTerm/Tmux/README.md), the
+  program kept running after the client was killed. A new client also saw the output
+  written in the meantime. The timings of the two experiments end at different points
+  and don't support a ranking.
+- With [Ghostty’s Metal renderer (German)](../../../Experiments/HyprTerm/GhosttyMetal/README.md),
+  a new client drew the state it received pixel for pixel in its first frame. The
+  [test window (German)](../../../Experiments/HyprTerm/NativeWindow/README.md) confirmed this
+  after input and resizing too. The time from a keystroke to a visible response has not
+  been measured yet.
 
 ### Requirements for a Metal handoff
 
 The client requires a local patch to Ghostty’s
-[internal renderer](Animations.md#limitations-and-alternatives). The patch is tied
+[internal renderer (German)](../../../Experiments/HyprTerm/GhosttyMetal/README.md). The patch is tied
 to the tested revision of Ghostty vt-1.1.0. We need to verify the handoff again
 when changing versions.
 

@@ -166,7 +166,7 @@ Benutzerverzeichnis. Eigene Testdateien prüfen die Reihenfolge von
   Wiedereinstieg. Ein dauerhafter Sitzungsdienst fehlt.
 
 **Ablage → In den Hintergrund legen** erhält auch eine freie Shell.
-**Ablage → Sitzungen…** oder **⌘P** zeigt offene und ausgeblendete Sitzungen.
+**Ablage → Sitzungen …** oder **⌘P** zeigt offene und ausgeblendete Sitzungen.
 Sind alle Fenster ausgeblendet, öffnet ein Klick auf das Dock-Symbol die Auswahl.
 Suche nach Programm, Ordner oder Nummer, wähle mit den Pfeiltasten und bestätige mit Return.
 Die App hält das Fenster und seine PTY im Speicher. Die Auswahl liest keine
@@ -208,7 +208,7 @@ erhält jeder Aufruf eine eigene Sitzung.
 
 ## Darstellung pro Fenster
 
-Unter **Darstellung** und **HyprTerm → Einstellungen…** öffnet AppKit
+Unter **Darstellung** und **HyprTerm → Einstellungen …** öffnet AppKit
 dieselbe frei bewegliche Palette. Die [Bedienungsanleitung](../../../Docs/HyprTerm.md#darstellung-pro-fenster)
 beschreibt Hintergrund, Effektregler, Schrift und Farben in Display P3.
 Die Vorschau zeichnet einen festen Beispieltext und das Motiv mit Ghostty

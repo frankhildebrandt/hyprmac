@@ -4,8 +4,7 @@
 and live reload](Control.md#lua-and-live-reload)
 
 The [sample configuration](../../../Examples/browser.lua) and the [Command
-API](Control.md#browser-commands) use the same actions as the interface. Smart Folders and
-automatic unloading are planned.
+API](Control.md#browser-commands) use the same actions as the interface.
 
 [Open T3 Code](BrowserGettingStarted.md#open-t3-code) covers the local web app and the native view. Web addresses
 from a T3 tab open in a separate web tab. T3 pins are visible across profiles only with `window`
@@ -29,7 +28,6 @@ bind("cmd+w", "browser.tab.close", "current", "current")
 | `browser.window.activate` | Reuse the window, opening or restoring it from minimization if needed, and focus it |
 | `browser.window.toggle` | Toggle window visibility and keep the session |
 | `browser.window.mode` | Select a window view or use `configured` to return to the Lua default |
-| `browser.window.summon` | Planned action to bring a window to the current HyprMac workspace |
 | `browser.window.close` | Close the window and preserve the named session |
 
 The CLI, MCP, and Lua use the same command, for example `hyprmacctl browser window activate Development`, `browser_window_activate`, and `browser.window.activate`. Scripts can also specify a
@@ -44,10 +42,13 @@ discarding pins or tabs from other profiles in an unnamed window.
 
 ## Configuration and startup
 
-`~/.config/hyprbrowser/config.lua` belongs exclusively to the browser. To use this file, the browser needs LuaJIT at `/opt/homebrew/opt/luajit/bin/luajit`. Without
-the file, no keys are registered. Browser Lua uses regular `bind("cmd+t", …)` calls for local shortcuts and `bind({global = "…"}, …)`
-for system-wide shortcuts while the browser is running. In the separate HyprMac Lua file, `bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")`
-remains global. Only one app should register this combination.
+`~/.config/hyprbrowser/config.lua` belongs exclusively to the browser. The [quick
+start](BrowserGettingStarted.md#optional-lua-configuration) shows how to begin with the
+template. Without the file, no keys are registered. Browser Lua uses regular `bind("cmd+t", …)`
+calls for local shortcuts and `bind({global = "…"}, …)` for system-wide shortcuts while the
+browser is running. In the separate HyprMac Lua file,
+`bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")` remains global. Only one app
+should register this combination.
 
 HyprBrowser validates all declarations first. A reload can add profiles and change appearance.
 It leaves windows open and skips applying changed startup settings to open tabs. An invalid
@@ -68,19 +69,6 @@ The vertical sidebar (`vertical`) contains the address, tabs, search, and profil
 the address and tab rows above the web page. **Compact Bar** (`minimal`) groups tabs in a menu.
 **Content Only** (`content`) shows the web page with a sidebar you can hide along the left edge. A
 manual selection applies per window and takes precedence over Lua defaults until you select `configured`.
-
-### Title bar when tiled
-
-When HyprMac tiles a browser window, HyprBrowser also uses the title bar area. The window
-controls disappear. You can still drag the window using the dotted handle in the navigation bar
-or sidebar. In **Content Only**, move the pointer to the left edge first.
-
-A floating window keeps its normal title bar. Pausing or quitting HyprMac restores it in the
-other windows too. This leaves the selected view, profile, and tabs unchanged. Older HyprMac
-versions without tiling status retain the normal appearance.
-
-In the view menu, **Name Window…** lets you edit the existing name. **New Profile…** in the
-profile menu creates an additional profile. Switching to it remains a separate action.
 
 Search filters titles, addresses, pin names, and start addresses of visible tabs in this
 window. It also finds unloaded pins without loading the pages. Regular tabs and local pins from
@@ -114,10 +102,14 @@ and navigation within WebKit keep their usual behavior.
 - **Pin Sidebar** switches to `vertical` and **Hide Sidebar** to `content`. For custom shortcuts in browser Lua,
   use `browser.window.mode` with the target `current` and the corresponding view.
 
-Later, Lua should control position, spacing, colors, transparency, radii, and animations for
-individual elements. Defaults per workspace, window, and website are planned. An adaptive view
-should evaluate window width only after an animated resize. Manual intervention may interrupt
-the transition.
+### Title bar when tiled
+
+When HyprMac tiles a browser window, HyprBrowser also uses the title bar area. The window
+controls disappear. You can still drag the window using the dotted handle in the navigation bar
+or sidebar. In **Content Only**, move the pointer to the left edge first.
+
+A floating window keeps its normal title bar. Pausing or quitting HyprMac restores it in the
+other windows too. This leaves the selected view, profile, and tabs unchanged.
 
 ## Pinned tabs
 
@@ -190,21 +182,18 @@ After rejection, the existing page can still update its title and address within
 **Reload** uses the start address in the blocked pin. After unpinning, the regular tab reloads
 the current page again. Unsupported destinations such as `mailto:`, `tel:`, or `blob:` show no sign-in notice.
 
-## Planned Smart Folders
-
-Smart Folders are intended as saved filters by host, path, playback, or last use, for example.
-They can search a workspace or window. Matches reference the original IDs. A tab can appear in
-several results. Search leaves sleeping web pages unloaded.
-
 ## Memory and resuming sessions
 
-At startup, only the pages selected in open windows load initially. Loaded pages stay in the
-background until the tab or window closes. For automatic unloading, we plan 30 minutes of
-inactivity for regular tabs and two hours for pins. Under memory pressure, tabs unused the
-longest take priority for unloading. `keep_alive` applies from the first load. Audio, conferences, active
-downloads, and detected unsaved changes need protection. Detection and its limits need testing
-before automatic unloading.
+At startup, HyprBrowser loads only the selected pages of open windows. Loaded pages stay in
+the background until you close the tab or window. An unloaded pin keeps its tab ID and data
+store.
 
-Unloading preserves the tab ID. On reopening, the tab uses the original data store. A plugin
-system, full browser extensions, and transferring live sessions between engines are outside the
-requirements for the first WebKit release.
+## Planned
+
+- **Smart Folders** are saved filters by host, path, or last use, for example. They search a
+  window or profile without loading pages.
+- **Automatic unloading** applies after 30 minutes without use for regular tabs and after two
+  hours for pins. Audio, conferences, downloads, and unsaved input should be protected.
+- **`browser.window.summon`** brings a window to the current HyprMac workspace.
+- **Appearance through Lua** covers spacing, colors, and animations per profile, window, and
+  website.

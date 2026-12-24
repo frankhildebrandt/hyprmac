@@ -1005,13 +1005,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Figura y accesorios"
+            "value": "Personaje y accesorios"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Figura e oggetti di scena"
+            "value": "Personaggio e oggetti di scena"
           }
         }
       }
@@ -2195,13 +2195,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La figura habla con Google Cloud Text-to-Speech. Todo lo que dice se envía a Google y puede costar dinero. La clave permanece en el llavero de este Mac."
+            "value": "El personaje habla con Google Cloud Text-to-Speech. Todo lo que dice se envía a Google y puede costar dinero. La clave permanece en el llavero de este Mac."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La figura parla con Google Cloud Text-to-Speech. Tutto ciò che dice va a Google e può avere un costo. La chiave resta nel portachiavi di questo Mac."
+            "value": "Il personaggio parla con Google Cloud Text-to-Speech. Tutto ciò che dice va a Google e può avere un costo. La chiave resta nel portachiavi di questo Mac."
           }
         }
       }
@@ -2358,7 +2358,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Film exportieren…"
+            "value": "Als Film exportieren …"
           }
         },
         "fr": {
@@ -2428,7 +2428,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folien als PDF exportieren…"
+            "value": "Folien als PDF exportieren …"
           }
         },
         "fr": {
@@ -3490,13 +3490,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La figura habla con la API de Gemini de Google. Todo lo que dice se envía a Google y puede costar dinero. La clave permanece en el llavero de este Mac."
+            "value": "El personaje habla con la API de Gemini de Google. Todo lo que dice se envía a Google y puede costar dinero. La clave permanece en el llavero de este Mac."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La figura parla con l’API Gemini di Google. Tutto ciò che dice va a Google e può avere un costo. La chiave resta nel portachiavi di questo Mac."
+            "value": "Il personaggio parla con l’API Gemini di Google. Tutto ciò che dice va a Google e può avere un costo. La chiave resta nel portachiavi di questo Mac."
           }
         }
       }

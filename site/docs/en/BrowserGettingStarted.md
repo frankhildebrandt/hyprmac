@@ -64,8 +64,8 @@ type.
 
 ### Configure shortcuts and the search engine
 
-Add these lines to `~/.config/hyprbrowser/config.lua`. If you already use the older template, replace the existing bindings for
-⌘L and ⌘T. Each combination may appear only once.
+Add these lines to `~/.config/hyprbrowser/config.lua`. Each
+combination may appear only once.
 
 ```lua
 option("search_engine", "https://duckduckgo.com/?q={query}")
@@ -95,8 +95,8 @@ Choose **Name Window…** in the view menu next to the navigation controls. In t
 **New Profile…** creates a profile. Select it afterward to switch to it in this window.
 
 Named windows retain their collections when closed. Closing an unnamed window removes its
-collection. Give it a name first with `browser window rename <Fenster-ID> <Name>`, using its window ID and the new name. Find the IDs in `browser status`. When you quit the app, sessions
-still open remain saved.
+collection. Give it a name first with `browser window rename <Window-ID> <Name>`. Find the IDs in
+`browser status`. When you quit the app, sessions still open remain saved.
 
 ### Pin a tab
 
@@ -279,15 +279,9 @@ bind("cmd+v", "browser.edit", "current", "paste")
 
 ### Interface language
 
-By default, the app uses the language selected for it in macOS. To use French, open the
-app's `config.lua` and add `option("language", "fr")`. Supported values are `de` (German),
-`en` (English), `fr` (French), `es` (Spanish), and `it` (Italian). Without a Lua override,
-macOS picks the first supported language in your list. The app falls back to English
-if none of your preferred languages are supported or if an individual translation is missing.
-
-Menus and views switch languages when you save the file. If a value is invalid, the last
-valid configuration stays active. Remove the line to return to the macOS language setting.
-Other apps are unaffected.
+HyprBrowser follows the language selected in macOS. Use `option("language", "fr")` for French.
+Supported values are `de`, `en`, `fr`, `es`, and `it`. The [Lua guide](Lua.md#interface-language)
+explains the details.
 
 ## CLI, MCP, and stored data
 
@@ -305,7 +299,5 @@ Quitting the browser closes the local socket `~/.hyprbrowser/control.sock`.
 
 When restoring a session, HyprBrowser loads only the selected web pages. Once loaded, pages may
 occupy memory until you close the tab or window. A restart doesn't restore form contents or the
-full browsing history. Smart Folders, UserScripts, UserStyles, and automatic unloading are
-planned for later stages. This package is a local development build for evaluation. See [Using
-HyprBrowser](BrowserInteraction.md) and [Architecture and milestones](HyprBrowser.md) for
-details.
+full browsing history. See [Using HyprBrowser](BrowserInteraction.md) and [Architecture and
+milestones](HyprBrowser.md) for details.

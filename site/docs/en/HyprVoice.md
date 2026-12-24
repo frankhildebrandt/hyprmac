@@ -576,7 +576,7 @@ the field first to avoid pasting twice. Select **×** to dismiss the preview.
 If the text is missing, select **Copy** to replace the clipboard contents
 with the dictation. HyprVoice never retries an ambiguous write.
 
-## Commands and tests
+## Commands
 
 ```sh
 hyprmacctl voice status
@@ -587,38 +587,3 @@ The [Command API](Control.md) reports only the current phase, whether
 confirmation is pending and whether text is ready to copy. For CLI or MCP
 requests, confirm starting, inserting, copying and changes to the dictionary
 or field context directly on your Mac. `voice dictionary` opens Settings and returns no entries.
-
-`swift test --filter HyprVoiceTests` uses simulated recordings, tools and
-network replies. The separate test below exercises live preview and
-insertion into a test target with an installed German Apple model, once
-continuously and once with a simulated mid-sentence interruption. It creates
-the audio file without playing sound or opening a window.
-
-```sh
-mkdir -p .build/voice-checks
-say -v Anna -o .build/voice-checks/Anna.wav --file-format=WAVE --data-format=LEI16@16000 "Heute ist ein schöner Tag. Wir treffen uns um fünf Uhr. Bitte schick mir die Datei."
-HYPRVOICE_TEST_AUDIO="$PWD/.build/voice-checks/Anna.wav" swift test --filter appleSpeechRecognizesSyntheticGerman
-```
-
-The second test requires **Apple Dictation** configured for German.
-It checks the preview and runs the same recording with “Sabrina Maier” and
-“Sabrina Meyer” as alternate hints. Each spelling comes from the dictionary
-in one run and a simulated field in another. No rule replaces one spelling
-with the other. Results can vary with the installed speech model version.
-
-```sh
-mkdir -p .build/voice-checks
-say -v Anna -o .build/voice-checks/names.wav --file-format=WAVE --data-format=LEI16@16000 "Sabrina Meier und Markus Schmitt arbeiten bei Meier Consulting."
-HYPRVOICE_DICTATION_AUDIO="$PWD/.build/voice-checks/names.wav" swift test --filter appleDictationRecognizesSyntheticNames
-```
-
-This test releases the key immediately after the final sound and checks
-the word “testen”. HyprVoice appends 250 milliseconds of digital silence
-to the **Apple Dictation** input only. It feeds these samples immediately,
-so the microphone can stop on release.
-
-```sh
-mkdir -p .build/voice-checks
-say -v Anna -o .build/voice-checks/ending.wav --file-format=WAVE --data-format=LEI16@16000 "Wir müssen das Projekt heute noch testen."
-HYPRVOICE_DICTATION_END_AUDIO="$PWD/.build/voice-checks/ending.wav" swift test --filter appleDictationFinishesTheLastWordOnRelease
-```

@@ -4,7 +4,7 @@
 
 Die [Beispielkonfiguration](../Examples/browser.lua) und die
 [Command API](Control.md#browserbefehle) verwenden dieselben Aktionen wie
-die Oberfläche. Smart Folders und automatisches Entladen sind geplant.
+die Oberfläche.
 
 [T3 Code öffnen](BrowserGettingStarted.md#t3-code-öffnen) beschreibt die
 lokale Web-App und die native Ansicht. Webadressen aus einem T3-Tab öffnen einen eigenen Web-Tab.
@@ -29,7 +29,6 @@ bind("cmd+w", "browser.tab.close", "current", "current")
 | `browser.window.activate` | Fenster wiederverwenden, falls nötig öffnen oder aus der Minimierung holen und fokussieren |
 | `browser.window.toggle` | Sichtbarkeit des Fensters umschalten, Sitzung behalten |
 | `browser.window.mode` | Fensteransicht auswählen oder mit `configured` zur Lua-Vorgabe zurückkehren |
-| `browser.window.summon` | Geplant, soll ein Fenster zum aktuellen HyprMac-Workspace holen |
 | `browser.window.close` | Fenster schließen und benannte Sitzung erhalten |
 
 CLI, MCP und Lua verwenden denselben Befehl, beispielsweise
@@ -48,13 +47,14 @@ beide Aktionen die [Rückfrage](Control.md#schließen-mit-bestätigung).
 
 ## Konfiguration und Start
 
-`~/.config/hyprbrowser/config.lua` gehört nur dem Browser. Für diese Datei
-benötigt er LuaJIT unter `/opt/homebrew/opt/luajit/bin/luajit`. Ohne Datei
+`~/.config/hyprbrowser/config.lua` gehört nur dem Browser. Einen Schnellstart mit der
+Vorlage zeigt
+[Lua-Konfiguration](BrowserGettingStarted.md#freiwillige-lua-konfiguration). Ohne Datei
 gibt es keine registrierten Tasten. Die Browser-Lua verwendet normale
-`bind("cmd+t", …)`-Aufrufe für lokale Kürzel und `bind({global = "…"}, …)`
-für systemweite Kürzel im laufenden Browser. In der separaten HyprMac-Lua
-bleibt `bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")`
-global. Nur eine der beiden Apps sollte diese Kombination registrieren.
+`bind("cmd+t", …)`-Aufrufe für lokale Kürzel und `bind({global = "…"}, …)` für
+systemweite Kürzel im laufenden Browser. In der separaten HyprMac-Lua bleibt
+`bind("cmd+ctrl+alt+1", "browser.window.activate", "Development")` global. Nur eine der
+beiden Apps sollte diese Kombination registrieren.
 
 Die Deklarationen werden zuerst vollständig geprüft. Ein Reload darf Profile
 ergänzen und die Darstellung ändern. Er schließt keine Fenster und wendet
@@ -82,22 +82,6 @@ Profilauswahl. `horizontal` setzt Adress- und Tabzeile über die Webseite.
 **Nur Inhalt** (`content`) zeigt die Webseite
 mit einer ausblendbaren Leiste am linken Rand. Eine manuelle Auswahl gilt pro Fenster und
 hat bis `configured` Vorrang vor den Lua-Vorgaben.
-
-### Titelleiste beim Kacheln
-
-Wenn HyprMac ein Browserfenster kachelt, nutzt HyprBrowser auch die Fläche
-der Titelleiste. Die Ampel verschwindet. Mit dem gepunkteten Griff in
-der Navigationsleiste oder Seitenleiste kannst du das Fenster weiterhin
-ziehen. Bei **Nur Inhalt** bewege den Zeiger zuerst an den linken Rand.
-
-Ein schwebendes Fenster behält die normale Titelleiste. Beim Pausieren
-oder Beenden von HyprMac kehrt sie auch in den übrigen Fenstern zurück.
-Das verändert weder die gewählte Ansicht noch das Profil oder die Tabs.
-Ältere HyprMac-Versionen ohne Kachelstatus behalten die normale Darstellung.
-
-Im Ansichtsmenü bietet **Fenster benennen …** den bisherigen Namen zur
-Bearbeitung an. **Neues Profil …** im Profilmenü legt ein zusätzliches
-Profil an. Der Wechsel dorthin bleibt eine eigene Aktion.
 
 Die Suche filtert Titel, Adressen, Pin-Namen und Startadressen der sichtbaren
 Tabs in diesem Fenster. Sie findet auch entladene Pins, ohne die Seiten zu
@@ -138,10 +122,16 @@ behalten ihr gewohntes Verhalten.
   zu `content`. Für eigene Kürzel in der Browser-Lua verwende dafür
   `browser.window.mode` mit dem Ziel `current` und der jeweiligen Ansicht.
 
-Später soll Lua Position, Abstände, Farben, Transparenz, Radien und Animationen
-für einzelne Elemente steuern. Geplant sind Vorgaben je Workspace, Fenster und
-Website. Eine adaptive Ansicht soll die Fensterbreite erst nach einer animierten
-Größenänderung auswerten. Ein manueller Eingriff darf den Übergang unterbrechen.
+### Titelleiste beim Kacheln
+
+Wenn HyprMac ein Browserfenster kachelt, nutzt HyprBrowser auch die Fläche
+der Titelleiste. Die Ampel verschwindet. Mit dem gepunkteten Griff in
+der Navigationsleiste oder Seitenleiste kannst du das Fenster weiterhin
+ziehen. Bei **Nur Inhalt** bewege den Zeiger zuerst an den linken Rand.
+
+Ein schwebendes Fenster behält die normale Titelleiste. Beim Pausieren
+oder Beenden von HyprMac kehrt sie auch in den übrigen Fenstern zurück.
+Das verändert weder die gewählte Ansicht noch das Profil oder die Tabs.
 
 ## Angeheftete Tabs
 
@@ -233,24 +223,19 @@ gesperrten Pin die Startadresse. Nach dem Loslösen lädt der normale Tab
 wieder die aktuelle Seite. Für nicht unterstützte Ziele wie `mailto:`,
 `tel:` oder `blob:` erscheint kein Anmeldehinweis.
 
-## Geplante Smart Folders
-
-Smart Folders sollen gespeicherte Filter sein, etwa über Host, Pfad, Wiedergabe oder
-letzte Nutzung. Sie können einen Workspace oder ein Fenster durchsuchen.
-Treffer verweisen auf die ursprünglichen IDs. Ein Tab kann in mehreren
-Ergebnissen auftauchen. Die Suche lädt keine schlafenden Webseiten.
-
 ## Speicher und Wiederaufnahme
 
-Beim Start werden zuerst nur die für offene Fenster ausgewählten Seiten
-geladen. Geladene Seiten bleiben im Hintergrund erhalten, bis der
-Tab oder das Fenster geschlossen wird. Für das automatische Entladen planen
-wir 30 Minuten Inaktivität bei normalen Tabs und zwei Stunden bei Pins. Speicherdruck bevorzugt lange ungenutzte
-Tabs. `keep_alive` wirkt ab dem ersten Laden. Audio, Konferenzen, laufende
-Downloads und erkannte ungespeicherte Änderungen brauchen Schutz. Die
-Erkennung und ihre Grenzen sind vor automatischem Entladen zu erproben.
+Beim Start lädt HyprBrowser nur die ausgewählten Seiten der offenen Fenster.
+Geladene Seiten bleiben im Hintergrund erhalten, bis du den Tab oder das
+Fenster schließt. Ein entladener Pin behält seine Tab-ID und seinen Datenspeicher.
 
-Die Tab-ID bleibt beim Entladen erhalten. Beim erneuten Öffnen verwendet der
-Tab den ursprünglichen Datenspeicher. Ein Plugin-System, vollwertige
-Browsererweiterungen und eine Übertragung laufender Sitzungen zwischen
-Engines sind keine Voraussetzung für die erste WebKit-Version.
+## Geplant
+
+- **Smart Folders** sind gespeicherte Filter, etwa über Host, Pfad oder letzte
+  Nutzung. Sie durchsuchen ein Fenster oder Profil, ohne Seiten zu laden.
+- **Automatisches Entladen** greift nach 30 Minuten ohne Nutzung bei normalen
+  Tabs und nach zwei Stunden bei Pins. Audio, Konferenzen, Downloads und
+  ungespeicherte Eingaben sollen davor geschützt sein.
+- **`browser.window.summon`** holt ein Fenster zum aktuellen HyprMac-Workspace.
+- **Aussehen per Lua** umfasst Abstände, Farben und Animationen je Profil,
+  Fenster und Website.

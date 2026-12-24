@@ -2,9 +2,8 @@
 
 [Übersicht](../README.md) · [Synchronisation](Synchronization.md) · [Persistenz](Persistence.md)
 
-Die [Basisversion](GettingStarted.md) minimiert Fenster inaktiver Workspaces.
-Sie behält auch leere Workspaces. Die folgenden Abschnitte beschreiben das
-Zielbild einschließlich dynamischer und spezieller Workspaces.
+[HyprMac](GettingStarted.md) minimiert Fenster inaktiver Workspaces. Leere
+Workspaces bleiben erhalten.
 
 ## Schreibtische in Mission Control
 
@@ -140,17 +139,9 @@ Von `3` aus bringt dich **Weiter** zu `10`, **Zuletzt** zurück zu `3` und
 ## Wechsel und Fokus
 
 - Ein Wechsel betrifft nur den zugehörigen Monitor. Ist der Ziel-Workspace auf
-  einem anderen Monitor sichtbar, wandert der Fokus dorthin. Verschieben und
-  Tauschen von Workspaces sind eigene Aktionen.
+  einem anderen Monitor sichtbar, wandert der Fokus dorthin.
 - Jeder Workspace merkt sich das zuletzt fokussierte Fenster. Existiert es
   noch, erhält es beim Zurückkehren bevorzugt den Fokus.
-- Leere dynamische Workspaces verschwinden beim Verlassen. Als dauerhaft
-  markierte Workspaces bleiben auch leer bestehen.
-- Ein benannter Special Workspace liegt vorübergehend über dem regulären
-  Workspace. Nach dem Ausblenden kehrt der Fokus zum vorherigen Fenster zurück,
-  sofern es noch verfügbar ist.
-- Ein Agent kann einen Workspace im Hintergrund anlegen und eigene Terminals
-  oder Browser darin ansprechen, ohne den aktiven Workspace zu wechseln.
 
 ## Ein Fensterbestand, mehrere Layoutzustände
 
@@ -162,19 +153,19 @@ und Floating-Verhalten vorgeben.
 | Layout | Gespeicherter Zustand |
 | --- | --- |
 | Dwindle | Binärer Split-Baum mit Fenster-IDs, Achsen und Teilungsverhältnissen |
-| Master | Fensterreihenfolge, Position, Anzahl und Flächenanteil der Master-Fenster |
+| Master | Fensterreihenfolge, Anteil des Hauptfensters und Gewichte der Stapelzeilen |
 
-Ein Layoutzustand entsteht erst bei der ersten Verwendung **pro Workspace und
-Layout**. Beim Wechsel gleicht HyprMac den Zielzustand mit dem aktuellen
-Fensterbestand ab. Inaktive Layouts brauchen keine laufenden Aktualisierungen.
+Beide Layouts enthalten immer dieselben Fenster. Kommt ein Fenster hinzu oder
+fällt eines weg, passt HyprMac beide an. Tauschen, Ablegen und
+Größenänderungen wirken nur auf das aktive Layout.
 
 ### Beispiel für einen Layoutwechsel
 
 1. In Dwindle belegt A links 65 % der Breite. B und C teilen sich rechts den Rest.
-2. Der Benutzer wechselt zu Master, schließt B und öffnet D.
-3. Zurück in Dwindle entfernt HyprMac B und löst den überflüssigen Split auf.
-   A und C behalten ihren gemeinsamen 65/35-Split. D wird nach der Einfügeregel
-   des Layouts genau einmal integriert.
+2. Der Benutzer wechselt zu Master, schließt B und öffnet D. HyprMac löst dabei
+   auch in Dwindle den überflüssigen Split auf und fügt D nach dessen Regel ein.
+3. Zurück in Dwindle belegt A weiterhin 65 %. C und D teilen sich den Rest,
+   sofern C beim Öffnen von D den Fokus hatte.
 
 Sind die Fenster unverändert, kehrt die vorherige Anordnung vollständig zurück.
 Bei einer anderen Monitorgröße berechnet das Layout die Rechtecke aus der
@@ -233,11 +224,8 @@ Stapelzeilen an. Äußere Kanten bleiben an der Arbeitsfläche. Die
 [Allowlist](GettingStarted.md#direktes-resize-ohne-bildschirmaufnahme)
 bestimmt, welche Nachbarn bereits während des Ziehens mitwachsen.
 
-## Vorlagen
+## Geplant
 
-Die [Lua-Konfiguration](Lua.md) legt Monitor, Startlayout und auf Wunsch
-feste App-Plätze fest.
-Vorlagen mit Arbeitsverzeichnis und automatisch geöffneten Anwendungen sind
-ein Entwurf für später. Nur die ausdrückliche Erstellung eines Workspaces
-aus einer Vorlage soll Startbefehle ausführen. Beim erneuten Laden, Wechseln
-oder Wiederherstellen soll die vorhandene Anordnung erhalten bleiben.
+Spezielle Workspaces sollen sich vorübergehend über den aktuellen legen.
+Vorlagen sollen Arbeitsverzeichnis und Anwendungen eines neuen Workspaces
+festlegen.

@@ -1641,7 +1641,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le modifiche valgono dal prossimo dettato in tutte le app. Il file Lua rimane invariato."
+            "value" : "Le modifiche valgono dalla prossima dettatura in tutte le app. Il file Lua rimane invariato."
           }
         }
       }
@@ -1664,7 +1664,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ChatGPT peut corriger l’orthographe et la ponctuation avec ton forfait ou tes crédits. La reconnaissance vocale est indépendante."
+            "value" : "ChatGPT peut corriger l’orthographe et la ponctuation avec votre forfait ou vos crédits. La reconnaissance vocale est indépendante."
           }
         },
         "es" : {
@@ -1734,7 +1734,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le forfait ChatGPT est indisponible. Vérifie ton compte et tes autorisations."
+            "value" : "Le forfait ChatGPT est indisponible. Vérifiez votre compte et vos autorisations."
           }
         },
         "es" : {
@@ -1798,7 +1798,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eingabefeld prüfen"
+            "value" : "Textfeld prüfen"
           }
         },
         "fr" : {
@@ -2084,7 +2084,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les corrections utilisent ton forfait ChatGPT ou tes crédits. Gère l’utilisation dans les réglages de ChatGPT."
+            "value" : "Les corrections utilisent votre forfait ChatGPT ou vos crédits. Gérez l’utilisation dans les réglages de ChatGPT."
           }
         },
         "es" : {
@@ -2755,7 +2755,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HyprVoice no pudo leer o guardar los datos protegidos de la cuenta."
+            "value" : "HyprVoice no ha podido leer o guardar los datos protegidos de la cuenta."
           }
         },
         "it" : {
@@ -3350,13 +3350,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo las apps habilitadas envían el texto. La corrección está desactivada por defecto al iniciar sesión."
+            "value" : "Solo las apps habilitadas envían el texto. La corrección está desactivada de forma predeterminada al iniciar sesión."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo le app abilitate inviano il testo. La correzione è disattivata di default all’accesso."
+            "value" : "Solo le app abilitate inviano il testo. Dopo l’accesso la correzione resta disattivata come impostazione predefinita."
           }
         }
       }
@@ -3385,7 +3385,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenAI no pudo transcribir esta grabación."
+            "value" : "OpenAI no ha podido transcribir esta grabación."
           }
         },
         "it" : {
@@ -4143,7 +4143,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schlüssel sichern"
+            "value" : "Schlüssel speichern"
           }
         },
         "fr" : {
@@ -4178,7 +4178,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Schlüssel wird im Schlüsselbund deines Mac gesichert. OpenAI API sendet die Aufnahme beim Loslassen, GPT-Live-Transcribe schon beim Sprechen."
+            "value" : "Der Schlüssel wird im Schlüsselbund deines Mac gespeichert. OpenAI API sendet die Aufnahme beim Loslassen, GPT-Live-Transcribe schon beim Sprechen."
           }
         },
         "fr" : {
@@ -4441,7 +4441,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abbreviazione e inserimento tramite HyprMac."
+            "value" : "Scorciatoia e inserimento tramite HyprMac."
           }
         }
       }
@@ -4499,7 +4499,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reconnecte-toi pour utiliser ChatGPT."
+            "value" : "Reconnectez-vous pour utiliser ChatGPT."
           }
         },
         "es" : {
@@ -4569,7 +4569,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déconnexion locale. Vérifie la connexion dans les réglages de ChatGPT."
+            "value" : "Déconnexion locale. Vérifiez la connexion dans les réglages de ChatGPT."
           }
         },
         "es" : {
@@ -4890,7 +4890,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El modelo local no pudo transcribir esta grabación."
+            "value" : "El modelo local no ha podido transcribir esta grabación."
           }
         },
         "it" : {
@@ -5094,7 +5094,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limite atteinte. Vérifie ton utilisation avant de recharger les modèles."
+            "value" : "Limite atteinte. Vérifiez votre utilisation avant de recharger les modèles."
           }
         },
         "es" : {
@@ -5164,7 +5164,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utiliser le modèle"
+            "value" : "Utiliser le fichier modèle"
           }
         },
         "es" : {
@@ -5176,7 +5176,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa modello"
+            "value" : "Usa file modello"
           }
         }
       }
@@ -5211,7 +5211,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa i valori di default e le regole per app di Lua."
+            "value" : "Usa i valori predefiniti e le regole per app di Lua."
           }
         }
       }
@@ -5374,7 +5374,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu utilises ton forfait ChatGPT"
+            "value" : "Vous utilisez votre forfait ChatGPT"
           }
         },
         "es" : {
@@ -5695,7 +5695,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar. Revisa el archivo y los posibles conflictos entre entradas."
+            "value" : "No se ha podido guardar. Revisa el archivo y los posibles conflictos entre entradas."
           }
         },
         "it" : {
@@ -6185,7 +6185,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa ~/.hyprvoice/dictionary.json. La edición y las pistas para la nube están en pausa."
+            "value" : "Revisa ~/.hyprvoice/dictionary.json. La edición y las sugerencias para la nube están en pausa."
           }
         },
         "it" : {
@@ -6220,7 +6220,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa el archivo Lua. Las pistas para la nube están en pausa."
+            "value" : "Revisa el archivo Lua. Las sugerencias para la nube están en pausa."
           }
         },
         "it" : {
