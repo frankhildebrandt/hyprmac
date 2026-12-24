@@ -63,6 +63,30 @@ private final class Damaged: Sendable {
   #expect(files.ask(.seconds(10)) == "Damaged 2")
 }
 
+/// Nobody has fetched the reason of the damaged file yet.
+@Test func aFileThatWasRepairedIsReadAtOnce() throws {
+  let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+  let file = root.appending(path: "a.txt")
+  let intake = PictureIntake(PictureStore(root, .slides))
+  let failed = DispatchSemaphore(value: 0)
+  func ask(_ patience: Duration) throws {
+    try intake.prepare([file.path], patience: patience) {
+      defer { failed.signal() }
+      guard try String(contentsOfFile: $0, encoding: .utf8) == "good" else {
+        throw CommandError("Damaged")
+      }
+      return []
+    }
+  }
+  try Data("bad".utf8).write(to: file)
+  #expect(throws: CommandError.self) { try ask(.zero) }
+  #expect(failed.wait(timeout: .now() + 10) == .success)
+  try Data("good".utf8).write(to: file)
+  try ask(.seconds(10))
+}
+
 /// The stage may change while the pages of a long document are still being drawn.
 @Test func pagesThatAreStillBeingDrawnAreNotRemoved() throws {
   let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

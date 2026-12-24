@@ -54,7 +54,7 @@ final class PictureIntake: Sendable {
     let (reading, isNew) = work.withLock { work in
       let past = ContinuousClock.now - memory
       work.readings = work.readings.filter { !$0.value.hasFailed(before: past) }
-      if let known = work.readings[path] { return (known, false) }
+      if let known = work.readings[path], !known.isOutdated { return (known, false) }
       let reading = PictureReading(path)
       work.readings[path] = reading
       return (reading, true)
