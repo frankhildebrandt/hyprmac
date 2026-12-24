@@ -60,7 +60,7 @@ import Testing
   let google = FakeGoogle()
   let studio = try Studio(google: google, config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#)
   defer { studio.fixture.close() }
-  studio.fixture.runtime.useVoiceKey("secret")
+  studio.fixture.runtime.useVoiceKey("secret", for: .cloud)
   google.answer(403)
   let deck: Message = [
     "slides": [["card": ["title": "a"], "say": "Hallo."], ["card": ["title": "b"]]]
@@ -74,6 +74,20 @@ import Testing
   #expect(await eventually { studio.has("done") })
   #expect(try studio.files == ["talk.pdf"])
   #expect(studio.fixture.shown.last?.notices?.first?.title == "The slides are ready")
+}
+
+@MainActor @Test func aTalkCanBeCheckedWithoutAFilm() async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  let states = studio.fixture.shown.count
+  let deck: Message = [
+    "slides": [["seconds": 4, "commands": [["avatar.prop.remove", "wheel"]]], ["blank": true]]
+  ]
+  let reply = try studio.export(["check": true, "deck": deck])
+  #expect((reply["problems"] as? [String])?.first?.contains("slide 1") == true)
+  #expect(reply["seconds"] as? Double == 10 && reply["file"] == nil)
+  #expect(try studio.status == nil && studio.files.isEmpty)
+  #expect(studio.fixture.shown.count == states)
 }
 
 @MainActor @Test func theLiveStageDoesNotNoticeTheFilm() async throws {
@@ -177,7 +191,7 @@ import Testing
   let google = FakeGoogle()
   let studio = try Studio(google: google, config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#)
   defer { studio.fixture.close() }
-  studio.fixture.runtime.useVoiceKey("secret")
+  studio.fixture.runtime.useVoiceKey("secret", for: .cloud)
   google.answer(200, after: 0.3)
   let deck: Message = ["slides": [["card": ["title": "a"], "say": "Guten Tag."]]]
   try studio.export(["deck": deck])

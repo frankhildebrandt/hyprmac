@@ -98,6 +98,7 @@ Over MCP, `prop` in `avatar_prop_set` and `values` are real JSON objects:
 | `functions` | Up to 32 functions, allowed for every kind with code. |
 | `scene` | Only for `room`: the light in which the room appears. |
 | `space` | Only for `room`: the [free space](#small-rooms) between walls and furniture. |
+| `gestures`, `moods` | Only for `avatar`: the shared gestures and moods that suit the figure, such as `["nod", "wave"]`. Without them, all do. |
 | `design` | Only for `design`, then without `main` and `functions`: the [look of the cards](#a-company-design). |
 
 Write `prompt` for a model that has never seen the prop. From this text, the
@@ -117,6 +118,26 @@ Schema:
 look of the prop when it is placed. A `description` per parameter is optional.
 If a call omits a value, the last one stays. Names start with a lowercase letter
 and contain letters, digits or `_`.
+
+### Buttons in the menu and the console
+
+Whatever is on the stage brings its functions into the menu and the
+[director’s console](HyprAvatar.md#directors-console). The parameters decide how they look:
+
+| Parameters | Shown as |
+| --- | --- |
+| Exactly one `enum`, otherwise only numbers | One button for each value. The numbers keep their last value. |
+| Only one `boolean` | A switch. |
+| None | A button. |
+| Anything else | A form, only in the console under **Fine Adjustment**. |
+
+For a figure, the values of an `enum` named `gesture` appear among the gestures and those of
+`mood` among the moods, both ahead of the shared ones. An own gesture replaces the shared one
+of the same name. If a shared one does not suit the figure, leave it out of `gestures` or
+`moods`. The two lists only arrange the choice and also appear in `avatar.addon.list`.
+`avatar.gesture` and `avatar.mood` still accept every name.
+
+### The module
 
 `main.js` builds the prop once and only draws after that:
 
@@ -353,7 +374,7 @@ figure, which lies at negative `x`.
 | `armL`, `armR` | forward, outward, twist, elbow |
 | `handL`, `handR` | curl the fingers, spread, bend the wrist, twist |
 | `mouth` | opening from 0, width around 1, smile from -1 to 1 |
-| `visemes` | while speaking, weights from 0 to 1 for each mouth shape, otherwise empty. Names: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
+| `visemes` | while speaking, weights from 0 to 1 for each mouth shape, otherwise empty. The microphone only brings `aa`, `E`, `I`, `O`, `U` and `SS`. Names: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
 | `lids` | closed from 0 to 1, tilt in degrees |
 | `gills`, `tail` | expression of Axo: lift and flare, sway and lift |
 
@@ -490,7 +511,7 @@ metres:
 
 | Field | Meaning |
 | --- | --- |
-| `minX`, `maxX`, `minZ`, `maxZ` | Area in which the figure may stand. `avatar_move` refuses a mark outside and names the allowed values. |
+| `minX`, `maxX`, `minZ`, `maxZ` | Area in which the figure may stand. `avatar_move` refuses a mark outside and names the allowed values. `avatar_addon_list` tells them. |
 | `cameraDistance` | Greatest distance between the camera and what it shows, from `1` to `40`. |
 
 If the figure enters the room outside the area, it goes to the nearest free spot.

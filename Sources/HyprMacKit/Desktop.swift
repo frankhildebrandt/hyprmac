@@ -4,7 +4,7 @@ import HyprIPC
 
 typealias CommandError = HyprIPC.CommandError
 
-struct Rule: Codable {
+struct Rule: Codable, Equatable {
   var bundle: String
   var title: String?
   var workspace: String?
@@ -36,20 +36,61 @@ struct Desktop {
     return layoutArea(on: display)
   }
 
+  /// Classify residents after a legacy restore or a newly added app list before new arrivals.
+  func orderedForDiscovery<Window>(_ windows: [Window], by id: KeyPath<Window, String>) -> [Window]
+  {
+    var residents = Set<String>()
+    for space in spaces.values where space.appRule != nil {
+      residents.formUnion(
+        space.order.filter { id in
+          guard let app = space.bundles[id] else { return true }
+          return app.isException == nil && space.lists(app.bundle)
+        })
+    }
+    return windows.sorted {
+      let a = $0[keyPath: id]
+      let b = $1[keyPath: id]
+      if residents.contains(a) != residents.contains(b) { return residents.contains(a) }
+      return a < b
+    }
+  }
+
   mutating func discover(
     _ id: String, on display: String, bundle: String, title: String, frame: CGRect, rules: [Rule],
     native: NativeDesktop? = nil
   ) {
-    guard owner(of: id) == nil else { return }
-    let rule = rules.first { $0.bundle == bundle && ($0.title.map { title.contains($0) } ?? true) }
+    let owner = owner(of: id)
+    let known = owner.flatMap { spaces[$0]?.bundles[id] }
+    if owner != nil, bundle.isEmpty || known?.isException != nil { return }
+    let place = spaces.first { $0.value.lists(bundle) }
+    if known != nil, place == nil { return }
+    let match = rules.first {
+      $0.bundle == bundle && ($0.title.map { title.contains($0) } ?? true)
+    }
+    let exception = match.map { place?.value.appRule?.precedingRules.contains($0) == true } ?? false
+    let app = WindowApp(
+      bundle: bundle, isException: place == nil ? nil : exception,
+      pendingMatch: place == nil ? match : nil)
+    if let owner {
+      spaces[owner]?.bundles[id] = app
+      spaces[owner]?.arrangeApps()
+      return
+    }
     guard let area = areas[display],
       let front = native.map({ workspace(on: $0) }) ?? visible[display]
     else { return }
-    let target =
-      rule?.workspace.flatMap { isAvailable(front) && isAvailable($0) ? $0 : nil } ?? front
+    func available(_ name: String) -> String? {
+      isAvailable(front) && isAvailable(name) ? name : nil
+    }
+    let claim = place.flatMap {
+      exception || $0.value.hasTile(for: bundle) ? nil : available($0.key)
+    }
+    let rule = claim == nil ? match : nil
+    let target = claim ?? rule?.workspace.flatMap(available) ?? front
     bind(target, like: front)
     expectRelocation(
       id, from: spaces[front]?.location?.screen, to: spaces[target]?.location?.screen)
+    if !bundle.isEmpty { spaces[target, default: Workspace()].bundles[id] = app }
     if rule?.floating == true {
       spaces[target, default: Workspace()].setFloating(id, frame: frame)
     } else {
@@ -71,8 +112,9 @@ struct Desktop {
   {
     var result: [String: CGRect] = [:]
     for id in areas.keys {
-      if let area = layoutArea(on: id), let name = visible[id], var space = spaces[name] {
-        for id in excluding.union(hidden) { space.remove(id) }
+      if let area = layoutArea(on: id), let name = visible[id],
+        let space = spaces[name]?.excluding(excluding.union(hidden))
+      {
         result.merge(space.frames(in: area, gap: gap, minimums: minimums)) { first, _ in first }
       }
     }

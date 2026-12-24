@@ -57,6 +57,42 @@ desktop on the destination display.
   the main display. The same applies if `portrait` has no unique match. Once the destination is
   available again, the same visibility and history rules apply.
 
+## Fixed app positions
+
+Use [`apps` in Lua](Lua.md#fixed-app-positions) to set the order for a workspace.
+The first matching window for each bundle ID takes a vacant position. Both the source
+and destination macOS desktops must be active. If the position is occupied or
+unavailable, the usual window rules apply, including floating. Reloading leaves
+known windows on their current workspaces.
+
+When an app first gets a fixed position, HyprMac also checks preceding exceptions
+for known windows. A previous match still counts. During the next scan, HyprMac
+checks undecided cases before processing new windows. Later title changes leave
+the decision intact. This lets a utility window stay on the same workspace
+without taking the main window's position.
+
+- **Dwindle** arranges occupied rows from top to bottom and windows in each row from
+  left to right. Rows divide the height left after gaps according to `weights`. Columns in
+  each row start at equal widths. If a fixed share is already below ten percent,
+  you can shrink it further. [Minimum sizes](#minimum-sizes) still apply.
+- **Additional windows** on this workspace share the area below the fixed rows. That
+  area gets the average weight of the occupied rows. You can swap and split tiles there
+  as usual. When all fixed positions are empty, this area fills the workspace.
+- **Focus and resizing** preserve each window's position. You can move the dividers.
+  Reloading keeps your adjustments when occupancy and weights stay the same. Swapping
+  and dropping within this workspace cannot replace or split a fixed tile.
+- **Moving a window away or floating it** frees its position. When a window closes,
+  another matching window on this workspace can take its place. A hidden, manually
+  minimized or temporarily suspended window frees its area until it returns, keeping
+  its claim to the position. Dragging, `window.resize_step` and `layout.ratio`
+  adjust visible dividers. When the window returns, it gets its previous share
+  back. The other rows and columns retain their new proportions relative to each other.
+- **Master** keeps its own ordering. Switching back to Dwindle restores fixed positions.
+
+For restarts in the same macOS session, HyprMac remembers each listed window's bundle ID
+on this workspace and whether an earlier window rule matched it. The configuration still
+defines the positions. After a Mac restart, newly detected windows fill them again.
+
 ## Navigation on the current desktop
 
 **Next** and **Previous** cycle through occupied HyprMac workspaces only on the active
@@ -138,8 +174,9 @@ layout splits from top to bottom.
 
 ## Direct manipulation
 
-When a window opens, Dwindle splits the focused window's area. It chooses the axis
-automatically based on the aspect ratio. You can change it manually. Swapping or reordering
+Without [fixed app positions](#fixed-app-positions), Dwindle splits the focused window's
+area when a window opens. It chooses the axis automatically based on the aspect ratio.
+You can change it manually. Swapping or reordering
 within a workspace preserves the arrangement in the other layout.
 
 On release, the pointer determines the target. In a gap, the nearest visible tile counts. The
@@ -165,7 +202,8 @@ neighbors resize during the drag.
 
 ## Templates
 
-The current [Lua configuration](Lua.md) specifies the display and initial layout. Templates
+The [Lua configuration](Lua.md) specifies the display, initial layout and optional fixed
+app positions. Templates
 with a working directory and automatically opened apps are a design for later. Only explicitly
 creating a workspace from a template should run startup commands. Reloading, switching, or
 restoring should preserve the existing arrangement.

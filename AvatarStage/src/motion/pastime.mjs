@@ -20,9 +20,9 @@ const nearest = .45, attempts = 12
 /** An act of the figure needs this long to come and to go. */
 export const fading = .5
 
-/** Never during a talk or a film of it. Only in the usual framing, because the figure would walk out of the others. */
-export const hasTime = ({ speech, display, deck, notices, camera }) =>
-  !(speech || display || deck || notices?.length) && camera === 'auto'
+/** Never during a talk or a film of it, nor while somebody may speak through the figure. Only in the usual framing, because the figure would walk out of the others. */
+export const hasTime = ({ speech, microphone, display, deck, notices, camera }) =>
+  !(speech || microphone || display || deck || notices?.length) && camera === 'auto'
 
 /** The same questions always get the same answers from 0 to 1. */
 const chance = (...numbers) =>

@@ -72,7 +72,7 @@ Befehl und besitzt die vollständige Szene. Die Bühne mit Three.js läuft in
 WebKit, erhält nach jeder Änderung den ganzen Zustand und kann deshalb
 jederzeit neu geladen werden. Sie hat keinen Zugriff auf Netz oder Dateien.
 Folien und Fotos bereitet Swift als Kopien auf. Swift holt auch die optionale
-[Stimme](AvatarTalks.md#stimme) bei Google Cloud, der Schlüssel liegt im Schlüsselbund.
+[Stimme](AvatarTalks.md#stimme) bei Google Cloud oder der Gemini API, die Schlüssel liegen im Schlüsselbund.
 Jedes Bild folgt allein aus Zustand und Uhrzeit. Für einen [Film](AvatarTalks.md#film)
 zeichnet deshalb eine zweite Bühne ohne Fenster denselben Vortrag Bild für Bild.
 [Add-ons](AvatarAddons.md) liefern Figuren, Räume und Requisiten als Module für
@@ -93,6 +93,22 @@ HyprMac legt die Position des Fensters auf dem Desktop fest.
 Das gewählte [Browserprofil](BrowserGettingStarted.md#fenster-und-profile)
 bestimmt die Website-Daten und die Tab-Liste innerhalb dieses Fensters.
 Die beiden Workspace-Wechsel sind unabhängig voneinander.
+
+## Werkzeugkataloge
+
+Jede App beantwortet `tools/catalog` aus ihren eigenen öffentlichen
+`Action`-Definitionen. Beim Build schreibt `HyprToolCatalog` dieselben
+Daten vor der Signatur nach `Contents/Resources/HyprTools.json`. Beide
+XcodeGen-Projekte führen diesen Schritt aus, auch das separate HyprTerm.
+Der Katalog enthält keine Programme oder Socket-Adressen.
+
+Nur der externe Client stellt seine Befehle bei der
+[Werkzeugerkennung](Control.md#werkzeugerkennung) neu zusammen. Host, Lua und
+IPC-Server behalten ihre eigenen Definitionen und prüfen die Aktionen lokal.
+Tests mit `HYPRMAC_TEST_SESSION` verwenden ausschließlich private Test-Sockets.
+Für die Erkennung legen sie Test-Bundles unter
+`/private/tmp/hyprmac-<UUID>/Applications` ab. Fehlt dieser Ordner, gilt
+für bestehende Tests der im Client enthaltene Befehlssatz.
 
 ## Native Schreibtische
 

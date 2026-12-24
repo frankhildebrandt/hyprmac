@@ -60,6 +60,17 @@ test('a speech runs through its phrases once and pauses in between', () => {
   assert.equal(talk.at(21.5), undefined)
 })
 
+test('a speech knows whether its words appear, also while it fades', () => {
+  const talk = speaker()
+  talk.set(undefined, 0)
+  talk.set({ ...speech(1, 'Lalala'), subtitles: false }, 1)
+  assert.ok(talk.at(1.5).mouth[0] > 0 && !talk.at(1.5).isCaptioned)
+  talk.set(undefined, 1.6)
+  assert.equal(talk.at(1.7).isCaptioned, false)
+  talk.set(speech(2, 'Hallo'), 3)
+  assert.ok(talk.at(3.5).isCaptioned)
+})
+
 test('a speech that is stopped fades instead of jumping', () => {
   const talk = speaker()
   talk.set(undefined, 0)

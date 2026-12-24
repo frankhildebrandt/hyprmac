@@ -10,4 +10,8 @@ public enum TerminalCommand: String, Sendable {
     Action(
       paste.rawValue, [], "Ask to paste plain text into active HyprTerm. Requires confirmation."),
   ]
+
+  package static let publicActions =
+    actions + TerminalViewCommand.actions + TerminalSessionCommand.actions
+    + [TerminalScrollCommand.action] + UpdateCommand.actions("terminal")
 }

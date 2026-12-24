@@ -41,3 +41,9 @@ import Testing
   let slides = #"{"card":{"title":"a"}},{"card":{"title":"b"}}"#
   #expect(try pages(slides, from: 2).map(\.card?.title) == ["b"])
 }
+
+@MainActor @Test func slidesWithoutADisplayHaveNoPage() throws {
+  let pages = try pages(
+    #"{"gesture":"wave"},{"card":{"title":"a"}},{"blank":true},{"card":{"title":"b"}}"#)
+  #expect(pages.map(\.card?.title) == ["a", "b"])
+}

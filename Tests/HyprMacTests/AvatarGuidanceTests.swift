@@ -28,6 +28,9 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
     "table for exact values", "code for source lines", "timer for a countdown",
     "pictures for comparing", "flow for processes", "timeline for dated events",
     "chart for data", "picture for an illustration", "qr for a link",
+    "board for who has to act", "matrix for what has been checked",
+    "changes for measurements before and after", "decisions for open questions",
+    "sequence for calls between systems", "song for its sections",
     "bars for comparisons", "line for trends", "ring for shares", "waterfall for gains and losses",
     "heatmap for a grid", "funnel for retention by stage", "scatter for paired values",
   ]
@@ -87,12 +90,14 @@ private func field(_ tool: Object, _ path: String...) throws -> Object {
   #expect(summary.contains("avatar_deck_go"))
   let slides = try field(deck, "deck", "slides")
   let help = try #require(slides["description"] as? String)
-  #expect(help.contains("first slide needs file or card"))
+  #expect(help.contains("Before the first file or card there is no display"))
   #expect(help.contains("zoom"))
-  #expect(help.contains("Commands alone"))
+  #expect(help.contains("only with directions such as commands"))
   #expect(help.contains("avatar_display_set"))
-  #expect(help.contains(#"["avatar.light", "stage"]"#))
-  #expect(help.contains("avatar.prop.call"))
+  let slide = try #require((slides["items"] as? Object)?["properties"] as? Object)
+  let commands = try #require((slide["commands"] as? Object)?["description"] as? String)
+  #expect(commands.contains(#"["avatar.light", "stage"]"#))
+  #expect(commands.contains("avatar.prop.call"))
 }
 
 @Test func sceneHelpSeparatesRoomSelectionLightingAndExpression() throws {

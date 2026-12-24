@@ -10,7 +10,6 @@ extension Desktop {
     let focusedDisplay = active
     reservedWorkspaces = Set(rules.keys)
     connect(screens, native: native)
-    guard !rules.isEmpty else { return }
 
     let before = self
     var leaving: [String: NativeDesktop] = [:]
@@ -49,6 +48,13 @@ extension Desktop {
       vacate(source, last: last, incoming: arriving[display] != nil)
     }
     for (display, name) in arriving { selectWorkspace(name, on: display) }
+    let exceptions = rules.flatMap { name, rule -> [Rule] in
+      guard let apps = rule.apps, spaces[name]?.appRule != apps else { return [] }
+      return apps.precedingRules
+    }
+    for name in spaces.keys {
+      spaces[name]?.configureApps(rules[name]?.apps, exceptions: exceptions)
+    }
   }
 
   /// A simultaneous swap needs no spare workspace on either display.

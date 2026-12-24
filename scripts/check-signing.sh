@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 bundle=.build/xcode/Build/Products/Release/HyprMac.app
 cli=.build/release/hyprmacctl
-for item in "$bundle" "$cli"; do
+for item in "$bundle" "$bundle/Contents/Frameworks/Sparkle.framework" "$cli"; do
   codesign --verify --strict "$item"
   if ! codesign --verify -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$item"; then
     echo "$item is missing a Developer ID Application signature" >&2

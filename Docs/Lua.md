@@ -221,7 +221,7 @@ bind("ctrl+alt+h", "workspace.focus", "chat")
 Der erste Wert ist der **Name**. Er darf eine Zahl oder ein Text mit
 bis zu 256 Bytes sein. `7` und `"7"` bezeichnen denselben Workspace.
 Pro Name ist eine Deklaration erlaubt. In den geschweiften Klammern
-stehen zwei mögliche Einstellungen.
+wählst du den Monitor und bei Bedarf das Layout und feste App-Plätze.
 
 - **`monitor`** ist erforderlich. `"main"` wählt den Hauptmonitor,
   `"portrait"` den einzigen Hochkantmonitor. Für ein bestimmtes Gerät
@@ -231,14 +231,55 @@ stehen zwei mögliche Einstellungen.
 - **`layout`** ist optional. Neue Workspaces starten im Hintergrund.
   Ohne Angabe gilt `"dwindle"`. Für eine Hauptspalte wähle `"master"`.
   Bei einem vorhandenen Workspace bleibt die aktuelle Aufteilung erhalten.
-  Ändere sie mit
-  `layout.set` oder im Menü.
+  Ändere sie mit `layout.set` oder im Menü.
+- **`apps`** legt die Reihen für Dwindle fest. Ohne diese Liste teilt
+  Dwindle wie gewohnt die fokussierte Kachel.
+- **`weights`** gibt jeder Reihe in `apps` ein relatives Gewicht.
+  Ohne Gewichte sind die belegten Reihen gleich hoch.
 
 Fehlt der gewählte Bildschirm oder findet `"portrait"` mehrere passende
 Monitore, springt der Hauptmonitor ein. Wird das Ziel wieder eindeutig,
 zieht der Workspace zurück. Eine geänderte Regel kann beim Speichern auch
 einen **sichtbaren Workspace mitsamt allen Fenstern verschieben**. Entfernst
 du die Regel, bleibt die Gruppe an ihrem letzten Ort.
+
+### Feste App-Plätze
+
+Auf Workspace 6 soll eine App oben, eine in der Mitte und ein Paar
+nebeneinander unten liegen. Ersetze die vier Beispielkennungen durch
+die Bundle-IDs aus `windows[].app` im [Status](#fehler-finden).
+
+```lua
+rule("com.example.a", "", true, "Popup")
+workspace(6, {
+  monitor = "portrait",
+  apps = {
+    "com.example.a",
+    "com.example.b",
+    {"com.example.c", "com.example.d"}
+  },
+  weights = {37, 37, 26}
+})
+```
+
+Jeder Eintrag in `apps` beginnt eine Reihe. Eine innere Liste teilt die
+Reihe von links nach rechts. Schließt du die linke App unten, nutzt die
+rechte die ganze Breite. Beim erneuten Öffnen steht die linke wieder
+links. Leere Reihen entfallen. HyprMac startet dabei keine Apps.
+
+Die Liste ersetzt die einzelnen Zuweisungen mit `rule`. Setze Ausnahmen
+davor. Im Beispiel bleibt ein Fenster mit `Popup` im Titel frei beweglich
+auf dem aktuellen Workspace. Das erste passende Fenster pro App erhält
+den freien Platz auf Workspace 6. Für weitere Fenster gelten die übrigen
+[Fensterregeln](#fensterregeln). Ein Reload holt bereits bekannte Fenster
+auf anderen Workspaces nicht herüber.
+
+Verwende jede Bundle-ID nur einmal über alle App-Listen hinweg. Beide
+Listen und jede Reihe müssen lückenlos und nicht leer sein. Gibst du
+`weights` an, braucht jede Reihe genau eine positive, endliche Zahl.
+Die Summe muss nicht 100 ergeben. Bei einem Fehler bleibt die letzte
+gültige Konfiguration aktiv. Hinweise zu weiteren Fenstern, Größen und
+Layoutwechseln findest du unter [Workspaces](Workspaces.md#feste-app-plätze).
 
 ## Fensterregeln
 
@@ -292,6 +333,38 @@ Beide Listen sind anfangs leer. Sie akzeptieren exakte IDs ohne Platzhalter.
 Steht dieselbe App in beiden Listen, hat `live_resize` Vorrang. Entferne
 die betreffende Zeile, um die Einstellung beim Speichern zurückzunehmen.
 
+## Aktionen für die Suche
+
+Mit `action` gibst du einem oder mehreren Befehlen einen Namen. Du findest
+die Aktion danach in der [globalen Suche](GettingStarted.md#globale-suche),
+auch ohne eigenes Tastenkürzel.
+
+```lua
+bind("ctrl+alt+cmd+p", "launcher.show")
+
+action("Morning", function()
+  run("workspace.focus", 1)
+  for _, app in ipairs({"com.apple.mail", "com.apple.iCal"}) do
+    run("app.open", app)
+  end
+end)
+
+action("Calendar", "app.open", "com.apple.iCal")
+bind("ctrl+alt+cmd+k", "action.run", "Calendar")
+```
+
+- In der Funktion startet `run` jeweils einen [Befehl](#befehle-für-bind)
+  mit seinen Werten. HyprMac führt sie der Reihe nach aus und hört beim
+  ersten Fehler auf. Manche Befehle, etwa `app.open`, bestätigen nur die Annahme.
+  Der nächste Befehl wartet dann nicht, bis die App offen ist.
+- Für einen einzelnen Befehl genügt die Kurzform wie bei `Calendar`.
+- `action.run` startet eine Aktion über ein Kürzel, die CLI oder MCP.
+- Jeder Name ist einmalig. Eine Aktion kann keine andere Aktion starten.
+
+HyprMac ruft die Funktion schon beim Laden auf und merkt sich die Befehle.
+Tippfehler fallen dadurch sofort auf. Die Funktion kann den Zustand beim
+späteren Start nicht abfragen, etwa welches Fenster gerade offen ist.
+
 ## Befehle für bind
 
 Die Beispiele zeigen jeweils den Befehlsnamen und alle Argumente.
@@ -312,6 +385,7 @@ die ID beim erneuten Öffnen ändert. Richtungen heißen `"left"`, `"right"`,
 | Befehl mit Beispielwerten | Wirkung |
 | --- | --- |
 | `"window.focus", "left"` | Linken Nachbarn fokussieren. Auch `"next"` oder eine Fenster-ID ist möglich. |
+| `"window.activate", "4711-1766500000-42"` | Ein beliebiges offenes Fenster über seine ID nach vorn holen, auch minimiert oder bei pausiertem Tiling. |
 | `"window.swap", "focused", "up"` | Mit der Kachel darüber tauschen. |
 | `"window.move_monitor", "focused", "right"` | Auf den rechten Monitor verschieben und dem Fenster folgen. |
 | `"window.move", "focused", "code"` | Auf den Workspace `code` verschieben. |
@@ -334,7 +408,9 @@ können die Werte negativ sein.
 | `"workspace.previous"` | Zum vorherigen belegten Workspace wechseln. |
 | `"workspace.last"` | Zum zuletzt verlassenen Workspace zurückkehren, auch wenn er leer ist. |
 | `"workspace.set_rule", "code", "main", "master"` | Monitor und Startlayout temporär setzen. Alle drei Werte sind Pflicht. |
-| `"workspace.clear_rule", "code"` | Monitorbindung temporär lösen. |
+| `"workspace.clear_rule", "code"` | Monitorbindung und feste App-Plätze temporär entfernen. |
+| `"workspace.set_apps", "code", "2:com.example.a,com.example.b+com.example.c"` | App-Reihen einer vorhandenen Workspace-Regel bis zum Reload ersetzen. Komma trennt Reihen, Plus trennt Apps. Hier ist die obere Reihe doppelt so hoch. |
+| `"workspace.clear_apps", "code"` | Nur die festen App-Plätze temporär entfernen. |
 | `"layout.set", "master"` | `"master"` oder `"dwindle"` auf dem aktiven Workspace wählen. |
 | `"layout.ratio", 0.65` | Anteil der Hauptspalte oder der ersten Dwindle-Teilung auf 65 % setzen. Erlaubt sind `0.1` bis `0.9`. |
 
@@ -361,6 +437,10 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 
 | Befehl mit Beispielwerten | Wirkung |
 | --- | --- |
+| `"launcher.show"` | Die [globale Suche](GettingStarted.md#globale-suche) öffnen oder schließen. |
+| `"launcher.list"` | Einträge der Suche mit ihren Befehlen abfragen. |
+| `"action.run", "Calendar"` | Eine [benannte Aktion](#aktionen-für-die-suche) ausführen. |
+| `"app.open", "com.apple.mail"` | Eine installierte App über ihre Bundle-ID öffnen oder nach vorn holen. |
 | `"config.reload"` | Die Konfiguration sofort neu laden. |
 | `"app.login", true` | Bei der Anmeldung öffnen. Mit `false` wieder ausschalten. |
 | `"voice.status"` | Diktatstatus ohne Audio oder Text lesen. |
@@ -413,8 +493,8 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"desktop.status"` | Zustand der laufenden App abfragen. |
 | `"events.since", 0` | Verfügbare Ereignisse seit dem angegebenen Zähler abrufen. |
 
-Ein Tastenkürzel zeigt keine Rückgabewerte an. Für die letzten beiden
-Abfragen nutze [CLI oder MCP](GettingStarted.md#cli-und-mcp).
+Ein Tastenkürzel zeigt keine Rückgabewerte an. Für Abfragen wie
+`launcher.list`, `desktop.status` und `events.since` nutze [CLI oder MCP](GettingStarted.md#cli-und-mcp).
 
 ### HyprTerm
 
@@ -489,6 +569,10 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.effect", "confetti"` | [Effekt](HyprAvatar.md#effekte) abspielen. Weitere Werte sind `"fireworks"`, `"sparkle"`, `"pulse"`, `"spotlight"`, `"beam"` und `"snow"`. |
 | `"avatar.say", "Hallo zusammen!"` | Die Figur [sprechen](AvatarTalks.md#sprechen) lassen. |
 | `"avatar.silence"` | Das Sprechen beenden. |
+| `"avatar.console", "toggle"` | Die [Regie](HyprAvatar.md#regie) öffnen oder schließen. Weitere Werte sind `"on"` und `"off"`. |
+| `"avatar.microphone", "toggle"` | Die Lippen der [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen oder damit aufhören. Weitere Werte sind `"on"` und `"off"`. |
+| `"avatar.voice.list"` | Modelle, Stimmen und Sprachen lesen. |
+| `"avatar.voice.set", '{"voice":"Puck"}'` | [Stimme](AvatarTalks.md#stimme), Modell, Sprache oder Sprechweise wählen. |
 | `"avatar.voice.key"` | Nach dem Schlüssel für die [Stimme](AvatarTalks.md#stimme) fragen. |
 | `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` und `"surprise"`. |
 | `"avatar.mood", "happy"` | Bleibende [Stimmung](HyprAvatar.md#stimmung) wählen. Weitere Werte sind `"curious"`, `"serious"`, `"sad"`, `"sleepy"` und `"neutral"`. |
@@ -646,14 +730,16 @@ Zeilen, wenn du lieber zwei Schrittweiten nutzen möchtest.
 
 | Verfügbar | Namen |
 | --- | --- |
-| HyprMac | `option`, `bezier`, `bind`, `workspace`, `rule`, `live_resize`, `stream` |
+| HyprMac | `option`, `bezier`, `bind`, `action`, `run`, `workspace`, `rule`, `live_resize`, `stream` |
 | Hilfsfunktionen | `pairs`, `ipairs`, `tostring`, `tonumber` |
 | Bibliotheken | `math`, `string`, `table` |
 
 `require`, `dofile`, `os`, `io` und `print` stehen nicht zur Verfügung.
 HyprMac sammelt beim Einlesen nur Deklarationen. Ein `bind` erwartet einen
-Befehlsnamen und feste Argumente. Lua-Funktionen als Reaktion auf einen
-Tastendruck oder ein Fensterereignis unterstützt HyprMac derzeit nicht.
+Befehlsnamen und feste Argumente. Die Funktion einer
+[Aktion](#aktionen-für-die-suche) läuft ebenfalls nur beim Laden.
+Lua-Funktionen als Reaktion auf ein Fensterereignis unterstützt HyprMac
+derzeit nicht.
 
 Die Datei darf maximal 256 KiB Lua-Quelltext enthalten. Die gesammelten
 Deklarationen müssen zusammen unter 64 KiB bleiben. HyprMac begrenzt die

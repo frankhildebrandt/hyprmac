@@ -98,6 +98,7 @@ hyprmacctl avatar picture
 | `functions` | Bis zu 32 Funktionen, bei jeder Art mit Code erlaubt. |
 | `scene` | Nur bei `room`: das Licht, mit dem der Raum erscheint. |
 | `space` | Nur bei `room`: der [freie Platz](#enge-räume) zwischen Wänden und Möbeln. |
+| `gestures`, `moods` | Nur bei `avatar`: die gemeinsamen Gesten und Stimmungen, die zur Figur passen, etwa `["nod", "wave"]`. Ohne Angabe sind es alle. |
 | `design` | Nur bei `design`, dann ohne `main` und `functions`: das [Aussehen der Karten](#ein-firmendesign). |
 
 Schreibe `prompt` für ein Modell, das die Requisite noch nie gesehen hat. Es
@@ -117,6 +118,26 @@ Teil von JSON Schema:
 Aussehen beim Aufstellen. Eine `description` je Parameter ist möglich. Lässt ein
 Aufruf einen Wert weg, bleibt der zuletzt gesetzte erhalten. Namen beginnen mit
 einem Kleinbuchstaben und enthalten Buchstaben, Ziffern oder `_`.
+
+### Knöpfe in Menü und Regie
+
+Was auf der Bühne steht, bringt seine Funktionen in Menü und
+[Regie](HyprAvatar.md#regie) mit. Die Parameter bestimmen, wie sie aussehen:
+
+| Parameter | Darstellung |
+| --- | --- |
+| Genau ein `enum`, sonst höchstens Zahlen | Ein Knopf je Wert. Die Zahlen behalten ihren letzten Wert. |
+| Nur ein `boolean` | Ein Schalter. |
+| Keine | Ein Knopf. |
+| Alles andere | Ein Formular, nur in der Regie unter **Feineinstellung**. |
+
+Bei einer Figur stehen die Werte eines `enum` mit dem Namen `gesture` bei den Gesten und
+die von `mood` bei den Stimmungen, jeweils vor den gemeinsamen. Eine eigene Geste ersetzt
+die gemeinsame mit demselben Namen. Passt eine gemeinsame nicht zur Figur, lass sie in
+`gestures` oder `moods` weg. Die beiden Listen ordnen nur die Auswahl und stehen auch in
+`avatar.addon.list`. `avatar.gesture` und `avatar.mood` nehmen weiterhin jeden Namen an.
+
+### Das Modul
 
 `main.js` baut die Requisite einmal auf und zeichnet danach nur noch:
 
@@ -355,7 +376,7 @@ Figur, sie liegt bei negativem `x`.
 | `armL`, `armR` | nach vorn, nach außen, Drehung, Ellbogen |
 | `handL`, `handR` | Finger krümmen, spreizen, Handgelenk beugen, drehen |
 | `mouth` | Öffnung ab 0, Breite um 1, Lächeln von -1 bis 1 |
-| `visemes` | Beim Sprechen Gewichte von 0 bis 1 je Mundform, sonst leer. Namen: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
+| `visemes` | Beim Sprechen Gewichte von 0 bis 1 je Mundform, sonst leer. Aus dem Mikrofon kommen nur `aa`, `E`, `I`, `O`, `U` und `SS`. Namen: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
 | `lids` | Schließen von 0 bis 1, Neigung in Grad |
 | `gills`, `tail` | Ausdruck von Axo: Heben und Spreizen, Schwingen und Heben |
 
@@ -492,7 +513,7 @@ Metern:
 
 | Feld | Bedeutung |
 | --- | --- |
-| `minX`, `maxX`, `minZ`, `maxZ` | Bereich, in dem die Figur stehen darf. Ein Ziel außerhalb lehnt `avatar_move` mit den erlaubten Werten ab. |
+| `minX`, `maxX`, `minZ`, `maxZ` | Bereich, in dem die Figur stehen darf. Ein Ziel außerhalb lehnt `avatar_move` mit den erlaubten Werten ab. `avatar_addon_list` nennt sie. |
 | `cameraDistance` | Größter Abstand der Kamera zu dem, was sie zeigt, von `1` bis `40`. |
 
 Betritt die Figur den Raum außerhalb des Bereichs, geht sie an den nächsten

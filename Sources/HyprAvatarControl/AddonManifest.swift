@@ -10,7 +10,7 @@ package struct AddonManifest: Equatable, Sendable {
   static let maxFunctions = 32
   private static let fields: Set = [
     "format", "id", "name", "kind", "main", "prompt", "functions", "scene", "space",
-    "design",
+    "design", "gestures", "moods",
   ]
 
   package let id: String
@@ -24,6 +24,9 @@ package struct AddonManifest: Equatable, Sendable {
   /// The walls of a room. Without them the whole floor is free.
   package let space: RoomSpace?
   package let design: Design?
+  /// The shared gestures and moods that suit a figure. Without a list all of them do.
+  package let gestures: [Gesture]?
+  package let moods: [Mood]?
   private let scene: String?
   private let json: String
 
@@ -60,6 +63,11 @@ package struct AddonManifest: Equatable, Sendable {
     guard kind == .room || (fields["scene"] == nil && fields["space"] == nil) else {
       throw CommandError("Only a room can declare a scene or a space")
     }
+    guard kind == .avatar || (fields["gestures"] == nil && fields["moods"] == nil) else {
+      throw CommandError("Only a figure can declare gestures or moods")
+    }
+    gestures = try Self.names("gestures", in: fields)
+    moods = try Self.names("moods", in: fields)
     space = try fields["space"].map(RoomSpace.init)
     scene = try (fields["scene"] as? Message).map(Wire.encode)
     self.json = json
@@ -80,6 +88,18 @@ package struct AddonManifest: Equatable, Sendable {
   /// The functions as declared, with their descriptions and parameters.
   package func declaredFunctions() throws -> Any {
     try Wire.decode(json)["functions"] ?? Message()
+  }
+
+  private static func names<Name: RawRepresentable<String> & CaseIterable>(
+    _ field: String, in fields: Message
+  ) throws -> [Name]? {
+    guard let value = fields[field] else { return nil }
+    let names = (value as? [String])?.map(Name.init)
+    guard let names, !names.contains(where: { $0 == nil }) else {
+      let known = Name.allCases.map(\.rawValue).joined(separator: ", ")
+      throw CommandError("Expected \(field) as a list of \(known)")
+    }
+    return names.compactMap(\.self)
   }
 
   private static func text(_ name: String, in fields: Message, matching pattern: String) throws

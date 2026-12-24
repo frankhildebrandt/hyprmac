@@ -17,5 +17,5 @@ otool -L "$binary" | grep 'WebKit.framework/' >/dev/null
 bash scripts/check-icon.sh "$bundle"
 codesign --verify --strict "$bundle"
 codesign --verify --strict "$cli"
-"$cli" --help | grep 'browser window activate <window>' >/dev/null
+bash scripts/bundle-help.sh "$bundle" "$cli" | grep 'browser window activate <window>' >/dev/null
 echo "Verified browser bundle, WebKit linkage, signatures and CLI."

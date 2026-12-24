@@ -1,8 +1,6 @@
 extension RPC {
   /// The main prompt. It names what a model would not expect behind the names of the tools.
-  private static let instructions = """
-    Control the windows, browser, terminal, dictation and stage of this Mac. Read the status of an \
-    app before you change it.
+  private static let avatarInstructions = """
     HyprAvatar's presenter can point at lists, KPIs, charts, flowcharts, project plans, \
     tables or images. See avatar_display_set for available formats. Before presenting, \
     read avatar_prop_list once to check what props like a writable board, gauge or spinning \
@@ -16,18 +14,31 @@ extension RPC {
     the slide.
     """
 
-  static func discovery(_ method: String, params: Object) -> Object? {
+  private static func instructions(for commands: [Command]) -> String {
+    let introduction =
+      "Use the available Hypr apps. Read the status of an app before you change it."
+    let tools = Set(commands.map(\.tool))
+    guard
+      avatarInstructions.matches(of: /avatar_[a-z_]+/).allSatisfy({
+        tools.contains(String($0.output))
+      })
+    else { return introduction }
+    return introduction + "\n" + avatarInstructions
+  }
+
+  static func discovery(_ method: String, params: Object, commands: [Command]) -> Object? {
     switch method {
     case "initialize":
       let versions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
       let version = params["protocolVersion"] as? String ?? ""
       return [
         "protocolVersion": versions.contains(version) ? version : versions[0],
-        "capabilities": ["tools": Object()], "serverInfo": ["name": "HyprMac", "version": "0.1.0"],
-        "instructions": instructions,
+        "capabilities": ["tools": ["listChanged": true]],
+        "serverInfo": ["name": "HyprMac", "version": "0.1.0"],
+        "instructions": instructions(for: commands),
       ]
     case "ping": return [:]
-    case "tools/list": return ["tools": Command.all.map(\.schema)]
+    case "tools/list": return ["tools": commands.map(\.schema)]
     default: return nil
     }
   }
