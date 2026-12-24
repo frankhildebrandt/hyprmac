@@ -73,6 +73,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `tiles` | Up to 6 tiles with `label` and `value`, and also `unit`, `trend`, `rating` and `history`. |
 | `steps` | Up to 8 parts of a job with `text`, `state` and `note`. |
 | `decisions` | Up to 5 open [decisions](#decisions) with a proposal and an answer. |
+| `board` | [Board](#who-is-next) with up to 12 tasks in 2 to 5 lanes. |
 | `columns` | Comparison of 2 or 3 columns with `title`, `items` and `rating`. |
 | `table` | Table with up to 8 `rows` and 6 columns, with headings in `columns`. Numbers align to the right. |
 | `flow` | [Process or architecture](#processes-and-architecture) made of up to 12 boxes in `nodes` and arrows in `links`. |
@@ -85,7 +86,7 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Color, such as `#46d6ff`. With a [company design](AvatarAddons.md#a-company-design), its colours apply. |
 
 A card holds at most one of `items`, `number`, `chart`, `tiles`, `steps`, `decisions`,
-`columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
+`board`, `columns`, `table`, `flow`, `timeline`, `code`, `timer` and `pictures`, and also either `picture` or `qr`. There is
 no room for these beside `pictures`. With `focus` the
 figure points at an entry, such as a point, a tile or a line of code, and the others
 step back. With `"shown": 1`, then `2` and so on, you reveal them while you talk.
@@ -326,6 +327,23 @@ hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What I nee
 | `answer` | The answer. It takes the place of the proposal, and the question gets a tick. |
 
 Send the card again with `answer` after every decision. Everything else stays in its place.
+
+#### Who is next?
+
+`board` sorts tasks or pull requests by who has to act next:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Who is next?", "board": {
+  "lanes": ["You", "CI", "Review"], "entries": [
+    { "text": "#12 New search", "lane": "CI", "note": "waits for the Mac build", "rating": "warning" },
+    { "text": "#14 Moving the data", "lane": "You", "note": "waits for approval" },
+    { "text": "#15 Remove the old search", "lane": "You", "note": "only after #12" }] } } }'
+```
+
+`lanes` names the lanes from left to right. Every entry has a `text` and the name of its lane in
+`lane`, and optionally `note` and `rating`. Every lane tells how many tasks it has. Send the card
+again with another `lane`, and the task glides there while the others close up. With 2 or 3 lanes
+everything stays large. If one lane holds very many tasks, there is no room for the notes.
 
 #### Countdown
 
