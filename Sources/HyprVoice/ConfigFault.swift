@@ -7,21 +7,24 @@ enum ConfigFault {
     CommandError("config.lua:" + (line.map { $0 + ":" } ?? "") + " " + reason)
   }
 
+  /// Read only the start of the message. The traceback below it names functions after keys from the file.
   static func lua(_ output: String) -> CommandError {
-    let line = output.firstMatch(of: /config\.lua:(\d+):/).map { String($0.1) }
-    return at(line, reason(output))
+    let start =
+      /[^\n]*?luajit: (?:\(command line\):\d+: )?(?:config\.lua:(\d+): )?(?:\(command line\):\d+: )?/
+    guard let match = output.prefixMatch(of: start) else { return at(nil, reason("")) }
+    return at(match.1.map(String.init), reason(output[match.range.upperBound...]))
   }
 
-  private static func reason(_ output: String) -> String {
+  private static func reason(_ message: Substring) -> String {
     let known =
       /unexpected symbol|unfinished (?:string|long string|long comment)|malformed number|invalid escape sequence|function arguments expected|'(?:=|\)|\(|}|]|:|then|do|until|end|in|<eof>|<name>|<string>)'(?: or 'in')? expected|ambiguous syntax|attempt to compare|Invalid control character|Too many declarations|Expected Lua source up to 256 KiB|Instruction budget exceeded/
-    if let match = output.firstMatch(of: known) { return String(match.0) }
+    if let match = message.prefixMatch(of: known) { return String(match.0) }
     let misuse =
-      /attempt to (call|index|concatenate|get length of|perform arithmetic on) .*?\ba (nil|boolean|number|string|table|function) value/
-    if let match = output.firstMatch(of: misuse) {
+      /attempt to (call|index|concatenate|get length of|perform arithmetic on) .*\ba (nil|boolean|number|string|table|function) value/
+    if let match = message.prefixMatch(of: misuse) {
       return "attempt to \(match.1) a \(match.2) value"
     }
-    if output.contains("assertion failed!") { return "Invalid app or word declaration" }
+    if message.hasPrefix("assertion failed!") { return "Invalid app or word declaration" }
     return "Lua could not run this file"
   }
 }

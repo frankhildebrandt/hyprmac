@@ -14,28 +14,22 @@ struct VoiceDeclaration {
     }
     var line: String?
     return rows.compactMap { row in
-      if row.first == "line" {
-        line = row.last
-        return nil
-      }
-      defer { line = nil }
-      return Self(line: line, row: row)
+      guard row.first == "line" else { return Self(line: line, row: row) }
+      line = row.last.flatMap { $0.isEmpty ? nil : $0 }
+      return nil
     }
   }
 
+  /// Every call notes its line and puts it in front of its error.
   /// The line goes straight into the list of the reader, so it does not count towards the size limit.
   private static let program = #"""
-    local plain = record
-    local function record(kind)
+    local function located(declare)
       return function(...)
-        for level = 2, 3 do
-          local caller = debug.getinfo(level, "Sl")
-          if caller and caller.source == "@config.lua" then
-            lines[#lines+1] = "line\t" .. caller.currentline
-            break
-          end
-        end
-        plain(kind)(...)
+        local caller = debug.getinfo(2, "Sl")
+        local line = caller and caller.source == "@config.lua" and caller.currentline
+        lines[#lines+1] = "line\t" .. (line or "")
+        local ok, problem = pcall(declare, ...)
+        if not ok then error((line and "config.lua:" .. line .. ": " or "") .. problem, 0) end
       end
     end
     local seen = {}
@@ -48,7 +42,7 @@ struct VoiceDeclaration {
       end
     end
     \#(VoiceWord.declaration)
-    setfenv(config, {option=record("option"), app=app, word=word, replace=record("replace"),
-                     bind=record("bind")})
+    setfenv(config, {option=located(record("option")), app=located(app), word=located(word),
+                     replace=located(record("replace")), bind=located(record("bind"))})
     """#
 }

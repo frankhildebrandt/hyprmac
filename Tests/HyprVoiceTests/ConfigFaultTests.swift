@@ -40,6 +40,7 @@ private func fault(_ source: String) throws -> String {
     ("\noption('locale", "2: unfinished string"),
     ("\noptoin('locale','de')", "2: attempt to call a nil value"),
     ("option('newline','a\\tb')", "1: Invalid control character"),
+    ("word('*','Name')\n\nword('*','name')", "3: Conflicting dictionary entries"),
   ] {
     #expect(try fault(source) == "config.lua:" + message)
   }
@@ -58,6 +59,21 @@ private func fault(_ source: String) throws -> String {
     "local \(secret) = nil; \(secret)()", "x = [[\n\(secret)", "option('\(secret)\\n','x')",
   ] {
     #expect(try !fault(source).contains(secret.dropLast(2)), "\(source)")
+  }
+}
+
+/// A traceback names functions after the keys of their tables, even across lines.
+@Test func namesInATracebackNeverBecomeTheLineOrTheReason() throws {
+  for (key, call) in [
+    ("config.lua:987654:", "app, 3"), ("config.lua:987654:", "word, '*', 3"),
+    ("a\\n\\tconfig.lua:987654: in ", "app, 3"), ("malformed number", "app, 3"),
+    ("config.lua:987654:", "option, 'locale', 'a\\tb'"),
+  ] {
+    let parts = call.split(separator: ", ", maxSplits: 1)
+    let message = try fault("local t = {['\(key)']=\(parts[0])}\nt['\(key)'](\(parts[1]))")
+    let reason =
+      parts[0] == "option" ? "Invalid control character" : "Invalid app or word declaration"
+    #expect(message == "config.lua:2: " + reason, "\(key) \(call)")
   }
 }
 

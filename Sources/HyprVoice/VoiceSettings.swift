@@ -162,7 +162,8 @@ package struct VoiceSettings: Sendable {
       }
       settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]
     }
-    for declaration in declarations where declaration.row.first == "word" {
+    let words = declarations.filter { $0.row.first == "word" }
+    for declaration in words {
       let row = declaration.row
       line = declaration.line
       guard row.count >= 5 else { throw CommandError("Invalid dictionary entry") }
@@ -171,8 +172,10 @@ package struct VoiceSettings: Sendable {
           bundle: row[1], spelling: row[2], variants: Array(row.dropFirst(5)),
           cloud: row[3] == "true", favorite: row[4] == "true" ? true : nil))
     }
-    line = nil
-    try VoiceWord.validate(settings.words)
+    if let conflict = VoiceWord.conflict(in: settings.words) {
+      line = words[conflict].line
+      throw CommandError("Conflicting dictionary entries")
+    }
     return settings
   }
 }
