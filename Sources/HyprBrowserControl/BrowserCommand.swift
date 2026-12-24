@@ -9,6 +9,11 @@ package enum PinScope: String, CaseIterable, Codable, Sendable {
   case workspace, window
 }
 
+package enum EditOperation: String, CaseIterable, Sendable {
+  case undo, redo, cut, copy, paste
+  case selectAll = "select_all"
+}
+
 package enum BrowserCommand: String, CaseIterable, Sendable {
   case openWebT3 = "browser.t3.open_web"
   case searchT3 = "browser.t3.search"
@@ -65,10 +70,11 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
   case activate = "browser.window.activate"
 
   private static let choices = [
-    "decision": closeDecisions, "placement": placements, "page": pages,
+    "decision": ["cancel", "discard"], "placement": ["tab", "window"], "page": ["first", "next"],
     "scope": PinScope.allCases.map(\.rawValue),
     "destination": LocationTarget.allCases.map(\.rawValue),
-    "operation": editing, "view": BrowserMode.allCases.map(\.rawValue) + ["configured"],
+    "operation": EditOperation.allCases.map(\.rawValue),
+    "view": BrowserMode.allCases.map(\.rawValue) + ["configured"],
   ]
 
   private func spec(_ fields: [String], _ description: String) -> Action {
@@ -211,9 +217,10 @@ package enum BrowserCommand: String, CaseIterable, Sendable {
 
   package static func parse(_ args: [String]) throws -> Self {
     guard let name = args.first, let command = Self(rawValue: name),
-      args.count == command.action.fields.count + 1
+      case let action = command.action, args.count == action.fields.count + 1
     else { throw CommandError("Unknown browser command or invalid arguments") }
-    for (field, value) in zip(command.action.fields, args.dropFirst()) {
+    for (field, value) in zip(action.fields, args.dropFirst())
+    where try !action.checkChoice(field, value) {
       try command.validate(field: field, value: value)
     }
     return command

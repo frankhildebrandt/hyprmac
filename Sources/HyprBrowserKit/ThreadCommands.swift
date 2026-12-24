@@ -13,6 +13,62 @@ package struct InvalidLocalT3Link: LocalizedError {
 }
 
 extension BrowserController {
+  /// Open a link or an unexpired search result in the running desktop's web app.
+  func openWebThread(
+    _ args: [String], in id: UUID, desktop: T3Desktop?, searchResult: (UUID, UUID) -> T3WebThread?
+  ) throws -> BrowserResult {
+    guard let desktop else { throw T3DesktopUnavailable() }
+    let profile = try session.window(id).workspace
+    let match = UUID(uuidString: args[3]).flatMap { searchResult(profile, $0) }
+    guard
+      let thread = match ?? T3WebThread(link: args[3])
+        ?? T3WebThread(localLink: args[3], on: desktop)
+    else {
+      throw CommandError("Invalid T3 link or expired search result")
+    }
+    return try openWebThread(
+      thread, on: desktop, in: id, new: args[2] == LocationTarget.new.rawValue)
+  }
+
+  /// Leave a pin that another profile owns by switching to that profile.
+  func returnToOrigin(in id: UUID) throws -> BrowserResult {
+    let window = try session.window(id)
+    guard let tab = window.selectedTab,
+      !tab.isWeb, let pin = tab.pin
+    else { throw CommandError("Expected a T3 pin") }
+    try store.update { session in
+      try session.switchWorkspace(pin.workspace, in: id)
+      try session.select(tab.id, in: id)
+    }
+    return BrowserResult(effect: .focus(id))
+  }
+
+  /// T3 links take precedence over addresses, and addresses over a web search.
+  func openLocation(_ args: [String], in id: UUID, desktop: T3Desktop?) throws -> BrowserResult {
+    let new = args[2] == LocationTarget.new.rawValue
+    let input = args[3].trimmingCharacters(in: .whitespacesAndNewlines)
+    if input.hasPrefix("https://"), let thread = T3WebThread(link: input) {
+      guard let desktop else { throw T3DesktopUnavailable() }
+      return try openWebThread(thread, on: desktop, in: id, new: new)
+    }
+    if let desktop, let address = SearchEngine.localThreadInput(input, on: desktop) {
+      if !new, let tab = try session.window(id).selectedTab,
+        tab.address == input, tab.webThread(on: desktop) != nil
+      {
+        return BrowserResult(["tab": tab.id.uuidString])
+      }
+      guard let thread = T3WebThread(localLink: address, on: desktop) else {
+        throw InvalidLocalT3Link()
+      }
+      return try openWebThread(thread, on: desktop, in: id, new: new)
+    }
+    if BrowserAddress.containsThreadLink(input) {
+      return try openThread(input, in: id, dedicated: false)
+    }
+    let address = try settings.searchEngine.resolve(args[3])
+    return try new ? openTab(address, in: id) : navigate(to: address, in: id)
+  }
+
   func openWebThread(_ thread: T3WebThread, on desktop: T3Desktop, in id: UUID, new: Bool) throws
     -> BrowserResult
   {
@@ -54,12 +110,12 @@ extension BrowserController {
           })
         else { continue }
         try session.activate(window.id.uuidString)
-        try session.switchWorkspace(profile.uuidString, in: window.id)
+        try session.switchWorkspace(profile, in: window.id)
         try session.select(tab.id, in: window.id)
         return focused(tab.id, in: window.id)
       }
       let window = dedicated ? session.newWindow() : source
-      if dedicated { try session.switchWorkspace(profile.uuidString, in: window) }
+      if dedicated { try session.switchWorkspace(profile, in: window) }
       return try focused(session.append(candidate, in: window), in: window)
     }
   }
@@ -86,7 +142,7 @@ extension BrowserTab {
     } else {
       guard let endpoint, endpoint.host != nil, endpoint.user == nil, endpoint.password == nil,
         endpoint.query == nil, endpoint.fragment == nil, endpoint.path == "/mcp",
-        !id.threadID.isEmpty, id.threadID.utf8.count <= 16_384,
+        !id.threadID.isEmpty, id.threadID.utf8.count <= BrowserWebAddress.maximumBytes,
         id.threadID.rangeOfCharacter(from: .controlCharacters) == nil
       else { throw CommandError("Invalid local thread reference") }
     }

@@ -89,8 +89,7 @@ import WebKit
     case .toggle(let id): panes[id]?.toggle()
     case .edit(let id, let operation):
       guard NSApp.isActive, id == current,
-        let action = Self.editing[operation],
-        NSApp.sendAction(action, to: nil, from: nil)
+        NSApp.sendAction(operation.selector, to: nil, from: nil)
       else {
         throw CommandError("Editing operation unavailable")
       }
@@ -99,12 +98,6 @@ import WebKit
     default: break
     }
   }
-
-  static let editing: [String: Selector] = [
-    "undo": Selector(("undo:")), "redo": Selector(("redo:")), "cut": #selector(NSText.cut(_:)),
-    "copy": #selector(NSText.copy(_:)), "paste": #selector(NSText.paste(_:)),
-    "select_all": #selector(NSText.selectAll(_:)),
-  ]
 
   private func perform(_ action: BrowserCommand, in id: UUID) throws {
     guard let pane = panes[id] else { throw CommandError("No such browser window") }
@@ -120,5 +113,18 @@ import WebKit
   func showError(_ message: @escaping BrowserNotice) {
     guard let current else { return }
     panes[current]?.scene.notice = message
+  }
+}
+
+extension EditOperation {
+  fileprivate var selector: Selector {
+    switch self {
+    case .undo: Selector(("undo:"))
+    case .redo: Selector(("redo:"))
+    case .cut: #selector(NSText.cut(_:))
+    case .copy: #selector(NSText.copy(_:))
+    case .paste: #selector(NSText.paste(_:))
+    case .selectAll: #selector(NSText.selectAll(_:))
+    }
   }
 }

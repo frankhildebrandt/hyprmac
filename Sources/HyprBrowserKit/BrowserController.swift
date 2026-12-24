@@ -8,7 +8,7 @@ package enum BrowserEffect: Equatable, Sendable {
   case focus(UUID)
   case toggle(UUID)
   case navigate(UUID, UUID)
-  case edit(UUID, String)
+  case edit(UUID, EditOperation)
   case native(UUID, BrowserCommand)
   case t3(UUID, BrowserCommand)
   case location(UUID, LocationTarget?)
@@ -58,64 +58,25 @@ package final class BrowserController {
       let target = command == .showLocation ? LocationTarget(rawValue: args[2]) : nil
       return BrowserResult(effect: .location(id, target))
     case .openWebT3:
-      let id = try resolve(args[1], current: current)
-      guard let desktop else { throw T3DesktopUnavailable() }
-      let profile = try session.window(id).workspace
-      let match = UUID(uuidString: args[3]).flatMap { searchResult(profile, $0) }
-      guard
-        let thread = match ?? T3WebThread(link: args[3])
-          ?? T3WebThread(localLink: args[3], on: desktop)
-      else {
-        throw CommandError("Invalid T3 link or expired search result")
-      }
-      return try openWebThread(thread, on: desktop, in: id, new: args[2] == "new")
+      return try openWebThread(
+        args, in: resolve(args[1], current: current), desktop: desktop, searchResult: searchResult)
     case .searchT3, .connectT3, .disconnectT3, .statusT3, .lookupT3, .reviewedT3,
       .receiptT3, .earlierT3,
       .launchT3, .projectsT3, .threadsT3,
       .catalogT3, .chooseT3, .sendT3, .refreshT3:
       return try BrowserResult(effect: .t3(resolve(args[1], current: current), command))
-    case .originT3:
-      let id = try resolve(args[1], current: current)
-      let window = try session.window(id)
-      guard let tab = window.selectedTab,
-        !tab.isWeb, let pin = tab.pin
-      else { throw CommandError("Expected a T3 pin") }
-      try store.update { session in
-        try session.switchWorkspace(pin.workspace.uuidString, in: id)
-        try session.select(tab.id, in: id)
-      }
-      return BrowserResult(effect: .focus(id))
+    case .originT3: return try returnToOrigin(in: resolve(args[1], current: current))
     case .openT3:
       return try openThread(
         args[3], in: resolve(args[1], current: current), dedicated: args[2] == "window")
     case .openLocation:
-      let id = try resolve(args[1], current: current)
-      let input = args[3].trimmingCharacters(in: .whitespacesAndNewlines)
-      if input.hasPrefix("https://"), let thread = T3WebThread(link: input) {
-        guard let desktop else { throw T3DesktopUnavailable() }
-        return try openWebThread(thread, on: desktop, in: id, new: args[2] == "new")
-      }
-      if let desktop, let address = SearchEngine.localThreadInput(input, on: desktop) {
-        if args[2] == LocationTarget.current.rawValue, let tab = try session.window(id).selectedTab,
-          tab.address == input, tab.webThread(on: desktop) != nil
-        {
-          return BrowserResult(["tab": tab.id.uuidString])
-        }
-        guard let thread = T3WebThread(localLink: address, on: desktop) else {
-          throw InvalidLocalT3Link()
-        }
-        return try openWebThread(thread, on: desktop, in: id, new: args[2] == "new")
-      }
-      if BrowserAddress.containsThreadLink(input) {
-        return try openThread(input, in: id, dedicated: false)
-      }
-      let address = try settings.searchEngine.resolve(args[3])
-      return try args[2] == LocationTarget.new.rawValue
-        ? openTab(address, in: id) : navigate(to: address, in: id)
+      return try openLocation(args, in: resolve(args[1], current: current), desktop: desktop)
     case .edit:
       let id = try resolve(args[1], current: current)
-      guard current == id else { throw CommandError("Editing requires the active browser window") }
-      return BrowserResult(effect: .edit(id, args[2]))
+      guard current == id, let operation = EditOperation(rawValue: args[2]) else {
+        throw CommandError("Editing requires the active browser window")
+      }
+      return BrowserResult(effect: .edit(id, operation))
     case .back, .forward, .reload, .stop, .address:
       return try BrowserResult(effect: .native(resolve(args[1], current: current), command))
     case .navigate:

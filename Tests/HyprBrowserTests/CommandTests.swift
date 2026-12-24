@@ -183,8 +183,11 @@ import Testing
   try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     let window = try #require(browser.session.windows.first?.id)
-    for action in ["copy", "cut", "paste", "undo", "redo", "select_all"] {
-      let args = ["browser.edit", "current", action]
+    for (name, action) in [
+      ("copy", .copy), ("cut", .cut), ("paste", .paste), ("undo", .undo), ("redo", .redo),
+      ("select_all", .selectAll),
+    ] as [(String, EditOperation)] {
+      let args = ["browser.edit", "current", name]
       #expect(try browser.execute(args, current: window).effect == .edit(window, action))
     }
     #expect(throws: CommandError.self) {

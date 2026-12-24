@@ -58,8 +58,7 @@ package struct SearchEngine: Equatable, Sendable {
     let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !Self.isThreadInput(text) else { throw CommandError("Use T3 search") }
     if let url = try? BrowserAddress.resolve(text) { return url }
-    guard !text.isEmpty, text.utf8.count <= 16_384,
-      !text.contains("://"),
+    guard !text.isEmpty, !text.contains("://"),
       !["/", "~/", "./", "../"].contains(where: text.hasPrefix),
       text.firstMatch(of: /^\S+:/) == nil,
       text.rangeOfCharacter(from: .controlCharacters) == nil,

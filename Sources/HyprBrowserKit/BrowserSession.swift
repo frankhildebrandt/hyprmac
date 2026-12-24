@@ -88,6 +88,10 @@ extension BrowserSession {
     guard let workspace = workspaces.first(where: { $0.name == name || $0.id == id }) else {
       throw CommandError("Unknown browser workspace")
     }
-    windows[try index(of: window)].workspace = workspace.id
+    try switchWorkspace(workspace.id, in: window)
+  }
+
+  mutating func switchWorkspace(_ id: UUID, in window: UUID) throws {
+    windows[try index(of: window)].workspace = id
   }
 }
