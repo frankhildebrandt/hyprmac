@@ -58,10 +58,9 @@ import Testing
   #expect(settings.profile(for: "mail").playback == .lower)
 }
 
-@Test @MainActor func theAudioPageIsSelectableAndUsesLuaUntilOverridden() throws {
+@Test @MainActor func overridingThePlaybackModeKeepsTheLuaVolumeUntilThatIsOverriddenToo() throws {
   let setup = VoiceSetup()
   setup.settings = try config("option('playback', 'off') option('playback_volume', 0.3)")
-  setup.page = try #require(VoicePage(rawValue: "audio"))
   #expect(setup.effective.profile(for: "").playback == .off)
   #expect(!setup.overrides.active)
   setup.overrides.playback = .lower

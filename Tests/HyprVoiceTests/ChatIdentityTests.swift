@@ -71,6 +71,6 @@ final class TestIssuer {
     try issuer.token(nonce: "random", algorithm: "none"),
     try TestIssuer().token(nonce: "random"), "header.body.signature",
   ] {
-    #expect(throws: (any Error).self) { try verify(invalid) }
+    #expect(throws: ChatFailure.signIn) { try verify(invalid) }
   }
 }

@@ -55,8 +55,10 @@ import Testing
       #expect(body.contains("name=\"prompt\"\r\n\r\n\(expected)\r\n--"))
       return (Data(#"{"text":"Done"}"#.utf8), 200)
     }
-    voice.insert = { _, _ in true }
+    let inserted = Insertions()
+    voice.insert = inserted.insert
     try await dictate(voice, text: "Preview")
+    #expect(inserted.words == ["Done"])
     #expect(field.queries.isEmpty)
   }
 
@@ -109,7 +111,7 @@ import Testing
     try await check("Star, First, Coffee Shop")
   }
 
-  @Test func onlyPrivateBoundedCountsAreUsedAndDamagedFilesStayUntouched() async throws {
+  @Test func onlyPrivateCountsAreUsedAndDamagedFilesStayUntouched() async throws {
     defer { try? FileManager.default.removeItem(at: directory) }
     let voice = runtime()
     voice.settings = try prepare().effective
@@ -130,6 +132,23 @@ import Testing
       try broken.write(to: counts)
       try await dictate(voice, text: "First")
       #expect(try Data(contentsOf: counts) == broken)
+    }
+  }
+
+  @Test func aFullCounterFileAcceptsNoFurtherWord() async throws {
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let voice = runtime()
+    voice.settings = try prepare().effective
+    voice.insert = { _, _ in true }
+    let keys = (0..<4095).map { Data(String(format: "%032d", $0).utf8).base64EncodedString() }
+    let used = [keys[0]: Dictionary(uniqueKeysWithValues: keys.map { ($0, UInt32(1)) })]
+    try JSONEncoder().encode(used).write(to: counts)
+    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: counts.path)
+    for word in ["First", "Star"] {
+      try await dictate(voice, text: word)
+      let saved = try JSONDecoder().decode(
+        [String: [String: UInt32]].self, from: Data(contentsOf: counts))
+      #expect(saved.values.reduce(0) { $0 + $1.count } == 4096)
     }
   }
 

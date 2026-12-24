@@ -1,8 +1,9 @@
 import Foundation
 import HyprVoice
+import Observation
 import Testing
 
-@MainActor final class PlaybackSpeaker: PlaybackOutput {
+@MainActor @Observable final class PlaybackSpeaker: PlaybackOutput {
   var volume: Float? = 0.5
   var writes = [Float]()
   var rounded = false
