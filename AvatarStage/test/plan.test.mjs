@@ -12,7 +12,7 @@ const linked = (...pairs) => pairs.map(([from, to, text]) => ({ from: 'n' + from
 const chain = count => linked(...Array.from({ length: count - 1 }, (_, i) => [i, i + 1]))
 const planned = (flow, room = box) => plan(surface().context, flow, room)
 
-/** Every point of a link lies in one of these boxes only if the link begins or ends there. */
+/** Whether a link runs through a box at which it neither begins nor ends. */
 function passes(drawn) {
   return drawn.links.some(link => Array.from({ length: 60 }, (_, k) => link.way.at(k / 59 * link.way.length).point).some(([x, y]) =>
     drawn.boxes.some((area, i) => i !== link.from && i !== link.to && x > area.x + 4 && x < area.x + area.width - 4 && y > area.y + 4 && y < area.y + area.height - 4)))

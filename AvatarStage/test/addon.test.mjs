@@ -79,14 +79,14 @@ const lamp = changes => ({ id: 'lamp', addon: 'lamp', source: 'lamp', x: 1, y: 0
 const call = (serial, on, before) => ({ switch: { serial, values: { on }, previous: { on: before } } })
 
 /** A stage with one add-on that records every update. */
-async function stagedProps() {
+function stagedProps() {
   const seen = [], scene = new Group()
   const load = loader(library({ lamp: item({ update: (calls, time) => seen.push([calls.switch, time]) }) }))
   return { seen, scene, load, set: props(scene, { create: load.create, report: assert.fail }) }
 }
 
 test('a prop appears at its mark, moves smoothly and leaves the stage', async () => {
-  const { scene, load, set } = await stagedProps()
+  const { scene, load, set } = stagedProps()
   set.set([lamp()], 0)
   await load.settled()
   set.draw(5)
@@ -105,7 +105,7 @@ test('a prop appears at its mark, moves smoothly and leaves the stage', async ()
 })
 
 test('a prop sees the last call, the values before it and the time since it', async () => {
-  const { seen, load, set } = await stagedProps()
+  const { seen, load, set } = stagedProps()
   set.set([lamp({ calls: call(0, false, false) })], 0)
   await load.settled()
   set.draw(1)
@@ -119,7 +119,7 @@ test('a prop sees the last call, the values before it and the time since it', as
 })
 
 test('a call that was already made when the prop appeared does not play again', async () => {
-  const { seen, load, set } = await stagedProps()
+  const { seen, load, set } = stagedProps()
   set.set([lamp({ calls: call(3, true, false) })], 7)
   await load.settled()
   set.draw(7)
@@ -202,7 +202,7 @@ test('an updated figure does not repeat its last call', async () => {
 })
 
 test('after a reset the default look returns without a movement', async () => {
-  const { seen, load, set } = await stagedProps()
+  const { seen, load, set } = stagedProps()
   set.set([lamp({ calls: call(0, false, false) })], 0)
   await load.settled()
   set.set([lamp({ calls: call(2, true, false) })], 1)
@@ -241,7 +241,7 @@ test('a place tells while it waits for an item, until that one has loaded or fai
 })
 
 test('a prop that has not appeared yet moves to its new mark without a glide', async () => {
-  const { scene, load, set } = await stagedProps()
+  const { scene, load, set } = stagedProps()
   set.set([lamp()], 0)
   set.draw(0)
   set.set([lamp({ x: -2 })], .1)
