@@ -15,6 +15,7 @@ struct Settings: Codable {
   var bindings: [String: [String]] = [:]
   var rules: [Rule] = []
   var workspaceRules: [String: WorkspaceRule] = [:]
+  var actions: [NamedAction] = []
 
   func streams(_ id: String, bundle: String, in desktop: Desktop) -> Bool {
     guard capturedApps.contains(bundle), max(animation.layout, animation.move, animation.resize) > 0
@@ -30,6 +31,7 @@ struct Settings: Codable {
     if FileManager.default.fileExists(atPath: url.path) {
       for fields in try Lua.read(url) { try next.apply(fields) }
     }
+    try next.checkActionBindings()
     self = next
   }
 
@@ -87,6 +89,8 @@ struct Settings: Codable {
         throw CommandError("Duplicate key binding")
       }
       bindings[key] = command
+    case ("action", 3...):
+      try addStep(Array(fields.dropFirst(2)), toAction: fields[1])
     case ("rule", 4...5):
       guard !fields[1].isEmpty, let floating = Bool(fields[3]) else {
         throw CommandError("Invalid rule")

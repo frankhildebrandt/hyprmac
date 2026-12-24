@@ -61,9 +61,11 @@ struct ObjectFields {
   }
 
   /// Without a value it is false.
-  mutating func flag(_ name: String) throws -> Bool {
+  mutating func flag(_ name: String) throws -> Bool { try optionalFlag(name) ?? false }
+
+  mutating func optionalFlag(_ name: String) throws -> Bool? {
     known.append(name)
-    return try Self.flag(name, from: &rest) ?? false
+    return try Self.flag(name, from: &rest)
   }
 
   static func flag(_ name: String, from fields: inout Message) throws -> Bool? {

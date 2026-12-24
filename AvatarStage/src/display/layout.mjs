@@ -15,26 +15,29 @@ const sizes = {
   cinema: { tall: 1.12, beside: 8, above: 4, height: 4.5, bottom: .3, middle: 0, back: -1.6, overlap: .68, margin: 1.04 },
 }
 
-/** Beside the figure, in a tall window above it. The result is relative to the figure's mark. */
-export function place(aspect, ratio, side, figureHeight, name = 'normal') {
+/**
+ * Beside the figure, in a tall window above it. There it takes no more than the width that the camera can see in the
+ * room. The result is relative to the figure's mark.
+ */
+export function place(aspect, ratio, side, figureHeight, name = 'normal', sight = Infinity) {
   const size = sizes[name]
   const sign = side === 'left' ? -1 : 1
-  const above = aspect < size.tall
-  const width = Math.min(above ? size.above : size.beside, ratio * size.height)
+  const above = aspect < size.tall, margin = size.margin ?? 1.14
+  const width = Math.min(above ? Math.min(size.above, sight / margin - 2 * border) : size.beside, ratio * size.height)
   const height = width / ratio
   const reach = .28 * figureHeight + .2 - (size.overlap ?? 0)
   const center = above
     ? new Vector3(0, figureHeight + .34 + height / 2, -.1)
     : new Vector3(sign * (reach + width / 2), Math.max(size.middle * figureHeight, size.bottom + height / 2), size.back)
-  return { center, width, height, sign, above, margin: size.margin ?? 1.14, yaw: above ? 0 : -sign * .072 }
+  return { center, width, height, sign, above, margin, yaw: above ? 0 : -sign * .072 }
 }
 
 const names = Object.keys(sizes)
 export const stepOf = name => Math.max(0, names.indexOf(name))
 
 /** The place between two neighbouring sizes, for a display that grows or shrinks. */
-export function placeAt(step, aspect, ratio, side, figureHeight) {
-  const [from, to] = [Math.floor(step), Math.ceil(step)].map(i => place(aspect, ratio, side, figureHeight, names[i]))
+export function placeAt(step, aspect, ratio, side, figureHeight, sight) {
+  const [from, to] = [Math.floor(step), Math.ceil(step)].map(i => place(aspect, ratio, side, figureHeight, names[i], sight))
   return between(from, to, step % 1)
 }
 

@@ -1,0 +1,41 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HyprAvatar moves the lips of the figure to your voice. The sound is neither recorded nor sent."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HyprAvatar bewegt die Lippen der Figur zu deiner Stimme. Der Ton wird weder aufgezeichnet noch verschickt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HyprAvatar anime les lèvres du personnage au son de votre voix. Le son n’est ni enregistré ni envoyé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HyprAvatar mueve los labios de la figura con tu voz. El sonido no se graba ni se envía."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HyprAvatar muove le labbra della figura con la tua voce. L’audio non viene registrato né inviato."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

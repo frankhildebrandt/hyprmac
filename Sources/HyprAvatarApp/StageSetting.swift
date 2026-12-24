@@ -9,6 +9,7 @@ struct StageSetting: Codable, Equatable, Sendable {
   fileprivate let figure: StageSource
   fileprivate let place: StageSource
   fileprivate let props: [Prop]
+  fileprivate let design: StageDesign?
   fileprivate let avatar: StageState.Presenter
 
   /// After a restart its photo can be gone.
@@ -22,13 +23,14 @@ extension StageState {
     get {
       StageSetting(
         room: room, light: light, photo: photo, camera: camera, figure: figure, place: place,
-        props: props, avatar: avatar)
+        props: props, design: design, avatar: avatar)
     }
     set {
       (room, light, photo, camera) = (
         newValue.room, newValue.light, newValue.photo, newValue.camera
       )
       (figure, place, props) = (newValue.figure, newValue.place, newValue.props)
+      design = newValue.design
       let gesture = avatar.gesture
       avatar = newValue.avatar
       avatar.gesture = gesture

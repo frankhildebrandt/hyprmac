@@ -17,14 +17,16 @@ package final class VoiceDesk: Sendable {
   package typealias Listener = @Sendable (Recording, String) throws -> [HeardWord]
 
   fileprivate struct Work {
-    var voice: GoogleVoice?
-    var key: String?
-    var running: Set<String> = []
-    var ready: [String: Take] = [:]
-    var listening: Set<String> = []
+    var voice: Voice?
+    var keys: [VoiceService: String] = [:]
+    var running: Set<Line> = []
+    var ready: [Line: Take] = [:]
+    var listening: Set<Line> = []
     /// The oldest sentence comes first and goes first.
-    var order: [String] = []
+    var order: [Line] = []
     var failure: String?
+
+    var key: String? { voice.flatMap { keys[$0.service] } }
   }
 
   /// About one hour and a half of speech.
@@ -44,42 +46,53 @@ package final class VoiceDesk: Sendable {
     ears.qualityOfService = .utility
   }
 
-  /// Another voice says everything anew.
-  func use(_ voice: GoogleVoice?) {
+  /// Another voice says everything anew. The answer tells whether it is another one.
+  @discardableResult func use(_ voice: Voice?) -> Bool {
     work.withLock {
-      guard $0.voice != voice else { return }
-      $0 = Work(voice: voice, key: $0.key)
+      guard $0.voice != voice else { return false }
+      $0 = Work(voice: voice, keys: $0.keys)
+      return true
     }
   }
 
-  func unlock(_ key: String?) { work.withLock { ($0.key, $0.failure) = (key, nil) } }
+  func unlock(_ keys: [VoiceService: String]) {
+    work.withLock { ($0.keys, $0.failure) = (keys, nil) }
+  }
 
   var failure: String? { work.withLock(\.failure) }
   var hasKey: Bool { work.withLock { $0.key != nil } }
 
   /// The length of every sentence that is ready, in seconds.
-  var lengths: [String: Double] { work.withLock { $0.ready.mapValues(\.recording.seconds) } }
+  var lengths: [Line: Double] { work.withLock { $0.ready.mapValues(\.recording.seconds) } }
 
   /// The times of the words in every sentence that somebody has listened to.
-  var words: [String: [Span]] { work.withLock { $0.ready.compactMapValues(\.words) } }
+  var words: [Line: [Span]] { work.withLock { $0.ready.compactMapValues(\.words) } }
 
   /// The whole text, or nothing as long as one of its sentences is missing.
   func sound(of text: String) -> Recording? {
     let ready = work.withLock(\.ready)
-    let sentences = Speech.sentences(text)
+    let sentences = Line.all(in: text)
     let list = sentences.compactMap { ready[$0]?.recording }
     return list.count == sentences.count ? .joined(list, pause: Speech.pause) : nil
   }
 
   /// Whether the times of some words are still on their way.
   func isListening(to texts: [String]) -> Bool {
-    let sentences = texts.flatMap(Speech.sentences)
+    let sentences = texts.flatMap(Line.all)
     return work.withLock { !$0.listening.isDisjoint(with: sentences) }
+  }
+
+  /// Whether some sentences are not spoken yet, no matter why. Without a key or a voice nobody waits for them.
+  func lacks(_ texts: [String]) -> Bool {
+    let sentences = texts.flatMap(Line.all)
+    return work.withLock { work in
+      work.key != nil && sentences.contains { work.ready[$0] == nil }
+    }
   }
 
   /// Ask for all sentences that are missing, without waiting for them.
   func fetch(_ texts: [String]) {
-    let sentences = texts.flatMap(Speech.sentences)
+    let sentences = texts.flatMap(Line.all)
     work.withLock { work in
       guard let voice = work.voice, let key = work.key else { return }
       let missing = sentences.filter { work.ready[$0] == nil && work.running.insert($0).inserted }
@@ -94,7 +107,7 @@ package final class VoiceDesk: Sendable {
   /// After a failure the figure speaks without sound. The times of the words are not worth a long wait.
   func prepare(_ texts: [String], patience: Duration) throws {
     fetch(texts)
-    let sentences = Set(texts.flatMap(Speech.sentences))
+    let sentences = Set(texts.flatMap(Line.all))
     let deadline = ContinuousClock.now + patience
     while work.withLock({ !$0.running.isDisjoint(with: sentences) }) {
       guard ContinuousClock.now < deadline else {
@@ -112,7 +125,7 @@ package final class VoiceDesk: Sendable {
   }
 
   /// One failure is enough. The other sentences would fail for the same reason.
-  private func speak(_ sentence: String, _ voice: GoogleVoice, _ key: String) {
+  private func speak(_ sentence: Line, _ voice: Voice, _ key: String) {
     guard work.withLock({ $0.failure == nil && $0.voice == voice }) else {
       return finish(sentence, voice, nil)
     }
@@ -120,12 +133,12 @@ package final class VoiceDesk: Sendable {
       sentence, voice,
       Result {
         let (body, status) = try send(voice.request(for: sentence, key: key))
-        return try GoogleVoice.recording(from: body, status: status)
+        return try voice.service.recording(from: body, status: status)
       })
   }
 
   private func finish(
-    _ sentence: String, _ voice: GoogleVoice, _ result: Result<Recording, any Error>?
+    _ sentence: Line, _ voice: Voice, _ result: Result<Recording, any Error>?
   ) {
     work.withLock {
       guard $0.voice == voice else { return }
@@ -142,9 +155,9 @@ package final class VoiceDesk: Sendable {
   }
 
   /// Without the times the subtitles stay an estimate.
-  private func time(_ sentence: String, _ recording: Recording, _ voice: GoogleVoice) {
-    let heard = (try? listen(recording, voice.languageCode)) ?? []
-    let words = WordTimes.of(sentence, heard: heard, pauses: recording.pauses)
+  private func time(_ sentence: Line, _ recording: Recording, _ voice: Voice) {
+    let heard = (try? listen(recording, voice.language)) ?? []
+    let words = WordTimes.of(sentence.text, heard: heard, pauses: recording.pauses)
     work.withLock {
       guard $0.voice == voice else { return }
       $0.listening.remove(sentence)
@@ -154,7 +167,7 @@ package final class VoiceDesk: Sendable {
 }
 
 extension VoiceDesk.Work {
-  fileprivate mutating func keep(_ sentence: String, _ recording: Recording) {
+  fileprivate mutating func keep(_ sentence: Line, _ recording: Recording) {
     ready[sentence] = Take(recording: recording)
     order.append(sentence)
     while ready.values.reduce(0, { $0 + $1.recording.samples.count }) > VoiceDesk.limit,

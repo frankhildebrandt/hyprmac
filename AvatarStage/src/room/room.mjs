@@ -76,5 +76,5 @@ export function room(renderer, camera, root, report) {
     renderer.render(scene, camera)
   }
 
-  return { scene, wall, set, change, draw, settled: photos.settled }
+  return { scene, wall, set, change, draw, settled: photos.settled, postpone: photos.postpone }
 }

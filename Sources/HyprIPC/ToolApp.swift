@@ -18,7 +18,8 @@ package enum ToolApp: String, CaseIterable, Sendable {
 
   package init?(domain: Substring) {
     switch domain {
-    case "app", "config", "desktop", "events", "window", "workspace", "layout", "animation":
+    case "action", "animation", "app", "config", "desktop", "events", "launcher", "layout",
+      "window", "workspace":
       self = .desktop
     case "browser": self = .browser
     case "terminal": self = .terminal

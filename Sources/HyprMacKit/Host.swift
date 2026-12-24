@@ -28,6 +28,7 @@ import HyprIPC
   let events = WindowEvents()
   let feedback = DragFeedback()
   let streams = WindowStreams()
+  let launcher = Launcher()
   var history = EventLog()
   var loaded = false
   let watcher = ConfigWatch()

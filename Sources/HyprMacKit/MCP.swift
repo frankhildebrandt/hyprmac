@@ -6,8 +6,10 @@ extension RPC {
     read avatar_prop_list once: it says what each prop is for. Place a prop \
     with avatar_prop_set, then use its functions with avatar_prop_call. Figures and rooms can have \
     functions too: avatar_addon_list describes them, avatar_addon_call uses them. Show text, \
-    lists, numbers, charts and pictures with avatar_display_set; the figure points at them. \
-    avatar_say lets it speak. avatar_deck_open starts a talk of several slides. avatar_notice_set \
+    lists, numbers, charts, diagrams of a process or an architecture, and pictures with \
+    avatar_display_set; the figure points at them. \
+    avatar_say lets it speak. avatar_deck_open starts a talk of several slides, also in the \
+    design of a company. avatar_film_export makes a film or a PDF of it. avatar_notice_set \
     shows a message or progress. avatar_effect marks a highlight.
     """
 

@@ -63,6 +63,37 @@
     },
     {
       "card": {
+        "title": "Vom Wunsch zum Auftritt",
+        "flow": {
+          "nodes": [
+            { "text": "Du", "shape": "round" }, { "text": "Agent" }, { "text": "HyprAvatar", "rating": "good" },
+            { "text": "Bühne" }, { "text": "Film", "shape": "store" }
+          ],
+          "links": [
+            { "from": "Du", "to": "Agent", "text": "Wunsch", "active": true },
+            { "from": "Agent", "to": "HyprAvatar", "text": "MCP", "active": true },
+            { "from": "HyprAvatar", "to": "Bühne", "active": true }, { "from": "HyprAvatar", "to": "Film" }
+          ]
+        }
+      },
+      "say": "Abläufe zeichne ich selbst. Man muss mir nur sagen, was wohin führt."
+    },
+    {
+      "card": {
+        "title": "Ein Plan mit Meilenstein",
+        "timeline": {
+          "today": "2026-03-10",
+          "entries": [
+            { "text": "Idee", "from": "2026-01-12", "to": "2026-02-13", "state": "done" },
+            { "text": "Umsetzung", "from": "2026-02", "to": "2026-04", "state": "active" },
+            { "text": "Premiere", "from": "2026-05-04", "state": "open", "note": "Feiern!" }
+          ]
+        }
+      },
+      "say": "Auch Termine stelle ich dar, als Zeitstrahl oder als Projektplan."
+    },
+    {
+      "card": {
         "title": "So beginnt ein Vortrag",
         "code": "-- Eine Taste reicht\nbind(\"cmd+p\", \"avatar.deck.open\",\n  '{\"file\":\"/Users/me/talk.pdf\"}')\nbind(\"right\", \"avatar.deck.go\", \"next\")"
       },

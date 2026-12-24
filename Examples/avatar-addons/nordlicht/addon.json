@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "nordlicht",
+  "name": "Nordlicht",
+  "kind": "design",
+  "prompt": "The corporate design of Nordlicht, an invented energy company: deep green and orange on white. Use it for every talk in the name of Nordlicht.",
+  "design": {
+    "colors": ["#0b7a5b", "#f28c28", "#123c4a"],
+    "background": ["#ffffff"],
+    "logo": "logo.svg",
+    "font": "Avenir Next",
+    "footer": "Nordlicht Energie · 2027"
+  }
+}

@@ -8,10 +8,11 @@ the app menu.
 ![Axo points at a line chart, a notice floats at the top left](../../../assets/avatar-stage-en.jpg)
 
 - [Show](AvatarTalks.md#presentation-display): pictures, movies and drawn [cards](AvatarTalks.md#cards) with lists,
-  numbers, charts, tables or source code
+  numbers, charts, processes, tables or source code
 - [Present](AvatarTalks.md#talks): a PDF, Markdown or slides of your own, also by itself with
   [speech](AvatarTalks.md#speech) and stage directions
 - [Film](AvatarTalks.md#film): save a talk as an MP4 with sound
+- [Share slides](AvatarTalks.md#slides-as-a-pdf): save the slides of a talk as a PDF
 - [Notify](#notices): notices with progress, also from scripts and Claude Code
 - [Equip](#add-ons): further figures, rooms and props with functions of their own
 
@@ -72,30 +73,34 @@ The app must be running. MCP tools use the command name with underscores, so
 | `avatar.deck.open <deck>` | Start a talk from a PDF, a Markdown file or your own slides. |
 | `avatar.deck.go <slide>` | Turn the pages: `next`, `previous`, `first`, `last` or a number. `play` and `pause` control a talk that runs by itself. |
 | `avatar.deck.close` | End the talk and tidy up the stage. |
-| `avatar.film.export <film>` | Save the open talk or a given one as a [film](AvatarTalks.md#film). |
-| `avatar.film.cancel` | Cancel the running film and delete its unfinished file. |
+| `avatar.film.export <film>` | Save the open talk or a given one as a [film](AvatarTalks.md#film), or its slides as a [PDF](AvatarTalks.md#slides-as-a-pdf). |
+| `avatar.film.cancel` | Cancel the running export and delete its unfinished file. |
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
 | `avatar.notice.remove <notice>` | Take a notice away early. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` or `surprise`. |
 | `avatar.mood <mood>` | Give the figure a lasting [mood](#mood). |
 | `avatar.say <text>` | Let the figure speak with [subtitles](AvatarTalks.md#speech). |
 | `avatar.silence` | Stop speaking. |
-| `avatar.voice.key` | Ask on the Mac for the key of the [voice](AvatarTalks.md#voice). |
+| `avatar.microphone <mode>` | `on` lets the lips follow [your voice in the microphone](AvatarTalks.md#speak-through-the-figure), `off` ends that. `toggle` switches. |
+| `avatar.voice.list` | Read the models, voices and languages, and how to write [directions](AvatarTalks.md#directions). |
+| `avatar.voice.set <voice>` | Choose the model, the [voice](AvatarTalks.md#voice), the language and the usual manner of speaking. |
+| `avatar.voice.key` | Ask on the Mac for the [key](AvatarTalks.md#keys) of the chosen model. |
 | `avatar.effect <effect>` | Play an [effect](#effects) once. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
 | `avatar.camera <shot>` | Choose a framing: `auto`, `full`, `half`, `close`, `wide` or `side`. |
-| `avatar.use <addon>` | Show an installed figure or room. `axo` and `construct` are built in. |
+| `avatar.use <addon>` | Show an installed figure, room or [company design](AvatarAddons.md#a-company-design). `axo`, `construct` and `hologram` are built in. |
 | `avatar.prop.list` | Read all props with a short prompt, functions, values and the IDs on the stage. |
 | `avatar.prop.set <prop>` | Place or move a prop. |
 | `avatar.prop.call <prop> <function> <values>` | Call a function of a prop. |
 | `avatar.prop.remove <prop>` | Take a prop off the stage. |
-| `avatar.addon.list` | Read the installed figures, rooms and props, with the functions of figures and rooms. |
+| `avatar.addon.list` | Read the installed figures, rooms, props and designs, with the functions of figures and rooms and, in `space`, the place for the figure in a room. |
 | `avatar.addon.call <addon> <function> <values>` | Call a function of the figure or room on the stage. |
 | `avatar.addon.install <folder>` | Install or update an add-on from a folder. |
 | `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |
 | `avatar.picture` | Save the current picture as PNG and return the path. |
 | `avatar.activate` | Open the stage window and bring it to the front. |
+| `avatar.console <mode>` | `on` opens the [director’s console](#directors-console) and brings it to the front, `off` closes it. `toggle` switches. |
 | `avatar.reload` | Reload the Lua file. |
 | `avatar.quit` | Quit HyprAvatar. |
 
@@ -104,6 +109,49 @@ continues after that. `stage` in the status is `loading`, `ready` or `failed`,
 and `stageError` gives the reason.
 
 The chapter [Talks with HyprAvatar](AvatarTalks.md) covers slides, cards, talks, speech and films.
+
+### Menu
+
+The menu follows the things on the stage. It reads the current state when it opens: A check
+mark shows what is on, and what is not possible right now is grey.
+
+| Menu | Content |
+| --- | --- |
+| **HyprAvatar** | Install add-ons, configuration, quit. |
+| **Stage** | [Director’s console](#directors-console), light, camera, room, props, effects, photo and reset. A prop with a check mark is on the stage, a click takes it off again. |
+| **Figure** | Appearance, mood, gestures, direction, microphone and stop speaking. |
+| **Voice** | Choose the [model, language and voice](AvatarTalks.md#voice), enter the key. |
+| **Presentation** | Open, turn pages, play, end, single slides, design and export. |
+
+Gestures, moods and the settings of rooms and props come from the add-ons that are on the stage
+right now. If a room has its own light, you find it under **Stage**. When you change the
+figure, its gestures change too. [Buttons in the menu and the
+console](AvatarAddons.md#buttons-in-the-menu-and-the-console) explains how an add-on sets this.
+
+### Director’s console
+
+The director’s console is a window of its own beside the stage. Put the stage on the projector
+or into the video call and keep the console on your screen. It never appears in the picture of
+the stage or in a film.
+
+```sh
+hyprmacctl avatar console on
+```
+
+In the menu it is under **Stage → Director’s Console**. It always shows the current state, also
+when an agent or the CLI changes it:
+
+- **Presentation**: notes, the next slide, turning pages and playing. Click the title to jump to
+  any other slide.
+- **Speech**: enter a text, and the figure says it at once.
+- **Floor plan**: the stage from above with the audience at the lower edge. Drag the figure and
+  props to their marks or click where the figure should go.
+- **Figure, room and props**: whatever is on the stage brings its own buttons, such as gestures,
+  poses or the light of a room. What needs sliders is below them under **Fine Adjustment**.
+- **Everything else**: light, camera, effects and changing the figure, the room and the props.
+
+If a command does not work, the reason is at the lower edge. After a restart, the console stays
+closed.
 
 ### Camera and window
 
@@ -172,7 +220,7 @@ hyprmacctl avatar scene set '{ "backdrop": "holodeck", "ambient": 0.3 }'
 ### Photo as backdrop
 
 A photo fills the wall and floor behind the scene without distortion. Choose
-**Photo as Backdrop…** in the **Scene** menu or pass the absolute path:
+**Photo as Backdrop…** in the **Stage** menu or pass the absolute path:
 
 ```sh
 hyprmacctl avatar photo set '{ "file": "/Users/me/Pictures/bay.jpg" }'
@@ -221,7 +269,7 @@ its head. It stops that while it speaks, walks or gestures.
 After several minutes without work Axo sets off: It strolls across the stage, thinks and
 sits down on a cube of light for a while. Then it returns to its place and greets you with a
 smile. It walks around props, and in a room it stays within its limits. Every change of the
-scene calls it back. While it speaks, or while a display or a notice is visible, it stays
+scene calls it back. While it speaks or follows the microphone, or while a display or a notice is visible, it stays
 there, and so it does with every framing other than `auto`.
 
 Other figures bring their own [pastime](AvatarAddons.md#pastime) or stay at their place.
@@ -310,7 +358,7 @@ the script with its whole path in `~/.claude/settings.json`:
 
 An add-on is a figure, a room or a prop. The repository contains three
 [examples](../../../Examples/avatar-addons): a lucky wheel, a tin robot and a
-gallery. Choose **Install Add-on…** in the **Add-ons** menu or pass the absolute
+gallery. Choose **Install Add-on…** in the **HyprAvatar** menu or pass the absolute
 path of the folder:
 
 ```sh
@@ -377,7 +425,7 @@ light("showroom", {
 })
 
 bind("cmd+g", "avatar.gesture", "wave")
-bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
+bind({ global = "ctrl+alt+cmd+g" }, "avatar.gesture", "present")
 ```
 
 `light` defines your own light with the same fields as `avatar.scene.set`, or
@@ -385,11 +433,14 @@ replaces a built-in one: `holodeck`, `day`, `studio`, `evening`, `stage` and `ni
 appears in the menu and the status, and `avatar.light` can select it. While it
 is on stage, every saved change shows immediately.
 
-With `option("avatar", "tin-robot")`, `option("room", "gallery")` and
+With `option("avatar", "tin-robot")`, `option("room", "gallery")`, `option("design", "nordlicht")` and
 `prop("lucky-wheel", { x = 1.2 })`, installed add-ons are part of the first scene. It
 applies at the first launch and after `avatar.scene.reset`.
 
-A plain `bind` works only in the active stage window. With `{ global = … }` the
+`voice({ … })` chooses the [model, voice, language and manner of speaking](AvatarTalks.md#voice).
+
+A plain `bind` works only in the active stage window and in the
+[console](#directors-console), there not while you enter text. With `{ global = … }` the
 shortcut works in every app while HyprAvatar is running. Without `bind`, all
 keys stay free.
 
@@ -410,14 +461,15 @@ network or to files. Add-ons run in the same page under the same rules.
 `AddonDesk` checks and copies them, and the stage only loads their modules. Each picture follows from the state and the clock alone,
 so the same code also makes a film frame by frame: `Director` plays the talk through in advance
 with a film clock, a second stage without a window draws and compresses the pictures, and
-`FilmFile` puts them into the MP4 together with the sound.
+`FilmFile` puts them into the MP4 together with the sound. For a PDF, the same stage only paints
+the cards, and `SlideDocument` lays their words invisibly over each page.
 
 ```sh
 bash scripts/check-avatar-stage.sh
 ```
 
 This command tests the stage, bundles it and lets WebKit render it
-with the example add-ons and without a window. It also films short talks and reads the files again. `swift test` covers the scene, configuration and socket.
+with the example add-ons and without a window. It also makes short films and a PDF and reads the files again. `swift test` covers the scene, configuration and socket.
 Neither opens a window.
 
 ## Still to come
