@@ -101,8 +101,7 @@ func closingAnUnnamedWindowCountsPinsByOwnershipEvenWhenVisibleElsewhere(_ forei
 }
 
 @Test func changingPinScopeInvalidatesAnOutstandingDiscardRequest() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.new"])
     let window = browser.session.windows[0].id.uuidString
     try browser.execute(["browser.tab.open", window, "swift.org"])

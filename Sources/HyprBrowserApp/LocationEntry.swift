@@ -19,7 +19,7 @@ package struct LocationEntry: Identifiable {
 }
 
 extension BrowserScene {
-  var activeConnection: T3Connection? { connections?.profiles[window.workspace] }
+  var activeConnection: T3Connection? { connections?.byProfile[window.workspace] }
 
   var searchConnection: T3Connection? {
     guard let desktop = location?.desktop, let connection = activeConnection,

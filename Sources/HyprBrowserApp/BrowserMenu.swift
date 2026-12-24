@@ -1,4 +1,5 @@
 import AppKit
+import HyprBrowserControl
 import HyprBrowserKit
 import HyprConfig
 import HyprIPC
@@ -17,36 +18,36 @@ import HyprIPC
     menu = NSMenu()
     windows = NSMenu(title: text("Window"))
     let app = section("HyprBrowser")
-    add(app, text("Reload Configuration"), ["browser.config.reload"])
+    add(app, text("Reload Configuration"), .reloadConfig)
     AppUpdates.shared.addItems(to: app, text: text.callAsFunction)
     app.addItem(.separator())
-    add(app, text("Quit HyprBrowser"), ["browser.quit"])
+    add(app, text("Quit HyprBrowser"), .quit)
 
     let file = section(text("File"))
-    add(file, text("New Window"), ["browser.window.new"])
-    add(file, text("New Tab"), ["browser.location.show", "current", "new"])
-    add(file, text("Address or Search"), ["browser.location.show", "current", "current"])
+    add(file, text("New Window"), .newWindow)
+    add(file, text("New Tab"), .showLocation, "current", "new")
+    add(file, text("Address or Search"), .showLocation, "current", "current")
     file.addItem(.separator())
-    add(file, text("Close Tab"), ["browser.tab.close", "current", "current"])
-    add(file, text("Close Window"), ["browser.window.close", "current"])
+    add(file, text("Close Tab"), .closeTab, "current", "current")
+    add(file, text("Close Window"), .closeWindow, "current")
 
     let edit = section(text("Edit"))
     for (title, verb) in [
       (text("Undo"), "undo"), (text("Redo"), "redo"), (text("Cut"), "cut"),
       (text("Copy"), "copy"), (text("Paste"), "paste"), (text("Select All"), "select_all"),
     ] {
-      add(edit, title, ["browser.edit", "current", verb])
+      add(edit, title, .edit, "current", verb)
     }
 
     let view = section(text("View"))
     for mode in BrowserMode.allCases {
-      add(view, mode.label(text), ["browser.window.mode", "current", mode.rawValue])
+      add(view, mode.label(text), .viewMode, "current", mode.rawValue)
     }
-    add(view, text("Use Lua Settings"), ["browser.window.mode", "current", "configured"])
+    add(view, text("Use Lua Settings"), .viewMode, "current", "configured")
     view.addItem(.separator())
-    add(view, text("Next Tab"), ["browser.tab.next", "current"])
-    add(view, text("Previous Tab"), ["browser.tab.previous", "current"])
-    add(view, text("Reload"), ["browser.reload", "current"])
+    add(view, text("Next Tab"), .next, "current")
+    add(view, text("Previous Tab"), .previous, "current")
+    add(view, text("Reload"), .reload, "current")
 
     let windowItem = NSMenuItem()
     menu.addItem(windowItem)
@@ -64,9 +65,9 @@ import HyprIPC
     }
     names = all
     windows.removeAllItems()
-    add(windows, text("New Window"), ["browser.window.new"])
+    add(windows, text("New Window"), .newWindow)
     if !all.isEmpty { windows.addItem(.separator()) }
-    for name in all { add(windows, name, ["browser.window.activate", name]) }
+    for name in all { add(windows, name, .activate, name) }
   }
 
   private func section(_ title: String) -> NSMenu {
@@ -77,10 +78,11 @@ import HyprIPC
     return section
   }
 
-  private func add(_ menu: NSMenu, _ title: String, _ args: [String]) {
+  private func add(_ menu: NSMenu, _ title: String, _ command: BrowserCommand, _ values: String...)
+  {
     let item = NSMenuItem(title: title, action: #selector(invoke(_:)), keyEquivalent: "")
     item.target = self
-    item.representedObject = args
+    item.representedObject = [command.rawValue] + values
     menu.addItem(item)
   }
 

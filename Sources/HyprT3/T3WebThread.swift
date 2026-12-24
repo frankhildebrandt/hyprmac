@@ -1,11 +1,11 @@
 import Foundation
 
-public struct T3WebThread: Hashable, Sendable {
-  public let environmentID: String
-  public let threadID: String
-  public let path: String
+package struct T3WebThread: Hashable, Sendable {
+  package let environmentID: String
+  package let threadID: String
+  package let path: String
 
-  public func address(on desktop: T3Desktop) -> String? {
+  package func address(on desktop: T3Desktop) -> String? {
     guard environmentID.utf8.elementsEqual(desktop.environmentID.utf8) else { return nil }
     let address = desktop.origin.absoluteString + path
     return address.utf8.count <= Self.maximumBytes ? address : nil
@@ -37,11 +37,11 @@ public struct T3WebThread: Hashable, Sendable {
     return first == "threads" || !reserved.contains(first)
   }
 
-  public init?(link: String) {
+  package init?(link: String) {
     self.init(link: link, prefixes: [Self.v2, Self.hosted, Self.origin])
   }
 
-  public init?(localLink: String, on desktop: T3Desktop) {
+  package init?(localLink: String, on desktop: T3Desktop) {
     self.init(link: localLink, prefixes: [desktop.origin.absoluteString + "/"])
     guard address(on: desktop) != nil else { return nil }
   }

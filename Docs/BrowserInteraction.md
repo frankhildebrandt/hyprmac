@@ -77,7 +77,7 @@ ein belegtes Kürzel lässt die letzte funktionierende Konfiguration aktiv.
 ## Oberfläche
 
 Die vertikale Seitenleiste (`vertical`) enthält Adresse, Tabs, Suche und
-Workspace-Auswahl. `horizontal` setzt Adress- und Tabzeile über die Webseite.
+Profilauswahl. `horizontal` setzt Adress- und Tabzeile über die Webseite.
 **Kompakte Leiste** (`minimal`) fasst die Tabs in einem Menü zusammen.
 **Nur Inhalt** (`content`) zeigt die Webseite
 mit einer ausblendbaren Leiste am linken Rand. Eine manuelle Auswahl gilt pro Fenster und
@@ -96,7 +96,7 @@ Das verändert weder die gewählte Ansicht noch das Profil oder die Tabs.
 Ältere HyprMac-Versionen ohne Kachelstatus behalten die normale Darstellung.
 
 Im Ansichtsmenü bietet **Fenster benennen …** den bisherigen Namen zur
-Bearbeitung an. **Neuer Workspace …** im Profilmenü legt ein zusätzliches
+Bearbeitung an. **Neues Profil …** im Profilmenü legt ein zusätzliches
 Profil an. Der Wechsel dorthin bleibt eine eigene Aktion.
 
 Die Suche filtert Titel, Adressen, Pin-Namen und Startadressen der sichtbaren

@@ -17,6 +17,21 @@ func withDatabase(_ run: (URL) throws -> Void) throws {
   try run(directory.appendingPathComponent("session.sqlite3"))
 }
 
+func withController(_ test: (BrowserController) throws -> Void) throws {
+  try withDatabase { file in
+    try test(BrowserController(store: BrowserStore(file: file)))
+  }
+}
+
+/// Change one stored field behind the store's back.
+func rewrite(_ field: String, to value: String, in record: UUID, on file: URL) throws {
+  try execute(
+    """
+    UPDATE records SET payload = json_set(payload, '\(field)', '\(value)')
+    WHERE id = '\(record.uuidString)'
+    """, on: file)
+}
+
 @Test func sqliteRestoresWindowProfileAndTabIdentitiesAfterReopening() throws {
   try withDatabase { file in
     let original: BrowserSession
@@ -78,11 +93,7 @@ func withDatabase(_ run: (URL) throws -> Void) throws {
   try withDatabase { file in
     let store = try BrowserStore(file: file)
     let id = try store.update { try $0.activate("Work") }
-    try execute(
-      """
-      UPDATE records SET payload = json_set(payload, '$.workspace', '\(UUID().uuidString)')
-      WHERE id = '\(id.uuidString)'
-      """, on: file)
+    try rewrite("$.workspace", to: UUID().uuidString, in: id, on: file)
     let before = try Data(contentsOf: file)
     #expect(throws: (any Error).self) { try BrowserStore(file: file) }
     #expect(try Data(contentsOf: file) == before)

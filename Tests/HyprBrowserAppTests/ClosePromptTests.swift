@@ -1,6 +1,7 @@
 import Foundation
 import HyprBrowserApp
 import HyprBrowserKit
+import HyprConfig
 import Testing
 
 @Test @MainActor func theClosePromptAnswersOnlyForItsOwnUnchangedWindow() throws {
@@ -11,10 +12,7 @@ import Testing
     try browser.execute(["browser.workspace.create", "work"])
     try browser.execute(["browser.workspace.switch", "current", "work"], current: id)
     var calls: [[String]] = []
-    let scene = BrowserScene(
-      window: try browser.session.window(id), settings: browser.settings,
-      profiles: browser.session.workspaces
-    ) { calls.append($0) }
+    let scene = try BrowserScene(id, of: browser.session) { calls.append($0) }
     scene.showLocation(.new)
     let result = try browser.execute(["browser.tab.close", "current", "current"], current: id)
     guard case .closePrompt(let target, let request?) = result.effect else {
@@ -28,9 +26,7 @@ import Testing
     scene.answerClose(discard: false)
     #expect(calls == [["browser.window.resolve_close", request.id.uuidString, "cancel"]])
     try browser.execute(["browser.tab.open", "current", "example.org"], current: id)
-    try scene.update(
-      window: browser.session.window(id), settings: browser.settings,
-      profiles: browser.session.workspaces)
+    try scene.update(id, of: browser.session)
     #expect(scene.closeRequest == nil)
     scene.answerClose(discard: true)
     #expect(calls.count == 1)
@@ -40,9 +36,9 @@ import Testing
 @Test @MainActor func theLuaTemplateOpensBothLocationModesAndClosesTheLastTab() throws {
   let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
-  let keys = try BrowserShortcuts(
-    settings: BrowserSettings.read(root.appendingPathComponent("Examples/browser.lua")))
-  let unbound = try BrowserShortcuts(settings: BrowserSettings())
+  let keys = try FocusedKeys(
+    BrowserSettings.read(root.appendingPathComponent("Examples/browser.lua")).localBindings)
+  let unbound = try FocusedKeys(BrowserSettings().localBindings)
   for code: UInt16 in [37, 17, 13] {
     #expect(unbound.match(code, flags: .command) == nil)
   }

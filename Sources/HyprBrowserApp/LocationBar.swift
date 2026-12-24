@@ -6,19 +6,22 @@ import SwiftUI
 struct LocationBar: View {
   let scene: BrowserScene
   let entry: LocationEntry
+  /// The input row and the space that stays free below the picker.
+  private static let reservedHeight = 88.0
 
   private var connection: T3Connection? { scene.activeConnection }
 
   var body: some View {
     GeometryReader { proxy in
       let margin = min(72, proxy.size.height * 0.1)
+      let available = max(0, proxy.size.height - margin - Self.reservedHeight)
       ZStack(alignment: .top) {
         Color.black.opacity(0.19).onTapGesture { scene.showLocation(nil) }
         VStack(spacing: 0) {
           HStack(spacing: 12) {
             Image(systemName: entry.target == .new ? "plus.square" : "globe")
               .foregroundStyle(.secondary)
-            LocationField(scene: scene, entry: entry, text: scene.text).id(entry.id)
+            LocationField(scene: scene, entry: entry).id(entry.id)
             Text(entry.target == .new ? scene.text("New Tab") : scene.text("Current Tab"))
               .font(.caption).foregroundStyle(.secondary).fixedSize()
             if entry.threadsOnly, let connection, scene.selected?.content != .protectedT3 {
@@ -38,7 +41,7 @@ struct LocationBar: View {
           Divider()
           if entry.threadsOnly && scene.searchConnection?.capabilities == nil {
             LocalSearchLogin(scene: scene, entry: entry)
-              .frame(maxHeight: min(250, max(0, proxy.size.height - margin - 88)))
+              .frame(maxHeight: min(250, available))
           } else if entry.webThread != nil || entry.canOpenNatively {
             VStack {
               if entry.webThread != nil {
@@ -58,7 +61,7 @@ struct LocationBar: View {
           } else {
             LocationSuggestions(
               scene: scene, entry: entry, selection: scene.selectedLocationID,
-              height: max(0, proxy.size.height - margin - 88))
+              height: available)
           }
         }
         .onChange(of: connection?.capabilities) { _, _ in scene.refreshThreads() }

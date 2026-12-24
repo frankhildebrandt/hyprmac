@@ -3,9 +3,6 @@ import Foundation
 extension MCP {
   func send(_ message: String, to id: T3ThreadID, clientRequestID: UUID) async throws {
     guard capabilities.canSend else { throw T3Error.forbidden }
-    guard !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-      !id.threadID.isEmpty
-    else { throw T3Error.invalidInput }
     struct Check: Decodable { let thread: ThreadInfo }
     var check = id.arguments
     check["limit"] = 1
@@ -41,15 +38,12 @@ extension MCP {
       let threadId: String
       let projectId: String
     }
-    var arguments = [
-      "projectId": project.projectID, "title": title, "message": message,
-    ]
-    arguments["environmentId"] = project.environmentID
+    let arguments = ["projectId": project.projectID, "title": title, "message": message]
     let receipt: Receipt = try await write("t3_thread_launch", arguments, clientRequestID)
     guard receipt.projectId == project.projectID, !receipt.threadId.isEmpty else {
       throw T3Error.unconfirmed(clientRequestID: clientRequestID)
     }
-    return T3ThreadID(environmentID: project.environmentID, threadID: receipt.threadId)
+    return T3ThreadID(environmentID: nil, threadID: receipt.threadId)
   }
 
   /// Once the write starts, a transport failure cannot rule out server-side acceptance.

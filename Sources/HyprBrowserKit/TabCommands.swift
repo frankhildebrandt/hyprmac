@@ -29,7 +29,7 @@ extension BrowserController {
   func openTab(_ address: String?, in window: UUID, workspace: UUID? = nil) throws -> BrowserResult
   {
     let tab = try store.update { session in
-      if let workspace { try session.switchWorkspace(workspace.uuidString, in: window) }
+      if let workspace { try session.switchWorkspace(workspace, in: window) }
       return try session.open(address ?? "about:blank", in: window)
     }
     let effect: BrowserEffect = address == nil ? .native(window, .address) : .none

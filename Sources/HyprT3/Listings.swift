@@ -24,15 +24,15 @@ extension MCP {
       let threads: [Match]
       let nextCursor: Int?
     }
-    var arguments = ["projectId": project.projectID, "clientRequestId": clientRequestID.uuidString]
-    arguments["environmentId"] = project.environmentID
-    let result: Result = try await call("t3_thread_list", arguments)
+    let result: Result = try await call(
+      "t3_thread_list",
+      ["projectId": project.projectID, "clientRequestId": clientRequestID.uuidString])
     guard result.nextCursor == nil, result.threads.count <= 1 else { throw T3Error.invalidResponse }
     guard let match = result.threads.first else { return .pendingOrUnknown }
     guard match.projectId == project.projectID, !match.threadId.isEmpty else {
       throw T3Error.invalidResponse
     }
-    return .found(T3ThreadID(environmentID: project.environmentID, threadID: match.threadId))
+    return .found(T3ThreadID(environmentID: nil, threadID: match.threadId))
   }
 
   func projects(cursor: Int?) async throws -> T3Page<T3Project> {
@@ -46,7 +46,7 @@ extension MCP {
     }
     let result: Result = try await call("t3_project_list", cursor.map { ["cursor": $0] } ?? [:])
     let projects = result.projects.map {
-      T3Project(id: T3ProjectID(environmentID: nil, projectID: $0.id), title: $0.title)
+      T3Project(id: T3ProjectID(projectID: $0.id), title: $0.title)
     }
     return T3Page(items: projects, nextCursor: result.nextCursor)
   }
@@ -71,11 +71,10 @@ extension MCP {
       let nextCursor: Int?
     }
     var arguments: [String: Any] = ["projectId": project.projectID, "includeSubagents": true]
-    arguments["environmentId"] = project.environmentID
     arguments["cursor"] = cursor
     let result: Result = try await call("t3_thread_list", arguments)
     return T3Page(
-      items: result.threads.map { $0.thread(environmentID: project.environmentID) },
+      items: result.threads.map { $0.thread(environmentID: nil) },
       nextCursor: result.nextCursor)
   }
 }

@@ -50,7 +50,7 @@ import os
   observer.start()
   defer { observer.stop() }
   func expectUpdate(_ expected: Set<Int>) async throws {
-    for _ in 0..<100 where updates.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    try await waitUntil { !updates.isEmpty }
     #expect(updates == [expected])
     updates.removeAll()
   }

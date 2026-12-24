@@ -60,8 +60,7 @@ import Testing
 }
 
 @Test func confirmingALocationUsesTheChosenDestinationAndLiveSearchProvider() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.activate", "Docs"])
     try browser.execute(["browser.tab.open", "Docs", "swift.org"])
     let window = try #require(browser.session.windows.first)

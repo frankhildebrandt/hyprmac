@@ -33,16 +33,16 @@ import enum HyprBrowserControl.BrowserCommand
   }
   private var monitor: Any?
   private var settings: BrowserSettings?
-  private var shortcuts: BrowserShortcuts?
+  private var shortcuts: FocusedKeys?
   private lazy var menu = BrowserMenu { [weak self] in self?.performCommand($0) }
   private lazy var runtime: BrowserRuntime = BrowserRuntime(
     environment: environment, current: { [weak self] in self?.windows.current },
     activity: { [weak self] in self?.windows.activity ?? (0, [], []) },
     canPin: { [weak self] in self?.windows.canPin($0) ?? false },
     register: { [weak self] in try self?.keys.replace($0) },
-    makeT3Client: { [environment] endpoint, profile in
+    makeT3Client: { [environment] endpoint in
       guard environment.session == nil else { throw T3Error.unavailable }
-      return try T3MCPClient(endpoint: endpoint, profileID: profile) { NSWorkspace.shared.open($0) }
+      return try T3MCPClient(endpoint: endpoint) { NSWorkspace.shared.open($0) }
     },
     discoverT3: { [environment] in
       guard environment.session == nil else { return nil }
@@ -52,7 +52,7 @@ import enum HyprBrowserControl.BrowserCommand
     present: { [weak self] session, config, effect in
       guard let self else { return }
       if self.settings != config {
-        self.shortcuts = try BrowserShortcuts(settings: config)
+        self.shortcuts = try FocusedKeys(config.localBindings)
         self.settings = config
       }
       self.menu.update(session, config: config)
@@ -130,9 +130,9 @@ import enum HyprBrowserControl.BrowserCommand
   {
     guard !flag else { return true }
     if let window = runtime.session?.windows.first(where: \.isOpen) {
-      performCommand(["browser.window.activate", window.id.uuidString])
+      performCommand([BrowserCommand.activate.rawValue, window.id.uuidString])
     } else {
-      performCommand(["browser.window.new"])
+      performCommand([BrowserCommand.newWindow.rawValue])
     }
     return false
   }

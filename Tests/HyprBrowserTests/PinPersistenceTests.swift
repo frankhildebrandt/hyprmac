@@ -38,11 +38,7 @@ import Testing
       try session.pin(pin, in: window, scope: .window)
       return (pin, try session.createWorkspace("private"))
     }
-    try execute(
-      """
-      UPDATE records SET payload = json_set(payload, '$.pin.workspace', '\(foreign.uuidString)')
-      WHERE id = '\(pin.uuidString)'
-      """, on: file)
+    try rewrite("$.pin.workspace", to: foreign.uuidString, in: pin, on: file)
     let before = try Data(contentsOf: file)
     #expect(throws: CommandError.self) { try BrowserStore(file: file) }
     #expect(try Data(contentsOf: file) == before)
@@ -61,11 +57,7 @@ import Testing
       try session.select(pin, in: window)
       return pin
     }
-    try execute(
-      """
-      UPDATE records SET payload = json_set(payload, '$.pin.scope', 'workspace')
-      WHERE id = '\(pin.uuidString)'
-      """, on: file)
+    try rewrite("$.pin.scope", to: "workspace", in: pin, on: file)
     #expect(throws: CommandError.self) { try BrowserStore(file: file) }
   }
 }
@@ -108,11 +100,7 @@ func restorationRejectsUnusableOrOutOfScopePinAddresses(_ field: String, _ value
       if value.contains("asleep") { try session.closeTab(pin, in: window) }
       return pin
     }
-    try execute(
-      """
-      UPDATE records SET payload = json_set(payload, '\(field)', '\(value)')
-      WHERE id = '\(id.uuidString)'
-      """, on: file)
+    try rewrite(field, to: value, in: id, on: file)
     #expect(throws: CommandError.self) { try BrowserStore(file: file) }
   }
 }
@@ -127,11 +115,7 @@ func restoredPinLabelsMustObeyTheSameRulesAsNewOnes(_ key: String, _ value: Stri
       try session.pin(pin, in: window, scope: .workspace)
       return pin
     }
-    try execute(
-      """
-      UPDATE records SET payload = json_set(payload, '$.pin.\(key)', '\(value)')
-      WHERE id = '\(id.uuidString)'
-      """, on: file)
+    try rewrite("$.pin.\(key)", to: value, in: id, on: file)
     #expect(throws: CommandError.self) { try BrowserStore(file: file) }
   }
 }

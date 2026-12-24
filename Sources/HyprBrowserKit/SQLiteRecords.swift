@@ -36,15 +36,6 @@ final class SQLiteRecords {
 
   deinit { sqlite3_close(db) }
 
-  /// Older readers would silently strip pin metadata when updating a tab.
-  func requirePinSupport() throws {
-    if try query("PRAGMA user_version", []) == "1" { try execute("PRAGMA user_version=2") }
-  }
-
-  func requireNativeSupport() throws {
-    try execute("PRAGMA user_version=3")
-  }
-
   func transaction(_ write: () throws -> Void) throws {
     try execute("BEGIN IMMEDIATE")
     do {

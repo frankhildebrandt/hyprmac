@@ -79,7 +79,7 @@ saved in the session.
 
 ## Windows and profiles
 
-A browser workspace is a profile. Switching profiles leaves the window on the same HyprMac
+Commands and Lua call a profile `workspace`. Switching profiles leaves the window on the same HyprMac
 workspace and macOS desktop. Each window keeps its own tab list per profile. If you open the
 same profile in two windows, they share WebKit storage, including website sign-ins. Other
 profiles use separate website data.
@@ -92,7 +92,7 @@ profiles use separate website data.
 ```
 
 Choose **Name Window…** in the view menu next to the navigation controls. In the profile menu,
-**New Workspace…** creates a profile. Select it afterward to switch to it in this window.
+**New Profile…** creates a profile. Select it afterward to switch to it in this window.
 
 Named windows retain their collections when closed. Closing an unnamed window removes its
 collection. Give it a name first with `browser window rename <Fenster-ID> <Name>`, using its window ID and the new name. Find the IDs in `browser status`. When you quit the app, sessions
@@ -108,9 +108,6 @@ it. If you have trouble signing in, use **Open Start Page in a Regular Tab** in 
 
 Use the pin icon to change the scope, edit the start address, name, and icon, or unpin the tab.
 Unpinning keeps it as a regular tab in the origin profile.
-
-**Before your first pin**, review the [schema change](Persistence.md#browser-session). Older
-builds that support only schema 1 will no longer be able to open the session.
 
 ```sh
 ./hyprmacctl browser tab pin Docs current workspace
@@ -238,7 +235,7 @@ authorization and any pending request survive a connection error. Try again late
 thread list before another request. HyprBrowser never repeats a write.
 
 Use **Disconnect** to switch servers. This affects all windows in this profile. Even after
-closing the last T3 tab, you can choose **Disconnect T3 in This Profile** in the workspace
+closing the last T3 tab, you can choose **Disconnect T3 in This Profile** in the profile
 menu. Closing and unloading remove only the browser view. The task keeps running in T3. A
 window-wide pin shows only its origin in other profiles. Use **Switch to Profile** to return to
 the thread. After a restart, you must explicitly reconnect. Drafts aren't saved when switching

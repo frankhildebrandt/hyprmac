@@ -7,7 +7,7 @@ import HyprT3
 
 @MainActor package final class BrowserRuntime {
   package typealias Activity = (loadedPages: Int, visible: [UUID], tiled: [UUID])
-  package typealias MakeT3Client = @MainActor (URL, UUID) throws -> any T3Client
+  package typealias MakeT3Client = @MainActor (URL) throws -> any T3Client
   let connections: T3Connections
   private let makeT3Client: MakeT3Client
   private let environment: BrowserEnvironment
@@ -28,13 +28,13 @@ import HyprT3
     activity: @escaping () -> Activity = { (0, [], []) },
     canPin: @escaping (BrowserTab) -> Bool = { _ in true },
     register: @escaping ([String: [String]]) throws -> Void = { _ in },
-    makeT3Client: MakeT3Client? = nil,
+    makeT3Client: @escaping MakeT3Client = { _ in throw T3Error.unavailable },
     discoverT3: @escaping DiscoverT3 = { nil },
     present: @escaping (BrowserSession, BrowserSettings, BrowserEffect) throws -> Void
   ) {
     self.environment = environment
     connections = T3Connections(discover: discoverT3)
-    self.makeT3Client = makeT3Client ?? { _, _ in throw T3Error.unavailable }
+    self.makeT3Client = makeT3Client
     self.present = present
     self.current = current
     self.canPin = canPin
@@ -66,7 +66,7 @@ import HyprT3
     try browser.start(settings: settings, waitingForActivation: waitingForActivation)
     controller = browser
     try watcher.start(environment.config) { [weak self] in
-      _ = try? self?.execute(["browser.config.reload"])
+      _ = try? self?.execute([BrowserCommand.reloadConfig.rawValue])
     }
     try present(browser.session, browser.settings, .none)
   }
@@ -84,17 +84,13 @@ import HyprT3
       return try AppUpdates.shared.perform(update)
     }
     let previous = controller.session
-    defer {
-      connections.pendingNavigation = connections.pendingNavigation.filter {
-        $0.value.matches(controller.session)
-      }
-    }
+    defer { connections.discardStaleNavigation(in: controller.session) }
     let active = current()
     let destination =
       args.first == BrowserCommand.openLink.rawValue ? active ?? recentWindows.last : active
     let result = try controller.execute(args, current: destination, desktop: desktop) {
       profile, key in
-      guard let desktop, let connection = connections.profiles[profile],
+      guard let desktop, let connection = connections.byProfile[profile],
         connection.matches(desktop), connection.capabilities != nil
       else {
         return nil
@@ -134,7 +130,7 @@ import HyprT3
       try present(controller.session, controller.settings, result.effect)
     }
     var message = result.message
-    if args.first == "browser.status" {
+    if args.first == BrowserCommand.status.rawValue {
       let state = activity()
       message["loadedPages"] = state.loadedPages
       message["visible"] = state.visible.map(\.uuidString)
@@ -149,9 +145,7 @@ import HyprT3
     let previous = controller.session
     try controller.receive(event, from: request)
     if previous != controller.session {
-      connections.pendingNavigation = connections.pendingNavigation.filter {
-        $0.value.matches(controller.session)
-      }
+      connections.discardStaleNavigation(in: controller.session)
       try present(controller.session, controller.settings, .none)
     }
   }

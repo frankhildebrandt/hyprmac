@@ -36,7 +36,7 @@ import Observation
 
   func refreshSearch(on desktop: T3Desktop, at now: ContinuousClock.Instant = .now) {
     guard matches(desktop), capabilities != nil else { return }
-    search.refresh(on: self, at: now)
+    search.refresh(on: self, desktop: desktop, at: now)
   }
 
   func connect() {
@@ -52,7 +52,6 @@ import Observation
     guard !earlier || cursor != nil else { throw CommandError("No earlier messages") }
     run {
       let page = try await self.client.read(id, before: cursor)
-      guard page.thread.id == id else { throw T3Error.invalidResponse }
       let messages = page.messages + (previous?.messages ?? [])
       guard Set(messages.map(\.position)).count == messages.count else {
         throw T3Error.invalidResponse

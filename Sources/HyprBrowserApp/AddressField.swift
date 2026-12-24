@@ -57,8 +57,9 @@ struct AddressField: View {
     }
   }
 
+  /// The field editor becomes first responder only after the focus change has been applied.
   private func selectAddress() {
-    Task { @MainActor in
+    Task {
       await Task.yield()
       guard focused, let field = NSApp.keyWindow?.firstResponder as? NSTextView,
         field.isFieldEditor

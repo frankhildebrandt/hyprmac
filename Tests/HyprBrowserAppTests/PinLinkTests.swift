@@ -80,22 +80,14 @@ func aCancelledOrRetargetedClickLosesItsAuthorityBeforeConsumption(_ change: Str
 
 @Test(arguments: [Navigation.Target.main, .newWindow])
 func aLinkNavigationTypeAloneCannotOpenAnExternalTabFromAPin(_ target: Navigation.Target) throws {
-  var session = BrowserSession()
-  let window = session.newWindow()
-  let tab = try session.open("work.example", in: window)
-  try session.pin(tab, in: window, scope: .window)
-  let pin = try #require(try session.window(window).selectedTab?.pin)
+  let pin = try windowPin("work.example")
   let redirect = URL(string: "https://login.example/code?token=private")
   #expect(Navigation.route(redirect, target: target, pin: pin, isLink: true) == .blocked)
 }
 
 @Test(arguments: ["filter[state]=open", "family=A|B", "value={x}^2"])
 func anActivatedPinLinkMatchesItsPercentEncodedRequest(_ query: String) throws {
-  var session = BrowserSession()
-  let window = session.newWindow()
-  let tab = try session.open("work.example", in: window)
-  try session.pin(tab, in: window, scope: .window)
-  let pin = try #require(try session.window(window).selectedTab?.pin)
+  let pin = try windowPin("work.example")
   let href = "https://login.example/list?" + query
   let request = try #require(URL(string: href))
   #expect(
@@ -112,11 +104,7 @@ func anActivatedPinLinkMatchesItsPercentEncodedRequest(_ query: String) throws {
   "https://login.example/code?token=different", "https://login.example/code?token=private#anchor",
 ])
 func aPinLinkActivationDoesNotAuthorizeADifferentDestination(_ clicked: String) throws {
-  var session = BrowserSession()
-  let window = session.newWindow()
-  let tab = try session.open("work.example", in: window)
-  try session.pin(tab, in: window, scope: .window)
-  let pin = try #require(try session.window(window).selectedTab?.pin)
+  let pin = try windowPin("work.example")
   let redirect = URL(string: "https://login.example/code?token=private")
   #expect(
     Navigation.route(redirect, target: .main, pin: pin, isLink: true, activatedLink: clicked)

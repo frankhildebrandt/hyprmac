@@ -8,7 +8,7 @@ struct NameEditor: View {
     if let entry = Binding($scene.nameEntry) {
       let renaming = entry.wrappedValue.subject == .window
       VStack(alignment: .leading, spacing: 12) {
-        Text(renaming ? scene.text("Name Window") : scene.text("New Workspace")).font(.headline)
+        Text(renaming ? scene.text("Name Window") : scene.text("New Profile")).font(.headline)
         TextField(scene.text("Name"), text: entry.value)
           .textFieldStyle(.roundedBorder)
           .focused($focused)

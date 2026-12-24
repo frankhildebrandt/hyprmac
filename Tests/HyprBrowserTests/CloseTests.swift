@@ -28,8 +28,7 @@ import Testing
 }
 
 @Test func closeCurrentOnAnEmptyWindowClosesItButAnUnknownTabNeverDoes() throws {
-  try withDatabase { file in
-    let browser = try BrowserController(store: BrowserStore(file: file))
+  try withController { browser in
     try browser.execute(["browser.window.new"])
     let id = try #require(browser.session.windows.first?.id)
     #expect(throws: CommandError.self) {
