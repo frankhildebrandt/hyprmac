@@ -39,7 +39,7 @@ extension Host {
         } catch { diagnostics.failure = error.localizedDescription }
       }
     case "app.quit":
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.quit() }
+      DispatchQueue.main.async { self.quit() }
     case "config.reload": try reload()
     case "app.open": try openApp(args[1])
     case "launcher.show": launcher.toggle(in: self)
