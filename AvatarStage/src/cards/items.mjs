@@ -1,6 +1,6 @@
 /** A list with numbers or dots whose entries slide in one after the other. */
 import { apart, densest, font, glowing, ink, over } from './style.mjs'
-import { alike, fit, heightOf, rise } from './text.mjs'
+import { alike, fit, heightOf, rise, widthOf } from './text.mjs'
 
 const chip = .3
 
@@ -14,8 +14,7 @@ const blocks = (context, list) => alike(context, list.map(({ text, width, height
 export function areas(context, card, box) {
   const list = rows(card, box), words = blocks(context, list)
   return list.map(({ x, y, width, height }, i) => {
-    context.font = font(words[i].size, words[i].weight)
-    const longest = Math.max(...words[i].lines.map(line => context.measureText(line).width))
+    const longest = widthOf(context, words[i])
     return { x: x - 20, y: y + height * .04, width: Math.min(width + 20, height + longest + 50), height: height * .92 }
   })
 }

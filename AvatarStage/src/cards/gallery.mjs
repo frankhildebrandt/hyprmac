@@ -1,5 +1,5 @@
 /** Several pictures side by side, each of them whole and with a label below. */
-import { apart, font, ink } from './style.mjs'
+import { apart, ink } from './style.mjs'
 import { fit, heightOf, rise } from './text.mjs'
 
 const gap = 50, corner = 20, labelRoom = 76
@@ -55,5 +55,4 @@ export function paint(context, card, box, now) {
       rise(context, name, { x: x + width / 2, y: y + height + (labelRoom - heightOf(name)) / 2 + 6, colour: ink, progress: arrival, align: 'center' })
     })
   })
-  context.font = font(40)
 }

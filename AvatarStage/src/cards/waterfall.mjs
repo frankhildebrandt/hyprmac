@@ -3,7 +3,7 @@ import { amountOf, axis, baseline, names, unitText } from './axis.mjs'
 import { bar } from './bar.mjs'
 import { decimals, extremes } from './number.mjs'
 import { apart, faded, ground, ink, ratings, soft } from './style.mjs'
-import { fit, rise } from './text.mjs'
+import { common, rise } from './text.mjs'
 
 const head = 78
 
@@ -44,7 +44,7 @@ export function paint(context, card, box, now, locale) {
   const { chart, accent } = card, { bars, range } = spans(chart, now.value), scale = axis(card, box, range), width = Math.min(scale.slot * .7, 240), blocks = []
   const digits = decimals(chart.values.map(({ value }) => value), chart.unit)
   const written = (amount, i) => (isSum(chart, i) || amount <= 0 ? '' : '+') + amountOf(amount, digits, chart, locale)
-  const size = Math.min(...chart.values.map(({ value }, i) => fit(context, written(value, i), { width: scale.slot * .94, size: Math.min(56, scale.slot * .3), least: 16, weight: 700 }).size))
+  const size = common(context, chart.values.map(({ value }, i) => written(value, i)), { width: scale.slot * .94, size: Math.min(56, scale.slot * .3), least: 16, weight: 700 })
   baseline(context, box, scale.level(0), now.enter(1))
   bars.forEach(([from, to], i) => {
     const arrival = now.arrival(i)
