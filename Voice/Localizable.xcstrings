@@ -1798,7 +1798,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eingabefeld prüfen"
+            "value" : "Textfeld prüfen"
           }
         },
         "fr" : {
@@ -4143,7 +4143,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schlüssel sichern"
+            "value" : "Schlüssel speichern"
           }
         },
         "fr" : {
@@ -4178,7 +4178,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Schlüssel wird im Schlüsselbund deines Mac gesichert. OpenAI API sendet die Aufnahme beim Loslassen, GPT-Live-Transcribe schon beim Sprechen."
+            "value" : "Der Schlüssel wird im Schlüsselbund deines Mac gespeichert. OpenAI API sendet die Aufnahme beim Loslassen, GPT-Live-Transcribe schon beim Sprechen."
           }
         },
         "fr" : {

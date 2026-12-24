@@ -457,7 +457,7 @@ deinen Benutzerrechten. Prüfe ihre Herkunft und ihr Netzwerkverhalten.
 
 Unter **Einstellungen → Allgemein → Schlüssel verwalten** wählst du
 **OpenAI** oder **Groq**. Drücke im geschützten Feld **⌘V** oder wähle
-**Einfügen**. Mit **Schlüssel sichern** speicherst du den API-Schlüssel im
+**Einfügen**. Mit **Schlüssel speichern** landet der API-Schlüssel im
 macOS-Schlüsselbund. Jeder Anbieter hat seinen eigenen Eintrag. Das Speichern
 allein aktiviert keine Cloud-Übertragung.
 

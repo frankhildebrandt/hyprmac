@@ -154,7 +154,7 @@ Die Website-Daten der Profile bleiben erhalten.
 ### Ansicht wählen
 
 Im Menü **Fenster** holst du ein benanntes Fenster samt Tabs zurück.
-Das Menü **Ansicht** steuert die Darstellung pro Fenster. Eine manuelle
+Das Menü **Darstellung** steuert, wie jedes Fenster aussieht. Eine manuelle
 Auswahl gilt bis **Lua-Vorgabe übernehmen**.
 
 | Ansicht | Wo finde ich meine Tabs? |
@@ -316,7 +316,7 @@ unter anderem ⌘L für die Adresse, ⌘T für einen neuen Tab und ⌘W zum
 bleiben die Kürzel frei. Die zusätzlichen Beispiele für Pins sind
 auskommentiert. Entferne das führende `--` bei den gewünschten Kürzeln.
 
-Auch ⌘C zum Kopieren und ⌘V zum Einsetzen brauchen aktive Bindungen.
+Auch ⌘C zum Kopieren und ⌘V zum Einfügen brauchen aktive Bindungen.
 Die Vorlage setzt beide in einer Schleife. Ergänze in deiner eigenen
 Konfiguration nur die Zeilen für noch freie Kürzel.
 
