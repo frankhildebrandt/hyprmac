@@ -712,7 +712,8 @@ is the file in its place.
 - The film begins with the room, the light and the props that were on stage before the talk.
   Open notices stay out of it. It ends with the last slide.
 - With a [voice](#voice), the export waits until every sentence is there. If one fails, it
-  stops and tells the reason. Without a voice, the film gets a silent audio track.
+  stops and tells the reason. Without a voice, the film gets a silent audio track. If you
+  choose another voice on the stage meanwhile, the film keeps the one from the start of the export.
 - Movies on the display play along, but without sound, as on the stage.
 - Only one film or PDF is made at a time. If you quit the app, the unfinished one is lost.
 

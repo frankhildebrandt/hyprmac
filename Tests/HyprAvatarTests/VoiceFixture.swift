@@ -22,6 +22,11 @@ final class FakeGoogle: Sendable {
     requests.compactMap { $0.value(forHTTPHeaderField: "X-Goog-Api-Key") }
   }
 
+  /// The voices of Google Cloud that had to speak.
+  var voices: Set<String> {
+    Set(requests.compactMap { (Self.body($0)?["voice"] as? Message)?["name"] as? String })
+  }
+
   func answer(
     _ status: Int, after delay: Double = 0, because reason: String = "API key not valid."
   ) {

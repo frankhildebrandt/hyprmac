@@ -3,12 +3,6 @@ import HyprAvatarControl
 import HyprIPC
 import Synchronization
 
-/// A sentence that has been spoken. The words get their times a moment later.
-private struct Take {
-  let recording: Recording
-  var words: [Span]?
-}
-
 /// Has the sentences spoken before the figure needs them, and keeps them. Without a key or a voice it stays silent.
 package final class VoiceDesk: Sendable {
   package typealias Transport = @Sendable (URLRequest) throws -> (Data, Int)
@@ -16,46 +10,62 @@ package final class VoiceDesk: Sendable {
   /// When the words of a recording in this language are spoken. It may take its time.
   package typealias Listener = @Sendable (Recording, String) throws -> [HeardWord]
 
-  fileprivate struct Work {
-    var voice: Voice?
-    var keys: [VoiceService: String] = [:]
-    var running: Set<Line> = []
-    var ready: [Line: Take] = [:]
-    var listening: Set<Line> = []
-    /// The oldest sentence comes first and goes first.
-    var order: [Line] = []
-    /// What somebody has asked for last. It stays complete, or a long talk would ask for its sentences forever.
-    var wanted: Set<Line> = []
-    var failure: String?
-
-    var key: String? { voice.flatMap { keys[$0.service] } }
-  }
-
   /// The bytes of all recordings. Beyond that the oldest ones go that nobody wants any more.
   private let limit: Int
-  private let work = Mutex(Work())
+  private let work = Mutex(VoiceWork())
   private let queue = OperationQueue()
   /// Few at once and after everything else, so that a slower Mac still draws at full speed.
   private let ears = OperationQueue()
   private let send: Transport
   private let listen: Listener
+  /// The desk of the stage if this one belongs to a film.
+  private let stage: VoiceDesk?
 
   /// The usual limit holds about one hour and a half of speech.
-  package init(
+  package convenience init(
     limit: Int = 256 << 20, send: @escaping Transport, listen: @escaping Listener
   ) {
-    (self.limit, self.send, self.listen) = (limit, send, listen)
+    self.init(limit, send, listen, stage: nil)
+  }
+
+  private init(
+    _ limit: Int, _ send: @escaping Transport, _ listen: @escaping Listener, stage: VoiceDesk?
+  ) {
+    (self.limit, self.send, self.listen, self.stage) = (limit, send, listen, stage)
     queue.maxConcurrentOperationCount = 8
     queue.qualityOfService = .userInitiated
     ears.maxConcurrentOperationCount = 2
     ears.qualityOfService = .utility
   }
 
+  /// The voice for a film with all that it has spoken so far. Another voice on the stage does not change it.
+  func forFilm() -> VoiceDesk {
+    let desk = VoiceDesk(limit, send, listen, stage: self)
+    let copy = work.withLock { stage in
+      var copy = stage
+      (copy.running, copy.wanted, copy.failure) = ([], [], nil)
+      return copy
+    }
+    desk.work.withLock { $0 = copy }
+    guard let voice = copy.voice else { return desk }
+    for sentence in copy.listening {
+      guard let recording = copy.ready[sentence]?.recording else { continue }
+      desk.ears.addOperation { desk.time(sentence, recording, voice) }
+    }
+    return desk
+  }
+
+  /// Nobody needs the sentences any more that are still waiting for their turn.
+  func stop() {
+    queue.cancelAllOperations()
+    ears.cancelAllOperations()
+  }
+
   /// Another voice says everything anew. The answer tells whether it is another one.
   @discardableResult func use(_ voice: Voice?) -> Bool {
     work.withLock {
       guard $0.voice != voice else { return false }
-      $0 = Work(voice: voice, keys: $0.keys)
+      $0 = VoiceWork(voice: voice, keys: $0.keys)
       return true
     }
   }
@@ -135,6 +145,7 @@ package final class VoiceDesk: Sendable {
     guard work.withLock({ $0.failure == nil && $0.voice == voice }) else {
       return finish(sentence, voice, nil)
     }
+    if let take = stage?.take(of: sentence, by: voice) { return adopt(sentence, take, voice) }
     finish(
       sentence, voice,
       Result {
@@ -151,7 +162,7 @@ package final class VoiceDesk: Sendable {
       $0.running.remove(sentence)
       switch result {
       case .success(let recording):
-        $0.keep(sentence, recording, limit: limit)
+        $0.keep(sentence, Take(recording: recording), limit: limit)
         $0.listening.insert(sentence)
         ears.addOperation { [self] in time(sentence, recording, voice) }
       case .failure(let error): $0.failure = error.localizedDescription
@@ -162,24 +173,31 @@ package final class VoiceDesk: Sendable {
 
   /// Without the times the subtitles stay an estimate.
   private func time(_ sentence: Line, _ recording: Recording, _ voice: Voice) {
+    if let take = stage?.take(of: sentence, by: voice) { return adopt(sentence, take, voice) }
     let heard = (try? listen(recording, voice.language)) ?? []
     let words = WordTimes.of(sentence.text, heard: heard, pauses: recording.pauses)
+    let take = Take(recording: recording, words: words)
+    stage?.adopt(sentence, take, voice)
+    adopt(sentence, take, voice)
+  }
+
+  /// A complete sentence that the stage has or is about to get. Another request would cost again.
+  private func take(of sentence: Line, by voice: Voice) -> Take? {
+    while work.withLock({
+      $0.voice == voice && ($0.running.contains(sentence) || $0.listening.contains(sentence))
+    }) {
+      Thread.sleep(forTimeInterval: 0.02)
+    }
+    return work.withLock { $0.voice == voice ? $0.ready[sentence] : nil }
+  }
+
+  /// Keep a complete sentence. The stage also gets what a film had to ask for.
+  private func adopt(_ sentence: Line, _ take: Take, _ voice: Voice) {
     work.withLock {
       guard $0.voice == voice else { return }
+      $0.running.remove(sentence)
       $0.listening.remove(sentence)
-      $0.ready[sentence]?.words = words
-    }
-  }
-}
-
-extension VoiceDesk.Work {
-  fileprivate mutating func keep(_ sentence: Line, _ recording: Recording, limit: Int) {
-    ready[sentence] = Take(recording: recording)
-    order.append(sentence)
-    while ready.values.reduce(0, { $0 + $1.recording.samples.count }) > limit,
-      let oldest = order.firstIndex(where: { !wanted.contains($0) })
-    {
-      ready[order.remove(at: oldest)] = nil
+      $0.keep(sentence, take, limit: limit)
     }
   }
 }
