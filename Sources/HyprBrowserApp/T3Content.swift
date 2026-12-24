@@ -7,7 +7,7 @@ struct T3Content: View {
   let scene: BrowserScene
   let tab: BrowserTab
 
-  private var connection: T3Connection? { scene.connections?.profiles[scene.window.workspace] }
+  private var connection: T3Connection? { scene.activeConnection }
 
   var body: some View {
     if case .t3(let target) = tab.content {
@@ -43,7 +43,7 @@ struct T3Content: View {
             .disabled(connection.busy)
           }
         } else {
-          T3Login(scene: scene, connection: connection) { scene.perform(.connectT3, $0) }
+          T3Login(scene: scene, connection: connection)
         }
       }
     } else {
@@ -86,7 +86,6 @@ struct T3Content: View {
 struct T3Login: View {
   let scene: BrowserScene
   let connection: T3Connection?
-  let connect: (String) -> Void
   @State private var endpoint = ""
 
   var body: some View {
@@ -108,7 +107,7 @@ struct T3Login: View {
         Button(
           connection?.canResume == true ? scene.text("Reconnect") : scene.text("Open Sign-In Page")
         ) {
-          connect(connection?.endpoint.absoluteString ?? endpoint)
+          scene.perform(.connectT3, connection?.endpoint.absoluteString ?? endpoint)
         }
         .buttonStyle(.borderedProminent)
         .disabled(connection?.busy == true || (connection == nil && endpoint.isEmpty))

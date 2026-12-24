@@ -1,6 +1,7 @@
 import Foundation
 import HyprBrowserApp
 import HyprBrowserKit
+import HyprConfig
 import Testing
 
 @Test @MainActor func editingAnAddressSurvivesPageUpdatesAndTargetsTheOriginalWindow() throws {
@@ -126,11 +127,11 @@ private func browserSettings(_ source: String) throws -> BrowserSettings {
     bind("cmd+t","browser.tab.new","current")
     bind({global="alt+cmd+1"}, "browser.window.activate","Docs")
     """)
-  let keys = try BrowserShortcuts(settings: settings)
+  let keys = try FocusedKeys(settings.localBindings)
   #expect(keys.match(17, flags: [.command, .capsLock]) == ["browser.tab.new", "current"])
   #expect(keys.match(17, flags: [.command, .shift]) == nil)
   #expect(keys.match(18, flags: [.command, .option]) == nil)
-  #expect(try BrowserShortcuts(settings: BrowserSettings()).match(17, flags: .command) == nil)
+  #expect(try FocusedKeys(BrowserSettings().localBindings).match(17, flags: .command) == nil)
 }
 
 @Test @MainActor func switchingToHorizontalTabsRemovesTheHiddenSidebarFilter() throws {

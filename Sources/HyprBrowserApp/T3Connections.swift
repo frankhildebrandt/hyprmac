@@ -134,6 +134,10 @@ import Observation
     ]
   }
 
+  func discardStaleNavigation(in session: BrowserSession) {
+    pendingNavigation = pendingNavigation.filter { $0.value.matches(session) }
+  }
+
   func reconcile(_ session: BrowserSession) {
     guard !profiles.isEmpty else { return }
     let live = Set(session.windows.filter(\.isOpen).flatMap(\.retainedTabIDs))

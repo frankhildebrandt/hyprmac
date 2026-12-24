@@ -66,7 +66,7 @@ import HyprT3
     try browser.start(settings: settings, waitingForActivation: waitingForActivation)
     controller = browser
     try watcher.start(environment.config) { [weak self] in
-      _ = try? self?.execute(["browser.config.reload"])
+      _ = try? self?.execute([BrowserCommand.reloadConfig.rawValue])
     }
     try present(browser.session, browser.settings, .none)
   }
@@ -84,11 +84,7 @@ import HyprT3
       return try AppUpdates.shared.perform(update)
     }
     let previous = controller.session
-    defer {
-      connections.pendingNavigation = connections.pendingNavigation.filter {
-        $0.value.matches(controller.session)
-      }
-    }
+    defer { connections.discardStaleNavigation(in: controller.session) }
     let active = current()
     let destination =
       args.first == BrowserCommand.openLink.rawValue ? active ?? recentWindows.last : active
@@ -134,7 +130,7 @@ import HyprT3
       try present(controller.session, controller.settings, result.effect)
     }
     var message = result.message
-    if args.first == "browser.status" {
+    if args.first == BrowserCommand.status.rawValue {
       let state = activity()
       message["loadedPages"] = state.loadedPages
       message["visible"] = state.visible.map(\.uuidString)
@@ -149,9 +145,7 @@ import HyprT3
     let previous = controller.session
     try controller.receive(event, from: request)
     if previous != controller.session {
-      connections.pendingNavigation = connections.pendingNavigation.filter {
-        $0.value.matches(controller.session)
-      }
+      connections.discardStaleNavigation(in: controller.session)
       try present(controller.session, controller.settings, .none)
     }
   }

@@ -20,7 +20,7 @@ package enum Navigation: Equatable {
       if target == .main, pin.allows(url, from: source) { return .allow }
       guard isLink, method == "GET", let activatedLink,
         let activated = URL(string: activatedLink)?.absoluteString,
-        activated.utf8.elementsEqual(address.utf8)
+        activated == address
       else { return .blocked }
       return .openTab(address)
     }

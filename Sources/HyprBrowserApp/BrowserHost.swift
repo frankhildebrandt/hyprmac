@@ -33,7 +33,7 @@ import enum HyprBrowserControl.BrowserCommand
   }
   private var monitor: Any?
   private var settings: BrowserSettings?
-  private var shortcuts: BrowserShortcuts?
+  private var shortcuts: FocusedKeys?
   private lazy var menu = BrowserMenu { [weak self] in self?.performCommand($0) }
   private lazy var runtime: BrowserRuntime = BrowserRuntime(
     environment: environment, current: { [weak self] in self?.windows.current },
@@ -52,7 +52,7 @@ import enum HyprBrowserControl.BrowserCommand
     present: { [weak self] session, config, effect in
       guard let self else { return }
       if self.settings != config {
-        self.shortcuts = try BrowserShortcuts(settings: config)
+        self.shortcuts = try FocusedKeys(config.localBindings)
         self.settings = config
       }
       self.menu.update(session, config: config)
@@ -130,9 +130,9 @@ import enum HyprBrowserControl.BrowserCommand
   {
     guard !flag else { return true }
     if let window = runtime.session?.windows.first(where: \.isOpen) {
-      performCommand(["browser.window.activate", window.id.uuidString])
+      performCommand([BrowserCommand.activate.rawValue, window.id.uuidString])
     } else {
-      performCommand(["browser.window.new"])
+      performCommand([BrowserCommand.newWindow.rawValue])
     }
     return false
   }

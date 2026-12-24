@@ -39,8 +39,10 @@ struct T3Match: Identifiable, Sendable {
     return ["state": state, "partial": partial, "threads": matches(query).map(\.message)]
   }
 
-  func refresh(on connection: T3Connection, at now: ContinuousClock.Instant = .now) {
-    guard let desktop = connection.desktop, !loading, connection.capabilities != nil else { return }
+  func refresh(
+    on connection: T3Connection, desktop: T3Desktop, at now: ContinuousClock.Instant
+  ) {
+    guard !loading else { return }
     if let loaded, loaded.duration(to: now) < .seconds(60) { return }
     task = Task {
       defer { task = nil }

@@ -4,11 +4,12 @@ import SwiftUI
 struct Sidebar: View {
   @Bindable var scene: BrowserScene
   @FocusState private var searching: Bool
+  private var gripFitsHeader: Bool { scene.settings.sidebarWidth >= 190 }
 
   var body: some View {
     VStack(spacing: 10) {
       HStack(spacing: 2) {
-        if scene.tiled && scene.settings.sidebarWidth >= 190 { WindowGrip(scene: scene) }
+        if scene.tiled && gripFitsHeader { WindowGrip(scene: scene) }
         HistoryControls(scene: scene)
         Spacer(minLength: 0)
         ModeMenu(scene: scene)
@@ -45,7 +46,7 @@ struct Sidebar: View {
       TabStrip(scene: scene, horizontal: false)
       Divider()
       HStack {
-        if scene.tiled && scene.settings.sidebarWidth < 190 { WindowGrip(scene: scene) }
+        if scene.tiled && !gripFitsHeader { WindowGrip(scene: scene) }
         ProfileMenu(scene: scene)
         Spacer(minLength: 0)
         if scene.mode == .content {
@@ -85,7 +86,7 @@ struct ProfileMenu: View {
       }
       Divider()
       Button(scene.text("New Workspace…")) { scene.beginNaming(.workspace) }
-      if scene.connections?.profiles[scene.window.workspace] != nil {
+      if scene.activeConnection != nil {
         Button(scene.text("Disconnect T3 in This Profile")) { scene.perform(.disconnectT3) }
       }
     } label: {

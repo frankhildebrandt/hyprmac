@@ -1,6 +1,7 @@
 import Foundation
 import HyprBrowserApp
 import HyprBrowserKit
+import HyprConfig
 import Testing
 
 @Test @MainActor func theClosePromptAnswersOnlyForItsOwnUnchangedWindow() throws {
@@ -35,9 +36,9 @@ import Testing
 @Test @MainActor func theLuaTemplateOpensBothLocationModesAndClosesTheLastTab() throws {
   let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
-  let keys = try BrowserShortcuts(
-    settings: BrowserSettings.read(root.appendingPathComponent("Examples/browser.lua")))
-  let unbound = try BrowserShortcuts(settings: BrowserSettings())
+  let keys = try FocusedKeys(
+    BrowserSettings.read(root.appendingPathComponent("Examples/browser.lua")).localBindings)
+  let unbound = try FocusedKeys(BrowserSettings().localBindings)
   for code: UInt16 in [37, 17, 13] {
     #expect(unbound.match(code, flags: .command) == nil)
   }

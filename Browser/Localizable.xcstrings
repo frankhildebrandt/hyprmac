@@ -2801,41 +2801,6 @@
         }
       }
     },
-    "Navigation unavailable in an isolated session." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Navigation unavailable in an isolated session."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In einer isolierten Sitzung ist keine Navigation möglich."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Navigation indisponible dans une session isolée."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se puede navegar en una sesión aislada."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Navigazione non disponibile in una sessione isolata."
-          }
-        }
-      }
-    },
     "New Tab" : {
       "extractionState" : "manual",
       "localizations" : {

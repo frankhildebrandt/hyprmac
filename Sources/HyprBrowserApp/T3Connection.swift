@@ -36,7 +36,7 @@ import Observation
 
   func refreshSearch(on desktop: T3Desktop, at now: ContinuousClock.Instant = .now) {
     guard matches(desktop), capabilities != nil else { return }
-    search.refresh(on: self, at: now)
+    search.refresh(on: self, desktop: desktop, at: now)
   }
 
   func connect() {
