@@ -54,7 +54,8 @@ import Observation
   package var text: AppText { AppText(effective.language, bundle: bundle) }
   var configured = false
   private var installError: String?
-  var invalid = false
+  var configError: String?
+  var invalid: Bool { configError != nil }
   package var trusted = false {
     didSet { if trusted != oldValue { accessChanged() } }
   }
@@ -84,6 +85,10 @@ import Observation
     configured = FileManager.default.fileExists(atPath: config.path)
     trusted = AXIsProcessTrusted()
     microphone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+  }
+
+  package var configNotice: String? {
+    configError.map { text("Invalid configuration") + " · " + $0 }
   }
 
   /// Without the template there is no Lua file whose content could be wrong.

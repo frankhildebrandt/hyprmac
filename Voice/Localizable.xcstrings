@@ -1786,41 +1786,6 @@
         }
       }
     },
-    "Check the Lua file, LuaJIT and shortcut conflicts." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check the Lua file, LuaJIT and shortcut conflicts."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prüfe die Lua-Datei, LuaJIT und mögliche Tastenkonflikte."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vérifiez le fichier Lua, LuaJIT et les conflits de raccourcis."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprueba el archivo Lua, LuaJIT y los posibles conflictos entre atajos."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controlla il file Lua, LuaJIT ed eventuali conflitti tra scorciatoie."
-          }
-        }
-      }
-    },
     "Check the text field" : {
       "extractionState" : "manual",
       "localizations" : {

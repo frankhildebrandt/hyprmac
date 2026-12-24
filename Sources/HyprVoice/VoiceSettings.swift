@@ -60,6 +60,7 @@ package struct VoiceSettings: Sendable {
   var overrides = VoiceOverrides()
   package var language: AppLanguage?
   package var bindings: [String: [String]] = [:]
+  private var bindingLines: [String: String] = [:]
 
   package init() {}
   private var defaults = VoiceProfile()
@@ -95,36 +96,38 @@ package struct VoiceSettings: Sendable {
   }
 
   package static func read(_ url: URL) throws -> VoiceSettings {
+    guard FileManager.default.fileExists(atPath: url.path) else { return VoiceSettings() }
+    let declarations = try VoiceDeclaration.read(url)
+    var line: String?
+    do { return try collect(declarations, line: &line) } catch let error as CommandError {
+      throw ConfigFault.at(line, error.message)
+    }
+  }
+
+  /// The messages must not contain values. The line stays at the declaration that failed.
+  private static func collect(_ declarations: [VoiceDeclaration], line: inout String?) throws
+    -> VoiceSettings
+  {
     var settings = VoiceSettings()
-    guard FileManager.default.fileExists(atPath: url.path) else { return settings }
-    let records = try LuaReader.read(
-      url,
-      declarations: #"""
-        local seen = {}
-        local function app(bundle, options, ...)
-          assert(type(bundle) == "string" and bundle:match("^[%w%._%-]+$") and #bundle <= 256)
-          assert(not seen[bundle] and type(options) == "table" and select("#", ...) == 0)
-          seen[bundle] = true
-          for key, value in pairs(options) do
-            record("app")(bundle, key, value)
-          end
-        end
-        \#(VoiceWord.declaration)
-        setfenv(config, {option=record("option"), app=app, word=word, replace=record("replace"),
-                         bind=record("bind")})
-        """#)
     var keys = Set<Shortcut>()
-    for row in records where row.first == "bind" {
+    for declaration in declarations where declaration.row.first == "bind" {
+      let row = declaration.row
+      line = declaration.line
       guard row.count == 3 else { throw CommandError("Expected key and voice action") }
       let key = row[1].lowercased()
       let hold = row[2] == "voice.hold"
+      let shortcut = try? Shortcut(key)
+      guard shortcut != nil || key == "rightalt" else { throw CommandError("Invalid shortcut") }
       guard
         hold ? !settings.bindings.values.contains([row[2]]) : VoiceCommand(rawValue: row[2]) != nil,
-        try key == "rightalt" ? hold : keys.insert(Shortcut(key)).inserted
+        shortcut.map({ keys.insert($0).inserted }) ?? hold
       else { throw CommandError("Invalid or duplicate voice binding") }
       settings.bindings[key] = [row[2]]
+      settings.bindingLines[key] = line
     }
-    for row in records where row.first == "option" {
+    for declaration in declarations where declaration.row.first == "option" {
+      let row = declaration.row
+      line = declaration.line
       guard row.count == 3 else { throw CommandError("Expected name and value") }
       switch row[1] {
       case "language": settings.language = try AppLanguage(row[2])
@@ -140,14 +143,18 @@ package struct VoiceSettings: Sendable {
       default: try settings.defaults.apply(row[1], row[2])
       }
     }
-    for row in records where row.first == "app" {
+    for declaration in declarations where declaration.row.first == "app" {
+      let row = declaration.row
+      line = declaration.line
       guard row.count == 4 else { throw CommandError("Invalid app rule") }
       if row[2] == "context" { settings.contextApps.insert(row[1]) }
       var profile = settings.apps[row[1]] ?? settings.defaults
       try profile.apply(row[2], row[3])
       settings.apps[row[1]] = profile
     }
-    for row in records where row.first == "replace" {
+    for declaration in declarations where declaration.row.first == "replace" {
+      let row = declaration.row
+      line = declaration.line
       guard row.count == 4, !row[2].isEmpty, row[2].count <= 128, row[3].count <= 256
       else { throw CommandError("Invalid replacement") }
       guard row[1] == "*" || ContextRules.valid(row[1]) else {
@@ -155,13 +162,16 @@ package struct VoiceSettings: Sendable {
       }
       settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]
     }
-    for row in records where row.first == "word" {
+    for declaration in declarations where declaration.row.first == "word" {
+      let row = declaration.row
+      line = declaration.line
       guard row.count >= 5 else { throw CommandError("Invalid dictionary entry") }
       settings.words.append(
         try VoiceWord(
           bundle: row[1], spelling: row[2], variants: Array(row.dropFirst(5)),
           cloud: row[3] == "true", favorite: row[4] == "true" ? true : nil))
     }
+    line = nil
     try VoiceWord.validate(settings.words)
     return settings
   }
@@ -210,6 +220,12 @@ extension VoiceSettings {
     if let locale = overrides.locale { return [locale] }
     return [defaults.locale]
       + Set(apps.values.map(\.locale)).subtracting([defaults.locale]).sorted()
+  }
+
+  /// The message ends with the shortcut, which is a value from the file.
+  func unavailableShortcut(_ error: CommandError) -> CommandError {
+    let line = bindingLines.first { error.message.hasSuffix(" " + $0.key) }?.value
+    return ConfigFault.at(line, "Shortcut unavailable")
   }
 
   package var carbon: [String: [String]] { bindings.filter { $0.key != "rightalt" } }

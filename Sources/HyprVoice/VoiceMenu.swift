@@ -34,7 +34,9 @@ import HyprIPC
       entry.representedObject = action.rawValue
     }
     if setup.faultyPage != nil {
-      menu.addItem(withTitle: text("Invalid configuration"), action: nil, keyEquivalent: "")
+      menu.addItem(
+        withTitle: setup.configNotice ?? text("Invalid configuration"), action: nil,
+        keyEquivalent: "")
     }
     if phase == .listening { add(.stop) }
     if phase == .idle {
