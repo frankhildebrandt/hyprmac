@@ -39,3 +39,20 @@ func leavingThePageWhileModelsLoadKeepsTextCorrectionAvailable() async throws {
   let correct = try #require(plan.proofreader(model: nil))
   #expect(try await correct("Hallo", { true }) == "Hallo Welt!")
 }
+
+@Test(
+  .timeLimit(.minutes(1)),
+  arguments: ["/.well-known/openid-configuration", "/.well-known/jwks.json", "/v1/models"])
+@MainActor func cancellingASignInNeverLooksLikeAnOutage(during path: String) async throws {
+  let fixture = try PlanFixture()
+  defer { fixture.clean() }
+  let route = HeldRoute(fixture.mock)
+  let plan = fixture.plan(send: route.send)
+  await plan.signIn()
+  route.path = path
+  fixture.mock.client = "second"
+  await route.cancel(Task { await plan.signIn() })
+  #expect(plan.failure == nil)
+  #expect(plan.active?.id == (path == "/v1/models" ? "second" : "registered"))
+  #expect(plan.proofreader(model: nil) != nil)
+}

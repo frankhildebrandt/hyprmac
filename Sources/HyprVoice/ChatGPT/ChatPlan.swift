@@ -83,8 +83,7 @@ import Observation
         throw ChatFailure.permission
       }
       try await loadModels(access)
-    } catch is CancellationError {
-    } catch { failure = error as? ChatFailure ?? .unavailable }
+    } catch { report(error) }
   }
 
   package func signOut() async {
