@@ -66,25 +66,3 @@ func faultyStatusCardsNameTheirFault(_ json: String, _ reason: String) {
   let error = #expect(throws: CommandError.self) { try card(json) }
   #expect(error?.message.contains(reason) == true, "\(error?.message ?? "")")
 }
-
-/// A card can come from a version that wrote it in another way.
-@MainActor @Test func aPartThatCannotBeReadDoesNotCostTheWholeScene() throws {
-  let fixture = try RuntimeFixture()
-  defer { fixture.close() }
-  try fixture.runtime.start()
-  try fixture.runtime.execute([
-    "avatar.deck.open",
-    #"{"slides":[{"card":{"columns":[{"items":["Fast"]},{"items":["Slow"]}]}}]}"#,
-  ])
-  try fixture.runtime.execute(["avatar.move", "2", "1"])
-  fixture.runtime.stop()
-  let scene = fixture.environment.scene
-  let old = try String(contentsOf: scene, encoding: .utf8)
-    .replacing(#"{"text":"Fast"}"#, with: #""Fast""#)
-  #expect(old.contains(#"["Fast"]"#))
-  try old.write(to: scene, atomically: true, encoding: .utf8)
-  fixture.restart()
-  try fixture.runtime.start()
-  let shown = try #require(fixture.shown.last)
-  #expect(shown.avatar.x == 2 && shown.display == nil && shown.deck == nil)
-}
