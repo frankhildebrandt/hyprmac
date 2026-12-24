@@ -8,6 +8,7 @@ use hyprkeepr::command::{Command, Sort};
 use hyprkeepr::config::{ColorMode, Config, ConfigFile, Rgb};
 use hyprkeepr::language::Language;
 use hyprkeepr::shortcut::Shortcut;
+use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
 const HOME: &str = "/Users/test";
 
@@ -169,27 +170,33 @@ fn rejects_keys_that_a_terminal_cannot_deliver() {
 }
 
 #[test]
-fn accepts_letters_symbols_and_named_keys() {
-    for key in [
-        "d",
-        "shift+g",
-        "7",
-        "/",
-        "?",
-        "ctrl+d",
-        "alt+x",
-        "option+left",
-        "shift+tab",
-        "escape",
-        "return",
-        "space",
-        "pageup",
-        "pagedown",
-        "home",
-        "end",
-        "ctrl+up",
+fn reads_letters_symbols_and_named_keys() {
+    let (none, shift) = (KeyModifiers::NONE, KeyModifiers::SHIFT);
+    let (control, alt) = (KeyModifiers::CONTROL, KeyModifiers::ALT);
+    for (key, code, modifiers) in [
+        ("d", KeyCode::Char('d'), none),
+        ("shift+g", KeyCode::Char('g'), shift),
+        ("7", KeyCode::Char('7'), none),
+        ("/", KeyCode::Char('/'), none),
+        ("?", KeyCode::Char('?'), none),
+        ("ctrl+d", KeyCode::Char('d'), control),
+        ("alt+x", KeyCode::Char('x'), alt),
+        ("option+left", KeyCode::Left, alt),
+        ("right", KeyCode::Right, none),
+        ("ctrl+up", KeyCode::Up, control),
+        ("down", KeyCode::Down, none),
+        ("shift+tab", KeyCode::Tab, shift),
+        ("escape", KeyCode::Esc, none),
+        ("return", KeyCode::Enter, none),
+        ("space", KeyCode::Char(' '), none),
+        ("pageup", KeyCode::PageUp, none),
+        ("pagedown", KeyCode::PageDown, none),
+        ("home", KeyCode::Home, none),
+        ("end", KeyCode::End, none),
     ] {
-        assert!(load(&format!("bind('{key}', 'app.help')")).is_ok(), "{key}");
+        let config = load(&format!("bind('{key}', 'app.help')")).unwrap();
+        let expected = Shortcut { code, modifiers };
+        assert!(config.bindings.contains_key(&expected), "{key}");
     }
 }
 
