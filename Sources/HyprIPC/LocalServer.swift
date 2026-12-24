@@ -46,7 +46,7 @@ package final class LocalServer {
     if lstat(path, &info) == 0, (info.st_mode & S_IFMT) != S_IFSOCK {
       throw CommandError("Unexpected socket path")
     }
-    let fd = try Self.publish(path, preparedAt: root + "/control.new", as: &info)
+    let fd = try Self.publish(path, preparedAt: root + "/control.next", as: &info)
     let limit = DispatchSemaphore(value: 16)
     source = DispatchSource.makeReadSource(
       fileDescriptor: fd, queue: DispatchQueue(label: "HyprIPC.accept"))
