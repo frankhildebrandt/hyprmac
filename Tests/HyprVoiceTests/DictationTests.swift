@@ -8,11 +8,11 @@ import Testing
   dictation.update("Wir sind", for: id)
   dictation.update("Wir senden", for: id)
   #expect(dictation.preview == "Wir senden")
-  #expect(dictation.complete("zu früh", for: id) == nil)
+  #expect(try dictation.complete("zu früh", for: id) == nil)
   #expect(dictation.release() == id)
-  #expect(dictation.complete(" Wir senden es morgen. ", for: id) == "Wir senden es morgen.")
+  #expect(try dictation.complete(" Wir senden es morgen. ", for: id) == "Wir senden es morgen.")
   #expect(dictation.preview.isEmpty)
-  #expect(dictation.complete("Doppelt", for: id) == nil)
+  #expect(try dictation.complete("Doppelt", for: id) == nil)
 }
 
 @Test func cancellationAndRepeatedKeyEventsCannotAffectAnotherRecording() throws {
@@ -29,17 +29,29 @@ import Testing
   d.update("Vorher", for: old)
   #expect(d.preview == "Jetzt")
   #expect(d.release() == current)
-  #expect(d.complete("Vorher", for: old) == nil)
-  #expect(d.complete("Jetzt", for: current) == "Jetzt")
+  #expect(try d.complete("Vorher", for: old) == nil)
+  #expect(try d.complete("Jetzt", for: current) == "Jetzt")
 }
 
-@Test func silentOrUnsafeResultsLeaveTheOriginalSelectionUntouched() throws {
-  for result in [" \r\n\t", "\u{1B}[3~", "ok\u{0}"] {
-    var d = Dictation()
-    let started = d.begin()
-    let id = try #require(started)
-    _ = d.release()
-    #expect(d.complete(result, for: id) == nil)
-    #expect(d.phase == .idle)
+private func finish(_ result: String) throws -> String? {
+  var d = Dictation()
+  let started = d.begin()
+  let id = try #require(started)
+  _ = d.release()
+  defer { #expect(d.phase == .idle) }
+  return try d.complete(result, for: id)
+}
+
+@Test func silentResultsLeaveTheOriginalSelectionUntouched() throws {
+  #expect(try finish(" \r\n\t") == nil)
+}
+
+@Test func unsafeResultsAreRejectedAsAnError() {
+  for result in ["\u{1B}[3~", "ok\u{0}"] {
+    #expect(throws: VoiceFailure.recognizer) { try finish(result) }
   }
+}
+
+@Test func tabsAndCarriageReturnsKeepTheRestOfTheDictation() throws {
+  #expect(try finish("one\ttwo\rthree\r\nfour") == "one two\nthree\nfour")
 }
