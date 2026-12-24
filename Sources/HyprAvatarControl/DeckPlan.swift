@@ -6,7 +6,10 @@ package struct DeckPlan {
   /// The slide that appears first, for example after a correction.
   package let start: Int
   private struct Entry {
-    let patch: DisplayPatch
+    /// Missing if the slide leaves the display as it is.
+    let patch: DisplayPatch?
+    /// Closes the display.
+    let isBlank: Bool
     let notes: String?
     let gesture: Gesture?
     let effect: Effect?
@@ -54,10 +57,10 @@ package struct DeckPlan {
   var words: [String] { slides.compactMap(\.say) }
 
   /// The pictures and movies of all slides.
-  var files: [String] { slides.flatMap(\.patch.files) }
+  var files: [String] { slides.flatMap { $0.patch?.files ?? [] } }
 
   /// A slide without a file or card continues the previous one, for example with a detail. Others start
-  /// with the size and the side of the talk.
+  /// with the size and the side of the talk. Before the first one and after a blank slide there is no display.
   package func deck(
     pages: [String], side usual: Display.Side, picture: (String) throws -> String
   ) throws -> Deck {
@@ -77,24 +80,29 @@ package struct DeckPlan {
     var isUnclear = false
     return Deck(
       dressed(
-        try SlideFaults.map(slides, title: \.patch.title) { slide -> Deck.Slide? in
-          if slide.patch.hasContent { isUnclear = true } else if isUnclear { return nil }
-          guard previous != nil || slide.patch.hasContent else {
-            throw CommandError(
-              "The first slide needs a file or a card. In Markdown, begin with a heading, a text or a picture."
-            )
-          }
-          let sources = try slide.patch.files.map(picture)
-          var display = try slide.patch.applied(
-            to: slide.patch.hasContent ? nil : previous, sources: sources, side: side, size: size)
-          display.transition = display.transition ?? transition
+        try SlideFaults.map(slides, title: \.patch?.title) { slide -> Deck.Slide? in
+          let hasContent = slide.patch?.hasContent == true
+          if hasContent { isUnclear = true } else if isUnclear, !slide.isBlank { return nil }
+          if slide.isBlank { previous = nil }
+          let display =
+            try slide.patch.map { patch in
+              guard previous != nil || hasContent else {
+                throw CommandError("There is no display to change. Name a file or a card.")
+              }
+              var display = try patch.applied(
+                to: hasContent ? nil : previous, sources: patch.files.map(picture), side: side,
+                size: size)
+              display.transition = display.transition ?? transition
+              return display
+            } ?? previous
           previous = display
           previous?.shown = nil
           isUnclear = false
           return Deck.Slide(
             display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
             say: slide.say,
-            seconds: slide.seconds ?? (slide.say == nil && !display.takesItsTime ? seconds : nil),
+            seconds: slide.seconds
+              ?? (slide.say == nil && display?.takesItsTime != true ? seconds : nil),
             commands: slide.commands.isEmpty ? nil : slide.commands)
         }.compactMap(\.self)), isPlaying: isPlaying, loop: loop)
   }
@@ -134,11 +142,28 @@ package struct DeckPlan {
       let commands = try fields.take("commands").map(SlideCommands.read) ?? []
       let (gesture, effect): (Gesture?, Effect?) =
         (try fields.choice("gesture"), try fields.choice("effect"))
+      let isBlank = try fields.flag("blank")
       try fields.finish(others: DisplayPatch.names)
+      let patch = fields.rest.isEmpty ? nil : try DisplayPatch(fields.rest)
+      guard patch == nil || !isBlank else {
+        throw CommandError("A blank slide has no display. Leave out \(names(fields.rest)).")
+      }
+      let hasDirection =
+        !commands.isEmpty || seconds != nil
+        || [say, gesture?.rawValue, effect?.rawValue].contains { $0 != nil }
+      guard patch != nil || isBlank || hasDirection else {
+        throw CommandError(
+          "Expected something to show or a direction such as commands. In Markdown, begin with a heading, a text or a picture."
+        )
+      }
       return Entry(
-        patch: try DisplayPatch(fields.rest), notes: notes, gesture: gesture, effect: effect,
+        patch: patch, isBlank: isBlank, notes: notes, gesture: gesture, effect: effect,
         say: say, seconds: seconds, commands: commands)
     }
+  }
+
+  private static func names(_ fields: Message) -> String {
+    fields.keys.sorted().joined(separator: ", ")
   }
 
   private static func title(_ slide: Any) -> String? {
@@ -171,7 +196,8 @@ extension DeckPlan {
           + "A command is the name of a tool with dots, followed by its arguments in their order. "
           + "Allowed are \(SlideCommands.names). "
           + "A card with shown reveals its other entries one by one. A slide without "
-          + "file and card continues the previous one, for example with a detail.",
+          + "file and card continues the previous one, for example with a detail or only with directions. "
+          + "blank: true closes the display, and before the first file or card there is none.",
       ],
       "slide": [
         "type": "integer", "minimum": 1, "maximum": Deck.limit,

@@ -277,6 +277,9 @@ import HyprIPC
     let talk = FilmTalk(
       deck: try deck.film(from: plan.deck == nil ? 1 : deck.index + 1), stage: stage, voice: voices,
       lights: settings.lights, addons: desk.addons)
+    guard plan.format != nil || !talk.pages.isEmpty else {
+      throw CommandError("No slide of the talk has a display that a PDF could show")
+    }
     try films.start(talk, plan)
     var reply: Message = ["accepted": true, "file": plan.file]
     let script = talk.script()

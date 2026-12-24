@@ -188,8 +188,8 @@ extension StageActions {
 }
 
 extension Deck.Slide {
-  /// A picture or a page of a document has none.
-  fileprivate var title: String? { display.card?.title }
+  /// A picture, a page of a document or a slide without a display has none.
+  fileprivate var title: String? { display?.card?.title }
 }
 
 extension CameraShot {

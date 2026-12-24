@@ -94,7 +94,7 @@ import HyprIPC
       deck.slide.gesture.map { next.play($0) }
       deck.slide.effect.map { next.play($0) }
     }
-    let hasOwnCard = isNew && deck.display.card != next.display?.card
+    let hasOwnCard = isNew && deck.display?.card != next.display?.card
     next.deck = deck
     show(
       deck.display,
