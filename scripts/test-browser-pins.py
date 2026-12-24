@@ -1,4 +1,4 @@
-"""Run one nonactivating WebKit panel. Obtain Frank's approval before each run."""
+"""Run one nonactivating WebKit panel. It opens a window, so ask the user of this Mac before each run."""
 
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
