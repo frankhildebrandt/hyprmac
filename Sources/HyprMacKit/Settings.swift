@@ -102,12 +102,14 @@ struct Settings: Codable {
     case ("action", 3...):
       try addStep(Array(fields.dropFirst(2)), toAction: fields[1])
     case ("rule", 4...5):
-      guard !fields[1].isEmpty, let floating = Bool(fields[3]) else {
-        throw CommandError("Invalid rule")
+      guard let floating = Bool(fields[3]) else { throw CommandError("Invalid rule") }
+      let title = fields.count == 5 ? fields[4] : nil
+      guard !fields[1].isEmpty || title?.isEmpty == false else {
+        throw CommandError("A rule without a bundle ID needs a title")
       }
       rules.append(
         Rule(
-          bundle: fields[1], title: fields.count == 5 ? fields[4] : nil,
+          bundle: fields[1], title: title,
           workspace: fields[2].isEmpty ? nil : fields[2], floating: floating))
     default: throw CommandError("Invalid declaration: " + fields.joined(separator: " "))
     }
