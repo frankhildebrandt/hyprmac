@@ -91,7 +91,9 @@ package enum Wire {
       } else {
         response["result"] = result
       }
+      return try encode(response)
     } catch {
+      response["result"] = nil
       response["error"] = ["code": code, "message": error.localizedDescription] as Message
     }
     return try? encode(response)
