@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -38,7 +39,7 @@ pub fn find(
     let installed = Installed::read(places)
         .inspect_err(|error| warn(format!("{error:#}")))
         .ok();
-    let owners = Owners::read(places, projects);
+    let owners = Owners::read(places, projects, warn);
     let system = system_components();
     for entry in entries(&places.app_support, warn) {
         let path = entry.path();
@@ -61,7 +62,7 @@ fn candidate(
         data(Protection::Installed)
     } else if let Some(owner) = owners.find(name) {
         data(Protection::Owned { owner })
-    } else if installed.is_none() || name.is_empty() {
+    } else if installed.is_none() || !owners.is_complete || name.is_empty() {
         data(Protection::Unchecked)
     } else if name.starts_with('.') {
         data(Protection::Unproven)
@@ -75,24 +76,36 @@ fn is_system_data(name: &str, system: &BTreeSet<String>) -> bool {
 }
 
 /// Names of command line tools, background services and known projects in lower case.
-struct Owners(BTreeSet<String>);
+struct Owners {
+    names: BTreeSet<String>,
+    /// An unreadable folder may hide the owner of any data.
+    is_complete: bool,
+}
 
 impl Owners {
-    fn read(places: &Places, projects: &[PathBuf]) -> Self {
+    fn read(places: &Places, projects: &[PathBuf], warn: &dyn Fn(String)) -> Self {
+        let is_complete = Cell::new(true);
+        let report = |warning| {
+            is_complete.set(false);
+            warn(warning);
+        };
         let files = |folders: &[PathBuf]| -> Vec<PathBuf> {
-            let entries = folders.iter().flat_map(|folder| entries(folder, &|_| {}));
+            let entries = folders.iter().flat_map(|folder| entries(folder, &report));
             entries.map(|entry| entry.path()).collect()
         };
-        let mut owners: BTreeSet<_> = files(&places.tool_folders)
+        let mut names: BTreeSet<_> = files(&places.tool_folders)
             .iter()
             .chain(projects)
             .map(|path| name(path).to_lowercase())
             .collect();
         for path in files(&places.launch_agents) {
-            owners.extend(service_names(&path));
+            names.extend(service_names(&path));
         }
-        owners.retain(|owner| owner.len() >= 3);
-        Self(owners)
+        names.retain(|name| name.len() >= 3);
+        Self {
+            names,
+            is_complete: is_complete.get(),
+        }
     }
 
     /// Versions and copies often add a suffix to the name of their owner.
@@ -100,7 +113,7 @@ impl Owners {
         let folder = folder.to_lowercase();
         let product = folder.rsplit('.').next().unwrap_or_default();
         let owns = |owner: &&String| has_prefix(&folder, owner) || has_prefix(product, owner);
-        let owners = self.0.iter().filter(owns);
+        let owners = self.names.iter().filter(owns);
         owners.max_by_key(|owner| owner.len()).cloned()
     }
 }

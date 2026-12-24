@@ -105,7 +105,7 @@ impl Config {
             "build_min_age_days" => self.storage.build_days = days(value).with_context(invalid)?,
             "app_min_age_days" => self.storage.app_days = days(value).with_context(invalid)?,
             "storage_exclude" => self.storage.exclude = paths(value, home).with_context(invalid)?,
-            "language" => self.language = Some(text(value)?.parse()?),
+            "language" => self.language = Some(parse(value).with_context(invalid)?),
             "color_mode" => self.color_mode = parse(value).with_context(invalid)?,
             "accent_color" => self.colors.accent = parse(value).with_context(invalid)?,
             "good_color" => self.colors.good = parse(value).with_context(invalid)?,

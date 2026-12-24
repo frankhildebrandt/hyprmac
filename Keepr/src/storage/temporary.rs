@@ -1,4 +1,5 @@
 use std::fs::{self, DirEntry};
+use std::io::{Error, ErrorKind};
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
@@ -17,7 +18,7 @@ pub fn find(
         warn(format!("cannot open {}", places.volume.display()));
         return;
     };
-    let sessions = Sessions::read(&places.claude_sessions, open_files);
+    let sessions = Sessions::read(&places.claude_sessions, open_files, warn);
     for folder in &places.temporary {
         for entry in entries(folder, warn) {
             if !is_own_content(&entry, owner) {
@@ -39,14 +40,18 @@ fn is_own_content(entry: &DirEntry, owner: u32) -> bool {
         .is_ok_and(|metadata| metadata.uid() == owner && (metadata.is_dir() || metadata.is_file()))
 }
 
-/// Other programs may remove temporary folders at any time, so a missing one is no problem.
+/// Lists what can be read of a folder. A missing one counts as empty, because other programs
+/// may remove temporary folders at any time. Other failures go to `warn`.
 pub fn entries(folder: &Path, warn: &dyn Fn(String)) -> Vec<DirEntry> {
-    match fs::read_dir(folder) {
-        Ok(entries) => entries.flatten().collect(),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => vec![],
-        Err(error) => {
+    let report = |error: Error| {
+        if error.kind() != ErrorKind::NotFound {
             warn(format!("{}: {error}", folder.display()));
-            vec![]
         }
-    }
+    };
+    fs::read_dir(folder)
+        .map_err(&report)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.map_err(&report).ok())
+        .collect()
 }

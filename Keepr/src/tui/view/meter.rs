@@ -29,7 +29,7 @@ impl<'a> Meter<'a> {
         let filled = self.filled(bar);
         let mut spans = vec![Span::raw(format!("{}{padding}", self.label))];
         spans.extend((0..filled).map(|cell| {
-            let position = cell as f32 / bar.max(1) as f32;
+            let position = cell as f32 / bar as f32;
             Span::styled("■", color(position))
         }));
         spans.push(Span::styled("·".repeat(bar - filled), dim()));
@@ -47,7 +47,7 @@ impl<'a> Meter<'a> {
             return 0;
         }
         let filled = width as f64 * self.value as f64 / self.total as f64;
-        (filled as usize).clamp(1, width.max(1)).min(width)
+        (filled as usize).max(1).min(width)
     }
 }
 

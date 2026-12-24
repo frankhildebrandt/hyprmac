@@ -1,8 +1,9 @@
 use std::collections::HashSet;
 use std::fs::{self, DirEntry};
+use std::io::ErrorKind;
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde::Deserialize;
 
 use super::open_files::OpenFiles;
@@ -20,8 +21,13 @@ struct Registration {
 }
 
 impl Sessions {
-    pub fn read(register: &Path, open_files: Option<&OpenFiles>) -> Self {
-        Self(open_files.and_then(|open_files| running(register, open_files).ok()))
+    pub fn read(register: &Path, open_files: Option<&OpenFiles>, warn: &dyn Fn(String)) -> Self {
+        let running = open_files.and_then(|open_files| {
+            running(register, open_files)
+                .inspect_err(|error| warn(format!("{error:#}")))
+                .ok()?
+        });
+        Self(running)
     }
 
     fn has_ended(&self, session: &str) -> bool {
@@ -31,19 +37,29 @@ impl Sessions {
     }
 }
 
-fn running(register: &Path, open_files: &OpenFiles) -> Result<HashSet<String>> {
+/// Returns nothing without a register, because not everyone uses Claude Code.
+fn running(register: &Path, open_files: &OpenFiles) -> Result<Option<HashSet<String>>> {
+    let entries = match fs::read_dir(register) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        entries => entries.with_context(|| format!("cannot open {}", register.display()))?,
+    };
     let mut running = HashSet::new();
-    for entry in fs::read_dir(register)? {
+    for entry in entries {
         let path = entry?.path();
         if path.extension().is_none_or(|extension| extension != "json") {
             continue;
         }
-        let registration: Registration = serde_json::from_slice(&fs::read(path)?)?;
+        let registration =
+            registration(&path).with_context(|| format!("cannot read {}", path.display()))?;
         if open_files.is_running(registration.pid) {
             running.insert(registration.session_id);
         }
     }
-    Ok(running)
+    Ok(Some(running))
+}
+
+fn registration(path: &Path) -> Result<Registration> {
+    Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
 
 /// Claude Code stores temporary files below `claude-<user>/<project>/<session>`.
