@@ -60,6 +60,8 @@ private func fault(_ source: String) throws -> String {
     "workspace('\(secret)', {monitor='main'}) workspace('\(secret)', {monitor='main'})",
     "workspace(1, {monitor='\(secret)'})", "workspace(1, {monitor='main', layout='\(secret)'})",
     "workspace(1, {monitor='main', apps={'\(secret)', '\(secret)'}})",
+    "bind('alt+x', 'avatar.light', '\(secret) 1')",
+    "action('a', 'avatar.display.set', '{\"\(secret)\":1}')",
     "action('\(secret)', function() end)", "action('\(secret)','x') action('\(secret)','x')",
   ] {
     let message = try fault(source)

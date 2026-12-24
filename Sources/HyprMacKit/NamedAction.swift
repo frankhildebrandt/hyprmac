@@ -1,3 +1,5 @@
+import HyprIPC
+
 /// A name for commands that the user composed in Lua.
 struct NamedAction: Equatable {
   static let run = "action.run"
@@ -18,11 +20,19 @@ extension Settings {
     guard command.first != NamedAction.run else {
       throw CommandError("An action cannot run another action")
     }
-    _ = try Command.parse(command)
+    try checkCommand(command)
     if let index = actions.firstIndex(where: { $0.name == name }) {
       actions[index].steps.append(command)
     } else {
       actions.append(NamedAction(name: name, steps: [command]))
+    }
+  }
+
+  /// HyprAvatar repeats a wrong value for its callers. Here it would show a part of the file.
+  func checkCommand(_ command: [String]) throws {
+    do { _ = try Command.parse(command) } catch {
+      guard ToolApp.other(for: command) == .avatar else { throw error }
+      throw CommandError("Unknown avatar command or invalid arguments")
     }
   }
 

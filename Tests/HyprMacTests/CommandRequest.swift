@@ -13,13 +13,16 @@ extension Client {
 struct Dispatched {
   var args: [[String]] = []
   var error: Int?
+  let reply: String
 
   init(_ line: String, mcp: Bool) throws {
-    let reply = RPC.reply(line, mcp: mcp) {
+    var args = [[String]]()
+    let answer = RPC.reply(line, mcp: mcp) {
       args.append($0)
       return ["accepted": true]
     }
-    error = (try Wire.decode(#require(reply))["error"] as? Message)?["code"] as? Int
+    (self.args, reply) = (args, try #require(answer))
+    error = (try Wire.decode(reply)["error"] as? Message)?["code"] as? Int
   }
 }
 

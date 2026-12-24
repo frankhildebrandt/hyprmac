@@ -74,7 +74,7 @@ struct Settings {
       animation.curve = points
     case ("bind", 3...):
       let command = Array(fields.dropFirst(2))
-      _ = try Command.parse(command)
+      try checkCommand(command)
       let key = fields[1].lowercased()
       let shortcut = try Shortcut(key)
       guard try !bindings.keys.contains(where: { try Shortcut($0) == shortcut }) else {

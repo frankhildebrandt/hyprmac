@@ -77,7 +77,10 @@ import Testing
     let cli = try Client.request(["voice", "word", verb] + values)
     #expect(try Wire.decode(cli)["method"] as? String == name)
     #expect(try Wire.decode(cli)["params"] as? [String: String] == fields)
-    #expect(try mcpCall("voice_word_" + verb, fields).args == [[name] + values])
+    let call = try mcpCall("voice_word_" + verb, fields)
+    #expect(call.args == [[name] + values])
+    #expect(call.reply.contains("accepted"))
+    #expect(!call.reply.contains("HyprVoice"))
   }
 }
 

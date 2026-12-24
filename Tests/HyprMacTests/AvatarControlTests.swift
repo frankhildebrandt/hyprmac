@@ -10,7 +10,8 @@ import Testing
   let call = try mcpCall("avatar_scene_set", ["scene": Wire.decode(scene)])
   #expect(call.args == [["avatar.scene.set", scene]])
   #expect(
-    try Client.request(["avatar", "scene", "set", scene]) == Client.request(call.args[0]))
+    try Client.request(["avatar", "scene", "set", scene])
+      == Client.request(#require(call.args.first)))
 }
 
 @Test func aSceneMayBeLongerThanAnOrdinaryArgument() throws {
@@ -125,7 +126,8 @@ import Testing
   let call = try mcpCall("avatar_display_set", ["display": Wire.decode(display)])
   #expect(call.args == [["avatar.display.set", display]])
   #expect(
-    try Client.request(["avatar", "display", "set", display]) == Client.request(call.args[0]))
+    try Client.request(["avatar", "display", "set", display])
+      == Client.request(#require(call.args.first)))
 }
 
 @Test(arguments: Card.Chart.Kind.allCases)
