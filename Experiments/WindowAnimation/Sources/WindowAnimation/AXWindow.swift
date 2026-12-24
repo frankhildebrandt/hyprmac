@@ -10,9 +10,7 @@ final class AXWindow {
   var processID: pid_t { process.processIdentifier }
 
   init(scenario: Scenario, screen: NSScreen) {
-    guard AXIsProcessTrusted() else {
-      fail("Accessibility access unavailable. Run without --ax for the AppKit baseline.")
-    }
+    guard AXIsProcessTrusted() else { fail("Accessibility access unavailable.") }
     guard scenario != .grid, scenario != .swap else { fail("--ax supports one window only.") }
 
     let child = Process()
