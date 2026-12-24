@@ -54,7 +54,7 @@ extension VoiceSetup {
         throw CommandError("Check ~/.hyprvoice/field-context.json")
       }
       let mode = FieldContext(rawValue: args[2])
-      guard ContextRules.valid(args[1]), mode != nil || args[2] == "lua"
+      guard args[1].isBundleID, mode != nil || args[2] == "lua"
       else { throw CommandError("Expected an app bundle ID and off, local, cloud or lua") }
       contextSaveFailed = false
       proposal = .context(

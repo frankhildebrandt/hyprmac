@@ -157,7 +157,7 @@ package struct VoiceSettings: Sendable {
       line = declaration.line
       guard row.count == 4, !row[2].isEmpty, row[2].count <= 128, row[3].count <= 256
       else { throw CommandError("Invalid replacement") }
-      guard row[1] == "*" || ContextRules.valid(row[1]) else {
+      guard row[1] == "*" || row[1].isBundleID else {
         throw CommandError("Expected * or an exact app bundle ID in replace")
       }
       settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]

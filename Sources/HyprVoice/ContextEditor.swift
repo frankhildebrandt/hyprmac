@@ -12,7 +12,7 @@ extension VoiceSetup {
 
   package init() {}
 
-  package var canSave: Bool { ContextRules.valid(bundle) && previous != mode }
+  package var canSave: Bool { bundle.isBundleID && previous != mode }
 
   package mutating func select(_ id: String, in setup: VoiceSetup) {
     setup.contextSaveFailed = false
