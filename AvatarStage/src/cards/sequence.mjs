@@ -1,6 +1,6 @@
 /** Who calls whom in which order. Every message is a numbered arrow between the lines of two actors. */
 import { arrow } from './pointer.mjs'
-import { apart, blend, glowing, ground, ink, legible, over, ratings, soft } from './style.mjs'
+import { apart, blend, disc, ground, ink, legible, over, ratings, soft } from './style.mjs'
 import { alike, fit, heightOf, rise, widthOf } from './text.mjs'
 
 const gap = 24, highest = 104, loop = 54, least = 20
@@ -55,12 +55,7 @@ function line(context, { start, end, y, back, isReply, colour }, progress) {
 }
 
 function number(context, text, x, y, radius, colour) {
-  glowing(context, colour, 14, faint => {
-    context.fillStyle = faint(colour)
-    context.beginPath()
-    context.arc(x, y, radius, 0, 7)
-    context.fill()
-  })
+  disc(context, [x, y], radius, colour, 14)
   const block = { lines: [text], size: Math.max(18, radius * 1.15), weight: 700 }
   rise(context, block, { x, y: y - block.size * .57, colour: over(colour), progress: 1, align: 'center' })
 }

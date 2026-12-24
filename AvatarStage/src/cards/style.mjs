@@ -53,3 +53,13 @@ export function glowing(context, colour, blur, paint) {
     paint((colour, share = 1) => faded(colour, opacity * share))
   })
 }
+
+/** A disc in its own light. Its fill can have another colour and a share of the opacity. */
+export function disc(context, [x, y], radius, colour, blur, fill = colour, share = 1) {
+  glowing(context, colour, blur, faint => {
+    context.fillStyle = faint(fill, share)
+    context.beginPath()
+    context.arc(x, y, radius, 0, 7)
+    context.fill()
+  })
+}

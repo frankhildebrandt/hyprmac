@@ -4,9 +4,12 @@ import { counting, decimals, format } from './number.mjs'
 import { pointer } from './pointer.mjs'
 import { apart, glowing, ink, ratings, soft } from './style.mjs'
 import { alike, fit, rise } from './text.mjs'
+import { trace } from './trace.mjs'
 
 const { clamp } = MathUtils
-const gap = 34, points = 24, padding = 44
+const gap = 34, padding = 44
+/** As many as Tile.historyLimit in CardStatus.swift accepts. */
+const points = 24
 
 /** The latest points of a history lie on the same places, so a longer one moves on by one point. */
 const stretched = ({ history, value }) =>
@@ -47,16 +50,12 @@ function trendLine(context, trend, { right, y, width, size, colour, progress, lo
 
 /** The line fills the lower part of the tile and fades towards its edge. */
 function spark(context, places, bottom, colour, progress) {
-  const trace = () => {
-    context.beginPath()
-    places.forEach(([x, y], i) => context[i ? 'lineTo' : 'moveTo'](x, y))
-  }
   const [left] = places[0], [right, end] = places.at(-1)
   apart(context, () => {
     context.beginPath()
     context.rect(left - 10, 0, (right - left + 20) * progress, bottom)
     context.clip()
-    trace()
+    trace(context, places)
     context.lineTo(right, bottom)
     context.lineTo(left, bottom)
     const haze = context.createLinearGradient(0, Math.min(...places.map(([, y]) => y)), 0, bottom)
@@ -65,7 +64,7 @@ function spark(context, places, bottom, colour, progress) {
     context.fillStyle = haze
     context.fill()
     glowing(context, colour, 18, faint => {
-      trace()
+      trace(context, places)
       Object.assign(context, { strokeStyle: faint(colour), lineWidth: 6, lineJoin: 'round', lineCap: 'round' })
       context.stroke()
       context.fillStyle = faint(ink)

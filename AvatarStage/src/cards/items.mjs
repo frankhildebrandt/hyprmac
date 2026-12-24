@@ -1,5 +1,5 @@
 /** A list with numbers or dots whose entries slide in one after the other. */
-import { apart, densest, font, glowing, ink, over } from './style.mjs'
+import { apart, densest, disc, font, ink, over } from './style.mjs'
 import { alike, fit, heightOf, rise, widthOf } from './text.mjs'
 
 const chip = .3
@@ -28,12 +28,7 @@ function limitsOf(context, text, width, height) {
 }
 
 function sign(context, { accent, bullets }, i, x, y, radius, arrival) {
-  glowing(context, accent, 34, faint => {
-    context.fillStyle = faint(accent)
-    context.beginPath()
-    context.arc(x, y, radius * (bullets ? .36 : 1) * (.6 + .4 * arrival), 0, 7)
-    context.fill()
-  })
+  disc(context, [x, y], radius * (bullets ? .36 : 1) * (.6 + .4 * arrival), accent, 34)
   if (bullets) return
   Object.assign(context, { fillStyle: over(accent), font: font(radius * 1.05, 700), textAlign: 'center', textBaseline: 'middle' })
   context.fillText(String(i + 1), x, y + radius * .05)
