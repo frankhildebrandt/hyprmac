@@ -6,7 +6,11 @@ extension WindowSettings {
   /// Without a file the defaults apply. One mistake rejects the whole file.
   static func read(_ file: URL) throws -> Options {
     var options = Options()
+    let file = file.resolvingSymlinksInPath()
     guard FileManager.default.fileExists(atPath: file.path) else { return options }
+    guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+      throw CommandError("Expected a regular file")
+    }
     let rows = try LuaReader.read(file, declarations: TerminalDeclarations.program)
     // A shortcut may stand above the tool that it opens.
     for row in rows.filter({ $0[1] == "tool" }) + rows.filter({ $0[1] != "tool" }) {

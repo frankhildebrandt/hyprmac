@@ -52,6 +52,11 @@ extension ToolSettingsTests {
     }
   }
 
+  /// Reading a named pipe would wait forever and keep every later window from opening.
+  @Test func onlyARegularFileIsRead() throws {
+    #expect(WindowSettings(config: .temporaryDirectory).configError == "Expected a regular file")
+  }
+
   @Test func aMissingOrValidConfigurationIsNoError() throws {
     let missing = URL.temporaryDirectory.appending(path: UUID().uuidString)
     #expect(WindowSettings(config: missing).configError == nil)
