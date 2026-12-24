@@ -60,7 +60,7 @@ import Testing
   let google = FakeGoogle()
   let studio = try Studio(google: google, config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#)
   defer { studio.fixture.close() }
-  studio.fixture.runtime.useVoiceKey("secret")
+  studio.fixture.runtime.useVoiceKey("secret", for: .cloud)
   google.answer(403)
   let deck: Message = [
     "slides": [["card": ["title": "a"], "say": "Hallo."], ["card": ["title": "b"]]]
@@ -74,6 +74,20 @@ import Testing
   #expect(await eventually { studio.has("done") })
   #expect(try studio.files == ["talk.pdf"])
   #expect(studio.fixture.shown.last?.notices?.first?.title == "The slides are ready")
+}
+
+@MainActor @Test func aTalkCanBeCheckedWithoutAFilm() async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  let states = studio.fixture.shown.count
+  let deck: Message = [
+    "slides": [["seconds": 4, "commands": [["avatar.prop.remove", "wheel"]]], ["blank": true]]
+  ]
+  let reply = try studio.export(["check": true, "deck": deck])
+  #expect((reply["problems"] as? [String])?.first?.contains("slide 1") == true)
+  #expect(reply["seconds"] as? Double == 10 && reply["file"] == nil)
+  #expect(try studio.status == nil && studio.files.isEmpty)
+  #expect(studio.fixture.shown.count == states)
 }
 
 @MainActor @Test func theLiveStageDoesNotNoticeTheFilm() async throws {
@@ -177,7 +191,7 @@ import Testing
   let google = FakeGoogle()
   let studio = try Studio(google: google, config: #"option("voice", "de-DE-Chirp3-HD-Kore")"#)
   defer { studio.fixture.close() }
-  studio.fixture.runtime.useVoiceKey("secret")
+  studio.fixture.runtime.useVoiceKey("secret", for: .cloud)
   google.answer(200, after: 0.3)
   let deck: Message = ["slides": [["card": ["title": "a"], "say": "Guten Tag."]]]
   try studio.export(["deck": deck])
@@ -215,3 +229,66 @@ private let onePixel = Data(
   base64Encoded:
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 )!
+
+@MainActor @Test(arguments: ["", #","projection":"tiles""#])
+func theFilmRepeatsTheLiveOpeningAfterEarlierDisplays(_ choice: String) async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  let runtime = studio.fixture.runtime
+  try runtime.execute([
+    "avatar.display.set", #"{"card":{"title":"Before"},"side":"right","projection":"scan"}"#,
+  ])
+  let deck =
+    #"{"side":"right","slides":[{"card":{"title":"One"}\#(choice)},{"side":"left","card":{"title":"Two"}}]}"#
+  try runtime.execute(["avatar.deck.open", deck])
+  let start = studio.fixture.shown.last?.display?.projection
+  try runtime.execute(["avatar.deck.go", "next"])
+  let second = studio.fixture.shown.last?.display?.projection
+  #expect([start, second] == [.scan, .tiles])
+  try runtime.execute(["avatar.film.export", Wire.encode(["file": studio.file])])
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let shoot = try #require(studio.fixture.shoots.first)
+  defer { shoot.end(nil) }
+  let cues = shoot.talk.script().cues
+  let styles = cues.map { ($0.state["display"] as? Message)?["projection"] as? String }
+  #expect(styles == [start?.rawValue, second?.rawValue])
+}
+
+@MainActor @Test func anIndependentFilmIgnoresTheOpenTalkAndHonoursItsOwnStartSlide() async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  try studio.fixture.runtime.execute([
+    "avatar.deck.open", #"{"projection":"tiles","slides":[{"card":{"title":"Live"}}]}"#,
+  ])
+  let plan: Message = [
+    "slide": 2,
+    "slides": [
+      ["card": ["title": "Skipped"], "projection": "line"],
+      ["card": ["title": "A"], "side": "right"],
+      ["card": ["title": "B"], "side": "left"],
+    ],
+  ]
+  try studio.export(["deck": plan])
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let shoot = try #require(studio.fixture.shoots.first)
+  defer { shoot.end(nil) }
+  let styles = shoot.talk.script().cues.map {
+    ($0.state["display"] as? Message)?["projection"] as? String
+  }
+  #expect(styles == ["unfold", "scan"])
+}
+
+@MainActor @Test func aLateLiveStartDoesNotOverrideTheOpeningOfTheWholeFilm() async throws {
+  let studio = try Studio()
+  defer { studio.fixture.close() }
+  let deck =
+    #"{"slide":3,"slides":[{"card":{"title":"A"}},{"card":{"title":"B"}},{"projection":"tiles","card":{"title":"C"}}]}"#
+  try studio.fixture.runtime.execute(["avatar.deck.open", deck])
+  #expect(studio.fixture.shown.last?.display?.projection == .tiles)
+  try studio.fixture.runtime.execute(["avatar.film.export", Wire.encode(["file": studio.file])])
+  #expect(await eventually { !studio.fixture.shoots.isEmpty })
+  let shoot = try #require(studio.fixture.shoots.first)
+  defer { shoot.end(nil) }
+  let first = try #require(shoot.talk.script().cues.first?.state["display"] as? Message)
+  #expect(first["projection"] as? String == "unfold")
+}

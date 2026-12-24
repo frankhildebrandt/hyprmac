@@ -108,8 +108,8 @@ extension VoiceRuntime {
 extension VoiceRuntime {
   package func listen(session: UUID?) throws -> LocalServer {
     try LocalServer(directory: Endpoint.voice.directory(session: session)) { [weak self] line in
-      DispatchQueue.main.sync {
-        Wire.reply(line, commands: VoiceCommand.actions) { args in
+      Wire.reply(line, commands: VoiceCommand.actions, app: .voice) { args in
+        try DispatchQueue.main.sync {
           guard let self else { throw CommandError("HyprVoice is stopping") }
           if let update = try UpdateCommand(args, domain: "voice") {
             if update == .check && (self.state.visible || self.opening != nil) {

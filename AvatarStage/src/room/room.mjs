@@ -1,10 +1,10 @@
 /** Seamless white stage. State changes run on the clock that the caller passes in. */
-import { Color, DirectionalLight, Scene } from 'three'
+import { Color, DirectionalLight, Group, Scene } from 'three'
 import { backdrop, holodeck, panel } from './backdrop.mjs'
 import { pictures } from '../pictures.mjs'
 import { uploading } from '../texture.mjs'
 import { floorShadow } from './shadow.mjs'
-import { photographer } from './shot.mjs'
+import { photographer, present } from './shot.mjs'
 import { softboxes } from './softbox.mjs'
 import { spots } from './spots.mjs'
 import { change as blend } from './transition.mjs'
@@ -23,7 +23,9 @@ export function room(renderer, camera, root, report) {
   front.intensity = 2.3
   const fill = new DirectionalLight(0xffffff, .28)
   fill.position.set(-1.6, 6, 2.8)
-  scene.add(root, fill)
+  const actors = new Group().add(root), presentation = new Group(), particles = new Group()
+  presentation.add(particles)
+  scene.add(actors, presentation, fill)
   const house = scene.children.filter(light => light.isLight).map(light => [light, light.intensity])
   const exposure = scene.environmentIntensity
   const shadow = floorShadow(scene, renderer, front)
@@ -73,8 +75,11 @@ export function room(renderer, camera, root, report) {
     shades = boxes
     wall.portray()
     shadow.cast(sun, shades)
-    renderer.render(scene, camera)
+    const { display, venue } = show
+    const separate = display && venue?.visible
+    const particleDepth = separate && particles.children.length && { room: venue, display }
+    present(renderer, scene, camera, actors, separate && presentation, particleDepth, show.litDisplay)
   }
 
-  return { scene, wall, set, change, draw, settled: photos.settled }
+  return { scene, actors, presentation, particles, wall, set, change, draw, settled: photos.settled, postpone: photos.postpone }
 }

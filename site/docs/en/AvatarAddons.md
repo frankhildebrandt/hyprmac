@@ -163,6 +163,7 @@ distinct autoplay problems. Closing the talk or starting a new one clears them.
 | `functions` | Up to 32 functions, allowed for every kind with code. |
 | `scene` | Only for `room`: the light in which the room appears. |
 | `space` | Only for `room`: the [free space](#small-rooms) between walls and furniture. |
+| `gestures`, `moods` | Only for `avatar`: the shared gestures and moods that suit the figure, such as `["nod", "wave"]`. Without them, all do. |
 | `design` | Only for `design`, then without `main` and `functions`: the [look of the cards](#a-company-design). |
 
 Write `prompt` for a model that has never seen the prop. From this text, the
@@ -189,6 +190,26 @@ free-form string `entries` and `spin` with an `integer` parameter `field` from
 1 to 12, default 1. The default entries must already be valid and trimmed, with
 `\n` as the separator. Every `fill` call needs the full list. Without `behavior`,
 functions with the same names keep their original meaning.
+
+### Buttons in the menu and the console
+
+Whatever is on the stage brings its functions into the menu and the
+[director’s console](HyprAvatar.md#directors-console). The parameters decide how they look:
+
+| Parameters | Shown as |
+| --- | --- |
+| Exactly one `enum`, otherwise only numbers | One button for each value. The numbers keep their last value. |
+| Only one `boolean` | A switch. |
+| None | A button. |
+| Anything else | A form, only in the console under **Fine Adjustment**. |
+
+For a figure, the values of an `enum` named `gesture` appear among the gestures and those of
+`mood` among the moods, both ahead of the shared ones. An own gesture replaces the shared one
+of the same name. If a shared one does not suit the figure, leave it out of `gestures` or
+`moods`. The two lists only arrange the choice and also appear in `avatar.addon.list`.
+`avatar.gesture` and `avatar.mood` still accept every name.
+
+### The module
 
 `main.js` builds the prop once and only draws after that:
 
@@ -490,7 +511,7 @@ figure, which lies at negative `x`.
 | `armL`, `armR` | forward, outward, twist, elbow |
 | `handL`, `handR` | curl the fingers, spread, bend the wrist, twist |
 | `mouth` | opening from 0, width around 1, smile from -1 to 1 |
-| `visemes` | while speaking, weights from 0 to 1 for each mouth shape, otherwise empty. Names: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
+| `visemes` | while speaking, weights from 0 to 1 for each mouth shape, otherwise empty. The microphone only brings `aa`, `E`, `I`, `O`, `U` and `SS`. Names: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
 | `lids` | closed from 0 to 1, tilt in degrees |
 | `gills`, `tail` | expression of Axo: lift and flare, sway and lift |
 
@@ -620,6 +641,61 @@ export default function gallery({ THREE, shape, ease }) {
 - `avatar_use` with `construct` returns to the empty stage, `axo` to the built-in
   figure.
 
+### Room projector
+
+Without `projector` the standard cyan projector stays in place. To change the
+colour of the lens, lights and rays, return `projector: { color }` from the
+module. Change the `THREE.Color` in `update` using room time (linear RGB from
+0 to 1). This example shifts between cyan and orange and supplies a custom casing.
+
+```js
+export default function room({ THREE }) {
+  const root = new THREE.Group()
+  const color = new THREE.Color()
+  const model = new THREE.Group()
+  const metal = new THREE.MeshStandardMaterial({ color: 0x364459 })
+  const box = new THREE.Mesh(new THREE.BoxGeometry(.34, .1, .24), metal)
+  box.position.y = .05
+  model.add(box)
+  const outlet = new THREE.Vector3(.02, .1, 0)
+  const cool = new THREE.Color(0x49efff), warm = new THREE.Color(0xff9944)
+
+  function update(calls, time) {
+    color.lerpColors(cool, warm, .5 + .5 * Math.sin(time))
+  }
+  return { root, update, projector: { color, model, outlet } }
+}
+```
+
+The luminous edge of all four [projections](AvatarTalks.md#presentation-display)
+uses the projector colour when opening and closing. The open slide keeps its
+own colours. The room needs no extra code.
+
+`model` and `outlet` are optional as a pair. Build the casing in metres with
+an untransformed root. Its base sits at `y = 0` and its outlet at the top,
+between `y = 0.04` and `0.14`. From the outlet, the bounding box must extend
+5.6 to 21 cm in each x direction and 5.6 to 16 cm in each z direction.
+The stage fits an 11.2 cm diameter lens there and positions, scales and
+fades the projector with the glass.
+
+Create a detached model with fresh geometries and materials for each room
+instance. Keep it out of `root`. The stage takes ownership, skips a separate
+warm-up and disposes of the model on room changes. Leave the model and outlet
+unchanged. With a custom model, the casing and glass appear in front of the
+scenery. The figure and props can still obscure them. The stage draws the
+scenery first, so room reflections and refractions through glass omit the
+casing and display.
+
+Use up to 128 visible groups and meshes with at most 100,000 vertices in total.
+The casing has its own material rules. Use static geometry and one opaque
+`MeshStandardMaterial` or `MeshBasicMaterial` per mesh with normal depth
+testing. Omit textures, custom shaders and render callbacks.
+
+If the description is invalid or drawing fails, the stage reports
+`Projector: …` under the room ID in `addonErrors` and uses the standard
+projector until the room loads again. The room keeps running. The module
+code itself runs without a separate sandbox.
+
 ### Small rooms
 
 `space` tells the stage where there is room. All fields are optional and in
@@ -627,13 +703,20 @@ metres:
 
 | Field | Meaning |
 | --- | --- |
-| `minX`, `maxX`, `minZ`, `maxZ` | Area in which the figure may stand. `avatar_move` refuses a mark outside and names the allowed values. |
+| `minX`, `maxX`, `minZ`, `maxZ` | Area in which the figure may stand. `avatar_move` refuses a mark outside and names the allowed values. `avatar_addon_list` tells them. |
 | `cameraDistance` | Greatest distance between the camera and what it shows, from `1` to `40`. |
 
 If the figure enters the room outside the area, it goes to the nearest free spot.
 If the camera would stand behind a wall, it stays within the allowed distance and
 uses a wider angle. This still looks natural from about two to three metres.
 Props may stand anywhere.
+
+When the display centre lies outside the walking area or the room supplies a
+custom projector model, the stage preserves the silhouette of translucent
+props in front of it. With normal alpha blending and
+`depthWrite: false`, pixels at least 50% opaque block the slide completely.
+This applies to Basic, Standard, Lambert and Phong materials without transmission.
+Fainter pixels and custom shaders may disappear behind the slide.
 
 When the room comes or goes, the stage shows its picture on the holo wall for one and a
 half seconds, where it builds up or falls apart. This works with every material, also with

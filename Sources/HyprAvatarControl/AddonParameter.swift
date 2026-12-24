@@ -48,17 +48,19 @@ extension FormatStyle where Self == FloatingPointFormatStyle<Double> {
 }
 
 /// One parameter of a prop function, declared with a small part of JSON Schema.
-struct AddonParameter: Equatable, Sendable {
-  enum Kind: String { case number, integer, boolean, string }
+package struct AddonParameter: Equatable, Sendable {
+  package enum Kind: String, Sendable { case number, integer, boolean, string }
 
   static let fields: Set = ["type", "description", "default", "minimum", "maximum", "enum"]
   static let maxText = 500
 
-  let kind: Kind
-  let minimum: Double
-  var maximum: Double
-  let choices: [String]?
-  let standard: AddonValue
+  package let kind: Kind
+  package let minimum: Double
+  package internal(set) var maximum: Double
+  package let choices: [String]?
+  /// Tells an unfamiliar user what the value means.
+  package let description: String?
+  package let standard: AddonValue
 
   init(_ name: String, _ fields: Message) throws {
     try Manifest.expect(fields, only: Self.fields, in: name)
@@ -69,6 +71,7 @@ struct AddonParameter: Equatable, Sendable {
       throw CommandError("Parameter \(name) needs a default")
     }
     self.kind = kind
+    description = fields["description"] as? String
     minimum = try Self.optional("minimum", of: name, fields) ?? -.greatestFiniteMagnitude
     maximum = try Self.optional("maximum", of: name, fields) ?? .greatestFiniteMagnitude
     choices = try Self.optional("enum", of: name, fields)

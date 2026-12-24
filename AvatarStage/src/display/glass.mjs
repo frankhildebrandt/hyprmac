@@ -1,8 +1,10 @@
 /** A luminous glass plate. The slide keeps its own colours, light only plays around it. */
 import {
-  AdditiveBlending, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3,
+  AdditiveBlending, Color, DoubleSide, Group, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import { blend, effects } from './blend.mjs'
+import { projection, projections } from './projection.mjs'
+import { projector } from './projector.mjs'
 import { border, onGlass, ratioOf } from './layout.mjs'
 
 const vertexShader = `
@@ -44,23 +46,7 @@ const glass = `
     return vec4(light, clamp(max(a, line * mix(.4, 1., reached)), 0., 1.));
   }
 
-  /** The glass grows out of the corner next to the figure behind a rippling front. */
-  vec4 unfold(vec4 colour, vec2 uv) {
-    vec2 seed = (uv - origin) * size;
-    float wave = length(seed) / length(max(abs(origin), abs(1. - origin)) * size);
-    float turbulence = sin(seed.x*8. - seed.y*4. + seconds*1.4) * .044
-      + sin(19.*seed.y + 4.*sin(4.2*seed.x) + seconds*2.) * .022
-      + sin(45.*seed.y + 23.*seed.x + seconds*4.) * .004;
-    float front = alpha * 1.35 - .13 - wave + turbulence;
-    float filament = exp(-abs(front) * 76.) + .59 * exp(-abs(front + .026) * 180.);
-    float breathe = exp(-abs(front) * 17.);
-    float onset = 1. - smoothstep(.85, 1., alpha);
-    float ripple = (.06 + .075 * sin(52.*wave - seconds*5. + turbulence*21.)) * breathe;
-    float spark = pow(max(0., sin(207.*seed.y + sin(25.*seed.x) * 1.6)), 7.);
-    colour.rgb += onset * vec3(.36,1.7,1.95) * (ripple + filament*.47 + breathe*spark*.30);
-    colour.a *= max(smoothstep(-.067, .13, front), onset * (.44*filament + .51*breathe));
-    return colour;
-  }
+  ${projection}
 
   /**
    * An orange outline with a dark seam around the detail, round without a given width. It reads on any slide
@@ -91,23 +77,24 @@ const glass = `
     vec2 q = abs(p) - size * .5;
     float edge = max(q.x, q.y);
     vec4 colour = edge <= 0. ? vec4(artwork(uv), 1.) : frame(p, q, edge);
-    colour = highlight(unfold(colour, uv), uv, edge);
+    colour = projectGlass(highlight(colour, uv, edge));
     if (colour.a < .004 || alpha < .001) discard;
     gl_FragColor = colour;
     #include <colorspace_fragment>
   }`
 
-/** Light from below the glass, as if a projector stood on the floor. */
+/** The fan widens from the lens to the full width of the glass. */
 const rays = `
   varying vec2 v;
-  uniform float seconds, alpha;
+  uniform float seconds, power, aperture;
+  uniform vec3 tint;
   void main() {
-    float x = (v.x - .5) / (.11 + v.y * .89);
+    float x = (v.x - .5) / mix(aperture, 1., v.y);
     float edge = 1. - smoothstep(.38, .5, abs(x));
     float streak = pow(max(0., cos(240.*x + sin(11.*x + seconds))), 14.);
     float flare = pow(1. - v.y, 12.) * exp(-abs(x) * 7.);
-    float intensity = edge * (.11*exp(-abs(x) * 4.) + .067*streak + .62*flare + .085*pow(v.y, 5.));
-    gl_FragColor = vec4(.11, .88, 1., intensity * alpha);
+    float intensity = edge * (.14*exp(-abs(x) * 3.) + .093*streak + .62*flare + .085*pow(v.y, 5.));
+    gl_FragColor = vec4(tint, intensity * power);
     #include <colorspace_fragment>
   }`
 
@@ -117,11 +104,13 @@ export function glassPlate() {
   const panel = new Group()
   panel.name = 'Display'
   const uniforms = {
+    tint: { value: new Color() }, gleam: { value: new Color() },
     slide: { value: null }, outgoing: { value: null }, view: { value: new Vector3() }, oldView: { value: new Vector3() },
     ratios: { value: new Vector2(1, 1) }, fraction: { value: 1 }, effect: { value: 0 }, size: { value: new Vector2() },
     mark: { value: new Vector2() }, extent: { value: new Vector2() }, origin: { value: new Vector2() },
+    style: { value: 0 }, reveal: { value: 0 }, retire: { value: 0 },
     seconds: { value: 0 }, alpha: { value: 0 }, glow: { value: 0 },
-    progress: { value: 0 }, talking: { value: 0 },
+    progress: { value: 0 }, talking: { value: 0 }, aperture: { value: 0 }, power: { value: 0 }, lamp: { value: 0 },
   }
   const layer = (fragmentShader, options) => new Mesh(new PlaneGeometry(), new ShaderMaterial({
     uniforms, vertexShader, fragmentShader, side: DoubleSide, transparent: true, toneMapped: false,
@@ -129,19 +118,40 @@ export function glassPlate() {
   }))
   const screen = layer(glass), beam = layer(rays, { blending: AdditiveBlending, depthWrite: false })
   screen.renderOrder = beam.renderOrder = 2
+  screen.name = 'Glass'
+  beam.name = 'Light fan'
   panel.add(screen, beam)
+  const light = projector(panel, beam, layer)
 
-  function place({ center, yaw, width, height, sign, above }, { x, z }) {
+  let opening
+  function place(frame, { x, z }, outside, projector, opened) {
+    const { center, yaw, width, height, sign, above } = frame
     panel.position.set(center.x + x, center.y, center.z + z)
     panel.rotation.y = yaw
     uniforms.size.value.set(width, height)
-    uniforms.origin.value.set(above ? .5 : sign > 0 ? 0 : 1, above ? 1 : .68)
+    if (opened !== opening) {
+      opening = opened
+      uniforms.origin.value.set(above ? .5 : sign > 0 ? 0 : 1, above ? 0 : .32)
+    }
     screen.scale.set(width + border * 2, height + border * 2, 1)
-    beam.scale.set(width, .26, 1)
-    beam.position.set(0, -height / 2 - .147, -.015)
+    uniforms.aperture.value = light.place(frame, outside, projector)
   }
 
-  function show({ texture, view, outgoing, fraction, effect, alpha, mark, markView, glow, progress, talking }, time) {
+  function project({ projection, reveal, retire, alpha, lamp }) {
+    uniforms.alpha.value = alpha
+    uniforms.lamp.value = lamp
+    uniforms.style.value = projections[projection]
+    uniforms.reveal.value = reveal
+    uniforms.retire.value = retire
+    const power = MathUtils.smoothstep(reveal, .06, .25) * (1 - MathUtils.smoothstep(retire, .75, .93))
+    beam.visible = power > 0
+    uniforms.power.value = power
+    screen.visible = reveal > .12 && retire < .84
+    light.show(alpha)
+  }
+
+  function show(state, time) {
+    const { texture, view, outgoing, fraction, effect, mark, markView, glow, progress, talking } = state
     const { x: width, y: height } = uniforms.size.value
     uniforms.slide.value = texture
     uniforms.outgoing.value = outgoing?.texture ?? null
@@ -152,7 +162,7 @@ export function glassPlate() {
     uniforms.fraction.value = fraction
     uniforms.effect.value = effects[effect]
     uniforms.seconds.value = time
-    uniforms.alpha.value = alpha
+    project(state)
     uniforms.progress.value = progress
     uniforms.talking.value = talking
     uniforms.glow.value = mark ? glow : 0
@@ -162,5 +172,5 @@ export function glassPlate() {
     uniforms.extent.value.set(
       width * (mark.width ?? 0) / (2 * markView.size), height * (mark.height ?? 0) / (2 * markView.size))
   }
-  return { panel, place, show }
+  return { panel, get device() { return light.device }, place, show }
 }

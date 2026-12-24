@@ -30,7 +30,7 @@ import HyprIPC
 
 func spokenVoice(isSilent: Bool = false, _ google: FakeGoogle = FakeGoogle()) throws -> VoiceDesk {
   let voice = VoiceDesk(send: { try google.send($0) }, listen: { _, _ in [] })
-  voice.use(try GoogleVoice("de-DE-Chirp3-HD-Kore"))
-  if !isSilent { voice.unlock("secret") }
+  voice.use(try Voice("de-DE-Chirp3-HD-Kore"))
+  if !isSilent { voice.unlock([.cloud: "secret"]) }
   return voice
 }

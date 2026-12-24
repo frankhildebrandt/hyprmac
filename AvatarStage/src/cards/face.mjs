@@ -1,19 +1,25 @@
 /** Lay out a card and paint it at one moment. The same card and moment always give the same picture. */
 import * as side from './aside.mjs'
 import * as bars from './bars.mjs'
+import * as board from './board.mjs'
+import * as changes from './changes.mjs'
 import * as code from './code.mjs'
 import * as columns from './columns.mjs'
+import * as decisions from './decisions.mjs'
 import * as flow from './flow.mjs'
 import * as funnel from './funnel.mjs'
 import * as gallery from './gallery.mjs'
 import * as heatmap from './heatmap.mjs'
 import * as items from './items.mjs'
 import * as line from './line.mjs'
+import * as matrix from './matrix.mjs'
 import * as number from './number.mjs'
 import * as quote from './quote.mjs'
 import * as ring from './ring.mjs'
 import * as scatter from './scatter.mjs'
+import * as sequence from './sequence.mjs'
 import * as series from './series.mjs'
+import * as song from './song.mjs'
 import * as steps from './steps.mjs'
 import { signature } from './signature.mjs'
 import { accent, background as grounds, blend, font, ground, height, ink, legible, margin, soft, width } from './style.mjs'
@@ -24,7 +30,7 @@ import * as timeline from './timeline.mjs'
 import * as timer from './timer.mjs'
 import * as waterfall from './waterfall.mjs'
 
-const charts = { bars, line, ring, waterfall, heatmap, funnel, scatter }, contents = { items, number, tiles, steps, columns, table, flow, timeline, code, timer, pictures: gallery }
+const charts = { bars, line, ring, waterfall, heatmap, funnel, scatter }, contents = { items, number, tiles, steps, columns, table, flow, sequence, timeline, code, timer, decisions, board, matrix, changes, song, pictures: gallery }
 /** These charts use the series in their own way. */
 const special = ['heatmap', 'scatter']
 const bodyOf = card => (card.chart?.series && !special.includes(card.chart.kind) ? series : charts[card.chart?.kind]) ?? contents[Object.keys(contents).find(name => card[name])]
@@ -38,13 +44,25 @@ function heading(context, text, room) {
 }
 
 /** The largest type of the title and of the words around the content. A crowded card needs its room for the content. */
-const usual = { title: 98, words: 54, least: 38 }, crowded = { title: 64, words: 36, least: 30 }
+const usual = { title: 98, words: 54, least: 38 }, crowded = { title: 64, words: 36, least: 30 }, dense = { title: 46, words: 26, least: 22 }
 /** The lowest line of the content that can be read well. */
 const lowest = 80
+/** Below this height even small type touches the next line. */
+const tightest = 44
 /** A scatter needs about the height of this many lines, a funnel one line for every step. */
 const scatterLines = 5.5
-const linesOf = ({ items, steps, table, columns, chart }) => chart?.kind === 'scatter' ? scatterLines
-  : (items ?? steps ?? table?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
+/** A decision has a question and a note, a change two bars. */
+const decisionLines = 1.6, changeLines = 1.5
+/** The arrows of a sequence stand close together below the names. */
+const messageLines = .7
+/** The fullest lane of a board with its title. */
+const laneLines = ({ lanes, entries }) => 1 + .7 * Math.max(...lanes.map(name => entries.filter(({ lane }) => lane === name).length))
+const linesOf = ({ items, steps, table, columns, chart, board, decisions, changes, sequence, matrix }) => chart?.kind === 'scatter' ? scatterLines
+  : decisions ? decisions.length * decisionLines
+  : changes ? changes.length * changeLines
+  : board ? laneLines(board)
+  : sequence ? 1 + sequence.messages.length * messageLines
+  : (items ?? steps ?? table?.rows ?? matrix?.rows ?? (chart?.kind === 'funnel' ? chart.values : undefined))?.length ?? Math.max(0, ...(columns ?? []).map(column => column.items.length + 1))
 
 /** The longest text that still counts as the line below the title of an opening slide. */
 const subtitle = 120
@@ -76,6 +94,7 @@ function layout(context, card, type = usual) {
   const start = top + above + (above ? card.chart ? 74 : 52 : 0)
   const box = { x: margin, y: start, width: inner, height: height - margin + 30 - start - (caption ? caption + 40 : 0) }
   if (type === usual && box.height < lowest * linesOf(card)) return layout(context, card, crowded)
+  if (type === crowded && box.height < tightest * linesOf(card)) return layout(context, card, dense)
   const captionTop = body ? height - margin + 30 - caption : top + content - quote.roomFor(author) - caption
   return { body, label, title, lead, text, author, mark, top, box, leadTop: top + leadTop, captionTop, authorTop: top + content - (author ? heightOf(author) : 0) }
 }

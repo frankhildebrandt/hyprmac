@@ -7,6 +7,8 @@ import { glide, viewOf } from './layout.mjs'
 
 const { lerp, smootherstep, smoothstep } = MathUtils
 const opening = 1.6, closing = 1.1, reaction = .9
+/** Match the cue tolerance in film.mjs and ProjectionCycle across clock offsets. */
+const tolerance = 1e-6
 const durations = { dissolve: .8, wipe: 1.02, slide: 1.08, cut: 0 }
 const middle = { x: .5, y: .5 }
 
@@ -33,22 +35,26 @@ function bodyAt(from, point, t, fade) {
 }
 
 export function track() {
-  let current, waiting, requested, opened = 0, closed
+  let current, waiting, projection, opened = 0, closed
 
   const fadeAt = time => closed ? 1 - smootherstep(time - closed.time, 0, closing) : 1
-  const alphaAt = time => (closed?.alpha ?? smootherstep(time - opened, 0, opening)) * fadeAt(time)
 
   function sample(time) {
     const { slide, from, outgoing } = current
     const { source, texture, side, size, point } = slide
     const age = Math.max(0, time - current.start), fade = fadeAt(time)
+    const reveal = MathUtils.clamp(((closed?.time ?? time) - opened) / opening, 0, 1)
+    const retire = closed ? MathUtils.clamp((time - closed.time) / closing, 0, 1) : 0
+    const lens = smoothstep(reveal, 0, .18)
+    const alpha = (.75 * lens + .25 * smoothstep(reveal, 0, 1)) * fade
     const t = smootherstep(age, 0, reaction)
     const sameSlide = from?.source === source
     const view = sameSlide ? glide(from.view, current.view, t) : current.view
     const { mark, glow, isOld } = outline(from, point, t, sameSlide)
     const rest = 1 - (point ? .65 : 1) * smootherstep(age, 2, 3)
     return {
-      source, texture, side, size, view, mark, outgoing, effect: current.effect, alpha: alphaAt(time),
+      source, texture, side, size, view, mark, outgoing, effect: current.effect,
+      projection, opened, reveal, retire, alpha, lamp: lens * (1 - smoothstep(retire, .84, 1)),
       takesRoom: Boolean(waiting) || fade > visible,
       markView: isOld ? from.view : view, glow: glow * fade,
       fraction: outgoing ? smootherstep(age, 0, current.duration) : 1,
@@ -61,7 +67,10 @@ export function track() {
 
   function begin(slide, time) {
     const from = current && sample(time)
-    if (!current) opened = time
+    if (!current) {
+      opened = time
+      projection = slide.projection ?? 'unfold'
+    }
     const effect = slide.transition ?? 'dissolve'
     const duration = from && from.source !== slide.source ? durations[effect] : 0
     const outgoing = duration ? { texture: from.texture, view: from.view } : undefined
@@ -69,13 +78,13 @@ export function track() {
   }
 
   function close(time) {
-    if (current && !closed) closed = { time, alpha: alphaAt(time) }
+    if (current && !closed) closed = { time }
   }
 
   function advance(time) {
     if (!current) return
     const end = closed ? closed.time + closing : current.start + current.duration
-    if (time < end) return
+    if (time + tolerance < end) return
     if (closed) current = closed = undefined
     else current.outgoing = undefined
     if (!waiting) return
@@ -85,11 +94,22 @@ export function track() {
     advance(time)
   }
 
-  function set(slide, time) {
-    const key = slide && JSON.stringify([slide.source, slide.side, slide.size, slide.zoom, slide.point])
-    if (key === requested) return
-    requested = key
+  /** Begin withdrawal at the cue, even if the replacement has not loaded yet. */
+  function prepare(slide, time) {
     advance(time)
+    if (current && slide?.side !== current.slide.side) close(time)
+    if (waiting && keyOf(waiting) !== keyOf(slide)) waiting = undefined
+  }
+
+  const keyOf = slide => slide && JSON.stringify([slide.source, slide.side, slide.size, slide.zoom, slide.point])
+
+  function set(slide, time) {
+    advance(time)
+    const requested = waiting ?? (closed ? undefined : current?.slide)
+    if (keyOf(slide) === keyOf(requested)) {
+      if (waiting) waiting = slide
+      return
+    }
     waiting = undefined
     if (!slide) return close(time)
     if (current && slide.side !== current.slide.side) close(time)
@@ -104,5 +124,5 @@ export function track() {
 
   const uses = texture =>
     [current?.slide.texture, current?.outgoing?.texture, waiting?.texture].includes(texture)
-  return { set, at, uses }
+  return { set, at, uses, prepare }
 }

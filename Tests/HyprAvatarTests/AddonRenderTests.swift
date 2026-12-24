@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import HyprAvatarControl
 import Testing
@@ -24,12 +25,16 @@ private let examples = URL(filePath: #filePath).deletingLastPathComponent()
 
   func install(_ folder: URL) throws { try store.add(store.take(folder)) }
 
-  /// Install a prop with the given module and further files.
-  func install(_ id: String, module: String, files: [String: Data] = [:]) throws {
+  /// Install an add-on with the given module and further files.
+  func install(
+    _ id: String, kind: String = "prop", space: String? = nil, module: String,
+    files: [String: Data] = [:]
+  ) throws {
     let folder = directory.appending(path: id)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let bounds = space.map { #","space":\#($0)"# } ?? ""
     let manifest =
-      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"prop","main":"main.js","prompt":"A \#(id)"}"#
+      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"\#(bounds)}"#
     try manifest.write(to: folder.appending(path: "addon.json"), atomically: true, encoding: .utf8)
     try module.write(to: folder.appending(path: "main.js"), atomically: true, encoding: .utf8)
     for (name, data) in files { try data.write(to: folder.appending(path: name)) }
@@ -224,4 +229,107 @@ func theStageMeasuresAPropBeforeItAppears() async throws {
   let state = try staged.state(after: [["avatar.prop.set", #"{"id":"crate"}"#]])
   _ = try await staged.picture([(state, seconds: 0)], at: 1)
   #expect(sizes == [try #require(Box([-1, 0, -0.5, 1, 1, 0.5]))])
+}
+
+/// Fail inside the renderer. The room must keep updating around the working cyan projector.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aRoomSurvivesItsProjectorDrawFailure() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  try staged.install(
+    "hall", kind: "room",
+    module: """
+      export default ({ THREE }) => {
+        const wall = new THREE.MeshBasicMaterial({ color: 0, toneMapped: false })
+        const root = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), wall)
+        root.position.z = -3
+        const part = new THREE.Mesh(new THREE.BoxGeometry(.32, .1, .2), new THREE.MeshBasicMaterial())
+        part.position.y = .05
+        let attempts = 0
+        part.onBeforeRender = () => { attempts++; throw new Error('jammed') }
+        const model = new THREE.Group().add(part)
+        const projector = { model, outlet: new THREE.Vector3(0, .1, 0), color: new THREE.Color(1, 0, 0) }
+        function update() { wall.color.g = attempts === 1 ? .4 : 0 }
+        return { root, projector, update }
+      }
+      """)
+  var state = try staged.state(after: [["avatar.use", "hall"]])
+  state.show(
+    try DisplayPatch(#"{"card":{"title":"Light"}}"#).applied(to: nil, sources: [], side: .right))
+  let data = try await staged.picture([(state, seconds: 10)], at: 20)
+  #expect(staged.stage.addonErrors == ["hall": "Projector: jammed"])
+  let picture = try #require(NSBitmapImageRep(data: data))
+  let wall = try #require(picture.colorAt(x: 4, y: 4))
+  #expect(wall.greenComponent > 0.5 && wall.redComponent < 0.1)
+  let cyan = (235..<255).contains { y in
+    (390..<430).contains { x in
+      guard let color = picture.colorAt(x: x, y: y) else { return false }
+      return color.blueComponent > 0.85 && color.greenComponent > 0.8 && color.redComponent < 0.5
+    }
+  }
+  #expect(cyan)
+}
+
+/// Only the standard material on the suspended housing can produce magenta in front of this wall.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aSuspendedProjectorKeepsTheRoomLightInFrontOfScenery() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  try staged.install(
+    "booth", kind: "room", space: #"{"minX":-1,"maxX":1}"#,
+    module: """
+      export default ({ THREE }) => {
+        const root = new THREE.Group()
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: 0 }))
+        wall.position.z = .5
+        root.add(wall, new THREE.AmbientLight(0xffffff, 3))
+        const paint = new THREE.MeshStandardMaterial({ color: 0xff00ff, roughness: 1 })
+        const box = new THREE.Mesh(new THREE.BoxGeometry(.4, .14, .3), paint)
+        box.position.y = .07
+        const model = new THREE.Group().add(box)
+        return { root, projector: { model, outlet: new THREE.Vector3(0, .14, 0) } }
+      }
+      """)
+  var state = try staged.state(after: [["avatar.use", "booth"]])
+  state.show(
+    try DisplayPatch(#"{"card":{"title":"Light"}}"#).applied(to: nil, sources: [], side: .right))
+  let data = try await staged.picture([(state, seconds: 10)], at: 20)
+  #expect(staged.stage.addonErrors.isEmpty)
+  let picture = try #require(NSBitmapImageRep(data: data))
+  var magenta = 0
+  for y in 180..<220 {
+    for x in 380..<450 {
+      let color = try #require(picture.colorAt(x: x, y: y))
+      let weaker = min(color.redComponent, color.blueComponent)
+      if weaker > 0.6 && weaker - color.greenComponent > 0.2 { magenta += 1 }
+    }
+  }
+  #expect(magenta > 20)
+}
+
+/// The host retains just the most recent diagnostic for a room source.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aSingleRoomDiagnosticKeepsBothUpdateFailures() async throws {
+  let staged = try StagedAddons()
+  defer { staged.close() }
+  try staged.install(
+    "hall", kind: "room",
+    module: """
+      export default ({ THREE }) => {
+        const part = new THREE.Mesh(new THREE.BoxGeometry(.32, .1, .2), new THREE.MeshBasicMaterial())
+        part.position.y = .05
+        const model = new THREE.Group().add(part)
+        const projector = { model, outlet: new THREE.Vector3(0, .1, 0) }
+        function update() {
+          part.material = null
+          throw new Error('room failed')
+        }
+        return { root: new THREE.Group(), projector, update }
+      }
+      """)
+  let state = try staged.state(after: [["avatar.use", "hall"]])
+  _ = try await staged.picture([(state, seconds: 0)], at: 1)
+  let message = try #require(staged.stage.addonErrors["hall"])
+  #expect(message.contains("Projector:") && message.contains("model"))
+  #expect(message.contains("room failed"))
 }

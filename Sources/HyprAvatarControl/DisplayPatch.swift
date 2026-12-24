@@ -12,6 +12,7 @@ package struct DisplayPatch {
   private let focus: Int?
   private let side: Display.Side?
   private let size: Display.Size?
+  private let projection: Display.Projection?
   private let transition: Display.Transition?
   private let loop: Bool?
   private let point: Display.Point?
@@ -34,6 +35,7 @@ package struct DisplayPatch {
     focus = try Self.count("focus", from: &fields)
     side = try ObjectFields.choice("side", from: &fields)
     size = try ObjectFields.choice("size", from: &fields)
+    projection = try ObjectFields.choice("projection", from: &fields)
     transition = try ObjectFields.choice("transition", from: &fields)
     loop = try ObjectFields.flag("loop", from: &fields)
     changesPoint = fields["point"] != nil
@@ -50,10 +52,10 @@ package struct DisplayPatch {
     to display: Display?, sources: [String], side usual: Display.Side, size: Display.Size? = nil
   ) throws -> Display {
     var card = card
-    guard card == nil || sources.allSatisfy({ MovieSource.seconds($0) == nil }) else {
-      throw CommandError("A card shows only pictures. Name the movie in file.")
+    guard card != nil || sources.allSatisfy({ SongSource.seconds($0) == nil }) else {
+      throw CommandError("The display shows a sound only as song of a card")
     }
-    card?.use(sources)
+    try card?.use(sources)
     guard let source = card?.source ?? sources.first ?? display?.source else {
       throw CommandError(
         "The display shows nothing yet. Name a picture in file or describe a card.")
@@ -75,6 +77,7 @@ package struct DisplayPatch {
     var next = display
     next.side = side ?? next.side
     next.size = size ?? next.size
+    if hasContent || next.side != display.side || projection != nil { next.projection = projection }
     next.transition = transition
     if let loop { next.loop = loop ? true : nil }
     next.shown = shown ?? next.shown

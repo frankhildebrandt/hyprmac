@@ -206,8 +206,8 @@ bind("ctrl+alt+h", "workspace.focus", "chat")
 ```
 
 The first value is the **name**. It can be a number or text of up to 256 bytes. `7` and `"7"`
-refer to the same workspace. One declaration is allowed per name. The braces contain two
-possible settings.
+refer to the same workspace. Each name allows one declaration. Use the braces to choose
+a display and optionally a layout and fixed app positions.
 
 - **`monitor`** is required. `"main"` selects the main display and `"portrait"` selects the only
   portrait display. For a specific device, copy a key from `displays` in
@@ -216,11 +216,49 @@ possible settings.
 - **`layout`** is optional. New workspaces start in the background. The default is `"dwindle"`.
   For a main column, choose `"master"`. An existing workspace retains its current layout. Change
   it with `layout.set` or in the menu.
+- **`apps`** defines rows for Dwindle. Without this list, Dwindle splits the focused tile
+  as usual.
+- **`weights`** assigns a relative weight to each row in `apps`. Occupied rows have equal
+  heights by default.
 
 If the selected display is missing or `"portrait"` matches multiple displays, the main display
 takes over. The workspace moves back when the target is unambiguous again. Saving a changed rule
 can also **move a visible workspace along with all its windows**. Removing the rule leaves the
 group where it is.
+
+### Fixed app positions
+
+To keep one app at the top of workspace 6, another in the middle and two side by side
+at the bottom, replace these four sample identifiers with the bundle IDs from
+`windows[].app` in [status](#troubleshooting).
+
+```lua
+rule("com.example.a", "", true, "Popup")
+workspace(6, {
+  monitor = "portrait",
+  apps = {
+    "com.example.a",
+    "com.example.b",
+    {"com.example.c", "com.example.d"}
+  },
+  weights = {37, 37, 26}
+})
+```
+
+Each entry in `apps` starts a row. A nested list splits the row from left to right.
+Close the app on the bottom left and its neighbor uses the full width. Reopen it and
+it returns to the left. Empty rows disappear. HyprMac never launches these apps.
+
+The list replaces individual `rule` assignments. Put exceptions first. Here a window
+with `Popup` in its title floats on its current workspace. The first matching window
+of each app gets its vacant position on workspace 6. Other windows follow the remaining
+[window rules](#window-rules). Reloading leaves known windows on other workspaces in place.
+
+Use each bundle ID only once across all workspace app lists. Lists and rows must be nonempty
+and have consecutive entries. If you specify `weights`, supply one positive, finite number
+per row. The total need not be 100. Invalid input leaves the last valid configuration active.
+See [Workspaces](Workspaces.md#fixed-app-positions) for extra windows, resizing and switching
+layouts.
 
 ## Window rules
 
@@ -268,6 +306,36 @@ Both lists start empty. They accept exact IDs without wildcards. If an app appea
 lists, `live_resize` takes precedence. Remove the corresponding line to undo the setting when
 you save.
 
+## Actions for the search
+
+Use `action` to give one or more commands a name. The action then appears in the
+[global search](GettingStarted.md#global-search), even without a shortcut of its own.
+
+```lua
+bind("ctrl+alt+cmd+p", "launcher.show")
+
+action("Morning", function()
+  run("workspace.focus", 1)
+  for _, app in ipairs({"com.apple.mail", "com.apple.iCal"}) do
+    run("app.open", app)
+  end
+end)
+
+action("Calendar", "app.open", "com.apple.iCal")
+bind("ctrl+alt+cmd+k", "action.run", "Calendar")
+```
+
+- Inside the function, each `run` starts one [command](#commands-for-bind) with its values.
+  HyprMac runs them in order and stops at the first error. Some commands, such as `app.open`,
+  only confirm that they were accepted. The next command doesn't wait for the app to open.
+- For a single command, the short form shown for `Calendar` is enough.
+- `action.run` starts an action from a shortcut, the CLI, or MCP.
+- Each name must be unique. An action can't start another action.
+
+HyprMac calls the function while loading the file and remembers its commands, so you see typos
+right away. The function can't query the state at the time you start it, such as which window is
+open.
+
 ## Commands for bind
 
 Each example shows the command name and all arguments. Place them after the key in `bind`. For
@@ -286,6 +354,7 @@ Directions are `"left"`, `"right"`, `"up"`, and `"down"`.
 | Command with sample values | Effect |
 | --- | --- |
 | `"window.focus", "left"` | Focus the neighbor on the left. You can also use `"next"` or a window ID. |
+| `"window.activate", "4711-1766500000-42"` | Bring any open window forward by its ID, even if it's minimized or tiling is paused. |
 | `"window.swap", "focused", "up"` | Swap with the tile above. |
 | `"window.move_monitor", "focused", "right"` | Move to the display on the right and follow the window. |
 | `"window.move", "focused", "code"` | Move to workspace `code`. |
@@ -307,7 +376,9 @@ increases to the right and y increases downward. On other displays, values can b
 | `"workspace.previous"` | Switch to the previous occupied workspace. |
 | `"workspace.last"` | Return to the last workspace you left, even if it's empty. |
 | `"workspace.set_rule", "code", "main", "master"` | Temporarily set the display and initial layout. All three values are required. |
-| `"workspace.clear_rule", "code"` | Temporarily release the display binding. |
+| `"workspace.clear_rule", "code"` | Temporarily remove the display binding and fixed app positions. |
+| `"workspace.set_apps", "code", "2:com.example.a,com.example.b+com.example.c"` | Replace the app rows of an existing workspace rule until reload. Commas separate rows and plus signs separate apps. The first row here is twice as tall. |
+| `"workspace.clear_apps", "code"` | Temporarily remove just the fixed app positions. |
 | `"layout.set", "master"` | Select `"master"` or `"dwindle"` on the active workspace. |
 | `"layout.ratio", 0.65` | Set the share of the main column or first Dwindle split to 65%. Allowed values range from `0.1` to `0.9`. |
 
@@ -332,6 +403,10 @@ successful file reload or restart. For permanent changes, use the declarations a
 
 | Command with sample values | Effect |
 | --- | --- |
+| `"launcher.show"` | Open or close the [global search](GettingStarted.md#global-search). |
+| `"launcher.list"` | List the search entries and their commands. |
+| `"action.run", "Calendar"` | Run a [named action](#actions-for-the-search). |
+| `"app.open", "com.apple.mail"` | Open an installed app by its bundle ID or bring it forward. |
 | `"config.reload"` | Reload the configuration immediately. |
 | `"app.login", true` | Open at login. Use `false` to disable it again. |
 | `"voice.status"` | Read dictation status without audio or text. |
@@ -384,7 +459,8 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"desktop.status"` | Query the state of the running app. |
 | `"events.since", 0` | Retrieve available events since the specified counter. |
 
-Keyboard shortcuts display no return values. For the last two queries, use
+Keyboard shortcuts display no return values. For queries such as `launcher.list`,
+`desktop.status` and `events.since`, use
 [CLI or MCP](GettingStarted.md#cli-and-mcp).
 
 ### HyprTerm
@@ -459,6 +535,10 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.effect", "confetti"` | Play an [effect](HyprAvatar.md#effects). Other values are `"fireworks"`, `"sparkle"`, `"pulse"`, `"spotlight"`, `"beam"` and `"snow"`. |
 | `"avatar.say", "Hallo zusammen!"` | Let the figure [speak](AvatarTalks.md#speech). |
 | `"avatar.silence"` | Stop speaking. |
+| `"avatar.console", "toggle"` | Open or close the [director’s console](HyprAvatar.md#directors-console). Other values are `"on"` and `"off"`. |
+| `"avatar.microphone", "toggle"` | Let the lips follow [the voice in the microphone](AvatarTalks.md#speak-through-the-figure) or stop that. Other values are `"on"` and `"off"`. |
+| `"avatar.voice.list"` | Read the models, voices and languages. |
+| `"avatar.voice.set", '{"voice":"Puck"}'` | Choose the [voice](AvatarTalks.md#voice), model, language or manner of speaking. |
 | `"avatar.voice.key"` | Ask for the key of the [voice](AvatarTalks.md#voice). |
 | `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` and `"surprise"`. |
 | `"avatar.mood", "happy"` | Choose a lasting [mood](HyprAvatar.md#mood). Other values are `"curious"`, `"serious"`, `"sad"`, `"sleepy"` and `"neutral"`. |
@@ -610,13 +690,14 @@ corresponding lines if you prefer two step sizes.
 
 | Available | Names |
 | --- | --- |
-| HyprMac | `option`, `bezier`, `bind`, `workspace`, `rule`, `live_resize`, `stream` |
+| HyprMac | `option`, `bezier`, `bind`, `action`, `run`, `workspace`, `rule`, `live_resize`, `stream` |
 | Helper functions | `pairs`, `ipairs`, `tostring`, `tonumber` |
 | Libraries | `math`, `string`, `table` |
 
 `require`, `dofile`, `os`, `io`, and `print` are unavailable. HyprMac collects only declarations
-when reading the file. A `bind` call expects a command name and fixed arguments. HyprMac
-currently has no support for Lua functions triggered by a keystroke or window event.
+when reading the file. A `bind` call expects a command name and fixed arguments. The function of an
+[action](#actions-for-the-search) also runs only while loading. HyprMac currently has no support
+for Lua functions triggered by a window event.
 
 The file can contain at most 256 KiB of Lua source. The declarations together must stay below 64
 KiB. HyprMac limits evaluation to one million Lua instructions and ends the process after two

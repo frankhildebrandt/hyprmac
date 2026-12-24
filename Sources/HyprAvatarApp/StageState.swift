@@ -29,6 +29,7 @@ package struct StageState: Codable, Equatable, Sendable {
   /// Stays when the light changes.
   package var photo: Photo?
   package private(set) var display: Display?
+  var projections: ProjectionCycle?
   package private(set) var timer: Countdown?
   package var deck: Deck?
   /// The stage before the first slide, as long as a talk is open.
@@ -44,7 +45,13 @@ package struct StageState: Codable, Equatable, Sendable {
   /// Missing for the usual look.
   package internal(set) var design: StageDesign?
   package private(set) var effect: Cue<Effect>?
+  /// The number of the last hard cut. Missing before the first one.
+  package private(set) var cut: Int?
   package var speech: Speech?
+  /// The voice that was chosen while the app was running. Missing for the one in the configuration.
+  package var voice: Voice?
+  /// The figure follows the voice in the microphone. Missing while it is off.
+  package var microphone: Bool?
   package internal(set) var camera: CameraShot
   /// The named light, as long as no single scene change has altered it.
   package internal(set) var light: String?
@@ -94,7 +101,10 @@ package struct StageState: Codable, Equatable, Sendable {
     case .setNotice: _ = try notify(NoticePatch(args[1]))
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
-    case .status, .say, .silence, .askForVoiceKey, .resetScene, .setPhoto, .removePhoto,
+    case .status, .say, .silence, .microphone, .console, .listVoices, .setVoice, .askForVoiceKey,
+      .resetScene,
+      .setPhoto,
+      .removePhoto,
       .setDisplay,
       .removeDisplay,
       .openDeck, .goDeck, .closeDeck, .exportFilm, .cancelFilm, .listProps,
@@ -109,9 +119,14 @@ package struct StageState: Codable, Equatable, Sendable {
     _ slide: Display?, timer start: Countdown.Start = .goesOn, now: Date = .now
   ) {
     timer = Countdown(slide, after: timer, start: start, now: now)
-    display = slide
+    var cycle = projections ?? ProjectionCycle()
+    display = cycle.show(slide, after: display, now: now)
+    projections = cycle
     makeWay()
   }
+
+  /// The change to this state is a hard cut.
+  mutating func cutHere() { cut = (cut ?? 0) + 1 }
 
   mutating func play(_ gesture: Gesture) {
     avatar.gesture = Cue(gesture, after: avatar.gesture)
@@ -151,9 +166,9 @@ package struct StageState: Codable, Equatable, Sendable {
     enter()
   }
 
-  /// Bring a saved scene up to date with the lights and add-ons of today.
+  /// Bring a saved scene up to date with the lights and add-ons of today. The microphone waits until somebody turns it on again.
   package mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
-    (notices, speech) = (nil, nil)
+    (notices, speech, microphone) = (nil, nil, nil)
     if let name = light, let current = try? lights.room(name) { room = current }
     refresh(addons)
   }
@@ -244,7 +259,7 @@ package struct StageState: Codable, Equatable, Sendable {
   /// The page and a client only need the place in the talk, not all of its slides. A card brings its design.
   package func message(now: Date = .now) throws -> Message {
     var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
-    message["opening"] = nil
+    for key in ["opening", "voice", "projections"] { message[key] = nil }
     message["deck"] = deck?.summary
     message["timer"] = timer?.message(now)
     message["design"] = design?.addon

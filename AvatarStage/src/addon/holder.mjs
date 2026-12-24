@@ -8,14 +8,16 @@ import { castOnFloor } from '../room/shadow.mjs'
 import { callClock } from './calls.mjs'
 import { free } from './free.mjs'
 
-export function holder({ create, parent, report, initial, light, isDrawn = false }) {
-  let wanted, shown, item = initial, failed = false, coming, isLoading = false
+export function holder({ create, parent, report, initial, light, onDrop, isDrawn = false }) {
+  let wanted, shown, item = initial, failed = false, coming, isLoading = false, generation = 0
   const bounds = new Box3(), shade = new Box3()
   show(initial)
 
   /** The initial item can come back and stays in memory. */
   function drop(gone) {
-    if (gone && gone !== initial) free(gone.root)
+    if (!gone || gone === initial) return
+    onDrop?.(gone)
+    free(gone.root)
   }
 
   function show(next, choice = wanted) {
@@ -66,7 +68,8 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
 
   /** What was shown before stays until the next item has loaded or failed. */
   async function load(source) {
-    const isWanted = () => source === wanted.source
+    const request = ++generation
+    const isWanted = () => request === generation && source === wanted.source
     isLoading = Boolean(source)
     try {
       const next = source ? await create(source) : initial
@@ -79,11 +82,11 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
   }
 
   /** Versions of the same add-on share their calls. The shown item keeps its own until the next has loaded. */
-  function set({ addon, source, calls = {} }, time) {
+  function set({ addon, source, space, calls = {} }, time) {
     const last = wanted
     const clock = last?.addon === addon ? last.clock : callClock()
     clock.set(calls, time)
-    wanted = { addon, source, calls, clock }
+    wanted = { addon, source, space, calls, clock }
     if (shown?.source === source) shown = wanted
     if (coming && coming.choice.source === source) coming.choice = wanted
     if (last?.source !== source) return load(source)
@@ -106,5 +109,6 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
     report(shown.source, error)
   }
   return { set, advance, calls, update, fail, again, leave, remove: () => drop(item), bounds, shade,
-    get item() { return item }, get isLoading() { return isLoading }, get isLeaving() { return Boolean(coming && item) } }
+    get item() { return item }, get space() { return item && shown?.space },
+    get isLoading() { return isLoading }, get isLeaving() { return Boolean(coming && item) } }
 }

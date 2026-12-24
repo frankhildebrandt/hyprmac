@@ -167,6 +167,7 @@ Blätterns. Ein neuer Vortrag oder das Schließen löscht diese Liste.
 | `functions` | Bis zu 32 Funktionen, bei jeder Art mit Code erlaubt. |
 | `scene` | Nur bei `room`: das Licht, mit dem der Raum erscheint. |
 | `space` | Nur bei `room`: der [freie Platz](#enge-räume) zwischen Wänden und Möbeln. |
+| `gestures`, `moods` | Nur bei `avatar`: die gemeinsamen Gesten und Stimmungen, die zur Figur passen, etwa `["nod", "wave"]`. Ohne Angabe sind es alle. |
 | `design` | Nur bei `design`, dann ohne `main` und `functions`: das [Aussehen der Karten](#ein-firmendesign). |
 
 Schreibe `prompt` für ein Modell, das die Requisite noch nie gesehen hat. Es
@@ -194,6 +195,26 @@ und Standardwert 1. Der Standard für `entries` muss bereits gültig sein, ohne
 Randabstände und mit `\n` als Trenner. `fill` benötigt bei jedem Aufruf die
 vollständige Liste. Ohne `behavior` behalten gleichnamige Funktionen ihre
 bisherige Bedeutung.
+
+### Knöpfe in Menü und Regie
+
+Was auf der Bühne steht, bringt seine Funktionen in Menü und
+[Regie](HyprAvatar.md#regie) mit. Die Parameter bestimmen, wie sie aussehen:
+
+| Parameter | Darstellung |
+| --- | --- |
+| Genau ein `enum`, sonst höchstens Zahlen | Ein Knopf je Wert. Die Zahlen behalten ihren letzten Wert. |
+| Nur ein `boolean` | Ein Schalter. |
+| Keine | Ein Knopf. |
+| Alles andere | Ein Formular, nur in der Regie unter **Feineinstellung**. |
+
+Bei einer Figur stehen die Werte eines `enum` mit dem Namen `gesture` bei den Gesten und
+die von `mood` bei den Stimmungen, jeweils vor den gemeinsamen. Eine eigene Geste ersetzt
+die gemeinsame mit demselben Namen. Passt eine gemeinsame nicht zur Figur, lass sie in
+`gestures` oder `moods` weg. Die beiden Listen ordnen nur die Auswahl und stehen auch in
+`avatar.addon.list`. `avatar.gesture` und `avatar.mood` nehmen weiterhin jeden Namen an.
+
+### Das Modul
 
 `main.js` baut die Requisite einmal auf und zeichnet danach nur noch:
 
@@ -497,7 +518,7 @@ Figur, sie liegt bei negativem `x`.
 | `armL`, `armR` | nach vorn, nach außen, Drehung, Ellbogen |
 | `handL`, `handR` | Finger krümmen, spreizen, Handgelenk beugen, drehen |
 | `mouth` | Öffnung ab 0, Breite um 1, Lächeln von -1 bis 1 |
-| `visemes` | Beim Sprechen Gewichte von 0 bis 1 je Mundform, sonst leer. Namen: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
+| `visemes` | Beim Sprechen Gewichte von 0 bis 1 je Mundform, sonst leer. Aus dem Mikrofon kommen nur `aa`, `E`, `I`, `O`, `U` und `SS`. Namen: `aa`, `E`, `I`, `O`, `U`, `AE`, `OE`, `UE`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR` |
 | `lids` | Schließen von 0 bis 1, Neigung in Grad |
 | `gills`, `tail` | Ausdruck von Axo: Heben und Spreizen, Schwingen und Heben |
 
@@ -627,6 +648,63 @@ export default function gallery({ THREE, shape, ease }) {
 - `avatar_use` mit `construct` kehrt zur leeren Bühne zurück, `axo` zur
   eingebauten Figur.
 
+### Projektor des Raums
+
+Ohne `projector` bleibt der cyanfarbene Standardprojektor. Für eine andere Farbe
+von Linse, Leuchten und Strahlen reicht `projector: { color }` im Rückgabewert
+des Moduls. Ändere die `THREE.Color` in `update` mit der Uhr des Raums
+(lineares RGB von 0 bis 1). Dieses Beispiel wechselt zwischen Cyan und Orange
+und liefert ein eigenes Gehäuse.
+
+```js
+export default function room({ THREE }) {
+  const root = new THREE.Group()
+  const color = new THREE.Color()
+  const model = new THREE.Group()
+  const metal = new THREE.MeshStandardMaterial({ color: 0x364459 })
+  const box = new THREE.Mesh(new THREE.BoxGeometry(.34, .1, .24), metal)
+  box.position.y = .05
+  model.add(box)
+  const outlet = new THREE.Vector3(.02, .1, 0)
+  const cool = new THREE.Color(0x49efff), warm = new THREE.Color(0xff9944)
+
+  function update(calls, time) {
+    color.lerpColors(cool, warm, .5 + .5 * Math.sin(time))
+  }
+  return { root, update, projector: { color, model, outlet } }
+}
+```
+
+Die Lichtkante aller vier [Projektionen](AvatarTalks.md#präsentationsdisplay)
+übernimmt beim Öffnen und Schließen die Farbe des Projektors. Die offene
+Folie behält ihre eigenen Farben. Der Raum braucht dafür keinen weiteren Code.
+
+`model` und `outlet` sind zusammen optional. Baue das Gehäuse in Metern um
+einen unveränderten Ursprung. Der Boden liegt bei `y = 0`, der Lichtaustritt
+oben bei `y = 0.04` bis `0.14`. Vom Austritt aus muss der Begrenzungsrahmen
+in beide x-Richtungen 5,6 bis 21 cm und in beide z-Richtungen 5,6 bis 16 cm
+reichen. Die Bühne setzt dort eine Linse mit 11,2 cm Durchmesser ein und
+bestimmt Position und Größe. Der Projektor erscheint und verschwindet mit der Glasplatte.
+
+Erzeuge für jede Rauminstanz ein separates Modell mit frischen Geometrien und
+Materialien. Hänge es nicht an `root`. Die Bühne übernimmt es, wärmt es nicht
+separat vor und gibt es beim Wechsel frei. Lass Modell und Austritt unverändert.
+Mit eigenem Modell erscheinen Gehäuse und Glas vor der Kulisse. Figur und
+Requisiten können sie weiterhin verdecken. Die Bühne zeichnet die Kulisse
+zuerst. Projektionen in Spiegeln und brechendem Glas des Raums enthalten
+deshalb weder Gehäuse noch Anzeige.
+
+Verwende höchstens 128 sichtbare Gruppen und Meshes mit insgesamt höchstens
+100.000 Eckpunkten. Für das Gehäuse gelten eigene Materialregeln. Nutze
+statische Geometrien und je Mesh ein deckendes `MeshStandardMaterial` oder
+`MeshBasicMaterial` mit normalem Tiefentest, ohne Texturen, eigene Shader
+oder Renderfunktionen.
+
+Bei ungültigen Angaben oder einem Fehler beim Zeichnen meldet die Bühne
+`Projector: …` unter der Raum-ID in `addonErrors` und verwendet für diesen
+Raum bis zum nächsten Laden den Standardprojektor. Der Raum läuft weiter.
+Der Modulcode selbst läuft ohne eigene Sandbox.
+
 ### Enge Räume
 
 `space` sagt der Bühne, wo Platz ist. Alle Felder sind optional und gelten in
@@ -634,13 +712,21 @@ Metern:
 
 | Feld | Bedeutung |
 | --- | --- |
-| `minX`, `maxX`, `minZ`, `maxZ` | Bereich, in dem die Figur stehen darf. Ein Ziel außerhalb lehnt `avatar_move` mit den erlaubten Werten ab. |
+| `minX`, `maxX`, `minZ`, `maxZ` | Bereich, in dem die Figur stehen darf. Ein Ziel außerhalb lehnt `avatar_move` mit den erlaubten Werten ab. `avatar_addon_list` nennt sie. |
 | `cameraDistance` | Größter Abstand der Kamera zu dem, was sie zeigt, von `1` bis `40`. |
 
 Betritt die Figur den Raum außerhalb des Bereichs, geht sie an den nächsten
 freien Platz. Würde die Kamera hinter einer Wand stehen, bleibt sie im erlaubten
 Abstand und nutzt einen größeren Blickwinkel. Ab etwa zwei bis drei Metern sieht
 das noch natürlich aus. Requisiten dürfen überall stehen.
+
+Liegt die Displaymitte außerhalb des Bewegungsbereichs oder liefert der Raum
+ein eigenes Projektormodell, zeichnet die Bühne transparente Requisiten vor
+der Folie mit einer festen Kontur. Bei `depthWrite: false` verdecken Pixel ab
+50 % Deckkraft die Folie vollständig.
+Das gilt für Basic-, Standard-, Lambert- und Phong-Materialien mit normaler
+Alpha-Mischung ohne Transmission. Schwächere Pixel und eigene Shader können
+hinter der Folie verschwinden.
 
 Kommt oder geht der Raum, zeigt die Bühne anderthalb Sekunden lang sein Bild auf der
 Holowand: Es baut sich auf oder zerbricht. Das klappt mit jedem Material, auch mit einem

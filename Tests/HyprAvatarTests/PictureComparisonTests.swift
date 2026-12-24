@@ -39,7 +39,7 @@ func aFaultyComparisonIsRejected(_ card: String) {
     "# New\n![Before](one.png)\n![After](two.png)\n\nIt is faster."
   }
   let slide = try #require(try DeckPlan(json).deck(pages: [], side: .right) { $0 }.slides.first)
-  #expect(slide.display.pictures == ["/talks/one.png", "/talks/two.png"])
-  #expect(slide.display.card?.pictures?.map(\.label) == ["Before", "After"])
-  #expect(slide.display.card?.text == "It is faster.")
+  #expect(slide.display?.pictures == ["/talks/one.png", "/talks/two.png"])
+  #expect(slide.display?.card?.pictures?.map(\.label) == ["Before", "After"])
+  #expect(slide.display?.card?.text == "It is faster.")
 }

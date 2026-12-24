@@ -17,6 +17,7 @@ struct MenuActions {
         MenuActions(
           title: text("Open Screen Recording Settings…"), args: ["app.screen_permissions"]))
     }
+    items.append(MenuActions(title: text("Search…"), args: ["launcher.show"]))
     items.append(
       MenuActions(
         title: enabled ? text("Pause Tiling") : text("Start Tiling"),

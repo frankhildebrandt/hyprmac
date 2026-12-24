@@ -27,6 +27,146 @@ struct WorkspaceConfigTests {
     #expect(settings.workspaceRules["7"]?.layout == .dwindle)
   }
 
+  @Test func statusReportsOrderedAppRowsWithEqualWeightsByDefault() throws {
+    var settings = Settings()
+    try reload(
+      """
+      workspace(6, {monitor = "portrait", apps = {
+        "com.example.a", "com.example.b", {"com.example.c", "com.example.d"}
+      }})
+      """, into: &settings)
+    let status = Desktop().workspaceRuleStatus(settings.workspaceRules, snapshot: nil)
+    #expect(
+      status["6"]?["apps"] as? [[String]]
+        == [["com.example.a"], ["com.example.b"], ["com.example.c", "com.example.d"]])
+    #expect(status["6"]?["weights"] as? [Double] == [1, 1, 1])
+  }
+
+  @Test func statusReportsTheDeclaredRelativeRowHeights() throws {
+    var settings = Settings()
+    try reload(
+      """
+      workspace(6, {monitor = "portrait", apps = {"a", "b", {"c", "d"}}, weights = {37, 37, 26}})
+      """, into: &settings)
+    let status = Desktop().workspaceRuleStatus(settings.workspaceRules, snapshot: nil)
+    #expect(status["6"]?["weights"] as? [Double] == [37, 37, 26])
+  }
+
+  @Test(arguments: ["", ", apps = {'a'}"])
+  func temporaryAppRowsKeepTheLuaWorkspacePriority(_ initial: String) throws {
+    var settings = Settings()
+    try reload(
+      """
+      workspace(6, {monitor = "main"\(initial)})
+      rule("a", "extra", false)
+      """, into: &settings)
+    if !initial.isEmpty { try settings.apply(["workspace.clear_apps", "6"]) }
+    try settings.apply(["workspace.set_rule", "6", "main", "dwindle"])
+    try settings.apply(["workspace.set_apps", "6", "a,b"])
+    var desktop = Desktop()
+    let area = CGRect(x: 0, y: 0, width: 900, height: 900)
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    for id in ["first", "second"] {
+      desktop.discover(id, on: "d", bundle: "a", title: "", frame: area, rules: settings.rules)
+    }
+    #expect(desktop.owner(of: "first") == "6")
+    #expect(desktop.owner(of: "second") == "extra")
+  }
+
+  @Test func aNewRuntimeWorkspaceRuleFollowsTheLuaWindowRules() throws {
+    var settings = Settings()
+    try reload(#"rule("a", "extra", false)"#, into: &settings)
+    try settings.apply(["workspace.set_rule", "6", "main", "dwindle"])
+    try settings.apply(["workspace.set_apps", "6", "a,b"])
+    var desktop = Desktop()
+    let area = CGRect(x: 0, y: 0, width: 900, height: 900)
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    desktop.discover("first", on: "d", bundle: "a", title: "", frame: area, rules: settings.rules)
+    #expect(desktop.owner(of: "first") == "extra")
+  }
+
+  @Test func appRowsFollowTheSameFirstMatchOrderAsTitleAndFloatingRules() throws {
+    var settings = Settings()
+    try reload(
+      """
+      rule("app", "", true, "Popup")
+      workspace(6, {monitor = "main", apps = {"app"}})
+      rule("app", "extra", false)
+      """, into: &settings)
+    var desktop = Desktop()
+    let area = CGRect(x: 0, y: 0, width: 900, height: 900)
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    for id in ["Popup", "first", "second"] {
+      desktop.discover(id, on: "d", bundle: "app", title: id, frame: area, rules: settings.rules)
+    }
+    #expect(desktop.current.floating["Popup"] == area)
+    #expect(desktop.owner(of: "first") == "6")
+    #expect(desktop.owner(of: "second") == "extra")
+  }
+
+  @Test func anEarlierTitleExceptionOnTheSameWorkspaceLeavesTheAppPlaceFree() throws {
+    var settings = Settings()
+    try reload(
+      """
+      rule("app", "", false, "Auxiliary")
+      workspace(6, {monitor = "main", apps = {"app"}})
+      """, into: &settings)
+    var desktop = Desktop()
+    let area = CGRect(x: 0, y: 0, width: 900, height: 900)
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    try desktop.execute(["workspace.focus", "6"])
+    desktop.discover(
+      "aux", on: "d", bundle: "app", title: "Auxiliary", frame: area, rules: settings.rules)
+    let data = try Snapshot(desktop: desktop, session: "boot", minimized: []).data()
+    desktop = try Snapshot.read(data, session: "boot").desktop
+    desktop.connect(
+      ["d": area], primary: "d", native: ["d": "work"], rules: settings.workspaceRules)
+    desktop.discover(
+      "aux", on: "d", bundle: "app", title: "New title", frame: area, rules: settings.rules)
+    try desktop.execute(["workspace.focus", "1"])
+    desktop.discover(
+      "first", on: "d", bundle: "app", title: "Document", frame: area, rules: settings.rules)
+    try desktop.execute(["workspace.focus", "6"])
+    #expect(desktop.frames(gap: 0)["first"] == CGRect(x: 0, y: 0, width: 900, height: 450))
+    #expect(desktop.frames(gap: 0)["aux"] == CGRect(x: 0, y: 450, width: 900, height: 450))
+  }
+
+  @Test(arguments: [
+    "apps = false", "apps = {}", "apps = {{}}", "apps = {'a', [3] = 'b'}",
+    "apps = {{'a', typo = 'b'}}", "apps = {{17}}", "apps = {'a+b'}", "apps = {'2:a'}",
+    "apps = {'a,b'}", "apps = {''}", "apps = {'com.*'}", "apps = {string.rep('x', 257)}",
+    "weights = {1}", "apps = {'a'}, weights = false", "apps = {'a'}, weights = {1, 2}",
+    "apps = {'a'}, weights = {'1'}", "apps = {'a'}, weights = {1, x = 1}",
+    "apps = {'a'}, weights = {0}", "apps = {'a'}, weights = {-1}",
+    "apps = {'a'}, weights = {math.huge}", "apps = {'a'}, weights = {0 / 0}",
+  ])
+  func invalidAppRowsKeepThePreviousAssignment(_ options: String) throws {
+    var settings = Settings()
+    try reload("workspace(6, {monitor = 'portrait', apps = {'app'}})", into: &settings)
+    let baseline = settings.workspaceRules
+    #expect(throws: CommandError.self) {
+      try reload("workspace(6, {monitor = 'main', \(options)})", into: &settings)
+    }
+    #expect(settings.workspaceRules == baseline)
+  }
+
+  @Test(arguments: [
+    "workspace(6, {monitor = 'portrait', apps = {'a', {'a', 'b'}}})",
+    """
+    workspace(6, {monitor = 'portrait', apps = {'a'}})
+    workspace(7, {monitor = 'main', apps = {'a'}})
+    """,
+  ])
+  func eachBundleCanHaveOnlyOneFixedPlace(_ source: String) throws {
+    var settings = Settings()
+    #expect(throws: CommandError.self) { try reload(source, into: &settings) }
+    #expect(settings.workspaceRules.isEmpty)
+  }
+
   @Test(arguments: [
     "workspace('', { monitor = 'main' })",
     "workspace(nil, { monitor = 'main' })",

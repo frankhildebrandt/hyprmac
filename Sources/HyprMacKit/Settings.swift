@@ -15,6 +15,7 @@ struct Settings: Codable {
   var bindings: [String: [String]] = [:]
   var rules: [Rule] = []
   var workspaceRules: [String: WorkspaceRule] = [:]
+  var actions: [NamedAction] = []
 
   func streams(_ id: String, bundle: String, in desktop: Desktop) -> Bool {
     guard capturedApps.contains(bundle), max(animation.layout, animation.move, animation.resize) > 0
@@ -30,6 +31,7 @@ struct Settings: Codable {
     if FileManager.default.fileExists(atPath: url.path) {
       for fields in try Lua.read(url) { try next.apply(fields) }
     }
+    try next.checkActionBindings()
     self = next
   }
 
@@ -37,14 +39,24 @@ struct Settings: Codable {
     switch (fields.first, fields.count) {
     case ("workspace.clear_rule", 2):
       workspaceRules[fields[1]] = nil
-    case ("workspace", 4), ("workspace.set_rule", 4):
+    case ("workspace.clear_apps", 2):
+      workspaceRules[fields[1]]?.apps = nil
+    case ("workspace.set_apps", 3):
+      let name = fields[1]
+      guard var rule = workspaceRules[name] else { throw CommandError("Unknown workspace rule") }
+      rule.apps = try appRows(fields[2], for: name)
+      workspaceRules[name] = rule
+    case ("workspace", 4...5), ("workspace.set_rule", 4):
       let name = fields[1]
       try WorkspaceRule.validateName(name)
       if fields[0] == "workspace", workspaceRules[name] != nil {
         throw CommandError("Duplicate workspace name: " + name)
       }
       guard let layout = Layout(rawValue: fields[3]) else { throw CommandError("Invalid layout") }
-      workspaceRules[name] = try WorkspaceRule(monitor: fields[2], layout: layout)
+      var rule = try WorkspaceRule(monitor: fields[2], layout: layout)
+      rule.ruleIndex = workspaceRules[name]?.ruleIndex ?? rules.count
+      rule.apps = fields.count == 5 ? try appRows(fields[4], for: name) : workspaceRules[name]?.apps
+      workspaceRules[name] = rule
     case ("stream", 2), ("live_resize", 2):
       try Command.validateBundle(fields[1])
       if fields[0] == "stream" {
@@ -87,6 +99,8 @@ struct Settings: Codable {
         throw CommandError("Duplicate key binding")
       }
       bindings[key] = command
+    case ("action", 3...):
+      try addStep(Array(fields.dropFirst(2)), toAction: fields[1])
     case ("rule", 4...5):
       guard !fields[1].isEmpty, let floating = Bool(fields[3]) else {
         throw CommandError("Invalid rule")
@@ -97,5 +111,13 @@ struct Settings: Codable {
           workspace: fields[2].isEmpty ? nil : fields[2], floating: floating))
     default: throw CommandError("Invalid declaration: " + fields.joined(separator: " "))
     }
+  }
+
+  private func appRows(_ value: String, for name: String) throws -> WorkspaceApps {
+    let others = workspaceRules.filter { $0.key != name }.values.compactMap(\.apps)
+    let rows = try AppRow.parse(value, excluding: Set(others.flatMap(\.rows).flatMap(\.apps)))
+    let listed = Set(rows.flatMap(\.apps))
+    let earlier = rules.prefix(workspaceRules[name]?.ruleIndex ?? rules.count)
+    return WorkspaceApps(rows: rows, precedingRules: earlier.filter { listed.contains($0.bundle) })
   }
 }

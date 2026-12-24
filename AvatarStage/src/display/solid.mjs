@@ -35,8 +35,9 @@ const fragmentShader = `
   }`
 
 /** How far the blocks have come out. A detail and the way to another slide need the flat glass. */
-export const emergence = ({ alpha, fraction, outgoing, view }) =>
-  smoothstep(alpha, .8, 1) * (outgoing ? smoothstep(fraction, .7, 1) : 1) * smoothstep(view.size, .9, 1)
+export const emergence = ({ alpha, reveal = alpha, retire = 0, fraction, outgoing, view }) =>
+  smoothstep(reveal, .8, 1) * (1 - smoothstep(retire, 0, .18))
+    * (outgoing ? smoothstep(fraction, .7, 1) : 1) * smoothstep(view.size, .9, 1)
 
 /** Whose blocks are visible and how far. During a change those of the last slide sink first. */
 export function standing(now) {

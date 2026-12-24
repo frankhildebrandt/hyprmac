@@ -51,8 +51,8 @@ private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
       send: { _ in
         (try JSONEncoder().encode(["audioContent": hum.wav.base64EncodedString()]), 200)
       }, listen: { _, _ in [] })
-    voice.use(try GoogleVoice("de-DE-Chirp3-HD-Kore"))
-    if !isSilent { voice.unlock("secret") }
+    voice.use(try Voice("de-DE-Chirp3-HD-Kore"))
+    if !isSilent { voice.unlock([.cloud: "secret"]) }
     let lights = LightTable()
     var store = AddonStore(addons)
     _ = try store.load()
@@ -112,6 +112,56 @@ func aFilmHasItsShapeItsSlidesAndItsSoundAtTheRightTime() async throws {
   let speaking = try await film.picture(at: 3.4)
   #expect(subtitle(first) < 10)
   #expect(subtitle(speaking) > 60)
+}
+
+/// The second slide begins between the last picture of one second and the first one of the next.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aSlideBetweenTwoPortionsOfTheFilmIsNotLost() async throws {
+  let set = try Location()
+  defer { set.close() }
+  let film = try await set.shoot(
+    #"{"transition":"cut","slides":[{"file":"/slides/red.png","seconds":2.95},{"file":"/slides/blue.png","seconds":2,"commands":[["avatar.camera","wide"]]}]}"#,
+    FilmFormat(width: 640, height: 360, fps: 12), isSilent: true)
+  let color = try #require(try await film.picture(at: 4.5).colorAt(x: 420, y: 160))
+  #expect(color.blueComponent > 0.8 && color.redComponent < 0.2, "\(color)")
+}
+
+/// The prop of the first slide leaves, another one walks in with the figure, and nobody sees how.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aCutShowsTheWholeNextSceneAtOnce() async throws {
+  let set = try Location()
+  defer { set.close() }
+  for (id, color) in [("pink", "0xff00ff"), ("lime", "0x00ff00")] {
+    try set.install(
+      id,
+      module: """
+        export default ({ THREE }) => {
+          const root = new THREE.Group()
+          root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: \(color) })))
+          root.children[0].position.y = 0.5
+          return { root }
+        }
+        """)
+  }
+  let film = try await set.shoot(
+    #"{"slides":[{"cut":true,"seconds":1,"commands":[["avatar.prop.set",{"id":"pink"}]]},{"cut":true,"seconds":1,"commands":[["avatar.prop.remove","pink"],["avatar.prop.set",{"id":"lime"}],["avatar.move",-1,0]]}]}"#,
+    FilmFormat(width: 480, height: 320, fps: 12), isSilent: true)
+  #expect(film.seconds == 2)
+  func colors(at time: Double) async throws -> (pink: Int, lime: Int) {
+    let picture = try await film.picture(at: time)
+    return (
+      picture.count { $0 > 0.7 && $1 < 0.5 && $2 > 0.7 },
+      picture.count { $0 < 0.7 && $1 > 0.7 && $2 < 0.5 }
+    )
+  }
+  let (first, before, after, last) = (
+    try await colors(at: 0.01), try await colors(at: 0.95), try await colors(at: 1.01),
+    try await colors(at: 1.95)
+  )
+  #expect(first.pink > 300 && before.pink > 300 && before.lime == 0)
+  #expect(
+    after.pink == 0 && after.lime > 300 && abs(after.lime - last.lime) < after.lime / 20,
+    "\(after) \(last)")
 }
 
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
@@ -198,6 +248,41 @@ extension NSBitmapImageRep {
         }
     }
   }
+}
+
+/// At the same instant the rising rows cover the lower part of the slide at both frame rates.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aScanBeginsAtTheBottomAtBothFilmRates() async throws {
+  for fps in [12, 30] {
+    let set = try Location()
+    defer { set.close() }
+    let film = try await set.shoot(
+      #"{"projection":"scan","slides":[{"file":"/slides/red.png","seconds":1.8}]}"#,
+      FilmFormat(width: 640, height: 360, fps: fps))
+    let midway = try await film.picture(at: 5.0 / 6)
+    let open = try await film.picture(at: 1.7)
+    func red(_ image: NSBitmapImageRep, _ y: Int) throws -> Bool {
+      let color = try #require(image.colorAt(x: 450, y: y))
+      return color.redComponent > 0.8 && color.blueComponent < 0.2
+    }
+    #expect(try !red(midway, 90))
+    #expect(try red(midway, 210))
+    #expect(try red(open, 90))
+    #expect(try red(open, 210))
+  }
+}
+
+/// At 12 fps the cue falls between the last picture in the first batch and the next batch.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aProjectionBetweenFilmBatchesReachesTheNextPicture() async throws {
+  let set = try Location()
+  defer { set.close() }
+  let film = try await set.shoot(
+    #"{"slides":[{"file":"/slides/red.png","seconds":0.99},{"file":"/slides/blue.png","side":"left","projection":"scan","seconds":3.5}]}"#,
+    FilmFormat(width: 640, height: 360, fps: 12))
+  let slide = try await film.picture(at: 4)
+  let blue = try #require(slide.colorAt(x: 190, y: 170))
+  #expect(blue.blueComponent > 0.8 && blue.redComponent < 0.2, "\(blue)")
 }
 
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))

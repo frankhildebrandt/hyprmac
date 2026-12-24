@@ -65,6 +65,51 @@ zum momentan aktiven regulären Schreibtisch des Zielmonitors.
   wenn `portrait` keinen eindeutigen Treffer hat. Sobald das Ziel wieder
   verfügbar ist, gelten erneut dieselben Regeln für Sichtbarkeit und Verlauf.
 
+## Feste App-Plätze
+
+Mit [`apps` in Lua](Lua.md#feste-app-plätze) gibst du einem Workspace
+eine feste Reihenfolge. Das erste passende Fenster pro Bundle-ID erhält
+einen freien Platz. Dafür müssen Quell- und Zielschreibtisch aktiv sein.
+Ist der Platz belegt oder unerreichbar, gelten die normalen Fensterregeln
+einschließlich Floating. Bereits bekannte Fenster bleiben beim Neuladen
+auf ihrem bisherigen Workspace.
+
+Erhält eine App erstmals einen festen Platz, berücksichtigt HyprMac auch
+bei bekannten Fenstern die davor stehenden Ausnahmen. Ein früherer Treffer
+bleibt gültig. Offene Fälle prüft HyprMac beim nächsten Fensterabgleich
+vor den neuen Fenstern. Spätere Titeländerungen ändern die Entscheidung
+nicht. So kann ein Hilfsfenster auf demselben Workspace bleiben, ohne
+dem Hauptfenster den Platz zu nehmen.
+
+- **Dwindle** ordnet die belegten Reihen von oben nach unten und die Fenster
+  darin von links nach rechts an. Die Reihen teilen sich die Höhe nach Abzug
+  der Abstände gemäß `weights`. Innerhalb einer Reihe sind die Spalten
+  anfangs gleich breit. Ist eine feste Teilung bereits schmaler als zehn
+  Prozent, kannst du sie weiter verkleinern. Die [Mindestgrößen](#mindestgrößen) gelten weiterhin.
+- **Weitere Fenster** auf diesem Workspace teilen sich den Bereich unter
+  den festen Reihen. Dieser Bereich erhält das Durchschnittsgewicht der
+  belegten Reihen. Dort kannst du Kacheln wie gewohnt tauschen und teilen.
+  Sind alle festen Plätze leer, steht dafür die ganze Fläche zur Verfügung.
+- **Fokus und Größe** ändern die Zuordnung nicht. Trennlinien lassen sich
+  verschieben. Bei gleicher Belegung und Gewichtung bleiben die Größen
+  auch nach einem Reload erhalten. Tauschen und Ablegen innerhalb des
+  Workspaces können eine feste Kachel weder ersetzen noch teilen.
+- **Verschieben und Floating** geben den Platz frei. Auch beim Schließen
+  kann ein weiteres passendes Fenster auf diesem Workspace nachrücken.
+  Ein ausgeblendetes, selbst minimiertes oder vorübergehend vom Tiling
+  ausgenommenes Fenster gibt nur die Fläche bis zur Rückkehr frei.
+  Ziehen, `window.resize_step` und `layout.ratio` ändern die sichtbaren
+  Teilungen. Kehrt das Fenster zurück, erhält es seinen bisherigen Anteil.
+  Die übrigen Reihen und Spalten behalten ihr neues Verhältnis zueinander.
+- **Master** behält seine eigene Reihenfolge. Wechselst du zurück zu Dwindle,
+  gelten wieder die festen Plätze.
+
+Für einen Neustart innerhalb derselben macOS-Sitzung merkt sich HyprMac
+bei Fenstern der gelisteten Apps auf diesem Workspace die Bundle-ID und
+ob eine frühere Fensterregel gegriffen hat. Die Liste der Plätze stammt
+weiterhin aus der Konfiguration. Nach einem Neustart von macOS füllen neu
+erkannte Fenster die Plätze erneut.
+
 ## Navigation auf dem aktuellen Schreibtisch
 
 **Weiter** und **Zurück** durchlaufen nur die belegten HyprMac-Workspaces
@@ -157,8 +202,9 @@ belegen. Braucht es selbst mindestens 700, wird von oben nach unten geteilt.
 
 ## Direkte Manipulation
 
-Dwindle teilt beim Öffnen den Bereich des fokussierten Fensters. Die automatische
-Achse richtet sich nach dem Seitenverhältnis und lässt sich manuell ändern.
+Ohne [feste App-Plätze](#feste-app-plätze) teilt Dwindle beim Öffnen den
+Bereich des fokussierten Fensters. Die automatische Achse richtet sich
+nach dem Seitenverhältnis und lässt sich manuell ändern.
 Die Anordnung im jeweils anderen Layout bleibt bei einem Tausch oder
 beim Umordnen im selben Workspace erhalten.
 
@@ -189,7 +235,8 @@ bestimmt, welche Nachbarn bereits während des Ziehens mitwachsen.
 
 ## Vorlagen
 
-Die aktuelle [Lua-Konfiguration](Lua.md) legt Monitor und Startlayout fest.
+Die [Lua-Konfiguration](Lua.md) legt Monitor, Startlayout und auf Wunsch
+feste App-Plätze fest.
 Vorlagen mit Arbeitsverzeichnis und automatisch geöffneten Anwendungen sind
 ein Entwurf für später. Nur die ausdrückliche Erstellung eines Workspaces
 aus einer Vorlage soll Startbefehle ausführen. Beim erneuten Laden, Wechseln

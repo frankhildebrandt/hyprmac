@@ -7,7 +7,7 @@ extension StageState {
   /// The current slide starts now. Rehearsal and skipped slides use the same planned times as a film.
   mutating func direct(
     _ deck: Deck, after last: Int, lights: LightTable, addons: [String: Addon], now: Date,
-    lengths: [String: Double], visible: [Prop]
+    lengths: [Line: Double], visible: [Prop]
   ) -> [String] {
     var problems: [String] = []
     let index = deck.index

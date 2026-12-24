@@ -22,6 +22,14 @@ bezier(0.25, 0.1, 0.25, 1)
 -- Replace this example UUID with a display key from hyprmacctl desktop status.
 -- workspace(7, { monitor = "6981B4D4-97A6-433A-BED6-B0D08FDDF971" })
 
+-- Optional Dwindle rows. Put rule() exceptions first and replace the sample bundle IDs.
+-- Omit weights for equal heights. Empty positions use no space.
+-- workspace(6, {
+--   monitor = "portrait",
+--   apps = {"com.example.a", "com.example.b", {"com.example.c", "com.example.d"}},
+--   weights = {37, 37, 26}
+-- })
+
 -- Only bindings in your active config.lua reserve global shortcuts.
 -- HyprVoice owns press and release. In ~/.config/hyprvoice/config.lua (voice.lua):
 -- bind("rightalt", "voice.hold")
@@ -29,7 +37,7 @@ bezier(0.25, 0.1, 0.25, 1)
 -- bind("ctrl+alt+cmd+v", "voice.settings")
 -- Optional HyprAvatar shortcuts. The first one launches the app if needed.
 -- bind("ctrl+alt+cmd+a", "avatar.activate")
--- bind("ctrl+alt+cmd+p", "avatar.gesture", "present")
+-- bind("ctrl+alt+cmd+g", "avatar.gesture", "present")
 local step = 40
 for _, direction in ipairs({"left", "right", "up", "down"}) do
   bind("ctrl+alt+" .. direction, "window.focus", direction)
@@ -46,6 +54,18 @@ end
 bind("ctrl+alt+tab", "workspace.next")
 bind("ctrl+alt+shift+tab", "workspace.previous")
 bind("ctrl+alt+space", "workspace.last")
+
+-- Search all windows, Lua actions, browser tabs and apps.
+bind("ctrl+alt+cmd+p", "launcher.show")
+
+-- Optional named actions for the search. A function may run several commands in order.
+-- action("Morning", function()
+--   run("workspace.focus", 1)
+--   run("app.open", "com.apple.mail")
+-- end)
+-- action("Stats", "app.open_terminal_tool", "stats")
+-- An action can have a shortcut too.
+-- bind("ctrl+alt+cmd+m", "action.run", "Morning")
 
 bind("cmd+ctrl+alt+right", "desktop.reveal", "toggle")
 bind("ctrl+alt+d", "layout.set", "dwindle")

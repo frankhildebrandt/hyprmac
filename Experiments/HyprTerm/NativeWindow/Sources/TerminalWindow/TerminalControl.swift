@@ -19,12 +19,9 @@ import HyprIPC
     request: @escaping @MainActor @Sendable (Command) -> Bool
   ) throws {
     let directory = Endpoint.terminal(getpid()).directory(session: session)
-    let actions =
-      Command.actions + TerminalViewCommand.actions + TerminalSessionCommand.actions
-      + TerminalWindowCommand.actions + [TerminalScrollCommand.action]
-      + UpdateCommand.actions("terminal")
+    let actions = Command.publicActions + TerminalWindowCommand.actions
     server = try LocalServer(directory: directory, temporary: true) { line in
-      Wire.reply(line, commands: actions) { args in
+      Wire.reply(line, commands: actions, app: .terminal) { args in
         if let update = try UpdateCommand(args, domain: "terminal") {
           return try DispatchQueue.main.sync { try AppUpdates.shared.perform(update) }
         }

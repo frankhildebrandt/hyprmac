@@ -23,6 +23,11 @@ export const shots = {
 /** Half the visible height at a distance of one metre, for the usual lens and the widest one. */
 const slope = Math.tan(degToRad(13)), widest = Math.tan(degToRad(40))
 
+/** The camera looks down a little, so what hangs above the figure is nearer by this. */
+const nearer = .35
+/** The width above the figure that the widest lens shows at the greatest distance of a room. */
+export const sight = (limit, aspect) => 2 * (limit - nearer) * widest * aspect
+
 /** The unit vector from the subject to the camera. */
 function direction({ side, above }) {
   const yaw = degToRad(side), pitch = degToRad(above)
@@ -67,8 +72,8 @@ function fit(points, axis, toCamera, tangent) {
 }
 
 /**
- * The nearest framing that holds the figure and all props, with a margin around them. In front of a
- * photo they stand at the lower edge, where its ground usually is.
+ * The nearest framing that holds the figure and all props, with a margin around them. The distance counts from
+ * the figure. In front of a photo they stand at the lower edge, where its ground usually is.
  */
 function group(shot, { subject, aspect, figureHeight, props, hasPhoto }) {
   const toCamera = direction(shot)
@@ -79,8 +84,9 @@ function group(shot, { subject, aspect, figureHeight, props, hasPhoto }) {
   const along = fit(points, up, toCamera, slope / margin)
   const distance = Math.max(across.distance, along.distance)
   const height = hasPhoto ? along.center + slope / margin * (distance - along.distance) : along.center
-  const focus = right.multiplyScalar(across.center).addScaledVector(up, height)
-  return { ...shot, focus, distance, slope }
+  const depth = toCamera.dot(new Vector3(subject.x, 0, subject.z))
+  const focus = right.multiplyScalar(across.center).addScaledVector(up, height).addScaledVector(toCamera, depth)
+  return { ...shot, focus, distance: distance - depth, slope }
 }
 
 /** In a small room the camera stays within the limit and uses a wider lens, so that everyone remains visible. */
@@ -167,12 +173,13 @@ export function framing(camera) {
     const present = [hasPhoto, ...props.map(({ id }) => id).sort()].join()
     if (name === 'auto' && present !== members) depart(time)
     members = present
-    const scene = { subject, aspect, figureHeight, props, hasPhoto }
     const isGroup = name === 'auto' && (hasPhoto || props.length)
-    const target = isGroup ? inside(group(shots.auto, scene), limit, scene)
-      : inside(portrait(shots[name], scene), limit, { ...scene, props: [] })
-    shown = from ? blend(from, target, smootherstep(time - start, 0, change)) : target
-    const view = yielding(glide.along(shown, time, hasPhoto), { ...uncovered, ...covered }, { ...scene, props: isGroup ? props : [] })
+    const scene = { subject, aspect, figureHeight, props: isGroup ? props : [], hasPhoto }
+    const shot = isGroup ? group(shots.auto, scene) : portrait(shots[name], scene)
+    const aim = glide.along(inside(shot, limit, scene), time, hasPhoto)
+    const target = yielding(aim, { ...uncovered, ...covered }, scene)
+    const view = from ? blend(from, target, smootherstep(time - start, 0, change)) : target
+    shown = view
     camera.position.copy(direction(view)).multiplyScalar(view.distance).add(view.focus)
     camera.fov = 2 * radToDeg(Math.atan(view.slope))
     camera.aspect = aspect

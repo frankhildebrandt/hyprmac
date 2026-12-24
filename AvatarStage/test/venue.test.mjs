@@ -89,3 +89,35 @@ test('the fog that a room gives to its parent covers the stage only while the ro
   assert.equal(scene.fog, null)
   root.removeEventListener('added', enter)
 })
+
+test('the walking limits belong to the room on view through loading, failure and the wall transition', async () => {
+  const scene = new Scene(), wall = backdrop(scene), place = venue(scene, wall)
+  const gallery = { minZ: -1 }, hallSpace = { minZ: -4 }
+  const pending = Promise.withResolvers(), errors = []
+  const create = async source => {
+    if (source === 'hall') return pending.promise
+    if (source === 'broken') throw new Error('missing room')
+    return { root: hall() }
+  }
+  const items = holder({ create, parent: place.body, light: place, report: source => errors.push(source) })
+  const use = (source, space) => items.set({ addon: source ?? 'construct', source, space }, 0)
+  const limits = time => {
+    if (!items.isLoading) wall.set({ backdrop: 'holodeck' }, time, undefined, items.isLeaving && !place.isLeaving ? place.body : undefined)
+    items.advance(time)
+    return items.space
+  }
+  await use('gallery', gallery)
+  assert.deepEqual(limits(0), gallery)
+  await use('broken', hallSpace)
+  assert.deepEqual(errors, ['broken'])
+  assert.deepEqual(limits(1), gallery)
+  const loading = use('hall', hallSpace)
+  assert.deepEqual(limits(2), gallery)
+  pending.resolve({ root: hall() })
+  await loading
+  assert.deepEqual(limits(3), gallery)
+  assert.deepEqual(limits(3 + falling), hallSpace)
+  await use(undefined)
+  assert.deepEqual(limits(7), hallSpace)
+  assert.equal(limits(7 + falling), undefined)
+})

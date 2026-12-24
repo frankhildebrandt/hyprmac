@@ -12,14 +12,17 @@ struct PictureStore: Sendable {
 
   static let types = [
     "jpg": "image/jpeg", "png": "image/png", MovieSource.type: "application/octet-stream",
+    SongSource.type: "application/json",
   ]
   private static let maxPixels = 3840
   private static let maxBytes = 200 << 20
 
   private let directory: URL
   private let prefix: String
+  private let place: Place
 
   init(_ pictures: URL, _ place: Place) {
+    self.place = place
     directory = pictures.appending(path: place.rawValue)
     prefix = "/\(place.rawValue)/"
   }
@@ -36,22 +39,39 @@ struct PictureStore: Sendable {
     return try save(image, as: type, id)
   }
 
-  /// A picture as it is or a movie as a clip. The same unchanged movie is read only once.
+  /// A picture as it is, a movie as a clip or the wave of a song. Only slides show songs.
   func take(_ path: String) throws -> String {
-    guard MovieClip.isMovie(path) else { return try takePicture(path) }
+    if MovieClip.isMovie(path) {
+      return try takeOnce(path) { file, id in
+        let clip = try MovieClip(file)
+        return (MovieSource.name(id, seconds: clip.header.seconds), try clip.encoded)
+      }
+    }
+    if place == .slides, SoundWave.isSound(path) {
+      return try takeOnce(path) { file, id in
+        let wave = try SoundWave(file)
+        return (SongSource.name(id, seconds: wave.seconds), try JSONEncoder().encode(wave))
+      }
+    }
+    return try takePicture(path)
+  }
+
+  /// The same unchanged file is read only once.
+  private func takeOnce(
+    _ path: String, read: (_ file: URL, _ id: String) throws -> (name: String, content: Data)
+  ) throws -> String {
     let file = URL(filePath: path).resolvingSymlinksInPath()
     guard FileManager.default.fileExists(atPath: file.path) else {
-      throw CommandError("Cannot read a movie in " + path)
+      throw CommandError("Cannot find " + path)
     }
     let values = try file.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
     let version =
       "\(path)|\(values.fileSize ?? 0)|\(values.contentModificationDate ?? .distantPast)"
     let id = Self.digest(Data(version.utf8))
     if let source = known(id) { return source }
-    let clip = try MovieClip(file)
-    let name = MovieSource.name(id, seconds: clip.header.seconds)
+    let (name, content) = try read(file, id)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    try clip.write(to: directory.appending(path: name))
+    try content.write(to: directory.appending(path: name), options: .atomic)
     return prefix + name
   }
 

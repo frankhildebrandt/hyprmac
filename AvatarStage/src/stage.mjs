@@ -8,10 +8,11 @@ import { free } from './addon/free.mjs'
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
+import { roomItem } from './addon/room-item.mjs'
 import { sizeOf } from './addon/size.mjs'
 import { venue } from './addon/venue.mjs'
 import { warmer } from './addon/warm.mjs'
-import { across, body, framing, surroundings, usualHeight } from './camera.mjs'
+import { across, body, framing, sight, surroundings, usualHeight } from './camera.mjs'
 import { display } from './display/display.mjs'
 import { effects } from './effects/effects.mjs'
 import { figure } from './figure/figure.mjs'
@@ -45,15 +46,16 @@ export function stage(canvas, report, measured) {
   const addons = loader(undefined, prepare), { create } = addons
   const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const place = venue(set.scene, set.wall)
-  const scenery = holder({ create: source => create(source, place.body), report, parent: place.body, light: place })
-  const furniture = props(set.scene, { create, report })
-  const screen = display(set.scene, report, uploading(renderer))
-  const news = notices(set.scene)
-  const captions = subtitle(set.scene), cube = seat(set.scene)
-  const acting = performer(), special = effects(set.scene)
+  const createRoom = async source => roomItem(await create(source, place.body), source, report)
+  const scenery = holder({ create: createRoom, report, parent: place.body, light: place, onDrop: room => room.release() })
+  const furniture = props(set.actors, { create, report })
+  const screen = display(set.presentation, report, uploading(renderer))
+  const news = notices(set.presentation)
+  const captions = subtitle(set.presentation), cube = seat(set.actors)
+  const acting = performer(), special = effects(set.particles)
   const frame = framing(camera), tall = follow(usualHeight, .8), speaking = follow(0, .9)
 
-  let photo, isAuto, home, idle, resident
+  let photo, isAuto, isCropped, limit, home, idle, resident
   prepareStage()
 
   function prepare(root, predecessor, source) {
@@ -75,12 +77,14 @@ export function stage(canvas, report, measured) {
   function show(state, time) {
     photo = state.photo
     isAuto = state.camera === 'auto'
+    isCropped = !isAuto && state.camera !== 'wide'
+    limit = state.place.space?.cameraDistance
     set.set(state.room, photo)
     home = state.avatar
     set.wall.stand(home, time)
     acting.set(state.avatar, time, state.speech)
-    speaking.go(state.speech ? 1 : 0, time, state.speech ? .9 : settling)
-    frame.set(state.camera, time, state.place.space?.cameraDistance)
+    speaking.go(state.speech && state.speech.subtitles !== false ? 1 : 0, time, state.speech ? .9 : settling)
+    frame.set(state.camera, time, limit)
     frame.ride(Boolean(state.deck), time)
     actor.set(state.figure, time)
     idle = hasTime(state) ? state : undefined
@@ -130,9 +134,9 @@ export function stage(canvas, report, measured) {
     return { step, pose: attend(towardsAudience(pose, step.yaw - walked.yaw, aim?.look ?? 0), aim, height) }
   }
 
-  /** What notices and words cover. Below a display or in a tall window the words would stand in front of the figure. */
+  /** Keep spoken words clear of the projector, and of the figure in a narrow window. */
   function covered(time, aspect) {
-    const isBelow = isAuto && (aspect < 1 || screen.attention?.above)
+    const isBelow = isAuto && (aspect < 1 || !screen.space.isEmpty())
     return { ...news.covered(time, aspect), bottom: isBelow ? speaking.at(time) * footing(aspect) : 0 }
   }
 
@@ -143,27 +147,31 @@ export function stage(canvas, report, measured) {
     const { pose, step, busy, words } = acting.at(time, news.feeling(time))
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
-    /** The display does not follow a figure that is still on its way back to it. */
-    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, aspect, height)
     if (!scenery.isLoading) set.change(time, scenery.isLeaving && !place.isLeaving ? place.body : undefined)
     scenery.advance(time)
     scenery.update(scenery.calls(time), time)
+    /** The display does not follow a figure that is still on its way back to it. */
+    const anchor = step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position
+    screen.draw(time, anchor, height,
+      { aspect, sight: limit && sight(limit, aspect), isCropped, room: scenery.space, projector: scenery.item?.projector })
     furniture.draw(time)
     const boxes = furniture.boxes()
-    const seen = screen.space.isEmpty() ? boxes : [...boxes, { id: `display ${screen.side}`, box: screen.space, margin: screen.margin }]
+    const seen = [...boxes, ...screen.boxes()]
     tall.go(height, time)
     const around = step.isRoaming ? [{ id: 'way', box: surroundings(home, wandering(), height) }] : []
     frame.place(step.isRoaming ? home : mark.position, time, aspect, tall.at(time), [...seen, ...around], Boolean(photo), covered(time, aspect))
     cube.draw(step.seat, time)
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', isAuto && seen.length > 0)
-    captions.draw(words, camera, across(body(mark.position, height), camera), time)
+    captions.draw(words?.isCaptioned ? words : undefined, camera, across(body(mark.position, height), camera), time)
     actor.update({ ...present(step, pose, busy, height), calls: actor.calls(time) }, time)
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
-    set.draw(time, shades.filter(shade => !shade.isEmpty()), {
+    const render = () => set.draw(time, shades.filter(shade => !shade.isEmpty()), {
+      display: screen.foreground, litDisplay: screen.hasHousing, venue: place.body,
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(accompany(room, mark.position), time, subject),
     })
+    screen.render(render)
   }
 
   /** One add-on that cannot be drawn does not take the others along. */
@@ -178,11 +186,16 @@ export function stage(canvas, report, measured) {
   /** Wait until every requested add-on and picture is there or has failed. The answer tells whether a movie needs another picture. */
   const settled = async () => (await Promise.all([addons.settled(), set.settled(), screen.settled()])).some(Boolean)
 
+  /** The movies on the stage do not move on with its time. */
+  function postpone(seconds) {
+    for (const place of [set, screen]) place.postpone(seconds)
+  }
+
   /** Build an add-on before it is needed and tell its size. */
   async function measure(source) {
     const { root } = await addons.create(source), size = sizeOf(root)
     free(root)
     return size
   }
-  return { show, draw, resize, settled, measure }
+  return { show, hear: acting.hear, draw, resize, settled, postpone, measure }
 }

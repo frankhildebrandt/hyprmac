@@ -9,15 +9,33 @@ beschrieben. Dort findest du auch [Effekte](HyprAvatar.md#effekte) und
 ## Präsentationsdisplay
 
 Eine Glasplatte neben der Figur zeigt Folien, Diagramme und Screenshots in ihren
-eigenen Farben. In einem hochkanten Fenster schwebt sie über der Figur. Wähle im
-Menü **Szene** den Eintrag **Folie zeigen …** oder nenne den absoluten Pfad:
+eigenen Farben. In einem hochkanten Fenster schwebt sie über der Figur. Zeigt die Kamera dort
+mit `full`, `half`, `close` oder `side` nur die Figur, blendet sich die Platte aus. Wähle im
+Menü **Vortrag** den Eintrag **Folie zeigen …** oder nenne den absoluten Pfad:
 
 ```sh
-hyprmacctl avatar display set '{ "file": "/Users/me/Slides/sales.png" }'
+hyprmacctl avatar display set '{ "projection": "scan", "file": "/Users/me/Slides/sales.png" }'
 hyprmacctl avatar display set '{ "zoom": 2, "point": { "x": 0.8, "y": 0.4, "width": 0.2, "height": 0.5 } }'
 hyprmacctl avatar display set '{ "zoom": 1, "point": null }'
 hyprmacctl avatar display remove
 ```
+
+Ein flacher Projektor steht mittig unter der Glasplatte. Aus seiner cyanfarbenen
+Linse fällt ein Lichtfächer auf die Unterkante. Im Hochformat schwebt der
+Projektor knapp unter der Platte, damit der Lichtfächer über der Figur bleibt.
+Ein Kamerawechsel ändert seine Position nicht. Die Kamera `auto` plant Platz
+für Figur, Folie und Projektor ein.
+
+In engen Räumen nimmt die Bühne den [Bewegungsbereich der Figur](AvatarAddons.md#enge-räume)
+als Anhaltspunkt für Hindernisse. Liegt die Mitte der Platte außerhalb dieses
+Bereichs, schwebt der Projektor auch dort unter dem Glas. Bei einem Raumwechsel
+hebt er sanft ab oder setzt wieder auf.
+
+Die Kamera nutzt höchstens 80° vertikalen Bildwinkel. Bei sehr kurzem
+Kameraabstand passen mitunter nur Teile der Folie oder des Projektors ins Bild.
+Das passiert zum Beispiel bei `cameraDistance` von einem Meter und einer
+`cinema`-Folie im Format 16:9. Wähle dann eine kleinere Anzeige oder einen
+Raum mit mehr Platz für die Kamera.
 
 Die Figur wendet sich mit dem ganzen Körper der Anzeige zu, ihr Gesicht bleibt beim
 Publikum. Sie schaut kurz zu jeder neuen Folie und weist mit dem Arm darauf, wenn sie nicht gerade eine Geste spielt. Mit `point` zeigt sie auf das Detail,
@@ -35,7 +53,23 @@ Geste oder auf dem Weg zu einer anderen Stelle nimmt sie den Arm so lange zurüc
 | `zoom` | Vergrößerung von `1` bis `6` um das Detail. |
 | `side` | `left` oder `right`. Ohne Angabe öffnet sich die Anzeige dort, wo Requisiten weniger Platz einnehmen, und bleibt dann auf ihrer Seite. |
 | `size` | `normal`, `large` oder `cinema`. Mit `large` wird die Anzeige zur Leinwand für [Vorträge](#vorträge). Mit `cinema` füllt sie fast das ganze Fenster, und die Figur steht klein davor. |
-| `transition` | Wechsel zur nächsten Folie: `dissolve`, `wipe`, `slide` oder `cut`. Ohne Angabe `dissolve`. |
+| `projection` | Wie sich die Glasplatte öffnet und schließt. Die vier Varianten wechseln automatisch. |
+| `transition` | Folienwechsel auf der offenen Platte. `dissolve` blendet Fotos weich über (Standard), `wipe` wischt für einen Vergleich über das Bild, `slide` schiebt die nächste Seite herein und `cut` wechselt sofort, etwa auf ein Stichwort. |
+
+| Projektion | Öffnung und Schluss | Geeignet für |
+| --- | --- | --- |
+| `unfold` | Ein gewellter Lichtfächer öffnet sich. Beim Schließen zieht sich die Fläche zu einem Strich zusammen. | Begrüßung |
+| `scan` | Lichtzeilen steigen von unten auf. Zum Schluss bleibt ein Lichtpunkt. | Messwerte |
+| `tiles` | Kachelgruppen wachsen zusammen und lösen sich in versetzten Spalten auf. | Diagramme |
+| `line` | Eine feine horizontale Linie weitet sich zur Fläche. Am Ende ziehen sich einzelne Streifen zusammen. | Ruhige Titelfolien |
+
+Die Linse leuchtet zuerst auf und erlischt zuletzt. Das Öffnen dauert 1,6 Sekunden,
+das Schließen 1,1 Sekunden. Die Automatik nimmt nach jeder Öffnung den nächsten
+Tabelleneintrag, auch nach einer ausdrücklich gewählten Variante. Nach `line` folgt
+`unfold`. Ein Seitenwechsel oder ein erneutes Anzeigen nach `remove` öffnet die
+Platte neu. Während sie schließt, zählt nur der letzte wartende Auftrag. Eine
+neue Folie auf derselben offenen Platte, `point`, `zoom` und `size` behalten die
+laufende Projektion. Das gilt auch beim direkten Wechsel in einen Vortrag.
 
 Ein Video läuft los, sobald es erscheint, und zeigt danach sein letztes Bild. Es
 hat noch keinen Ton. In einem Vortrag mit `autoplay` wartet die Folie auf sein Ende.
@@ -74,9 +108,15 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `chart` | Diagramm mit `kind`, `values` und `unit`: `bars` bis 12, `line` bis 31 oder `ring` bis 8 Werte. `waterfall` zeigt bis zu 12 [Schritte von einem Betrag zum anderen](#wasserfall), `heatmap` eine [Tabelle aus Farben](#heatmap), `funnel` mit bis zu 8 Stufen einen [Trichter](#trichter) und `scatter` bis zu 24 [Punkte zwischen zwei Achsen](#streudiagramm). [Welches Diagramm wofür passt](#das-passende-diagramm), steht weiter unten. In der Mitte eines Rings steht außer bei Prozent die Summe, mit `focus` der Anteil. Eine kurze Einheit wie `%` oder `km` steht an jedem Betrag, eine längere einmal über dem Diagramm, bei mehr als acht Säulen auch die kurze. Eine lange Linie nennt den Betrag des letzten oder gewählten Punkts. Mit `series` zeigt es [mehrere Datenreihen](#mehrere-datenreihen), mit `solid` stehen die [Balken im Raum](#balken-im-raum). |
 | `tiles` | Bis zu 6 Kacheln mit `label` und `value`, dazu `unit`, `trend`, `rating` und `history`. |
 | `steps` | Bis zu 8 Arbeitsschritte mit `text`, `state` und `note`. |
+| `decisions` | Bis zu 5 offene [Entscheidungen](#entscheidungen) mit Vorschlag und Antwort. |
+| `board` | [Tafel](#wer-ist-am-zug) mit bis zu 12 Aufgaben in 2 bis 5 Spalten. |
+| `matrix` | [Statusmatrix](#statusmatrix) mit bis zu 16 Zeilen und 8 Spalten aus Zeichen. |
+| `changes` | Bis zu 6 [Messungen vorher und nachher](#vorher-und-nachher) mit Faktor. |
+| `song` | [Songverlauf](#songverlauf) als Welle mit bis zu 16 Abschnitten. |
 | `columns` | Gegenüberstellung aus 2 oder 3 Spalten mit `title`, `items` und `rating`. |
 | `table` | Tabelle mit bis zu 8 Zeilen in `rows` und 6 Spalten, dazu Überschriften in `columns`. Zahlen stehen rechtsbündig. |
 | `flow` | [Ablauf oder Architektur](#abläufe-und-architektur) aus bis zu 12 Kästen in `nodes` und Pfeilen in `links`. |
+| `sequence` | [Ablauf zwischen Systemen](#ablauf-zwischen-systemen): bis zu 16 nummerierte Schritte zwischen 2 bis 6 Beteiligten. |
 | `timeline` | [Zeitstrahl oder Projektplan](#zeitstrahl-und-projektplan) aus bis zu 10 `entries` mit Datum. |
 | `code` | Quelltext mit bis zu 20 Zeilen, farbig hervorgehoben. |
 | `timer` | Countdown über `seconds`, höchstens 24 Stunden. |
@@ -86,9 +126,9 @@ hyprmacctl avatar display set '{ "focus": 2 }'
 | `accent` | Farbe, etwa `#46d6ff`. Mit einem [Firmendesign](AvatarAddons.md#ein-firmendesign) gelten dessen Farben. |
 
 Eine Karte enthält höchstens eines von `items`, `number`, `chart`, `tiles`, `steps`,
-`columns`, `table`, `flow`, `timeline`, `code`, `timer` und `pictures`, dazu entweder
-`picture` oder `qr`.
-Neben `pictures` ist dafür kein Platz. Mit `focus`
+`decisions`, `board`, `matrix`, `changes`, `song`, `columns`, `table`, `flow`, `sequence`,
+`timeline`, `code`, `timer` und `pictures`, dazu entweder `picture` oder `qr`.
+Neben `pictures` und `song` ist dafür kein Platz. Mit `focus`
 zeigt die Figur auf einen Eintrag, etwa einen Punkt, eine Kachel oder eine Codezeile,
 die anderen treten zurück. Mit `"shown": 1`, dann `2` und so weiter deckst du sie beim
 Erzählen auf.
@@ -310,6 +350,125 @@ auseinander, bis alle Texte Platz haben. Die Zeilen eines Plans behalten deine R
 Schickst du die Karte mit anderen Daten, Zuständen oder einem neuen `today`, gleiten Balken
 und Marke an ihren neuen Platz.
 
+#### Ablauf zwischen Systemen
+
+`sequence` zeigt, wer wen in welcher Reihenfolge aufruft, etwa bei einer Anmeldung:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "shown": 2, "card": { "title": "How the app signs in", "sequence": {
+  "actors": ["App", "Sign-in", "API"], "messages": [
+    { "from": "App", "to": "Sign-in", "text": "Fetch a token" },
+    { "from": "Sign-in", "to": "App", "text": "Short-lived token", "reply": true },
+    { "from": "App", "to": "API", "text": "Read the list with the token" },
+    { "from": "API", "to": "API", "text": "Check the rights" }] } } }'
+```
+
+Platz haben 2 bis 6 Beteiligte in `actors` und 16 Schritte in `messages`. Die Bühne nummeriert die
+Schritte. `reply` zeichnet eine Antwort gestrichelt, gleiche Namen in `from` und `to` einen eigenen
+Schritt. `rating` färbt einen Schritt, etwa wenn er fehlschlägt. Mit `shown` erklärst du einen
+Schritt nach dem anderen, mit `focus` hebst du einen hervor.
+
+Statt der Felder nimmt `sequence` auch ein `sequenceDiagram` von
+[Mermaid](https://mermaid.js.org/syntax/sequenceDiagram.html) als Text. Notizen, Schleifen und
+Gruppen darin werden übergangen.
+
+#### Entscheidungen
+
+`decisions` sammelt, was jemand entscheiden muss. Jede Frage hat eine Nummer, sodass „1 ja,
+2 nein“ als Antwort genügt. Rechts daneben steht, was du empfiehlst:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What I need from you", "decisions": [
+  { "text": "May the new search go live?", "proposal": "Yes, today", "note": "Then the move can begin" },
+  { "text": "How long does the old search keep running?", "proposal": "Two weeks" },
+  { "text": "What do we call it?" }] } }'
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `text` | Die Frage, höchstens 120 Zeichen. |
+| `proposal` | Dein Vorschlag mit höchstens 60 Zeichen. Ohne ihn wartet ein leerer Rahmen auf die Antwort. |
+| `note` | Was daraus folgt oder warum. |
+| `answer` | Die Antwort. Sie ersetzt den Vorschlag, und die Frage bekommt einen Haken. |
+
+Schicke die Karte nach jeder Entscheidung noch einmal mit `answer`. Alles andere bleibt dabei
+an seinem Platz.
+
+#### Wer ist am Zug?
+
+`board` ordnet Aufgaben oder Pull Requests danach, wer als Nächstes etwas tun muss:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Who is next?", "board": {
+  "lanes": ["You", "CI", "Review"], "entries": [
+    { "text": "#12 New search", "lane": "CI", "note": "waits for the Mac build", "rating": "warning" },
+    { "text": "#14 Moving the data", "lane": "You", "note": "waits for approval" },
+    { "text": "#15 Remove the old search", "lane": "You", "note": "only after #12" }] } } }'
+```
+
+`lanes` nennt die Spalten von links nach rechts. Jeder Eintrag hat einen `text` und in `lane` den
+Namen seiner Spalte, dazu auf Wunsch `note` und `rating`. Neben jeder Spalte steht die Zahl ihrer
+Aufgaben. Schickst du die Karte mit einer anderen `lane`, gleitet die Aufgabe hinüber, und die
+anderen rücken nach. Mit 2 oder 3 Spalten bleibt alles groß. Stehen sehr viele Aufgaben in einer
+Spalte, entfallen die Bemerkungen.
+
+#### Statusmatrix
+
+`matrix` zeigt auf einen Blick, was geprüft ist oder was wo läuft:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What has been checked?", "matrix": {
+  "columns": ["Tests", "Lab", "Production"], "rows": [
+    { "text": "Sign-in only with a token", "cells": ["yes", "yes", "open"] },
+    { "text": "Blocked networks", "cells": ["yes", "partial", "open"] },
+    { "text": "Old interface", "cells": ["yes", "no", "none"] }] } } }'
+```
+
+| Zelle | Zeichen und Bedeutung |
+| --- | --- |
+| `yes` | Haken: geprüft oder unterstützt. |
+| `partial` | Halbe Scheibe: nur zum Teil. |
+| `no` | Kreuz: durchgefallen oder nicht unterstützt. |
+| `open` | Leerer Ring: noch nicht geprüft. |
+| `none` | Strich: trifft nicht zu. Fehlende Zellen am Ende einer Zeile zählen ebenso. |
+
+Die Zeichen unterscheiden sich auch ohne Farbe. Bis zu 8 Zeilen bleiben groß. Schickst du die Karte
+mit anderen Zellen, wechseln nur deren Zeichen. `focus` und `shown` zählen die Zeilen.
+
+#### Vorher und nachher
+
+`changes` zeigt, was eine Änderung gebracht hat. Jede Messung hat ihre eigene Skala, damit
+Sekunden keine Millisekunden verdecken:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "The list opens faster", "changes": [
+  { "text": "Opening the list", "before": 1520, "after": 200, "unit": "ms", "goal": 250, "better": "lower" },
+  { "text": "Cache hits", "before": 62, "after": 94, "unit": "%", "better": "higher" }] } }'
+```
+
+Das Ergebnis rechnet die Bühne aus: ab dem Doppelten oder der Hälfte einen Faktor wie `7,6×`,
+sonst die Änderung in Prozent. Bei Werten in `%` steht statt der Prozentangabe der Abstand in
+Prozentpunkten, ohne Einheit. War `before` 0, bleibt das Ergebnis leer. `better` sagt mit `lower` oder `higher`, was eine Verbesserung ist, und
+färbt sie grün, eine Verschlechterung rot. `goal` setzt eine Ziellinie. Schickst du die Karte mit
+neuen Messwerten, gleiten Balken und Ergebnis dorthin.
+
+#### Songverlauf
+
+`song` zeigt den Aufbau eines Songs: die Lautstärke als Welle, darüber die Abschnitte. So lässt
+sich über eine Stelle sprechen, statt sie nur zu beschreiben:
+
+```sh
+hyprmacctl avatar display set '{ "size": "large", "focus": 3, "card": { "title": "The build-up is too long", "song": {
+  "file": "/Users/me/Music/song.mp3", "at": 70, "sections": [
+    { "text": "Intro", "from": 0 }, { "text": "Verse", "from": 18 },
+    { "text": "Build-up", "from": 62, "rating": "warning" }, { "text": "Drop", "from": 78 }] } } }'
+```
+
+HyprAvatar liest die Lautstärke selbst aus der Datei, etwa MP3, M4A oder WAV, und spielt nichts ab.
+`from` ist der Anfang eines Abschnitts in Sekunden. Er dauert bis zum nächsten, höchstens 16 haben
+Platz. `at` markiert eine Sekunde. Schickst du die Karte mit einem anderen `at`, gleitet die Marke
+dorthin. `focus` und `shown` zählen die Abschnitte. Daneben ist kein Platz für `picture` oder `qr`.
+
 #### Countdown
 
 Ein Countdown läuft weiter, während du anderes auf der Bühne änderst, auch über
@@ -319,7 +478,7 @@ In einem Vortrag mit `autoplay` wartet die Folie, bis er abgelaufen ist.
 ## Vorträge
 
 Ein Vortrag ist eine Reihe von Folien auf einer großen Anzeige. Am einfachsten
-nimmst du ein PDF, etwa aus Keynote oder PowerPoint: Wähle im Menü **Szene** den
+nimmst du ein PDF, etwa aus Keynote oder PowerPoint: Wähle im Menü **Vortrag** den
 Eintrag **Vortrag öffnen …** oder nenne den absoluten Pfad. Jede Seite wird eine
 Folie. Eine Linie unter der Anzeige zeigt, wie weit du bist.
 
@@ -342,6 +501,7 @@ Du kannst einen Vortrag auch als Text schreiben und die Datei genauso öffnen:
 
 ````markdown
 ---
+projection: line
 transition: slide
 ---
 
@@ -385,13 +545,13 @@ hyprmacctl avatar deck open '{ "file": "/Users/me/Slides/jahr.md" }'
 | Tabelle, Codeblock | Tabelle und Quelltext auf der Karte. |
 | `![](bild.png)` | Allein füllt das Bild oder Video die Anzeige, sonst steht das Bild auf der Karte neben dem Text. Der Pfad gilt ab dem Ordner der Datei. |
 | Mehrere Bilder | 2 bis 4 stehen nebeneinander. Der Text in `![Vorher](a.png)` ist die Beschriftung. |
-| Codeblock `mermaid` | Ein `flowchart` wird als [Ablauf](#abläufe-und-architektur) gezeichnet, andere Diagramme erscheinen als Quelltext. |
+| Codeblock `mermaid` | Ein `flowchart` wird als [Ablauf](#abläufe-und-architektur) gezeichnet, ein `sequenceDiagram` als [Ablauf zwischen Systemen](#ablauf-zwischen-systemen), sofern es auf eine Karte passt. Andere Diagramme erscheinen als Quelltext. |
 | `<!-- Text -->` | Notizen für dich. |
 | `<!-- say: Text -->` | Diesen Text [spricht](#sprechen) die Figur. |
 | Codeblock `slide` | Alle weiteren Felder einer Folie als JSON, etwa Gesten, Effekte und `commands`. |
 
 Zwischen zwei `---` am Anfang der Datei stehen Angaben für den ganzen Vortrag, je
-Zeile eine: `design`, `size`, `side`, `transition`, `autoplay`, `loop` und `seconds`. `title`,
+Zeile eine: `design`, `size`, `side`, `projection`, `transition`, `autoplay`, `loop` und `seconds`. `title`,
 `author` und `date` dürfen dort auch stehen und haben keine Wirkung. Eine Karte zeigt
 nur einen Inhalt, also etwa eine Liste oder eine Tabelle. Auf eine Folie passen bis zu
 8 Punkte mit je 160 Zeichen, 8 Schritte mit je 100 Zeichen, 8 Tabellenzeilen mit
@@ -405,8 +565,8 @@ Für volle Kontrolle übergibst du eine Liste. Jede Folie hat die Felder des
 [Präsentationsdisplays](#präsentationsdisplay):
 
 ```sh
-hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
-  { "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen.", "gesture": "wave" },
+hyprmacctl avatar deck open '{ "projection": "unfold", "transition": "slide", "slides": [
+  { "projection": "line", "card": { "label": "Willkommen", "title": "Unser Jahr" }, "notes": "Alle begrüßen.", "gesture": "wave" },
   { "card": { "title": "Drei Ziele", "items": ["Messen", "Verstehen", "Handeln"] }, "shown": 1 },
   { "file": "/Users/me/Slides/sales.png", "notes": "Erst das ganze Bild zeigen." },
   { "point": { "x": 0.8, "y": 0.4 }, "zoom": 2, "notes": "Dann das vierte Quartal." }] }'
@@ -419,18 +579,23 @@ hyprmacctl avatar deck open '{ "transition": "slide", "slides": [
 | `notes` | Je Folie der Text, den du sagen willst. Die Bühne zeigt ihn nicht, `avatar.deck.go` gibt ihn zurück. |
 | `gesture`, `effect` | Je Folie eine Geste und ein [Effekt](HyprAvatar.md#effekte), die beim Erscheinen einmal laufen. |
 | `say` | Je Folie der Text, den die Figur beim Erscheinen [spricht](#sprechen). |
+| `silent`, `subtitles` | Je Folie mit `say`: `"silent": true` bewegt nur die Lippen, ohne Ton und ohne Kosten für die Stimme. `"subtitles": false` blendet die Worte nicht ein. |
+| `blank` | `true` schließt die Anzeige, bis eine Folie wieder `file` oder `card` hat. |
+| `cut` | `true` macht aus dem Wechsel zu dieser Folie einen [harten Schnitt](#harter-schnitt). |
 | `commands` | Je Folie bis zu 12 Bühnenbefehle, die beim Erscheinen laufen. |
 | `autoplay` | `true` blättert von selbst weiter. |
 | `slide` | Nummer der Folie, mit der es losgeht, etwa um nach einer Korrektur weiterzumachen. Licht, Kamera und Requisiten stehen dann so, wie die Folien davor sie hinterlassen. |
 | `loop` | `true` beginnt nach der letzten Folie von vorn, etwa für einen Messestand. |
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say`, Countdown und Video und lässt sich je Folie setzen. Punkte, die nacheinander erscheinen, teilen sich die Zeit. |
 | `size` | `normal`, `large` oder `cinema`. Ohne Angabe `large`. Eine Folie kann für sich eine andere Größe haben. |
-| `side`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
+| `side`, `projection`, `transition` | Wie beim Präsentationsdisplay, für alle Folien ohne eigene Angabe. |
 | `design` | ID eines installierten [Firmendesigns](AvatarAddons.md#ein-firmendesign) mit Farben, Logo und Schrift für alle Karten des Vortrags. `hologram` ist das gewohnte Aussehen. |
 
 - Beginnt eine Karte mit `"shown": 1`, deckt `next` erst ihre übrigen Einträge auf.
   Die Figur zeigt dabei auf den neuen Eintrag.
-- Eine Folie ohne `file` und `card` setzt die vorige fort, etwa mit einem Detail.
+- Eine Folie ohne `file` und `card` setzt die vorige fort, etwa mit einem Detail oder nur
+  mit Regie wie `commands`, `gesture` oder `seconds`. Vor der ersten Folie mit Inhalt ist
+  keine Anzeige zu sehen.
 - Mit `avatar.display.set` schiebst du etwas ein, mit `avatar.display.remove`
   blendest du die Anzeige aus. `next` macht danach im Vortrag weiter.
 
@@ -454,6 +619,25 @@ Für automatisch umgeblätterte Folien nennt `avatar.status` unter `problems` bi
 zehn verschiedene aktuelle Meldungen. Beim Beenden oder Ersetzen des Vortrags
 leert HyprAvatar die Liste.
 
+#### Harter Schnitt
+
+`"transition": "cut"` wechselt nur das Bild auf der Anzeige. Mit `"cut": true` springt die ganze
+Bühne um: Raum, Figur, Requisiten, Kamera und Anzeige stehen im ersten Bild fertig da, auch in
+einem [Film](#film) ab dem ersten Bild. Erst dann beginnen `gesture`, `effect` und `say`. Was
+`commands` startet, etwa ein Glücksrad, ist im ersten Bild schon zur Ruhe gekommen. Soll man es
+sehen, gehört es in die nächste Folie. Nur auf Wegen von mehr als etwa sieben Metern ist die Figur
+noch unterwegs.
+
+```sh
+hyprmacctl avatar deck open '{ "autoplay": true, "slides": [
+  { "cut": true, "seconds": 3, "gesture": "wave", "commands": [["avatar.light", "day"], ["avatar.camera", "half"]] },
+  { "cut": true, "seconds": 3, "commands": [["avatar.light", "night"], ["avatar.camera", "wide"]] },
+  { "say": "La la la la la.", "silent": true, "subtitles": false }] }'
+```
+
+Live bleibt das letzte Bild stehen, bis alles geladen ist, höchstens etwa fünf Sekunden. Ein
+Film zeigt davon nichts.
+
 Mit `autoplay` läuft der Vortrag ohne dich. Eine Folie bleibt so lange stehen, wie
 die Figur spricht. Ohne `say` und `seconds` richtet sich die Dauer nach der Zahl der
 Einträge:
@@ -474,6 +658,11 @@ Menü, mit `file` oder so:
 ```sh
 hyprmacctl avatar deck open "$(cat Examples/avatar-show.json)"
 ```
+
+Ein Lagebericht mit [Tafel](#wer-ist-am-zug), [Statusmatrix](#statusmatrix),
+[Messungen](#vorher-und-nachher) und [Entscheidungen](#entscheidungen) liegt in
+[`Examples/avatar-status.json`](../Examples/avatar-status.json). Ein Agent kann damit den Stand
+seiner Arbeit vorstellen. Er läuft nicht von selbst, du blätterst mit `next`.
 
 `playing` in der Antwort zeigt, dass der Vortrag läuft, `seconds` beim Öffnen nennt seine
 Länge. Fünf Sekunden nach der letzten Folie endet er von selbst und räumt die Bühne auf.
@@ -513,6 +702,7 @@ hyprmacctl avatar film cancel
 | `width`, `height` | Größe in Bildpunkten, gerade Zahlen von 240 bis 3840. Ohne Angabe 1920 × 1080. |
 | `fps` | Bilder je Sekunde, 12 bis 60. Ohne Angabe 30. |
 | `replace` | `true` ersetzt eine vorhandene Datei. Sonst lehnt HyprAvatar den Auftrag ab. |
+| `check` | `true` prüft nur: Die Antwort nennt Länge und `problems`, eine Datei entsteht nicht. |
 
 Der Film entsteht auf einer eigenen Bühne im Hintergrund, die kein Fenster hat. Die sichtbare
 Bühne kannst du währenddessen weiter benutzen. Der Befehl antwortet sofort und nennt mit
@@ -523,6 +713,17 @@ der Bühne. Erst dann liegt die Datei an ihrem Platz.
 
 - Der Vortrag läuft im Film immer von selbst, auch ohne `autoplay`, und nur einmal, auch
   mit `loop`. Wie lange eine Folie steht, richtet sich nach denselben Regeln wie live.
+- Der Film des offenen Vortrags startet bei Folie 1. Hast du dort auch live
+  begonnen, übernimmt der Film die tatsächlich sichtbare Projektion dieser Folie.
+  Das gilt auch, wenn die Platte beim Vortragsbeginn schon offen war. Bist du
+  live später eingestiegen, beginnt der Film mit der Vorgabe für Folie 1 oder
+  automatisch mit `unfold`.
+  Zeigt Folie 1 nichts auf der Anzeige, gilt im Film die Vorgabe der ersten Folie mit
+  Inhalt oder automatisch `unfold`.
+- Ein separat angegebener Vortrag beginnt mit einer eigenen Folge ab `unfold`
+  oder der vorgegebenen Projektion und kann mit `slide` später einsetzen.
+  Überspringst du live Folien oder schließt die Anzeige zwischendurch, kann
+  sich die Folge der Öffnungen vom Film unterscheiden.
 - Der Film beginnt mit dem Raum, dem Licht und den Requisiten, die vor dem Vortrag auf der
   Bühne standen. Offene Hinweise kommen nicht hinein. Er endet mit der letzten Folie.
 - Mit einer [Stimme](#stimme) wartet der Export, bis alle Sätze da sind. Fehlt einer, bricht
@@ -531,7 +732,7 @@ der Bühne. Erst dann liegt die Datei an ihrem Platz.
 - Es entsteht immer nur ein Film oder PDF. Beendest du die App, geht der halbe verloren.
 
 Auf einem Apple-Silicon-Mac dauert der Export in 1920 × 1080 mit 30 Bildern je Sekunde etwa
-halb so lange wie der Vortrag. Im Menü findest du ihn unter **Szene → Als Film exportieren…**.
+halb so lange wie der Vortrag. Im Menü findest du ihn unter **Vortrag → Als Film exportieren…**.
 
 ## Folien als PDF
 
@@ -554,6 +755,7 @@ der Fehler in `problems`, selbst wenn die PDF-Seite nur die Karte zeigt.
 
 - Eine Karte zeigt alle ihre Einträge auf einmal und in voller Helligkeit, auch wenn der
   Vortrag sie mit `shown` nacheinander aufdeckt oder mit `focus` einen hervorhebt.
+- Folien ohne Anzeige haben keine Seite.
 - Folien, die nur ein weiteres Detail derselben Folie zeigen, teilen sich eine Seite. Ändern
   sich die Werte einer Karte oder das Design, bekommt der neue Stand seine eigene.
 - Ein Bild erscheint ganz, auch wenn der Vortrag hineinzoomt. Von einem Video bleibt das erste
@@ -562,7 +764,7 @@ der Fehler in `problems`, selbst wenn die PDF-Seite nur die Karte zeigt.
 - `say`, `notes` und `commands` stehen nicht im PDF. Der Export wartet deshalb auch nicht auf
   die Stimme.
 
-Im Menü findest du ihn unter **Szene → Folien als PDF exportieren…**.
+Im Menü findest du ihn unter **Vortrag → Folien als PDF exportieren…**.
 
 ## Sprechen
 
@@ -576,46 +778,135 @@ hyprmacctl avatar silence
 ```
 
 `avatar.say` nimmt bis zu 4.000 Zeichen und nennt mit `seconds` die Dauer. Ein neuer
-Text löst den alten ab. Währenddessen kannst du Gesten, Folien und Effekte abspielen.
+Text löst den alten ab. Mit [Regieanweisungen](#regieanweisungen) wie `[flüsternd]` änderst du
+die Sprechweise. Währenddessen kannst du Gesten, Folien und Effekte abspielen.
+
+### Selbst durch die Figur sprechen
+
+Die Figur kann die Lippen auch zu deiner eigenen Stimme bewegen, etwa in einer
+Videokonferenz oder Aufnahme. Wähle im Menü **Figur → Lippen folgen dem Mikrofon**
+oder rufe den Befehl auf:
+
+```sh
+hyprmacctl avatar microphone on
+hyprmacctl avatar microphone off
+```
+
+`toggle` wechselt zwischen beidem und passt gut zu einem [Tastenkürzel](Lua.md#hypravatar).
+Beim ersten Mal fragt macOS, ob HyprAvatar das Mikrofon benutzen darf. HyprAvatar nimmt das
+Mikrofon, das in den Systemeinstellungen als Eingabe gewählt ist. Wechselst du es, schalte
+den Modus einmal aus und wieder an.
+
+Die Mundformen entstehen auf deinem Mac allein aus Klang und Lautstärke, unabhängig von der
+Sprache. **Der Ton wird weder aufgezeichnet noch verschickt**, und Untertitel erscheinen
+nicht. Laute wie A, E, I, O, U und S sehen verschieden aus. Ein M oder N erkennt die Figur nur
+daran, dass es leiser ist. An gleichmäßiges Rauschen gewöhnt sie sich, bei Musik oder anderen
+Stimmen im Raum bewegt sie die Lippen mit.
+
+Spricht die Figur selbst mit `avatar.say`, hört sie solange nicht zu, damit sie sich nicht
+über den Lautsprecher nachspricht. Der Modus endet mit `avatar.scene.reset` und beim Beenden
+der App. Fehlt das Mikrofon oder die Erlaubnis, endet er ebenfalls, und ein Hinweis nennt den
+Grund. Ein [Film](#film) bewegt die Lippen nur zu den Worten seiner Folien.
 
 ## Stimme
 
-Die Figur spricht mit Google Cloud Text-to-Speech. Du brauchst dafür ein eigenes
-Google-Cloud-Projekt, in dem die Text-to-Speech API aktiv ist, und einen API-Schlüssel.
-Beschränke ihn in der Google-Konsole auf diese eine API.
+Die Figur spricht mit einem Sprachmodell von Google. Modell, Stimme und Sprache wählst du im
+Menü **Stimme**, per Befehl oder in der Lua-Datei:
 
-1. Wähle im Menü **HyprAvatar → Schlüssel für die Stimme …** oder rufe
-   `hyprmacctl avatar voice key` auf.
+| Modell | Eigenschaften | Schlüssel |
+| --- | --- | --- |
+| `Chirp3-HD` | Natürlich und gleichmäßig. Ohne Angabe spricht „Kore“ in der Sprache der App. | Google Cloud |
+| `gemini-3.8-flash-tts` | Folgt [Regieanweisungen](#regieanweisungen) und spielt am ausdrucksvollsten. | Gemini API |
+| `gemini-3.8-flash-lite-tts` | Folgt ebenfalls Regieanweisungen, ist schneller und günstiger. | Gemini API |
+
+```sh
+hyprmacctl avatar voice list
+hyprmacctl avatar voice set '{ "model": "gemini-3.8-flash-tts", "voice": "Puck" }'
+hyprmacctl avatar voice set '{ "language": "en-GB", "style": "ruhig und freundlich" }'
+```
+
+| Feld | Bedeutung |
+| --- | --- |
+| `model` | Eines der drei Modelle. |
+| `voice` | Eine von 30 Stimmen. Alle Modelle kennen dieselben. `avatar.voice.list` nennt sie mit ihrem Charakter. |
+| `language` | Sprache mit Region, etwa `de-DE`. Der Text wird nicht übersetzt. |
+| `style` | Die gewohnte Sprechweise in wenigen Worten, nur für Gemini. Ein leerer Text entfernt sie. |
+
+Was du weglässt, bleibt. Die Wahl übersteht einen Neustart und gilt bis `avatar.scene.reset`
+oder bis du die Stimme in der Lua-Datei änderst. Wählst du im Menü, spricht die Figur gleich
+eine Probe.
+
+Dauerhaft steht die Stimme in der [Konfiguration](HyprAvatar.md#lua-konfiguration).
+`option("voice", "off")` schaltet den Ton aus:
+
+```lua
+voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE", style = "ruhig" })
+```
+
+Andere [Stimmen von Google Cloud](https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types)
+nennst du dort mit vollem Namen, etwa `option("voice", "de-DE-Neural2-B")`.
+
+### Regieanweisungen
+
+Mit einem Gemini-Modell bestimmst du im Text selbst, wie die Figur spricht. Das geht überall,
+wo sie spricht: in `avatar.say`, im Feld `say` einer Folie und in Markdown mit
+`<!-- say: … -->`.
+
+```sh
+hyprmacctl avatar say '[flüsternd, geheimnisvoll] Ich verrate euch etwas. [begeistert] Es ist fertig! <laugh> [] Und jetzt der Reihe nach.'
+```
+
+- **Sprechweise in eckigen Klammern**, etwa `[langsam und ernst]`. Sie gilt für alle Sätze bis
+  zur nächsten Anweisung. `[]` kehrt zur gewohnten Sprechweise zurück.
+- **Laute und Pausen in spitzen Klammern**, genau an ihrer Stelle: `<laugh>`, `<chuckle>`,
+  `<sigh>`, `<gasp>`, `<breath>`, `<cough>`, `<short pause>` und `<long pause>`. Google
+  versteht sie in jeder Sprache am besten auf Englisch. Ein Laut braucht einen Satz, zu dem
+  er gehört.
+
+Die Untertitel zeigen beides nicht. Chirp lässt die Anweisungen weg und spricht nur den Text,
+die Antwort weist dann mit `note` darauf hin. Klammern ohne Buchstaben wie `[1]`, direkt nach
+einem Wort oder vor einem Link bleiben Teil des Textes.
+
+### Schlüssel
+
+Jeder der beiden Dienste braucht einen eigenen API-Schlüssel:
+
+- **Google Cloud** für Chirp: ein Projekt, in dem die Text-to-Speech API aktiv ist. Beschränke
+  den Schlüssel in der Google-Konsole auf diese eine API.
+- **Gemini API** für die Gemini-Modelle: ein Schlüssel aus
+  [Google AI Studio](https://aistudio.google.com/apikey). Ohne Abrechnungskonto darf Google die
+  Texte zur Verbesserung seiner Produkte verwenden.
+
+1. Wähle das Modell und dann im Menü **Stimme → Schlüssel für die Stimme …** oder rufe
+   `hyprmacctl avatar voice key` auf. Gefragt wird nach dem Schlüssel des gewählten Modells.
 2. Füge den Schlüssel ein. Er bleibt im Schlüsselbund dieses Macs, falls du ihn nicht
    selbst in die Lua-Datei schreibst. Einen Befehl, der ihn entgegennimmt, gibt es
    absichtlich nicht.
 3. Die Figur stellt sich mit ihrer Stimme vor. Klappt das nicht, nennt ein Hinweis den Grund.
-
-Ohne Angabe spricht Chirp 3 HD „Kore“ in der Sprache der App. Eine andere
-[Stimme](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd) wählst du in der
-[Konfiguration](HyprAvatar.md#lua-konfiguration), `off` schaltet den Ton aus:
-
-```lua
-option("voice", "de-DE-Chirp3-HD-Puck")
-```
 
 Bei eigenen Builds fragt macOS nach jedem Neustart, ob HyprAvatar den Schlüssel lesen
 darf. Das entfällt, wenn der Schlüssel in der Lua-Datei steht. Er gilt dann statt des
 Schlüssels aus dem Schlüsselbund und aus dem Menü:
 
 ```lua
-option("voice_key", "AIza...")
+option("voice_key", "AIza...") -- Google Cloud
+option("gemini_key", "AQ....") -- Gemini API
 ```
 
 Dort liegt er als lesbarer Text. Schütze die Datei mit
 `chmod 600 ~/.config/hypravatar/config.lua` und halte sie aus Git und geteilten Ordnern
 heraus. Im Status und in Fehlermeldungen erscheint der Schlüssel nicht.
 
+### Kosten und Zeiten
+
 **Alles, was die Figur sagt, geht an Google und kann Geld kosten.** Jeder Satz wird nur
-einmal geholt, solange HyprAvatar läuft. Ein Vortrag holt beim Öffnen die Sätze aller
-Folien, damit später nichts stockt. Dauert das länger als vier Sekunden, bittet die Antwort
-darum, denselben Befehl gleich noch einmal zu senden. Fällt die Stimme aus, spricht die
-Figur stumm mit Untertiteln weiter, und `avatar.status` nennt unter `voice` den Fehler.
+einmal geholt, solange HyprAvatar läuft und die Stimme dieselbe bleibt. Ein Vortrag holt beim
+Öffnen die Sätze aller Folien, damit später nichts stockt. Dauert das länger als vier Sekunden,
+bittet die Antwort darum, denselben Befehl gleich noch einmal zu senden. Fällt die Stimme aus,
+spricht die Figur stumm mit Untertiteln weiter, und `avatar.status` nennt unter `voice` den
+Fehler. Das passiert auch, wenn ein langer Vortrag die Anfragen pro Minute deines
+Gemini-Kontos überschreitet. Sende den Befehl dann etwas später noch einmal, fertige Sätze
+bleiben erhalten.
 
 Google nennt nicht, wann welches Wort fällt. Deshalb hört macOS jeden Satz einmal auf
 deinem Mac ab, bevor die Figur ihn spricht. Untertitel und Lippen folgen dann den echten

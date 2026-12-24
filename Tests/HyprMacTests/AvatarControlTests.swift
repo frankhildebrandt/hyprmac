@@ -88,11 +88,22 @@ import Testing
   for tool in [
     "avatar_prop_list", "avatar_prop_set", "avatar_prop_call", "avatar_display_set",
     "avatar_notice_set", "avatar_deck_open", "avatar_say",
-    "avatar_addon_list", "avatar_addon_call", "avatar_film_export",
+    "avatar_addon_list", "avatar_addon_call", "avatar_film_export", "avatar_use",
+    "avatar_status", "avatar_scene_reset",
   ] {
     #expect(instructions.contains(tool))
     #expect(Command.all.contains { $0.tool == tool })
   }
+  #expect(instructions.contains("Read the status of an app before you change it."))
+  #expect(instructions.contains("writable board"))
+  #expect(instructions.contains("available formats"))
+  for format in ["lists", "KPIs", "charts", "flowcharts", "project plans", "tables", "images"] {
+    #expect(instructions.contains(" \(format)"))
+  }
+  #expect(instructions.contains("talk as an MP4"))
+  #expect(instructions.contains("slides as a PDF"))
+  #expect(instructions.contains("talk with an optional company design"))
+  #expect(instructions.contains("hologram"))
   #expect(instructions.utf8.count < 1000)
 }
 
@@ -105,6 +116,38 @@ import Testing
     let text = try #require(command.schema["description"] as? String)
     #expect(!Command.all.contains { text.contains($0.name) }, "\(command.name)")
   }
+}
+
+@Test func theDisplayAndDeckToolsExplainEachProjectionAndSlideTransition() throws {
+  for (name, field) in [("avatar.display.set", "display"), ("avatar.deck.open", "deck")] {
+    let command = try #require(Command.all.first { $0.name == name })
+    let input = try #require(command.schema["inputSchema"] as? Object)
+    let argument = try #require((input["properties"] as? Object)?[field] as? Object)
+    let fields = try #require(argument["properties"] as? Object)
+    for (key, values) in [
+      "projection": ["unfold", "scan", "tiles", "line"],
+      "transition": ["dissolve", "wipe", "slide", "cut"],
+    ] {
+      let choice = try #require(fields[key] as? Object)
+      #expect(choice["enum"] as? [String] == values)
+      let help = try #require(choice["description"] as? String)
+      for value in values { #expect(help.contains(value)) }
+    }
+  }
+}
+
+@Test func anAgentAndTheCommandLineSendTheSameProjection() throws {
+  let display = #"{"card":{"title":"Hi"},"projection":"scan","transition":"wipe"}"#
+  let request =
+    #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"avatar_display_set","arguments":{"display":\#(display)}}}"#
+  var received: [String] = []
+  let reply = RPC.reply(request, mcp: true) { args in
+    received = args
+    return [:]
+  }
+  #expect(reply?.contains("error") == false)
+  #expect(received == ["avatar.display.set", display])
+  #expect(try Client.request(["avatar", "display", "set", display]) == Client.request(received))
 }
 
 @Test(arguments: Card.Chart.Kind.allCases)

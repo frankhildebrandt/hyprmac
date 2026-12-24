@@ -55,6 +55,33 @@ func theSceneReturnsAfterThePageWasReloaded() async throws {
   #expect(try #require(picture.colorAt(x: 4, y: 4)).brightnessComponent < 0.2)
 }
 
+/// A usual change of the light takes its time. After a cut the page goes on drawing and still follows the next state.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aCutOnTheLiveStageIsReadyInItsFirstPicture() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  let lights = LightTable()
+  var state = try StageState(light: "day", camera: .full, lights: lights)
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  func brightness() async throws -> CGFloat {
+    let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
+    return try #require(picture.colorAt(x: 4, y: 4)).brightnessComponent
+  }
+  try await Task.sleep(for: .seconds(2.6))
+  #expect(try await brightness() > 0.9)
+  try state.apply(["avatar.light", "night"], lights: lights)
+  state.cutHere()
+  stage.show(state)
+  try await Task.sleep(for: .milliseconds(50))
+  #expect(try await brightness() < 0.2)
+  try state.apply(["avatar.light", "day"], lights: lights)
+  stage.show(state)
+  try await Task.sleep(for: .milliseconds(50))
+  #expect(try await brightness() < 0.9)
+  try await Task.sleep(for: .seconds(3))
+  #expect(try await brightness() > 0.9)
+}
+
 /// The photo fills the picture after the grid has passed, and it follows the light.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
 func aPhotoAppearsBehindTheGridAndDimsWithTheLight() async throws {
@@ -357,4 +384,131 @@ func theOutlineIsAsThickOnALargeDisplay() async throws {
   let normal = try await thickness("normal", at: 0)
   let large = try await thickness("large", at: 100)
   #expect(normal > 6 && abs(normal - large) <= 1, "\(normal) \(large)")
+}
+
+/// A bright lens remains visible between the cinema screen and two lines of captions.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aCinemaProjectorClearsTheSubtitles() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  try await stage.prepareForFilm()
+  let empty = try StageState(light: "night", camera: .auto, lights: LightTable())
+  var talk = empty
+  talk.show(
+    try DisplayPatch(#"{"size":"cinema","card":{"title":"Test"}}"#)
+      .applied(to: nil, sources: [], side: .right))
+  talk.speech = Speech("The beam of light comes from the lens of the projector.", after: nil)
+  let data = try await stage.still(
+    [(empty, seconds: 0), (talk, seconds: 6)], at: 8.5, width: 960, height: 540)
+  let image = try #require(NSBitmapImageRep(data: data))
+
+  func cyan(_ x: Int, _ y: Int) throws -> Bool {
+    let pixel = try #require(image.colorAt(x: x, y: y))
+    return pixel.redComponent < 0.6 && pixel.greenComponent > 0.82 && pixel.blueComponent > 0.9
+  }
+
+  /// The thin edge of the glass does not light two full rows.
+  let columns = try (470..<585).count { x in
+    try (340..<444).contains { y in try cyan(x, y) && cyan(x, y + 1) }
+  }
+  #expect(columns >= 5, "Visible lens width in pixels: \(columns)")
+}
+
+/// Sample the slide colours, excluding the moving figure and the light around the glass.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func projectionShapesDifferOnlyDuringTheirEntranceAndExit() async throws {
+  let pictures = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: pictures) }
+  try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
+  let empty = try StageState(light: "day", camera: .auto, lights: LightTable())
+  var openings = Set<[Int]>()
+  var middles = Set<[Int]>()
+  var endings = Set<[Int]>()
+  for style in Display.Projection.allCases {
+    let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
+    stage.show(empty)
+    while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+    _ = try await stage.view.callAsyncJavaScript("avatar.running = false", contentWorld: .page)
+    var state = empty
+    var slide = Display(source: "/slides/a.png", side: .right)
+    slide.projection = style
+    state.show(slide)
+    func sample(_ seconds: Double, closing: Bool = false) async throws -> [Int] {
+      let states = closing ? [(empty, 14.0)] : seconds < 11 ? [(empty, 0.0), (state, 10.0)] : []
+      let data = try await stage.still(states, at: seconds, width: 640, height: 360)
+      let image = try #require(NSBitmapImageRep(data: data))
+      return try stride(from: 40, to: 320, by: 6).flatMap { y in
+        try stride(from: 280, to: 630, by: 6).map { x in
+          let pixel = try #require(image.colorAt(x: x, y: y))
+          return Int((pixel.redComponent - pixel.blueComponent) * 2)
+        }
+      }
+    }
+    openings.insert(try await sample(10.8))
+    middles.insert(try await sample(13))
+    endings.insert(try await sample(14.55, closing: true))
+  }
+  #expect(openings.count == 4)
+  #expect(middles.count == 1)
+  #expect(endings.count == 4)
+}
+
+/// Sample red pixels on either side of the instant when the scan finishes.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func theLastScanRowsFadeBeforeTheGlassSettles() async throws {
+  let pictures = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: pictures) }
+  try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
+  let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
+  var state = try StageState(light: "day", camera: .auto, lights: LightTable())
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  _ = try await stage.view.callAsyncJavaScript("avatar.running = false", contentWorld: .page)
+  var slide = Display(source: "/slides/a.png", side: .right)
+  slide.projection = .scan
+  state.show(slide)
+  let early = try await stage.still([(state, 10)], at: 11.279, width: 640, height: 360)
+  let late = try await stage.still([], at: 11.28, width: 640, height: 360)
+  let before = try #require(NSBitmapImageRep(data: early))
+  let after = try #require(NSBitmapImageRep(data: late))
+  var changes: [CGFloat] = []
+  for x in stride(from: 280, to: 480, by: 10) {
+    for y in 0..<360 {
+      let pixel = try #require(after.colorAt(x: x, y: y))
+      if pixel.redComponent > 0.99 && pixel.blueComponent < 0.01 {
+        changes.append(try #require(before.colorAt(x: x, y: y)).blueComponent)
+      }
+    }
+  }
+  #expect(changes.count > 80)
+  #expect(try #require(changes.max()) < 0.02)
+}
+
+/// The lips follow the microphone while the page draws on its own, without a new state for every sound.
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aHeardVowelOpensTheMouthAndSilenceClosesIt() async throws {
+  let stage = StageView(files: URL(filePath: try #require(files)))
+  var state = try StageState(light: "day", camera: .close, lights: LightTable())
+  state.microphone = true
+  stage.show(state)
+  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  /// Points as dark as the inside of the mouth in the middle of the face.
+  func opening(_ visemes: [String: Double]) async throws -> Int {
+    stage.hear(visemes)
+    try await Task.sleep(for: .milliseconds(300))
+    let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
+    let points = stride(from: 0.35, to: 0.65, by: 0.01).flatMap { x in
+      stride(from: 0.6, to: 1, by: 0.01).map { (x, $0) }
+    }
+    return try points.count { x, y in
+      let place = (Int(x * Double(picture.pixelsWide)), Int(y * Double(picture.pixelsHigh)))
+      let colour = try #require(picture.colorAt(x: place.0, y: place.1))
+      return colour.redComponent < 0.45 && colour.redComponent > 2 * colour.greenComponent
+    }
+  }
+  let closed = try await opening([:])
+  let wide = try await opening(["aa": 1])
+  let round = try await opening(["U": 1])
+  let again = try await opening([:])
+  #expect(
+    wide > 2 * round && round > closed && again < round, "\(closed) \(wide) \(round) \(again)")
 }

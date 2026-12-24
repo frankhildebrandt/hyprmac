@@ -44,7 +44,9 @@ extension Desktop {
       throw CommandError("Expected a visible tile")
     }
     let tiles = frames.filter { space.order.contains($0.key) }
-    guard let neighbor = direction.neighbor(of: frame, among: tiles) else { return }
+    guard let neighbor = direction.neighbor(of: frame, among: tiles),
+      space.canReorder(id, with: neighbor)
+    else { return }
     space.maximized = false
     space.swap(id, with: neighbor)
     space.focus = id

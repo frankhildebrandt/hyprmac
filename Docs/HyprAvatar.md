@@ -60,6 +60,19 @@ Der letzte Befehl startet eine Show, die von selbst läuft und fast alles einmal
 Die App muss laufen. Das MCP-Werkzeug heißt wie der Befehl mit Unterstrichen,
 aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 
+Die Beschreibung von `avatar_display_set` in `tools/list` hilft bei der Wahl der
+[Karte](AvatarTalks.md#karten). Für einen einzelnen Wert wie 75 % nimm `number`
+mit `{"value":75,"unit":"%"}`, für mehrere Kennzahlen `tiles`. Läuft im Hintergrund
+ein Auftrag, zeigt `avatar_notice_set` mit `progress` von `0.75` denselben Stand,
+ohne die Folie zu ersetzen. Für eine beschreibbare Tafel prüfe die Funktionen
+installierter Requisiten mit `avatar_prop_list`.
+
+In `deck.slides` füllt eine Folie mit `file` oder `card` die Anzeige. Ohne sie setzt
+eine Folie die vorige fort, etwa mit `zoom` oder nur mit Regieangaben wie `commands`.
+Vor dem ersten `file` oder `card` gibt es keine Anzeige. Bis zu zwölf Befehle laufen beim
+Erscheinen der Folie. Schreibe die Befehlsnamen mit Punkten und setze auch einen
+einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
+
 | Aktion | Wirkung |
 | --- | --- |
 | `avatar.status` | Szene, Figur, Kamera, verfügbare Lichtstimmungen, Kachelstatus und Fehler lesen. |
@@ -68,7 +81,7 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.light <light>` | Eine benannte Lichtstimmung wählen. Sie ersetzt das bisherige Licht vollständig. |
 | `avatar.photo.set <photo>` | Ein Foto hinter die Szene legen oder seinen Ausschnitt ändern. |
 | `avatar.photo.remove` | Zum Hintergrund ohne Foto zurückkehren. |
-| `avatar.display.set <display>` | Eine Folie oder eine gezeichnete Karte neben der Figur zeigen oder auf ein Detail deuten. |
+| `avatar.display.set <display>` | Eine Folie oder eine gezeichnete Karte neben der Figur zeigen oder auf ein Detail deuten. `projection` bestimmt die Öffnung, `transition` den Folienwechsel. |
 | `avatar.display.remove` | Die Anzeige schließen. |
 | `avatar.deck.open <deck>` | Einen Vortrag aus einem PDF, einer Markdown-Datei oder eigenen Folien beginnen. |
 | `avatar.deck.go <slide>` | Blättern: `next`, `previous`, `first`, `last` oder eine Zahl. `play` und `pause` steuern den Ablauf von selbst. |
@@ -81,7 +94,10 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.mood <mood>` | Der Figur eine bleibende [Stimmung](#stimmung) geben. |
 | `avatar.say <text>` | Die Figur mit [Untertiteln](AvatarTalks.md#sprechen) sprechen lassen. |
 | `avatar.silence` | Das Sprechen beenden. |
-| `avatar.voice.key` | Am Mac nach dem Schlüssel für die [Stimme](AvatarTalks.md#stimme) fragen. |
+| `avatar.microphone <mode>` | Die Lippen mit `on` deiner [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen, mit `off` damit aufhören. `toggle` wechselt. |
+| `avatar.voice.list` | Modelle, Stimmen und Sprachen lesen, dazu die [Regieanweisungen](AvatarTalks.md#regieanweisungen). |
+| `avatar.voice.set <voice>` | Modell, [Stimme](AvatarTalks.md#stimme), Sprache und gewohnte Sprechweise wählen. |
+| `avatar.voice.key` | Am Mac nach dem [Schlüssel](AvatarTalks.md#schlüssel) für das gewählte Modell fragen. |
 | `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
@@ -91,12 +107,13 @@ aus `avatar.scene.set` wird `avatar_scene_set`. Lies zuerst `avatar.status`.
 | `avatar.prop.set <prop>` | Eine Requisite aufstellen oder verschieben. |
 | `avatar.prop.call <prop> <function> <values>` | Eine Funktion einer Requisite aufrufen. |
 | `avatar.prop.remove <prop>` | Eine Requisite von der Bühne nehmen. |
-| `avatar.addon.list` | Installierte Figuren, Räume, Requisiten und Designs lesen, bei Figuren und Räumen mit Funktionen. |
+| `avatar.addon.list` | Installierte Figuren, Räume, Requisiten und Designs lesen, bei Figuren und Räumen mit Funktionen, bei Räumen mit dem Platz für die Figur in `space`. |
 | `avatar.addon.call <addon> <function> <values>` | Eine Funktion der Figur oder des Raums auf der Bühne aufrufen. |
 | `avatar.addon.install <folder>` | Ein Add-on aus einem Ordner einspielen oder erneuern. |
 | `avatar.addon.remove <addon>` | Ein Add-on von Bühne und Mac entfernen. |
 | `avatar.picture` | Das aktuelle Bild als PNG speichern und den Pfad nennen. |
 | `avatar.activate` | Das Bühnenfenster öffnen und nach vorn holen. |
+| `avatar.console <mode>` | Die [Regie](#regie) mit `on` öffnen und nach vorn holen, mit `off` schließen. `toggle` wechselt. |
 | `avatar.reload` | Die Lua-Datei neu laden. |
 | `avatar.quit` | HyprAvatar beenden. |
 
@@ -106,6 +123,50 @@ Bewegung läuft danach noch. `stage` im Status meldet `loading`, `ready` oder
 
 Folien, Karten, Vorträge, Sprache und Film beschreibt das Kapitel
 [Vorträge mit HyprAvatar](AvatarTalks.md).
+
+### Menü
+
+Das Menü ist nach den Dingen auf der Bühne geordnet. Es liest beim Öffnen den aktuellen
+Zustand: Ein Häkchen zeigt, was gerade gilt, und was gerade nicht geht, ist grau.
+
+| Menü | Inhalt |
+| --- | --- |
+| **HyprAvatar** | Add-ons installieren, Konfiguration, Beenden. |
+| **Bühne** | [Regie](#regie), Licht, Kamera, Raum, Requisiten, Effekte, Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
+| **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, Mikrofon und Sprechen beenden. |
+| **Stimme** | [Modell, Sprache und Stimme](AvatarTalks.md#stimme) wählen, Schlüssel eingeben. |
+| **Vortrag** | Öffnen, blättern, abspielen, beenden, einzelne Folien, Design und Export. |
+
+Gesten, Stimmungen und Einstellungen von Räumen und Requisiten kommen aus den Add-ons, die
+gerade auf der Bühne stehen. Hat ein Raum eigene Lichtstimmungen, stehen sie unter **Bühne**. Wechselst
+du die Figur, wechseln auch ihre Gesten. Wie ein Add-on das festlegt, steht unter
+[Knöpfe in Menü und Regie](AvatarAddons.md#knöpfe-in-menü-und-regie).
+
+### Regie
+
+Die Regie ist ein eigenes Fenster neben der Bühne. Lege die Bühne auf den Beamer oder in
+die Videokonferenz und behalte die Regie auf deinem Bildschirm. Im Bild der Bühne und in
+Filmen kommt sie nie vor.
+
+```sh
+hyprmacctl avatar console on
+```
+
+Im Menü findest du sie unter **Bühne → Regie**. Sie zeigt immer den aktuellen Zustand, auch
+wenn ein Agent oder die CLI ihn ändert:
+
+- **Vortrag**: Notizen, nächste Folie, Blättern und Abspielen. Ein Klick auf den Titel
+  springt zu jeder anderen Folie.
+- **Sprechen**: Text eingeben, und die Figur sagt ihn sofort.
+- **Bühnenplan**: die Bühne von oben, das Publikum sitzt unten. Ziehe Figur und Requisiten an
+  ihren Platz oder klicke dorthin, wo die Figur stehen soll.
+- **Figur, Raum und Requisiten**: Was auf der Bühne steht, bringt seine eigenen Knöpfe mit, etwa
+  Gesten, Posen oder das Licht eines Raums. Was sich nur mit Reglern einstellen lässt, liegt
+  darunter in der **Feineinstellung**.
+- **Alles andere**: Licht, Kamera, Effekte und das Wechseln von Figur, Raum und Requisiten.
+
+Klappt ein Befehl nicht, steht der Grund am unteren Rand. Nach einem Neustart bleibt die Regie
+geschlossen.
 
 ### Kamera und Fenster
 
@@ -177,7 +238,7 @@ hyprmacctl avatar scene set '{ "backdrop": "holodeck", "ambient": 0.3 }'
 ### Foto als Hintergrund
 
 Ein Foto füllt Wand und Boden hinter der Szene, ohne sich zu verzerren. Wähle im
-Menü **Szene** den Eintrag **Foto als Hintergrund …** oder nenne den absoluten
+Menü **Bühne** den Eintrag **Foto als Hintergrund …** oder nenne den absoluten
 Pfad:
 
 ```sh
@@ -228,7 +289,7 @@ Hat Axo mehrere Minuten nichts zu tun, geht die Figur los: Sie schlendert über 
 denkt nach und setzt sich für eine Weile auf einen Würfel aus Licht. Danach kommt sie an ihren
 Platz zurück und begrüßt dich mit einem Lächeln. Um Requisiten geht sie herum, und in einem
 Raum bleibt sie in dessen Grenzen. Jede Änderung an der Szene ruft sie zurück. Solange sie
-spricht oder eine Anzeige oder ein Hinweis zu sehen ist, bleibt sie da, ebenso bei jedem
+spricht, dem Mikrofon folgt oder eine Anzeige oder ein Hinweis zu sehen ist, bleibt sie da, ebenso bei jedem
 anderen Bildausschnitt als `auto`.
 
 Andere Figuren bringen ihren eigenen [Zeitvertreib](AvatarAddons.md#zeitvertreib) mit oder
@@ -319,7 +380,7 @@ Trage das Skript mit seinem ganzen Pfad in `~/.claude/settings.json` ein:
 
 Ein Add-on ist eine Figur, ein Raum oder eine Requisite. Im Repository liegen
 drei [Beispiele](../Examples/avatar-addons): ein Glücksrad, ein Blechroboter und
-eine Galerie. Wähle im Menü **Add-ons** den Eintrag **Add-on installieren …**
+eine Galerie. Wähle im Menü **HyprAvatar** den Eintrag **Add-on installieren …**
 oder nenne den absoluten Pfad des Ordners:
 
 ```sh
@@ -396,7 +457,7 @@ light("showroom", {
 })
 
 bind("cmd+g", "avatar.gesture", "wave")
-bind({ global = "ctrl+alt+cmd+p" }, "avatar.gesture", "present")
+bind({ global = "ctrl+alt+cmd+g" }, "avatar.gesture", "present")
 ```
 
 `light` legt eine eigene Lichtstimmung mit denselben Feldern wie
@@ -410,7 +471,10 @@ Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
 `prop("lucky-wheel", { x = 1.2 })` schon in der
 ersten Szene bereit. Sie gilt beim ersten Start und nach `avatar.scene.reset`.
 
-Ein einfaches `bind` gilt nur im aktiven Bühnenfenster. Mit `{ global = … }`
+`voice({ … })` wählt [Modell, Stimme, Sprache und Sprechweise](AvatarTalks.md#stimme).
+
+Ein einfaches `bind` gilt nur im aktiven Bühnenfenster und in der [Regie](#regie), dort aber
+nicht, während du Text eingibst. Mit `{ global = … }`
 gilt das Kürzel in jeder App, solange HyprAvatar läuft. Ohne `bind` bleiben
 alle Tasten frei.
 
@@ -431,7 +495,8 @@ Sie wird aus dem App-Bundle über ein eigenes URL-Schema geladen und hat
 keinen Zugriff auf Netz oder Dateien. Add-ons laufen in derselben Seite unter
 denselben Regeln. `AddonDesk` prüft und kopiert sie, die Bühne lädt nur ihre
 Module. Jedes Bild folgt allein aus Zustand und
-Uhrzeit. Deshalb erzeugt derselbe Code auch einen Film Bild für Bild: `Director` spielt den
+Uhrzeit. Bei einem harten Schnitt geht die Bühne die Zeit bis zur Ruhe durch, ohne dass
+jemand ein Bild davon sieht. Deshalb erzeugt derselbe Code auch einen Film Bild für Bild: `Director` spielt den
 Vortrag mit einer Filmuhr vorab durch, eine zweite Bühne ohne Fenster zeichnet und
 komprimiert die Bilder, `FilmFile` legt sie mit dem Ton in das MP4. Für ein PDF malt dieselbe Bühne nur die Karten,
 und `SlideDocument` legt ihre Wörter unsichtbar über jede Seite.

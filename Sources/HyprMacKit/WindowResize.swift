@@ -13,7 +13,9 @@ extension Desktop {
     } else if space.layout == .master {
       space.resizeMaster(change, frames: frames)
     } else {
-      space.tree = space.tree?.adjusting(change, frames: frames).tree
+      try space.resizeDwindle(excluding: Set(space.order).subtracting(frames.keys)) {
+        $0.adjusting(change, frames: frames).tree
+      }
     }
     space.maximized = false
     spaces[name] = space
@@ -21,6 +23,17 @@ extension Desktop {
 }
 
 extension Workspace {
+  mutating func resizeDwindle(excluding missing: Set<String>, edit: (Split) throws -> Split) throws
+  {
+    guard let full = tree else { throw CommandError("No split") }
+    guard appRule != nil, !missing.isDisjoint(with: order) else {
+      tree = try edit(full)
+      return
+    }
+    guard let visible = excluding(missing).tree else { throw CommandError("No split") }
+    tree = try AppRowResize(from: visible, to: edit(visible)).applying(to: full)
+  }
+
   mutating func resizeMaster(_ change: TileResize, frames: [String: CGRect]) {
     let visible = order.compactMap { frames[$0] }
     guard let first = visible.first, visible.count > 1 else { return }

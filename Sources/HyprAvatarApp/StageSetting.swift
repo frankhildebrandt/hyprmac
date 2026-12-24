@@ -87,6 +87,7 @@ extension StageState {
     var stage = self
     stage.close(addons)
     stage.restore(lights, addons)
+    stage.projections = nil
     return stage
   }
 
