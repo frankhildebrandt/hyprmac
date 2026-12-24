@@ -110,3 +110,7 @@ import Testing
     try VoiceSetup().offer(["voice.download", choice.rawValue])
   }
 }
+
+@Test func macOSItselfProvidesTheDictationModel() {
+  #expect(VoiceChoice.appleDictation.pack == nil)
+}
