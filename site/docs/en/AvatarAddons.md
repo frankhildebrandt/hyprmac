@@ -813,6 +813,9 @@ are blocked. Put everything you need into the folder.
   cannot be drawn afterwards, for example without a material, the stage hides it and
   reports it as well. An endless loop stops the whole stage. Remove the add-on with
   `avatar_addon_remove` and restart HyprAvatar.
+- HyprAvatar skips a damaged installed add-on when it starts. `avatar_addon_list` names
+  it in `damaged` with its folder and the reason, such as `{"lamp":"Missing main.js"}`.
+  Install it again or remove it.
 - Use only models, pictures, logos and fonts that the user is allowed to use.
 
 ## Set up permanently

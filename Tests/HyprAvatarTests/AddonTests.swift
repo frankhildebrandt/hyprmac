@@ -339,6 +339,27 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   #expect(notice.text?.contains("installed as avatar") == true)
 }
 
+@MainActor @Test func theListTellsWhyAnAddonIsDamaged() throws {
+  let fixture = try started()
+  defer { fixture.close() }
+  try fixture.install("lamp")
+  let addons = fixture.environment.addons
+  try FileManager.default.copyItem(
+    at: addons.appending(path: "lamp"), to: addons.appending(path: "other"))
+  try fixture.install("wheel")
+  try FileManager.default.removeItem(at: addons.appending(path: "wheel/main.js"))
+  fixture.restart()
+  try fixture.runtime.start()
+  let damaged = try fixture.runtime.execute(["avatar.addon.list"])["damaged"] as? [String: String]
+  #expect(damaged?["wheel"] == "Missing main.js")
+  #expect(damaged?["other"]?.contains("lamp") == true && damaged?.count == 2)
+  try fixture.runtime.execute(["avatar.addon.remove", "other"])
+  try fixture.runtime.execute(["avatar.addon.install", fixture.addon("wheel")])
+  fixture.questions.removeFirst().answer(true)
+  let list = try fixture.runtime.execute(["avatar.addon.list"])
+  #expect((list["damaged"] as? [String: String])?.isEmpty == true)
+}
+
 @MainActor @Test func aFolderWithoutAReadableManifestNamesTheReason() throws {
   let fixture = try started()
   defer { fixture.close() }
