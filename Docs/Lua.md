@@ -761,7 +761,8 @@ zwei Sekunden, falls er dann noch läuft.
 ## Fehler finden
 
 Im HyprMac-Menü siehst du die letzte Fehlermeldung. Bleib mit dem Zeiger
-darauf, um den vollständigen Text zu lesen. **Konfiguration neu laden**
+darauf, um den vollständigen Text zu lesen. Meldungen von Lua nennen Zeile und
+Grund, aber nie den Text deiner Datei, denn dort können Schlüssel stehen. **Konfiguration neu laden**
 liest die Datei auf Wunsch sofort wieder ein.
 
 Im Terminal zeigt dir dieser Befehl bei laufender App den aktuellen Stand.

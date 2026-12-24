@@ -716,7 +716,8 @@ seconds if it's still running.
 
 ## Troubleshooting
 
-The HyprMac menu shows the latest error message. Hover over it to read the full text. Choose
+The HyprMac menu shows the latest error message. Hover over it to read the full text. Messages from
+Lua name the line and the reason but never repeat your file, since it can hold keys. Choose
 **Reload Configuration** to read the file again immediately.
 
 In Terminal, this command shows the current state while the app is running.
