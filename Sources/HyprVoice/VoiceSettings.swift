@@ -148,9 +148,11 @@ package struct VoiceSettings: Sendable {
       settings.apps[row[1]] = profile
     }
     for row in records where row.first == "replace" {
-      guard row.count == 4, !row[1].isEmpty, !row[2].isEmpty,
-        row[2].count <= 128, row[3].count <= 256
+      guard row.count == 4, !row[2].isEmpty, row[2].count <= 128, row[3].count <= 256
       else { throw CommandError("Invalid replacement") }
+      guard row[1] == "*" || ContextRules.valid(row[1]) else {
+        throw CommandError("Expected * or an exact app bundle ID in replace")
+      }
       settings.names[row[1], default: [:]][VoiceProfile.vocabularyKey(row[2])] = row[3]
     }
     for row in records where row.first == "word" {
