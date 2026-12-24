@@ -156,6 +156,23 @@ func aVoiceNeedsItsFullName(_ name: String) {
   #expect(fixture.shown.last?.speech?.phrases.first?.words?.map(\.start) == [0, 0.7])
 }
 
+/// The recording waits for nobody, and it does not play again when the words are there at last.
+@MainActor @Test func theFigureSpeaksOnceWhileTheListenerIsStillBusy() async throws {
+  let release = DispatchSemaphore(value: 0)
+  defer { release.signal() }
+  let fixture = try speaking(
+    FakeGoogle(),
+    listen: { _, _ in
+      release.wait()
+      return []
+    })
+  defer { fixture.close() }
+  _ = try await fixture.call("avatar.say", ["text": "Guten Tag."])
+  #expect(fixture.sounds.count == 1 && fixture.sounds.first != .some(nil))
+  let phrase = try #require(fixture.shown.last?.speech?.phrases.first)
+  #expect(phrase.words == nil && phrase.end == 1)
+}
+
 /// A slower Mac speaks in time, only its subtitles stay an estimate.
 @Test func theVoiceDoesNotWaitForASlowListener() throws {
   let release = DispatchSemaphore(value: 0)
