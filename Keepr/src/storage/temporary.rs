@@ -17,7 +17,7 @@ pub fn find(
         warn(format!("cannot open {}", places.volume.display()));
         return;
     };
-    let sessions = Sessions::read(&places.claude_sessions, open_files);
+    let sessions = Sessions::read(&places.claude_sessions, open_files, warn);
     for folder in &places.temporary {
         for entry in entries(folder, warn) {
             if !is_own_content(&entry, owner) {

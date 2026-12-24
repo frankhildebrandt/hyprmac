@@ -370,8 +370,14 @@ fn claude_sessions_need_a_readable_register() {
     fill(&session);
     fs::write(disk.places.claude_sessions.join("1.json"), "{").unwrap();
     assert_eq!(disk.one(&session).protections, [Protection::RunningSession]);
+    let warnings = disk.warnings();
+    assert!(
+        matches!(&warnings[..], [warning] if warning.contains("1.json")),
+        "{warnings:?}"
+    );
     disk.places.claude_sessions = "/missing/sessions".into();
     assert_eq!(disk.one(&session).protections, [Protection::RunningSession]);
+    assert!(disk.warnings().is_empty(), "Claude Code is not installed");
 }
 
 #[test]
