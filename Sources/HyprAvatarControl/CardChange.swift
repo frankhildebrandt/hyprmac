@@ -7,7 +7,6 @@ extension Card {
 
     static let limit = 6
     static let textLimit = 60
-    static let unitLimit = 24
     static let amounts = 0...1e12
 
     package let text: String
@@ -23,7 +22,7 @@ extension Card {
       text = try fields.required("text", limit: Self.textLimit)
       before = try Self.amount("before", &fields)
       after = try Self.amount("after", &fields)
-      unit = try fields.text("unit", limit: Self.unitLimit)
+      unit = try fields.text("unit", limit: Card.unitLimit)
       goal = try fields.optionalNumber("goal", in: Self.amounts)
       better = try fields.choice("better")
       try fields.finish()
@@ -50,7 +49,7 @@ extension Card {
       let change = object(
         [
           "text": Card.text(textLimit, "What was measured, such as Opening the list"),
-          "before": amount, "after": amount, "unit": Card.text(unitLimit, "Such as ms or MB"),
+          "before": amount, "after": amount, "unit": Card.text(Card.unitLimit, "Such as ms or MB"),
           "goal": amount.merging(["description": "A mark on the scale"]) { $1 },
           "better": [
             "type": "string", "enum": Direction.allCases.map(\.rawValue),

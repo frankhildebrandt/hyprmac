@@ -7,7 +7,7 @@ package struct AddonFunction: Equatable, Sendable {
   package internal(set) var parameters: [String: AddonParameter]
 
   init(_ name: String, _ fields: Message) throws {
-    try Manifest.expect(fields, only: ["description", "parameters"], in: name)
+    try ObjectFields.expect(fields, only: ["description", "parameters"], in: name)
     guard let description = fields["description"] as? String, !description.isEmpty else {
       throw CommandError("The function \(name) needs a description")
     }
@@ -33,7 +33,7 @@ package struct AddonFunction: Equatable, Sendable {
     -> [String: AddonValue]
   {
     var values = last
-    for (name, value) in try Self.decode(json) {
+    for (name, value) in try ObjectFields.decode(json) {
       guard let parameter = parameters[name] else {
         let known = parameters.keys.sorted().joined(separator: ", ")
         throw CommandError("Unknown parameter \(name). Expected: \(known)")
@@ -42,14 +42,6 @@ package struct AddonFunction: Equatable, Sendable {
         throw CommandError("Expected \(name) as \(parameter.expectation)")
       }
       values[name] = value
-    }
-    return values
-  }
-
-  @discardableResult
-  static func decode(_ json: String, kibibytes: Int = 16) throws -> Message {
-    guard json.utf8.count <= kibibytes << 10, let values = try? Wire.decode(json) else {
-      throw CommandError("Expected the values as a JSON object of up to \(kibibytes) KiB")
     }
     return values
   }

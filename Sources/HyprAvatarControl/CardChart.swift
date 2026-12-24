@@ -66,11 +66,7 @@ extension Card {
       }
 
       private static func numbers(_ value: Any?, count: Int, of label: String) throws -> [Double] {
-        let list = (value as? [Any])?.compactMap { item -> Double? in
-          guard case .number(let number)? = AddonValue(item), abs(number) < 1e15 else { return nil }
-          return number
-        }
-        guard let list, list.count == count, list.count == (value as? [Any])?.count else {
+        guard let list = Card.numbers(value), list.count == count else {
           throw CommandError("Expected values of \(label) as \(count) numbers, one for each series")
         }
         return list
@@ -102,7 +98,7 @@ extension Card {
       }
       self.kind = kind
       values = try list.map { try Entry($0, series: series?.count) }
-      unit = try fields.text("unit", limit: 24)
+      unit = try fields.text("unit", limit: Card.unitLimit)
       self.series = series
       self.stacked = stacked ? true : nil
       solid = try fields.flag("solid") ? true : nil

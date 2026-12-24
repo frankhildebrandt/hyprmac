@@ -4,7 +4,7 @@ import HyprConfig
 import HyprIPC
 
 /// The two services of Google with a voice. Each one has its own key.
-package enum VoiceService: String, CaseIterable, Sendable {
+enum VoiceService: String, CaseIterable, Sendable {
   case cloud, gemini
 
   func recording(from body: Data, status: Int) throws -> Recording {
@@ -42,7 +42,7 @@ extension Voice {
     self.init(speaking: "\(language.rawValue)-\(region)")
   }
 
-  package var service: VoiceService { model.isGemini ? .gemini : .cloud }
+  var service: VoiceService { model.isGemini ? .gemini : .cloud }
 
   func request(for line: Line, key: String) throws -> URLRequest {
     try model.isGemini

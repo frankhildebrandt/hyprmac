@@ -13,7 +13,10 @@ package struct Card: Codable, Equatable, Sendable {
     "items, number, chart, tiles, steps, decisions, board, matrix, changes, song, columns, table, flow, sequence, timeline, code, timer and pictures"
   static let maxItems = 8
   static let itemLimit = 160
+  static let labelLimit = 60
   static let maxTitle = 160
+  static let textLimit = 500
+  static let unitLimit = 24
   static let maxLink = 500
   /// A long line has the most entries of all contents.
   static let maxEntries = Chart.Kind.line.limit
@@ -50,7 +53,7 @@ package struct Card: Codable, Equatable, Sendable {
   package private(set) var qr: String?
   package private(set) var accent: String?
 
-  /// List items, values, tiles, steps, decisions, tasks of a board, changes, sections of a song, columns, rows of a matrix or table, boxes of a flow, messages of a sequence, entries of a timeline, lines of code or pictures. The figure can point at each of them.
+  /// How many parts of the card shown, focus and the figure can address. 0 without a list.
   package var entries: Int {
     let lines = code?.split(separator: "\n", omittingEmptySubsequences: false)
     let counts: [Int?] = [
@@ -64,11 +67,11 @@ package struct Card: Codable, Equatable, Sendable {
 
   init(_ value: Any) throws {
     var fields = try ObjectFields(value, in: "card")
-    label = try fields.text("label", limit: 60)
+    label = try fields.text("label", limit: Self.labelLimit)
     title = try fields.text("title", limit: Self.maxTitle)
-    text = try fields.text("text", limit: 500)
+    text = try fields.text("text", limit: Self.textLimit)
     accent = try fields.text("accent", limit: 7)
-    lead = try fields.text("lead", limit: 500)
+    lead = try fields.text("lead", limit: Self.textLimit)
     items = try fields.take("items").map(Self.items)
     bullets = try fields.flag("bullets") ? true : nil
     number = try fields.take("number").map(Self.amount)
@@ -119,7 +122,7 @@ package struct Card: Codable, Equatable, Sendable {
     guard contents == 1 || title != nil || text != nil || qr != nil else {
       throw CommandError("A card needs at least a title, a text or one of " + Self.contents)
     }
-    if let accent, !ScenePatch.matches(accent, "^#[0-9A-Fa-f]{6}$") {
+    if let accent, !ScenePatch.matches(accent, ScenePatch.colorPattern) {
       throw CommandError("Expected accent as a colour such as #46d6ff")
     }
   }
@@ -169,7 +172,8 @@ package struct Card: Codable, Equatable, Sendable {
 
   private static func amount(_ value: Any) throws -> Amount {
     var fields = try ObjectFields(value, in: "number")
-    let amount = try Amount(value: fields.number("value"), unit: fields.text("unit", limit: 24))
+    let amount = try Amount(
+      value: fields.number("value"), unit: fields.text("unit", limit: unitLimit))
     try fields.finish()
     return amount
   }

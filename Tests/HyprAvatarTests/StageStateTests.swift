@@ -5,9 +5,8 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private func state(after commands: [[String]], lights: LightTable = LightTable()) throws
-  -> StageState
-{
+private func state(after commands: [[String]]) throws -> StageState {
+  let lights = LightTable()
   var state = try StageState(light: "day", camera: .full, lights: lights)
   for args in commands { try state.apply(args, lights: lights) }
   return state
@@ -15,8 +14,9 @@ private func state(after commands: [[String]], lights: LightTable = LightTable()
 
 @Test func theStageStartsWithAFigureInTheMiddleFacingTheAudience() throws {
   let start = try state(after: [])
-  #expect(start.avatar == StageState.Presenter())
-  #expect(start.camera == .full && start.light == "day" && start.room.backdrop == "#ffffff")
+  #expect(start.avatar.x == 0 && start.avatar.z == 0 && start.avatar.yaw == 0)
+  #expect(start.avatar.gesture == nil && start.avatar.mood == nil)
+  #expect(start.room.backdrop == "#ffffff")
 }
 
 @Test func movingKeepsTheDirectionAndTurningKeepsTheMark() throws {

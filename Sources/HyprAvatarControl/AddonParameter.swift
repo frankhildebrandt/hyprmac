@@ -51,7 +51,7 @@ extension FormatStyle where Self == FloatingPointFormatStyle<Double> {
 package struct AddonParameter: Equatable, Sendable {
   package enum Kind: String, Sendable { case number, integer, boolean, string }
 
-  static let fields: Set = ["type", "description", "default", "minimum", "maximum", "enum"]
+  static let fields = ["type", "description", "default", "minimum", "maximum", "enum"]
   static let maxText = 500
 
   package let kind: Kind
@@ -63,7 +63,7 @@ package struct AddonParameter: Equatable, Sendable {
   package let standard: AddonValue
 
   init(_ name: String, _ fields: Message) throws {
-    try Manifest.expect(fields, only: Self.fields, in: name)
+    try ObjectFields.expect(fields, only: Self.fields, in: name)
     guard let kind = (fields["type"] as? String).flatMap(Kind.init(rawValue:)) else {
       throw CommandError("Parameter \(name) needs the type number, integer, boolean or string")
     }

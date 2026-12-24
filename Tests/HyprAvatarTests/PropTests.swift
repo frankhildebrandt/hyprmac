@@ -5,9 +5,7 @@ import Testing
 @testable import HyprAvatarApp
 
 private func addon(_ id: String, _ kind: String, _ extra: String = "") throws -> Addon {
-  let json =
-    #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"\#(extra)}"#
-  return Addon(manifest: try AddonManifest(json), revision: 3)
+  Addon(manifest: try AddonManifest(addonManifest(id, kind, extra)), revision: 3)
 }
 
 private func catalog() throws -> [String: Addon] {

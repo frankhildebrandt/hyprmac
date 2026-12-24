@@ -6,6 +6,7 @@ import { MathUtils } from 'three'
 import { glide, viewOf } from './layout.mjs'
 
 const { lerp, smootherstep, smoothstep } = MathUtils
+/** ProjectionCycle.swift knows the time of closing. */
 const opening = 1.6, closing = 1.1, reaction = .9
 /** Match the cue tolerance in film.mjs and ProjectionCycle across clock offsets. */
 const tolerance = 1e-6

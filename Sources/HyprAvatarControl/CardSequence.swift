@@ -34,7 +34,8 @@ extension Card {
     init(_ value: Any) throws {
       let value = try (value as? String).map(MermaidSequence.fields) ?? value
       var fields = try ObjectFields(value, in: "sequence")
-      actors = try Card.list("actors", Self.actorsRange, fields.take("actors") ?? [], Self.actor)
+      actors = try Card.names(
+        "actors", Self.actorsRange, upTo: Self.actorLimit, fields.take("actors"))
       messages = try Card.list(
         "messages", 1...Self.limit, fields.take("messages") ?? [], Message.init)
       try fields.finish()
@@ -47,13 +48,6 @@ extension Card {
 
     /// The spelling of actors. The page compares names letter by letter.
     private func known(_ name: String) -> String { actors.first { $0 == name } ?? name }
-
-    private static func actor(_ value: Any) throws -> String {
-      guard let name = value as? String, 1...actorLimit ~= name.count else {
-        throw CommandError("Expected actors as texts of 1 to \(actorLimit) characters")
-      }
-      return name
-    }
 
     private func check() throws {
       var known: Set<String> = []

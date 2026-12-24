@@ -8,6 +8,7 @@ extension Card {
   package struct Tile: Codable, Equatable, Sendable {
     static let limit = 6
     static let historyLimit = 24
+    static let labelLimit = 40
 
     package let label: String
     package internal(set) var value: Double
@@ -20,9 +21,9 @@ extension Card {
 
     init(_ value: Any) throws {
       var fields = try ObjectFields(value, in: "tiles")
-      label = try fields.required("label", limit: 40)
+      label = try fields.required("label", limit: Self.labelLimit)
       self.value = try fields.number("value")
-      unit = try fields.text("unit", limit: 24)
+      unit = try fields.text("unit", limit: Card.unitLimit)
       trend = try fields.optionalNumber("trend", in: -1e15...1e15)
       rating = try fields.choice("rating")
       history = try fields.take("history").map(Self.history)
@@ -30,11 +31,7 @@ extension Card {
     }
 
     private static func history(_ value: Any) throws -> [Double] {
-      let list = (value as? [Any])?.compactMap { item -> Double? in
-        guard case .number(let number)? = AddonValue(item), abs(number) < 1e15 else { return nil }
-        return number
-      }
-      guard let list, 2...historyLimit ~= list.count, list.count == (value as? [Any])?.count else {
+      guard let list = Card.numbers(value), 2...historyLimit ~= list.count else {
         throw CommandError("Expected history as 2 to \(historyLimit) numbers")
       }
       return list
@@ -45,6 +42,7 @@ extension Card {
   package struct Step: Codable, Equatable, Sendable {
     package enum State: String, CaseIterable, Codable, Sendable { case open, active, done, failed }
     static let textLimit = 100
+    static let noteLimit = 24
     static let limit = 8
 
     package let text: String
@@ -56,7 +54,7 @@ extension Card {
       var fields = try ObjectFields(value, in: "steps")
       text = try fields.required("text", limit: Self.textLimit)
       state = try fields.choice("state") ?? .open
-      note = try fields.text("note", limit: 24)
+      note = try fields.text("note", limit: Self.noteLimit)
       try fields.finish()
     }
   }
@@ -79,19 +77,6 @@ extension Card {
         text = try fields.required("text", limit: Self.limit)
         rating = try fields.choice("rating") ?? column
         try fields.finish()
-      }
-
-      private enum CodingKeys: String, CodingKey { case text, rating }
-
-      /// Files from before the ratings hold only the text.
-      package init(from decoder: any Decoder) throws {
-        if let text = try? decoder.singleValueContainer().decode(String.self) {
-          (self.text, rating) = (text, nil)
-          return
-        }
-        let fields = try decoder.container(keyedBy: CodingKeys.self)
-        text = try fields.decode(String.self, forKey: .text)
-        rating = try fields.decodeIfPresent(Rating.self, forKey: .rating)
       }
     }
 
@@ -121,5 +106,27 @@ extension Card {
         "Expected \(name) as a list of \(range.lowerBound) to \(range.upperBound) entries")
     }
     return try list.map(part)
+  }
+
+  /// Read a list of short names, such as those of lanes.
+  static func names(
+    _ name: String, _ range: ClosedRange<Int>, upTo limit: Int, _ value: Any?
+  ) throws -> [String] {
+    try list(name, range, value ?? []) {
+      guard let text = $0 as? String, 1...limit ~= text.count else {
+        throw CommandError("Expected \(name) as texts of 1 to \(limit) characters")
+      }
+      return text
+    }
+  }
+
+  /// Nothing if one of the entries is not a number.
+  static func numbers(_ value: Any?) -> [Double]? {
+    let list = value as? [Any]
+    let numbers = list?.compactMap { item -> Double? in
+      guard case .number(let number)? = AddonValue(item), abs(number) < 1e15 else { return nil }
+      return number
+    }
+    return numbers?.count == list?.count ? numbers : nil
   }
 }

@@ -33,7 +33,7 @@ import Testing
   (#"watch("tea", { jira = {} })"#, "jira"), (#"watch("tea", { jira = "TEA" })"#, "jira"),
   (#"watch("tea", { jira = { "tea" } })"#, "TEA"),
   (#"watch("tea", { jira = { "TEA) OR (A" } })"#, "TEA"),
-  (#"watch("tea", { gitlab = { "octo/tea" } })"#, "gitlab"),
+  (#"watch("tea", { gitlab = { "octo/tea" } })"#, "Expected one of github, jira"),
   (#"watch("green tea", { github = { "octo/tea" } })"#, "Expected a name"),
   (#"watch("off", { github = { "octo/tea" } })"#, "Expected a name"),
   (#"watch("tea")"#, "Expected watch(name, { ... })"),

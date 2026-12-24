@@ -2,11 +2,6 @@ import HyprAvatarControl
 import HyprIPC
 import Testing
 
-private func card(_ json: String) throws -> Card {
-  let patch = try DisplayPatch(#"{"card":\#(json)}"#)
-  return try #require(try patch.applied(to: nil, sources: [], side: .right).card)
-}
-
 @Test func everyBoxOfAFlowIsAnEntry() throws {
   let shop = try card(
     #"{"flow":{"nodes":[{"id":"a","text":"Shop","shape":"round"},{"id":"b","text":"API","note":"Go","rating":"good"}],"links":[{"from":"a","to":"b","text":"HTTPS","active":true}]}}"#

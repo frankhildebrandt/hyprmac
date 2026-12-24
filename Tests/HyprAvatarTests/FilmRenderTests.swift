@@ -6,8 +6,6 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
-
 /// Makes real films in WebKit without a window. Run through scripts/check-avatar-stage.sh.
 @MainActor private final class Location {
   let folder = FileManager.default.temporaryDirectory.appending(path: "film-" + UUID().uuidString)
@@ -27,9 +25,8 @@ private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
   func install(_ id: String, module: String) throws {
     let prop = addons.appending(path: id)
     try FileManager.default.createDirectory(at: prop, withIntermediateDirectories: true)
-    let manifest =
-      #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"prop","main":"main.js","prompt":"A \#(id)"}"#
-    try manifest.write(to: prop.appending(path: "addon.json"), atomically: true, encoding: .utf8)
+    try addonManifest(id).write(
+      to: prop.appending(path: "addon.json"), atomically: true, encoding: .utf8)
     try module.write(to: prop.appending(path: "main.js"), atomically: true, encoding: .utf8)
   }
 
@@ -63,13 +60,13 @@ private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
       voice: voice, lights: lights, addons: store.addons)
     try await talk.waitForVoice()
     let studio = FilmStudio(
-      files: URL(filePath: try #require(files)), addons: addons, pictures: folder)
+      files: URL(filePath: try #require(stageFiles)), addons: addons, pictures: folder)
     try await studio.shoot(talk, format, file) { progress.append($0) }
     return try await FilmReader(file)
   }
 
   func stage() throws -> StageView {
-    StageView(files: URL(filePath: try #require(files)), addons: addons, pictures: folder)
+    StageView(files: URL(filePath: try #require(stageFiles)), addons: addons, pictures: folder)
   }
 
   func close() { try? FileManager.default.removeItem(at: folder) }
@@ -82,18 +79,7 @@ private let hum = Recording(
     withUnsafeBytes(of: level.littleEndian) { data.append(contentsOf: $0) }
   }, rate: 24000)
 
-private func plain(_ color: NSColor) throws -> Data {
-  let picture = try #require(
-    NSBitmapImageRep(
-      bitmapDataPlanes: nil, pixelsWide: 160, pixelsHigh: 90, bitsPerSample: 8, samplesPerPixel: 4,
-      hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
-  NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: picture)
-  color.set()
-  NSRect(x: 0, y: 0, width: 160, height: 90).fill()
-  return try #require(picture.representation(using: .png, properties: [:]))
-}
-
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aFilmHasItsShapeItsSlidesAndItsSoundAtTheRightTime() async throws {
   let set = try Location()
   defer { set.close() }
@@ -119,7 +105,7 @@ func aFilmHasItsShapeItsSlidesAndItsSoundAtTheRightTime() async throws {
 }
 
 /// The second slide begins between the last picture of one second and the first one of the next.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aSlideBetweenTwoPortionsOfTheFilmIsNotLost() async throws {
   let set = try Location()
   defer { set.close() }
@@ -131,7 +117,7 @@ func aSlideBetweenTwoPortionsOfTheFilmIsNotLost() async throws {
 }
 
 /// The prop of the first slide leaves, another one walks in with the figure, and nobody sees how.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aCutShowsTheWholeNextSceneAtOnce() async throws {
   let set = try Location()
   defer { set.close() }
@@ -168,7 +154,7 @@ func aCutShowsTheWholeNextSceneAtOnce() async throws {
     "\(after) \(last)")
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aFilmWithoutAVoiceHasASilentTrack() async throws {
   let set = try Location()
   defer { set.close() }
@@ -180,7 +166,7 @@ func aFilmWithoutAVoiceHasASilentTrack() async throws {
 }
 
 /// The prop takes its time, but the film waits for it.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func everyAddonIsThereInTheFirstPicture() async throws {
   let set = try Location()
   defer { set.close() }
@@ -204,7 +190,7 @@ func everyAddonIsThereInTheFirstPicture() async throws {
 
 /// An add-on that never finishes must not hold up whoever cancels. WebKit ends its call only when it cleans up the
 /// page, and for a page with that many objects this takes minutes.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func anAddonThatNeverFinishesDoesNotHoldUpWhoeverCancels() async throws {
   let set = try Location()
   defer { set.close() }
@@ -226,7 +212,7 @@ func anAddonThatNeverFinishesDoesNotHoldUpWhoeverCancels() async throws {
   #expect(ContinuousClock.now - start < .seconds(5))
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aCancelledFilmLeavesNoFile() async throws {
   let set = try Location()
   defer { set.close() }
@@ -245,27 +231,12 @@ func aCancelledFilmLeavesNoFile() async throws {
 /// How many points beside the feet of the figure are as bright as the words of a subtitle. A light in
 /// the room may pass for a few of them, because the video chip does not compress every film alike.
 @MainActor private func subtitle(_ picture: NSBitmapImageRep) -> Int {
-  picture.count(left: 0.5, top: 0.8) { min($0, $1, $2) > 0.7 }
-}
-
-extension NSBitmapImageRep {
-  /// Count the points whose red, green and blue fulfil a condition, right of and below these parts of the picture.
-  fileprivate func count(
-    left: Double = 0, top: Double = 0, where fits: (CGFloat, CGFloat, CGFloat) -> Bool
-  ) -> Int {
-    let columns = Int(Double(pixelsWide) * left)..<pixelsWide
-    return (Int(Double(pixelsHigh) * top)..<pixelsHigh).reduce(0) { sum, y in
-      sum
-        + columns.count { x in
-          guard let color = colorAt(x: x, y: y) else { return false }
-          return fits(color.redComponent, color.greenComponent, color.blueComponent)
-        }
-    }
-  }
+  let (width, height) = (picture.pixelsWide, picture.pixelsHigh)
+  return picture.count(x: width / 2..<width, y: height * 4 / 5..<height) { min($0, $1, $2) > 0.7 }
 }
 
 /// At the same instant the rising rows cover the lower part of the slide at both frame rates.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aScanBeginsAtTheBottomAtBothFilmRates() async throws {
   for fps in [12, 30] {
     let set = try Location()
@@ -287,7 +258,7 @@ func aScanBeginsAtTheBottomAtBothFilmRates() async throws {
 }
 
 /// At 12 fps the cue falls between the last picture in the first batch and the next batch.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aProjectionBetweenFilmBatchesReachesTheNextPicture() async throws {
   let set = try Location()
   defer { set.close() }
@@ -299,7 +270,7 @@ func aProjectionBetweenFilmBatchesReachesTheNextPicture() async throws {
   #expect(blue.blueComponent > 0.8 && blue.redComponent < 0.2, "\(blue)")
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aFilmIsNotMadeWithoutTheLogoOfItsDesign() async throws {
   let set = try Location()
   defer { set.close() }

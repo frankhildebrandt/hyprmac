@@ -52,7 +52,6 @@ struct HolodeckGrid: View {
   }
 }
 
-/// The wall of the empty holodeck.
 struct HolodeckWall: View {
   private static let step = 54.0
 

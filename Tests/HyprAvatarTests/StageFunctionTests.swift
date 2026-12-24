@@ -4,23 +4,16 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private func manifest(_ id: String, _ kind: String) -> String {
-  #"""
-  {"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)",
-   "functions":{"glow":{"description":"Glow","parameters":{
-     "level":{"type":"integer","minimum":0,"maximum":9,"default":2},
-     "on":{"type":"boolean","default":false}}}}}
-  """#
-}
+private let functions =
+  #","functions":{"glow":{"description":"Glow","parameters":{"level":{"type":"integer","minimum":0,"maximum":9,"default":2},"on":{"type":"boolean","default":false}}}}"#
 
 @MainActor private func withFunctions(_ check: (RuntimeFixture) throws -> Void) throws {
   let fixture = try RuntimeFixture()
   defer { fixture.close() }
   try fixture.runtime.start()
   for (id, kind) in [("lamp", "prop"), ("robot", "avatar"), ("gallery", "room")] {
-    let folder = try fixture.addon(id, kind, files: ["addon.json": manifest(id, kind)])
-    try fixture.runtime.execute(["avatar.addon.install", folder])
-    fixture.questions.removeFirst().answer(true)
+    let manifest = addonManifest(id, kind, functions)
+    try fixture.install(from: fixture.addon(id, kind, files: ["addon.json": manifest]))
   }
   try check(fixture)
 }

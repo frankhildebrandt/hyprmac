@@ -1,6 +1,5 @@
 import AVFoundation
 import HyprIPC
-import Synchronization
 
 /// The compressed frames of a movie without its container. The page decodes each one at its own time,
 /// so that the same moment always shows the same picture, also without a window.
@@ -31,19 +30,10 @@ struct MovieClip: Sendable {
 
   /// Blocks until the movie is read. Other formats than upright H.264 are converted first.
   init(_ movie: URL) throws {
-    let result = Mutex<Result<MovieClip, any Error>?>(nil)
-    let done = DispatchSemaphore(value: 0)
-    Task.detached {
-      let clip: Result<MovieClip, any Error>
-      do { clip = .success(try await Self.read(movie)) } catch { clip = .failure(error) }
-      result.withLock { $0 = clip }
-      done.signal()
-    }
-    done.wait()
-    guard case .success(let clip)? = result.withLock(\.self) else {
-      throw CommandError("Cannot read a movie in " + movie.path)
-    }
-    self = clip
+    let failure = "Cannot read a movie in \(movie.path)"
+    do {
+      self = try waitFor(orThrow: CommandError(failure)) { try await Self.read(movie) }
+    } catch { throw CommandError(failure + ": " + error.localizedDescription) }
   }
 
   private init(header: Header, data: Data) { (self.header, self.data) = (header, data) }

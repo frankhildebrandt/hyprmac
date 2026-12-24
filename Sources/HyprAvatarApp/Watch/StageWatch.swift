@@ -2,7 +2,7 @@ import HyprAvatarControl
 import HyprIPC
 
 /// The project that the stage watches.
-package struct StageWatch: Codable, Equatable, Sendable {
+struct StageWatch: Codable, Equatable, Sendable {
   let project: String
   /// The name of the card that shows its work. Missing until the first answer.
   fileprivate(set) var wall: String?

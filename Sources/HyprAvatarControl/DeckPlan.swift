@@ -10,15 +10,8 @@ package struct DeckPlan {
     let patch: DisplayPatch?
     /// Closes the display.
     let isBlank: Bool
-    let cut: Bool
-    let notes: String?
-    let gesture: Gesture?
-    let effect: Effect?
-    let say: String?
-    let isSilent: Bool
-    let subtitles: Bool?
-    let seconds: Double?
-    let commands: [[String]]
+    /// Everything else. Its display is still open.
+    let directions: Deck.Slide
   }
 
   private let slides: [Entry]
@@ -35,7 +28,11 @@ package struct DeckPlan {
   private static let seconds = 0.5...600
 
   package init(_ json: String) throws {
-    var fields = try ObjectFields(AddonFunction.decode(json, kibibytes: 256), in: "deck")
+    try self.init(fields: ObjectFields.decode(json, "the deck", kibibytes: 256))
+  }
+
+  init(fields value: Any) throws {
+    var fields = try ObjectFields(value, in: "deck")
     document = try fields.path("file", of: "a document")
     size = try fields.choice("size") ?? .large
     side = try fields.choice("side")
@@ -45,7 +42,7 @@ package struct DeckPlan {
     isPlaying = try fields.flag("autoplay")
     loop = try fields.flag("loop")
     design = try fields.text("design", limit: 48)
-    start = try fields.take("slide").map(Self.start) ?? 1
+    start = try fields.whole("slide", in: 1...Deck.limit) ?? 1
     slides = try fields.take("slides").map(Self.slides) ?? []
     try fields.finish()
     if let design, !ScenePatch.matches(design, AddonManifest.idPattern) {
@@ -59,9 +56,11 @@ package struct DeckPlan {
   }
 
   /// Everything the figure says aloud.
-  var words: [String] { slides.filter { !$0.isSilent }.compactMap(\.say) }
+  var words: [String] {
+    slides.map(\.directions).filter { $0.silent != true }.compactMap(\.say)
+  }
 
-  /// The pictures and movies of all slides.
+  /// The pictures, movies and songs of all slides.
   var files: [String] { slides.flatMap { $0.patch?.files ?? [] } }
 
   /// A slide without a file or card continues the previous one, for example with a detail. Others start
@@ -76,9 +75,7 @@ package struct DeckPlan {
           pages.map {
             Deck.Slide(
               display: display($0, side), notes: nil, gesture: nil, effect: nil, say: nil,
-              silent: nil,
-              subtitles: nil,
-              seconds: seconds, cut: nil, commands: nil)
+              silent: nil, subtitles: nil, seconds: seconds, cut: nil, commands: nil)
           }),
         isPlaying: isPlaying, loop: loop)
     }
@@ -106,13 +103,12 @@ package struct DeckPlan {
           previous = display
           previous?.shown = nil
           isUnclear = false
-          return Deck.Slide(
-            display: display, notes: slide.notes, gesture: slide.gesture, effect: slide.effect,
-            say: slide.say, silent: slide.isSilent ? true : nil, subtitles: slide.subtitles,
-            seconds: slide.seconds
-              ?? (slide.say == nil && display?.takesItsTime != true ? seconds : nil),
-            cut: slide.cut ? true : nil,
-            commands: slide.commands.isEmpty ? nil : slide.commands)
+          var directed = slide.directions
+          directed.display = display
+          if directed.say == nil, display?.takesItsTime != true {
+            directed.seconds = directed.seconds ?? seconds
+          }
+          return directed
         }.compactMap(\.self)), isPlaying: isPlaying, loop: loop)
   }
 
@@ -128,13 +124,6 @@ package struct DeckPlan {
     (display.size, display.transition) = (size, transition)
     display.projection = projection
     return display
-  }
-
-  private static func start(_ value: Any) throws -> Int {
-    guard case .number(let number)? = AddonValue(value), let slide = Int(exactly: number),
-      1...Deck.limit ~= slide
-    else { throw CommandError("Expected slide as a number from 1 to \(Deck.limit)") }
-    return slide
   }
 
   private static func slides(_ value: Any) throws -> [Entry] {
@@ -173,9 +162,11 @@ package struct DeckPlan {
         )
       }
       return Entry(
-        patch: patch, isBlank: isBlank, cut: cut, notes: notes, gesture: gesture, effect: effect,
-        say: say, isSilent: silent == true, subtitles: subtitles, seconds: seconds,
-        commands: commands)
+        patch: patch, isBlank: isBlank,
+        directions: Deck.Slide(
+          display: nil, notes: notes, gesture: gesture, effect: effect, say: say,
+          silent: silent == true ? true : nil, subtitles: subtitles, seconds: seconds,
+          cut: cut ? true : nil, commands: commands.isEmpty ? nil : commands))
     }
   }
 

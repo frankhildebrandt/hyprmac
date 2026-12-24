@@ -20,7 +20,7 @@ package struct WatchPlan: Equatable, Sendable {
       throw CommandError("Expected a name of letters and digits for a watch, but not off")
     }
     self.name = name
-    var fields = try ObjectFields(AddonFunction.decode(json), in: "watch")
+    var fields = try ObjectFields(ObjectFields.decode(json), in: "watch")
     let (github, jira) = (fields.take("github"), fields.take("jira"))
     try fields.finish()
     guard github != nil || jira != nil else {

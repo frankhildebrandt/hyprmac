@@ -3,13 +3,8 @@ import HyprAvatarControl
 import HyprIPC
 import Testing
 
-private func plan(_ markdown: String) throws -> Deck {
-  try DeckPlan(TalkFile.expanded(#"{"file":"/talks/year.md"}"#) { _ in markdown })
-    .deck(pages: [], side: .right) { $0 }
-}
-
-private func card(_ markdown: String) throws -> Card? {
-  try plan(markdown).slides.first?.display?.card
+private func slideCard(_ markdown: String) throws -> Card? {
+  try slides(markdown).first?.display?.card
 }
 
 @Test(arguments: [
@@ -17,7 +12,7 @@ private func card(_ markdown: String) throws -> Card? {
   ("- [ ] Release\n  - [x] Test\n  - with care", ["Release", "Test: with care"]),
 ])
 func aTaskKeepsItsStateBelowAnotherPoint(_ list: String, _ steps: [String]) throws {
-  let card = try card(list)
+  let card = try slideCard(list)
   #expect(card?.steps?.map(\.text) == steps)
   #expect(card?.steps?[1].state == .done)
 }
@@ -28,40 +23,40 @@ func aTaskKeepsItsStateBelowAnotherPoint(_ list: String, _ steps: [String]) thro
   ("# A <b class=\"x\">bold</b> <span>word</span>", "A bold word"),
 ])
 func onlyTagsOfHTMLDisappear(_ markdown: String, _ title: String) throws {
-  #expect(try card(markdown)?.title == title)
+  #expect(try slideCard(markdown)?.title == title)
 }
 
 @Test func aPictureCanBeAnHTMLTag() throws {
-  let slides = try plan("<img width=\"300\" src=\"a.png\" />").slides
-  #expect(slides.first?.display?.source == "/talks/a.png")
+  let slide = try slides("<img width=\"300\" src=\"a.png\" />").first
+  #expect(slide?.display?.source == "/talks/a.png")
 }
 
 @Test func aCommentAtTheEndOfALineIsStillAComment() throws {
   let slide = try #require(
-    try plan(
+    try slides(
       "# Hi <!-- slowly -->\n- one <!-- say: Hello -->\n<!-- wait --> \n  - `<!--` detail\n- two"
-    ).slides.first)
+    ).first)
   #expect(slide.say == "Hello" && slide.notes == "slowly\nwait")
   #expect(slide.display?.card?.title == "Hi")
   #expect(slide.display?.card?.items == ["one: <!-- detail", "two"])
-  #expect(try card("<!-- a --> Hello")?.text == "Hello")
+  #expect(try slideCard("<!-- a --> Hello")?.text == "Hello")
 }
 
 @Test func detailsThatAreTooLongForOneLineBecomePoints() throws {
   let detail = String(repeating: "x", count: 60)
   let list = "1. One\n" + (1...3).map { _ in "   - \(detail)\n" }.joined() + "2. Two"
-  #expect(try card(list)?.items == ["One", detail, detail, detail, "Two"])
+  #expect(try slideCard(list)?.items == ["One", detail, detail, detail, "Two"])
   let tasks = "- [x] One\n  - \(detail)\n  - \(detail)"
-  #expect(try card(tasks)?.steps?.map(\.state) == [.done, .done, .done])
+  #expect(try slideCard(tasks)?.steps?.map(\.state) == [.done, .done, .done])
 }
 
 @Test func aLongIntroductionAndBreaksInPointsStay() throws {
   let words = String(repeating: "word ", count: 90)
-  #expect(try card(words + "\n- one  \n  two\n- three")?.items == ["one\ntwo", "three"])
+  #expect(try slideCard(words + "\n- one  \n  two\n- three")?.items == ["one\ntwo", "three"])
 }
 
 @Test func textBetweenTwoListsHasNoPlace() {
-  let error = #expect(throws: CommandError.self) { try plan("Pro:\n- a\n\nContra:\n- b") }
+  let error = #expect(throws: CommandError.self) { try slides("Pro:\n- a\n\nContra:\n- b") }
   #expect(error?.message.contains("between two lists") == true)
 }
 

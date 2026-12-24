@@ -1,5 +1,4 @@
 import HyprAvatarControl
-import HyprIPC
 import Testing
 
 @testable import HyprAvatarApp

@@ -3,7 +3,7 @@ import HyprAvatarControl
 /// Who takes which space on the stage.
 extension StageState {
   /// Remember the size of an add-on. Its props without a chosen position move to a free spot, one after the other.
-  package mutating func measure(_ source: String, _ box: Box) {
+  mutating func measure(_ source: String, _ box: Box) {
     for index in props.indices where props[index].source == source {
       if props[index].measure(box) { free(index) }
     }
@@ -46,7 +46,7 @@ extension StageState {
   }
 
   /// The names of all pairs that stand in each other.
-  package var overlaps: [[String]] {
+  var overlaps: [[String]] {
     let bodies =
       [(figure.addon, body)] + props.compactMap { prop in prop.body.map { (prop.id, $0) } }
     return bodies.indices.flatMap { index in
@@ -58,7 +58,8 @@ extension StageState {
 
 extension Display {
   /// The display and everything in front of it, so that nothing hides the slide. This is its place in a wide window. In
-  /// a tall one it hangs above the figure, but props would jump if their place depended on the size of the window.
+  /// a tall one it hangs above the figure, but props would jump if their place depended on the size of the window. The
+  /// numbers follow sizes in AvatarStage/src/display/layout.mjs.
   fileprivate func space(beside figure: StageState.Presenter) -> Box {
     let (width, back) =
       switch size ?? .normal {

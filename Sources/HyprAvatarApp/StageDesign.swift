@@ -3,7 +3,7 @@ import HyprAvatarControl
 import HyprIPC
 
 /// The design that all cards wear, with the addresses of its files.
-package struct StageDesign: Codable, Equatable, Sendable {
+struct StageDesign: Codable, Equatable, Sendable {
   /// The ID of the usual look, which needs no add-on.
   static let usual = "hologram"
 

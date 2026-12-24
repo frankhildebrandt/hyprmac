@@ -10,7 +10,7 @@ package struct VoicePatch: Equatable, Sendable {
   private static let styleLimit = 400
 
   package init(_ json: String) throws {
-    var fields = try ObjectFields(AddonFunction.decode(json), in: "voice")
+    var fields = try ObjectFields(ObjectFields.decode(json), in: "voice")
     model = try fields.take("model").map(Self.model)
     language = try fields.take("language").map(Self.language)
     speaker = try fields.take("voice").map(Self.speaker)

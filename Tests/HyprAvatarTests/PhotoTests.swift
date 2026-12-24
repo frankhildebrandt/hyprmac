@@ -2,34 +2,8 @@ import AppKit
 import HyprAvatarControl
 import HyprIPC
 import Testing
-import UniformTypeIdentifiers
 
 @testable import HyprAvatarApp
-
-/// A picture whose left half is red and whose right half is blue.
-func redAndBlue(width: Int = 160, height: Int = 100, opaque: Bool = true) throws -> CGImage {
-  let alpha: CGImageAlphaInfo = opaque ? .noneSkipLast : .premultipliedLast
-  let context = try #require(
-    CGContext(
-      data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: alpha.rawValue))
-  context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
-  context.fill(CGRect(x: 0, y: 0, width: width / 2, height: height))
-  context.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
-  context.fill(CGRect(x: width / 2, y: 0, width: width - width / 2, height: height))
-  return try #require(context.makeImage())
-}
-
-/// Write a picture as a file of the given type. The orientation follows the EXIF numbers.
-func save(_ image: CGImage, to url: URL, as type: UTType = .png, orientation: Int = 1) throws {
-  try FileManager.default.createDirectory(
-    at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-  let target = try #require(
-    CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil))
-  CGImageDestinationAddImage(
-    target, image, [kCGImagePropertyOrientation: orientation] as CFDictionary)
-  try #require(CGImageDestinationFinalize(target))
-}
 
 @MainActor private struct Album {
   let fixture: RuntimeFixture

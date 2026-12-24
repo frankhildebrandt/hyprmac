@@ -2,20 +2,20 @@ import HyprIPC
 
 extension Card {
   static var schema: Message {
-    let unit = text(24, "Such as % or km")
+    let unit = text(unitLimit, "Such as % or km")
     let row = list(1...Table.maxColumns, ["type": "string", "maxLength": Table.cellLimit])
     let point = object(
       ["text": text(Column.Point.limit), "rating": rating], ["text"],
       "A point with its own rating. Text alone takes the one of the column.")
     let path: Message = ["type": "string", "pattern": "^/"]
     var schema = object([
-      "label": text(60, "Short line above the title"), "title": text(maxTitle),
+      "label": text(labelLimit, "Short line above the title"), "title": text(maxTitle),
       "text": text(
-        500,
+        textLimit,
         "Alone a quote, below other content a caption. Line breaks stay. A last line such as — Ada names the author of a quote."
       ),
       "lead": text(
-        500, "A sentence between the title and one of \(contents). Use text without them."),
+        textLimit, "A sentence between the title and one of \(contents). Use text without them."),
       "items": list(1...maxItems, text(itemLimit), "A numbered list"),
       "bullets": ["type": "boolean", "description": "Dots instead of the numbers of items"],
       "number": object(
@@ -27,7 +27,7 @@ extension Card {
         1...Tile.limit,
         object(
           [
-            "label": text(40), "value": ["type": "number"], "unit": unit,
+            "label": text(Tile.labelLimit), "value": ["type": "number"], "unit": unit,
             "trend": ["type": "number", "description": "Change since last time, with an arrow"],
             "rating": rating,
             "history": list(2...Tile.historyLimit, ["type": "number"], "Earlier values as a line"),
@@ -36,7 +36,7 @@ extension Card {
         1...Step.limit,
         object(
           [
-            "text": text(Step.textLimit), "note": text(24, "Such as a duration"),
+            "text": text(Step.textLimit), "note": text(Step.noteLimit, "Such as a duration"),
             "state": ["type": "string", "enum": Step.State.allCases.map(\.rawValue)],
           ], ["text"]), "The progress of a job. Send the card again when a state changes."),
       "columns": list(
@@ -76,7 +76,8 @@ extension Card {
         Picture.range,
         [
           "anyOf": [
-            path, object(["file": path, "label": text(60, "Such as before")], ["file"]),
+            path,
+            object(["file": path, "label": text(Picture.labelLimit, "Such as before")], ["file"]),
           ]
         ],
         "Absolute paths of pictures that stand side by side, such as before and after"),
@@ -88,7 +89,7 @@ extension Card {
       "qr": text(
         maxLink, "A link that the audience opens with a camera. The stage draws the QR code."),
       "accent": [
-        "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$",
+        "type": "string", "pattern": ScenePatch.colorPattern,
         "description": "Has no effect while a company design is on",
       ],
     ])
@@ -123,7 +124,7 @@ extension Card {
           1...Chart.Kind.line.limit, entry,
           "A waterfall begins with an amount, then every value is a change, negative for a loss. In a funnel a value is what remains at this step, and the share that goes on stands between the steps. In a heatmap every entry is a row, in a scatter a point. Crowded points lose their name. focus on a point always shows its name and both numbers."
         ),
-        "unit": text(24, "Such as % or km. A scatter has its units in series."),
+        "unit": text(unitLimit, "Such as % or km. A scatter has its units in series."),
         "series": list(
           2...Chart.Kind.heatmap.maxSeries, text(Chart.seriesLimit),
           "Names of up to \(Chart.Kind.bars.maxSeries) bars or lines, such as this year and last year, of the columns of a heatmap, such as hours, or of the axes of a scatter: first to the right, then upwards. A third name stands for the size of the points, never negative. Each entry then has values."

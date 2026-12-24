@@ -10,10 +10,8 @@ private let meals = ["Pizza", "Sushi", "Burger", "Salat", "Pasta"]
 
 @MainActor private func placedWheel() throws -> RuntimeFixture {
   let fixture = try RuntimeFixture()
-  let folder = WheelShow.folder
   try fixture.runtime.start()
-  try fixture.runtime.execute(["avatar.addon.install", folder.path])
-  try #require(fixture.questions.first).answer(true)
+  try fixture.install(from: WheelShow.folder.path)
   try fixture.runtime.execute(["avatar.prop.set", #"{"id":"lunch","addon":"lucky-wheel"}"#])
   return fixture
 }
@@ -27,6 +25,7 @@ private enum Adapter: CaseIterable, Sendable {
   {
     let session = try #require(fixture.environment.session)
     let json = try Wire.encode(values)
+    await Task.yield()
     let response: String = try await withCheckedThrowingContinuation { continuation in
       DispatchQueue(label: "HyprAvatarTests.socket").async {
         continuation.resume(with: Result { try reply(function, json, session: session) })

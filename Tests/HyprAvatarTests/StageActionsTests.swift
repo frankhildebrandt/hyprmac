@@ -88,7 +88,7 @@ private let talk = [
   #expect(busy.closeDisplay.isEnabled && busy.silence.isEnabled)
 }
 
-@MainActor @Test func anExportNeedsATalkAndRunsAlone() async throws {
+@MainActor @Test func anExportNeedsATalkAndRunsAlone() throws {
   let none = try actions()
   #expect(!none.exportFilm.isEnabled)
   let fixture = try RuntimeFixture()

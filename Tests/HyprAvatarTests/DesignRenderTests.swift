@@ -4,7 +4,6 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
 private let example = URL(filePath: #filePath).deletingLastPathComponent()
   .appending(path: "../../Examples/avatar-addons/nordlicht").standardized
 
@@ -19,7 +18,8 @@ private let example = URL(filePath: #filePath).deletingLastPathComponent()
     store = AddonStore(directory.appending(path: "installed"))
     _ = try store.load()
     stage = StageView(
-      files: URL(filePath: try #require(files)), addons: directory.appending(path: "installed"))
+      files: URL(filePath: try #require(stageFiles)), addons: directory.appending(path: "installed")
+    )
   }
 
   /// A design whose titles use this font.
@@ -40,7 +40,7 @@ private let example = URL(filePath: #filePath).deletingLastPathComponent()
     var state = try StageState(light: "day", camera: .auto, lights: LightTable())
     try state.apply(["avatar.use", id], lights: LightTable(), addons: store.addons)
     stage.show(state)
-    while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+    try await stage.waitUntilReady()
     let slide = try DisplayPatch(#"{"card":{"title":"Strom aus Wind"}}"#).applied(
       to: nil, sources: [], side: .right)
     return try await stage.page(slide, in: state.design?.look)
@@ -49,7 +49,7 @@ private let example = URL(filePath: #filePath).deletingLastPathComponent()
   func close() { try? FileManager.default.removeItem(at: directory) }
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theExampleDesignPutsItsLogoOnAWhiteSlide() async throws {
   let wardrobe = try Wardrobe()
   defer { wardrobe.close() }
@@ -67,7 +67,7 @@ func theExampleDesignPutsItsLogoOnAWhiteSlide() async throws {
   #expect(wardrobe.stage.addonErrors.isEmpty)
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aDesignBringsItsOwnFont() async throws {
   let wardrobe = try Wardrobe()
   defer { wardrobe.close() }

@@ -5,17 +5,12 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
-
 /// Renders the built stage in WebKit without a window. Run through scripts/check-avatar-stage.sh.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theBundledStageDrawsTheFigureInFrontOfTheBackdrop() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   let lights = LightTable()
   let day = try StageState(light: "day", camera: .full, lights: lights)
-  stage.show(day)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
-  #expect(stage.phase == .ready)
+  let stage = try await loadedStage(day)
 
   func colors(_ state: StageState) async throws -> (corner: NSColor, jacket: NSColor) {
     let data = try await stage.still([(state, seconds: 0)], at: 9, width: 320, height: 400)
@@ -35,18 +30,14 @@ func theBundledStageDrawsTheFigureInFrontOfTheBackdrop() async throws {
 }
 
 /// WebKit can reload the page at any time, also from its context menu.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theSceneReturnsAfterThePageWasReloaded() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
+  let stage = StageView(files: URL(filePath: try #require(stageFiles)))
   stage.show(try StageState(light: "night", camera: .full, lights: LightTable()))
-  func ready() async throws {
-    while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
-  }
-  try await ready()
+  try await stage.waitUntilReady()
   stage.view.reload()
   while stage.phase == .ready { try await Task.sleep(for: .milliseconds(5)) }
-  try await ready()
-  #expect(stage.phase == .ready)
+  try await stage.waitUntilReady()
   let isDrawing = try await stage.view.callAsyncJavaScript(
     "return avatar.running", contentWorld: .page)
   #expect(isDrawing as? Bool == true)
@@ -56,9 +47,9 @@ func theSceneReturnsAfterThePageWasReloaded() async throws {
 }
 
 /// The page goes on drawing the old scene, so nobody would notice.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aSceneThatCannotBeShownIsReportedUntilTheNextOne() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
+  let stage = StageView(files: URL(filePath: try #require(stageFiles)))
   var reasons: [String] = []
   stage.failed = { reasons.append($0) }
   let day = try StageState(light: "day", camera: .full, lights: LightTable())
@@ -76,9 +67,9 @@ func aSceneThatCannotBeShownIsReportedUntilTheNextOne() async throws {
   #expect(stage.problem == nil && reasons.count == 1)
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aLateFailureOfAnEarlierSceneIsNoProblemOfTheNextOne() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
+  let stage = StageView(files: URL(filePath: try #require(stageFiles)))
   var reasons: [String] = []
   stage.failed = { reasons.append($0) }
   let day = try StageState(light: "day", camera: .full, lights: LightTable())
@@ -100,9 +91,9 @@ func aLateFailureOfAnEarlierSceneIsNoProblemOfTheNextOne() async throws {
 }
 
 /// The page tries the next picture anyway, so one report for each scene is enough.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aPictureThatCannotBeDrawnIsReportedOnce() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
+  let stage = StageView(files: URL(filePath: try #require(stageFiles)))
   var reasons: [String] = []
   stage.failed = { reasons.append($0) }
   try await start(stage, StageState(light: "day", camera: .full, lights: LightTable()))
@@ -119,7 +110,7 @@ func aPictureThatCannotBeDrawnIsReportedOnce() async throws {
 
 @MainActor private func start(_ stage: StageView, _ state: StageState) async throws {
   stage.show(state)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  try await stage.waitUntilReady()
 }
 
 extension StageView {
@@ -129,19 +120,19 @@ extension StageView {
 }
 
 /// A usual change of the light takes its time. After a cut the page goes on drawing and still follows the next state.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aCutOnTheLiveStageIsReadyInItsFirstPicture() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   let lights = LightTable()
   var state = try StageState(light: "day", camera: .full, lights: lights)
-  stage.show(state)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(state)
   func brightness() async throws -> CGFloat {
     let picture = try #require(NSBitmapImageRep(data: try await stage.picture()))
     return try #require(picture.colorAt(x: 4, y: 4)).brightnessComponent
   }
-  try await Task.sleep(for: .seconds(2.6))
-  #expect(try await brightness() > 0.9)
+  func waitForTheDay() async throws {
+    while try await brightness() <= 0.9 { try await Task.sleep(for: .milliseconds(50)) }
+  }
+  try await waitForTheDay()
   try state.apply(["avatar.light", "night"], lights: lights)
   state.cutHere()
   stage.show(state)
@@ -151,21 +142,18 @@ func aCutOnTheLiveStageIsReadyInItsFirstPicture() async throws {
   stage.show(state)
   try await Task.sleep(for: .milliseconds(50))
   #expect(try await brightness() < 0.9)
-  try await Task.sleep(for: .seconds(3))
-  #expect(try await brightness() > 0.9)
+  try await waitForTheDay()
 }
 
 /// The photo fills the picture after the grid has passed, and it follows the light.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aPhotoAppearsBehindTheGridAndDimsWithTheLight() async throws {
   let pictures = FileManager.default.temporaryDirectory.appending(
     path: "pictures-" + UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: pictures) }
   try save(redAndBlue(), to: pictures.appending(path: "photos/a.png"))
-  let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
   let empty = try StageState(light: "day", camera: .full, lights: LightTable())
-  stage.show(empty)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(empty, pictures: pictures)
   var bay = empty
   bay.photo = Photo(source: "/photos/a.png")
 
@@ -186,12 +174,10 @@ func aPhotoAppearsBehindTheGridAndDimsWithTheLight() async throws {
 }
 
 /// The grid keeps standing after the change. Its panels are dark blue and its lines are bright.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theEmptyHolodeckKeepsItsGrid() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   let state = try StageState(light: "holodeck", camera: .full, lights: LightTable())
-  stage.show(state)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(state)
   let data = try await stage.still([(state, seconds: 0)], at: 30, width: 480, height: 320)
   let picture = try #require(NSBitmapImageRep(data: data))
   let row = try (0..<100).map { try #require(picture.colorAt(x: $0, y: 40)).blueComponent }
@@ -200,13 +186,11 @@ func theEmptyHolodeckKeepsItsGrid() async throws {
 }
 
 /// The holodeck is never built up. It stands behind the tiles into which the last colour breaks.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theHolodeckStandsBehindWhatFalls() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   let lights = LightTable()
   var day = try StageState(light: "day", camera: .full, lights: lights)
-  stage.show(day)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(day)
   let white = day
   try day.apply(["avatar.light", "holodeck"], lights: lights)
   /// The share of light points in a part of the wall beside the figure.
@@ -227,13 +211,11 @@ func theHolodeckStandsBehindWhatFalls() async throws {
 }
 
 /// Every effect changes the picture and is gone afterwards. The beam touches only the figure itself.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func anEffectPlaysOnceAndLeavesThePictureAsItWas() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   let lights = LightTable()
   let empty = try StageState(light: "day", camera: .full, lights: lights)
-  stage.show(empty)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(empty)
   /// How many points of the backdrop beside the figure are not white.
   func tinted(_ state: StageState, at seconds: Double) async throws -> Int {
     let data = try await stage.still(
@@ -253,16 +235,14 @@ func anEffectPlaysOnceAndLeavesThePictureAsItWas() async throws {
 }
 
 /// The slide keeps its own colours. Red is left of the middle of the display, blue is right of it.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theDisplayShowsTheSlideInItsOwnColours() async throws {
   let pictures = FileManager.default.temporaryDirectory.appending(
     path: "pictures-" + UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: pictures) }
   try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
-  let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
   var state = try StageState(light: "day", camera: .auto, lights: LightTable())
-  stage.show(state)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(state, pictures: pictures)
   state.show(Display(source: "/slides/a.png", side: .right))
   let data = try await stage.still([(state, seconds: 0)], at: 12, width: 960, height: 540)
   let picture = try #require(NSBitmapImageRep(data: data))
@@ -275,7 +255,7 @@ func theDisplayShowsTheSlideInItsOwnColours() async throws {
 }
 
 /// The clock decides which frame is visible, also when it jumps back.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theDisplayPlaysAMovieByTheClock() async throws {
   let folder = FileManager.default.temporaryDirectory.appending(path: "movie-" + UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: folder) }
@@ -283,10 +263,8 @@ func theDisplayPlaysAMovieByTheClock() async throws {
   let movie = folder.appending(path: "clip.mp4")
   try redThenBlue.write(to: movie)
   let source = try PictureStore(folder, .slides).take(movie.path)
-  let stage = StageView(files: URL(filePath: try #require(files)), pictures: folder)
   let empty = try StageState(light: "day", camera: .auto, lights: LightTable())
-  stage.show(empty)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(empty, pictures: folder)
   /// The redness of the middle of the display.
   func red(at seconds: Double, from start: Double, loop: Bool = false) async throws -> CGFloat {
     var state = empty
@@ -308,7 +286,7 @@ func theDisplayPlaysAMovieByTheClock() async throws {
 
 /// macOS stops the drawing loop of a covered window. An agent still wants to see its slide,
 /// here a movie that has turned blue in the meantime. The camera has found the new place, too.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aPictureOfACoveredStageShowsTheCurrentSlide() async throws {
   let pictures = FileManager.default.temporaryDirectory.appending(
     path: "pictures-" + UUID().uuidString)
@@ -316,11 +294,11 @@ func aPictureOfACoveredStageShowsTheCurrentSlide() async throws {
   try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
   try redThenBlue.write(to: pictures.appending(path: "clip.mp4"))
   let source = try PictureStore(pictures, .slides).take(pictures.appending(path: "clip.mp4").path)
-  let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
+  let stage = StageView(files: URL(filePath: try #require(stageFiles)), pictures: pictures)
   stage.view.frame.size = CGSize(width: 960, height: 540)
   var state = try StageState(light: "day", camera: .auto, lights: LightTable())
   stage.show(state)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  try await stage.waitUntilReady()
   _ = try await stage.view.callAsyncJavaScript(
     "globalThis.requestAnimationFrame = () => 0", contentWorld: .page)
   state.show(
@@ -345,12 +323,10 @@ func aPictureOfACoveredStageShowsTheCurrentSlide() async throws {
 }
 
 /// Bars in green grow on a card that needs no picture. They reach further up for a higher value.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aCardDrawsItsValuesAndMovesToNewOnes() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   let start = try StageState(light: "day", camera: .auto, lights: LightTable())
-  stage.show(start)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(start)
   func state(_ value: Int) throws -> StageState {
     var state = start
     state.show(
@@ -364,31 +340,20 @@ func aCardDrawsItsValuesAndMovesToNewOnes() async throws {
     let timed = states.enumerated().map { ($1, seconds: Double(index * 100 + $0 * 20)) }
     let data = try await stage.still(timed, at: Double(index * 100 + 50), width: 960, height: 540)
     let picture = try #require(NSBitmapImageRep(data: data))
-    var count = 0
-    for x in stride(from: 0, to: 960, by: 4) {
-      for y in stride(from: 0, to: 540, by: 4) {
-        let colour = try #require(picture.colorAt(x: x, y: y))
-        if colour.greenComponent > 0.5 && colour.redComponent < 0.2 && colour.blueComponent < 0.3 {
-          count += 1
-        }
-      }
-    }
-    green.append(count)
+    green.append(picture.count(step: 4) { $0 < 0.2 && $1 > 0.5 && $2 < 0.3 })
   }
   #expect(green[0] > 100 && green[1] > green[0] * 5 / 4, "\(green)")
 }
 
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aMovieBehindTheSceneStartsAgainAtItsEnd() async throws {
   let folder = FileManager.default.temporaryDirectory.appending(path: "movie-" + UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: folder) }
   try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
   let movie = folder.appending(path: "clip.mp4")
   try redThenBlue.write(to: movie)
-  let stage = StageView(files: URL(filePath: try #require(files)), pictures: folder)
   var state = try StageState(light: "day", camera: .full, lights: LightTable())
-  stage.show(state)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(state, pictures: folder)
   state.photo = try PhotoPatch(#"{"duration":0}"#).applied(
     to: nil, source: PictureStore(folder, .photos).take(movie.path))
   for (seconds, isRed) in [(0.5, true), (1.5, false), (2.5, true)] {
@@ -401,12 +366,10 @@ func aMovieBehindTheSceneStartsAgainAtItsEnd() async throws {
 
 /// WebKit needs three times longer to write a canvas into an existing sRGB texture than to replace it.
 /// Cards, notices and movies change in every frame, so they must take the fast way.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func movingPicturesTakeTheFastWayToTheGraphicsCard() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   var state = try StageState(light: "holodeck", camera: .auto, lights: LightTable())
-  stage.show(state)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(state)
   _ = try await stage.view.callAsyncJavaScript(
     """
     const gl = document.querySelector('canvas').getContext('webgl2')
@@ -433,12 +396,10 @@ func movingPicturesTakeTheFastWayToTheGraphicsCard() async throws {
 }
 
 /// The camera steps back for a large display. The orange outline stays as thick as on a normal one.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theOutlineIsAsThickOnALargeDisplay() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   let start = try StageState(light: "day", camera: .auto, lights: LightTable())
-  stage.show(start)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(start)
   /// The height of the upper and the lower orange line where both displays have their outline.
   func thickness(_ size: String, at seconds: Double) async throws -> Int {
     var state = start
@@ -460,9 +421,9 @@ func theOutlineIsAsThickOnALargeDisplay() async throws {
 }
 
 /// A bright lens remains visible between the cinema screen and two lines of captions.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aCinemaProjectorClearsTheSubtitles() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
+  let stage = StageView(files: URL(filePath: try #require(stageFiles)))
   try await stage.prepareForFilm()
   let empty = try StageState(light: "night", camera: .auto, lights: LightTable())
   var talk = empty
@@ -487,7 +448,7 @@ func aCinemaProjectorClearsTheSubtitles() async throws {
 }
 
 /// Sample the slide colours, excluding the moving figure and the light around the glass.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func projectionShapesDifferOnlyDuringTheirEntranceAndExit() async throws {
   let pictures = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: pictures) }
@@ -497,9 +458,7 @@ func projectionShapesDifferOnlyDuringTheirEntranceAndExit() async throws {
   var middles = Set<[Int]>()
   var endings = Set<[Int]>()
   for style in Display.Projection.allCases {
-    let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
-    stage.show(empty)
-    while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+    let stage = try await loadedStage(empty, pictures: pictures)
     _ = try await stage.view.callAsyncJavaScript("avatar.running = false", contentWorld: .page)
     var state = empty
     var slide = Display(source: "/slides/a.png", side: .right)
@@ -526,15 +485,13 @@ func projectionShapesDifferOnlyDuringTheirEntranceAndExit() async throws {
 }
 
 /// Sample red pixels on either side of the instant when the scan finishes.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func theLastScanRowsFadeBeforeTheGlassSettles() async throws {
   let pictures = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: pictures) }
   try save(redAndBlue(), to: pictures.appending(path: "slides/a.png"))
-  let stage = StageView(files: URL(filePath: try #require(files)), pictures: pictures)
   var state = try StageState(light: "day", camera: .auto, lights: LightTable())
-  stage.show(state)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(state, pictures: pictures)
   _ = try await stage.view.callAsyncJavaScript("avatar.running = false", contentWorld: .page)
   var slide = Display(source: "/slides/a.png", side: .right)
   slide.projection = .scan
@@ -557,13 +514,11 @@ func theLastScanRowsFadeBeforeTheGlassSettles() async throws {
 }
 
 /// The lips follow the microphone while the page draws on its own, without a new state for every sound.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aHeardVowelOpensTheMouthAndSilenceClosesIt() async throws {
-  let stage = StageView(files: URL(filePath: try #require(files)))
   var state = try StageState(light: "day", camera: .close, lights: LightTable())
   state.microphone = true
-  stage.show(state)
-  while stage.phase == .loading { try await Task.sleep(for: .milliseconds(20)) }
+  let stage = try await loadedStage(state)
   /// Points as dark as the inside of the mouth in the middle of the face.
   func opening(_ visemes: [String: Double]) async throws -> Int {
     stage.hear(visemes)

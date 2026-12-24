@@ -1,4 +1,5 @@
 import AppKit
+import HyprIPC
 import PDFKit
 import Testing
 
@@ -10,8 +11,8 @@ func theDocumentHasWidePagesWhoseWordsCanBeFound(_ text: String) throws {
   defer { try? FileManager.default.removeItem(at: file) }
   let word = SlidePage.Word(text: text, x: 0.1, y: 0.2, width: 0.4, size: 0.1)
   let document = try SlideDocument(file, title: "Jahresplan")
-  try document.add(SlidePage(picture: green(), words: [word]))
-  try document.add(SlidePage(picture: green(), words: []))
+  try document.add(SlidePage(picture: plain(.green, as: .jpeg), words: [word]))
+  try document.add(SlidePage(picture: plain(.green, as: .jpeg), words: []))
   document.finish()
 
   let read = try #require(PDFDocument(url: file))
@@ -39,18 +40,7 @@ func theDocumentHasWidePagesWhoseWordsCanBeFound(_ text: String) throws {
   let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".pdf")
   defer { try? FileManager.default.removeItem(at: file) }
   let document = try SlideDocument(file, title: nil)
-  #expect(throws: (any Error).self) {
+  #expect(throws: CommandError.self) {
     try document.add(SlidePage(picture: Data("no".utf8), words: []))
   }
-}
-
-private func green() throws -> Data {
-  let picture = try #require(
-    NSBitmapImageRep(
-      bitmapDataPlanes: nil, pixelsWide: 160, pixelsHigh: 90, bitsPerSample: 8, samplesPerPixel: 4,
-      hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
-  NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: picture)
-  NSColor.green.set()
-  NSRect(x: 0, y: 0, width: 160, height: 90).fill()
-  return try #require(picture.representation(using: .jpeg, properties: [:]))
 }

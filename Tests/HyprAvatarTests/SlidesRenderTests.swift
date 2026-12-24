@@ -5,10 +5,8 @@ import Testing
 
 @testable import HyprAvatarApp
 
-private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
-
 /// Makes a real PDF in WebKit without a window. Run through scripts/check-avatar-stage.sh.
-@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+@MainActor @Test(.enabled(if: stageFiles != nil), .timeLimit(.minutes(1)))
 func aTalkBecomesADocumentWithSearchableSlides() async throws {
   let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -22,7 +20,7 @@ func aTalkBecomesADocumentWithSearchableSlides() async throws {
     deck: deck, stage: try StageState(light: "day", camera: .auto, lights: lights),
     voice: try spokenVoice(isSilent: true), lights: lights, addons: [:])
   let studio = FilmStudio(
-    files: URL(filePath: try #require(files)), addons: folder, pictures: folder)
+    files: URL(filePath: try #require(stageFiles)), addons: folder, pictures: folder)
   var progress: [Double] = []
   try await studio.make(talk, nil, file) { progress.append($0) }
 
