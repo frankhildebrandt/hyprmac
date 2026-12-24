@@ -317,10 +317,10 @@ und Marke an ihren neuen Platz.
 2 nein“ als Antwort genügt. Rechts daneben steht, was du empfiehlst:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Was ich von dir brauche", "decisions": [
-  { "text": "Darf die neue Suche live gehen?", "proposal": "Ja, heute", "note": "Danach kann der Umzug beginnen" },
-  { "text": "Wie lange läuft die alte Suche weiter?", "proposal": "Zwei Wochen" },
-  { "text": "Wie soll sie heißen?" }] } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What I need from you", "decisions": [
+  { "text": "May the new search go live?", "proposal": "Yes, today", "note": "Then the move can begin" },
+  { "text": "How long does the old search keep running?", "proposal": "Two weeks" },
+  { "text": "What do we call it?" }] } }'
 ```
 
 | Feld | Bedeutung |
