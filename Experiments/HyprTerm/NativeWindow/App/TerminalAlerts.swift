@@ -1,4 +1,5 @@
 import AppKit
+import HyprIPC
 import TerminalWindow
 
 @MainActor struct TerminalAlerts {
@@ -17,7 +18,7 @@ import TerminalWindow
   }
 
   /// Remote callers request one decision. Only the person at this window can approve it.
-  func request(_ command: TerminalControl.Command) -> Bool {
+  func request(_ command: TerminalCommand) -> Bool {
     guard NSApp.isActive, window.isKeyWindow, window.firstResponder === view,
       window.attachedSheet == nil
     else { return false }

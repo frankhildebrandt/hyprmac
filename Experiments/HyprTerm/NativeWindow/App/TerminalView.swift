@@ -23,7 +23,7 @@ enum WindowError: Error {
   case noDrawable, noPresentation, invalidSize, missingFixture, activated
 }
 
-@MainActor final class TerminalView: TerminalInputView {
+final class TerminalView: TerminalInputView {
   private var links: LinkHover?
   private let surfaces: TerminalLayers
   private let renderer = BackgroundRenderer()
