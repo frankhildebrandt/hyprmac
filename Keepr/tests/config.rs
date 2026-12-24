@@ -115,7 +115,8 @@ fn rejects_invalid_declarations() {
     for (source, expected) in [
         ("option('colour', 'red')", "Invalid option colour"),
         ("option('force', true)", "Invalid option force"),
-        ("option('language', 'nl')", "Invalid language"),
+        ("option('language', { 'de' })", "Invalid option language"),
+        ("option('language', 'nl')", "Invalid option language"),
         ("option('color_mode', 'many')", "Invalid option color_mode"),
         (
             "option('accent_color', 'red')",

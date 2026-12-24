@@ -21,7 +21,7 @@ impl FromStr for Language {
             "fr" => Self::Fr,
             "es" => Self::Es,
             "it" => Self::It,
-            _ => bail!("Invalid language (expected de, en, fr, es or it)"),
+            _ => bail!("expected de, en, fr, es or it"),
         })
     }
 }
