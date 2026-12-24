@@ -8,6 +8,7 @@ import SwiftUI
   public static func run() {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
+    app.mainMenu = .editing()
     let host = VoiceHost()
     app.delegate = host
     withExtendedLifetime(host) { app.run() }
