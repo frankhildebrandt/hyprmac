@@ -17,7 +17,6 @@ pub const TEXTS: Texts = Texts {
     scan: "Scan",
     filter: "Filter",
     nothing: "Nichts gefunden",
-    clean: "sauber",
     done: "erledigt",
     merged: "gemergt",
     open: "offen",

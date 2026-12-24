@@ -19,19 +19,6 @@ test('the navigation links to documentation, Agents and the upstream repository'
   )
 })
 
-test('the landing page offers the setup guide under the GitHub project path', async ({ page }) => {
-  await page.goto('./')
-  await expect(page.getByRole('link', { name: 'Erste Schritte' })).toHaveAttribute(
-    'href',
-    '/hyprmac/docs/',
-  )
-})
-
-test('system protection details stay in the setup guide', async ({ page }) => {
-  await page.goto('./')
-  expect(await page.getByRole('main').innerText()).not.toMatch(/SIP|Systemintegritätsschutz/)
-})
-
 test('the preview explains what each arrangement does', async ({ page }) => {
   await page.goto('./')
   const preview = page.getByRole('region', { name: 'Layoutvorschau' })

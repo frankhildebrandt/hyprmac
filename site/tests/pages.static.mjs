@@ -120,3 +120,16 @@ test('internal links stay in the selected language and point to published fragme
   }
   assert.deepEqual(errors, [])
 })
+
+test('every linked file, picture and script is published', () => {
+  const errors = []
+  for (const [path, doc] of pages) {
+    const nodes = ['link[href]', 'img[src]', 'script[src]'].flatMap((tag) => all(doc, tag))
+    for (const { attributes } of nodes) {
+      const { origin, pathname } = new URL(attributes.href ?? attributes.src, new URL(path, base))
+      if (origin === base.origin && !existsSync(pathname.replace(base.pathname, 'dist/')))
+        errors.push(path + ' → ' + pathname)
+    }
+  }
+  assert.deepEqual(errors, [])
+})

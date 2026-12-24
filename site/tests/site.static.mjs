@@ -68,7 +68,9 @@ test('all examples keep the shared CLI and MCP payloads while translating their 
   }
   const commands = (doc) => all(doc, 'pre').map(renderSync)
   assert.deepEqual(commands(en), commands(de))
-  assert.equal(commands(en).length, 7 + 2 * guide.examples.length)
+  assert.equal(all(en, '.example pre').length, 2 * guide.examples.length)
+  const floating = guide.examples.find(({ mcp }) => mcp.name === 'window_set_floating')
+  assert.equal(floating.readOnly, false)
 })
 
 test('a copied example reaches the CLI with its arguments unchanged', () => {

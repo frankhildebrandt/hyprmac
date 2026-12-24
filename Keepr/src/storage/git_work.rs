@@ -48,10 +48,8 @@ fn has_plain_settings(repo: &Path) -> bool {
 /// Everything is pushed and no other folder depends on the repository.
 fn is_finished(repo: &Path) -> Result<bool> {
     let checkouts = git::checkouts(repo)?;
-    let heads = checkouts.iter().filter_map(git::Checkout::commit);
-    let revisions: Vec<_> = std::iter::once("--branches").chain(heads).collect();
     Ok(checkouts.len() == 1
         && git::changes(repo)?.is_empty()
         && git::stashes(repo)?.is_empty()
-        && git::unpushed(repo, &revisions)?.count == 0)
+        && git::unpushed_anywhere(repo, &checkouts)?.count == 0)
 }

@@ -27,6 +27,7 @@ const { mode, args, comment } = Astro.props
     font: 460 clamp(13px, min(4.5cqw, 5.7cqh), 17px)/1.65 var(--mono);
   }
   p {
+    position: relative;
     color: #aaa1bf;
   }
   code {
@@ -69,9 +70,6 @@ const { mode, args, comment } = Astro.props
     position: absolute;
     left: -2.05em;
     font-weight: 400;
-  }
-  p {
-    position: relative;
   }
   @container (max-height: 270px) {
     .example {
