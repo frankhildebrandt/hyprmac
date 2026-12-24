@@ -230,16 +230,22 @@ import Testing
   studio.fixture.shoots[0].end(nil)
 }
 
+/// The end of a film has to wait meanwhile.
+@MainActor private func blockMainThread(_ seconds: Double) {
+  Thread.sleep(forTimeInterval: seconds)
+}
+
 @MainActor @Test func aCancelledFilmAsksForNoFurtherSentences() async throws {
   let google = FakeGoogle()
   let studio = try Studio.speaking(google)
   defer { studio.fixture.close() }
   google.answer(200, after: 0.2)
-  try studio.export(sentences((1...60).map { "Satz \($0)." }.joined(separator: " ")))
+  try studio.export(sentences((1...300).map { "Satz \($0)." }.joined(separator: " ")))
   #expect(await eventually { !google.requests.isEmpty })
-  try studio.fixture.runtime.execute(["avatar.film.cancel"])
-  try await Task.sleep(for: .milliseconds(700))
-  #expect(google.requests.count < 20)
+  try studio.cancel()
+  let count = google.requests.count
+  blockMainThread(0.7)
+  #expect(google.requests.count <= count + 8, "only what is already on its way")
 }
 
 /// macOS may still ask whether the app can read the key. Without an answer the film would be silent.

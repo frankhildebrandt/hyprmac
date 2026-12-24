@@ -80,6 +80,7 @@ package typealias FilmShoot =
 
   func cancel() throws {
     guard isRunning else { throw CommandError("HyprAvatar is not exporting a talk") }
+    job?.talk?.voice.stop()
     job?.end(.cancelled)
     task?.cancel()
   }
@@ -131,6 +132,7 @@ extension FilmTalk {
     if !voice.hasKey, let failure = voice.failure { throw CommandError(failure) }
     guard !voice.lacksKey else { return }
     while voice.lacks(deck.words) {
+      try Task.checkCancellation()
       if voice.lacksKey {
         throw CommandError("The key for the voice was removed during the export")
       }
