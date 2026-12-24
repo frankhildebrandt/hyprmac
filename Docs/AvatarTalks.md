@@ -358,11 +358,11 @@ Spalte, entfallen die Bemerkungen.
 `matrix` zeigt auf einen Blick, was geprüft ist oder was wo läuft:
 
 ```sh
-hyprmacctl avatar display set '{ "size": "large", "card": { "title": "Was ist geprüft?", "matrix": {
-  "columns": ["Tests", "Lab", "Produktiv"], "rows": [
-    { "text": "Anmeldung nur mit Token", "cells": ["yes", "yes", "open"] },
-    { "text": "Gesperrte Netze", "cells": ["yes", "partial", "open"] },
-    { "text": "Alte Schnittstelle", "cells": ["yes", "no", "none"] }] } } }'
+hyprmacctl avatar display set '{ "size": "large", "card": { "title": "What has been checked?", "matrix": {
+  "columns": ["Tests", "Lab", "Production"], "rows": [
+    { "text": "Sign-in only with a token", "cells": ["yes", "yes", "open"] },
+    { "text": "Blocked networks", "cells": ["yes", "partial", "open"] },
+    { "text": "Old interface", "cells": ["yes", "no", "none"] }] } } }'
 ```
 
 | Zelle | Zeichen und Bedeutung |
