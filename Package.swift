@@ -44,7 +44,7 @@ let package = Package(
       dependencies: [
         "HyprIPC", "HyprAvatarControl", "HyprBrowserControl", "HyprConfig", "HyprDictation",
         "HyprWindowing",
-      ]),
+      ], resources: [.embedInCode("Version.xcconfig")]),
     .executableTarget(name: "hyprmacctl", dependencies: ["HyprMacKit"]),
     .executableTarget(name: "HyprToolCatalog", dependencies: ["HyprMacKit", "HyprIPC"]),
     .testTarget(

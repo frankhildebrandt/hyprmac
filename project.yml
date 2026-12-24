@@ -90,6 +90,9 @@ targets:
     type: application
     platform: macOS
     sources: [App]
+    configFiles:
+      Debug: Sources/HyprMacKit/Version.xcconfig
+      Release: Sources/HyprMacKit/Version.xcconfig
     dependencies:
       - package: HyprMacPackage
         product: HyprMacKit
@@ -97,5 +100,4 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.frankhildebrandt.HyprMac
         INFOPLIST_KEY_LSUIElement: YES
-        MARKETING_VERSION: 0.2.0
         CURRENT_PROJECT_VERSION: 3
