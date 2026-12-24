@@ -133,3 +133,21 @@ func externalContextChangesReachTheActiveSettingsAndDoNotTouchWordPermissions() 
   #expect(throws: (any Error).self) { try setup.contexts.set(.cloud, for: "other") }
   #expect(try String(contentsOf: file, encoding: .utf8) == json)
 }
+
+@Test @MainActor func aDamagedContextFileNeedsAttentionAndIsNamedInTheRefusal() throws {
+  let dictionary = temporaryDictionary()
+  let directory = dictionary.deletingLastPathComponent()
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let setup = VoiceSetup(dictionaryFile: dictionary)
+  try setup.contexts.set(.off, for: "editor")
+  let lua = directory.appending(path: "config.lua")
+  try setup.loadConfiguration(lua)
+  #expect(setup.faultyPage == nil)
+  try Data("damaged".utf8).write(to: directory.appending(path: "field-context.json"))
+  try setup.loadConfiguration(lua)
+  #expect(setup.faultyPage == .fieldContext)
+  let refusal = #expect(throws: CommandError.self) {
+    try setup.offer(["voice.context", "editor", "local"])
+  }
+  #expect(refusal?.message == "Check ~/.hyprvoice/field-context.json")
+}

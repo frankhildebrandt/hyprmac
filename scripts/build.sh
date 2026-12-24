@@ -50,11 +50,12 @@ fi
 if [[ "$identity" != "-" && -d "$bundle/Contents/Frameworks/Sparkle.framework" ]]; then
   bash scripts/sign-sparkle.sh "$bundle" "$identity"
 fi
+signing=(codesign --force --timestamp=none --sign "$identity")
 if [[ "$identity" != "-" && ( "$target" == HyprMac || "$target" == HyprVoice ) ]]; then
-  codesign --force --timestamp=none --options runtime --sign "$identity" "$bundle"
-else
-  codesign --force --timestamp=none --sign "$identity" "$bundle"
+  signing+=(--options runtime)
 fi
+if [[ "$target" == HyprVoice ]]; then signing+=(--entitlements Voice/HyprVoice.entitlements); fi
+"${signing[@]}" "$bundle"
 codesign --force --timestamp=none --sign "$identity" --identifier de.frankhildebrandt.HyprMac.cli "$cli"
 codesign --verify --strict "$bundle"
 codesign --verify --strict "$cli"

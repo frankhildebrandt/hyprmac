@@ -21,22 +21,28 @@ extension ChatPlan {
         else { throw CancellationError() }
         return try await self.service.revise(words, model: chosen, access: access)
       } catch {
-        if !(error is CancellationError) && !Task.isCancelled {
-          self.failure = error as? ChatFailure ?? .unavailable
-        }
+        self.report(error)
         throw error
       }
     }
   }
 
-  func refreshCatalog() async {
+  package func refreshCatalog() async {
     guard !busy, active?.canUsePlan == true else { return }
     busy = true
     defer { busy = false }
     do {
       try await loadModels(accessToken())
       failure = nil
-    } catch { failure = error as? ChatFailure ?? .unavailable }
+    } catch { report(error) }
+  }
+
+  /// A cancelled request says nothing about ChatGPT, and URLSession reports it as an error of its own.
+  /// A definite answer still counts, because a token renewal finishes after the cancellation.
+  func report(_ error: any Error) {
+    let reason = error as? ChatFailure ?? .unavailable
+    let cancelled = error is CancellationError || Task.isCancelled
+    if !cancelled || reason != .unavailable { failure = reason }
   }
 
   func loadModels(_ access: String) async throws {
@@ -72,10 +78,10 @@ extension ChatPlan {
       _ = await Task { await service.revoke(fresh.refresh, client: id) }.value
       throw error
     }
-    try Task.checkCancellation()
     guard updated.items[index].canUsePlan, let renewed = fresh.access else {
       throw ChatFailure.permission
     }
+    try Task.checkCancellation()
     return renewed
   }
 }

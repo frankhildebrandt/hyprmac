@@ -17,7 +17,7 @@ import HyprIPC
     let icon =
       switch phase {
       case .idle:
-        setup.invalid || setup.dictionary.invalid ? "exclamationmark.triangle" : "waveform"
+        setup.faultyPage != nil ? "exclamationmark.triangle" : "waveform"
       case .listening: "mic.fill"
       case .transcribing: "waveform.circle"
       }
@@ -33,8 +33,10 @@ import HyprIPC
       entry.target = self
       entry.representedObject = action.rawValue
     }
-    if setup.invalid || setup.dictionary.invalid {
-      menu.addItem(withTitle: text("Invalid configuration"), action: nil, keyEquivalent: "")
+    if setup.faultyPage != nil {
+      menu.addItem(
+        withTitle: setup.configNotice ?? text("Invalid configuration"), action: nil,
+        keyEquivalent: "")
     }
     if phase == .listening { add(.stop) }
     if phase == .idle {
