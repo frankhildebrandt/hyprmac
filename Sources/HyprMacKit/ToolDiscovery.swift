@@ -90,7 +90,8 @@ struct ToolDiscovery: Sendable {
   private static let catalogOnly: Set<String> = [
     "action.run", "app.open", "launcher.list", "launcher.show", "window.activate",
     "workspace.clear_apps", "workspace.set_apps",
-    "avatar.watch", "avatar.console", "avatar.microphone", "avatar.voice.list", "avatar.voice.set",
+    "avatar.watch", "avatar.recap", "avatar.console",
+    "avatar.microphone", "avatar.voice.list", "avatar.voice.set",
     "voice.context", "voice.dictionary", "voice.reset_usage",
     "voice.word.favorite", "voice.word.remove", "voice.word.set",
   ]

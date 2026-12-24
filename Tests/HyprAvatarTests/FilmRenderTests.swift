@@ -68,6 +68,10 @@ private let files = ProcessInfo.processInfo.environment["HYPRAVATAR_STAGE"]
     return try await FilmReader(file)
   }
 
+  func stage() throws -> StageView {
+    StageView(files: URL(filePath: try #require(files)), addons: addons, pictures: folder)
+  }
+
   func close() { try? FileManager.default.removeItem(at: folder) }
 }
 
@@ -201,26 +205,36 @@ func everyAddonIsThereInTheFirstPicture() async throws {
 /// An add-on that never finishes must not hold up whoever cancels. WebKit ends its call only when it cleans up the
 /// page, and for a page with that many objects this takes minutes.
 @MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
-func aCancelledFilmEndsAtOnceAndLeavesNoFile() async throws {
+func anAddonThatNeverFinishesDoesNotHoldUpWhoeverCancels() async throws {
   let set = try Location()
   defer { set.close() }
   try set.install(
     "sloth",
     module: """
       const hoard = Array.from({ length: 2e6 }, () => ({}))
-      export default () => new Promise(() => hoard)
+      export default () => new Promise(() => { globalThis.sleeps = hoard.length > 0 })
       """)
-  let format = FilmFormat(width: 480, height: 320, fps: 12)
-  let deck = #"{"slides":[{"card":{"title":"a"},"seconds":60}]}"#
-  let stuck = Task {
-    try await set.shoot(deck, format, on: [["avatar.prop.set", #"{"id":"sloth"}"#]])
+  let stage = try set.stage()
+  try await stage.prepareForFilm()
+  let stuck = Task { try await stage.measure(["/addons/sloth/1/main.js"]) }
+  while try await stage.film("return globalThis.sleeps") as? Bool != true {
+    try await Task.sleep(for: .milliseconds(20))
   }
-  try await Task.sleep(for: .seconds(2))
   stuck.cancel()
   let start = ContinuousClock.now
   await #expect(throws: CancellationError.self) { try await stuck.value }
   #expect(ContinuousClock.now - start < .seconds(5))
-  let running = Task { try await set.shoot(deck, format) }
+}
+
+@MainActor @Test(.enabled(if: files != nil), .timeLimit(.minutes(1)))
+func aCancelledFilmLeavesNoFile() async throws {
+  let set = try Location()
+  defer { set.close() }
+  let running = Task {
+    try await set.shoot(
+      #"{"slides":[{"card":{"title":"a"},"seconds":60}]}"#,
+      FilmFormat(width: 480, height: 320, fps: 12))
+  }
   #expect(await eventually { !set.progress.isEmpty })
   #expect(FileManager.default.fileExists(atPath: set.file.path))
   running.cancel()

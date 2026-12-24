@@ -74,6 +74,10 @@ extension StageActions {
     }
   }
 
+  var recap: StageAction {
+    StageAction(text("What Has Happened Since Yesterday"), .recap, isEnabled: state.watch != nil)
+  }
+
   var setPhoto: StageAction {
     StageAction(text("Photo as Backdrop…"), .setPhoto, panel: .medium)
   }

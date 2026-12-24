@@ -91,6 +91,7 @@ for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.film.cancel` | Cancel the running export and delete its unfinished file. |
 | `avatar.notice.set <notice>` | Show a notice or change a visible one. |
 | `avatar.notice.remove <notice>` | Take a notice away early. |
+| `avatar.recap` | [Look back](#looking-back) at the watched project since yesterday. |
 | `avatar.watch <project>` | [Watch a project](#watch-a-project), `off` ends it. |
 | `avatar.gesture <gesture>` | Play a gesture once: `wave`, `nod`, `shake`, `present`, `think`, `cheer`, `bow`, `welcome`, `clap`, `shrug` or `surprise`. |
 | `avatar.mood <mood>` | Give the figure a lasting [mood](#mood). |
@@ -433,6 +434,18 @@ often, at least every 15 minutes. `avatar.status` names the age of every service
 
 Your own displays and talks go first. When they are over, the wall returns with the next question.
 If you close the wall yourself, watching ends.
+
+### Looking back
+
+What has happened since yesterday? `hyprmacctl avatar recap` or **Stage → What Has Happened Since
+Yesterday** tells it in a short talk: first the numbers, then what was finished within the last 24
+hours, what has new reviews and what is waiting for you. Afterwards the project wall returns. A list
+shows up to eight tasks and tells how many are missing.
+
+With a voice the figure only says fixed sentences such as “This is waiting for you.” Titles, numbers
+and names stay on the display and do not go to Google.
+
+### What is read
 
 HyprAvatar only reads and asks once a minute. Your sign-ins stay with `gh` and `acli`. The titles appear on
 the stage, but nobody speaks them.

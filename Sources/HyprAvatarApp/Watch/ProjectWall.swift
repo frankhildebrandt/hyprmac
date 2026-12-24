@@ -15,18 +15,14 @@ struct ProjectWall {
   func display(_ feeds: [WorkSource: WorkFeed], now: Date) -> Message {
     var card: Message = ["title": project]
     if feeds.values.allSatisfy(\.isStale) { card["accent"] = Self.faded }
-    let reports = feeds.compactMapValues(\.last?.report)
-    guard !reports.isEmpty else {
+    guard let report = WorkLink.join(feeds) else {
       card["text"] = ages(feeds, now: now).joined(separator: " · ")
       return ["card": card]
     }
-    let report = WorkLink.join(
-      reports[.jira] ?? WorkReport(), reports[.github] ?? WorkReport())
     let news = feeds.values.compactMap(\.news).first
     let chosen = WorkChoice.from(report.items, news: news)
     let hidden = report.items.count - chosen.count + report.omitted
-    let rest = hidden > 0 ? [text("%@ more not shown", String(hidden))] : []
-    card["text"] = (ages(feeds, now: now) + rest).joined(separator: " · ")
+    card["text"] = (ages(feeds, now: now) + rest(hidden)).joined(separator: " · ")
     if chosen.isEmpty {
       (card["items"], card["bullets"]) = ([text("Nothing open")], true)
     } else {
@@ -41,13 +37,18 @@ struct ProjectWall {
   }
 
   /// Names every service without current data. The oldest answer counts for the others.
-  private func ages(_ feeds: [WorkSource: WorkFeed], now: Date) -> [String] {
+  func ages(_ feeds: [WorkSource: WorkFeed], now: Date) -> [String] {
     let silent = WorkSource.allCases.filter { feeds[$0]?.isStale == true }.map { source in
       let taken = feeds[source]?.last.map { " (\(text("As of %@", time($0.taken, now: now))))" }
       return text("No current data from %@", source.rawValue) + (taken ?? "")
     }
     let oldest = feeds.values.filter { !$0.isStale }.compactMap(\.last?.taken).min()
     return silent + (oldest.map { [text("As of %@", time($0, now: now))] } ?? [])
+  }
+
+  /// Tells how many tasks have no place.
+  func rest(_ hidden: Int) -> [String] {
+    hidden > 0 ? [text("%@ more not shown", String(hidden))] : []
   }
 
   /// Old news has its time and no colour, so that nobody takes it for the current state.
@@ -62,7 +63,7 @@ struct ProjectWall {
   }
 
   /// The number and the words that tell the tasks apart, without a prefix such as fix(ldap).
-  private static func short(_ item: WorkItem) -> String {
+  static func short(_ item: WorkItem) -> String {
     let title = item.title.trimmingPrefix(/[a-z]+(\([^)]*\))?!?: +(?=\S)/)
     return short("\(item.id) \(title)".trimmingCharacters(in: .whitespaces), textLimit)
   }
