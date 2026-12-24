@@ -26,7 +26,7 @@ package struct StageState: Codable, Equatable, Sendable {
   }
 
   package internal(set) var room: Room
-  /// Stays when the light changes.
+  /// Stays when the light changes. Only choosing the empty holodeck removes it.
   package var photo: Photo?
   package private(set) var display: Display?
   var projections: ProjectionCycle?
@@ -35,7 +35,7 @@ package struct StageState: Codable, Equatable, Sendable {
   /// The stage before the first slide, as long as a talk is open.
   var opening: StageSetting?
   /// The newest one is last.
-  package private(set) var notices: [Notice]? = nil
+  package private(set) var notices: [Notice]?
   /// Counts every notice and every change, so that no two look the same.
   private var noticeSerial: Int?
   package internal(set) var avatar = Presenter()
@@ -136,7 +136,7 @@ package struct StageState: Codable, Equatable, Sendable {
 
   mutating func play(_ effect: Effect) { self.effect = Cue(effect, after: self.effect) }
 
-  /// Show a notice and return its ID. A new one pushes out the oldest if there are too many, errors go last.
+  /// Show a notice and return it. A new one pushes out the oldest if there are too many, errors go last.
   mutating func notify(_ patch: NoticePatch) throws -> Notice {
     var list = notices ?? []
     let id = patch.id ?? "n\((1...).first { n in !list.contains { $0.id == "n\(n)" } } ?? 1)"
@@ -261,7 +261,7 @@ package struct StageState: Codable, Equatable, Sendable {
 
   /// The page and a client only need the place in the talk, not all of its slides. A card brings its design.
   package func message(now: Date = .now) throws -> Message {
-    var message = try Wire.decode(String(decoding: JSONEncoder().encode(self), as: UTF8.self))
+    var message = try Wire.message(self)
     for key in ["opening", "voice", "projections", "watch"] { message[key] = nil }
     message["deck"] = deck?.summary
     message["timer"] = timer?.message(now)
