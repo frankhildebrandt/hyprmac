@@ -7,7 +7,7 @@ import Synchronization
 extension PictureStore {
   private static let pagePixels = 2560.0
 
-  /// Draw every page of a PDF document as a picture. The pages share all processor cores.
+  /// Draw every page of a PDF document as a picture, unless it is already there. The pages share all processor cores.
   func takePages(_ path: String) throws -> [String] {
     guard let data = Self.read(path), let document = Self.document(data) else {
       throw CommandError("Cannot read a PDF document in " + path)
@@ -19,14 +19,18 @@ extension PictureStore {
     let name = Self.digest(data)
     let sources = Mutex([String?](repeating: nil, count: count))
     DispatchQueue.concurrentPerform(iterations: count) { index in
-      guard let image = Self.document(data)?.page(at: index + 1).flatMap(Self.draw),
-        let source = try? save(image, as: .jpeg, "\(name)-\(index + 1)")
-      else { return }
+      let source = page(index + 1, of: data, "\(name)-\(index + 1)")
       sources.withLock { $0[index] = source }
     }
     let pages = sources.withLock { $0.compactMap(\.self) }
     guard pages.count == count else { throw CommandError("Cannot draw every page of " + path) }
     return pages
+  }
+
+  private func page(_ number: Int, of data: Data, _ name: String) -> String? {
+    if let source = known(name + ".") { return source }
+    return Self.document(data)?.page(at: number).flatMap(Self.draw)
+      .flatMap { try? save($0, as: .jpeg, name) }
   }
 
   /// A locked document has no pages for us. Each thread reads its own copy.
