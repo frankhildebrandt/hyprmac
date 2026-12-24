@@ -39,7 +39,7 @@ import Testing
   try "option('mode','invalid')".write(to: env.config, atomically: true, encoding: .utf8)
   #expect(throws: CommandError.self) { try runtime.execute(["browser.config.reload"]) }
   let status = try runtime.execute(["browser.status"])
-  #expect((status["configError"] as? String)?.contains("mode") == true)
+  #expect(status["configError"] as? String == "config.lua:1: Invalid browser option")
   #expect(modes == [.vertical, .minimal])
 }
 
