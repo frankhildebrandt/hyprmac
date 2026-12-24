@@ -1,6 +1,5 @@
 import AVFoundation
 import Foundation
-import HyprConfig
 import HyprVoice
 import Testing
 
@@ -20,11 +19,6 @@ private func capturePacket(_ data: Data) throws -> CMSampleBuffer {
   feed.finish()
   let sample = try capturePacket(Data([0, 60]))
   try CaptureFormat.forward(sample, model: .apple, to: feed)
-}
-
-@Test func anIncompleteRecordingDoesNotClaimTheMicrophoneChanged() {
-  let message = VoiceFailure.invalidAudio.message(AppText(.en))
-  #expect(message == "The recording was incomplete. Please try again.")
 }
 
 @Test func emptyAudioMarkersPreserveTheSamplesBetweenThem() async throws {
@@ -62,7 +56,7 @@ private func capturePacket(_ data: Data) throws -> CMSampleBuffer {
   }
 }
 
-@Test func recordedAudioRoundTripsAsMono16BitWaveForEveryModel() throws {
+@Test func recordedAudioRoundTripsAsMono16BitWave() throws {
   let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".wav")
   defer { try? FileManager.default.removeItem(at: file) }
   var recording = Recording()
@@ -88,8 +82,8 @@ private func capturePacket(_ data: Data) throws -> CMSampleBuffer {
   #expect(silent == 0)
   #expect(quiet > 0 && quiet < loud)
   #expect(loud <= 1)
-  #expect(throws: (any Error).self) { try clip.append(Data([1])) }
-  #expect(throws: (any Error).self) { try clip.append(Data(count: 300 * 32_000)) }
+  #expect(throws: VoiceFailure.invalidAudio) { try clip.append(Data([1])) }
+  #expect(throws: VoiceFailure.tooLong) { try clip.append(Data(count: 300 * 32_000)) }
   #expect(clip.wave.count == 44 + 328)
 }
 

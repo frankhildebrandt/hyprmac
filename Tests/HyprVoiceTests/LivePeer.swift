@@ -45,6 +45,14 @@ final class LivePeer: LiveConnection, Sendable {
   var messages: [[String: Any]] { sent.withLock { $0 }.map(Self.decode) }
   var types: [String] { messages.compactMap { $0["type"] as? String } }
 
+  /// The transcription settings of the first message.
+  func transcription() throws -> [String: Any] {
+    let session = try #require(messages.first?["session"] as? [String: Any])
+    let audio = try #require(session["audio"] as? [String: Any])
+    let input = try #require(audio["input"] as? [String: Any])
+    return try #require(input["transcription"] as? [String: Any])
+  }
+
   private static func decode(_ text: String) -> [String: Any] {
     (try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]) ?? [:]
   }

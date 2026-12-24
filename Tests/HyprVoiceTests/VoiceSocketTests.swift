@@ -5,14 +5,11 @@ import HyprVoice
 import Testing
 
 @Test @MainActor func theVoiceCatalogNeverExposesHeldTextOrLocalBindings() async throws {
-  let session = UUID()
-  defer { try? FileManager.default.removeItem(at: Endpoint.voice.directory(session: session)) }
   let voice = runtime()
   voice.state.pending = "Pending test transcript"
-  let server = try voice.listen(session: session)
-  defer { server.stop() }
-  let line = #"{"jsonrpc":"2.0","id":9,"method":"tools/catalog"}"#
-  let reply = try await Endpoint.voice.exchange(line, session: session)
+  let socket = try VoiceSocket(voice)
+  defer { socket.close() }
+  let reply = try await socket.request("tools/catalog")
   let result = try #require(try Wire.decode(reply)["result"] as? Message)
   #expect(result["bundleIdentifier"] as? String == "de.frankhildebrandt.HyprVoice")
   #expect(reply.contains("voice.word.set"))
@@ -60,16 +57,11 @@ import Testing
 }
 
 @Test @MainActor func theVoiceSocketRoutesActionsWithoutExposingTheLiveText() async throws {
-  let session = UUID()
-  defer { try? FileManager.default.removeItem(at: Endpoint.voice.directory(session: session)) }
   let app = runtime()
-  let server = try app.listen(session: session)
-  defer { server.stop() }
+  let socket = try VoiceSocket(app)
+  defer { socket.close() }
   func request(_ action: String) async throws -> Message {
-    let line = try Wire.encode([
-      "jsonrpc": "2.0", "id": 8, "method": "voice." + action, "params": [:],
-    ])
-    let reply = try await Endpoint.voice.exchange(line, session: session)
+    let reply = try await socket.request("voice." + action)
     #expect(!reply.contains("Noch offen"))
     #expect(!reply.contains("Geheime Nachricht"))
     return try #require(Wire.decode(reply)["result"] as? Message)
@@ -88,7 +80,7 @@ import Testing
   let voice = runtime()
   try voice.execute(.start, remote: true)
   voice.settings = try config("app('private.app', {locale='fr-CA'})")
-  #expect(throws: (any Error).self) { try voice.execute(.start) }
+  #expect(throws: VoiceFailure.noTarget) { try voice.execute(.start) }
   #expect(voice.state.dictation.phase == .idle)
   try voice.execute(.cancel)
 }
@@ -106,13 +98,10 @@ import Testing
 }
 
 @MainActor @Test func voiceUpdateStatusIsAvailableWithoutASettingsProposal() async throws {
-  let session = UUID()
-  defer { try? FileManager.default.removeItem(at: Endpoint.voice.directory(session: session)) }
   let app = runtime()
-  let server = try app.listen(session: session)
-  defer { server.stop() }
-  let line = #"{"jsonrpc":"2.0","id":9,"method":"voice.update.status","params":{}}"#
-  let reply = try await Endpoint.voice.exchange(line, session: session)
+  let socket = try VoiceSocket(app)
+  defer { socket.close() }
+  let reply = try await socket.request("voice.update.status")
   let result = try #require(Wire.decode(reply)["result"] as? Message)
   #expect(result["available"] as? Bool == false)
   #expect(!app.state.visible)

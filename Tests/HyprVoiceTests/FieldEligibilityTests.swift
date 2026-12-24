@@ -3,7 +3,7 @@ import Foundation
 import HyprDictation
 import Testing
 
-@MainActor @Suite struct FieldEligibilityTests {
+@MainActor struct FieldEligibilityTests {
   @Test(arguments: [true, false])
   func onlyAFocusedEnabledEditableFieldCanExposeText(duringRead: Bool) {
     for (key, value): (String, CFTypeRef?) in [

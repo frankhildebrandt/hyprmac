@@ -11,18 +11,6 @@ import Testing
   #expect(profiles.profile(for: "other").model == .apple)
 }
 
-@Test @MainActor func appleDictationCanTemporarilyOverrideAnotherSpeechModel() throws {
-  let setup = VoiceSetup()
-  setup.settings = try config(#"app("editor", {model = "openai-live"})"#)
-  try setup.offer(["voice.preference", "model", "apple-dictation"])
-  #expect(setup.effective.profile(for: "editor").model == .openaiLive)
-  setup.acceptChange()
-  #expect(setup.effective.profile(for: "editor").model == .appleDictation)
-  #expect(setup.overrides.model?.pack == nil)
-  setup.resetOverrides()
-  #expect(setup.effective.profile(for: "editor").model == .openaiLive)
-}
-
 @Test @MainActor func dictationAssetsNeedExplicitConfirmationForTheirOwnLanguage() throws {
   let setup = VoiceSetup()
   setup.settings = try config(#"option("locale", "de-DE")"#)
@@ -93,11 +81,8 @@ func appleDictationUsesOnlyTheActiveAppsSpellingsThroughoutTheRecording() async 
       return "Sabrina Meyer nutzt Hyper Voice"
     }
   }
-  var inserted = [String]()
-  voice.insert = { _, text in
-    inserted.append(text)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.hold(.start)
   defer { try? _ = voice.execute(.cancel) }
   voice.settings = VoiceSettings()
@@ -105,7 +90,7 @@ func appleDictationUsesOnlyTheActiveAppsSpellingsThroughoutTheRecording() async 
   try #require(voice.state.words == "Sabrina")
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  #expect(inserted == ["Sabrina Maier nutzt HyprVoice"])
+  #expect(inserted.words == ["Sabrina Maier nutzt HyprVoice"])
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor

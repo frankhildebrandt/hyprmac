@@ -52,7 +52,7 @@ extension VoiceCommand {
 }
 
 extension VoiceFailure {
-  package func message(_ text: AppText, provider: VoiceKey? = nil) -> String {
+  func message(_ text: AppText, provider: VoiceKey? = nil) -> String {
     switch self {
     case .accessibility:
       text("Allow Accessibility in Settings so HyprVoice can check the text field.")

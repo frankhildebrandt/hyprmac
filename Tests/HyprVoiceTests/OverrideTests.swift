@@ -37,16 +37,13 @@ import Testing
 
 @Test @MainActor func theSocketCanProposeButCannotApplyOrReplaceAVoiceSetting() async throws {
   let voice = runtime()
-  let session = UUID()
-  defer { try? FileManager.default.removeItem(at: Endpoint.voice.directory(session: session)) }
-  let server = try voice.listen(session: session)
-  defer { server.stop() }
+  let socket = try VoiceSocket(voice)
+  defer { socket.close() }
   let setup = VoiceSetup()
   voice.propose = { try setup.offer($0) }
   voice.hasProposal = { setup.proposal != nil }
   func request(_ method: String, _ params: [String: String]) async throws -> Message {
-    let line = try Wire.encode(["jsonrpc": "2.0", "id": 9, "method": method, "params": params])
-    return try Wire.decode(await Endpoint.voice.exchange(line, session: session))
+    try Wire.decode(await socket.request(method, params))
   }
   let pending = try await request("voice.preference", ["setting": "model", "value": "openai"])
   #expect((pending["result"] as? Message)?["confirmationRequired"] as? Bool == true)
@@ -86,4 +83,30 @@ import Testing
   setup.resetOverrides()
   #expect(setup.effective.local.whisperSize == .whisperTiny)
   #expect(throws: CommandError.self) { try config("option('whisper_size','large')") }
+}
+
+@Test(arguments: [
+  ("apple-dictation", VoiceModel.appleDictation), ("openai-live", .openaiLive),
+  ("groq-whisper-large-v3", .groqWhisper), ("groq-whisper-large-v3-turbo", .groqTurbo),
+])
+@MainActor func aSpeechModelReplacesTheLuaRuleOnlyAfterConfirmation(
+  name: String, model: VoiceModel
+) throws {
+  let setup = VoiceSetup()
+  setup.settings = try config("app('notes', {model='openai'})")
+  try setup.offer(["voice.preference", "model", name])
+  #expect(setup.effective.profile(for: "notes").model == .openai)
+  setup.acceptChange()
+  #expect(setup.effective.profile(for: "notes").model == model)
+  #expect(setup.overrides.model?.rawValue == name)
+  setup.resetOverrides()
+  #expect(setup.effective.profile(for: "notes").model == .openai)
+}
+
+@Test(arguments: [VoiceChoice.openaiLive, .groqWhisper, .groqTurbo])
+@MainActor func cloudModelsHaveNothingToDownload(_ choice: VoiceChoice) {
+  #expect(choice.pack == nil)
+  #expect(throws: CommandError.self) {
+    try VoiceSetup().offer(["voice.download", choice.rawValue])
+  }
 }

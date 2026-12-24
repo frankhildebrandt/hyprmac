@@ -1,4 +1,3 @@
-import AVFoundation
 import Foundation
 import HyprVoice
 import Testing
@@ -30,31 +29,23 @@ private let endingAudio = ProcessInfo.processInfo.environment["HYPRVOICE_DICTATI
 @Test(.enabled(if: endingAudio != nil), .timeLimit(.minutes(1))) @MainActor
 func appleDictationFinishesTheLastWordOnRelease() async throws {
   let path = try #require(endingAudio)
-  let file = try AVAudioFile(
-    forReading: URL(fileURLWithPath: path), commonFormat: .pcmFormatInt16, interleaved: false)
-  try #require(file.processingFormat.channelCount == 1 && file.processingFormat.sampleRate == 16000)
+  let recording = try portions(of: path)
   let voice = runtime()
   voice.settings = try config(#"app("private.app", {model="apple-dictation", locale="de-DE"})"#)
   let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
   voice.capture = { _ in (audio, { feed.finish() }) }
-  var inserted: [String] = []
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.hold(.start)
   defer { try? _ = voice.execute(.cancel) }
-  while file.framePosition < file.length {
-    let buffer = try #require(
-      AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 1600))
-    try file.read(into: buffer)
-    let samples = try #require(buffer.int16ChannelData)
-    feed.yield(Data(bytes: samples[0], count: Int(buffer.frameLength) * 2))
-    if file.framePosition < file.length { try await Task.sleep(for: .milliseconds(95)) }
+  for portion in recording.dropLast() {
+    feed.yield(portion)
+    try await Task.sleep(for: .milliseconds(95))
   }
+  try feed.yield(#require(recording.last))
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.state.failure == nil)
-  try #require(inserted.count == 1)
-  #expect(inserted[0].contains("heute noch testen"))
+  try #require(inserted.words.count == 1)
+  #expect(inserted.words[0].contains("heute noch testen"))
 }

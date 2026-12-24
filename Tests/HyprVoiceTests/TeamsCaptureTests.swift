@@ -105,8 +105,6 @@ func reloadingWhileWaitingForConfirmationReleasesTheTeamsEditor() async throws {
 
 @Test(.timeLimit(.minutes(1)), arguments: [true, false]) @MainActor
 func desktopRechecksTheRecoveredTeamsEditorBeforeCloudTranscription(loseFocus: Bool) async throws {
-  let directory = Endpoint.desktop.directory(session: UUID())
-  defer { try? FileManager.default.removeItem(at: directory) }
   let desktop = DictationAccess()
   let teams = TeamsFixture()
   teams.simulate(desktop.teams)
@@ -119,13 +117,11 @@ func desktopRechecksTheRecoveredTeamsEditorBeforeCloudTranscription(loseFocus: B
     delivered.append(words)
     return true
   }
-  let server = try DictationService(directory: directory, access: desktop, verify: { _ in true })
-  defer { server.stop() }
+  let desk = try await DesktopLink(desktop)
+  defer { desk.close() }
   let voice = runtime()
   voice.trusted = { false }
-  voice.link = try await VoiceLink.connect(
-    directory: directory, rightOption: false, verify: { _ in true })
-  defer { voice.link?.close() }
+  voice.link = desk.link
   voice.settings = try config("app('com.microsoft.teams2', {model='openai', locale='de-DE'})")
   voice.cloudKey = { provider in
     #expect(provider == .openai)

@@ -23,10 +23,7 @@ func liveContextRequiresItsOwnPermissionAndIsSentOnlyOnceAfterConnection() async
     try voice.hold(.stop)
     try await waitForVoice { voice.state.dictation.phase == .idle }
     #expect(field.queries.count == (mode == "cloud" ? 1 : 0))
-    let session = try #require(peer.messages.first?["session"] as? [String: Any])
-    let audio = try #require(session["audio"] as? [String: Any])
-    let input = try #require(audio["input"] as? [String: Any])
-    let settings = try #require(input["transcription"] as? [String: Any])
+    let settings = try peer.transcription()
     #expect(settings["keywords"] as? [String] == ["HyprVoice"])
     #expect(settings["prompt"] as? String == (mode == "cloud" ? "Davor steht SwiftUI" : nil))
     #expect(!String(describing: peer.messages.dropFirst()).contains("SwiftUI"))

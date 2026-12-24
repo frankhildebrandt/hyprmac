@@ -1,22 +1,17 @@
 import Foundation
 import HyprDictation
-import HyprIPC
 import HyprVoice
 import Testing
 
 @Test(.timeLimit(.minutes(1))) @MainActor
 func aFailedCaptureDoesNotLabelTheOverlayWithThePreviousAppOrModel() async throws {
-  let directory = Endpoint.desktop.directory(session: UUID())
-  defer { try? FileManager.default.removeItem(at: directory) }
   let access = DictationAccess()
   access.trusted = { true }
   access.current = { focus() }
-  let server = try DictationService(directory: directory, access: access, verify: { _ in true })
-  defer { server.stop() }
+  let desk = try await DesktopLink(access)
+  defer { desk.close() }
   let voice = runtime()
-  voice.link = try await VoiceLink.connect(
-    directory: directory, rightOption: false, verify: { _ in true })
-  defer { voice.link?.close() }
+  voice.link = desk.link
   try voice.hold(.start)
   try await waitForVoice { voice.state.dictation.phase == .listening }
   #expect(voice.state.target?.name == "Private Mail")
@@ -35,11 +30,8 @@ func aFailedCaptureDoesNotLabelTheOverlayWithThePreviousAppOrModel() async throw
   let desk = DictationAccess()
   desk.trusted = { true }
   desk.current = { focus() }
-  var inserted = [String]()
-  desk.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  desk.insert = inserted.insert
   let handle = try #require(await desk.capture())
   #expect(handle.bundle == "private.app")
   #expect(handle.target.focus.field == nil)
@@ -47,26 +39,20 @@ func aFailedCaptureDoesNotLabelTheOverlayWithThePreviousAppOrModel() async throw
   #expect(await desk.deliver("Erster Text", id: handle.id))
   #expect(!desk.matches(handle.id))
   #expect(!(await desk.deliver("Zweiter Text", id: handle.id)))
-  #expect(inserted == ["Erster Text"])
+  #expect(inserted.words == ["Erster Text"])
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor
 func desktopLinkChecksTheFieldAtEachStepAndDropsTheTicketOnDisconnect() async throws {
-  let directory = Endpoint.desktop.directory(session: UUID())
-  defer { try? FileManager.default.removeItem(at: directory) }
   let access = DictationAccess()
   var selected = focus()
   access.current = { selected }
   access.trusted = { true }
-  var inserted = [String]()
-  access.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
-  let server = try DictationService(directory: directory, access: access, verify: { _ in true })
-  defer { server.stop() }
-  let client = try await VoiceLink.connect(
-    directory: directory, rightOption: false, verify: { _ in true })
+  let inserted = Insertions()
+  access.insert = inserted.insert
+  let desk = try await DesktopLink(access)
+  defer { desk.close() }
+  let client = desk.link
   let field = await client.capture()
   let first = try #require(field?.ticket)
   #expect(await client.matches(first))
@@ -80,12 +66,12 @@ func desktopLinkChecksTheFieldAtEachStepAndDropsTheTicketOnDisconnect() async th
   let another = await client.capture()
   let second = try #require(another?.ticket)
   #expect(await client.deliver("Text\nmit Umlauten äöü", to: second))
-  #expect(inserted == ["Text\nmit Umlauten äöü"])
+  #expect(inserted.words == ["Text\nmit Umlauten äöü"])
   let last = await client.capture()
   let third = try #require(last?.ticket)
   let (notifications, continuation) = AsyncStream<Void>.makeStream()
   client.ended = { continuation.finish() }
-  server.stop()
+  desk.service.stop()
   for await _ in notifications {}
   #expect(!access.matches(third))
   #expect(!(await client.deliver("stale", to: third)))
@@ -93,40 +79,33 @@ func desktopLinkChecksTheFieldAtEachStepAndDropsTheTicketOnDisconnect() async th
 
 @Test(.timeLimit(.minutes(1))) @MainActor
 func theDesktopOwnsFocusAndPasteWhenOnlyHyprMacHasPermission() async throws {
-  let directory = Endpoint.desktop.directory(session: UUID())
-  defer { try? FileManager.default.removeItem(at: directory) }
   let access = DictationAccess()
   var selected = focus()
   access.current = { selected }
   access.trusted = { true }
-  var inserted = [String]()
-  access.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
-  let server = try DictationService(directory: directory, access: access, verify: { _ in true })
-  defer { server.stop() }
+  let inserted = Insertions()
+  access.insert = inserted.insert
+  let desk = try await DesktopLink(access)
+  defer { desk.close() }
   let voice = runtime()
   voice.trusted = { false }
   voice.target = {
     Issue.record("Voice queried AX directly")
     return nil
   }
-  voice.link = try await VoiceLink.connect(
-    directory: directory, rightOption: false, verify: { _ in true })
-  defer { voice.link?.close() }
+  voice.link = desk.link
   try voice.hold(.start)
   try await waitForVoice { voice.state.dictation.phase == .listening }
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  #expect(inserted == ["Geheime Nachricht"])
+  #expect(inserted.words == ["Geheime Nachricht"])
   #expect(voice.state.pending == nil)
   try voice.hold(.start)
   try await waitForVoice { voice.state.dictation.phase == .listening }
   selected = focus(pid: 328203)
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  #expect(inserted.count == 1)
+  #expect(inserted.words.count == 1)
   #expect(voice.state.pending == "Geheime Nachricht")
 }
 
@@ -134,13 +113,11 @@ func theDesktopOwnsFocusAndPasteWhenOnlyHyprMacHasPermission() async throws {
 func remoteStartsNeedConfirmationAndQuickReleasesAndDisconnectsCannotLeaveAudioRunning()
   async throws
 {
-  let directory = Endpoint.desktop.directory(session: UUID())
-  defer { try? FileManager.default.removeItem(at: directory) }
   let access = DictationAccess()
   access.current = { focus() }
   access.trusted = { true }
-  let server = try DictationService(directory: directory, access: access, verify: { _ in true })
-  defer { server.stop() }
+  let desk = try await DesktopLink(access)
+  defer { desk.close() }
   let voice = runtime()
   voice.trusted = { false }
   var recordings = 0
@@ -149,9 +126,7 @@ func remoteStartsNeedConfirmationAndQuickReleasesAndDisconnectsCannotLeaveAudioR
     recordings += 1
     return try capture(model)
   }
-  let link = try await VoiceLink.connect(
-    directory: directory, rightOption: false, verify: { _ in true })
-  voice.attach(link) {}
+  voice.attach(desk.link) {}
   try voice.hold(.start)
   try voice.hold(.stop)
   try voice.execute(.start, remote: true)
@@ -160,7 +135,7 @@ func remoteStartsNeedConfirmationAndQuickReleasesAndDisconnectsCannotLeaveAudioR
   try voice.execute(.start)
   try await waitForVoice { voice.state.dictation.phase == .listening }
   #expect(recordings == 1)
-  server.stop()
+  desk.service.stop()
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(voice.link == nil)
   #expect(voice.state.pending == nil)

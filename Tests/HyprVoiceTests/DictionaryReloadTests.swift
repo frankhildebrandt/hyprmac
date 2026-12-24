@@ -51,11 +51,8 @@ import Testing
     bodies.withLock { $0.append(body) }
     return (Data(#"{"text":"spoken"}"#.utf8), 200)
   }
-  var inserted: [String] = []
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.hold(.start)
   let editor = VoiceSetup(dictionaryFile: file)
   editor.dictionary.reload()
@@ -74,7 +71,7 @@ import Testing
   #expect(!requests[1].contains("HyprVoice"))
   #expect(!requests[1].contains("keywords[]"))
   #expect(!requests[1].contains("prompt"))
-  #expect(inserted == ["HyprVoice", "spoken"])
+  #expect(inserted.words == ["HyprVoice", "spoken"])
 }
 
 @Test @MainActor func changedFilePermissionsPauseAndResumeHintsEvenWithIdenticalContent()
@@ -123,11 +120,8 @@ import Testing
     #expect(!body.contains("New"))
     return (Data(#"{"text":"spoken"}"#.utf8), 200)
   }
-  var inserted: [String] = []
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.hold(.start)
   if change == "personal" {
     try setup.dictionary.remove(personal)
@@ -144,7 +138,7 @@ import Testing
   }
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  #expect(inserted == ["Revoked"])
+  #expect(inserted.words == ["Revoked"])
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor
@@ -172,10 +166,7 @@ func realtimeRechecksConsentAfterTheHandshakeButNeverAddsNewHints() async throws
   try voice.hold(.start)
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
-  let session = try #require(peer.messages.first?["session"] as? Message)
-  let audio = try #require(session["audio"] as? Message)
-  let input = try #require(audio["input"] as? Message)
-  let speech = try #require(input["transcription"] as? Message)
+  let speech = try peer.transcription()
   #expect(speech["keywords"] as? [String] == ["Retained"])
 }
 

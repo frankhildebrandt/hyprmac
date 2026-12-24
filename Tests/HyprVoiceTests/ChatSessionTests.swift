@@ -12,10 +12,8 @@ import Testing
   var scope = "openid email offline_access chatgpt.tokens.use.direct"
   var expires = 3600
   var issuer = "https://auth.openai.com"
-  var modelStatus = 200
   var models = testModels
   var status = 200
-  var reply: Task<Void, Never>?
   init() throws { signer = try TestIssuer() }
 
   private func items(_ string: String) -> [String: String] {
@@ -29,7 +27,7 @@ import Testing
       let state = params["state"],
       let callback = URL(string: redirect + "?code=example&client_id=" + client + "&state=" + state)
     else { return false }
-    reply = Task {
+    Task {
       let session = URLSession(configuration: .ephemeral)
       defer { session.invalidateAndCancel() }
       _ = try? await session.data(from: callback)
@@ -63,7 +61,7 @@ import Testing
         "scope": scope, "expires_in": expires,
       ])
     case "/api/accounts/oauth/revoke": return ChatResponse(Data(), status: status)
-    case "/v1/models": return ChatResponse(models, status: modelStatus)
+    case "/v1/models": return ChatResponse(models)
     case "/v1/responses": return ChatResponse(Data(testEvents.utf8), status: status)
     default: throw ChatFailure.unavailable
     }

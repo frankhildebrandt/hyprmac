@@ -14,7 +14,7 @@ func confidentialTargetsBlockCaptureAndMovedFocusOffersLocalCopyOnly() async thr
     return try input(model)
   }
   secure.target = { focus(secure: true) }
-  #expect(throws: (any Error).self) { try secure.execute(.start) }
+  #expect(throws: VoiceFailure.protectedField) { try secure.execute(.start) }
   #expect(starts == 0)
   try secure.execute(.cancel)
   let voice = runtime()
@@ -44,7 +44,7 @@ func confidentialTargetsBlockCaptureAndMovedFocusOffersLocalCopyOnly() async thr
       checked = true
       return focus()
     }
-    #expect(throws: (any Error).self) { try voice.execute(.start, remote: remote) }
+    #expect(throws: VoiceFailure.accessibility) { try voice.execute(.start, remote: remote) }
     #expect(!checked)
     #expect(voice.state.dictation.phase == .idle)
     #expect(!voice.state.visible)
@@ -95,11 +95,8 @@ func theSelectedCloudAdapterSeesOnlyTheReleasedClipAndNoPersonalTerms()
     #expect(!body.contains("private.app"))
     return (Data(#"{"text":"Schule"}"#.utf8), 200)
   }
-  var inserted = [String]()
-  voice.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
+  let inserted = Insertions()
+  voice.insert = inserted.insert
   try voice.hold(.start)
   try await waitForVoice { !voice.state.words.isEmpty }
   #expect(voice.state.words == "Noch offen")
@@ -107,7 +104,7 @@ func theSelectedCloudAdapterSeesOnlyTheReleasedClipAndNoPersonalTerms()
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
   #expect(uploads.withLock { $0 } == 1)
-  #expect(inserted == ["Privatwort"])
+  #expect(inserted.words == ["Privatwort"])
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor func releasingAHoldAfterPermissionLossNeverPastes()

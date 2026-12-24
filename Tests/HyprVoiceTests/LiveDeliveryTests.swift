@@ -1,6 +1,5 @@
 import Foundation
 import HyprDictation
-import HyprIPC
 import HyprVoice
 import Testing
 
@@ -27,8 +26,6 @@ func movingFocusDuringSpeechStopsBeforeAnotherAudioChunkOrCommit() async throws 
 
 @Test(.timeLimit(.minutes(1))) @MainActor
 func theDesktopOwnsTheLiveFocusChecksThroughReleaseAndReceivesOnlyTheFinalText() async throws {
-  let directory = Endpoint.desktop.directory(session: UUID())
-  defer { try? FileManager.default.removeItem(at: directory) }
   let access = DictationAccess()
   var fieldsChecked = 0
   access.current = {
@@ -36,13 +33,10 @@ func theDesktopOwnsTheLiveFocusChecksThroughReleaseAndReceivesOnlyTheFinalText()
     return focus()
   }
   access.trusted = { true }
-  var inserted = [String]()
-  access.insert = { _, words in
-    inserted.append(words)
-    return true
-  }
-  let server = try DictationService(directory: directory, access: access, verify: { _ in true })
-  defer { server.stop() }
+  let inserted = Insertions()
+  access.insert = inserted.insert
+  let desk = try await DesktopLink(access)
+  defer { desk.close() }
   let peer = livePeer()
   let voice = try liveRuntime(peer)
   voice.trusted = { false }
@@ -50,9 +44,7 @@ func theDesktopOwnsTheLiveFocusChecksThroughReleaseAndReceivesOnlyTheFinalText()
     Issue.record("HyprVoice queried AX directly")
     return nil
   }
-  voice.link = try await VoiceLink.connect(
-    directory: directory, rightOption: false, verify: { _ in true })
-  defer { voice.link?.close() }
+  voice.link = desk.link
   let feed = feedLiveAudio(voice)
   try voice.hold(.start)
   try await waitForVoice { voice.state.dictation.phase == .listening || voice.state.failure != nil }
@@ -61,7 +53,7 @@ func theDesktopOwnsTheLiveFocusChecksThroughReleaseAndReceivesOnlyTheFinalText()
   feed.yield(packet)
   try await waitForVoice { voice.state.words == "Worte" || voice.state.dictation.phase == .idle }
   try #require(voice.state.words == "Worte")
-  #expect(inserted.isEmpty)
+  #expect(inserted.words.isEmpty)
   feed.yield(packet)
   try voice.hold(.stop)
   try await waitForVoice { voice.state.dictation.phase == .idle }
@@ -71,7 +63,7 @@ func theDesktopOwnsTheLiveFocusChecksThroughReleaseAndReceivesOnlyTheFinalText()
       "input_audio_buffer.commit",
     ])
   #expect(fieldsChecked >= 5)
-  #expect(inserted == ["HyprVoice."])
+  #expect(inserted.words == ["HyprVoice."])
   #expect(voice.state.pending == nil)
   #expect(voice.state.failure == nil)
 }
