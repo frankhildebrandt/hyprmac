@@ -13,12 +13,12 @@ import AppKit
 
   package var controls: @MainActor (pid_t) -> [Control] = Control.teams
   package var isEditor: (AXUIElement) -> Bool = { field in
-    guard let role = field.value(kAXRoleAttribute) as? String,
+    guard let role = field.attribute(kAXRoleAttribute) as? String,
       [kAXTextAreaRole, kAXTextFieldRole, kAXComboBoxRole].contains(role)
     else { return false }
-    return field.value(kAXFocusedAttribute) as? Bool == true
-      && field.value(kAXEnabledAttribute) as? Bool != false
-      && field.value("AXEditable") as? Bool != false
+    return field.attribute(kAXFocusedAttribute) as? Bool == true
+      && field.attribute(kAXEnabledAttribute) as? Bool != false
+      && field.attribute("AXEditable") as? Bool != false
   }
   private var restore: [(Control, Bool)] = []
   private(set) var request: UUID?
@@ -94,7 +94,7 @@ extension TeamsFocus.Control {
       AXUIElementSetMessagingTimeout(ax, 0.15)
       let key = "AXEnhancedUserInterface"
       return Self(
-        read: { process.isTerminated ? nil : ax.value(key) as? Bool },
+        read: { process.isTerminated ? nil : ax.attribute(key) as? Bool },
         write: { value in
           guard !process.isTerminated else { return .invalidUIElement }
           return AXUIElementSetAttributeValue(

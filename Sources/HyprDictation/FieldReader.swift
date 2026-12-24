@@ -8,7 +8,7 @@ import AppKit
   private var requested = false
   package var trusted: () -> Bool = { AXIsProcessTrusted() }
   package var current: () -> Target? = { Target.current(forContext: true) }
-  package var writable: (AXUIElement) -> Bool = { $0.writableSelection }
+  package var writable: (AXUIElement) -> Bool = { $0.writable(kAXSelectedTextAttribute) }
   package var attributes: (AXUIElement, [String]) -> [CFTypeRef]? = { field, keys in
     var values: CFArray?
     guard AXUIElementCopyMultipleAttributeValues(field, keys as CFArray, [], &values) == .success
