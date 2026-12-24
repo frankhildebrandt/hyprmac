@@ -83,7 +83,10 @@ import Observation
         throw ChatFailure.permission
       }
       try await loadModels(access)
-    } catch { report(error) }
+    } catch {
+      // The user gave up on this account. The active one stays usable.
+      if !Task.isCancelled { report(error) }
+    }
   }
 
   package func signOut() async {

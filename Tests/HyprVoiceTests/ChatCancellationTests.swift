@@ -90,3 +90,39 @@ func leavingThePageKeepsAFinalErrorOfTheTokenRenewal(_ failure: ChatFailure) asy
   try await route.cancel(Task { await plan.refreshCatalog() })
   #expect(plan.failure == failure)
 }
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func aRejectedSignInAfterItsCancellationKeepsTheActiveAccountUsable() async throws {
+  let fixture = try PlanFixture()
+  defer { fixture.clean() }
+  let route = HeldRoute(fixture.mock)
+  let plan = fixture.plan(send: route.send)
+  await plan.signIn()
+  route.path = "/api/accounts/oauth/token"
+  route.reply = { _ in ChatResponse(Data("{}".utf8), status: 400) }
+  fixture.mock.client = "second"
+  try await route.cancel(Task { await plan.signIn() })
+  #expect(plan.failure == nil)
+  #expect(plan.active?.id == "registered")
+  #expect(plan.proofreader(model: nil) != nil)
+}
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func leavingThePageStillExplainsARenewalWithFewerPermissions() async throws {
+  let fixture = try PlanFixture()
+  defer { fixture.clean() }
+  fixture.mock.expires = 1
+  await fixture.plan().signIn()
+  let route = HeldRoute(fixture.mock)
+  let plan = fixture.plan(send: route.send)
+  plan.restore()
+  route.path = "/api/accounts/oauth/token"
+  route.reply = { _ in
+    let tokens =
+      #"{"access_token":"new","refresh_token":"new","token_type":"Bearer","expires_in":3600,"scope":"openid email"}"#
+    return ChatResponse(Data(tokens.utf8))
+  }
+  try await route.cancel(Task { await plan.refreshCatalog() })
+  #expect(plan.active?.canUsePlan == false)
+  #expect(plan.failure == .permission)
+}

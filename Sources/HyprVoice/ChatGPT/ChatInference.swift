@@ -78,10 +78,10 @@ extension ChatPlan {
       _ = await Task { await service.revoke(fresh.refresh, client: id) }.value
       throw error
     }
-    try Task.checkCancellation()
     guard updated.items[index].canUsePlan, let renewed = fresh.access else {
       throw ChatFailure.permission
     }
+    try Task.checkCancellation()
     return renewed
   }
 }
