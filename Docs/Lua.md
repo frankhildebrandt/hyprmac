@@ -310,6 +310,17 @@ Regel mit einem **neuen Fenster**. Liegt das Ziel auf einem inaktiven
 macOS-Schreibtisch, bleibt das Fenster auf dem aktuellen Workspace.
 Die Wahl zwischen frei und gekachelt gilt trotzdem.
 
+Manche Programme haben keine Bundle-ID, etwa der Android-Emulator. Im
+Status steht dann `app: ""`. Lass die Kennung leer und gib einen Teil des
+Titels an:
+
+```lua
+rule("", "", true, "Android Emulator")
+```
+
+Eine leere Kennung trifft nur Fenster **ohne Bundle-ID**. Der Titel ist
+dabei Pflicht, sonst lehnt HyprMac die Konfiguration ab.
+
 ## Vorschau pro App
 
 Reagiert eine App beim Ziehen einer Trennlinie schnell, kann HyprMac ihr
