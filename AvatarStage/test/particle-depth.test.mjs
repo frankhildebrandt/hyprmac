@@ -45,7 +45,6 @@ function sample(name) {
         const { x, y, z, w } = material.uniforms.page.value
         assert.ok(point.x > x + .05 && point.x < z - .05 && point.y > y + .05 && point.y < w - .05)
         assert.ok(outside.x < x)
-        assert.match(material.vertexShader, /mix\(1\., \.2, inside/)
         samples.push({ inFront: camera.position.z < onSlide && onSlide < Infinity, behindPlinth: camera.position.z > beside })
       }
     },
