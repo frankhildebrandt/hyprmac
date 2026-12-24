@@ -10,6 +10,7 @@ package struct DeckPlan {
     let patch: DisplayPatch?
     /// Closes the display.
     let isBlank: Bool
+    let cut: Bool
     let notes: String?
     let gesture: Gesture?
     let effect: Effect?
@@ -71,7 +72,7 @@ package struct DeckPlan {
           pages.map {
             Deck.Slide(
               display: display($0, side), notes: nil, gesture: nil, effect: nil, say: nil,
-              seconds: seconds, commands: nil)
+              seconds: seconds, cut: nil, commands: nil)
           }),
         isPlaying: isPlaying, loop: loop)
     }
@@ -103,6 +104,7 @@ package struct DeckPlan {
             say: slide.say,
             seconds: slide.seconds
               ?? (slide.say == nil && display?.takesItsTime != true ? seconds : nil),
+            cut: slide.cut ? true : nil,
             commands: slide.commands.isEmpty ? nil : slide.commands)
         }.compactMap(\.self)), isPlaying: isPlaying, loop: loop)
   }
@@ -142,14 +144,14 @@ package struct DeckPlan {
       let commands = try fields.take("commands").map(SlideCommands.read) ?? []
       let (gesture, effect): (Gesture?, Effect?) =
         (try fields.choice("gesture"), try fields.choice("effect"))
-      let isBlank = try fields.flag("blank")
+      let (isBlank, cut) = (try fields.flag("blank"), try fields.flag("cut"))
       try fields.finish(others: DisplayPatch.names)
       let patch = fields.rest.isEmpty ? nil : try DisplayPatch(fields.rest)
       guard patch == nil || !isBlank else {
         throw CommandError("A blank slide has no display. Leave out \(names(fields.rest)).")
       }
       let hasDirection =
-        !commands.isEmpty || seconds != nil
+        !commands.isEmpty || seconds != nil || cut
         || [say, gesture?.rawValue, effect?.rawValue].contains { $0 != nil }
       guard patch != nil || isBlank || hasDirection else {
         throw CommandError(
@@ -157,7 +159,7 @@ package struct DeckPlan {
         )
       }
       return Entry(
-        patch: patch, isBlank: isBlank, notes: notes, gesture: gesture, effect: effect,
+        patch: patch, isBlank: isBlank, cut: cut, notes: notes, gesture: gesture, effect: effect,
         say: say, seconds: seconds, commands: commands)
     }
   }
@@ -197,7 +199,8 @@ extension DeckPlan {
           + "Allowed are \(SlideCommands.names). "
           + "A card with shown reveals its other entries one by one. A slide without "
           + "file and card continues the previous one, for example with a detail or only with directions. "
-          + "blank: true closes the display, and before the first file or card there is none.",
+          + "blank: true closes the display, and before the first file or card there is none. "
+          + "cut: true is a hard cut of the whole stage: figure, room, props and camera of its commands are ready in its first picture, then gesture, effect and say begin.",
       ],
       "slide": [
         "type": "integer", "minimum": 1, "maximum": Deck.limit,

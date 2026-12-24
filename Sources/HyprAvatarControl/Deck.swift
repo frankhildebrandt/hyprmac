@@ -14,6 +14,8 @@ package struct Deck: Codable, Equatable, Sendable {
     package let say: String?
     /// How long the slide stays when the deck plays by itself.
     package let seconds: Double?
+    /// The whole stage changes at once instead of only the display.
+    package let cut: Bool?
     /// Direct the light, the figure and the props when the slide appears.
     package internal(set) var commands: [[String]]?
   }

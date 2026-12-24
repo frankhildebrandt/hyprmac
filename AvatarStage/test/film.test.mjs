@@ -29,7 +29,7 @@ function studio({ late = () => false } = {}) {
   }
   const camera = film(live, encode)
   async function open() {
-    await camera.open('opening', format)
+    await camera.open({ avatar: {} }, format)
     start = drawn
   }
   return { camera, open, log, frames, get drawn() { return drawn } }

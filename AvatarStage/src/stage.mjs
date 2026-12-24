@@ -181,11 +181,16 @@ export function stage(canvas, report, measured) {
   /** Wait until every requested add-on and picture is there or has failed. The answer tells whether a movie needs another picture. */
   const settled = async () => (await Promise.all([addons.settled(), set.settled(), screen.settled()])).some(Boolean)
 
+  /** The movies on the stage do not move on with its time. */
+  function postpone(seconds) {
+    for (const place of [set, screen]) place.postpone(seconds)
+  }
+
   /** Build an add-on before it is needed and tell its size. */
   async function measure(source) {
     const { root } = await addons.create(source), size = sizeOf(root)
     free(root)
     return size
   }
-  return { show, hear: acting.hear, draw, resize, settled, measure }
+  return { show, hear: acting.hear, draw, resize, settled, postpone, measure }
 }

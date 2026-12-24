@@ -1,5 +1,6 @@
 /** Page entry. HyprAvatar calls show with every new state and still for a single picture. */
 import { completeOutfits } from './cards/outfit.mjs'
+import { cutter } from './cut.mjs'
 import { encoderOf } from './film/encoder.mjs'
 import { film } from './film/film.mjs'
 import { pages } from './film/page.mjs'
@@ -15,10 +16,19 @@ const report = (source, error) =>
 const measured = (source, size) => globalThis.webkit?.messageHandlers.size?.postMessage({ source, size })
 
 const live = stage(canvas, report, measured)
-const now = () => performance.now() / 1000
+/** Seconds that cuts have skipped. */
+let skipped = 0
+const now = () => performance.now() / 1000 + skipped
 
 const fit = () => live.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2))
 
+/** An add-on that never arrives may hold up a cut only for this time. */
+const patience = 5
+const pause = seconds => new Promise(done => setTimeout(done, seconds * 1000))
+const scenes = cutter({ ...live, draw, settled: () => Promise.race([live.settled(), pause(patience)]) })
+
+/** Set during a cut. The last picture stays until it is over. */
+let cutting
 let drawn = 0
 function draw(time) {
   drawn = time
@@ -29,7 +39,7 @@ function draw(time) {
 function loop() {
   if (!globalThis.avatar.running) return
   requestAnimationFrame(loop)
-  draw(now())
+  if (!cutting) draw(now())
 }
 
 /** A movie needs a moment to find the picture of this time. */
@@ -44,14 +54,24 @@ async function complete(time) {
  * by now, and changes begin as soon as everything has loaded.
  */
 async function show(state) {
-  const time = now()
+  while (cutting) await cutting
+  const time = now(), isCut = scenes.isCut(state)
+  let shown
   try {
     if (drawn) catchUp(time)
   } finally {
-    live.show(state, time)
+    shown = waitFor(scenes.show(state, time))
   }
-  await waitFor(live.settled())
+  if (isCut) await cut(shown)
+  await shown
   draw(now())
+}
+
+/** Go on at the time that the stage has reached. A cut that fails holds up nobody. */
+function cut(shown) {
+  const done = shown.then(end => { skipped += Math.max(0, end - now()) })
+  cutting = Promise.allSettled([done]).then(() => { cutting = undefined })
+  return cutting
 }
 
 /** Go through the time without a drawing loop, because one change can only begin when another has ended. */
@@ -90,6 +110,7 @@ globalThis.avatar = {
   },
   /** The current picture as a PNG data URL. */
   async picture() {
+    while (cutting) await cutting
     const time = now()
     catchUp(time)
     await complete(time)

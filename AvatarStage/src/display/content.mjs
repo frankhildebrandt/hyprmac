@@ -59,5 +59,5 @@ export function contents(report, load = loadTexture, createCard = card) {
     const [isLate] = await Promise.all([slides.settled(), designs.settled()])
     return isLate
   }
-  return { set, ready, draw, blocks, settled, get isEmpty() { return !wanted } }
+  return { set, ready, draw, blocks, settled, postpone: slides.postpone, get isEmpty() { return !wanted } }
 }
