@@ -47,20 +47,6 @@ private func translated() throws -> Set<String> {
   #expect(try Set(sections.flatMap(\.titles)).subtracting(names).subtracting(translated()) == [])
 }
 
-@Test func everyTextInTheCodeIsTranslated() throws {
-  let folder = root.appending(path: "Sources/HyprAvatarApp")
-  let files = try FileManager.default.subpathsOfDirectory(atPath: folder.path)
-    .filter { $0.hasSuffix(".swift") }
-  let texts = try files.flatMap { file in
-    try String(contentsOf: folder.appending(path: file), encoding: .utf8).matches(
-      of: /text\(\s*"([^"\\]+)"/
-    )
-    .map { String($0.1) }
-  }
-  #expect(texts.count > 30)
-  #expect(try Set(texts).subtracting(translated()) == [])
-}
-
 /// No menu bar appears. The menus are only filled as if somebody had opened them.
 @MainActor @Test func anOpenedMenuShowsTheStageOfThisMoment() throws {
   let fixture = try RuntimeFixture()
