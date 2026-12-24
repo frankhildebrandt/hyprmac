@@ -78,7 +78,7 @@ export function room(renderer, camera, root, report) {
     const { display, venue } = show
     const separate = display && venue?.visible
     const particleDepth = separate && particles.children.length && { room: venue, display }
-    present(renderer, scene, camera, actors, separate && presentation, particleDepth)
+    present(renderer, scene, camera, actors, separate && presentation, particleDepth, show.litDisplay)
   }
 
   return { scene, actors, presentation, particles, wall, set, change, draw, settled: photos.settled, postpone: photos.postpone }

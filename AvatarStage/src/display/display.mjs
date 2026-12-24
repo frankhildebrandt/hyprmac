@@ -23,7 +23,7 @@ export function display(scene, report, load, createCard) {
   plate.panel.visible = false
   plate.panel.add(blocks.mesh)
   scene.add(plate.panel)
-  let frame, attention, grown, presence, suspension, deck, side, foreground
+  let frame, attention, grown, presence, suspension, deck, side, foreground, housing
   const progress = follow(0, .9), talking = follow(0, .9)
   const space = new Box3(), base = new Box3()
 
@@ -71,7 +71,8 @@ export function display(scene, report, load, createCard) {
    * sight is the width that the camera can see in the room. A display above the figure steps out of a cropped
    * picture, because only its lower edge would be left of it. room holds the walking limits of the figure.
    */
-  function draw(time, mark, figureHeight, { aspect, sight, isCropped, room }) {
+  function draw(time, mark, figureHeight, { aspect, sight, isCropped, room, projector }) {
+    housing = undefined
     request(time)
     const now = shown.at(time)
     content.draw(time, shown.uses)
@@ -90,20 +91,50 @@ export function display(scene, report, load, createCard) {
     const present = appear(isCropped && frame.above ? 0 : 1, time)
     plate.panel.visible = present > 0
     const outside = beyond(frame, mark, room)
-    if (outside && present > 0) foreground = plate.panel
     suspension ??= follow(outside, .9)
     suspension.go(outside, time)
-    plate.place(frame, mark, suspension.at(time))
-    plate.show({ ...now, ...advance(time), alpha: now.alpha * present }, time)
+    const lift = suspension.at(time), state = { ...now, ...advance(time), alpha: now.alpha * present }
     const { texture, emerged } = blocksAt(now)
     blocks.show(content.blocks(texture), emerged * present, frame)
-    plate.panel.updateMatrixWorld()
+    function position(source) {
+      foreground = present > 0 && (outside || source?.model) ? plate.panel : undefined
+      plate.place(frame, mark, lift, source)
+      plate.show(state, time)
+      plate.panel.updateMatrixWorld()
+      if (now.takesRoom) reserve(frame, mark)
+    }
+    if (projector?.model) housing = { projector, reset: () => position() }
+    try {
+      position(projector)
+    } catch (error) {
+      recover(error)
+    }
     const { sign, above } = frame, { strength, look, facing, turning, turned } = now
     attention = {
       goal: locate(now.goal, now.view), sign, above, turning, turned,
       strength: strength * present, look: look * present, facing: facing * present,
     }
-    if (now.takesRoom) reserve(frame, mark)
+  }
+
+  /** Retry once with the standard device. Only blame the projector if the same frame succeeds. */
+  function recover(error, retry) {
+    if (!housing) throw error
+    const { projector, reset } = housing
+    housing = undefined
+    reset()
+    retry?.()
+    projector.fail(error)
+  }
+
+  /** A later warm-up reveals hidden parts of the whole scene. Keep the room model out of that draw. */
+  function render(work) {
+    try {
+      work()
+    } catch (error) {
+      recover(error, work)
+    } finally {
+      housing?.projector.model.removeFromParent()
+    }
   }
 
   /**
@@ -123,7 +154,8 @@ export function display(scene, report, load, createCard) {
   ]
 
   return {
-    set, draw, boxes, space, settled: content.settled, postpone: content.postpone,
+    set, draw, render, boxes, space, settled: content.settled, postpone: content.postpone,
     get attention() { return attention }, get side() { return side }, get foreground() { return foreground },
+    get hasHousing() { return Boolean(housing) },
   }
 }

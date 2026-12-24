@@ -1,6 +1,6 @@
 /** A luminous glass plate. The slide keeps its own colours, light only plays around it. */
 import {
-  AdditiveBlending, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3,
+  AdditiveBlending, Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import { blend, effects } from './blend.mjs'
 import { projector } from './projector.mjs'
@@ -102,13 +102,14 @@ const glass = `
 const rays = `
   varying vec2 v;
   uniform float seconds, alpha, aperture;
+  uniform vec3 tint;
   void main() {
     float x = (v.x - .5) / mix(aperture, 1., v.y);
     float edge = 1. - smoothstep(.38, .5, abs(x));
     float streak = pow(max(0., cos(240.*x + sin(11.*x + seconds))), 14.);
     float flare = pow(1. - v.y, 12.) * exp(-abs(x) * 7.);
     float intensity = edge * (.14*exp(-abs(x) * 3.) + .093*streak + .62*flare + .085*pow(v.y, 5.));
-    gl_FragColor = vec4(.11, .88, 1., intensity * alpha);
+    gl_FragColor = vec4(tint, intensity * alpha);
     #include <colorspace_fragment>
   }`
 
@@ -118,6 +119,7 @@ export function glassPlate() {
   const panel = new Group()
   panel.name = 'Display'
   const uniforms = {
+    tint: { value: new Color() }, gleam: { value: new Color() },
     slide: { value: null }, outgoing: { value: null }, view: { value: new Vector3() }, oldView: { value: new Vector3() },
     ratios: { value: new Vector2(1, 1) }, fraction: { value: 1 }, effect: { value: 0 }, size: { value: new Vector2() },
     mark: { value: new Vector2() }, extent: { value: new Vector2() }, origin: { value: new Vector2() },
@@ -135,14 +137,14 @@ export function glassPlate() {
   panel.add(screen, beam)
   const light = projector(panel, beam, layer)
 
-  function place(frame, { x, z }, outside) {
+  function place(frame, { x, z }, outside, projector) {
     const { center, yaw, width, height, sign, above } = frame
     panel.position.set(center.x + x, center.y, center.z + z)
     panel.rotation.y = yaw
     uniforms.size.value.set(width, height)
     uniforms.origin.value.set(above ? .5 : sign > 0 ? 0 : 1, above ? 1 : .68)
     screen.scale.set(width + border * 2, height + border * 2, 1)
-    uniforms.aperture.value = light.place(frame, outside)
+    uniforms.aperture.value = light.place(frame, outside, projector)
   }
 
   function show({ texture, view, outgoing, fraction, effect, alpha, mark, markView, glow, progress, talking }, time) {
@@ -167,5 +169,5 @@ export function glassPlate() {
     uniforms.extent.value.set(
       width * (mark.width ?? 0) / (2 * markView.size), height * (mark.height ?? 0) / (2 * markView.size))
   }
-  return { panel, device: light.device, place, show }
+  return { panel, get device() { return light.device }, place, show }
 }

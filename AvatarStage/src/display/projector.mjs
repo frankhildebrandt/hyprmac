@@ -1,5 +1,8 @@
-/** The projector in metres, from its foot to the top of the cyan lens. */
-import { AdditiveBlending, Color, Float32BufferAttribute, LatheGeometry, Mesh, MeshBasicMaterial, MathUtils, Vector2 } from 'three'
+/** The projector in metres, from its foot to the top of the lens. */
+import {
+  AdditiveBlending, CircleGeometry, Color, Float32BufferAttribute, Group, LatheGeometry, Mesh,
+  MeshBasicMaterial, MathUtils, Vector2,
+} from 'three'
 
 const height = .122, aperture = .112
 const profile = [
@@ -41,10 +44,11 @@ const shade = `
 const glint = `
   varying vec2 v;
   uniform float alpha;
+  uniform vec3 gleam;
   void main() {
     vec2 p = (v - .5) * 2.;
     float glow = exp(-length(p * vec2(4., 3.))) + .73 * exp(-abs(p.x)*3. - abs(p.y)*23.);
-    gl_FragColor = vec4(.025, .89, 1., alpha * .91 * glow * (1. - smoothstep(.68, 1., length(p))));
+    gl_FragColor = vec4(gleam, alpha * .91 * glow * (1. - smoothstep(.68, 1., length(p))));
   }`
 
 export function projector(panel, fan, layer) {
@@ -59,14 +63,56 @@ export function projector(panel, fan, layer) {
   glow.name = 'Lens glow'
   glow.renderOrder = 3
   panel.add(device, shadow, glow)
-  let contact = 1
+  const stand = new Group()
+  const lens = new Mesh(new CircleGeometry(aperture / 2, 48), new MeshBasicMaterial({
+    transparent: true, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  }))
+  lens.rotation.x = -Math.PI / 2
+  lens.renderOrder = 1.5
+  stand.add(lens)
+  let contact = 1, model
+  const { tint, gleam } = fan.material.uniforms
+  const colours = device.geometry.attributes.color, original = colours.array.slice()
+  const cyan = new Color(.11, .88, 1), flare = new Color(.025, .89, 1)
+  let tinted
+
+  /** Keep the reflections on the casing and the brightness gradient across the lens. */
+  function illuminate(color) {
+    if (tinted === Boolean(color) && (!color || tint.value.equals(color))) return
+    tinted = Boolean(color)
+    tint.value.copy(color ?? cyan)
+    if (color) gleam.value.copyLinearToSRGB(color)
+    else gleam.value.copy(flare)
+    if (!color) colours.array.set(original)
+    else for (let i = 0; i < colours.count; i++) {
+      const [radius, y] = profile[i % profile.length]
+      if (radius > .07 && (y < .056 || y > .064)) continue
+      const brightness = original[3 * i + 2]
+      colours.setXYZ(i, brightness * color.r, brightness * color.g, brightness * color.b)
+    }
+    colours.needsUpdate = true
+  }
 
   /** The cone meets the luminous line around the lower edge of the slide. */
-  function place({ center, width, height: tall, lift }, outside) {
+  function place({ center, width, height: tall, lift }, outside, projector) {
+    illuminate(projector?.color)
     const hanging = Math.max(lift, outside)
     const scale = MathUtils.lerp(MathUtils.clamp(.83 + .069 * width, .92, 1.34), .9 - .18 * lift, hanging)
     const y = MathUtils.lerp(-center.y, -tall / 2 - .23, hanging)
-    const source = y + height * scale, rim = -tall / 2 - .014
+    if (model !== projector?.model) {
+      model?.removeFromParent()
+      stand.removeFromParent()
+      model = projector?.model
+      if (model) panel.add(stand)
+    }
+    const source = y + (model ? projector.outlet.y : height) * scale, rim = -tall / 2 - .014
+    if (model) {
+      if (model.parent !== stand) stand.add(model)
+      stand.position.set(-projector.outlet.x * scale, y, -projector.outlet.z * scale)
+      stand.scale.setScalar(scale)
+      lens.position.copy(projector.outlet)
+      lens.material.color.copy(tint.value)
+    }
     device.position.set(0, y, 0)
     device.scale.set(scale, scale, .72 * scale)
     fan.position.set(0, (source + rim) / 2, 0)
@@ -80,9 +126,13 @@ export function projector(panel, fan, layer) {
     return aperture * scale / width
   }
   function show(alpha) {
-    device.visible = alpha >= .001
+    device.visible = !model && alpha >= .001
+    stand.visible = alpha >= .001
+    if (model) stand.traverse(part => {
+      if (part.isMesh) part.material.opacity = alpha
+    })
     material.opacity = alpha
     shadow.material.uniforms.alpha.value = alpha * contact
   }
-  return { device, place, show }
+  return { get device() { return model ? stand : device }, place, show }
 }

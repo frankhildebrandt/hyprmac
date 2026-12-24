@@ -8,14 +8,16 @@ import { castOnFloor } from '../room/shadow.mjs'
 import { callClock } from './calls.mjs'
 import { free } from './free.mjs'
 
-export function holder({ create, parent, report, initial, light, isDrawn = false }) {
-  let wanted, shown, item = initial, failed = false, coming, isLoading = false
+export function holder({ create, parent, report, initial, light, onDrop, isDrawn = false }) {
+  let wanted, shown, item = initial, failed = false, coming, isLoading = false, generation = 0
   const bounds = new Box3(), shade = new Box3()
   show(initial)
 
   /** The initial item can come back and stays in memory. */
   function drop(gone) {
-    if (gone && gone !== initial) free(gone.root)
+    if (!gone || gone === initial) return
+    onDrop?.(gone)
+    free(gone.root)
   }
 
   function show(next, choice = wanted) {
@@ -66,7 +68,8 @@ export function holder({ create, parent, report, initial, light, isDrawn = false
 
   /** What was shown before stays until the next item has loaded or failed. */
   async function load(source) {
-    const isWanted = () => source === wanted.source
+    const request = ++generation
+    const isWanted = () => request === generation && source === wanted.source
     isLoading = Boolean(source)
     try {
       const next = source ? await create(source) : initial

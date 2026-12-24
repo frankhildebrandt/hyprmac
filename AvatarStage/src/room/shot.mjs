@@ -4,16 +4,23 @@ import { FramebufferTexture, LinearFilter, NormalBlending, Object3D, Vector2 } f
 const isDrawable = part => part.isMesh || part.isPoints || part.isLine || part.isSprite
 
 /** Hide everything outside the kept parts. Lights stay, because the room needs them. */
-export function hideOthers(scene, kept) {
-  const hidden = []
+export function hideOthers(scene, kept, keepNestedLights = false) {
+  const hidden = [], masks = new Map()
   const visit = part => {
     if (!part.visible || kept.includes(part)) return
-    if (isDrawable(part)) hidden.push(part)
+    if (isDrawable(part)) {
+      if (keepNestedLights && part.children.length) masks.set(part, part.layers.mask)
+      else hidden.push(part)
+    }
     part.children.forEach(visit)
   }
   visit(scene)
   for (const part of hidden) part.visible = false
-  return () => { for (const part of hidden) part.visible = true }
+  for (const part of masks.keys()) part.layers.disableAll()
+  return () => {
+    for (const part of hidden) part.visible = true
+    for (const [part, mask] of masks) part.layers.mask = mask
+  }
 }
 
 /**
@@ -110,8 +117,20 @@ function occlude(renderer, scene, camera, root, overlays) {
   }
 }
 
+/** Room housings need the lights, fog and environment of the scene in the foreground pass. */
+function illuminated(renderer, scene, camera, display) {
+  const { background } = scene, show = hideOthers(scene, [display], true)
+  try {
+    scene.background = null
+    renderer.render(scene, camera)
+  } finally {
+    scene.background = background
+    show()
+  }
+}
+
 /** Draw the glass before particles, with the room still obscuring any particles behind its walls. */
-export function present(renderer, scene, camera, actors, presentation, particleDepth) {
+export function present(renderer, scene, camera, actors, presentation, particleDepth, litDisplay = false) {
   if (!presentation) return renderer.render(scene, camera)
   const { autoClear, shadowMap } = renderer, { autoUpdate } = shadowMap
   try {
@@ -120,8 +139,10 @@ export function present(renderer, scene, camera, actors, presentation, particleD
     renderer.autoClear = shadowMap.autoUpdate = false
     occlude(renderer, scene, camera, actors)
     presentation.visible = true
-    if (!particleDepth) return renderer.render(presentation, camera)
-    renderer.render(particleDepth.display, camera)
+    const display = particleDepth ? particleDepth.display : presentation
+    if (litDisplay) illuminated(renderer, scene, camera, display)
+    else renderer.render(display, camera)
+    if (!particleDepth) return
     particleDepth.display.visible = false
     occlude(renderer, scene, camera, particleDepth.room, presentation)
   } finally {

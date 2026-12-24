@@ -8,6 +8,7 @@ import { free } from './addon/free.mjs'
 import { holder } from './addon/holder.mjs'
 import { loader } from './addon/loader.mjs'
 import { props } from './addon/props.mjs'
+import { roomItem } from './addon/room-item.mjs'
 import { sizeOf } from './addon/size.mjs'
 import { venue } from './addon/venue.mjs'
 import { warmer } from './addon/warm.mjs'
@@ -45,7 +46,8 @@ export function stage(canvas, report, measured) {
   const addons = loader(undefined, prepare), { create } = addons
   const light = beam(mark), actor = holder({ create, report, parent: light.body, light, initial: figure() })
   const place = venue(set.scene, set.wall)
-  const scenery = holder({ create: source => create(source, place.body), report, parent: place.body, light: place })
+  const createRoom = async source => roomItem(await create(source, place.body), source, report)
+  const scenery = holder({ create: createRoom, report, parent: place.body, light: place, onDrop: room => room.release() })
   const furniture = props(set.actors, { create, report })
   const screen = display(set.presentation, report, uploading(renderer))
   const news = notices(set.presentation)
@@ -149,8 +151,9 @@ export function stage(canvas, report, measured) {
     scenery.advance(time)
     scenery.update(scenery.calls(time), time)
     /** The display does not follow a figure that is still on its way back to it. */
-    screen.draw(time, step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position, height,
-      { aspect, sight: limit && sight(limit, aspect), isCropped, room: scenery.space })
+    const anchor = step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position
+    screen.draw(time, anchor, height,
+      { aspect, sight: limit && sight(limit, aspect), isCropped, room: scenery.space, projector: scenery.item?.projector })
     furniture.draw(time)
     const boxes = furniture.boxes()
     const seen = [...boxes, ...screen.boxes()]
@@ -164,10 +167,11 @@ export function stage(canvas, report, measured) {
     const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
-    set.draw(time, shades.filter(shade => !shade.isEmpty()), {
-      display: screen.foreground, venue: place.body,
+    const render = () => set.draw(time, shades.filter(shade => !shade.isEmpty()), {
+      display: screen.foreground, litDisplay: screen.hasHousing, venue: place.body,
       pulse: special.pulse(time), ripple: news.ripple(time), light: room => special.light(accompany(room, mark.position), time, subject),
     })
+    screen.render(render)
   }
 
   /** One add-on that cannot be drawn does not take the others along. */

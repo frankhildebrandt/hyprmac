@@ -243,3 +243,28 @@ test('a foreground prop covers opaque chart bars regardless of material order', 
   present(renderer, scene, new PerspectiveCamera(), actors, panel)
   assert.ok(visible === actors)
 })
+
+test('the lit display pass keeps nested lights and restores the room after a failed draw', () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(), actors = new Group()
+  const panel = new Group(), lamp = new PointLight(), cover = new Mesh().add(lamp)
+  const mirror = new Mesh(), particles = new Mesh(), housing = new Mesh()
+  scene.add(cover, mirror, actors, panel.add(housing, particles))
+  const background = scene.background = new Color()
+  const fog = scene.fog = new Fog(0xffffff)
+  const env = scene.environment = new DataTexture()
+  const renderer = {
+    autoClear: true, shadowMap: { autoUpdate: true }, clearDepth() {},
+    render(root) {
+      if (!panel.visible) return
+      const seen = []
+      root.traverseVisible(part => { if (part.layers.test(camera.layers)) seen.push(part) })
+      assert.ok(seen.includes(lamp) && seen.includes(housing))
+      assert.ok(!seen.includes(cover) && !seen.includes(mirror) && !seen.includes(particles))
+      assert.ok(root.environment === env && root.fog === fog && !root.background)
+      throw new Error('jammed')
+    },
+  }
+  assert.throws(() => present(renderer, scene, camera, actors, panel, { room: cover, display: housing }, true), /jammed/)
+  assert.ok(scene.background === background && cover.visible && cover.layers.mask === 1)
+  assert.ok(mirror.visible && particles.visible && housing.visible && renderer.autoClear && renderer.shadowMap.autoUpdate)
+})
