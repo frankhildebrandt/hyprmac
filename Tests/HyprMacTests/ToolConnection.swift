@@ -11,8 +11,9 @@ final class ToolConnection {
 
   var processIdentifier: pid_t { process.processIdentifier }
 
-  init(_ fixture: ToolFixture) throws {
-    process = fixture.client(["mcp"])
+  init(_ fixture: ToolFixture, toolsets: String? = nil) throws {
+    let options = toolsets.map { ["--toolsets", $0] } ?? []
+    process = fixture.client(["mcp"] + options)
     process.standardInput = input
     process.standardOutput = output
     try process.run()

@@ -40,12 +40,22 @@ public enum Client {
   }
 
   public static func run(_ args: [String]) throws {
-    let discovery = try ToolDiscovery(environment: ProcessInfo.processInfo.environment)
-    if args == ["mcp"] {
+    if args == ["mcp", "--help"] {
+      print(MCPToolsets.help)
+      return
+    }
+    let environment = ProcessInfo.processInfo.environment
+    if args.first == "mcp" {
+      let apps = try MCPToolsets.parse(args.dropFirst())
+      let discovery = try ToolDiscovery(environment: environment, apps: apps)
       var server = MCPServer(discovery: discovery)
       try server.run()
-    } else if args.isEmpty || args == ["--help"] {
-      print("hyprmacctl mcp   (MCP over stdio)")
+      return
+    }
+
+    let discovery = try ToolDiscovery(environment: environment)
+    if args.isEmpty || args == ["--help"] {
+      print(MCPToolsets.usage)
       for command in discovery.commands() {
         print(
           "hyprmacctl", command.name.replacingOccurrences(of: ".", with: " "),

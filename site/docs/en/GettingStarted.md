@@ -479,20 +479,52 @@ The app may acknowledge a command before the animation starts. `windows[].atTarg
 shows the last geometry check with a tolerance of one point.
 `desktop refresh` requests another check.
 
-An MCP client launches `hyprmacctl` by its absolute path with the argument `mcp` over
-stdio. This example assumes a client with an `mcpServers` configuration and an
-installation in the Applications folder.
+### Choose MCP toolsets
+
+`hyprmacctl mcp` still offers all available tools. If you only need the
+stage, start the server with the `avatar` toolset. It waits for requests
+over stdio.
+
+```sh
+hyprmacctl mcp --toolsets avatar
+```
+
+Each toolset includes all public commands offered by one app. For example,
+HyprMac handles `app_new_terminal`, while `terminal_session_list` goes directly to HyprTerm.
+
+| Toolset | App | Examples |
+| --- | --- | --- |
+| `avatar` | HyprAvatar | `avatar_status`, `avatar_display_set` |
+| `windows` | HyprMac | `app_new_terminal`, `desktop_status`, `workspace_focus` |
+| `browser` | HyprBrowser | `browser_status`, `browser_tab_list` |
+| `terminal` | HyprTerm | `terminal_session_list`, `terminal_copy` |
+| `voice` | HyprVoice | `voice_status`, `voice_start` |
+
+For the stage and window management, use `hyprmacctl mcp --toolsets avatar,windows`.
+Pass lowercase names as one comma-separated argument without spaces.
+Duplicate names count once. If a name is empty or unknown, or you pass
+extra arguments, the CLI writes an error to `stderr` and exits with a nonzero status.
+`hyprmacctl mcp --help` shows the options.
+
+Use the absolute path to your CLI in your MCP client. This entry selects
+both toolsets. Use `"args": ["mcp"]` to get all available tools again.
 
 ```json
 {
   "mcpServers": {
     "hyprmac": {
       "command": "/Applications/HyprMac/hyprmacctl",
-      "args": ["mcp"]
+      "args": ["mcp", "--toolsets", "avatar,windows"]
     }
   }
 }
 ```
+
+The selection applies only to this MCP process. It discovers and accepts
+tools only from the selected apps. The list can start out empty and change
+when an app starts or updates. Direct CLI commands and other MCP entries
+are unaffected. If several entries are active at once, their combined
+tool lists can use more context.
 
 For example, `workspace_focus` expects `{"workspace":"code"}`.
 `window_set_floating` accepts `{"window":"focused","floating":true}`.

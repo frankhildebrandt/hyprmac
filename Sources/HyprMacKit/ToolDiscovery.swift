@@ -5,23 +5,26 @@ import Synchronization
 struct ToolDiscovery: Sendable {
   let session: UUID?
   let catalogs = ToolCatalogCache()
+  private let apps: [ToolApp]
   private let processes: @Sendable (ToolApp) -> [pid_t]
   private let installedTerminal: @Sendable () throws -> pid_t?
   private let builtIns: @Sendable (ToolApp) -> [Command]
 
-  init(environment: [String: String]) throws {
+  init(environment: [String: String], apps: [ToolApp] = ToolApp.allCases) throws {
     let token = environment["HYPRMAC_TEST_SESSION"]
     let session = token.flatMap(UUID.init(uuidString:))
     guard token == nil || session != nil else { throw CommandError("Invalid test session") }
-    self.init(session: session)
+    self.init(session: session, apps: apps)
   }
 
   init(
-    session: UUID?, processes: (@Sendable (ToolApp) -> [pid_t])? = nil,
+    session: UUID?, apps: [ToolApp] = ToolApp.allCases,
+    processes: (@Sendable (ToolApp) -> [pid_t])? = nil,
     installedTerminal: (@Sendable () throws -> pid_t?)? = nil,
     builtIns: @escaping @Sendable (ToolApp) -> [Command] = { $0.actions }
   ) {
     self.session = session
+    self.apps = ToolApp.allCases.filter(apps.contains)
     self.builtIns = builtIns
     self.installedTerminal =
       installedTerminal ?? {
@@ -38,7 +41,6 @@ struct ToolDiscovery: Sendable {
 
   /// Each blocking socket gets its own queue so a silent peer cannot starve the next app.
   func commands() -> [Command] {
-    let apps = ToolApp.allCases
     if staticTestSession { return apps.flatMap(builtIns) }
     let results = Mutex([ToolApp: [Command]]())
     let group = DispatchGroup()
@@ -54,7 +56,7 @@ struct ToolDiscovery: Sendable {
   }
 
   func commands(for domain: Substring) throws -> [Command] {
-    guard let app = ToolApp(domain: domain) else { return [] }
+    guard let app = ToolApp(domain: domain), apps.contains(app) else { return [] }
     if staticTestSession { return builtIns(app) }
     return try commands(app, until: .now + .seconds(5))
   }

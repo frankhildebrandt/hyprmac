@@ -25,13 +25,15 @@ final class ToolFixture {
     return task
   }
 
-  func run(_ arguments: [String], input: String = "") throws -> (status: Int32, output: String) {
+  func run(_ arguments: [String], input: String = "", standardError: Pipe? = nil) throws
+    -> (status: Int32, output: String)
+  {
     let task = client(arguments)
     let pipe = Pipe()
     let output = Pipe()
     task.standardInput = pipe
     task.standardOutput = output
-    task.standardError = output
+    task.standardError = standardError ?? output
     try task.run()
     try pipe.fileHandleForWriting.write(contentsOf: Data(input.utf8))
     try pipe.fileHandleForWriting.close()

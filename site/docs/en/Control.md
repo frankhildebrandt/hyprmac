@@ -67,6 +67,12 @@ has its own CLI commands and its own MCP server, started with `hyprkeepr mcp`.
 
 ## Tool discovery
 
+[`--toolsets`](GettingStarted.md#choose-mcp-toolsets) limits the MCP server’s
+instructions, tool list and change notifications to the selected apps.
+A `tools/call` for an excluded app returns `-32601` even before the first
+`tools/list`. The server neither checks whether that app is installed nor
+contacts its socket. Without this option, it includes all available apps.
+
 Before a CLI command or `tools/call`, `hyprmacctl` requests `tools/catalog`
 with empty parameters only on the target app’s private socket. Discovery
 starts no apps and reads neither focus nor status data. The client waits up
