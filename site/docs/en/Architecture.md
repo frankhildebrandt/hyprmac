@@ -60,7 +60,9 @@ the whole state after each change and can therefore be reloaded at any time. It 
 from the app bundle through its own URL scheme and has no access to the network or to
 files. Swift prepares copies of slides and photos. [Add-ons](AvatarAddons.md) provide
 figures, rooms, props and company designs. `AddonDesk` checks and copies them, and
-their modules run in the same page under the same rules.
+their modules run in the same page under the same rules. The add-ons in
+`AvatarStage/addons/` belong to the app: they lie in its bundle beside the page and go
+through the same loader. Their IDs in `AddonManifest.bundled` are reserved.
 
 Every picture follows from state and time alone. On a hard cut, the stage runs through
 the time until everything is at rest without showing a picture of it. For a

@@ -154,7 +154,7 @@ gives the slide number and reason for each conflict.
 | Field | Meaning |
 | --- | --- |
 | `format` | Always `1`. |
-| `id` | Lowercase letters, digits and `-`, up to 48 characters. Stays the same in new versions. |
+| `id` | Lowercase letters, digits and `-`, up to 48 characters. Stays the same in new versions. `axo`, `construct`, `hologram` and `open-points` belong to HyprAvatar. |
 | `name` | A name for people, up to 60 characters. |
 | `kind` | `prop`, `avatar`, `room` or `design`. |
 | `behavior` | Optional. `wheel` enables the rules of the lucky wheel for a prop. |

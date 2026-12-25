@@ -106,7 +106,7 @@ einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
 | `avatar.camera <shot>` | Bildausschnitt wählen: `auto`, `full`, `half`, `close`, `wide` oder `side`. |
 | `avatar.use <addon>` | Eine installierte Figur, einen Raum oder ein [Firmendesign](AvatarAddons.md#ein-firmendesign) zeigen. Eingebaut sind `axo`, `construct` und `hologram`. |
-| `avatar.prop.list` | Alle Requisiten mit kurzem Prompt, Funktionen, Werten und aufgestellten IDs lesen. |
+| `avatar.prop.list` | Alle Requisiten mit kurzem Prompt, Funktionen, Werten und aufgestellten IDs lesen. Eingebaut ist [`open-points`](#offene-punkte). |
 | `avatar.prop.set <prop>` | Eine Requisite aufstellen oder verschieben. |
 | `avatar.prop.call <prop> <function> <values>` | Eine Funktion einer Requisite aufrufen. |
 | `avatar.prop.remove <prop>` | Eine Requisite von der Bühne nehmen. |
@@ -508,6 +508,37 @@ gelten, solange die Figur oder der Raum auf der Bühne ist:
 hyprmacctl avatar use tin-robot
 hyprmacctl avatar addon call tin-robot glow '{ "level": 0.2 }'
 ```
+
+### Offene Punkte
+
+Das Hologramm `open-points` ist eingebaut und zeigt dauerhaft, was auf jemanden wartet, auch
+während die Folien wechseln. Über einem Projektor im Boden steht eine Lichtsäule, darin
+schwebt jeder offene Punkt mit großer Nummer und Stichwort. Im Menü **Bühne** heißt es
+**Hologramm für offene Punkte**. Du musst nichts installieren und kannst es nicht deinstallieren.
+
+![Vier offene Punkte in jeder eingebauten Lichtstimmung](../assets/avatar-open-points.jpg)
+
+```sh
+hyprmacctl avatar prop set '{ "id": "open-points" }'
+hyprmacctl avatar prop call open-points show '{"entries":"1 Colour\n2 Room\n3 Date"}'
+hyprmacctl avatar prop call open-points show '{"entries":"1 Colour\n2 ✓ Room\n3 Date"}'
+```
+
+![Ein entschiedener Punkt wird grün und löst sich auf, darunter das Hologramm ohne offene Punkte und neben einer Anzeige](../assets/avatar-open-points-states.jpg)
+
+`show` ersetzt immer die ganze Liste, mit einem Punkt pro Zeile:
+
+- Bekommt ein Punkt ein `✓`, ist er entschieden: Er wird grün, löst sich nach gut einer Sekunde
+  auf, und die übrigen rücken zusammen. Markiere mehrere entschiedene in einem Aufruf, denn der nächste
+  beendet eine laufende Bewegung.
+- Ein Punkt, der nur in der neuen Liste fehlt, blendet ohne Grün aus. Ohne `✓` kommt ein
+  entschiedener zurück.
+- Ein leerer Text bedeutet, dass nichts offen ist. Dann bleibt ein ruhiges Leuchten.
+- Stichwörter bis etwa 14 Zeichen erscheinen groß, längere kleiner und irgendwann gekürzt.
+  Bis zu 6 offene Punkte haben Platz. Sind es mehr, zählt die letzte Zeile den Rest, etwa `+3`.
+
+Verwende dieselben Nummern wie auf der Folie mit den [Entscheidungen](AvatarTalks.md#entscheidungen). Neben einer großen
+Anzeige hilft ein größerer Maßstab, etwa `"scale": 1.4`.
 
 ### Requisiten für Agents
 

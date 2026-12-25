@@ -67,7 +67,9 @@ neu geladen werden. Ein eigenes URL-Schema lädt sie aus dem App-Bundle. Sie
 hat keinen Zugriff auf Netz oder Dateien, Folien und Fotos bereitet Swift als
 Kopien auf. [Add-ons](AvatarAddons.md) liefern Figuren, Räume, Requisiten und
 Firmendesigns. `AddonDesk` prüft und kopiert sie, ihre Module laufen unter
-denselben Regeln in derselben Seite.
+denselben Regeln in derselben Seite. Add-ons in `AvatarStage/addons/` gehören zur App: Sie
+liegen im Bundle neben der Seite und gehen durch denselben Lader. Ihre IDs in
+`AddonManifest.bundled` sind reserviert.
 
 Jedes Bild folgt allein aus Zustand und Uhrzeit. Bei einem harten Schnitt geht
 die Bühne die Zeit bis zur Ruhe durch, ohne ein Bild davon zu zeigen. Für einen
