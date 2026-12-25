@@ -50,10 +50,10 @@ function portrait({ center, height, width, side, above }, { subject, aspect, fig
   return { focus: new Vector3(subject.x, center * size, subject.z), distance, side, above, slope }
 }
 
-/** Room for the figure with slightly raised arms. */
-export function body({ x, z }, height) {
-  const size = height / usualHeight
-  return new Box3(new Vector3(x - .42 * size, 0, z - .25 * size), new Vector3(x + .42 * size, height, z + .25 * size))
+/** Room for the figure with slightly raised arms. A wider one tells its own reach to the left and right. */
+export function body({ x, z, reach }, height) {
+  const size = height / usualHeight, wide = reach ?? .42 * size
+  return new Box3(new Vector3(x - wide, 0, z - .25 * size), new Vector3(x + wide, height, z + .25 * size))
 }
 
 /** The part of the stage in which a figure without work wanders about. */
