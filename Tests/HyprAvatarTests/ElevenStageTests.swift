@@ -104,3 +104,45 @@ private var account: [Message] {
   try fixture.runtime.execute(["avatar.voice.key"])
   #expect(fixture.runtime.askedService == .cloud)
 }
+
+/// Such a key belongs to the account, but the user has restricted it too much.
+@MainActor @Test func aKeyThatMayNotReadTheVoicesIsNamedOnTheStage() async throws {
+  let eleven = FakeEleven()
+  try eleven.refuse("Missing the permission voices_read")
+  let fixture = try stage("", eleven)
+  defer { fixture.close() }
+  fixture.runtime.enterVoiceKey("sk_new", for: .elevenLabs)
+  #expect(await eventually { fixture.shown.last?.notices?.last?.kind == .error })
+  let notice = fixture.shown.last?.notices?.last
+  #expect(notice?.text == "ElevenLabs: Missing the permission voices_read")
+}
+
+@MainActor @Test func reloadingTheVoicesInTheMenuNamesTheReasonOfAFailure() async throws {
+  let eleven = FakeEleven()
+  try eleven.refuse("Missing the permission voices_read")
+  let fixture = try stage(key, eleven)
+  defer { fixture.close() }
+  fixture.runtime.run(["avatar.voice.list"])
+  #expect(await eventually { fixture.shown.last?.notices?.last?.kind == .error })
+}
+
+/// Whoever only uses the voices of ChatGPT does not want to read about ElevenLabs.
+@MainActor @Test func reloadingTheVoicesIsQuietWithoutElevenLabs() async throws {
+  let fixture = try stage("", FakeEleven())
+  defer { fixture.close() }
+  fixture.runtime.run(["avatar.voice.list"])
+  let list = try await fixture.call("avatar.voice.list")["result"] as? Message
+  #expect(list?["elevenLabsVoicesError"] != nil && fixture.shown.last?.notices == nil)
+}
+
+/// Otherwise the app would claim after a restart that there is no key.
+@MainActor @Test func theAppStillNeedsAKeyWhoseVoicesItCouldNotRead() async throws {
+  let eleven = FakeEleven()
+  try eleven.refuse("Missing the permission voices_read")
+  let fixture = try stage("", eleven)
+  defer { fixture.close() }
+  fixture.runtime.enterVoiceKey("sk_new", for: .elevenLabs)
+  fixture.restart()
+  try fixture.runtime.start()
+  #expect(fixture.runtime.neededServices.contains(.elevenLabs))
+}

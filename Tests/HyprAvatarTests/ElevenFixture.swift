@@ -9,6 +9,7 @@ final class FakeEleven: Sendable {
   private struct State {
     var requests: [URLRequest] = []
     var pages = [Data(#"{"voices":[],"has_more":false}"#.utf8)]
+    var refusal: Data?
     var speaking = 0
     var crowd = 0
   }
@@ -32,8 +33,20 @@ final class FakeEleven: Sendable {
     state.withLock { $0.pages = answers }
   }
 
+  /// Refuse everything for this reason, or answer again without one.
+  func refuse(_ reason: String?) throws {
+    let answer = try reason.map {
+      try JSONSerialization.data(withJSONObject: ["detail": ["message": $0]])
+    }
+    state.withLock { $0.refusal = answer }
+  }
+
   func send(_ request: URLRequest) -> (Data, Int) {
-    state.withLock { $0.requests.append(request) }
+    let refusal = state.withLock {
+      $0.requests.append(request)
+      return $0.refusal
+    }
+    if let refusal { return (refusal, 401) }
     return request.httpMethod == "POST" ? speak() : (list(request), 200)
   }
 
