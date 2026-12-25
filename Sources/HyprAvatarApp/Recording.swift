@@ -16,14 +16,16 @@ struct Recording: Equatable, Sendable {
     guard reader.text() == "RIFF", reader.number(4) != nil, reader.text() == "WAVE" else {
       throw Self.damaged
     }
-    var rate: Int?
+    var format: (channels: Int, rate: Int)?
     while let name = reader.text(), let length = reader.number(4) {
       switch name {
-      case "fmt ": rate = try reader.take(length).map(Self.rate)
+      case "fmt ": format = try reader.take(length).map(Self.format)
       case "data":
-        guard let rate else { throw Self.damaged }
-        let samples = reader.rest.prefix(length)
-        self.init(samples: Data(samples.dropLast(samples.count % 2)), rate: rate)
+        guard let format else { throw Self.damaged }
+        let samples = Data(reader.rest.prefix(length))
+        self.init(
+          samples: format.channels == 2 ? Self.mixed(samples) : samples.dropLast(samples.count % 2),
+          rate: format.rate)
         return
       default: _ = reader.take(length + length % 2)
       }
@@ -33,12 +35,26 @@ struct Recording: Equatable, Sendable {
 
   private static let damaged = CommandError("The voice sent an unknown sound format")
 
-  private static func rate(of format: Data) throws -> Int {
+  /// The mean of both channels.
+  private static func mixed(_ stereo: Data) -> Data {
+    stereo.withUnsafeBytes { bytes in
+      let samples = (0..<bytes.count / 4).map { frame in
+        let sides = [4 * frame, 4 * frame + 2].map {
+          Int(Int16(littleEndian: bytes.loadUnaligned(fromByteOffset: $0, as: Int16.self)))
+        }
+        return Int16((sides[0] + sides[1]) / 2).littleEndian
+      }
+      return samples.withUnsafeBytes { Data($0) }
+    }
+  }
+
+  private static func format(of format: Data) throws -> (channels: Int, rate: Int) {
     var reader = Reader(rest: format)
-    guard reader.number(2) == 1, reader.number(2) == 1, let rate = reader.number(4), rate > 0,
+    guard reader.number(2) == 1, let channels = reader.number(2), 1...2 ~= channels,
+      let rate = reader.number(4), rate > 0,
       reader.take(6) != nil, reader.number(2) == 16
     else { throw damaged }
-    return rate
+    return (channels, rate)
   }
 
   /// One after the other, with the same pause between them.

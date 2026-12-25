@@ -58,6 +58,7 @@ final class FakeGoogle: Sendable {
   }
 
   func send(_ request: URLRequest) throws -> (Data, Int) {
+    if request.url?.absoluteString == FakeSound.address { return (FakeSound.file, 200) }
     let (status, delay, reason, gate) = state.withLock {
       $0.requests.append(request)
       return ($0.status, $0.delay, $0.reason, $0.gate)

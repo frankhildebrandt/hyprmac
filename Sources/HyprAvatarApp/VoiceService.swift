@@ -42,7 +42,11 @@ extension Voice {
     self.init(speaking: "\(language.rawValue)-\(region)")
   }
 
-  var service: VoiceService { model.isGemini ? .gemini : .cloud }
+  /// Missing for OpenAI Sound, which needs no key because Codex is signed in.
+  var service: VoiceService? {
+    if model == .sound { return nil }
+    return model.isGemini ? .gemini : .cloud
+  }
 
   func request(for line: Line, key: String) throws -> URLRequest {
     try model.isGemini

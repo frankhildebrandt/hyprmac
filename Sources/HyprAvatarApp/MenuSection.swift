@@ -73,7 +73,8 @@ struct MenuSection: Equatable {
       entries: [
         .choice(text("Model"), stage.voiceModels), .choice(text("Language"), stage.languages),
         .choice(text("Female"), stage.speakers(female: true)),
-        .choice(text("Male"), stage.speakers(female: false)), .separator,
+        .choice(text("Male"), stage.speakers(female: false)),
+        .choice(text("Own"), stage.ownVoices), .separator, .action(stage.reloadOwnVoices),
         .action(stage.askForVoiceKey),
       ])
   }

@@ -52,9 +52,11 @@ import HyprWindowing
     self?.window.applyTiles($0)
     self?.consoleWindow.applyTiles($0)
   }
+  private let codex = CodexClient()
   private lazy var runtime = AvatarRuntime(
     environment: environment, stage: files,
-    voice: VoiceDesk(send: Connection.send, listen: WordListener.hear),
+    voice: VoiceDesk(send: Connection.send, sound: codex.call, listen: WordListener.hear),
+    ownVoices: OwnVoices(file: environment.ownVoices, sound: codex.call),
     service: { try WorkTool().ask($0, $1) },
     play: { [weak self] in self?.loudspeaker.play($0) },
     register: { [weak self] in try self?.keys.replace($0) },

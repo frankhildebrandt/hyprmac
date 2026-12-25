@@ -6,6 +6,7 @@
 -- continue with the last scene.
 option("light", "holodeck") -- holodeck, day, studio, evening, stage, night or an own light
 -- The voice. avatar.voice.list names all models, voices and languages. Gemini follows directions.
+-- An own voice from ChatGPT needs no key: voice({ voice = "voice_...", language = "de-DE" })
 -- voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE", style = "calm" })
 -- option("voice", "off") -- or the full name of a Google Cloud voice, such as de-DE-Neural2-B
 -- The API keys as plain text instead of in the keychain, run chmod 600 on this file.

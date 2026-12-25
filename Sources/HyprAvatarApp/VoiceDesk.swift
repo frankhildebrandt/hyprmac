@@ -18,9 +18,10 @@ final class VoiceDesk: Sendable {
 
   /// The usual limit holds about one hour and a half of speech.
   convenience init(
-    limit: Int = 256 << 20, send: @escaping Transport, listen: @escaping Listener
+    limit: Int = 256 << 20, send: @escaping Transport, sound: @escaping SoundTool,
+    listen: @escaping Listener
   ) {
-    self.init(VoiceBooth(limit: limit, send: send, listen: listen), VoiceOrder())
+    self.init(VoiceBooth(limit: limit, send: send, sound: sound, listen: listen), VoiceOrder())
   }
 
   private init(_ booth: VoiceBooth, _ order: VoiceOrder) {
