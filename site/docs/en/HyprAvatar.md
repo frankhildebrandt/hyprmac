@@ -118,6 +118,7 @@ for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.addon.install <folder>` | Install or update an add-on from a folder. |
 | `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |
 | `avatar.take.import <take>` | Turn a movie of a person into a [figure](#recording-as-a-figure). |
+| `avatar.take.transcript <addon>` | Read what the person says in a recording and when. |
 | `avatar.picture` | Save the current picture as PNG and return the path. |
 | `avatar.activate` | Open the stage window and bring it to the front. |
 | `avatar.console <mode>` | `on` opens the [director’s console](#directors-console) and brings it to the front, `off` closes it. `toggle` switches. |
@@ -551,7 +552,10 @@ hyprmacctl avatar addon call speaker look '{ "style": "hologram" }'
   edge. Otherwise they stand freely on the floor.
 - The import takes at most about as long as the movie lasts. `take` in `avatar.status` tells its state and
   progress, and a notice appears at the end. The stage does not change the figure by itself.
-- `play` starts the recording from the beginning. Before that you see the first picture, afterwards the last one stays.
+- `play` starts the recording with its sound from the beginning. Before that you see the first picture, afterwards
+  the last one stays. `seek '{ "at": 12.5 }'` goes to a second and plays from there, `pause` holds the picture.
+- The words run along as subtitles. `subtitles '{ "shown": false }'` hides them from the next start on.
+- `avatar.silence` and `avatar.say` pause the recording, so that two voices never speak at once.
 - `look` switches between `natural`, the usual appearance, and `hologram`.
 - Without an `id` it follows from the name of the file. The ID of an earlier recording replaces
   that one, other add-ons are protected. `name` is the name in the menu.
@@ -565,7 +569,21 @@ The person is cut out on your Mac, and nothing is uploaded. Afterwards the backg
 invisible: The file of the figure still contains it. So only pass its folder on if others may
 see your room.
 
-The recording is still silent, and its words do not control any slides yet.
+During the import macOS also recognizes the words, again on your Mac:
+
+```sh
+hyprmacctl avatar take transcript speaker
+```
+
+The reply gives every sentence with its start and end in seconds. An agent uses it to build a
+[talk that follows your recording](AvatarTalks.md#a-talk-for-a-recording). HyprAvatar itself contains no AI
+model for that.
+
+- `language` names the spoken language during the import, such as `de-DE`. Otherwise it is the language of
+  the voice of your figure.
+- If macOS lacks the speech model for it, the figure comes without words. Load the language in
+  [HyprVoice](HyprVoice.md) and import the movie again.
+- macOS sometimes misunderstands names and technical terms. The subtitles then show them that way too.
 
 ### Props for agents
 
@@ -640,5 +658,4 @@ Neither opens a window.
 
 ## Still to come
 
-- Sound and transcript of a [recording](#recording-as-a-figure), slides that follow its words
 - Updates and inclusion in the shared DMG

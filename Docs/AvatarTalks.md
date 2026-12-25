@@ -592,6 +592,7 @@ hyprmacctl avatar deck open '{ "projection": "unfold", "transition": "slide", "s
 | `cut` | `true` macht aus dem Wechsel zu dieser Folie einen [harten Schnitt](#harter-schnitt). |
 | `commands` | Je Folie bis zu 12 Bühnenbefehle, die beim Erscheinen laufen. |
 | `autoplay` | `true` blättert von selbst weiter. |
+| `take` | ID einer Figur aus einer Aufnahme, die [den Vortrag hält](#vortrag-zu-einer-aufnahme). Je Folie nennt `at` die Stelle. |
 | `slide` | Nummer der Folie, mit der es losgeht, etwa um nach einer Korrektur weiterzumachen. Licht, Kamera und Requisiten stehen dann so, wie die Folien davor sie hinterlassen. |
 | `loop` | `true` beginnt nach der letzten Folie von vorn, etwa für einen Messestand. |
 | `seconds` | Dauer einer Folie beim Ablauf von selbst, 0,5 bis 600. Gilt für alle Folien ohne `say`, Countdown und Video und lässt sich je Folie setzen. Punkte, die nacheinander erscheinen, teilen sich die Zeit. |
@@ -690,6 +691,39 @@ bind("pagedown", "avatar.deck.go", "next")
 
 Im Bühnenfenster gehen auch Tasten ohne Zusatztaste. `pagedown` und `pageup`
 senden die meisten Presenter-Klicker.
+
+### Vortrag zu einer Aufnahme
+
+Eine [Aufnahme von dir](HyprAvatar.md#aufnahme-als-figur) kann den Vortrag selbst halten. Du sprichst im Video,
+und die Folien erscheinen zu deinen Worten:
+
+```sh
+hyprmacctl avatar deck open '{ "take": "speaker", "slides": [
+  { "card": { "title": "Unser Jahr" } },
+  { "card": { "title": "Zwei Ziele", "items": ["Schneller", "Einfacher"] }, "shown": 1,
+    "at": ["Zuerst werden wir schneller", "danach einfacher"] },
+  { "card": { "title": "Danke" }, "at": 24.5 }] }'
+```
+
+`take` ist die ID der Figur. Sie kommt auf die Bühne und spricht mit ihrem eigenen Ton und mit Untertiteln.
+`at` legt fest, wann eine Folie erscheint:
+
+- Ein Text sind die ersten Worte, zu denen sie gehört, genau wie in `avatar.take.transcript`. Satzzeichen
+  sowie Groß- und Kleinschreibung sind egal. HyprAvatar sucht sie hinter der Stelle der vorigen Folie.
+- Eine Zahl nennt die Sekunde der Aufnahme.
+- Eine Liste nennt bei `"shown": 1` die Stelle für jeden Eintrag, der nacheinander erscheint.
+
+Die erste Folie beginnt mit der Aufnahme und braucht kein `at`, die letzte bleibt bis zu deren Ende. Zwischen zwei
+Stellen liegt mindestens eine halbe Sekunde. Der Vortrag blättert immer von selbst um, `say` und `seconds` gibt
+es darin nicht. Findet HyprAvatar die Worte nicht, nennt der Fehler die Folie.
+
+Blätterst du selbst, springt die Aufnahme mit. `pause` hält beide an, `play` beginnt wieder bei der aktuellen
+Folie. Stelle die Figur live am besten vorher mit `avatar.use` auf die Bühne, sonst beginnt ihr Ton schon, während
+sie noch erscheint. Ein Film zeigt sie von Anfang an. Ohne Untertitel läuft der Vortrag mit
+`"commands": [["avatar.addon.call", "speaker", "subtitles", { "shown": false }]]` in der ersten Folie. Als
+[Film](#film) exportierst du ihn wie jeden anderen Vortrag.
+
+Einen Agent bittest du zum Beispiel: „Lies das Transkript von speaker und baue passende Folien dazu.“
 
 ## Film
 

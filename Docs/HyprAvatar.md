@@ -117,6 +117,7 @@ einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.addon.install <folder>` | Ein Add-on aus einem Ordner einspielen oder erneuern. |
 | `avatar.addon.remove <addon>` | Ein Add-on von Bühne und Mac entfernen. |
 | `avatar.take.import <take>` | Aus dem Video einer Person eine [Figur](#aufnahme-als-figur) machen. |
+| `avatar.take.transcript <addon>` | Lesen, was die Person in einer Aufnahme wann sagt. |
 | `avatar.picture` | Das aktuelle Bild als PNG speichern und den Pfad nennen. |
 | `avatar.activate` | Das Bühnenfenster öffnen und nach vorn holen. |
 | `avatar.console <mode>` | Die [Regie](#regie) mit `on` öffnen und nach vorn holen, mit `off` schließen. `toggle` wechselt. |
@@ -561,7 +562,10 @@ hyprmacctl avatar addon call speaker look '{ "style": "hologram" }'
   unteren Rand verdeckt. Sonst steht sie frei auf dem Boden.
 - Der Import dauert höchstens etwa so lange wie das Video. `take` in `avatar.status` nennt Stand und
   Fortschritt, am Ende erscheint ein Hinweis. Die Bühne wechselt die Figur nicht von selbst.
-- `play` startet die Aufnahme von vorn. Davor steht das erste Bild, danach bleibt das letzte.
+- `play` startet die Aufnahme mit ihrem Ton von vorn. Davor steht das erste Bild, danach bleibt das
+  letzte. `seek '{ "at": 12.5 }'` springt an eine Sekunde und spielt von dort, `pause` hält das Bild an.
+- Die Worte laufen als Untertitel mit. `subtitles '{ "shown": false }'` blendet sie ab dem nächsten Start aus.
+- `avatar.silence` und `avatar.say` halten die Aufnahme an, damit nie zwei Stimmen zugleich sprechen.
 - `look` wechselt zwischen `natural`, dem gewohnten Aussehen, und `hologram`.
 - Ohne `id` entsteht sie aus dem Dateinamen. Mit der ID einer früheren Aufnahme ersetzt du
   diese, andere Add-ons bleiben geschützt. `name` ist der Name im Menü.
@@ -575,7 +579,21 @@ Das Ausschneiden läuft auf deinem Mac, nichts wird hochgeladen. Der Hintergrund
 unsichtbar: In der Datei der Figur bleibt er enthalten. Gib ihren Ordner deshalb nur
 weiter, wenn man dein Zimmer sehen darf.
 
-Die Aufnahme ist noch stumm, und ihre Worte steuern noch keine Folien.
+Beim Import erkennt macOS auch die Worte, ebenfalls auf dem Mac:
+
+```sh
+hyprmacctl avatar take transcript speaker
+```
+
+Die Antwort nennt jeden Satz mit Anfang und Ende in Sekunden. Damit baut ein Agent einen
+[Vortrag, der deiner Aufnahme folgt](AvatarTalks.md#vortrag-zu-einer-aufnahme). HyprAvatar selbst enthält dafür
+kein KI-Modell.
+
+- `language` beim Import nennt die gesprochene Sprache, etwa `de-DE`. Sonst gilt die Sprache der
+  Stimme deiner Figur.
+- Fehlt macOS das Sprachmodell dafür, entsteht die Figur ohne Worte. Lade die Sprache in
+  [HyprVoice](HyprVoice.md) und importiere das Video noch einmal.
+- Namen und Fachwörter versteht macOS manchmal falsch. Sie stehen dann auch so im Untertitel.
 
 ### Requisiten für Agents
 
@@ -652,5 +670,4 @@ Beispiel-Add-ons ohne Fenster rendern. Er macht auch kurze Filme und ein PDF und
 
 ## Noch offen
 
-- Ton und Transkript einer [Aufnahme](#aufnahme-als-figur), Folien passend zu ihren Worten
 - Updates und Aufnahme in die gemeinsame DMG
