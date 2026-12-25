@@ -32,28 +32,26 @@ struct VoiceWork {
   init(limit: Int) { self.limit = limit }
 
   /// The sentences that somebody has to speak for this order, and the ones that somebody has to listen to.
-  mutating func ask(for lines: [Line], by id: UUID) -> (missing: [Part], unheard: [Part]) {
-    orders[id]?.ask(for: Set(lines))
-    guard let voice = orders[id]?.voice else { return ([], []) }
-    let parts = lines.map { Part(voice: voice, line: $0) }
+  mutating func ask(for parts: [Part], by id: UUID) -> (missing: [Part], unheard: [Part]) {
+    orders[id]?.ask(for: Set(parts))
     let unheard = parts.filter { ready[$0]?.isHeard == false && listening.insert($0).inserted }
-    guard key(for: voice) != nil else { return ([], unheard) }
     let missing = parts.filter {
-      ready[$0] == nil && orders[id]?.waiting.insert($0.line).inserted == true
+      key(for: $0.voice) != nil && ready[$0] == nil
+        && orders[id]?.waiting.insert($0).inserted == true
     }
-    if !missing.isEmpty { orders[id]?.failure = nil }
+    for part in missing { orders[id]?.failures[part.voice] = nil }
     return (missing, unheard)
   }
 
   /// The key if somebody still waits for the sentence and it is not on its way. One failure is enough, because the
-  /// other sentences would fail for the same reason.
+  /// other sentences of the voice would fail for the same reason.
   mutating func begin(_ part: Part) -> String? {
     guard running[part] == nil else { return nil }
     let key = key(for: part.voice)
-    for (id, order) in orders where order.awaits(part) && (key == nil || order.failure != nil) {
-      orders[id]?.waiting.remove(part.line)
+    for (id, order) in orders where key == nil || order.failures[part.voice] != nil {
+      orders[id]?.waiting.remove(part)
     }
-    guard let key, orders.values.contains(where: { $0.awaits(part) }) else { return nil }
+    guard let key, orders.values.contains(where: { $0.waiting.contains(part) }) else { return nil }
     running[part] = key
     return key
   }
@@ -71,9 +69,9 @@ struct VoiceWork {
       listening.insert(part)
     case .failure(let error): failure = error.localizedDescription
     }
-    for (id, order) in orders where order.awaits(part) {
-      orders[id]?.waiting.remove(part.line)
-      orders[id]?.failure = failure ?? order.failure
+    for (id, order) in orders where order.waiting.contains(part) {
+      orders[id]?.waiting.remove(part)
+      orders[id]?.failures[part.voice] = failure ?? order.failures[part.voice]
     }
     tidy()
     return true
@@ -106,17 +104,16 @@ struct VoiceWork {
   }
 
   private func isNeeded(_ part: Part) -> Bool {
-    orders.values.contains { $0.voice == part.voice && $0.needs(part.line) }
+    orders.values.contains { $0.needs(part) }
   }
 
   /// A voice without a service of its own needs no key.
-  func entry(for voice: Voice?) -> VoiceKey? {
-    guard let voice else { return nil }
+  func entry(for voice: Voice) -> VoiceKey? {
     guard let service = voice.service else { return .known("") }
     return keys[service]
   }
 
-  func key(for voice: Voice?) -> String? {
+  func key(for voice: Voice) -> String? {
     if case .known(let key)? = entry(for: voice) { key } else { nil }
   }
 }

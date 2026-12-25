@@ -33,9 +33,9 @@ extension AvatarCommand {
     case .listVoices:
       "Read the models, voices and languages for the figure and how to direct the manner of speaking. ownVoices are those that the user has saved in ChatGPT."
     case .setVoice:
-      "Choose the model, the voice, the language and the usual style of speaking. Omitted values stay. It lasts until avatar.scene.reset or until the voice in the configuration changes. avatar.voice.list names the choices. Everything is spoken anew, which costs the user money again."
+      "Give a figure its voice: the model, the speaker, the language and the usual style of speaking. Omitted values stay. Every figure keeps its own voice, also when a talk changes the figure with avatar.use. It lasts until avatar.scene.reset or until the voice in the configuration changes. avatar.voice.list names the choices and who speaks how. Everything is spoken anew, which costs the user money again."
     case .createVoice:
-      "Create a new voice from a description and save it in the user's ChatGPT account, for example to give a figure its own character. HyprAvatar cannot delete it again, so ask the user before every new voice. It takes up to a minute. Then a notice appears and the figure speaks with it. After an error look at avatar.voice.list first and never just repeat the command. Needs Codex on this Mac and a paid ChatGPT plan."
+      "Create a new voice from a description and save it in the user's ChatGPT account, for example to give a figure its own character. HyprAvatar cannot delete it again, so ask the user before every new voice. It takes up to a minute. Then a notice appears and the figure that was on the stage speaks with it. After an error look at avatar.voice.list first and never just repeat the command. Needs Codex on this Mac and a paid ChatGPT plan."
     case .askForVoiceKey:
       "Ask the user on the Mac for the Google key that the chosen model of the voice needs. The key stays in the keychain and never belongs in a command or a chat."
     case .effect:

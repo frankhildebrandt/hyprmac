@@ -8,7 +8,7 @@ struct StageSetting: Codable, Equatable, Sendable {
   fileprivate let light: String?
   fileprivate(set) var photo: Photo?
   fileprivate let camera: CameraShot
-  fileprivate let figure: StageSource
+  let figure: StageSource
   fileprivate let place: StageSource
   fileprivate var props: [Prop]
   fileprivate let design: StageDesign?

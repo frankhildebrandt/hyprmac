@@ -39,7 +39,7 @@ import HyprWindowing
   /// The services whose key somebody has looked up.
   private var unlocked: Set<VoiceService> = []
   private let keychain = DispatchQueue(label: "keychain", qos: .userInitiated)
-  private var speaking: Voice?
+  private var speaking: VoiceCast?
   private var focused: FocusedKeys?
   private let loudspeaker = Loudspeaker()
   private lazy var menu = AvatarMenu(
@@ -102,9 +102,14 @@ import HyprWindowing
   /// Test sessions have no key and stay silent. With a key in the configuration macOS has nothing to
   /// ask, until a reload finds it gone or another voice needs another key.
   private func unlockVoice() {
-    guard environment.session == nil, let service = runtime.voice?.service,
-      runtime.settings.voiceKeys[service] == nil, unlocked.insert(service).inserted
-    else { return }
+    guard environment.session == nil else { return }
+    for service in Set(runtime.cast?.all.compactMap(\.service) ?? [])
+    where runtime.settings.voiceKeys[service] == nil && unlocked.insert(service).inserted {
+      unlock(service)
+    }
+  }
+
+  private func unlock(_ service: VoiceService) {
     runtime.useVoiceKey(.requested, for: service)
     keychain.async { [weak self] in
       let key: VoiceKey?
@@ -170,9 +175,9 @@ import HyprWindowing
   }
 
   private func present(_ state: StageState) {
-    if shown != runtime.settings || speaking != runtime.voice {
+    if shown != runtime.settings || speaking != runtime.cast {
       if shown != nil { unlockVoice() }
-      (shown, speaking) = (runtime.settings, runtime.voice)
+      (shown, speaking) = (runtime.settings, runtime.cast)
       focused = try? FocusedKeys(runtime.settings.shortcuts.local)
       NSApp.mainMenu = menu.bar()
     }

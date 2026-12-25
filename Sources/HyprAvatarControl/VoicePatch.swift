@@ -1,7 +1,9 @@
 import HyprIPC
 
-/// Another voice for the figure. Omitted fields stay as they are.
+/// Another voice for a figure. Omitted fields stay as they are.
 package struct VoicePatch: Equatable, Sendable {
+  /// Missing for the figure on the stage, in the configuration for all figures.
+  package let figure: String?
   private let model: VoiceModel?
   private let language: String?
   private let speaker: String?
@@ -12,6 +14,7 @@ package struct VoicePatch: Equatable, Sendable {
 
   package init(_ json: String) throws {
     var fields = try ObjectFields(ObjectFields.decode(json), in: "voice")
+    figure = try fields.take("figure").map(Self.figure)
     let named = try fields.take("model").map(Self.model)
     language = try fields.take("language").map(Self.language)
     speaker = try fields.take("voice").map(Self.speaker)
@@ -40,6 +43,13 @@ package struct VoicePatch: Equatable, Sendable {
       next.speaker = speaker ?? Voice.usualSpeaker
     }
     return next
+  }
+
+  private static func figure(_ value: Any) throws -> String {
+    guard let id = value as? String, ScenePatch.matches(id, AddonManifest.idPattern) else {
+      throw CommandError("Expected figure as the ID of a figure from avatar.addon.list")
+    }
+    return id
   }
 
   private static func model(_ value: Any) throws -> VoiceModel {
@@ -76,6 +86,11 @@ package struct VoicePatch: Equatable, Sendable {
 
   static var schema: Message {
     var schema = ScenePatch.object([
+      "figure": [
+        "type": "string", "pattern": AddonManifest.idPattern,
+        "description":
+          "The ID of the figure that gets this voice, axo or one from avatar.addon.list. Usually the one on the stage.",
+      ],
       "model": ["type": "string", "enum": models.map(\.rawValue)],
       "language": [
         "type": "string", "pattern": Voice.languagePattern,

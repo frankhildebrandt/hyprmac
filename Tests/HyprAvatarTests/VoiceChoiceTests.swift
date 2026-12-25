@@ -156,14 +156,14 @@ func anUnknownChoiceIsRejected(_ choice: String) {
     from: """
       voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "en-GB", style = "calm" })
       """
-  ).voice
+  ).voice()
   #expect(voice?.model == .flash && voice?.speaker == "Puck")
   #expect(voice?.language == "en-GB" && voice?.style == "calm")
   #expect(throws: CommandError.self) {
     try AvatarSettings.read(from: #"voice({ model = "gpt" })"#)
   }
   let off = "voice({ voice = \"Puck\" })\noption(\"voice\", \"off\")"
-  #expect(try AvatarSettings.read(from: off).voice == nil)
+  #expect(try AvatarSettings.read(from: off).voice() == nil)
 }
 
 @MainActor @Test func everyServiceUsesItsOwnKey() async throws {

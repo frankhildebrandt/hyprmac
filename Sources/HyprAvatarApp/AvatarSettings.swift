@@ -11,7 +11,8 @@ struct AvatarSettings: Equatable, Sendable {
   private(set) var camera = CameraShot.auto
   private var isSilent = false
   private var namedVoice: Voice?
-  private var voiceChoice: VoicePatch?
+  /// The first one without a figure belongs to all of them.
+  private var voiceChoices: [String?: VoicePatch] = [:]
   /// Used instead of the keys in the keychain.
   private(set) var voiceKeys: [VoiceService: String] = [:]
   private(set) var lights = LightTable()
@@ -21,14 +22,15 @@ struct AvatarSettings: Equatable, Sendable {
   private(set) var watches: [WatchPlan] = []
   private(set) var shortcuts = AppShortcuts(allowsBareKeys: true)
 
-  /// Without a choice the figure speaks the language of the app. Off means no voice.
-  var voice: Voice? { isSilent ? nil : usualVoice }
+  /// Without a choice a figure speaks the language of the app. Off means no voice for all of them.
+  func voice(of figure: String? = nil) -> Voice? { isSilent ? nil : usualVoice(of: figure) }
 
   /// The voice of this configuration, even if it is turned off.
-  var usualVoice: Voice {
+  func usualVoice(of figure: String? = nil) -> Voice {
     let system = Bundle.main.preferredLocalizations.first.flatMap(AppLanguage.init(rawValue:))
     let voice = namedVoice ?? Voice(speaking: language ?? system ?? .en)
-    return voiceChoice?.applied(to: voice) ?? voice
+    let shared = voiceChoices[nil]?.applied(to: voice) ?? voice
+    return figure.flatMap { voiceChoices[$0] }?.applied(to: shared) ?? shared
   }
 
   /// The scene at the first launch and after a reset.
@@ -70,8 +72,10 @@ struct AvatarSettings: Equatable, Sendable {
       }
       try lights.define(fields[1], scene: fields[2])
     case ("voice", 2):
-      guard voiceChoice == nil else { throw CommandError("Duplicate voice") }
-      voiceChoice = try VoicePatch(fields[1])
+      let patch = try VoicePatch(fields[1])
+      guard voiceChoices.updateValue(patch, forKey: patch.figure) == nil else {
+        throw CommandError("Duplicate voice")
+      }
     case ("watch", 3):
       let plan = try WatchPlan(fields[1], fields[2])
       guard !watches.contains(where: { $0.name == plan.name }) else {
