@@ -54,7 +54,8 @@ import HyprIPC
     var next = state
     next.open(equipment().addons)
     var reply = turn(&next, to: deck, after: -1, isNew: true)
-    reply["seconds"] = deck.isPlaying ? (deck.length(voice.lengths) + Deck.farewell).rounded() : nil
+    reply["seconds"] =
+      deck.isPlaying ? (deck.length(voice.talkLengths) + Deck.farewell).rounded() : nil
     return reply
   }
 
@@ -94,8 +95,9 @@ import HyprIPC
     if isNew {
       let (lights, addons) = equipment()
       problems = next.direct(
-        deck, after: last, lights: lights, addons: addons, now: clock.now, lengths: voice.lengths,
-        visible: state.props)
+        deck, after: last, lights: lights, addons: addons, now: clock.now,
+        lengths: voice.talkLengths, visible: state.props)
+      voice.speak(as: next.figure.addon)
       let visible = state.notices ?? []
       next.notices?.filter { !visible.contains($0) }.forEach(expire)
       if deck.slide.say == nil, next.deck?.slide.say != nil { next.speech = nil }

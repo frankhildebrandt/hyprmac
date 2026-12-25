@@ -99,7 +99,8 @@ einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.silence` | Das Sprechen beenden. |
 | `avatar.microphone <mode>` | Die Lippen mit `on` deiner [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen, mit `off` damit aufhören. `toggle` wechselt. |
 | `avatar.voice.list` | Modelle, Stimmen und Sprachen lesen, dazu die [Regieanweisungen](AvatarTalks.md#regieanweisungen). |
-| `avatar.voice.set <voice>` | Modell, [Stimme](AvatarTalks.md#stimme), Sprache und gewohnte Sprechweise wählen. |
+| `avatar.voice.set <voice>` | Modell, [Stimme](AvatarTalks.md#stimme), Sprache und gewohnte Sprechweise einer Figur wählen. |
+| `avatar.voice.create <voice>` | Eine [eigene Stimme](AvatarTalks.md#eigene-stimmen) beschreiben und in ChatGPT speichern. |
 | `avatar.voice.key` | Am Mac nach dem [Schlüssel](AvatarTalks.md#schlüssel) für das gewählte Modell fragen. |
 | `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
@@ -452,7 +453,7 @@ wurde, wozu es neue Reviews gibt und was auf dich wartet. Danach kommt die Proje
 Liste zeigt bis zu acht Aufgaben und nennt, wie viele fehlen.
 
 Ist eine Stimme eingerichtet, spricht die Figur nur feste Sätze wie „Das wartet auf dich.“ Titel,
-Nummern und Namen stehen allein auf dem Display und gehen nicht an Google.
+Nummern und Namen stehen allein auf dem Display und gehen nicht an den Sprachdienst.
 
 ### Was gelesen wird
 
@@ -585,7 +586,8 @@ Installierte Add-ons stehen mit `option("avatar", "tin-robot")`,
 `prop("lucky-wheel", { x = 1.2 })` schon in der
 ersten Szene bereit. Sie gilt beim ersten Start und nach `avatar.scene.reset`.
 
-`voice({ … })` wählt [Modell, Stimme, Sprache und Sprechweise](AvatarTalks.md#stimme).
+`voice({ … })` wählt [Modell, Stimme, Sprache und Sprechweise](AvatarTalks.md#stimme), mit
+`figure` [für eine einzelne Figur](AvatarTalks.md#eine-stimme-je-figur).
 
 `watch("teashop", { … })` nennt ein [Projekt zum Beobachten](#ein-projekt-beobachten).
 

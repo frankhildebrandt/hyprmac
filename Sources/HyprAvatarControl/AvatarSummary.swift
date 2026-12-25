@@ -26,14 +26,16 @@ extension AvatarCommand {
       "Set the figure's lasting expression and posture, even during speech. Use serious for a solemn "
         + "delivery and neutral to clear it. For stage lighting use avatar.light."
     case .say:
-      "Let the figure say something. It moves its mouth and hands and the words appear as subtitles. With a voice it speaks aloud, avatar.status tells whether it hasKey. The reply tells how many seconds it takes. A new text replaces the last one. Directions such as [whispering] before a sentence and sounds such as <sigh> change how a Gemini voice speaks and do not appear in the subtitles, avatar.voice.list explains them."
+      "Let the figure say something. It moves its mouth and hands and the words appear as subtitles. With a voice it speaks aloud, avatar.status tells whether it hasKey. The reply tells how many seconds it takes. A new text replaces the last one. Directions such as [whispering] before a sentence and sounds such as <sigh> change how a Gemini voice or an own voice speaks and do not appear in the subtitles, avatar.voice.list explains them."
     case .silence: "Stop the figure in the middle of its speech"
     case .microphone:
       "Let the figure move its lips to the voice that the microphone of this Mac hears, until it is turned off. The user speaks through the figure, so turn it on only when the user asks for it. The sound is neither recorded nor sent. macOS asks the user the first time. The reply tells whether it is on, and a notice appears if there is no microphone or no permission."
     case .listVoices:
-      "Read the models, voices and languages for the figure and how to direct the manner of speaking"
+      "Read the models, voices and languages for the figure and how to direct the manner of speaking. ownVoices are those that the user has saved in ChatGPT."
     case .setVoice:
-      "Choose the model, the voice, the language and the usual style of speaking. Omitted values stay. It lasts until avatar.scene.reset or until the voice in the configuration changes. avatar.voice.list names the choices. Everything is spoken anew, which costs the user money again."
+      "Give a figure its voice: the model, the speaker, the language and the usual style of speaking. Omitted values stay. Every figure keeps its own voice, also when a talk changes the figure with avatar.use. It lasts until avatar.scene.reset or until the voice in the configuration changes. avatar.voice.list names the choices and who speaks how. Everything is spoken anew, which costs the user money again."
+    case .createVoice:
+      "Create a new voice from a description and save it in the user's ChatGPT account, for example to give a figure its own character. HyprAvatar cannot delete it again, so ask the user before every new voice. It takes up to a minute. Then a notice appears and the figure that was on the stage speaks with it. After an error look at avatar.voice.list first and never just repeat the command. Needs Codex on this Mac and a paid ChatGPT plan."
     case .askForVoiceKey:
       "Ask the user on the Mac for the Google key that the chosen model of the voice needs. The key stays in the keychain and never belongs in a command or a chat."
     case .effect:

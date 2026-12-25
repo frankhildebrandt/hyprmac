@@ -66,8 +66,10 @@ package struct Deck: Codable, Equatable, Sendable {
     return times.map { now.addingTimeInterval($0 - current) }
   }
 
-  /// Everything the figure says aloud during the talk.
-  package var words: [String] { slides.filter { $0.silent != true }.compactMap(\.say) }
+  /// Everything the figures say aloud during the talk. Once it has begun, it goes on with the figure on the stage.
+  package func words(goingOnWith figure: String? = nil) -> [Passage] {
+    Passage.all(in: slides, now: figure.map { (index, $0) })
+  }
 
   /// Everything the display shows during the talk, one after the other.
   private var steps: [(slide: Int, display: Display?)] {

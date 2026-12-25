@@ -49,8 +49,10 @@ struct StageState: Codable, Equatable, Sendable {
   var speech: Speech?
   /// Missing while the stage watches no project.
   var watch: StageWatch?
-  /// The voice that was chosen while the app was running. Missing for the one in the configuration.
-  var voice: Voice?
+  /// The voices that were chosen for figures while the app was running. The others speak as in the configuration.
+  var voices: [String: Voice]?
+  /// An older scene has only one chosen voice.
+  private(set) var voice: Voice?
   /// The figure follows the voice in the microphone. Missing while it is off.
   var microphone: Bool?
   var camera: CameraShot
@@ -102,7 +104,8 @@ struct StageState: Codable, Equatable, Sendable {
     case .setNotice: _ = try notify(NoticePatch(args[1]))
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
-    case .status, .say, .silence, .microphone, .console, .listVoices, .setVoice, .askForVoiceKey,
+    case .status, .say, .silence, .microphone, .console, .listVoices, .setVoice, .createVoice,
+      .askForVoiceKey,
       .resetScene,
       .setPhoto,
       .removePhoto,
@@ -170,6 +173,7 @@ struct StageState: Codable, Equatable, Sendable {
   /// Bring a saved scene up to date with the lights and add-ons of today. The microphone waits until somebody turns it on again.
   mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
     (notices, speech, microphone) = (nil, nil, nil)
+    if let voice { (voices, self.voice) = ([figure.addon: voice], nil) }
     takeDownWall()
     if let name = light, let current = try? lights.room(name) { room = current }
     refresh(addons)
@@ -251,6 +255,9 @@ struct StageState: Codable, Equatable, Sendable {
     return index
   }
 
+  /// What the figures say aloud in the open talk.
+  var words: [Passage] { deck?.words(goingOnWith: figure.addon) ?? [] }
+
   /// Everything that is visible, built-in or installed.
   var sources: [StageSource] {
     [figure, place] + props.map { StageSource(addon: $0.addon, source: $0.source) }
@@ -265,7 +272,7 @@ struct StageState: Codable, Equatable, Sendable {
   /// The page and a client only need the place in the talk, not all of its slides. A card brings its design.
   func message(now: Date = .now) throws -> Message {
     var message = try Wire.message(self)
-    for key in ["opening", "voice", "projections", "watch"] { message[key] = nil }
+    for key in ["opening", "voices", "projections", "watch"] { message[key] = nil }
     message["deck"] = deck?.summary
     message["timer"] = timer?.message(now)
     message["design"] = design?.addon

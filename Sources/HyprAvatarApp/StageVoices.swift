@@ -22,6 +22,13 @@ extension StageActions {
       .map { choice($0.name, "voice", $0.name, isOn: $0.name == voice?.speaker) }
   }
 
+  /// The voices that the user has saved in ChatGPT.
+  var ownVoices: [StageAction] {
+    ownVoiceList.map { choice($0.title, "voice", $0.id, isOn: $0.id == voice?.speaker) }
+  }
+
+  var reloadOwnVoices: StageAction { StageAction(text("Reload Own Voices"), .listVoices) }
+
   private func choice(_ title: String, _ field: String, _ value: String, isOn: Bool)
     -> StageAction
   {

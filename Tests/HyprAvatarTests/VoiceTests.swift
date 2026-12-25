@@ -69,7 +69,8 @@ func aVoiceNeedsItsFullName(_ name: String) {
 /// A talk may be longer than what the desk keeps of earlier ones.
 @Test func aLongTalkKeepsAllItsSentences() throws {
   let google = FakeGoogle()
-  let desk = VoiceDesk(limit: 2500, send: { try google.send($0) }, listen: { _, _ in [] })
+  let desk = VoiceDesk(
+    limit: 2500, send: { try google.send($0) }, sound: FakeSound().call, listen: { _, _ in [] })
   desk.use(try Voice("de-DE-Chirp3-HD-Kore"))
   desk.unlock([.cloud: "secret"])
   let talk = ["Eins. Zwei. Drei. Vier."]
@@ -179,7 +180,7 @@ func aVoiceNeedsItsFullName(_ name: String) {
   defer { release.signal() }
   let google = FakeGoogle()
   let desk = VoiceDesk(
-    send: { try google.send($0) },
+    send: { try google.send($0) }, sound: FakeSound().call,
     listen: { _, _ in
       release.wait()
       return []
@@ -238,9 +239,9 @@ func aVoiceNeedsItsFullName(_ name: String) {
 
 @Test func theVoiceFollowsTheConfiguration() throws {
   let off = try AvatarSettings.read(from: #"option("voice", "off")"#)
-  #expect(off.voice == nil)
+  #expect(off.voice() == nil)
   #expect(
-    try AvatarSettings.read(from: #"option("language", "it")"#).voice
+    try AvatarSettings.read(from: #"option("language", "it")"#).voice()
       == Voice("it-IT-Chirp3-HD-Kore"))
   #expect(throws: CommandError.self) { try AvatarSettings.read(from: #"option("voice", "Kore")"#) }
 }
@@ -353,6 +354,6 @@ func aKeyIsOnePrintableWord(_ key: String) {
     "Hallo!", problem: "The voice does not work", patience: .milliseconds(50))
   #expect(await eventually { fixture.shown.last?.notices?.isEmpty == false })
   let notice = try #require(fixture.shown.last?.notices?.first)
-  #expect(notice.text == "Google did not answer in time. Try again later.")
+  #expect(notice.text == "The voice did not answer in time. Try again later.")
   #expect(fixture.shown.last?.speech == nil)
 }

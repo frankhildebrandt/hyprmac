@@ -87,7 +87,9 @@ Bühne nur die Karten, und `SlideDocument` legt ihre Wörter unsichtbar über
 jede Seite.
 
 Swift holt auch die optionale [Stimme](AvatarTalks.md#stimme) bei Google Cloud
-oder der Gemini API. Die Schlüssel liegen im Schlüsselbund. Beim
+oder der Gemini API. Die Schlüssel liegen im Schlüsselbund.
+[Eigene Stimmen](AvatarTalks.md#eigene-stimmen) kommen über den App-Server von Codex, der
+selbst angemeldet ist. Beim
 [Beobachten eines Projekts](HyprAvatar.md#ein-projekt-beobachten) fragt Swift
 über `gh` und `acli` nach. Die Anmeldungen bleiben dort, HyprAvatar liest nur.
 

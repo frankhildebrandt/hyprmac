@@ -73,8 +73,9 @@ private func prop(_ id: String) throws -> Addon {
 @Test func theVoiceDoesNotRecordSilentWords() throws {
   let deck =
     #"{"slides":[{"say":"La.","silent":true},{"say":"Hallo."},{"say":"Na.","subtitles":false}]}"#
-  #expect(AvatarCommand.words(["avatar.deck.open", deck]) == ["Hallo.", "Na."])
-  #expect(try DeckPlan(deck).deck(pages: [], side: .right) { $0 }.words == ["Hallo.", "Na."])
+  #expect(AvatarCommand.words(["avatar.deck.open", deck]).map(\.text) == ["Hallo.", "Na."])
+  let talk = try DeckPlan(deck).deck(pages: [], side: .right) { $0 }
+  #expect(talk.words().map(\.text) == ["Hallo.", "Na."])
   for field in ["silent", "subtitles"] {
     #expect(throws: CommandError.self) {
       try DeckPlan(#"{"slides":[{"card":{"title":"a"},"\#(field)":true}]}"#)

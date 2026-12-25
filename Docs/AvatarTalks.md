@@ -820,14 +820,15 @@ Grund. Ein [Film](#film) bewegt die Lippen nur zu den Worten seiner Folien.
 
 ## Stimme
 
-Die Figur spricht mit einem Sprachmodell von Google. Modell, Stimme und Sprache wählst du im
-Menü **Stimme**, per Befehl oder in der Lua-Datei:
+Die Figur spricht mit einem Sprachmodell von Google oder mit einer
+[eigenen Stimme](#eigene-stimmen) von OpenAI. Modell, Stimme und Sprache wählst du im Menü **Stimme**, per Befehl oder in der Lua-Datei:
 
 | Modell | Eigenschaften | Schlüssel |
 | --- | --- | --- |
 | `Chirp3-HD` | Natürlich und gleichmäßig. Ohne Angabe spricht „Kore“ in der Sprache der App. | Google Cloud |
 | `gemini-3.8-flash-tts` | Folgt [Regieanweisungen](#regieanweisungen) und spielt am ausdrucksvollsten. | Gemini API |
 | `gemini-3.8-flash-lite-tts` | Folgt ebenfalls Regieanweisungen, ist schneller und günstiger. | Gemini API |
+| `openai-sound` | Spricht mit [Stimmen, die du selbst beschreibst](#eigene-stimmen), und folgt Regieanweisungen. | Keiner, nutzt dein ChatGPT-Abo |
 
 ```sh
 hyprmacctl avatar voice list
@@ -837,10 +838,11 @@ hyprmacctl avatar voice set '{ "language": "en-GB", "style": "ruhig und freundli
 
 | Feld | Bedeutung |
 | --- | --- |
-| `model` | Eines der drei Modelle. |
-| `voice` | Eine von 30 Stimmen. Alle Modelle kennen dieselben. `avatar.voice.list` nennt sie mit ihrem Charakter. |
+| `figure` | Die Figur, die diese Stimme bekommt, etwa `axo`. Ohne Angabe die auf der Bühne. |
+| `model` | Eines der vier Modelle. |
+| `voice` | Eine von 30 Stimmen, die alle Google-Modelle kennen, oder die ID einer eigenen. Eine eigene Stimme wählt ihr Modell gleich mit. `avatar.voice.list` nennt alle mit ihrem Charakter. |
 | `language` | Sprache mit Region, etwa `de-DE`. Der Text wird nicht übersetzt. |
-| `style` | Die gewohnte Sprechweise in wenigen Worten, nur für Gemini. Ein leerer Text entfernt sie. |
+| `style` | Die gewohnte Sprechweise in wenigen Worten, für Gemini und eigene Stimmen. Ein leerer Text entfernt sie. |
 
 Was du weglässt, bleibt. Die Wahl übersteht einen Neustart und gilt bis `avatar.scene.reset`
 oder bis du die Stimme in der Lua-Datei änderst. Wählst du im Menü, spricht die Figur gleich
@@ -856,9 +858,65 @@ voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE", styl
 Andere [Stimmen von Google Cloud](https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types)
 nennst du dort mit vollem Namen, etwa `option("voice", "de-DE-Neural2-B")`.
 
+### Eine Stimme je Figur
+
+Jede Figur hat ihre eigene Stimme. Das Menü und `avatar.voice.set` ändern nur die Figur, die
+gerade auf der Bühne steht, mit `figure` auch jede andere:
+
+```sh
+hyprmacctl avatar voice set '{ "figure": "axo", "voice": "Puck" }'
+```
+
+In der Lua-Datei gilt `voice({ … })` ohne `figure` für alle. Ein Eintrag mit `figure` ändert
+davon nur, was er nennt:
+
+```lua
+voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE" })
+voice({ figure = "tin-robot", voice = "Fenrir", style = "blechern und knapp" })
+```
+
+Wechselt eine Folie mit `["avatar.use", "tin-robot"]` die Figur, spricht ab dort deren Stimme,
+live und im [Film](#film). So führen zwei Figuren ein Gespräch. HyprAvatar holt alle Sätze
+schon vor dem Vortrag in der richtigen Stimme. Brauchen die Stimmen verschiedene
+[Schlüssel](#schlüssel), muss für einen Film jeder davon da sein. `avatar.voice.list` nennt
+unter `figures`, wer wie spricht.
+
+### Eigene Stimmen
+
+Mit OpenAI Sound beschreibst du eine Stimme in Worten und gibst einer Figur damit ihren
+eigenen Klang. Das läuft über dein ChatGPT-Abo statt über einen API-Schlüssel. Du brauchst:
+
+- einen bezahlten ChatGPT-Tarif
+- [Codex](https://learn.chatgpt.com/docs) auf diesem Mac, etwa mit `brew install codex`, und
+  eine Anmeldung mit `codex login`
+
+```sh
+hyprmacctl avatar voice create '{ "description": "Alter Kapitän mit tiefer, knarzender Stimme. Spricht langsam und trocken, norddeutsches Hochdeutsch.", "sample": "Klar zum Ablegen, ihr Landratten! Der Wind steht günstig, und wer jetzt noch an Land ist, der schwimmt uns eben hinterher." }'
+hyprmacctl avatar voice list
+hyprmacctl avatar voice set '{ "voice": "voice_abc123", "language": "de-DE" }'
+```
+
+`description` beschreibt Alter, Klang, Tempo und Temperament einer erfundenen Person und
+nennt die Sprache. `sample` ist ein Satz, den sie sagen würde, in ihrer Sprache und mit etwa
+25 bis 30 Wörtern. Das Anlegen dauert bis zu einer Minute. Danach meldet sich ein Hinweis auf
+der Bühne, und die Figur, die beim Befehl auf der Bühne stand,
+spricht mit der neuen Stimme.
+
+- **Gespeichert wird die Stimme in deinem ChatGPT-Konto.** HyprAvatar kann sie dort nicht
+  löschen.
+- Vorhandene Stimmen stehen im Menü unter **Stimme → Eigene**. **Eigene Stimmen neu laden**
+  holt die Liste frisch von ChatGPT, `avatar.voice.list` ebenfalls.
+- Aus Aufnahmen entsteht hier keine Stimme. Echte Personen nachzuahmen verbietet OpenAI.
+- Zahlen und Daten wie `24.12.2026` spricht die Stimme als Wörter. Die Untertitel zeigen
+  weiter die Ziffern.
+
+HyprAvatar ruft das Werkzeug „Sound“ über den App-Server von Codex auf, ohne dass ein Modell
+mitliest. OpenAI bezeichnet diese Schnittstelle als experimentell, ein Update von Codex kann
+sie also ändern. Deine übrigen Plugins und MCP-Server startet HyprAvatar dabei nicht.
+
 ### Regieanweisungen
 
-Mit einem Gemini-Modell bestimmst du im Text selbst, wie die Figur spricht. Das geht überall,
+Mit einem Gemini-Modell oder einer eigenen Stimme bestimmst du im Text selbst, wie die Figur spricht. Das geht überall,
 wo sie spricht: in `avatar.say`, im Feld `say` einer Folie und in Markdown mit
 `<!-- say: … -->`.
 
@@ -879,7 +937,8 @@ einem Wort oder vor einem Link bleiben Teil des Textes.
 
 ### Schlüssel
 
-Jeder der beiden Dienste braucht einen eigenen API-Schlüssel:
+Jeder der beiden Dienste von Google braucht einen eigenen API-Schlüssel. Eigene Stimmen
+brauchen keinen, dort ist Codex angemeldet.
 
 - **Google Cloud** für Chirp: ein Projekt, in dem die Text-to-Speech API aktiv ist. Beschränke
   den Schlüssel in der Google-Konsole auf diese eine API.
@@ -910,7 +969,9 @@ heraus. Im Status und in Fehlermeldungen erscheint der Schlüssel nicht.
 
 ### Kosten und Zeiten
 
-**Alles, was die Figur sagt, geht an Google und kann Geld kosten.** Jeder Satz wird nur
+**Alles, was die Figur sagt, geht an Google oder OpenAI und kann Geld kosten.** Eigene Stimmen
+verbrauchen das Kontingent deines ChatGPT-Tarifs, und OpenAI behält fertige Sätze in deinem
+privaten Verlauf. Ein Satz braucht dort etwa zehn Sekunden, bei Google meist nur eine. Jeder Satz wird nur
 einmal geholt, solange HyprAvatar läuft und die Stimme dieselbe bleibt. Ein Vortrag holt beim
 Öffnen die Sätze aller Folien, damit später nichts stockt. Dauert das länger als vier Sekunden,
 bittet die Antwort darum, denselben Befehl gleich noch einmal zu senden. Fällt die Stimme aus,
@@ -919,7 +980,7 @@ Fehler. Das passiert auch, wenn ein langer Vortrag die Anfragen pro Minute deine
 Gemini-Kontos überschreitet. Sende den Befehl dann etwas später noch einmal, fertige Sätze
 bleiben erhalten.
 
-Google nennt nicht, wann welches Wort fällt. Deshalb hört macOS jeden Satz einmal auf
+Keiner der Dienste nennt, wann welches Wort fällt. Deshalb hört macOS jeden Satz einmal auf
 deinem Mac ab, bevor die Figur ihn spricht. Untertitel und Lippen folgen dann den echten
 Wörtern und Pausen. Der Ton wartet darauf höchstens eine halbe Sekunde. Auf einem
 langsameren Mac oder ohne passendes Apple-Sprachmodell schätzt HyprAvatar die Zeit der

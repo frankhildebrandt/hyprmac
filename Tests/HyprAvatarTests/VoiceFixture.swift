@@ -25,7 +25,7 @@ final class FakeGoogle: Sendable {
 
   /// The voices of Google Cloud that had to speak.
   var voices: Set<String> {
-    Set(requests.compactMap { (Self.body($0)?["voice"] as? Message)?["name"] as? String })
+    Set(requests.compactMap(Self.voice))
   }
 
   /// Each answer waits for a signal of the gate.
@@ -43,6 +43,11 @@ final class FakeGoogle: Sendable {
     return (input ?? content(request))?["text"] as? String
   }
 
+  /// The voice with which Google Cloud has to speak.
+  static func voice(_ request: URLRequest) -> String? {
+    (body(request)?["voice"] as? Message)?["name"] as? String
+  }
+
   /// The direction for Gemini.
   static func style(_ request: URLRequest) -> String? {
     (content(request)?["annotations"] as? [Message])?.first?["style"] as? String
@@ -58,6 +63,7 @@ final class FakeGoogle: Sendable {
   }
 
   func send(_ request: URLRequest) throws -> (Data, Int) {
+    if request.url?.absoluteString == FakeSound.address { return (FakeSound.file, 200) }
     let (status, delay, reason, gate) = state.withLock {
       $0.requests.append(request)
       return ($0.status, $0.delay, $0.reason, $0.gate)
@@ -108,4 +114,17 @@ extension VoiceKey: ExpressibleByStringLiteral {
 /// A sentence without a direction.
 extension Line: ExpressibleByStringLiteral {
   public init(stringLiteral text: String) { self = Line.all(in: text)[0] }
+}
+
+/// A stage with only one figure, which says all these texts.
+extension VoiceDesk {
+  var failure: String? { outlook().failure }
+
+  func use(_ voice: Voice?) { use(VoiceCast("axo", voices: ["axo": voice])) }
+
+  func lacks(_ texts: [String]) -> Bool { lacks(texts.map { Passage($0) }) }
+
+  func prepare(_ texts: [String], patience: Duration) throws {
+    try prepare(texts.map { Passage($0) }, patience: patience)
+  }
 }
