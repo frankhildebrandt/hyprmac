@@ -183,7 +183,8 @@ senden beim Loslassen, `openai-live` schon beim Sprechen. Die Schlüssel
 für OpenAI und Groq hinterlegst du ausschließlich in den App-Einstellungen.
 Weitere Einstellungen sind `locale` (etwa `de-DE`), `punctuation` (`keep`,
 `sentence`, `trim`), `rewrite` (`off`, `chatgpt`),
-`mode` (`off`, `proofread`, `english` oder ein eigener Modus) und `language` (`de`, `en`, `fr`, `es`, `it`).
+`mode` (`off`, `proofread`, `english` oder ein eigener Modus),
+`activation` (`on`, `off`) und `language` (`de`, `en`, `fr`, `es`, `it`).
 Für die [Wiedergabe beim Diktieren](HyprVoice.md#musik-und-videos-während-der-aufnahme)
 gibt es `playback` (`off`, `lower`, `pause`) und `playback_volume` (`0` bis `1`,
 standardmäßig `0.4`). Der Wert gilt auch bei unklarem Playerstatus im Modus `pause`.

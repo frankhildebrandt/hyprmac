@@ -139,10 +139,38 @@ Ohne passendes Apple-Modell erscheint bei ihnen erst der fertige Text.
 Bei `openai-live` kommen Vorschau und Endtext direkt von OpenAI.
 Einzelne Wörter können sich bis zum Loslassen noch ändern.
 
+## Aktivierungswort
+
+Mit **„Hey Computer“** beginnst du ein Diktat, ohne eine Taste zu halten. Das
+Aktivierungswort ist aus, bis du es unter **Einstellungen → Diktat** oder in Lua
+einschaltest.
+
+```lua
+option("activation", "on")
+```
+
+Sag „Hey Computer“, warte kurz auf die Anzeige und sprich dann. Der Text landet
+in dem Feld, das in diesem Moment den Fokus hat. Zwei Sekunden Pause beenden das
+Diktat. Sagst du sechs Sekunden lang nichts, verwirft HyprVoice es.
+
+- HyprVoice lässt das Mikrofon dafür offen. macOS zeigt so lange den orangefarbenen Punkt.
+- Ein kleines Modell in der App hört auf dem Mac mit. Bis zum Aktivierungswort
+  wird kein Ton gespeichert oder gesendet. Danach gilt das Modell deiner
+  Einstellungen, bei `openai` oder Groq also die Cloud.
+- Während eines Diktats, im Ruhezustand und bei ausgeschaltetem Bildschirm hört
+  HyprVoice nicht mit.
+- Ist ein Bluetooth-Mikrofon ausgewählt, bleibt das Aktivierungswort aus. Ein offenes
+  Mikrofon würde den Klang der Kopfhörer sonst die ganze Zeit verschlechtern.
+
+Das Wort steht fest. Andere Wörter erkannte das Modell in unseren Messungen
+nicht zuverlässig. Von neun synthetischen deutschen Stimmen verstand es sieben
+bis acht, in neun Minuten vorgelesenem Text gab es keinen Fehlalarm. Laute
+Umgebungen und Stimmen aus Lautsprechern können es trotzdem auslösen oder stören.
+
 ## Temporäre Einstellungen
 
 Wähle im Menü **Einstellungen → Diktat**. Du kannst Sprachmodell, gesprochene
-Sprache, Satzschlusspunkt, Modus und App-Sprache unabhängig voneinander ändern.
+Sprache, Satzschlusspunkt, Modus, Aktivierungswort und App-Sprache unabhängig voneinander ändern.
 Jede Auswahl hat ab dem nächsten Diktat Vorrang vor den Lua-Regeln aller Apps.
 Die übrigen Regeln bleiben erhalten. Änderungen in Lua werden weiter geladen.
 **Zurück zu Lua** oder Beenden verwirft die Auswahl. Die Datei selbst bleibt

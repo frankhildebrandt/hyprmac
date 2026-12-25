@@ -135,10 +135,37 @@ models you only see the final text if a matching Apple model is unavailable.
 With `openai-live`, OpenAI provides both the preview and the final text.
 Individual words can still change before you release the key.
 
+## Activation word
+
+Say **“Hey Computer”** to start a dictation without holding a key. The activation
+word is off until you turn it on in **Settings → Dictation** or in Lua.
+
+```lua
+option("activation", "on")
+```
+
+Say “Hey Computer”, wait briefly for the panel and then speak. The text goes to
+the field that has the focus at that moment. A pause of two seconds ends the
+dictation. If you say nothing for six seconds, HyprVoice discards it.
+
+- HyprVoice keeps the microphone open for this. macOS shows the orange dot meanwhile.
+- A small model in the app listens on your Mac. Until the activation word, no
+  sound is stored or sent. After that, the model in your settings applies, which
+  means the cloud for `openai` or Groq.
+- HyprVoice does not listen during a dictation, during sleep or while the
+  display is off.
+- With a Bluetooth microphone selected, the activation word stays off. An open
+  microphone would otherwise degrade the sound of the headphones all the time.
+
+The word is fixed. In our measurements, the model did not recognize other words
+reliably. It understood seven to eight of nine synthetic German voices and gave
+no false alarm in nine minutes of text read aloud. Loud surroundings and voices
+from loudspeakers can still trigger or disturb it.
+
 ## Temporary settings
 
 Choose **Settings → Dictation**. Change the speech model, spoken language,
-final period, mode and app language independently. Each selection overrides Lua
+final period, mode, activation word and app language independently. Each selection overrides Lua
 rules for all apps starting with the next dictation. Other rules remain
 in effect. Lua changes continue to load. **Back to Lua** or quitting discards
 your selection. The file stays unchanged. Downloaded models and personal
