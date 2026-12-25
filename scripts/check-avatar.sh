@@ -15,5 +15,9 @@ diff -r AvatarStage/addons "$bundle/Contents/Resources/Stage/addons"
 for language in en de fr es it; do
   plutil -extract NSMicrophoneUsageDescription raw -o - "$bundle/Contents/Resources/$language.lproj/InfoPlist.strings" >/dev/null
 done
+# A hardened app hears nothing without the first entitlement and does not reach BetterCam without the second.
+entitlements="$(codesign -d --entitlements - --xml "$bundle" 2>/dev/null)"
+[[ "$(plutil -extract 'com\.apple\.security\.device\.audio-input' raw -o - - <<<"$entitlements")" == true ]]
+[[ "$(plutil -extract 'com\.apple\.security\.application-groups.0' raw -o - - <<<"$entitlements")" == *.de.bettercam.camera ]]
 bash scripts/bundle-help.sh "$bundle" "$cli" | grep 'avatar scene set <scene>' >/dev/null
 echo "Verified avatar bundle, stage files, WebKit linkage and CLI."
