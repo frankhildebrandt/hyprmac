@@ -1,4 +1,5 @@
-/** The live pictures of BetterCam. The connection comes back by itself after every fault. */
+/** The live pictures of BetterCam. */
+import { connection } from '../connection.mjs'
 
 const kinds = { delta: 0, key: 1, setup: 2 }
 /** Bytes before the payload: its length and its kind. */
@@ -49,29 +50,10 @@ function decoding(show, fail) {
   }
 }
 
-const second = () => new Promise(done => setTimeout(done, 1000))
-
 /** show receives every picture. The answer ends the connection. */
-export function feed(url, show, { open = fetch, decode = decoding, pause = second } = {}) {
-  const stop = new AbortController(), { signal } = stop
-
-  async function watch() {
-    const response = await open(url, { signal }), reader = response.body.getReader()
-    const decoder = decode(show, () => reader.cancel()), read = packets(decoder.take)
-    try {
-      for (let next = await reader.read(); !next.done; next = await reader.read()) read(next.value)
-    } finally {
-      decoder.close()
-      reader.cancel().catch(() => {})
-    }
-  }
-
-  async function run() {
-    while (!signal.aborted) {
-      await watch().catch(() => {})
-      if (!signal.aborted) await pause()
-    }
-  }
-  run()
-  return () => stop.abort()
+export function feed(url, show, { decode = decoding, ...options } = {}) {
+  return connection(url, end => {
+    const decoder = decode(show, end)
+    return { read: packets(decoder.take), close: decoder.close }
+  }, options)
 }
