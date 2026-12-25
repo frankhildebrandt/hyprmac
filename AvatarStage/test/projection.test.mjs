@@ -14,7 +14,7 @@ function stage() {
   let finish
   const late = new Promise(resolve => { finish = () => resolve(texture) })
   const screen = display(scene, assert.fail, async source => source === 'late' ? late : texture)
-  return { scene, screen, finish, draw: (time, view) => screen.draw(time, new Vector3(), 1.5, { aspect: 1.6, ...view }) }
+  return { scene, screen, finish, draw: (time, view) => screen.draw(time, new Vector3(), { height: 1.5 }, { aspect: 1.6, ...view }) }
 }
 
 test('only an actual opening selects a projection, including the latest queued slide', () => {

@@ -4,6 +4,8 @@ import { MathUtils, Vector3 } from 'three'
 const { clamp, lerp, smoothstep } = MathUtils
 /** The glass reaches this far beyond the slide. */
 export const border = .075
+/** The space between the furniture of a figure and the slide. StageLayout.swift knows it too. */
+const clear = .1
 
 /**
  * The largest width and height, beside the figure and above it in windows narrower than tall. The large
@@ -18,15 +20,15 @@ export const sizes = {
 
 /**
  * Beside the figure, in a tall window above it. There it takes no more than the width that the camera can see in the
- * room. The result is relative to the figure's mark.
+ * room. The result is relative to the figure's mark. A figure with furniture reaches further than its arms.
  */
-export function place(aspect, ratio, side, figureHeight, name = 'normal', sight = Infinity) {
+export function place(aspect, ratio, side, { height: figureHeight, reach: figureReach = 0 }, name = 'normal', sight = Infinity) {
   const size = sizes[name]
   const sign = side === 'left' ? -1 : 1
   const above = aspect < size.tall, margin = size.margin ?? 1.14
   const width = Math.min(above ? Math.min(size.above, sight / margin - 2 * border) : size.beside, ratio * size.height)
   const height = width / ratio
-  const reach = .28 * figureHeight + .2 - (size.overlap ?? 0)
+  const reach = Math.max(.28 * figureHeight + .2, figureReach + clear) - (size.overlap ?? 0)
   const center = above
     ? new Vector3(0, figureHeight + .34 + height / 2, -.1)
     : new Vector3(sign * (reach + width / 2), Math.max(size.middle * figureHeight, size.bottom + height / 2), size.back)
@@ -37,8 +39,8 @@ const names = Object.keys(sizes)
 export const stepOf = name => Math.max(0, names.indexOf(name))
 
 /** The place between two neighbouring sizes, for a display that grows or shrinks. */
-export function placeAt(step, aspect, ratio, side, figureHeight, sight) {
-  const [from, to] = [Math.floor(step), Math.ceil(step)].map(i => place(aspect, ratio, side, figureHeight, names[i], sight))
+export function placeAt(step, aspect, ratio, side, figure, sight) {
+  const [from, to] = [Math.floor(step), Math.ceil(step)].map(i => place(aspect, ratio, side, figure, names[i], sight))
   return between(from, to, step % 1)
 }
 

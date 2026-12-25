@@ -73,7 +73,7 @@ async function galleryView(side = 'right') {
   screen.set({ source: 'slide', size: 'cinema', side, zoom: 1 })
   await screen.settled()
   const mark = new Vector3(), gallery = { minX: -5, maxX: 5, minZ: -1 }
-  for (const time of [0, 2]) screen.draw(time, mark, 1.5, { aspect: 16 / 9, room: gallery })
+  for (const time of [0, 2]) screen.draw(time, mark, { height: 1.5 }, { aspect: 16 / 9, room: gallery })
   const room = new Group(), plinth = new Mesh(new BoxGeometry(.42, .9, .42))
   plinth.position.set(sign * 1.7, .45, -1.5)
   const prop = new Mesh(new BoxGeometry(.65, 1.5, .15))

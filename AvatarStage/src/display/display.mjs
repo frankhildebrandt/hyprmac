@@ -74,7 +74,7 @@ export function display(scene, report, load, createCard) {
    * sight is the width that the camera can see in the room. A display above the figure steps out of a cropped
    * picture, because only its lower edge would be left of it. room holds the walking limits of the figure.
    */
-  function draw(time, mark, figureHeight, { aspect, sight, isCropped, room, projector }) {
+  function draw(time, mark, figure, { aspect, sight, isCropped, room, projector }) {
     housing = undefined
     request(time)
     const now = shown.at(time)
@@ -88,7 +88,7 @@ export function display(scene, report, load, createCard) {
       return
     }
     const step = grow(now.size, time)
-    const standing = texture => placeAt(step, aspect, ratioOf(texture), now.side, figureHeight, sight)
+    const standing = texture => placeAt(step, aspect, ratioOf(texture), now.side, figure, sight)
     const target = standing(now.texture)
     frame = now.outgoing ? between(standing(now.outgoing.texture), target, now.fraction) : target
     const present = appear(isCropped && frame.above ? 0 : 1, time)

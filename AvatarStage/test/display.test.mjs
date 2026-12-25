@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { margin } from '../src/cards/style.mjs'
-import { place, placeAt, stepOf, viewOf } from '../src/display/layout.mjs'
+import { border, place, placeAt, stepOf, viewOf } from '../src/display/layout.mjs'
 import { track } from '../src/display/track.mjs'
 
 const slide = (source, more = {}) =>
@@ -105,35 +105,42 @@ test('the arm shows a new slide for a moment, but not a new value or a smaller d
 test('the display keeps clear of the figure, beside it or above it', () => {
   for (const ratio of [.6, 1, 16 / 9, 3]) for (const height of [.9, 1.5, 1.9]) {
     for (const side of ['left', 'right']) {
-      const { center, width, sign } = place(1.5, ratio, side, height)
+      const { center, width, sign } = place(1.5, ratio, side, { height })
       assert.equal(sign, side === 'left' ? -1 : 1)
       assert.ok(sign * center.x - width / 2 > .45, 'beside ' + ratio)
-      const portrait = place(.6, ratio, side, height)
+      const portrait = place(.6, ratio, side, { height })
       assert.ok(portrait.center.y - portrait.height / 2 > height + .2, 'above ' + ratio)
     }
   }
 })
 
+test('the display leaves room for a figure with a desk', () => {
+  for (const size of ['normal', 'large']) for (const sign of [-1, 1]) {
+    const { center, width } = place(1.6, 16 / 9, sign < 0 ? 'left' : 'right', { height: 1.5, reach: .8 }, size)
+    assert.ok(sign * center.x - width / 2 > .8 + border)
+  }
+})
+
 test('the large display is a wall that stands behind the figure and never touches it', () => {
   for (const ratio of [4 / 3, 16 / 9]) for (const height of [.9, 1.5, 1.9]) {
-    const wall = place(1.6, ratio, 'right', height, 'large'), usual = place(1.6, ratio, 'right', height)
+    const wall = place(1.6, ratio, 'right', { height }, 'large'), usual = place(1.6, ratio, 'right', { height })
     assert.ok(wall.width > usual.width * 1.6 && wall.center.z < usual.center.z)
     assert.ok(wall.center.x - wall.width / 2 > .45 && wall.center.y - wall.height / 2 > .3)
-    const tall = place(.7, ratio, 'right', height, 'large')
-    assert.ok(tall.center.y - tall.height / 2 > height + .2 && tall.width > place(.7, ratio, 'right', height).width)
+    const tall = place(.7, ratio, 'right', { height }, 'large')
+    assert.ok(tall.center.y - tall.height / 2 > height + .2 && tall.width > place(.7, ratio, 'right', { height }).width)
   }
 })
 
 test('in the cinema the slide is far larger and the figure hides none of its text', () => {
   for (const height of [.9, 1.5, 1.9]) {
-    const cinema = place(1.6, 16 / 9, 'right', height, 'cinema'), wall = place(1.6, 16 / 9, 'right', height, 'large')
+    const cinema = place(1.6, 16 / 9, 'right', { height }, 'cinema'), wall = place(1.6, 16 / 9, 'right', { height }, 'large')
     assert.ok(cinema.width > wall.width * 1.6 && cinema.margin < wall.margin)
     const text = cinema.center.x - cinema.width / 2 + cinema.width * margin / 1920
     assert.ok(text > .28 * height, `${height}`)
   }
-  assert.deepEqual(placeAt(stepOf('large'), 1.6, 1, 'left', 1.5), place(1.6, 1, 'left', 1.5, 'large'))
-  const half = placeAt(1.5, 1.6, 16 / 9, 'right', 1.5).width
-  assert.ok(half > place(1.6, 16 / 9, 'right', 1.5, 'large').width && half < place(1.6, 16 / 9, 'right', 1.5, 'cinema').width)
+  assert.deepEqual(placeAt(stepOf('large'), 1.6, 1, 'left', { height: 1.5 }), place(1.6, 1, 'left', { height: 1.5 }, 'large'))
+  const half = placeAt(1.5, 1.6, 16 / 9, 'right', { height: 1.5 }).width
+  assert.ok(half > place(1.6, 16 / 9, 'right', { height: 1.5 }, 'large').width && half < place(1.6, 16 / 9, 'right', { height: 1.5 }, 'cinema').width)
 })
 
 test('a display that only changes its size stays open', () => {

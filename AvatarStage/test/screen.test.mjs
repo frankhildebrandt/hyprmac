@@ -16,11 +16,11 @@ function screen() {
     async use(source, time, side = 'right') {
       shown.set(source && { source, side, zoom: 1 })
       await shown.settled()
-      shown.draw(time, mark, 1.5, { aspect: 1.6 })
+      shown.draw(time, mark, { height: 1.5 }, { aspect: 1.6 })
     },
     /** The width of the room that the camera keeps for the display. */
     width(time) {
-      shown.draw(time, mark, 1.5, { aspect: 1.6 })
+      shown.draw(time, mark, { height: 1.5 }, { aspect: 1.6 })
       return shown.space.getSize(new Vector3()).x
     },
   }
@@ -55,7 +55,7 @@ test('the camera stays until most of a closing display has dissolved', async () 
 test('a display above the figure leaves a framing that would only show its edge', async () => {
   const set = screen()
   const at = (time, more) => {
-    set.shown.draw(time, mark, 1.5, { aspect: .5625, isCropped: true, ...more })
+    set.shown.draw(time, mark, { height: 1.5 }, { aspect: .5625, isCropped: true, ...more })
     return [set.isVisible, set.shown.attention.facing > 0]
   }
   await set.use('flat', 0)
@@ -72,7 +72,7 @@ test('a display that opens in a cropped picture never appears', async () => {
   shown.set({ source: 'flat', side: 'right', zoom: 1 })
   await shown.settled()
   for (const time of [1, 1.3, 3]) {
-    shown.draw(time, mark, 1.5, { aspect: .5625, isCropped: true })
+    shown.draw(time, mark, { height: 1.5 }, { aspect: .5625, isCropped: true })
     assert.equal(shown.attention.facing, 0)
   }
 })
@@ -98,7 +98,7 @@ test('new values reach the same card, another card replaces it', async () => {
   const shown = display(new Scene(), assert.fail, load, createCard)
   const show = (source, value, time) => {
     shown.set({ source, card: { value }, side: 'right', zoom: 1, focus: 1 })
-    shown.draw(time, mark, 1.5, { aspect: 1.6 })
+    shown.draw(time, mark, { height: 1.5 }, { aspect: 1.6 })
   }
   show('sales', 1, 0)
   show('sales', 2, 5)
@@ -106,6 +106,6 @@ test('new values reach the same card, another card replaces it', async () => {
   assert.equal(shown.attention.strength, 1)
   show('team', 3, 6)
   assert.equal(cards.length, 2)
-  shown.draw(20, mark, 1.5, { aspect: 1.6 })
+  shown.draw(20, mark, { height: 1.5 }, { aspect: 1.6 })
   assert.equal(cards[0].at(-1), 'gone')
 })

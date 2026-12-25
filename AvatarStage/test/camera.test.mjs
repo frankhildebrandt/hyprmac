@@ -117,7 +117,7 @@ test('in a small room everyone stays visible wherever the figure stands', () => 
 
 test('an upright display is never wider than a small room lets the camera see', () => {
   for (const size of [0, 1, 2]) {
-    const { center, width, height, margin } = placeAt(size, .5625, 16 / 9, 'right', 1.5, sight(3.6, .5625))
+    const { center, width, height, margin } = placeAt(size, .5625, 16 / 9, 'right', { height: 1.5 }, sight(3.6, .5625))
     const camera = new PerspectiveCamera(), view = framing(camera)
     const panel = { id: 'display', margin, box: new Box3().setFromCenterAndSize(center, new Vector3(width + 2 * border, height + 2 * border, .2)) }
     view.set('auto', 0, 3.6)
@@ -239,7 +239,7 @@ test('opening and closing a cinema slide keeps the figure steady between frames 
         screen.set(time === 2 ? { source: 'slide', size: 'cinema', side: 'right', zoom: 1 } : undefined)
         await screen.settled()
       }
-      screen.draw(time, middle, 1.5, { aspect })
+      screen.draw(time, middle, { height: 1.5 }, { aspect })
       const bottom = screen.space.isEmpty() ? 0 : footing(aspect) * voice.at(time)
       view.place(middle, time, aspect, 1.5, screen.boxes(), false, { bottom })
       camera.updateMatrixWorld()
