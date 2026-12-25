@@ -38,6 +38,10 @@ the peer's audit token and code signature on the separate socket
 `~/.hyprmac/voice/control.sock`. HyprMac alone keeps the AX objects. A single-use
 identifier binds insertion to the captured field.
 
+A [mode](HyprVoice.md#modes-for-the-finished-text) edits the finished transcript
+with Foundation Models, Translation or ChatGPT. HyprVoice fixes the available
+models when dictation starts. After any failure, the spoken text remains.
+
 HyprVoice checks the target app’s permission for [text before the cursor](HyprVoice.md#text-before-the-cursor)
 separately. After a confirmed start it can request up to 500 UTF-16 units
 once with the same identifier. HyprMac checks focus before and after the

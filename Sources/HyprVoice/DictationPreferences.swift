@@ -51,6 +51,18 @@ struct DictationPreferences: View {
           }
         }
         Divider()
+        field(text("Mode")) {
+          Picker("", selection: $setup.overrides.mode) {
+            Text(verbatim: "Lua · " + setup.settings.profile(for: "").startMode.title(text)).tag(
+              String?.none)
+            Text(verbatim: VoiceMode?.none.title(text)).tag(Optional(VoiceSettings.noMode))
+            ForEach(profile.modes) { mode in
+              Text(verbatim: Optional(mode).title(text)).tag(Optional(mode.id))
+                .disabled(setup.rewriter(mode, profile) == nil)
+            }
+          }
+        }
+        Divider()
         field(text("App language")) {
           Picker("", selection: $setup.overrides.language) {
             Text(verbatim: "Lua · " + (setup.settings.language?.rawValue ?? "macOS")).tag(
@@ -67,6 +79,14 @@ struct DictationPreferences: View {
         }
       }
       .padding(.horizontal, 15).preferenceCard()
+      if profile.modes.contains(where: { setup.rewriter($0, profile) == nil }) {
+        Text(
+          verbatim: text(
+            "Unavailable modes need Apple Intelligence, a language installed for translation or a ChatGPT sign-in."
+          )
+        )
+        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      }
       if let notice = setup.apiNotice(for: profile.model) {
         Label(notice, systemImage: "icloud")
           .foregroundStyle(.orange).font(.callout)

@@ -157,6 +157,7 @@ oder das MCP-Werkzeug `voice_status`.
 | `voice.status` | Liefert `phase` (`idle`, `listening` oder `transcribing`), `pendingCopy` und `confirmationRequired`. |
 | `voice.start` | Aufnahme im aktuellen Feld anfragen. |
 | `voice.stop` | Diktat abschließen und Text einfügen lassen. |
+| `voice.mode` | Zum nächsten [Modus](HyprVoice.md#modi-für-den-fertigen-text) dieses Diktats wechseln. |
 | `voice.copy` | Zurückgehaltenen Text lokal in die Zwischenablage kopieren. |
 | `voice.cancel` | Diktat, Hinweis oder zurückgehaltenen Text verwerfen. |
 | `voice.settings` | Einstellungen öffnen. |
@@ -181,12 +182,13 @@ Für `model` sind `apple`, `apple-dictation`, `whisper-tiny`, `whisper-base`, `w
 senden beim Loslassen, `openai-live` schon beim Sprechen. Die Schlüssel
 für OpenAI und Groq hinterlegst du ausschließlich in den App-Einstellungen.
 Weitere Einstellungen sind `locale` (etwa `de-DE`), `punctuation` (`keep`,
-`sentence`, `trim`), `rewrite` (`off`, `chatgpt`) und `language` (`de`, `en`, `fr`, `es`, `it`).
+`sentence`, `trim`), `rewrite` (`off`, `chatgpt`),
+`mode` (`off`, `proofread`, `english` oder ein eigener Modus) und `language` (`de`, `en`, `fr`, `es`, `it`).
 Für die [Wiedergabe beim Diktieren](HyprVoice.md#musik-und-videos-während-der-aufnahme)
 gibt es `playback` (`off`, `lower`, `pause`) und `playback_volume` (`0` bis `1`,
 standardmäßig `0.4`). Der Wert gilt auch bei unklarem Playerstatus im Modus `pause`.
 Bestätige Änderungen, Zurücksetzen und Downloadaktionen in den Einstellungen.
-Start, Abschluss und Kopieren über den Socket erfordern die lokale Bestätigung
+Start, Abschluss, Moduswechsel und Kopieren über den Socket erfordern die lokale Bestätigung
 im Overlay. `confirmationRequired` ist keine Erfolgsmeldung für die Aktion.
 Bei einer fehlerhaften Lua-Datei antwortet `voice.reload` mit Zeile und Grund,
 nie mit Quelltext oder Werten aus der Datei. Ist noch ein Diktat, ein Hinweis

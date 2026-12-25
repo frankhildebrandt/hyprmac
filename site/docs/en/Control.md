@@ -148,6 +148,7 @@ Use `hyprmacctl voice status` or the MCP tool
 | `voice.status` | Returns `phase` (`idle`, `listening` or `transcribing`), `pendingCopy` and `confirmationRequired`. |
 | `voice.start` | Request a recording in the current field. |
 | `voice.stop` | Finish dictation and insert the text. |
+| `voice.mode` | Switch to the next [mode](HyprVoice.md#modes-for-the-finished-text) of this dictation. |
 | `voice.copy` | Copy pending text to the local clipboard. |
 | `voice.cancel` | Discard the dictation, notice or pending text. |
 | `voice.settings` | Open settings. |
@@ -171,12 +172,13 @@ Options for `model` are `apple`, `apple-dictation`, `whisper-tiny`, `whisper-bas
 Both Groq models and `openai` send audio on release. `openai-live` streams
 audio as you speak. Enter the keys for OpenAI and Groq only in the app settings.
 Other settings are `locale` (such as `de-DE`), `punctuation` (`keep`,
-`sentence`, `trim`), `rewrite` (`off`, `chatgpt`) and `language` (`de`, `en`, `fr`, `es`, `it`).
+`sentence`, `trim`), `rewrite` (`off`, `chatgpt`),
+`mode` (`off`, `proofread`, `english` or your own mode) and `language` (`de`, `en`, `fr`, `es`, `it`).
 For [playback during dictation](HyprVoice.md#music-and-videos-during-recording),
 use `playback` (`off`, `lower`, `pause`) and `playback_volume` (`0` to `1`,
 default `0.4`). This level also applies if player status is unclear in `pause` mode.
 Confirm changes, resets and download actions in Settings.
-Starting, finishing and copying via the socket require local confirmation in
+Starting, finishing, switching the mode and copying via the socket require local confirmation in
 the overlay. `confirmationRequired` does not report successful completion.
 If the Lua file is faulty, `voice.reload` answers with the line and the reason,
 never with source text or values from the file. If a dictation, a notice or

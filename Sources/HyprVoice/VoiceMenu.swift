@@ -39,6 +39,7 @@ import HyprIPC
         keyEquivalent: "")
     }
     if phase == .listening { add(.stop) }
+    if state.canChangeMode { add(.mode) }
     if phase == .idle {
       if state.pending == nil { add(.start) } else { add(.copy) }
     }

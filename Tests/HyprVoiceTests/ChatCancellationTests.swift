@@ -49,7 +49,7 @@ func leavingThePageWhileModelsLoadKeepsTextCorrectionAvailable() async throws {
   route.path = "/v1/models"
   try await route.cancel(Task { await plan.refreshCatalog() })
   #expect(plan.failure == nil)
-  let correct = try #require(plan.proofreader(model: nil))
+  let correct = try #require(plan.rewriter("Correct", model: nil))
   #expect(try await correct("Hallo", { true }) == "Hallo Welt!")
 }
 
@@ -67,7 +67,7 @@ func leavingThePageWhileModelsLoadKeepsTextCorrectionAvailable() async throws {
   try await route.cancel(Task { await plan.signIn() })
   #expect(plan.failure == nil)
   #expect(plan.active?.id == (path == "/v1/models" ? "second" : "registered"))
-  #expect(plan.proofreader(model: nil) != nil)
+  #expect(plan.rewriter("Correct", model: nil) != nil)
 }
 
 @Test(.timeLimit(.minutes(1)), arguments: [ChatFailure.signIn, .storage]) @MainActor
@@ -104,7 +104,7 @@ func aRejectedSignInAfterItsCancellationKeepsTheActiveAccountUsable() async thro
   try await route.cancel(Task { await plan.signIn() })
   #expect(plan.failure == nil)
   #expect(plan.active?.id == "registered")
-  #expect(plan.proofreader(model: nil) != nil)
+  #expect(plan.rewriter("Correct", model: nil) != nil)
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor

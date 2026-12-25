@@ -39,7 +39,8 @@ let testEvents = """
   let models = try await service.models(access: "test-access")
   #expect(models.map(\.slug) == ["first", "last"])
   #expect(models.map(\.name) == ["First", "Last"])
-  let corrected = try await service.revise("hallo welt", model: "last", access: "test-access")
+  let corrected = try await service.revise(
+    "hallo welt", instructions: "Correct", model: "last", access: "test-access")
   #expect(corrected == "Hallo Welt!")
   #expect(paths == ["https://api.openai.com/v1/models", "https://api.openai.com/v1/responses"])
 }
@@ -54,7 +55,7 @@ let testEvents = """
   ] {
     let chat = ChatService { _ in ChatResponse(Data((partial + tail).utf8)) }
     await #expect(throws: ChatFailure.unavailable) {
-      try await chat.revise("Hello", model: "first", access: "sample")
+      try await chat.revise("Hello", instructions: "Correct", model: "first", access: "sample")
     }
   }
   for (status, failure) in [
@@ -66,7 +67,7 @@ let testEvents = """
       return ChatResponse(Data("{}".utf8), status: status)
     }
     await #expect(throws: failure) {
-      try await chat.revise("Hello", model: "first", access: "sample")
+      try await chat.revise("Hello", instructions: "Correct", model: "first", access: "sample")
     }
     #expect(count == 1)
   }
@@ -77,6 +78,6 @@ let testEvents = """
       ))
   }
   await #expect(throws: ChatFailure.limit) {
-    try await chat.revise("Hello", model: "first", access: "sample")
+    try await chat.revise("Hello", instructions: "Correct", model: "first", access: "sample")
   }
 }

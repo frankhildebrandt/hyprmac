@@ -21,7 +21,8 @@ import SwiftUI
   let setup = VoiceSetup()
   var monitor: OptionMonitor?
   var connecting: Task<Void, Never>?
-  var linkedOption: Bool?
+  var linkedKeys: [Bool]?
+  var translating: Task<Void, Never>?
   var firstLaunch = true
   var hold = HoldKey()
   var deferredReload = false
@@ -40,10 +41,7 @@ import SwiftUI
       runtime.playback.output = SystemOutput.current
       runtime.playback.transport = .system
       runtime.hasProposal = { [weak self] in self?.setup.proposal != nil }
-      runtime.proofreader = { [weak self] in
-        guard let setup = self?.setup else { return nil }
-        return setup.chat.proofreader(model: setup.overrides.chatModel)
-      }
+      runtime.rewriter = { [weak self] mode, profile in self?.setup.rewriter(mode, profile) }
       runtime.application = { [weak self] command in try self?.handle(command) }
       runtime.propose = { [weak self] args in
         try self?.setup.offer(args)
@@ -53,6 +51,7 @@ import SwiftUI
       setup.accessChanged = { [weak self] in self?.updateMonitor() }
       setup.settingsChanged = { [weak self] settings in
         self?.runtime.settings = settings
+        self?.prepareTranslations(settings)
         self?.present()
       }
       setup.reload = { [weak self] in self?.refresh() }

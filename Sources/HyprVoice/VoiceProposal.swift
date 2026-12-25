@@ -60,6 +60,7 @@ extension VoiceSetup {
       proposal = .context(
         ContextChange(bundle: args[1], mode: mode, previous: contexts.modes[args[1]]))
     } else if args.count == 3, args[0] == "voice.preference" {
+      if args[1] == "mode" { try settings.requireMode(args[2]) }
       var trial = overrides
       try trial.set(args[1], args[2])
       proposal = .setting(args[1], args[2])
@@ -117,6 +118,7 @@ extension VoiceOverrides {
     case "playback": playback = try PlaybackMode(value)
     case "playback_volume": playbackVolume = try PlaybackMode.volume(value)
     case "rewrite" where ["off", "chatgpt"].contains(value): rewrite = value == "chatgpt"
+    case "mode": mode = value
     default: throw CommandError("Invalid temporary voice setting")
     }
   }

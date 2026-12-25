@@ -2,7 +2,8 @@ import Foundation
 import HyprIPC
 
 enum DictationPacket: Codable, Sendable {
-  case configure(rightOption: Bool)
+  /// `modes` is only sent when Shift changes the mode. Then HyprMac may answer with `mode`.
+  case configure(rightOption: Bool, modes: Bool?)
   case ready(Bool)
   case capture
   case target(FieldTicket?)
@@ -12,7 +13,7 @@ enum DictationPacket: Codable, Sendable {
   case insert(UUID, String)
   case result(Bool)
   case discard
-  case start, stop, cancel
+  case start, stop, cancel, mode
 }
 
 extension LocalChannel {
@@ -61,16 +62,17 @@ extension LocalChannel {
 
   private func handle(_ packet: DictationPacket, from peer: LocalChannel) async {
     switch packet {
-    case .configure(let rightOption):
+    case .configure(let rightOption, let modes):
       option?.stop()
       option = nil
       let trusted = access.trusted()
       peer.post(.ready(trusted))
       if trusted && rightOption {
-        option = OptionMonitor { [weak peer, weak access] command in
+        option = OptionMonitor(modes: modes == true) { [weak peer, weak access] command in
           switch command {
           case .start: peer?.post(.start)
           case .stop: peer?.post(.stop)
+          case .mode: peer?.post(.mode)
           case .cancel:
             access?.cancelContext()
             peer?.post(.cancel)

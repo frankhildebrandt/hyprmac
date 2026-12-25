@@ -4,9 +4,9 @@ import HyprDictation
 import HyprIPC
 
 @MainActor package final class VoiceRuntime {
-  package typealias Proofreader =
+  package typealias Rewriter =
     @MainActor (String, @escaping @MainActor () async -> Bool) async throws -> String
-  package var proofreader: () -> Proofreader? = { nil }
+  package var rewriter: (VoiceMode, VoiceProfile) -> Rewriter? = { _, _ in nil }
   package let state = VoiceState()
   package var settings = VoiceSettings()
   package let playback = Playback()
@@ -57,6 +57,8 @@ import HyprIPC
     if action == .start {
       guard state.dictation.phase == .idle, state.pending == nil else { return }
       try execute(.start, held: true)
+    } else if action == .mode {
+      if owner != nil, owner == state.dictation.id { try execute(.mode) }
     } else if heldDuringOpen, opening != nil {
       abortOpen()
     } else if let owner, owner == state.dictation.id, state.dictation.phase == .listening {
@@ -123,8 +125,7 @@ import HyprIPC
         }
       })
     current = take
-    let correct = profile.rewrite && app.identified ? proofreader() : nil
-    state.usingChatGPT = correct != nil
+    let rewriters = offerModes(of: profile, for: app)
     operation = Task { [weak self, models = settings.local, credential, cloudSend] in
       do {
         try await input.collect(into: take) { level in
@@ -134,10 +135,12 @@ import HyprIPC
         guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
         else { return }
         let text = try await take.finish(process: { raw in
-          guard let correct, let self, self.state.dictation.id == id else { return raw }
-          // Speech is complete. Each optional correction request has its own network timeout.
+          guard let self, self.state.dictation.id == id, let mode = self.state.mode,
+            let rewrite = rewriters[mode.id]
+          else { return raw }
+          // Speech is complete. Each language model has its own timeout.
           self.deadline?.cancel()
-          return await self.revise(raw, with: correct, for: app, id: id)
+          return await self.revise(raw, as: mode, with: rewrite, for: app, id: id)
         }) { [weak self] wave, profile in
           if let credential {
             guard let self else { throw VoiceFailure.noTarget }
@@ -246,7 +249,8 @@ import HyprIPC
     current?.cancel()
     current = nil
     state.dictation.cancel()
-    state.usingChatGPT = false
+    state.modes = []
+    state.mode = nil
     owner = nil
     state.trace = VoiceTrace()
   }

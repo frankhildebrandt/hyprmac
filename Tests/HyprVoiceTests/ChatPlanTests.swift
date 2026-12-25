@@ -75,7 +75,7 @@ func rotatingAccessIsSavedBeforeUseAndRevokedEvenAfterAUsageLimit() async throws
   mock.expires = 1
   let plan = fixture.plan()
   await plan.signIn()
-  let correct = try #require(plan.proofreader(model: "last"))
+  let correct = try #require(plan.rewriter("Correct", model: "last"))
   let text = try await correct("Hallo", { true })
   #expect(text == "Hallo Welt!")
   let calls = mock.body.filter { $0["grant_type"] == "refresh_token" }
@@ -86,10 +86,10 @@ func rotatingAccessIsSavedBeforeUseAndRevokedEvenAfterAUsageLimit() async throws
   let restart = fixture.plan()
   restart.restore()
   mock.status = 429
-  let result = try #require(restart.proofreader(model: nil))
+  let result = try #require(restart.rewriter("Correct", model: nil))
   await #expect(throws: ChatFailure.limit) { try await result("Hello", { true }) }
   #expect(restart.failure == .limit)
-  #expect(restart.proofreader(model: nil) == nil)
+  #expect(restart.rewriter("Correct", model: nil) == nil)
   #expect(mock.paths.filter { $0 == "/v1/responses" }.count == 2)
   mock.status = 503
   await restart.signOut()
@@ -109,7 +109,7 @@ func aNewLoginCannotReceiveADictationBoundToAnOldSession() async throws {
   let mock = fixture.mock
   let plan = fixture.plan()
   await plan.signIn()
-  let correct = try #require(plan.proofreader(model: nil))
+  let correct = try #require(plan.rewriter("Correct", model: nil))
   await #expect(throws: CancellationError.self) { try await correct("Hello", { false }) }
   await plan.signOut()
   await plan.signIn()
@@ -127,7 +127,7 @@ func signInWithNoVisibleModelKeepsDictationLocal() async throws {
   #expect(plan.active?.canUsePlan == true)
   #expect(plan.models.isEmpty)
   #expect(plan.failure == .unavailable)
-  #expect(plan.proofreader(model: nil) == nil)
+  #expect(plan.rewriter("Correct", model: nil) == nil)
   #expect(!fixture.mock.paths.contains("/v1/responses"))
 }
 

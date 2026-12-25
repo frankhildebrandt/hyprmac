@@ -437,6 +437,7 @@ Neustart. Für dauerhafte Änderungen nutze die Deklarationen oben.
 | `"voice.status"` | Diktatstatus ohne Audio oder Text lesen. |
 | `"voice.start"` | Diktat bei HyprVoice anfragen und im Overlay bestätigen. |
 | `"voice.stop"` | Abschluss und Einfügen anfragen und im Overlay bestätigen. |
+| `"voice.mode"` | Zum nächsten Modus des laufenden Diktats wechseln. |
 | `"voice.cancel"` | Diktat verwerfen oder Rückfrage schließen. |
 | `"voice.copy"` | Lokales Kopieren im Overlay bestätigen. |
 | `"voice.settings"` | Einstellungen der laufenden Diktier-App öffnen. |
