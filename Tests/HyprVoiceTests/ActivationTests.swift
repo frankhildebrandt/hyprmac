@@ -73,26 +73,26 @@ private func decide(_ parts: (level: Double, seconds: Double)...) -> (SpeechPaus
 
 @Test(.timeLimit(.minutes(1))) @MainActor
 func theListenerReleasesTheMicrophoneBeforeItReportsTheWord() async throws {
-  let room = Room { _ in }
+  let room = Room { _, _ in }
   room.listener.heard = { [unowned room] in
     #expect(room.closed == room.opened)
     room.heard += 1
   }
-  room.listener.update(active: true)
-  room.listener.update(active: true)
+  room.listener.update(.standard)
+  room.listener.update(.standard)
   try await waitForVoice { room.heard == 1 }
   #expect(room.opened == 1)
-  room.listener.update(active: false)
-  room.listener.update(active: true)
+  room.listener.update(nil)
+  room.listener.update(.standard)
   try await waitForVoice { room.heard == 2 }
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor
 func theListenerStopsAtOnceAndReportsNothingAfterwards() async throws {
-  let room = Room { audio in for try await _ in audio {} }
-  room.listener.update(active: true)
+  let room = Room { _, audio in for try await _ in audio {} }
+  room.listener.update(.standard)
   try await waitForVoice { room.opened == 1 }
-  room.listener.update(active: false)
+  room.listener.update(nil)
   #expect(room.closed == 1)
   try await Task.sleep(for: .milliseconds(50))
   #expect(room.heard == 0)
@@ -101,10 +101,10 @@ func theListenerStopsAtOnceAndReportsNothingAfterwards() async throws {
 
 @Test(.timeLimit(.minutes(1))) @MainActor
 func aLostMicrophoneIsOpenedAgain() async throws {
-  let room = Room { _ in throw VoiceFailure.microphone }
-  room.listener.update(active: true)
+  let room = Room { _, _ in throw VoiceFailure.microphone }
+  room.listener.update(.standard)
   try await waitForVoice { room.opened >= 3 }
-  room.listener.update(active: false)
+  room.listener.update(nil)
   #expect(room.heard == 0)
 }
 
@@ -142,18 +142,24 @@ func aHeldDictationDoesNotEndWithSilence() async throws {
 }
 
 @Test @MainActor func theActivationWordIsOffUntilLuaOrTheSettingsTurnItOn() throws {
-  #expect(try !config("").activation)
-  #expect(try config("option('activation', 'on')").activation)
-  #expect(throws: CommandError.self) { try config("option('activation', 'Hey Jarvis')") }
+  #expect(try config("").activation == nil)
+  #expect(try config("option('activation', 'on')").activation == .standard)
+  #expect(try config("option('activation', 'Hey Axo')").activation?.text == "Hey Axo")
+  #expect(throws: CommandError.self) { try config("option('activation', 'Computer')") }
   #expect(throws: CommandError.self) { try config("app('chat', {activation='on'})") }
   let setup = VoiceSetup()
-  setup.settings = try config("option('activation', 'on')")
+  setup.settings = try config("option('activation', 'Hey Axo')")
   try setup.offer(["voice.preference", "activation", "off"])
-  #expect(setup.effective.activation)
+  #expect(setup.effective.activation?.text == "Hey Axo")
   setup.acceptChange()
-  #expect(!setup.effective.activation)
-  setup.resetOverrides()
-  #expect(setup.effective.activation)
+  #expect(setup.effective.activation == nil)
+  setup.overrides.activation = true
+  #expect(setup.effective.activation?.text == "Hey Axo")
+  setup.settings = try config("")
+  #expect(setup.effective.activation == .standard)
+  #expect(throws: CommandError.self) {
+    try setup.offer(["voice.preference", "activation", "Hey Axo"])
+  }
 }
 
 @Test @MainActor func theListenerOnlyWaitsWhileADictationCouldStart() throws {
@@ -165,4 +171,17 @@ func aHeldDictationDoesNotEndWithSilence() async throws {
   #expect(voice.canActivate)
   voice.state.pending = "Rest"
   #expect(!voice.canActivate)
+}
+
+@Test(.timeLimit(.minutes(1))) @MainActor
+func aChangedPhraseRestartsTheListener() async throws {
+  let room = Room { phrase, audio in
+    if phrase == .standard { for try await _ in audio {} }
+  }
+  room.listener.update(.standard)
+  try await waitForVoice { room.opened == 1 }
+  room.listener.update(try ActivationPhrase("Hey Axo"))
+  try await waitForVoice { room.heard == 1 }
+  #expect(room.opened == 2)
+  #expect(room.closed == 2)
 }

@@ -138,11 +138,14 @@ Individual words can still change before you release the key.
 ## Activation word
 
 Say **“Hey Computer”** to start a dictation without holding a key. The activation
-word is off until you turn it on in **Settings → Dictation** or in Lua.
+word is off until you turn it on in **Settings → Dictation** or in Lua. In Lua you
+can also choose your own words.
 
 ```lua
-option("activation", "on")
+option("activation", "Hey Axo")
 ```
+
+`"on"` stands for “Hey Computer”, `"off"` turns the activation word off.
 
 Say “Hey Computer”, wait briefly for the panel and then speak. The text goes to
 the field that has the focus at that moment. A pause of two seconds ends the
@@ -157,10 +160,30 @@ dictation. If you say nothing for six seconds, HyprVoice discards it.
 - With a Bluetooth microphone selected, the activation word stays off. An open
   microphone would otherwise degrade the sound of the headphones all the time.
 
-The word is fixed. In our measurements, the model did not recognize other words
-reliably. It understood seven to eight of nine synthetic German voices and gave
-no false alarm in nine minutes of text read aloud. Loud surroundings and voices
-from loudspeakers can still trigger or disturb it.
+### Your own activation word
+
+Use two to four words with at least six letters in total, without digits or
+punctuation. Umlauts and ß are allowed. HyprVoice refuses single or very short
+words, because they would start a dictation in normal conversations.
+
+Not every word works equally well. The model only knows English sounds, and
+HyprVoice derives them from the German spelling. This is how often it understood
+nine synthetic German voices:
+
+| Activation word | Recognized |
+| --- | --- |
+| Hey Computer | 7 to 8 of 9 |
+| Hey Axo | 4 to 7 of 9 |
+| Hey Jarvis | 2 of 9 |
+| Hey Hyper | 1 of 9 |
+
+There was no false alarm in a good nine minutes of text read aloud. Similar
+greetings can trigger HyprVoice, though. For “Hey Axo”, examples are the German
+“Hey Axel” and “Hey, exakt so”. Your voice may
+do better or worse, so try it. If HyprVoice rarely reacts, spell the word the way
+you say it, or pick one with clear consonants such as K, P, T or X. Loud
+surroundings and voices from loudspeakers can trigger or disturb the activation
+word.
 
 ## Temporary settings
 

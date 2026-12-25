@@ -16,8 +16,9 @@ xcrun swiftc -swift-version 6 -package-name HyprVoice -import-objc-header "$sdk/
   cmp first.txt second.txt
   if ./mock whisper de missing.wav failed.txt encoder decoder tokens.txt; then exit 1; fi
   test ! -f failed.txt
-  head -c 9600 /dev/zero | ./mock listen encoder decoder joiner tokens.txt
-  if head -c 6400 /dev/zero | ./mock listen encoder decoder joiner tokens.txt; then exit 1; fi
-  if ./mock listen encoder decoder </dev/null; then exit 1; fi
+  sounds=$'HH EY1\nHH AY1'
+  head -c 9600 /dev/zero | ./mock listen encoder decoder joiner tokens.txt "$sounds"
+  if head -c 6400 /dev/zero | ./mock listen encoder decoder joiner tokens.txt "$sounds"; then exit 1; fi
+  if ./mock listen encoder decoder joiner tokens.txt </dev/null; then exit 1; fi
 )
 echo "Verified Whisper, Parakeet, long audio and the activation word against the mock C API."

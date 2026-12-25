@@ -6616,72 +6616,72 @@
         }
       }
     },
-    "“Hey Computer”" : {
+    "“%@”" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Hey Computer”"
+            "value" : "“%@”"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Hey Computer“"
+            "value" : "„%@“"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Hey Computer »"
+            "value" : "« %@ »"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Hey Computer»"
+            "value" : "«%@»"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Hey Computer»"
+            "value" : "«%@»"
           }
         }
       }
     },
-    "Waiting for “Hey Computer”" : {
+    "Waiting for “%@”" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Waiting for “Hey Computer”"
+            "value" : "Waiting for “%@”"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wartet auf „Hey Computer“"
+            "value" : "Wartet auf „%@“"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En attente de « Hey Computer »"
+            "value" : "En attente de « %@ »"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esperando «Hey Computer»"
+            "value" : "Esperando «%@»"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In attesa di «Hey Computer»"
+            "value" : "In attesa di «%@»"
           }
         }
       }

@@ -36,16 +36,15 @@ extension VoiceHost {
       return (microphone.start(), { microphone.stop() })
     }
     let engine = ActivationEngine()
-    activation.spot = { try await engine.wait(in: $0) }
+    activation.spot = { try await engine.wait(for: $0, in: $1) }
     activation.heard = { [weak self] in self?.startHandsFree() }
   }
 
   func updateActivation() {
-    let active =
-      awake && setup.effective.activation && setup.microphone && setup.hasAccess
-      && runtime.canActivate
-    activation.update(active: active)
-    runtime.state.awaitsWord = active && !Microphone.defaultIsWireless
+    let ready = awake && setup.microphone && setup.hasAccess && runtime.canActivate
+    let phrase = ready ? setup.effective.activation : nil
+    activation.update(phrase)
+    runtime.state.awaited = Microphone.defaultIsWireless ? nil : phrase
   }
 
   private func startHandsFree() {

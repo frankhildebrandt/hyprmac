@@ -70,7 +70,7 @@ package struct VoiceSettings: Sendable {
 
   private var names: [String: [String: String]] = [:]
   package internal(set) var modes = VoiceMode.builtIn
-  package internal(set) var activation = false
+  package internal(set) var activation: ActivationPhrase?
   package internal(set) var words: [VoiceWord] = []
   var sharingPaused = false
   private(set) var contextApps: Set<String> = []
@@ -255,9 +255,12 @@ extension VoiceSettings {
     return LuaFault.at(line, "Shortcut unavailable")
   }
 
-  static func activation(_ value: String) throws -> Bool {
-    guard ["on", "off"].contains(value) else { throw CommandError("Expected on or off") }
-    return value == "on"
+  private static func activation(_ value: String) throws -> ActivationPhrase? {
+    switch value {
+    case "off": nil
+    case "on": .standard
+    default: try ActivationPhrase(value)
+    }
   }
 
   static let modeKeyName = "rightalt+shift"

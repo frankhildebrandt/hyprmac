@@ -10,7 +10,9 @@ struct ActivationEngine: Sendable {
     model = bundle.bundleURL.appending(path: "Contents/Resources/ActivationWord")
   }
 
-  @concurrent func wait(in audio: ActivationListener.Audio) async throws {
+  @concurrent func wait(for phrase: ActivationPhrase, in audio: ActivationListener.Audio)
+    async throws
+  {
     let task = Process()
     let sound = Pipe()
     task.executableURL = engine
@@ -19,6 +21,7 @@ struct ActivationEngine: Sendable {
       + ["encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt"].map {
         model.appending(path: $0).path
       }
+      + [phrase.sounds.joined(separator: "\n")]
     task.environment = [:]
     task.standardInput = sound
     task.standardOutput = FileHandle.nullDevice

@@ -69,7 +69,7 @@ void SherpaOnnxFreeWave(const SherpaOnnxWave *w) {
 static int blocks;
 static int decoded;
 static const SherpaOnnxKeywordResult silence = {.keyword = ""};
-static const SherpaOnnxKeywordResult word = {.keyword = "HEY_COMPUTER"};
+static const SherpaOnnxKeywordResult word = {.keyword = "HEARD"};
 
 const SherpaOnnxKeywordSpotter *SherpaOnnxCreateKeywordSpotter(
     const SherpaOnnxKeywordSpotterConfig *config) {
@@ -79,6 +79,7 @@ const SherpaOnnxKeywordSpotter *SherpaOnnxCreateKeywordSpotter(
   assert(!strcmp(model->transducer.joiner, "joiner"));
   assert(!strcmp(model->tokens, "tokens.txt"));
   assert(!strcmp(model->provider, "cpu"));
+  assert(!strcmp(config->keywords_buf, "HH EY1 @HEARD\nHH AY1 @HEARD\n"));
   assert((size_t)config->keywords_buf_size == strlen(config->keywords_buf));
   return (const SherpaOnnxKeywordSpotter *)&marker;
 }

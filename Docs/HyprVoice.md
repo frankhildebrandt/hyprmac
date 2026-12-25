@@ -143,11 +143,13 @@ Einzelne Wörter können sich bis zum Loslassen noch ändern.
 
 Mit **„Hey Computer“** beginnst du ein Diktat, ohne eine Taste zu halten. Das
 Aktivierungswort ist aus, bis du es unter **Einstellungen → Diktat** oder in Lua
-einschaltest.
+einschaltest. In Lua kannst du auch eigene Worte festlegen.
 
 ```lua
-option("activation", "on")
+option("activation", "Hey Axo")
 ```
+
+`"on"` steht für „Hey Computer“, `"off"` schaltet das Aktivierungswort aus.
 
 Sag „Hey Computer“, warte kurz auf die Anzeige und sprich dann. Der Text landet
 in dem Feld, das in diesem Moment den Fokus hat. Zwei Sekunden Pause beenden das
@@ -162,10 +164,30 @@ Diktat. Sagst du sechs Sekunden lang nichts, verwirft HyprVoice es.
 - Ist ein Bluetooth-Mikrofon ausgewählt, bleibt das Aktivierungswort aus. Ein offenes
   Mikrofon würde den Klang der Kopfhörer sonst die ganze Zeit verschlechtern.
 
-Das Wort steht fest. Andere Wörter erkannte das Modell in unseren Messungen
-nicht zuverlässig. Von neun synthetischen deutschen Stimmen verstand es sieben
-bis acht, in neun Minuten vorgelesenem Text gab es keinen Fehlalarm. Laute
-Umgebungen und Stimmen aus Lautsprechern können es trotzdem auslösen oder stören.
+### Eigenes Aktivierungswort
+
+Nimm zwei bis vier Wörter mit zusammen mindestens sechs Buchstaben, ohne Ziffern
+und Satzzeichen. Umlaute und ß sind erlaubt. Einzelne oder sehr kurze Wörter lehnt
+HyprVoice ab, weil sie im normalen Gespräch ein Diktat starten würden.
+
+Nicht jedes Wort klappt gleich gut. Das Modell kennt nur englische Laute, und
+HyprVoice leitet sie aus der Schreibweise ab. So oft verstand es neun
+synthetische deutsche Stimmen:
+
+| Aktivierungswort | Erkannt |
+| --- | --- |
+| Hey Computer | 7 bis 8 von 9 |
+| Hey Axo | 4 bis 7 von 9 |
+| Hey Jarvis | 2 von 9 |
+| Hey Hyper | 1 von 9 |
+
+In gut neun Minuten vorgelesenem Text gab es dabei keinen Fehlalarm. Ähnlich
+klingende Anreden können HyprVoice aber auslösen, bei „Hey Axo“ zum Beispiel
+„Hey Axel“ oder „Hey, exakt so“. Deine Stimme
+kann besser oder schlechter abschneiden, probiere es also aus. Reagiert HyprVoice
+selten, schreib das Wort so, wie du es sprichst, oder nimm eines mit deutlichen
+Mitlauten wie K, P, T oder X. Laute Umgebungen und Stimmen aus Lautsprechern
+können das Aktivierungswort auslösen oder stören.
 
 ## Temporäre Einstellungen
 

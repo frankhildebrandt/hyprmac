@@ -7,6 +7,7 @@ bind("rightalt", "voice.hold")
 -- bind("rightalt+shift", "voice.mode")
 
 -- Say "Hey Computer" to dictate without a key. Keeps the microphone open and listens on this Mac.
+-- Two to four words of your own work too, for example "Hey Axo".
 -- option("activation", "on")
 
 -- Recognition language. Omit to use the current locale.

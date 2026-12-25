@@ -40,7 +40,8 @@ identifier binds insertion to the captured field.
 
 For the [activation word](HyprVoice.md#activation-word), `ActivationListener` passes
 the sound to the local speech process, which ends when it hears the word. Only
-then does the dictation open its own microphone. `SpeechPause` replaces the
+then does the dictation open its own microphone. `PhraseSounds` turns the spelling
+into the sounds of the model. `SpeechPause` replaces the
 release of the key.
 
 A [mode](HyprVoice.md#modes-for-the-finished-text) edits the finished transcript

@@ -3,25 +3,14 @@ import Foundation
 /// Reads 16 kHz PCM16 from standard input and ends with status 0 once it hears the phrase.
 /// The sound stays in this process and nothing is stored.
 enum ActivationWord {
-  /// German speakers say both parts in several ways. All of them passed the same measurements.
-  private static let phrase: String = {
-    let vowels = ["AH0", "AO1", "AA0"]
-    let glides = ["Y UW1", "UW1"]
-    let endings = ["ER0", "AH0"]
-    var lines: [String] = []
-    for hey in ["HH EY1", "HH AY1"] {
-      for vowel in vowels {
-        for glide in glides {
-          for ending in endings { lines.append("\(hey) K \(vowel) M P \(glide) T \(ending)") }
-        }
-      }
+  /// Expects encoder, decoder, joiner, tokens and one line of sounds per way to say the phrase.
+  /// Score and threshold come from measurements with German voices and similar sentences.
+  static func listen(_ arguments: ArraySlice<String>) throws {
+    guard arguments.count == 5, let sounds = arguments.last, !sounds.isEmpty else {
+      throw Failure.arguments
     }
-    return lines.map { $0 + " @HEY_COMPUTER\n" }.joined()
-  }()
-
-  static func listen(_ files: ArraySlice<String>) throws {
-    guard files.count == 4 else { throw Failure.arguments }
-    let paths = files.map { strdup($0) } + [strdup("cpu"), strdup(phrase)]
+    let phrase = sounds.split(separator: "\n").map { $0 + " @HEARD\n" }.joined()
+    let paths = arguments.dropLast().map { strdup($0) } + [strdup("cpu"), strdup(phrase)]
     defer { for path in paths { free(path) } }
     var config = SherpaOnnxKeywordSpotterConfig()
     config.feat_config.sample_rate = 16_000
@@ -34,8 +23,8 @@ enum ActivationWord {
     config.model_config.num_threads = 1
     config.max_active_paths = 4
     config.num_trailing_blanks = 1
-    config.keywords_score = 2
-    config.keywords_threshold = 0.15
+    config.keywords_score = 1.5
+    config.keywords_threshold = 0.2
     config.keywords_buf = UnsafePointer(paths[5])
     config.keywords_buf_size = Int32(phrase.utf8.count)
     guard let spotter = SherpaOnnxCreateKeywordSpotter(&config) else { throw Failure.configuration }

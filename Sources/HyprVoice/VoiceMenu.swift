@@ -18,7 +18,7 @@ import HyprIPC
       switch phase {
       case .idle:
         setup.faultyPage != nil
-          ? "exclamationmark.triangle" : state.awaitsWord ? "waveform.badge.mic" : "waveform"
+          ? "exclamationmark.triangle" : state.awaited != nil ? "waveform.badge.mic" : "waveform"
       case .listening: "mic.fill"
       case .transcribing: "waveform.circle"
       }

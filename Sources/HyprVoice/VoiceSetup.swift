@@ -42,7 +42,9 @@ import Observation
     config.local.choice = overrides.model
     if let choice = overrides.model, choice.engine == .whisper { config.local.whisperSize = choice }
     if let language = overrides.language { config.language = language }
-    if let activation = overrides.activation { config.activation = activation }
+    if let active = overrides.activation {
+      config.activation = active ? config.activation ?? .standard : nil
+    }
     return config
   }
   /// The settings page that explains a damaged file.

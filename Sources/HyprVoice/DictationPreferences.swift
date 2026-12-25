@@ -65,9 +65,9 @@ struct DictationPreferences: View {
         Divider()
         field(text("Activation word")) {
           Picker("", selection: $setup.overrides.activation) {
-            Text(verbatim: "Lua · " + text(setup.settings.activation ? "“Hey Computer”" : "Off"))
+            Text(verbatim: "Lua · " + (setup.settings.activation.map(quoted) ?? text("Off")))
               .tag(Bool?.none)
-            Text(verbatim: text("“Hey Computer”")).tag(Optional(true))
+            Text(verbatim: quoted(setup.settings.activation ?? .standard)).tag(Optional(true))
             Text(verbatim: text("Off")).tag(Optional(false))
           }
         }
@@ -88,7 +88,7 @@ struct DictationPreferences: View {
         }
       }
       .padding(.horizontal, 15).preferenceCard()
-      if setup.effective.activation {
+      if setup.effective.activation != nil {
         Text(
           verbatim: text(
             "HyprVoice keeps the microphone open and listens on this Mac. A pause ends the dictation."
@@ -128,6 +128,8 @@ struct DictationPreferences: View {
       }
     }
   }
+
+  private func quoted(_ phrase: ActivationPhrase) -> String { text("“%@”", phrase.text) }
 
   private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content)
     -> some View

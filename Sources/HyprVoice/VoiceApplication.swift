@@ -106,7 +106,7 @@ import SwiftUI
   func applicationWillTerminate(_ notification: Notification) {
     NSWorkspace.shared.notificationCenter.removeObserver(self)
     runtime.changed = {}
-    activation.update(active: false)
+    activation.update(nil)
     connecting?.cancel()
     setup.cancelDownload()
     runtime.link?.ended = {}
