@@ -854,8 +854,8 @@ In the Lua file, `voice({ … })` without `figure` applies to all of them. An en
 `figure` changes only what it names:
 
 ```lua
-voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "en-GB" })
-voice({ figure = "tin-robot", voice = "Fenrir", style = "tinny and brief" })
+voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE" })
+voice({ figure = "tin-robot", voice = "Fenrir", style = "blechern und knapp" })
 ```
 
 If a slide changes the figure with `["avatar.use", "tin-robot"]`, that figure's voice speaks
