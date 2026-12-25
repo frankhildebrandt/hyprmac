@@ -1,45 +1,9 @@
 import AppKit
 import Foundation
 import HyprAvatarControl
-import HyprIPC
 import Testing
 
 @testable import HyprAvatarApp
-
-/// Plays the part of BetterCam: it sends a red person again and again to whoever connects.
-private final class FakeBetterCam: Sendable {
-  let socket = URL(filePath: "/tmp/live-\(UUID().uuidString.prefix(8)).sock")
-  /// Yields true for every connection and false when it ends.
-  let viewers: AsyncStream<Bool>
-  private let descriptor: Int32
-
-  init() throws {
-    let (viewers, continuation) = AsyncStream<Bool>.makeStream()
-    self.viewers = viewers
-    let descriptor = try LocalSocket.open(socket.path, listening: true)
-    self.descriptor = descriptor
-    listen(descriptor, 4)
-    Thread.detachNewThread {
-      while case let viewer = accept(descriptor, nil, nil), viewer >= 0 {
-        LocalSocket.configure(viewer)
-        continuation.yield(true)
-        while Self.send(redPersonLive, to: viewer) { usleep(50_000) }
-        close(viewer)
-        continuation.yield(false)
-      }
-    }
-  }
-
-  private static func send(_ data: Data, to viewer: Int32) -> Bool {
-    data.withUnsafeBytes { write(viewer, $0.baseAddress, $0.count) } == data.count
-  }
-
-  func stop() {
-    shutdown(descriptor, SHUT_RDWR)
-    close(descriptor)
-    unlink(socket.path)
-  }
-}
 
 @MainActor private struct LiveStage {
   let camera: FakeBetterCam
@@ -51,8 +15,8 @@ private final class FakeBetterCam: Sendable {
     let folder = StageFiles.bundledAddons(of: files).appending(path: "live")
     let manifest = try AddonFolder(folder, isBundled: true).manifest
     addons = [manifest.id: Addon(manifest: manifest, revision: 0)]
-    camera = try FakeBetterCam()
-    stage = StageView(files: files, camera: camera.socket)
+    camera = try FakeBetterCam("stage.sock", sends: redPersonLive)
+    stage = StageView(files: files, betterCam: camera.folder)
   }
 
   func state(_ figure: String) throws -> StageState {

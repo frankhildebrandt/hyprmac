@@ -5,6 +5,7 @@ import { hearing } from '../speech/hearing.mjs'
 import { speaker } from '../speech/speaker.mjs'
 import { effort, gestureAt } from './gestures.mjs'
 import { idle } from './idle.mjs'
+import { mirror, mirrored } from './mirror.mjs'
 import { moods, temper } from './mood.mjs'
 import { comeHome, fading, pastime } from './pastime.mjs'
 import { add, blend, bounded, rest, scaled } from './pose.mjs'
@@ -17,7 +18,7 @@ const crossfade = .22
 const placeOf = ({ x, z, yaw }) => [x, z, yaw].join('/')
 
 export function performer() {
-  const isNew = cues(), speech = speaker(), ear = hearing(), mood = temper()
+  const isNew = cues(), speech = speaker(), ear = hearing(), mood = temper(), face = mirror()
   let route = walk({ x: 0, z: 0, yaw: 0 }, { x: 0, z: 0, yaw: 0 })
   let mark, gesture, before = rest, departed = 0, started = 0, home, leisure, leisureStart = 0, ending
 
@@ -88,11 +89,12 @@ export function performer() {
   /** A feeling is an offset that passes, for example the answer to a notice. */
   function at(time, feeling = {}) {
     const step = withAct(stepAt(time), time), own = step.gesture
-    const busy = own ? effort(own.name, own.seconds) : effort(gesture?.name, time - started), words = speech.at(time), heard = ear.at(time)
-    const calm = (1 - busy) * (1 - step.stride) * (1 - Math.max(words?.strength ?? 0, heard?.strength ?? 0))
+    const busy = own ? effort(own.name, own.seconds) : effort(gesture?.name, time - started), words = speech.at(time), heard = ear.at(time), seen = face.at(time)
+    const calm = (1 - busy) * (1 - step.stride) * (1 - Math.max(words?.strength ?? 0, heard?.strength ?? 0, seen?.strength ?? 0))
     const quiet = [idle(time, calm), mood.at(time), feeling, gait(step), seated(step), scaled(moods.happy, step.smile ?? 0)].reduce(add, blended(time))
-    const pose = [words, heard].filter(Boolean).reduce((pose, voice) => add(pose, talk(voice, busy)), quiet)
-    return { pose: { ...bounded(pose), visemes: words?.visemes ?? heard?.visemes ?? {} }, step, busy, words }
+    const spoken = [words, heard].filter(Boolean).reduce((pose, voice) => add(pose, talk(voice, busy)), quiet)
+    const visemes = words?.visemes ?? heard?.visemes ?? {}
+    return { pose: { ...bounded(mirrored(spoken, seen)), visemes }, step, busy, words, mirroring: seen?.strength ?? 0 }
   }
-  return { set, roam, hear, at }
+  return { set, roam, hear, follow: face.follow, at }
 }

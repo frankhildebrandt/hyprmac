@@ -28,12 +28,12 @@ import WebKit
   private var unheard: [String: Double]?
   private var isHearing = false
 
-  /// Whether somebody can see the stage. The camera of the live figure is off without it.
+  /// Whether somebody can see the stage. The camera is off without it.
   var isOpen = true { didSet { followCamera() } }
 
-  init(files: URL, addons: URL? = nil, pictures: URL? = nil, camera: URL? = nil) {
+  init(files: URL, addons: URL? = nil, pictures: URL? = nil, betterCam: URL? = nil) {
     self.files = StageFiles(
-      directory: files, addons: addons, pictures: pictures, camera: camera)
+      directory: files, addons: addons, pictures: pictures, betterCam: betterCam)
     let configuration = WKWebViewConfiguration()
     // A covered stage would otherwise fall behind the live camera.
     configuration.preferences.inactiveSchedulingPolicy = .none
@@ -72,8 +72,14 @@ import WebKit
   /// Passes on the pictures of BetterCam for the live figure.
   var camera: LiveCamera { files.camera }
 
+  /// Passes on the movements of the person whom the figure mirrors.
+  var face: LiveCamera { files.face }
+
+  /// The live figure already is the person.
   private func followCamera() {
-    camera.want(isOpen && current?.figure.addon == AddonManifest.live)
+    let isLive = current?.figure.addon == AddonManifest.live
+    camera.want(isOpen && isLive)
+    face.want(isOpen && !isLive && current?.mirror == true)
   }
 
   func show(_ state: StageState) {

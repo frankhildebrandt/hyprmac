@@ -94,6 +94,11 @@ through a Unix socket in the shared app group folder. `LiveCamera` passes the by
 demand: BetterCam keeps the camera on for as long as it lasts. BetterCam checks the bundle ID, team and hardened
 runtime of the receiver, so `scripts/build.sh` signs HyprAvatar with `Avatar/HyprAvatar.entitlements`.
 
+For [Mirror Me](HyprAvatar.md#mirror-me), BetterCam finds the face by itself and sends one line of JSON with five
+numbers for each picture through a second socket. It goes through `LiveCamera` as well, at `avatar://stage/face`.
+`src/motion/mirror.mjs` turns it into the pose of the figure. Like the mouth shapes of the microphone, the movements
+are not part of the state of the stage, which only says whether the mode is on.
+
 Swift also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud, the
 Gemini API or ElevenLabs. The keys stay in the keychain. [Own voices](AvatarTalks.md#own-voices) come through
 the app server of Codex, which has its own sign-in. To [watch a project](HyprAvatar.md#watch-a-project),

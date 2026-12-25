@@ -5,6 +5,7 @@ import { encoderOf } from './film/encoder.mjs'
 import { film } from './film/film.mjs'
 import { pages } from './film/page.mjs'
 import { loadingSign } from './loading.mjs'
+import { faces } from './motion/faces.mjs'
 import { stage } from './stage.mjs'
 
 const canvas = document.querySelector('canvas'), waitFor = loadingSign(document.querySelector('#loading'))
@@ -29,6 +30,9 @@ const live = stage(canvas, report, measured)
 /** Seconds that cuts have skipped. */
 let skipped = 0
 const now = () => performance.now() / 1000 + skipped
+
+/** The movements of the person whom the figure mirrors. They are not part of the state, because they change all the time. */
+const face = faces('avatar://stage/face', movement => live.follow(movement, now()))
 
 const fit = () => live.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2))
 
@@ -65,6 +69,7 @@ async function complete(time) {
  * by now, and changes begin as soon as everything has loaded.
  */
 async function show(state) {
+  face.set(state.mirror)
   while (cutting) await cutting
   const time = now(), isCut = scenes.isCut(state)
   let shown

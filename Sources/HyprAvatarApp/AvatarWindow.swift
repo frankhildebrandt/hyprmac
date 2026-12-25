@@ -9,8 +9,8 @@ import HyprWindowing
   let stage: StageView
   private let window: NSWindow
 
-  init(files: URL, addons: URL, pictures: URL, camera: URL?, remembersFrame: Bool) {
-    stage = StageView(files: files, addons: addons, pictures: pictures, camera: camera)
+  init(files: URL, addons: URL, pictures: URL, betterCam: URL?, remembersFrame: Bool) {
+    stage = StageView(files: files, addons: addons, pictures: pictures, betterCam: betterCam)
     window = NSWindow(
       contentRect: CGRect(x: 0, y: 0, width: 960, height: 640),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
@@ -34,6 +34,7 @@ import HyprWindowing
     ]
     message["stageError"] = stage.problem
     message["liveCamera"] = stage.camera.phase?.rawValue
+    message["mirrorCamera"] = stage.face.phase?.rawValue
     message["addonErrors"] = stage.addonErrors
     return message
   }

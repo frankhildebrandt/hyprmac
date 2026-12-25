@@ -852,6 +852,9 @@ Spricht die Figur selbst mit `avatar.say`, hört sie solange nicht zu, damit sie
 der App. Fehlt das Mikrofon oder die Erlaubnis, endet er ebenfalls, und ein Hinweis nennt den
 Grund. Ein [Film](#film) bewegt die Lippen nur zu den Worten seiner Folien.
 
+Mit [Mach mich nach](HyprAvatar.md#mach-mich-nach) übernimmt die Figur dazu deinen Kopf, dein Blinzeln und dein
+Lächeln.
+
 ## Stimme
 
 Die Figur spricht mit einem Sprachmodell von Google, mit einer Stimme aus deinem Konto bei

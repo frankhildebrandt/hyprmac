@@ -139,6 +139,10 @@ extension StageActions {
     StageAction(
       text("Lips Follow the Microphone"), .microphone, "toggle", isOn: state.microphone == true)
   }
+
+  var mirror: StageAction {
+    StageAction(text("Mirror Me"), .mirror, "toggle", isOn: state.mirror == true)
+  }
 }
 
 /// The talk, the display and what they look like.

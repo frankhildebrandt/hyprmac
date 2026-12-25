@@ -21,8 +21,8 @@ const nearest = .45, attempts = 12
 export const fading = .5
 
 /** Never during a talk or a film of it, nor while somebody may speak through the figure. Only in the usual framing, because the figure would walk out of the others. */
-export const hasTime = ({ speech, microphone, display, deck, notices, camera }) =>
-  !(speech || microphone || display || deck || notices?.length) && camera === 'auto'
+export const hasTime = ({ speech, microphone, mirror, display, deck, notices, camera }) =>
+  !(speech || microphone || mirror || display || deck || notices?.length) && camera === 'auto'
 
 /** The same questions always get the same answers from 0 to 1. */
 const chance = (...numbers) =>

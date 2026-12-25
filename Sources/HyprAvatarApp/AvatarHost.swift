@@ -74,7 +74,7 @@ import HyprWindowing
     studio = FilmStudio(files: files, addons: environment.addons, pictures: environment.root)
     window = AvatarWindow(
       files: files, addons: environment.addons, pictures: environment.root,
-      camera: environment.session == nil ? LiveCamera.betterCam : nil,
+      betterCam: environment.session == nil ? LiveCamera.betterCam : nil,
       remembersFrame: environment.session == nil)
   }
 
@@ -87,7 +87,9 @@ import HyprWindowing
       return NSApp.terminate(nil)
     }
     window.stage.failed = { [weak self] in self?.console.report($0) }
-    window.stage.camera.changed = { [weak self] in self?.runtime.cameraChanged($0) }
+    for feed in [window.stage.camera, window.stage.face] {
+      feed.changed = { [weak self] in self?.runtime.cameraChanged($0) }
+    }
     window.stage.measured = { [weak self] in self?.runtime.measured($0, $1) }
     window.show()
     tiling.start()

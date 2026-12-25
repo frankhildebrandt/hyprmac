@@ -22,6 +22,7 @@ struct SpeechPanel: View {
         button(stage.silence, "stop.fill")
       }
       button(stage.microphone, stage.microphone.isOn ? "mic.fill" : "mic.slash")
+      button(stage.mirror, "face.smiling")
     }
   }
 

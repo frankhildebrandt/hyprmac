@@ -57,6 +57,7 @@ bind("pageup", "avatar.deck.go", "previous")
 -- bind("cmd+shift+p", "avatar.film.export", '{"file":"/Users/me/Documents/talk.pdf"}') -- its slides
 -- bind("cmd+d", "avatar.console", "toggle") -- the director's console
 -- bind("cmd+shift+m", "avatar.microphone", "toggle") -- lips follow your voice
+-- bind("cmd+shift+f", "avatar.mirror", "toggle") -- the figure moves its head like you
 bind("cmd+0", "avatar.scene.reset")
 bind("cmd+q", "avatar.quit")
 

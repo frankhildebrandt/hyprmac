@@ -55,6 +55,8 @@ struct StageState: Codable, Equatable, Sendable {
   private(set) var voice: Voice?
   /// The figure follows the voice in the microphone. Missing while it is off.
   var microphone: Bool?
+  /// The figure does what the person in front of the camera does. Missing while it is off.
+  var mirror: Bool?
   var camera: CameraShot
   /// The named light, as long as no single scene change has altered it.
   var light: String?
@@ -104,8 +106,8 @@ struct StageState: Codable, Equatable, Sendable {
     case .setNotice: _ = try notify(NoticePatch(args[1]))
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
-    case .status, .say, .silence, .microphone, .console, .listVoices, .setVoice, .createVoice,
-      .askForVoiceKey, .connectVoices,
+    case .status, .say, .silence, .microphone, .mirror, .console, .listVoices, .setVoice,
+      .createVoice, .askForVoiceKey, .connectVoices,
       .resetScene,
       .setPhoto,
       .removePhoto,
@@ -173,7 +175,7 @@ struct StageState: Codable, Equatable, Sendable {
   /// Bring a saved scene up to date with the lights and add-ons of today. The microphone and the camera wait until
   /// somebody turns them on again.
   mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
-    (notices, speech, microphone) = (nil, nil, nil)
+    (notices, speech, microphone, mirror) = (nil, nil, nil, nil)
     if figure.addon == AddonManifest.live { figure = .axo }
     if let voice { (voices, self.voice) = ([figure.addon: voice], nil) }
     takeDownWall()

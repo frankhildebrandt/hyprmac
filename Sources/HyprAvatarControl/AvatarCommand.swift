@@ -38,6 +38,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case say = "avatar.say"
   case silence = "avatar.silence"
   case microphone = "avatar.microphone"
+  case mirror = "avatar.mirror"
   case listVoices = "avatar.voice.list"
   case setVoice = "avatar.voice.set"
   case createVoice = "avatar.voice.create"
@@ -114,7 +115,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .mood: [.choice("mood", of: Mood.self)]
     case .effect: [.choice("effect", of: Effect.self)]
     case .camera: [.choice("shot", of: CameraShot.self)]
-    case .microphone, .console: [.choice("mode", of: SwitchMode.self)]
+    case .microphone, .mirror, .console: [.choice("mode", of: SwitchMode.self)]
     case .move: [.number("x", in: Floor.x), .number("z", in: Floor.z)]
     case .turn: [.number("yaw", in: -360...360)]
     case .status, .silence, .listVoices, .askForVoiceKey, .resetScene, .removePhoto, .removeDisplay,

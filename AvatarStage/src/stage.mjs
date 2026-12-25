@@ -112,9 +112,9 @@ export function stage(canvas, report, measured) {
   const wandering = () => MathUtils.clamp(.75 * canvas.width / canvas.height, .4, 1.1)
 
   /** What the figure attends to from its own point of view. */
-  function attention(busy, { stride }) {
+  function attention(busy, { stride }, mirroring) {
     const aim = aimOf(screen.attention, news.attention)
-    return aim && yielding(fromMark(aim), busy, stride)
+    return aim && yielding(fromMark(aim), busy, stride, mirroring)
   }
 
   /** The goal from the point of view of the figure. */
@@ -124,10 +124,10 @@ export function stage(canvas, report, measured) {
   }
 
   /** The whole figure turns to the display. The pose continues with what is left of the way. */
-  function present(walked, pose, busy, height) {
+  function present(walked, { pose, busy, mirroring }, height) {
     const step = facing(fromMark(screen.attention), walked, busy)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
-    const aim = attention(busy, walked)
+    const aim = attention(busy, walked, mirroring)
     return { step, pose: attend(towardsAudience(pose, step.yaw - walked.yaw, aim?.look ?? 0), aim, height) }
   }
 
@@ -141,7 +141,7 @@ export function stage(canvas, report, measured) {
     actor.advance(time)
     if (idle && resident !== actor.item) rest(time)
     const { height = usualHeight } = actor.item, aspect = canvas.width / canvas.height
-    const { pose, step, busy, words } = acting.at(time, news.feeling(time))
+    const act = acting.at(time, news.feeling(time)), { step, words } = act
     mark.position.set(step.x, 0, step.z)
     mark.rotation.y = MathUtils.degToRad(step.yaw)
     if (!scenery.isLoading) set.change(time, scenery.isLeaving && !place.isLeaving ? place.body : undefined)
@@ -160,7 +160,7 @@ export function stage(canvas, report, measured) {
     cube.draw(step.seat, time)
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', isAuto && seen.length > 0)
     captions.draw(words?.isCaptioned ? words : undefined, camera, across(own, camera), time)
-    actor.update({ ...present(step, pose, busy, height), calls: actor.calls(time) }, time)
+    actor.update({ ...present(step, act, height), calls: actor.calls(time) }, time)
     const shades = [own, scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
@@ -195,5 +195,5 @@ export function stage(canvas, report, measured) {
     free(root)
     return size
   }
-  return { show, hear: acting.hear, draw, resize, settled, postpone, measure }
+  return { show, hear: acting.hear, follow: acting.follow, draw, resize, settled, postpone, measure }
 }
