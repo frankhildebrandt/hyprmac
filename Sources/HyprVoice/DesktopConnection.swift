@@ -15,9 +15,9 @@ extension VoiceHost {
   func connectIfNeeded() {
     connecting?.cancel()
     connecting = nil
-    let option = setup.settings.rightOption
+    let keys = [setup.settings.rightOption, setup.settings.modeKey]
     if runtime.link != nil {
-      if !setup.trusted && option == linkedOption { return }
+      if !setup.trusted && keys == linkedKeys { return }
       runtime.link?.close()
     }
     guard !setup.trusted else { return }
@@ -26,12 +26,12 @@ extension VoiceHost {
       for delay in [0, 150, 500, 1200] {
         do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
         guard !Task.isCancelled else { return }
-        if let link = try? await VoiceLink.connect(rightOption: option) {
+        if let link = try? await VoiceLink.connect(rightOption: keys[0], modes: keys[1]) {
           guard !Task.isCancelled else { return link.close() }
-          linkedOption = option
+          linkedKeys = keys
           setup.viaHyprMac = true
           runtime.attach(link) { [weak self] in
-            self?.linkedOption = nil
+            self?.linkedKeys = nil
             self?.setup.viaHyprMac = false
           }
           link.action = { [weak self] command in

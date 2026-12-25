@@ -87,7 +87,7 @@ func fileTranscriptionReadsAfterReleaseOnlyWithAppPermission(_ model: VoiceModel
     }
     var revised = ""
     var delivered = ""
-    voice.proofreader = {
+    voice.rewriter = { _, _ in
       { raw, _ in
         revised = raw
         return "Neu."

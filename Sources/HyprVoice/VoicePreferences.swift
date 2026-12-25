@@ -65,6 +65,7 @@ package struct VoicePreferences: View {
     .padding(22).frame(width: 544, height: 640)
     .task(id: setup.effective.speechLocales) { await setup.speechStatus() }
     .task { await setup.refreshModels() }
+    .task { await setup.translator.refresh(setup.effective) }
     .sheet(item: $setup.wordEditor) { WordEditor(setup: setup, draft: $0) }
     .sheet(item: $setup.proposal) { request in
       PreferenceConfirmation(setup: setup, request: request)

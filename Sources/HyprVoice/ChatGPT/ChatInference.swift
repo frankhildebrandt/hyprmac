@@ -3,7 +3,7 @@ import HyprOAuth
 
 extension ChatPlan {
   /// Capture this registration when recording starts. A later sign-in cannot take over a dictation.
-  package func proofreader(model: String?) -> VoiceRuntime.Proofreader? {
+  package func rewriter(_ instructions: String, model: String?) -> VoiceRuntime.Rewriter? {
     restore()
     guard !busy, failure == nil, active?.canUsePlan == true else { return nil }
     return { [weak self, session] words, valid in
@@ -19,7 +19,8 @@ extension ChatPlan {
           self.models.contains(where: { $0.slug == chosen }),
           await valid(), !Task.isCancelled
         else { throw CancellationError() }
-        return try await self.service.revise(words, model: chosen, access: access)
+        return try await self.service.revise(
+          words, instructions: instructions, model: chosen, access: access)
       } catch {
         self.report(error)
         throw error

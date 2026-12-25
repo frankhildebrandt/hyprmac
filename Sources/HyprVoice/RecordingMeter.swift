@@ -4,13 +4,17 @@ import SwiftUI
 struct LiveMeter: View {
   let state: VoiceState
   let text: AppText
+  let nextMode: () -> Void
   @Environment(\.accessibilityReduceTransparency) private var opaque
 
   var body: some View {
     TimelineView(.periodic(from: state.started, by: 1)) { frame in
       RecordingMeter(
         time: state.recordingTime(at: frame.date), trace: state.trace,
-        processing: state.dictation.phase == .transcribing, opaque: opaque)
+        processing: state.dictation.phase == .transcribing, opaque: opaque,
+        mode: state.modes.isEmpty
+          ? nil
+          : ModeButton(mode: state.mode, text: text, next: state.canChangeMode ? nextMode : nil))
     }
     .accessibilityLabel(Text(verbatim: state.heading(text)))
   }
@@ -21,14 +25,18 @@ package struct RecordingMeter: View {
   let trace: VoiceTrace
   let processing: Bool
   let opaque: Bool
+  let mode: ModeButton?
   @Environment(\.accessibilityReduceMotion) private var reduced
   @Environment(\.colorScheme) private var scheme
 
-  package init(time: String, trace: VoiceTrace, processing: Bool, opaque: Bool) {
+  package init(
+    time: String, trace: VoiceTrace, processing: Bool, opaque: Bool, mode: ModeButton? = nil
+  ) {
     self.time = time
     self.trace = trace
     self.processing = processing
     self.opaque = opaque
+    self.mode = mode
   }
 
   package var body: some View {
@@ -45,12 +53,15 @@ package struct RecordingMeter: View {
       }
       .frame(height: 32)
       .accessibilityHidden(true)
+      if let mode { mode.padding(.trailing, -8) }
     }
     .padding(.horizontal, 21)
-    .frame(idealWidth: OverlayPlacement.meterSize.width, maxWidth: OverlayPlacement.meterSize.width)
+    .frame(idealWidth: width, maxWidth: width)
     .frame(height: OverlayPlacement.meterSize.height)
     .modifier(OverlaySurface(radius: 27, opaque: opaque))
   }
+
+  private var width: CGFloat { OverlayPlacement.meterWidth(modes: mode != nil) }
 
   private var heights: [Double] {
     if reduced {

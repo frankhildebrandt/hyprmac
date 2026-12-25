@@ -19,12 +19,14 @@ import HyprIPC
   package var action: (VoiceCommand) -> Void = { _ in }
 
   package static func connect(
-    directory: URL = DictationService.directory, rightOption: Bool,
+    directory: URL = DictationService.directory, rightOption: Bool, modes: Bool = false,
     verify: @escaping LocalChannel.Check = { VoicePeer.desktop.accepts($0) }
   ) async throws -> VoiceLink {
     let channel = try await LocalChannel.connect(directory: directory, verify: verify)
     let link = VoiceLink(channel)
-    guard case .ready(true) = await link.ask(.configure(rightOption: rightOption)),
+    guard
+      case .ready(true) = await link.ask(
+        .configure(rightOption: rightOption, modes: modes ? true : nil)),
       !link.closed, !Task.isCancelled
     else {
       link.close()
@@ -43,6 +45,7 @@ import HyprIPC
         switch message {
         case .start: action(.start)
         case .stop: action(.stop)
+        case .mode: action(.mode)
         case .cancel:
           permission = nil
           action(.cancel)

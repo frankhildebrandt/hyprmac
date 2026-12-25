@@ -36,8 +36,11 @@ import SwiftUI
       return
     }
 
-    let pair = OverlayPlacement.panels(for: anchor, window: target, available: available)
-    primary.show(LiveMeter(state: state, text: text), at: pair.meter, radius: 27)
+    let pair = OverlayPlacement.panels(
+      for: anchor, window: target, available: available, modes: !state.modes.isEmpty)
+    primary.show(
+      LiveMeter(state: state, text: text) { send(.mode) }, at: pair.meter, radius: 27,
+      interactive: state.canChangeMode)
     guard state.overlay == .meterAndTranscript else {
       transcript.hide()
       return

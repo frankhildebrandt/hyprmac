@@ -40,6 +40,7 @@ extension VoiceCommand {
     case .start: text("Start dictation")
     case .stop: text("Insert")
     case .cancel: text("Cancel")
+    case .mode: text("Next mode")
     case .copy: text("Copy")
     case .settings: text("Settings")
     case .dictionary: text("Dictionary")
@@ -123,6 +124,8 @@ extension VoiceState {
       case .start:
         return text("An external command wants to start dictation here. Allow recording?")
       case .stop: return text("An external command wants to finish dictation and insert the text.")
+      case .mode:
+        return text("An external command wants to switch the mode of this dictation.")
       case .copy: return text("An external command wants to copy the dictation to your clipboard.")
       default: break
       }

@@ -3,6 +3,8 @@
 bind("rightalt", "voice.hold")
 -- bind("ctrl+alt+v", "voice.hold")
 -- bind("ctrl+alt+x", "voice.cancel")
+-- While holding right Option, tap Shift to choose what happens to the text.
+-- bind("rightalt+shift", "voice.mode")
 
 -- Recognition language. Omit to use the current locale.
 option("locale", "de-DE")
@@ -73,3 +75,14 @@ replace("com.apple.dt.Xcode", "Swift U I", "SwiftUI")
 -- Optional text correction after local recognition. Sign in under Settings > ChatGPT.
 -- Only enable it for apps whose dictated text you want to send to ChatGPT.
 -- app("com.example.writer", { model = "apple", rewrite = "chatgpt" })
+
+-- Modes edit the finished text. "proofread" and "english" work on this Mac.
+-- option("mode", "proofread") -- Start every dictation with it. "off" keeps the words as spoken.
+-- app("com.apple.Terminal", { mode = "off" })
+-- mode("spanish", { title = "Español", engine = "translate", locale = "es-ES" })
+
+-- These modes send the finished text to ChatGPT, but only when you choose them.
+-- mode("mail", { title = "E-mail", engine = "chatgpt",
+--   prompt = "Rewrite the text as a polite e-mail with a greeting and a closing. Add no subject line and no placeholders." })
+-- mode("shorten", { title = "Shorten", engine = "chatgpt",
+--   prompt = "Summarize the text in one or two short sentences. Keep names, dates and numbers." })

@@ -45,6 +45,8 @@ package struct VoiceProfile: Equatable, Sendable {
   package internal(set) var playback = PlaybackMode.lower
   package internal(set) var playbackVolume = 0.4
   package internal(set) var rewrite = false
+  package internal(set) var modes: [VoiceMode] = []
+  var mode: String?
   var punctuation = Punctuation.keep
   var newline: String?
   var vocabulary: [String: String] = [:]
@@ -67,6 +69,7 @@ package struct VoiceSettings: Sendable {
   private var apps: [String: VoiceProfile] = [:]
 
   private var names: [String: [String: String]] = [:]
+  package internal(set) var modes = VoiceMode.builtIn
   package internal(set) var words: [VoiceWord] = []
   var sharingPaused = false
   private(set) var contextApps: Set<String> = []
@@ -87,6 +90,10 @@ package struct VoiceSettings: Sendable {
     var profile = apps[bundle] ?? defaults
     overrides.apply(to: &profile)
     profile.context = context(for: bundle)
+    profile.modes = modes
+    if profile.rewrite, let index = modes.firstIndex(where: { $0.id == VoiceMode.proofread }) {
+      profile.modes[index].engine = .chatgpt
+    }
     for scope in [bundle, "*"] {
       for word in words where word.bundle == scope { profile.add(word) }
       profile.vocabulary.merge(names[scope, default: [:]]) { first, _ in first }
@@ -118,18 +125,30 @@ package struct VoiceSettings: Sendable {
       let key = row[1].lowercased()
       let hold = row[2] == "voice.hold"
       let shortcut = try? Shortcut(key)
-      guard shortcut != nil || key == "rightalt" else { throw CommandError("Invalid shortcut") }
+      let modeKey = key == Self.modeKeyName && row[2] == VoiceCommand.mode.rawValue
+      guard shortcut != nil || key == "rightalt" || modeKey else {
+        throw CommandError("Invalid shortcut")
+      }
       guard
         hold ? !settings.bindings.values.contains([row[2]]) : VoiceCommand(rawValue: row[2]) != nil,
-        shortcut.map({ keys.insert($0).inserted }) ?? hold
+        shortcut.map({ keys.insert($0).inserted }) ?? (hold || modeKey)
       else { throw CommandError("Invalid or duplicate voice binding") }
       settings.bindings[key] = [row[2]]
       settings.bindingLines[key] = line
+    }
+    if settings.modeKey && !settings.rightOption {
+      line = settings.bindingLines[modeKeyName]
+      throw CommandError("The mode key needs voice.hold on rightalt")
+    }
+    for declaration in declarations where declaration.fields.first == "mode" {
+      line = declaration.line
+      try settings.applyMode(declaration.fields)
     }
     for declaration in declarations where declaration.fields.first == "option" {
       let row = declaration.fields
       line = declaration.line
       guard row.count == 3 else { throw CommandError("Expected name and value") }
+      if row[1] == "mode" { try settings.requireMode(row[2]) }
       switch row[1] {
       case "language": settings.language = try AppLanguage(row[2])
       case "context" where row[2] == "cloud":
@@ -149,6 +168,7 @@ package struct VoiceSettings: Sendable {
       line = declaration.line
       guard row.count == 4 else { throw CommandError("Invalid app rule") }
       if row[2] == "context" { settings.contextApps.insert(row[1]) }
+      if row[2] == "mode" { try settings.requireMode(row[3]) }
       var profile = settings.apps[row[1]] ?? settings.defaults
       try profile.apply(row[2], row[3])
       settings.apps[row[1]] = profile
@@ -210,6 +230,7 @@ extension VoiceProfile {
         throw CommandError("Expected off or chatgpt")
       }
       rewrite = value == "chatgpt"
+    case "mode": mode = value
     case "newline":
       guard !value.isEmpty, value.count <= 80 else { throw CommandError("Invalid newline phrase") }
       newline = value
@@ -232,7 +253,11 @@ extension VoiceSettings {
     return LuaFault.at(line, "Shortcut unavailable")
   }
 
-  package var carbon: [String: [String]] { bindings.filter { $0.key != "rightalt" } }
+  static let modeKeyName = "rightalt+shift"
+  package var modeKey: Bool { bindings[Self.modeKeyName] != nil }
+  package var carbon: [String: [String]] {
+    bindings.filter { $0.key != "rightalt" && $0.key != Self.modeKeyName }
+  }
   package var rightOption: Bool { holdKey == "rightalt" }
   package var holdKey: String? { bindings.first { $0.value == ["voice.hold"] }?.key }
 }

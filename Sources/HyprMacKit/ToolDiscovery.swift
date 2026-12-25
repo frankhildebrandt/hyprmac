@@ -90,7 +90,7 @@ struct ToolDiscovery: Sendable {
     "action.run", "app.open", "launcher.list", "launcher.show", "window.activate",
     "workspace.clear_apps", "workspace.set_apps",
     "voice.context", "voice.dictionary", "voice.reset_usage",
-    "voice.word.favorite", "voice.word.remove", "voice.word.set",
+    "voice.mode", "voice.word.favorite", "voice.word.remove", "voice.word.set",
   ]
 
   func legacyCommands(_ app: ToolApp) -> [Command] {

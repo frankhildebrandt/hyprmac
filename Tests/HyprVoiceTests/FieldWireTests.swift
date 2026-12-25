@@ -134,4 +134,30 @@ import Testing
       #expect(await link.precedingText(id) == nil)
     }
   }
+
+  @Test func theModeKeyIsRequestedAndReportedOverTheLink() async throws {
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let verify: LocalChannel.Check = { _ in true }
+    let server = try LocalChannel.listen(directory: directory, verify: verify) { channel in
+      Task { @MainActor in
+        for await line in channel.lines {
+          let packet =
+            try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: [String: Bool]]
+          guard packet == ["configure": ["rightOption": true, "modes": true]] else {
+            return channel.close()
+          }
+          channel.send(#"{"ready":{"_0":true}}"#)
+          channel.send(#"{"mode":{}}"#)
+        }
+      }
+    }
+    defer { server.stop() }
+    let link = try await VoiceLink.connect(
+      directory: directory, rightOption: true, modes: true, verify: verify)
+    defer { link.close() }
+    var received: [VoiceCommand] = []
+    link.action = { received.append($0) }
+    while received.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(received == [.mode])
+  }
 }

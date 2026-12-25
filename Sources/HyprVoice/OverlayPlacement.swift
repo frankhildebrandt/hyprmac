@@ -4,9 +4,14 @@ package enum OverlayPlacement {
   package static let meterSize = CGSize(width: 264, height: 54)
   package static let transcriptSize = CGSize(width: 424, height: 102)
 
+  /// The mode button widens the meter instead of squeezing the voice bars.
+  package static func meterWidth(modes: Bool) -> CGFloat {
+    meterSize.width + (modes ? ModeButton.width + 9 : 0)
+  }
+
   /// Reserve the full transcript height. A window-only fallback isn't a caret to avoid.
   package static func panels(
-    for anchor: CGRect?, window: CGRect?, available: CGRect
+    for anchor: CGRect?, window: CGRect?, available: CGRect, modes: Bool = false
   ) -> (meter: CGRect, transcript: CGRect) {
     let visible = window?.intersection(available) ?? .null
     var region = visible.width >= 280 ? visible : available
@@ -21,7 +26,7 @@ package enum OverlayPlacement {
       region.size.height = available.height
     }
     let area = frame(for: target, available: region, size: size)
-    let width = min(meterSize.width, size.width)
+    let width = min(meterWidth(modes: modes), size.width)
     let meter = CGRect(
       x: area.midX - width / 2, y: area.maxY - meterSize.height, width: width,
       height: meterSize.height)

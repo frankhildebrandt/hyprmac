@@ -28,7 +28,7 @@ func correctionRunsOnceBeforePrivateReplacementsForOptedInAppsOnly() async throw
   var sent = [String]()
   let inserted = Insertions()
   voice.insert = inserted.insert
-  voice.proofreader = {
+  voice.rewriter = { _, _ in
     { text, valid in
       #expect(await valid())
       sent.append(text)
@@ -55,7 +55,7 @@ func correctionRunsOnceBeforePrivateReplacementsForOptedInAppsOnly() async throw
   voice.settings = try config("option('rewrite','chatgpt')")
   let inserted = Insertions()
   voice.insert = inserted.insert
-  voice.proofreader = {
+  voice.rewriter = { _, _ in
     { _, _ in
       if answer == "error" { throw URLError(.notConnectedToInternet) }
       return answer
@@ -71,7 +71,7 @@ func correctionRunsOnceBeforePrivateReplacementsForOptedInAppsOnly() async throw
 func theTargetMustStillBeAvailableBeforeSendingAnyDictationText() async throws {
   let voice = runtime()
   voice.settings = try config("option('rewrite','chatgpt')")
-  voice.proofreader = {
+  voice.rewriter = { _, _ in
     { _, _ in
       Issue.record("Unexpected text upload")
       return ""
@@ -109,7 +109,7 @@ func theTargetMustStillBeAvailableBeforeSendingAnyDictationText() async throws {
   try voice.execute(.start)
   #expect(!voice.state.usingChatGPT)
   try voice.execute(.cancel)
-  voice.proofreader = { { words, _ in words } }
+  voice.rewriter = { _, _ in { words, _ in words } }
   try voice.execute(.start)
   #expect(voice.state.usingChatGPT)
   let detail = voice.state.menuDescription(text)
@@ -131,7 +131,7 @@ func aSlowCorrectionCannotDiscardACompletedTranscriptAtTheSpeechDeadline() async
   let voice = runtime()
   voice.transcriptionLimit = .milliseconds(300)
   voice.settings = try config("option('rewrite','chatgpt')")
-  voice.proofreader = {
+  voice.rewriter = { _, _ in
     { _, _ in
       try await Task.sleep(for: .milliseconds(450))
       throw URLError(.timedOut)

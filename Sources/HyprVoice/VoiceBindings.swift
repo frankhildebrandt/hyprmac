@@ -44,7 +44,9 @@ extension VoiceHost {
     monitor?.stop()
     monitor = nil
     if setup.observeOption {
-      monitor = OptionMonitor { [weak self] in self?.perform($0, held: true) }
+      monitor = OptionMonitor(modes: setup.settings.modeKey) { [weak self] in
+        self?.perform($0, held: true)
+      }
     }
   }
 

@@ -6,6 +6,7 @@ import Observation
 @MainActor @Observable package final class VoiceSetup {
   package var page = VoicePage.general
   package let chat = ChatPlan()
+  let translator = LocalTranslator()
   var speechChoices: [String] = []
   let config: URL
   package var settings = VoiceSettings() { didSet { settingsChanged(effective) } }

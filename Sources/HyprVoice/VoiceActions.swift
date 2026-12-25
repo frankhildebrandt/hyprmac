@@ -11,7 +11,7 @@ extension VoiceRuntime {
       abortOpen()
       return ["phase": state.dictation.phase.rawValue]
     }
-    if remote && [.stop, .copy].contains(command) {
+    if remote && [.stop, .copy, .mode].contains(command) {
       return try request(command)
     }
     switch command {
@@ -19,6 +19,7 @@ extension VoiceRuntime {
       return try start(remote: remote, held: held)
     case .stop:
       try release()
+    case .mode: try nextMode()
     case .copy:
       guard let words = state.pending, copy(words) else { throw CommandError("No copy available") }
       state.pending = nil
@@ -97,6 +98,7 @@ extension VoiceRuntime {
       state.failure = nil
     case .stop where state.dictation.phase == .listening: break
     case .copy where state.pending != nil: break
+    case .mode where state.canChangeMode: break
     default: throw CommandError("Action unavailable")
     }
     state.confirmation = command

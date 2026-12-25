@@ -71,7 +71,7 @@ func realtimeReceivesOnlySafeKeywordsAndCorrectionOnlyTheRawTranscript() async t
     """)
   var corrected: [String] = []
   let inserted = Insertions()
-  voice.proofreader = {
+  voice.rewriter = { _, _ in
     { transcript, _ in
       corrected.append(transcript)
       return "Private Alias, Hyper Lives, Private Replace"

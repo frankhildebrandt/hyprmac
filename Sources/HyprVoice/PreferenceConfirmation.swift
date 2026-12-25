@@ -67,14 +67,20 @@ struct PreferenceConfirmation: View {
       {
         Text(verbatim: notice).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
       }
-    case .setting("rewrite", "chatgpt"):
-      Text(
-        verbatim: text(
-          "ChatGPT receives the transcript for correction in every app. Audio stays with your selected speech provider."
-        )
-      ).foregroundStyle(.orange)
+    case .setting("rewrite", "chatgpt"): chatNotice
+    case .setting("mode", let id)
+    where setup.settings.modes.first { $0.id == id }?.engine == .chatgpt:
+      chatNotice
     case .setting, .reset, .cancelDownload, .download: EmptyView()
     }
+  }
+
+  private var chatNotice: some View {
+    Text(
+      verbatim: text(
+        "ChatGPT receives the transcript for correction in every app. Audio stays with your selected speech provider."
+      )
+    ).foregroundStyle(.orange)
   }
 
   @ViewBuilder private func word(_ change: VoiceWordCommand, replacing original: VoiceWord?)
