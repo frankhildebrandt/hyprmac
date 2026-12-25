@@ -566,6 +566,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.voice.set", '{"voice":"Puck"}'` | [Stimme](AvatarTalks.md#stimme), Modell, Sprache oder Sprechweise der Figur wählen. |
 | `"avatar.voice.create", '{"description":"A calm old captain","sample":"Cast off, the wind is fair and the sea is waiting for us!"}'` | Eine [eigene Stimme](AvatarTalks.md#eigene-stimmen) in ChatGPT anlegen. |
 | `"avatar.voice.key"` | Nach dem Schlüssel für die [Stimme](AvatarTalks.md#stimme) fragen. |
+| `"avatar.voice.connect", "elevenlabs"` | Nach dem Schlüssel für [ElevenLabs](AvatarTalks.md#elevenlabs), `cloud` oder `gemini` fragen. |
 | `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` und `"surprise"`. |
 | `"avatar.mood", "happy"` | Bleibende [Stimmung](HyprAvatar.md#stimmung) wählen. Weitere Werte sind `"curious"`, `"serious"`, `"sad"`, `"sleepy"` und `"neutral"`. |
 | `"avatar.camera", "half"` | Bildausschnitt wählen. Weitere Werte sind `"auto"`, `"full"`, `"close"`, `"wide"` und `"side"`. |

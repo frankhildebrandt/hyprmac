@@ -79,8 +79,8 @@ Bilder, `FilmFile` legt sie mit dem Ton in das MP4. Für ein PDF malt dieselbe
 Bühne nur die Karten, und `SlideDocument` legt ihre Wörter unsichtbar über
 jede Seite.
 
-Swift holt auch die optionale [Stimme](AvatarTalks.md#stimme) bei Google Cloud
-oder der Gemini API. Die Schlüssel liegen im Schlüsselbund.
+Swift holt auch die optionale [Stimme](AvatarTalks.md#stimme) bei Google Cloud,
+der Gemini API oder ElevenLabs. Die Schlüssel liegen im Schlüsselbund.
 [Eigene Stimmen](AvatarTalks.md#eigene-stimmen) kommen über den App-Server von Codex, der
 selbst angemeldet ist. Beim
 [Beobachten eines Projekts](HyprAvatar.md#ein-projekt-beobachten) fragt Swift

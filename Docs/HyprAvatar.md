@@ -102,6 +102,7 @@ einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.voice.set <voice>` | Modell, [Stimme](AvatarTalks.md#stimme), Sprache und gewohnte Sprechweise einer Figur wählen. |
 | `avatar.voice.create <voice>` | Eine [eigene Stimme](AvatarTalks.md#eigene-stimmen) beschreiben und in ChatGPT speichern. |
 | `avatar.voice.key` | Am Mac nach dem [Schlüssel](AvatarTalks.md#schlüssel) für das gewählte Modell fragen. |
+| `avatar.voice.connect <service>` | Nach dem Schlüssel für `cloud`, `gemini` oder `elevenlabs` fragen, auch bevor eine Stimme davon spricht. |
 | `avatar.effect <effect>` | Einen [Effekt](#effekte) einmal abspielen. |
 | `avatar.move <x> <z>` | Zu einer Stelle gehen. Ein Raum kann den Bereich begrenzen. |
 | `avatar.turn <yaw>` | Die Figur in Grad drehen. `0` blickt ins Publikum, `90` nach rechts. |
