@@ -2,11 +2,15 @@ import HyprAvatarControl
 
 /// Who takes which space on the stage.
 extension StageState {
-  /// Remember the size of an add-on. Its props without a chosen position move to a free spot, one after the other.
+  /// Remember the size of an add-on. Its props without a chosen position move to a free spot, one after the other, and
+  /// the others make way for a wide figure.
   mutating func measure(_ source: String, _ box: Box) {
     for index in props.indices where props[index].source == source {
       if props[index].measure(box) { free(index) }
     }
+    guard figure.source == source else { return }
+    figure.box = box
+    for index in props.indices where props[index].body?.overlaps(body) == true { free(index) }
   }
 
   /// Another copy of the same add-on may already be measured.
@@ -40,9 +44,11 @@ extension StageState {
     }
   }
 
-  /// The figure with its arms.
+  /// The figure with its arms, or with the furniture that it brings along.
   private var body: Box {
-    Box(x: avatar.x, y: 0, z: avatar.z, width: 1, height: 1.6, depth: 0.6)
+    let reach = figure.box.map { max(abs($0.x.lowerBound), abs($0.x.upperBound)) } ?? 0
+    return Box(
+      x: avatar.x, y: 0, z: avatar.z, width: max(1, 2 * reach), height: 1.6, depth: 0.6)
   }
 
   /// The names of all pairs that stand in each other.

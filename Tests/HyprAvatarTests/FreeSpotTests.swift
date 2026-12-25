@@ -109,6 +109,30 @@ func aNewPropLeavesTheDisplayFree(_ side: Display.Side) throws {
   #expect(stage.state.props.allSatisfy { $0.x >= -1.1 && $0.x <= 3.6 && $0.z >= -2.6 })
 }
 
+@Test func propsMakeWayForAWideFigureThatArrivesLater() throws {
+  var stage = try Staged()
+  try stage.place(#"{"id":"chair"}"#)
+  try stage.place(#"{"id":"meter","x":0.9}"#)
+  try stage.measure("chair", chair)
+  try stage.measure("meter", meter)
+  stage.state.figure = StageSource(
+    Addon(manifest: try Staged.manifest("speaker", "avatar"), revision: 0))
+  try stage.measure("speaker", [-1.2, 0, -0.4, 1.2, 1.5, 0.4])
+  #expect(stage.state.overlaps == [["speaker", "meter"]])
+  #expect(stage.state.props[1].x == 0.9)
+}
+
+@Test func anUpdateOfOtherAddOnsKeepsTheSizeOfTheFigure() throws {
+  var stage = try Staged()
+  let speaker = Addon(manifest: try Staged.manifest("speaker", "avatar"), revision: 0)
+  stage.state.figure = StageSource(speaker)
+  try stage.measure("speaker", [-1.2, 0, -0.4, 1.2, 1.5, 0.4])
+  stage.state.refresh(stage.addons.merging(["speaker": speaker]) { $1 })
+  try stage.place(#"{"id":"chair","x":1.4}"#)
+  try stage.measure("chair", chair)
+  #expect(stage.state.overlaps == [["speaker", "chair"]])
+}
+
 @Test func aPropThatFitsNowhereStillStandsOnTheStage() throws {
   var stage = try Staged()
   try stage.place(#"{"id":"board"}"#)
