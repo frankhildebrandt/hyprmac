@@ -22,9 +22,12 @@ function reach({ x, y, z }, side) {
 /** What the figure attends to. While it points at the display, no notice makes it look away. */
 export const aimOf = (display, notice) => display?.strength ? display : notice ?? display
 
-/** A gesture belongs to the audience, so arm and eyes return to it. A step only needs the arms. */
-export const yielding = (aim, busy, stride) =>
-  ({ ...aim, strength: aim.strength * (1 - busy) * (1 - stride), look: aim.look * (1 - .8 * busy) })
+/**
+ * A gesture belongs to the audience, so arm and eyes return to it. A step only needs the arms. While the figure mirrors
+ * a person, that person decides where it looks.
+ */
+export const yielding = (aim, busy, stride, mirroring = 0) =>
+  ({ ...aim, strength: aim.strength * (1 - busy) * (1 - stride), look: aim.look * (1 - .8 * busy) * (1 - mirroring) })
 
 export function attend(pose, aim, height) {
   if (!aim || !aim.look && !aim.strength) return pose

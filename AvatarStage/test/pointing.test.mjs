@@ -53,6 +53,8 @@ test('during a gesture the figure faces the audience and on the way it keeps its
   const waving = yielding(free, 1, 0), walking = yielding(free, 0, 1)
   assert.ok(waving.strength === 0 && waving.look < .3)
   assert.ok(walking.strength === 0 && walking.look === 1)
+  const mirroring = yielding(free, 0, 0, 1)
+  assert.ok(mirroring.strength === 1 && mirroring.look === 0, 'the person decides where the figure looks')
 })
 
 test('a gesture takes the arm back until it is over', () => {
