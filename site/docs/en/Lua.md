@@ -404,6 +404,7 @@ successful file reload or restart. For permanent changes, use the declarations a
 | `"voice.status"` | Read dictation status without audio or text. |
 | `"voice.start"` | Request dictation in HyprVoice and confirm in the overlay. |
 | `"voice.stop"` | Request completion and insertion and confirm in the overlay. |
+| `"voice.mode"` | Switch to the next mode of the current dictation. |
 | `"voice.cancel"` | Discard dictation or dismiss a request. |
 | `"voice.copy"` | Confirm copying locally in the overlay. |
 | `"voice.settings"` | Open the running dictation app’s settings. |

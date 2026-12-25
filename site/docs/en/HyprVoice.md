@@ -94,7 +94,8 @@ The timer stops when you release the key. While HyprVoice processes the
 text, three dots replace the waveform and light up in turn. With
 **Reduce motion**, all three stay evenly lit.
 
-Both panels let clicks through. They fit the space around the text field
+The text panel lets clicks through. The panel above accepts them only while
+you can choose a [mode](#modes-for-the-finished-text) there. Both fit the space around the text field
 and leave the insertion point clear where possible. If the app reports
 only the size and position of its window, the panels appear near the
 bottom center of that window when space allows. Translucent macOS
@@ -137,7 +138,7 @@ Individual words can still change before you release the key.
 ## Temporary settings
 
 Choose **Settings → Dictation**. Change the speech model, spoken language,
-final period and app language independently. Each selection overrides Lua
+final period, mode and app language independently. Each selection overrides Lua
 rules for all apps starting with the next dictation. Other rules remain
 in effect. Lua changes continue to load. **Back to Lua** or quitting discards
 your selection. The file stays unchanged. Downloaded models and personal
@@ -506,6 +507,65 @@ approve [text before the cursor](#text-before-the-cursor) for individual apps.
 The app ID and local replacement rules stay on your Mac. Local models
 never switch to the cloud automatically.
 
+## Modes for the finished text
+
+A mode edits the dictation with a language model after you release the key.
+Without a mode, the text arrives as you spoke it.
+
+| Mode | Effect | Processing |
+| --- | --- | --- |
+| `proofread` (**Proofread**) | Spelling, punctuation and obvious recognition errors | Apple Intelligence on your Mac |
+| `english` (**English**) | Translation into English | Apple's translation on your Mac |
+
+While you speak, the mode appears to the right of the waveform. A click
+selects the next one. After the last mode, **As spoken** returns. The choice
+applies to this dictation only. A cloud symbol means that the text goes to
+ChatGPT. Without an available language model, the button is hidden.
+
+To change the mode with the keyboard, bind it in Lua. `rightalt+shift` needs
+`voice.hold` on `rightalt`: hold right Option and tap Shift.
+
+```lua
+bind("rightalt", "voice.hold")
+bind("rightalt+shift", "voice.mode")
+```
+
+`option("mode", ...)` sets the mode every dictation begins with, and `app` the
+exception for one app. `"off"` means the text as spoken. Use `mode` to add
+your own modes or to change single fields of the built-in ones.
+
+```lua
+option("mode", "proofread")
+app("com.apple.Terminal", { mode = "off" })
+
+mode("mail", {
+  title = "E-mail", engine = "chatgpt",
+  prompt = "Rewrite the text as a polite e-mail with a greeting and a closing. Add no subject line and no placeholders."
+})
+mode("spanish", { title = "Español", engine = "translate", locale = "es-ES" })
+```
+
+- `title` appears in the panel and has at most 24 characters.
+- `prompt` describes the task in up to 2000 characters.
+- `engine` is `apple` (default), `translate` or `chatgpt`.
+- `locale` sets the language of the result. Without it, the text stays in the
+  spoken language. `translate` needs `locale` and no `prompt`.
+
+`apple` requires Apple Intelligence. For `translate`, download both languages in
+**System Settings → General → Language & Region → Translation Languages**.
+`chatgpt` needs the [sign-in](#optional-text-correction-with-chatgpt).
+
+The Apple Intelligence model is small. It adds punctuation reliably but
+occasionally swaps a word. When asked to write an e-mail, it answered a dictated
+question in our trials instead of keeping it. Prefer `chatgpt` for free
+rewriting and read the result before you send it.
+
+If the model gives no answer, takes too long or returns invalid characters,
+HyprVoice inserts the text as spoken. `proofread` must not add lines either.
+The dictionary, local replacements and `newline` apply afterwards. A translation
+also translates the spoken phrase for `newline`. Parakeet detects the language
+itself. A mode still follows `locale`.
+
 ## Optional text correction with ChatGPT
 
 In **Settings → ChatGPT**, **Continue with ChatGPT** opens the
@@ -526,6 +586,9 @@ With **Lua**, each app follows its own rule. Extend an existing rule in the same
 app("com.example.writer", { model = "apple", rewrite = "chatgpt" })
 app("com.example.private", { rewrite = "off" })
 ```
+
+`rewrite = "chatgpt"` runs the [mode](#modes-for-the-finished-text) **Proofread**
+through ChatGPT and starts every dictation with it. An explicit `mode` wins.
 
 After you release the key, HyprVoice checks the field again. It sends only
 the transcript and correction instructions to the
