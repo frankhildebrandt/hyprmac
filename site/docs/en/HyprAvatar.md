@@ -101,6 +101,7 @@ for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.microphone <mode>` | `on` lets the lips follow [your voice in the microphone](AvatarTalks.md#speak-through-the-figure), `off` ends that. `toggle` switches. |
 | `avatar.voice.list` | Read the models, voices and languages, and how to write [directions](AvatarTalks.md#directions). |
 | `avatar.voice.set <voice>` | Choose the model, the [voice](AvatarTalks.md#voice), the language and the usual manner of speaking. |
+| `avatar.voice.create <voice>` | Describe an [own voice](AvatarTalks.md#own-voices) and save it in ChatGPT. |
 | `avatar.voice.key` | Ask on the Mac for the [key](AvatarTalks.md#keys) of the chosen model. |
 | `avatar.effect <effect>` | Play an [effect](#effects) once. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
@@ -444,7 +445,7 @@ hours, what has new reviews and what is waiting for you. Afterwards the project 
 shows up to eight tasks and tells how many are missing.
 
 With a voice the figure only says fixed sentences such as “This is waiting for you.” Titles, numbers
-and names stay on the display and do not go to Google.
+and names stay on the display and do not go to the speech service.
 
 ### What is read
 
