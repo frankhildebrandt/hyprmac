@@ -41,6 +41,11 @@ prüfen beide Apps am separaten Socket `~/.hyprmac/voice/control.sock` die
 Audit-Tokens und Codesignaturen der Gegenstelle. Nur HyprMac hält die
 AX-Objekte. Eine einmalige Kennung bindet das Einfügen an das erfasste Feld.
 
+Ein [Modus](HyprVoice.md#modi-für-den-fertigen-text) überarbeitet das fertige
+Transkript mit Foundation Models, Translation oder ChatGPT. HyprVoice legt die
+verfügbaren Modelle beim Start des Diktats fest. Bei jedem Fehler bleibt es
+beim gesprochenen Text.
+
 Für den [Text vor dem Cursor](HyprVoice.md#text-vor-dem-cursor) prüft
 HyprVoice die Freigabe der Ziel-App gesondert. Nach bestätigtem Start
 darf es für dieselbe Kennung einmalig bis zu 500 UTF-16-Einheiten abfragen.

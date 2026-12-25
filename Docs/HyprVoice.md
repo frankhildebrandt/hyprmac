@@ -95,8 +95,9 @@ Beim Loslassen hält die Uhr an. Während HyprVoice den Text verarbeitet,
 leuchten anstelle der Welle drei Punkte nacheinander auf. Mit
 **Bewegung reduzieren** bleiben sie gleichmäßig hell.
 
-Die beiden Fenster lassen Klicks durch. Sie passen sich dem Platz am
-Eingabefeld an und lassen die Schreibmarke nach Möglichkeit frei. Meldet
+Das Textfenster lässt Klicks durch. Die Anzeige darüber nimmt sie nur an,
+solange du dort einen [Modus](#modi-für-den-fertigen-text) wählen kannst.
+Beide passen sich dem Platz am Eingabefeld an und lassen die Schreibmarke nach Möglichkeit frei. Meldet
 die App nur die Größe und Position ihres Fensters, erscheinen beide Anzeigen
 bei genügend Platz unten mittig in diesem Fenster. Das durchscheinende
 macOS-Material greift die Farben im Hintergrund auf.
@@ -141,7 +142,7 @@ Einzelne Wörter können sich bis zum Loslassen noch ändern.
 ## Temporäre Einstellungen
 
 Wähle im Menü **Einstellungen → Diktat**. Du kannst Sprachmodell, gesprochene
-Sprache, Satzschlusspunkt und App-Sprache unabhängig voneinander ändern.
+Sprache, Satzschlusspunkt, Modus und App-Sprache unabhängig voneinander ändern.
 Jede Auswahl hat ab dem nächsten Diktat Vorrang vor den Lua-Regeln aller Apps.
 Die übrigen Regeln bleiben erhalten. Änderungen in Lua werden weiter geladen.
 **Zurück zu Lua** oder Beenden verwirft die Auswahl. Die Datei selbst bleibt
@@ -522,6 +523,66 @@ Den [Text vor dem Cursor](#text-vor-dem-cursor) kannst du je App gesondert
 freigeben. Die App-ID und die lokalen Ersetzungsregeln bleiben auf dem Mac.
 Ein lokales Modell wechselt nie automatisch in die Cloud.
 
+## Modi für den fertigen Text
+
+Ein Modus überarbeitet das Diktat nach dem Loslassen mit einem Sprachmodell.
+Ohne Modus kommt der Text so an, wie du ihn gesprochen hast.
+
+| Modus | Wirkung | Verarbeitung |
+| --- | --- | --- |
+| `proofread` (**Korrigieren**) | Rechtschreibung, Satzzeichen und offensichtliche Hörfehler | Apple Intelligence auf dem Mac |
+| `english` (**Englisch**) | Übersetzung ins Englische | Apples Übersetzung auf dem Mac |
+
+Während du sprichst, steht der Modus rechts neben der Welle. Ein Klick
+wechselt zum nächsten, nach dem letzten folgt wieder **Wörtlich**. Die Wahl
+gilt nur für dieses Diktat. Ein Wolkensymbol zeigt an, dass der Text an
+ChatGPT geht. Ohne verfügbares Sprachmodell fehlt der Knopf.
+
+Mit der Tastatur wechselst du den Modus, sobald du ihn in Lua belegst.
+`rightalt+shift` braucht `voice.hold` auf `rightalt`: Halte die rechte
+Wahltaste und tippe die Umschalttaste an.
+
+```lua
+bind("rightalt", "voice.hold")
+bind("rightalt+shift", "voice.mode")
+```
+
+`option("mode", ...)` legt fest, womit jedes Diktat beginnt, `app` die
+Ausnahme für eine App. `"off"` steht für den gesprochenen Text. Mit `mode`
+ergänzt du eigene Modi oder änderst einzelne Felder der eingebauten.
+
+```lua
+option("mode", "proofread")
+app("com.apple.Terminal", { mode = "off" })
+
+mode("mail", {
+  title = "E-Mail", engine = "chatgpt",
+  prompt = "Rewrite the text as a polite e-mail with a greeting and a closing. Add no subject line and no placeholders."
+})
+mode("spanish", { title = "Español", engine = "translate", locale = "es-ES" })
+```
+
+- `title` erscheint in der Anzeige und hat höchstens 24 Zeichen.
+- `prompt` beschreibt die Aufgabe mit bis zu 2000 Zeichen.
+- `engine` ist `apple` (Vorgabe), `translate` oder `chatgpt`.
+- `locale` bestimmt die Sprache des Ergebnisses. Ohne Angabe bleibt es bei
+  der gesprochenen Sprache. `translate` braucht `locale` und keinen `prompt`.
+
+`apple` setzt Apple Intelligence voraus. Für `translate` müssen beide Sprachen
+unter **Systemeinstellungen → Allgemein → Sprache & Region → Übersetzungssprachen**
+geladen sein. `chatgpt` braucht die [Anmeldung](#optionale-textkorrektur-mit-chatgpt).
+
+Das Modell von Apple Intelligence ist klein. Es setzt Satzzeichen zuverlässig,
+tauscht aber gelegentlich ein Wort. Beim Umschreiben zu einer E-Mail hat es
+in unseren Versuchen eine diktierte Frage beantwortet, statt sie zu übernehmen.
+Nutze für freie Umformungen besser `chatgpt` und lies das Ergebnis vor dem Senden.
+
+Antwortet das Modell nicht, nicht rechtzeitig oder mit unzulässigen Zeichen,
+fügt HyprVoice den gesprochenen Text ein. `proofread` darf außerdem keine
+Zeilen ergänzen. Wörterbuch, lokale Ersetzungen und `newline` folgen danach.
+Bei einer Übersetzung wird die gesprochene Wortfolge für `newline` mit übersetzt.
+Parakeet erkennt die Sprache selbst. Ein Modus richtet sich trotzdem nach `locale`.
+
 ## Optionale Textkorrektur mit ChatGPT
 
 Unter **Einstellungen → ChatGPT** öffnet **Mit ChatGPT fortfahren** die
@@ -544,6 +605,9 @@ im selben Eintrag.
 app("com.example.writer", { model = "apple", rewrite = "chatgpt" })
 app("com.example.private", { rewrite = "off" })
 ```
+
+`rewrite = "chatgpt"` lässt den [Modus](#modi-für-den-fertigen-text) **Korrigieren**
+über ChatGPT laufen und beginnt jedes Diktat damit. Ein gesetztes `mode` geht vor.
 
 Nach dem Loslassen prüft HyprVoice das Eingabefeld erneut. Es sendet nur
 das Transkript und die Korrekturanweisung an die
