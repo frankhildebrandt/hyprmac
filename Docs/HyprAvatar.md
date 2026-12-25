@@ -116,6 +116,7 @@ einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.addon.call <addon> <function> <values>` | Eine Funktion der Figur oder des Raums auf der Bühne aufrufen. |
 | `avatar.addon.install <folder>` | Ein Add-on aus einem Ordner einspielen oder erneuern. |
 | `avatar.addon.remove <addon>` | Ein Add-on von Bühne und Mac entfernen. |
+| `avatar.take.import <take>` | Aus dem Video einer Person eine [Figur](#aufnahme-als-figur) machen. |
 | `avatar.picture` | Das aktuelle Bild als PNG speichern und den Pfad nennen. |
 | `avatar.activate` | Das Bühnenfenster öffnen und nach vorn holen. |
 | `avatar.console <mode>` | Die [Regie](#regie) mit `on` öffnen und nach vorn holen, mit `off` schließen. `toggle` wechselt. |
@@ -140,7 +141,7 @@ Zustand: Ein Häkchen zeigt, was gerade gilt, und was gerade nicht geht, ist gra
 | --- | --- |
 | **HyprAvatar** | Add-ons installieren, Konfiguration, Beenden. |
 | **Bühne** | [Regie](#regie), Licht, Kamera, Raum, Requisiten, Effekte, [Projekte](#ein-projekt-beobachten), Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
-| **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, Mikrofon und Sprechen beenden. |
+| **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, [Aufnahme als Figur](#aufnahme-als-figur), Mikrofon und Sprechen beenden. |
 | **Stimme** | [Modell, Sprache und Stimme](AvatarTalks.md#stimme) wählen, Schlüssel eingeben. |
 | **Vortrag** | Öffnen, blättern, abspielen, beenden, einzelne Folien, Design und Export. |
 
@@ -542,6 +543,40 @@ hyprmacctl avatar prop call open-points show '{"entries":"1 Colour\n2 ✓ Room\n
 Verwende dieselben Nummern wie auf der Folie mit den [Entscheidungen](AvatarTalks.md#entscheidungen). Neben einer großen
 Anzeige hilft ein größerer Maßstab, etwa `"scale": 1.4`.
 
+### Aufnahme als Figur
+
+Aus dem Video einer Person wird eine Figur: HyprAvatar schneidet sie aus dem Hintergrund aus und
+stellt sie auf die Bühne. Wähle **Figur → Aufnahme als Figur …** oder lass einen Agent
+importieren:
+
+```sh
+hyprmacctl avatar take import '{ "file": "/Users/me/talk.mov", "id": "speaker" }'
+hyprmacctl avatar status
+hyprmacctl avatar use speaker
+hyprmacctl avatar addon call speaker play '{}'
+hyprmacctl avatar addon call speaker look '{ "style": "hologram" }'
+```
+
+- Ist die Person nicht bis zu den Füßen zu sehen, sitzt sie hinter einem Pult, das den
+  unteren Rand verdeckt. Sonst steht sie frei auf dem Boden.
+- Der Import dauert höchstens etwa so lange wie das Video. `take` in `avatar.status` nennt Stand und
+  Fortschritt, am Ende erscheint ein Hinweis. Die Bühne wechselt die Figur nicht von selbst.
+- `play` startet die Aufnahme von vorn. Davor steht das erste Bild, danach bleibt das letzte.
+- `look` wechselt zwischen `natural`, dem gewohnten Aussehen, und `hologram`.
+- Ohne `id` entsteht sie aus dem Dateinamen. Mit der ID einer früheren Aufnahme ersetzt du
+  diese, andere Add-ons bleiben geschützt. `name` ist der Name im Menü.
+- `avatar.addon.remove` löscht die Figur wieder.
+
+Schneide das Video vorher selbst. Es darf bis zu fünf Minuten lang sein, weil die Bühne es ganz im
+Speicher hält. Alles, was im Vordergrund steht, bleibt erhalten, also auch ein Mikrofon. Am
+besten wird das Ergebnis mit gleichmäßigem Licht und etwas Abstand zur Wand.
+
+Das Ausschneiden läuft auf deinem Mac, nichts wird hochgeladen. Der Hintergrund ist danach nur
+unsichtbar: In der Datei der Figur bleibt er enthalten. Gib ihren Ordner deshalb nur
+weiter, wenn man dein Zimmer sehen darf.
+
+Die Aufnahme ist noch stumm, und ihre Worte steuern noch keine Folien.
+
 ### Requisiten für Agents
 
 Der MCP-Server sagt dem Modell beim Verbinden, dass es Requisiten gibt.
@@ -617,4 +652,5 @@ Beispiel-Add-ons ohne Fenster rendern. Er macht auch kurze Filme und ein PDF und
 
 ## Noch offen
 
+- Ton und Transkript einer [Aufnahme](#aufnahme-als-figur), Folien passend zu ihren Worten
 - Updates und Aufnahme in die gemeinsame DMG

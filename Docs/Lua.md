@@ -597,6 +597,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.addon.list"` | Installierte Add-ons lesen. |
 | `"avatar.addon.install", "/Users/me/lucky-wheel"` | Ein Add-on einspielen oder erneuern. |
 | `"avatar.addon.remove", "lucky-wheel"` | Ein Add-on entfernen. |
+| `"avatar.take.import", '{"file":"/Users/me/talk.mov"}'` | Aus dem Video einer Person eine [Figur](HyprAvatar.md#aufnahme-als-figur) machen. |
 | `"avatar.addon.call", "tin-robot", "glow", '{"level":0.2}'` | Eine Funktion der Figur oder des Raums aufrufen. |
 | `"avatar.picture"` | Das aktuelle Bild als PNG speichern. |
 | `"avatar.reload"` | Die Lua-Konfiguration von HyprAvatar neu laden. |
