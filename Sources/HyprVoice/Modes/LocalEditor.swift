@@ -21,13 +21,14 @@ enum LocalEditor {
   }
 
   /// A bounded answer also ends a model that repeats itself.
+  /// `sampling` is the only label that both the SDK of the CI and the current one accept.
   private static func edit(
     _ words: String, with model: SystemLanguageModel, instructions: String
   ) async throws -> String {
     try await ModelDeadline.run {
       let session = LanguageModelSession(model: model, instructions: instructions)
       let options = GenerationOptions(
-        samplingMode: .greedy, maximumResponseTokens: words.count / 2 + 200)
+        sampling: .greedy, maximumResponseTokens: words.count / 2 + 200)
       return try await session.respond(
         to: "Dictated text to edit:\n\"\(words)\"", generating: Edit.self, options: options
       ).content.text

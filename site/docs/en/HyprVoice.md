@@ -539,7 +539,7 @@ option("mode", "proofread")
 app("com.apple.Terminal", { mode = "off" })
 
 mode("mail", {
-  title = "E-mail", engine = "chatgpt",
+  title = "E-Mail", engine = "chatgpt",
   prompt = "Rewrite the text as a polite e-mail with a greeting and a closing. Add no subject line and no placeholders."
 })
 mode("spanish", { title = "Español", engine = "translate", locale = "es-ES" })
