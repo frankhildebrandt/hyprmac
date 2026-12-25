@@ -103,6 +103,11 @@ Die [Live-Kamera](HyprAvatar.md#live-kamera) nutzt dieselbe Darstellung. BetterC
 Bedarf: Solange sie besteht, lässt BetterCam die Kamera an. BetterCam prüft Bundle-ID, Team und Hardened
 Runtime des Empfängers, deshalb signiert `scripts/build.sh` HyprAvatar mit `Avatar/HyprAvatar.entitlements`.
 
+Bei [Mach mich nach](HyprAvatar.md#mach-mich-nach) sucht BetterCam selbst nach dem Gesicht und sendet über einen
+zweiten Socket je Bild eine Zeile JSON mit fünf Zahlen. Auch sie geht durch `LiveCamera`, unter `avatar://stage/face`.
+`src/motion/mirror.mjs` macht daraus die Haltung der Figur. Wie die Mundformen des Mikrofons gehören die Bewegungen
+nicht zum Zustand der Bühne, dort steht nur, ob der Modus an ist.
+
 Swift holt auch die optionale [Stimme](AvatarTalks.md#stimme) bei Google Cloud,
 der Gemini API oder ElevenLabs. Die Schlüssel liegen im Schlüsselbund.
 [Eigene Stimmen](AvatarTalks.md#eigene-stimmen) kommen über den App-Server von Codex, der

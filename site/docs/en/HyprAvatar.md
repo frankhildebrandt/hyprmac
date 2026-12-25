@@ -99,6 +99,7 @@ for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.say <text>` | Let the figure speak with [subtitles](AvatarTalks.md#speech). |
 | `avatar.silence` | Stop speaking. |
 | `avatar.microphone <mode>` | `on` lets the lips follow [your voice in the microphone](AvatarTalks.md#speak-through-the-figure), `off` ends that. `toggle` switches. |
+| `avatar.mirror <mode>` | `on` lets the figure [copy your head, blinking and smile](#mirror-me), `off` ends that. `toggle` switches. |
 | `avatar.voice.list` | Read the models, voices and languages, and how to write [directions](AvatarTalks.md#directions). |
 | `avatar.voice.set <voice>` | Choose the model, the [voice](AvatarTalks.md#voice), the language and the usual manner of speaking of a figure. |
 | `avatar.voice.create <voice>` | Describe an [own voice](AvatarTalks.md#own-voices) and save it in ChatGPT. |
@@ -142,7 +143,7 @@ mark shows what is on, and what is not possible right now is grey.
 | --- | --- |
 | **HyprAvatar** | Install add-ons, configuration, quit. |
 | **Stage** | [Director’s console](#directors-console), light, camera, room, props, effects, [projects](#watch-a-project), photo and reset. A prop with a check mark is on the stage, a click takes it off again. |
-| **Figure** | Appearance, mood, gestures, direction, [live camera](#live-camera), [recording as a figure](#recording-as-a-figure), microphone and stop speaking. |
+| **Figure** | Appearance, mood, gestures, direction, [live camera](#live-camera), [recording as a figure](#recording-as-a-figure), [Mirror Me](#mirror-me), microphone and stop speaking. |
 | **Voice** | Choose the [model, language and voice](AvatarTalks.md#voice), enter the key. |
 | **Presentation** | Open, turn pages, play, end, single slides, design and export. |
 
@@ -292,7 +293,7 @@ its head. It stops that while it speaks, walks or gestures.
 After several minutes without work Axo sets off: It strolls across the stage, thinks and
 sits down on a cube of light for a while. Then it returns to its place and greets you with a
 smile. It walks around props, and in a room it stays within its limits. Every change of the
-scene calls it back. While it speaks or follows the microphone, or while a display or a notice is visible, it stays
+scene calls it back. While it speaks, follows the microphone or mirrors you, or while a display or a notice is visible, it stays
 there, and so it does with every framing other than `auto`.
 
 Other figures bring their own [pastime](AvatarAddons.md#pastime) or stay at their place.
@@ -615,6 +616,31 @@ leave the stage as well after a second. In a [film](AvatarTalks.md#film) Axo tak
 The pictures stay on your Mac. BetterCam only gives them to a HyprAvatar signed by the same developer team, so an
 app that you built without a signature shows no live picture. Your room is transferred too and
 only hidden on the stage. Nothing is stored.
+
+### Mirror me
+
+Axo moves like you: he turns and tilts his head, blinks and smiles along, like your reflection. Choose
+**Figure → Mirror Me** or use the command:
+
+```sh
+hyprmacctl avatar mirror on
+hyprmacctl avatar mirror off
+```
+
+- [BetterCam](https://github.com/frankhildebrandt/better-cam-filter) has to be running with a camera chosen
+  there. If it is missing, a notice appears after a few seconds.
+- Look straight ahead and relax for the first second. That posture counts as your usual one. If you sit
+  differently later, turn the mode off and on again.
+- The mouth only smiles along. To speak it needs the [microphone](AvatarTalks.md#speak-through-the-figure), and
+  both work together. Arms, gestures and walking stay with the figure.
+- With several people in the picture, the largest face counts. Without a face the figure moves by itself again.
+- A [recording](#recording-as-a-figure) and the live camera mirror nobody. Figures from add-ons do if they use
+  [`pose`](AvatarAddons.md).
+- `mirrorCamera` in `avatar.status` is `waiting` while nothing comes from BetterCam, and `running` otherwise.
+
+HyprAvatar receives no picture, only five numbers: three angles, eyes and smile. The camera is only on while the
+mode is on and the window is open. The mode ends with `avatar.scene.reset` and when the app quits. In a
+[film](AvatarTalks.md#film) the figure mirrors nobody.
 
 ### Props for agents
 

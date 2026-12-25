@@ -98,6 +98,7 @@ einzelnen Befehl in die Liste, etwa `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.say <text>` | Die Figur mit [Untertiteln](AvatarTalks.md#sprechen) sprechen lassen. |
 | `avatar.silence` | Das Sprechen beenden. |
 | `avatar.microphone <mode>` | Die Lippen mit `on` deiner [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen, mit `off` damit aufhören. `toggle` wechselt. |
+| `avatar.mirror <mode>` | Mit `on` macht die Figur [Kopf, Blinzeln und Lächeln nach](#mach-mich-nach), mit `off` hört sie damit auf. `toggle` wechselt. |
 | `avatar.voice.list` | Modelle, Stimmen und Sprachen lesen, dazu die [Regieanweisungen](AvatarTalks.md#regieanweisungen). |
 | `avatar.voice.set <voice>` | Modell, [Stimme](AvatarTalks.md#stimme), Sprache und gewohnte Sprechweise einer Figur wählen. |
 | `avatar.voice.create <voice>` | Eine [eigene Stimme](AvatarTalks.md#eigene-stimmen) beschreiben und in ChatGPT speichern. |
@@ -142,7 +143,7 @@ Zustand: Ein Häkchen zeigt, was gerade gilt, und was gerade nicht geht, ist gra
 | --- | --- |
 | **HyprAvatar** | Add-ons installieren, Konfiguration, Beenden. |
 | **Bühne** | [Regie](#regie), Licht, Kamera, Raum, Requisiten, Effekte, [Projekte](#ein-projekt-beobachten), Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
-| **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, [Live-Kamera](#live-kamera), [Aufnahme als Figur](#aufnahme-als-figur), Mikrofon und Sprechen beenden. |
+| **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, [Live-Kamera](#live-kamera), [Aufnahme als Figur](#aufnahme-als-figur), [Mach mich nach](#mach-mich-nach), Mikrofon und Sprechen beenden. |
 | **Stimme** | [Modell, Sprache und Stimme](AvatarTalks.md#stimme) wählen, Schlüssel eingeben. |
 | **Vortrag** | Öffnen, blättern, abspielen, beenden, einzelne Folien, Design und Export. |
 
@@ -298,7 +299,7 @@ Hat Axo mehrere Minuten nichts zu tun, geht die Figur los: Sie schlendert über 
 denkt nach und setzt sich für eine Weile auf einen Würfel aus Licht. Danach kommt sie an ihren
 Platz zurück und begrüßt dich mit einem Lächeln. Um Requisiten geht sie herum, und in einem
 Raum bleibt sie in dessen Grenzen. Jede Änderung an der Szene ruft sie zurück. Solange sie
-spricht, dem Mikrofon folgt oder eine Anzeige oder ein Hinweis zu sehen ist, bleibt sie da, ebenso bei jedem
+spricht, dem Mikrofon folgt, dich nachmacht oder eine Anzeige oder ein Hinweis zu sehen ist, bleibt sie da, ebenso bei jedem
 anderen Bildausschnitt als `auto`.
 
 Andere Figuren bringen ihren eigenen [Zeitvertreib](AvatarAddons.md#zeitvertreib) mit oder
@@ -626,6 +627,31 @@ steht Axo an deiner Stelle.
 Die Bilder bleiben auf deinem Mac. BetterCam gibt sie nur an ein HyprAvatar, das vom selben Entwicklerteam
 signiert ist. Eine selbst gebaute App ohne Signatur zeigt deshalb kein Live-Bild. Auch dein Zimmer
 wird übertragen und erst auf der Bühne ausgeblendet, gespeichert wird nichts.
+
+### Mach mich nach
+
+Axo bewegt sich wie du: Er dreht und neigt den Kopf, blinzelt und lächelt mit, wie dein Spiegelbild. Wähle
+**Figur → Mach mich nach** oder den Befehl:
+
+```sh
+hyprmacctl avatar mirror on
+hyprmacctl avatar mirror off
+```
+
+- [BetterCam](https://github.com/frankhildebrandt/better-cam-filter) muss laufen, und dort muss eine Kamera
+  gewählt sein. Fehlt sie, erscheint nach einigen Sekunden ein Hinweis.
+- Schau in der ersten Sekunde geradeaus und entspannt. Diese Haltung gilt als deine normale. Sitzt du danach
+  anders, schalte den Modus aus und wieder an.
+- Der Mund lächelt nur mit. Sprechen soll er über das [Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen),
+  beides zusammen geht. Arme, Gesten und Wege bleiben Sache der Figur.
+- Sind mehrere Menschen im Bild, zählt das größte Gesicht. Ist keines zu sehen, bewegt sich die Figur wieder von selbst.
+- Eine [Aufnahme](#aufnahme-als-figur) und die Live-Kamera machen niemanden nach. Figuren aus Add-ons machen mit,
+  wenn sie [`pose`](AvatarAddons.md) verwenden.
+- `mirrorCamera` in `avatar.status` ist `waiting`, solange nichts von BetterCam kommt, und sonst `running`.
+
+HyprAvatar bekommt kein Bild, sondern nur fünf Zahlen: drei Winkel, Augen und Lächeln. Die Kamera ist nur an,
+solange der Modus läuft und das Fenster offen ist. Er endet mit `avatar.scene.reset` und beim Beenden der App.
+In einem [Film](AvatarTalks.md#film) macht die Figur niemanden nach.
 
 ### Requisiten für Agents
 

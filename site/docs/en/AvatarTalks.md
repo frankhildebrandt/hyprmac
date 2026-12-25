@@ -834,6 +834,8 @@ repeat itself through the loudspeaker. The mode ends with `avatar.scene.reset` a
 quits. It also ends without a microphone or permission, and a notice names the reason. A
 [film](#film) moves the lips only to the words of its slides.
 
+With [Mirror Me](HyprAvatar.md#mirror-me) the figure also copies your head, your blinking and your smile.
+
 ## Voice
 
 The figure speaks with a speech model of Google, with a voice from your account at
