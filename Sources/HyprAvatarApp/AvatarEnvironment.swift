@@ -8,6 +8,7 @@ struct AvatarEnvironment: Sendable {
   var root: URL { Endpoint.avatar.directory(session: session) }
   var addons: URL { root.appending(path: "addons") }
   var scene: URL { root.appending(path: "scene.json") }
+  var ownVoices: URL { root.appending(path: "own-voices.json") }
   var picture: URL { root.appending(path: "picture.png") }
   var registerGlobalShortcuts: Bool { session == nil }
   var config: URL {

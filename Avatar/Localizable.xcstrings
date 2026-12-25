@@ -2136,6 +2136,146 @@
         }
       }
     },
+    "Own": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Own"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personnelles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Propias"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personali"
+          }
+        }
+      }
+    },
+    "Reload Own Voices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload Own Voices"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Stimmen neu laden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recharger les voix personnelles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a cargar las voces propias"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricarica le voci personali"
+          }
+        }
+      }
+    },
+    "The new voice is ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new voice is ready"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die neue Stimme ist fertig"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nouvelle voix est prête"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nueva voz está lista"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nuova voce è pronta"
+          }
+        }
+      }
+    },
+    "The voice could not be saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The voice could not be saved"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Stimme ließ sich nicht speichern"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La voix n’a pas pu être enregistrée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar la voz"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile salvare la voce"
+          }
+        }
+      }
+    },
     "Key for the Voice…": {
       "extractionState": "manual",
       "localizations": {
@@ -3746,37 +3886,37 @@
         }
       }
     },
-    "Google did not answer in time. Try again later.": {
+    "The voice did not answer in time. Try again later.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google did not answer in time. Try again later."
+            "value": "The voice did not answer in time. Try again later."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google hat nicht rechtzeitig geantwortet. Versuche es später noch einmal."
+            "value": "Die Stimme hat nicht rechtzeitig geantwortet. Versuche es später noch einmal."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google n’a pas répondu à temps. Réessayez plus tard."
+            "value": "La voix n’a pas répondu à temps. Réessayez plus tard."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google no respondió a tiempo. Vuelve a intentarlo más tarde."
+            "value": "La voz no respondió a tiempo. Vuelve a intentarlo más tarde."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google non ha risposto in tempo. Riprova più tardi."
+            "value": "La voce non ha risposto in tempo. Riprova più tardi."
           }
         }
       }

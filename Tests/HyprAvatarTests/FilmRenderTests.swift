@@ -47,7 +47,7 @@ import Testing
     let voice = VoiceDesk(
       send: { _ in
         (try JSONEncoder().encode(["audioContent": hum.wav.base64EncodedString()]), 200)
-      }, listen: { _, _ in [] })
+      }, sound: FakeSound().call, listen: { _, _ in [] })
     voice.use(try Voice("de-DE-Chirp3-HD-Kore"))
     if !isSilent { voice.unlock([.cloud: "secret"]) }
     let lights = LightTable()

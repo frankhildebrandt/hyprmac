@@ -7,6 +7,7 @@ struct StageActions {
   let settings: AvatarSettings
   let addons: [AddonManifest]
   let voice: Voice?
+  let ownVoiceList: [OwnVoice]
   let isExporting: Bool
   let isConsoleOpen: Bool
 
@@ -22,7 +23,10 @@ extension StageActions {
   var installAddon: StageAction {
     StageAction(text("Install Add-on…"), .installAddon, panel: .addon)
   }
-  var askForVoiceKey: StageAction { StageAction(text("Key for the Voice…"), .askForVoiceKey) }
+  var askForVoiceKey: StageAction {
+    StageAction(
+      text("Key for the Voice…"), .askForVoiceKey, isEnabled: voice?.model != .sound)
+  }
   var reload: StageAction { StageAction(text("Reload Configuration"), .reload) }
   var quit: StageAction { StageAction(text("Quit HyprAvatar"), .quit) }
 }

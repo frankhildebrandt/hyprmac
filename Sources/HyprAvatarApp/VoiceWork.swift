@@ -109,7 +109,12 @@ struct VoiceWork {
     orders.values.contains { $0.voice == part.voice && $0.needs(part.line) }
   }
 
-  func entry(for voice: Voice?) -> VoiceKey? { voice.flatMap { keys[$0.service] } }
+  /// A voice without a service of its own needs no key.
+  func entry(for voice: Voice?) -> VoiceKey? {
+    guard let voice else { return nil }
+    guard let service = voice.service else { return .known("") }
+    return keys[service]
+  }
 
   func key(for voice: Voice?) -> String? {
     if case .known(let key)? = entry(for: voice) { key } else { nil }

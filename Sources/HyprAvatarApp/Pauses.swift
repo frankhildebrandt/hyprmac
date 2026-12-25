@@ -5,6 +5,8 @@ extension Recording {
   private static let step = 0.02
   /// Shorter silences also occur inside a word.
   private static let shortest = 0.12
+  /// Stays of the silence around the words, so that no sound is cut off.
+  private static let margin = 0.05
   /// Quieter than this share of the loudest moment.
   private static let quiet = 0.02
 
@@ -17,6 +19,16 @@ extension Recording {
       Span(start: Double($0.startIndex) * Self.step, end: Double($0.endIndex) * Self.step)
     }
     .filter { $0.end - $0.start >= Self.shortest }
+  }
+
+  /// The same words without the silence before and after them.
+  var trimmed: Recording {
+    let pauses = pauses
+    let start = pauses.first.flatMap { $0.start == 0 ? $0.end - Self.margin : nil } ?? 0
+    let end = pauses.last.flatMap { $0.end >= seconds ? $0.start + Self.margin : nil } ?? seconds
+    guard start < end else { return self }
+    let first = 2 * Int(start * Double(rate))
+    return Recording(samples: Data(prefix(end).samples.dropFirst(first)), rate: rate)
   }
 
   /// The mean amplitude of every step.

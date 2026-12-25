@@ -14,6 +14,7 @@ import HyprIPC
   private let activity: () -> Message
   private let picture: @MainActor () async throws -> Data
   private let voices: VoiceDesk
+  private let ownVoices: OwnVoices
   /// The keys from the keychain or the menu.
   private var enteredKeys: [VoiceService: VoiceKey] = [:]
   private let service: WorkSource.Service
@@ -61,13 +62,14 @@ import HyprIPC
   var actions: StageActions? {
     state.map {
       StageActions(
-        state: $0, settings: settings, addons: addons, voice: voice, isExporting: films.isRunning,
-        isConsoleOpen: isConsoleOpen)
+        state: $0, settings: settings, addons: addons, voice: voice, ownVoiceList: ownVoices.list,
+        isExporting: films.isRunning, isConsoleOpen: isConsoleOpen)
     }
   }
 
   init(
     environment: AvatarEnvironment, stage: URL, voice: VoiceDesk,
+    ownVoices: OwnVoices,
     service: @escaping WorkSource.Service,
     play: @escaping @MainActor (Data?) -> Void,
     register: @escaping ([String: [String]]) throws -> Void,
@@ -78,6 +80,7 @@ import HyprIPC
     self.environment = environment
     self.stage = stage
     voices = voice
+    self.ownVoices = ownVoices
     self.service = service
     self.play = play
     files = FileDesk(environment)
@@ -91,11 +94,12 @@ import HyprIPC
   }
 
   func start() throws {
-    let (files, voice) = (files, voices)
+    let (files, voice, ownVoices) = (files, voices, ownVoices)
     server = try LocalServer(directory: environment.root) { [weak self] line in
       Wire.reply(line, commands: AvatarCommand.actions, app: .avatar) { args in
         guard let self else { throw CommandError("HyprAvatar is stopping") }
         if args == [AvatarCommand.picture.rawValue] { return try self.savedPicture() }
+        if args == [AvatarCommand.listVoices.rawValue] { ownVoices.load(patience: .seconds(4)) }
         let start = ContinuousClock.now
         let args = try files.prepare(args)
         try voice.prepare(
@@ -130,6 +134,7 @@ import HyprIPC
     _ args: [String], failed: @escaping @MainActor (String) -> Void = { _ in }
   ) {
     let words = AvatarCommand.words(args)
+    if args == [AvatarCommand.listVoices.rawValue] { return ownVoices.load() }
     guard AvatarCommand.mayBringFiles(args) || !words.isEmpty else {
       return attempt(args, failed) { try execute(args) }
     }
@@ -168,7 +173,7 @@ import HyprIPC
     _ greeting: String, problem: String, patience: Duration = .seconds(75)
   ) {
     let voice = voices
-    let late = AppText(settings.language)("Google did not answer in time. Try again later.")
+    let late = AppText(settings.language)("The voice did not answer in time. Try again later.")
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
       let isLate = (try? voice.prepare([greeting], patience: patience)) == nil
       DispatchQueue.main.async {
@@ -209,7 +214,13 @@ import HyprIPC
     let command = try AvatarCommand.validated(args)
     switch command {
     case .status: return try status(next)
-    case .activate, .askForVoiceKey, .quit: perform(command)
+    case .askForVoiceKey:
+      guard voice?.model != .sound else {
+        throw CommandError(
+          "An own voice needs no key. Codex speaks for it, so sign in with codex login.")
+      }
+      perform(command)
+    case .activate, .quit: perform(command)
     case .reload: try reload()
     case .resetScene:
       var reset = try settings.start(desk.addons)
@@ -253,6 +264,7 @@ import HyprIPC
     case .listVoices:
       var list = VoiceList.message
       list["voice"] = voiceStatus
+      list.merge(ownVoices.message) { $1 }
       return list
     case .setVoice:
       next.voice = try VoicePatch(args[1]).applied(to: voice ?? settings.usualVoice)
@@ -260,6 +272,7 @@ import HyprIPC
       var reply: Message = ["accepted": true]
       reply["voice"] = voiceStatus
       return reply
+    case .createVoice: return try create(VoicePlan(args[1]))
     case .silence:
       next.speech = nil
       show(next)
@@ -347,6 +360,30 @@ import HyprIPC
     ]
     notice["id"] = id
     log { try execute([AvatarCommand.setNotice.rawValue, Wire.encode(notice)]) }
+  }
+
+  /// Saving takes longer than a client waits, so a notice tells how it went. The figure speaks with its new voice.
+  private func create(_ plan: VoicePlan) throws -> Message {
+    try ownVoices.create(plan) { [weak self] result in
+      DispatchQueue.main.async { self?.created(result) }
+    }
+    return [
+      "accepted": true,
+      "note":
+        "A notice on the stage tells when the voice is ready. avatar.voice.list then names it.",
+    ]
+  }
+
+  private func created(_ result: Result<OwnVoice, any Error>) {
+    let text = AppText(settings.language)
+    switch result {
+    case .success(let voice):
+      log { try execute([AvatarCommand.setVoice.rawValue, Wire.encode(["voice": voice.id])]) }
+      notify(.success, text("The new voice is ready"), voice.title, id: "voice")
+    case .failure(let error):
+      notify(
+        .error, text("The voice could not be saved"), error.localizedDescription, id: "voice")
+    }
   }
 
   /// The mode ends without a microphone. A notice names the reason, because macOS may answer long after the command.
