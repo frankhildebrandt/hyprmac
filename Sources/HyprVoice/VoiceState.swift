@@ -41,5 +41,10 @@ import Observation
     return dictation.phase == .listening ? .stop : nil
   }
 
+  /// A text that missed its field appears where the user is working now.
+  package func overlayTarget(frontmost: pid_t?) -> Target? {
+    pending != nil && frontmost != target?.focus.pid ? nil : target
+  }
+
   package var words: String { pending ?? dictation.preview }
 }

@@ -32,6 +32,7 @@ import HyprIPC
     .send
   package var live: SpeechTake.Live = AppleSpeech.transcribe
   package var dictation: @Sendable ([String]) -> SpeechTake.Live = AppleSpeech.withHints
+  package var reachable: (Target) -> Bool = { $0.isReachable }
   package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
   package var copy: (String) -> Bool = { text in
     let board = NSPasteboard.general
@@ -185,16 +186,16 @@ import HyprIPC
   func permission(for app: Target, id: UUID) -> @MainActor @Sendable () async -> Bool {
     { [weak self] in
       guard let self, self.state.dictation.id == id, !Task.isCancelled,
-        await self.stillFocused(app)
+        await self.stillAvailable(app)
       else { return false }
       return self.state.dictation.id == id && !Task.isCancelled
     }
   }
 
-  func stillFocused(_ original: Target) async -> Bool {
+  /// The field that started the dictation keeps it, even while another window has the focus.
+  func stillAvailable(_ original: Target) async -> Bool {
     if let id = original.ticket { return await link?.matches(id) == true }
-    guard trusted(), let now = target(), original.bundle == now.bundle else { return false }
-    return original.focus.matches(now.focus)
+    return trusted() && original.remainsAvailable(focused: target(), reachable: reachable)
   }
 
   private func complete(_ text: String, for app: Target, id: UUID, versions: [VoiceRuleVersion]?)
@@ -207,7 +208,7 @@ import HyprIPC
       if let ticket = app.ticket {
         delivered = await link?.deliver(words, to: ticket) == true
       } else {
-        delivered = await stillFocused(app) ? await insert(app, words) : false
+        delivered = await stillAvailable(app) ? await insert(app, words) : false
       }
       guard state.dictation.id == id else { return }
       if delivered {

@@ -116,19 +116,25 @@ import Carbon
       writableSelection: field.writable(kAXSelectedTextAttribute),
       webEditor: web,
       insertionPoint: field.attribute(kAXInsertionPointLineNumberAttribute) as? Int != nil)
-    guard focus.matches(focusedField()), !Task.isCancelled else { return false }
+    guard focus.matches(focusedField()) || isReachable, !Task.isCancelled else { return false }
     return await method.deliver {
       AXUIElementSetAttributeValue(field, kAXSelectedTextAttribute as CFString, text as CFString)
     } paste: {
-      if web {
-        return await Paste.intoEditor(
-          text, on: .general, original: focus, current: focusedField,
-          press: Paste.menuAction(in: focus.pid), shortcut: sendShortcut)
+      await FocusLoan(original: focus, current: focusedField).paste {
+        await paste(text, web: web)
       }
-      guard focus.matches(focusedField()), !Task.isCancelled else { return false }
-      return await Paste.deliver(text, on: .general) {
-        focus.matches(focusedField()) && !Task.isCancelled && sendShortcut()
-      }
+    }
+  }
+
+  private func paste(_ text: String, web: Bool) async -> Bool {
+    if web {
+      return await Paste.intoEditor(
+        text, on: .general, original: focus, current: focusedField,
+        press: Paste.menuAction(in: focus.pid), shortcut: sendShortcut)
+    }
+    guard focus.matches(focusedField()), !Task.isCancelled else { return false }
+    return await Paste.deliver(text, on: .general) {
+      focus.matches(focusedField()) && !Task.isCancelled && sendShortcut()
     }
   }
 

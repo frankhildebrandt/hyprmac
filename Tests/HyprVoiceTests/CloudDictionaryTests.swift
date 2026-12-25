@@ -88,7 +88,7 @@ func realtimeReceivesOnlySafeKeywordsAndCorrectionOnlyTheRawTranscript() async t
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor
-func movingFocusWhileConnectingPreventsEvenTheKeywordMessage() async throws {
+func aLostFieldWhileConnectingPreventsEvenTheKeywordMessage() async throws {
   let peer = livePeer()
   let voice = try liveRuntime(peer)
   voice.settings = try config("option('model', 'openai-live')\n" + dictionary)

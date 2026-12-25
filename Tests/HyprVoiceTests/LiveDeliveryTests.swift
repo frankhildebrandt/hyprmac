@@ -4,7 +4,7 @@ import HyprVoice
 import Testing
 
 @Test(.timeLimit(.minutes(1))) @MainActor
-func movingFocusDuringSpeechStopsBeforeAnotherAudioChunkOrCommit() async throws {
+func aLostFieldDuringSpeechStopsBeforeAnotherAudioChunkOrCommit() async throws {
   let peer = livePeer()
   let voice = try liveRuntime(peer)
   let feed = feedLiveAudio(voice)
