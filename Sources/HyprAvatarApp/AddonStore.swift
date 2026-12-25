@@ -101,6 +101,11 @@ struct AddonStore {
     files.fileExists(atPath: directory.appending(path: id + "/" + TakeFolder.clip).path)
   }
 
+  /// The sound and the words of a recording. Only its own folder holds them.
+  func recording(_ id: String) -> TakeSound? {
+    addons[id].flatMap { _ in try? TakeSound(in: directory.appending(path: id)) }
+  }
+
   mutating func remove(_ id: String) throws {
     guard addons[id] != nil || damaged[id] != nil else {
       throw CommandError("Unknown add-on " + id)

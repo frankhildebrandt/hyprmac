@@ -45,9 +45,9 @@ import HyprIPC
     ended: { [weak self] in
       self?.announce($0, $1)
     })
-  private let mask: PersonMask
+  private let takeTools: TakeTools
   private lazy var takes = TakeDesk(
-    addons: desk, mask: mask,
+    addons: desk, tools: takeTools,
     ended: { [weak self] name, error in
       guard let self else { return }
       let text = AppText(settings.language)
@@ -101,7 +101,7 @@ import HyprIPC
     present: @escaping (StageState) -> Void, perform: @escaping (AvatarCommand) -> Void,
     activity: @escaping () -> Message, confirm: @escaping AddonConsent,
     picture: @escaping @MainActor () async throws -> Data, shoot: @escaping FilmShoot,
-    mask: @escaping PersonMask
+    takeTools: TakeTools
   ) {
     self.environment = environment
     self.stage = stage
@@ -118,7 +118,7 @@ import HyprIPC
     self.confirm = confirm
     self.picture = picture
     self.shoot = shoot
-    self.mask = mask
+    self.takeTools = takeTools
   }
 
   func start() throws {
@@ -357,11 +357,14 @@ import HyprIPC
     case .installAddon: return try desk.install(args[1])
     case .removeAddon: try desk.remove(args[1])
     case .importTake:
-      let id = try takes.start(TakePlan(args[1]))
+      let plan = try TakePlan(args[1])
+      let language = plan.language ?? (voice ?? settings.usualVoice(of: next.figure.addon)).language
+      let id = try takes.start(plan, in: language)
       return [
-        "accepted": true, "addon": id,
+        "accepted": true, "addon": id, "language": language,
         "note": "A notice tells when the figure is ready. Then show it with avatar.use.",
       ]
+    case .readTake: return try recording(args[1]).message(of: args[1])
     case .picture: throw CommandError("A picture is only available over the socket")
     case .setScene, .light, .gesture, .mood, .effect, .move, .turn, .camera, .use, .setProp,
       .removeProp,
@@ -382,10 +385,19 @@ import HyprIPC
         "There is no design \(design). avatar.addon.list names the installed ones.")
     }
     var deck = try plan.deck(
-      pages: plan.document.map(files.slides.takePages) ?? [], side: side, picture: files.slides.take
+      pages: plan.document.map(files.slides.takePages) ?? [], side: side,
+      transcript: plan.take.map { try recording($0).transcript }, picture: files.slides.take
     )
     if plan.start > 1 { try deck.go(String(plan.start)) }
     return deck
+  }
+
+  private func recording(_ id: String) throws -> TakeSound {
+    guard let recording = desk.recording(id) else {
+      throw CommandError(
+        "\(id) is not the recording of a person. Make one with avatar.take.import.")
+    }
+    return recording
   }
 
   /// A film or PDF gets its own copy of the stage, so that the live one can go on.
@@ -398,7 +410,7 @@ import HyprIPC
     let talk = FilmTalk(
       deck: shown, stage: stage, voice: voices.forFilm(cast(of: stage), shown.words()),
       lights: settings.lights,
-      addons: desk.addons)
+      addons: desk.addons, recording: desk.recording)
     guard plan.format != nil || !talk.pages.isEmpty else {
       throw CommandError("No slide of the talk has a display that a PDF could show")
     }
@@ -545,7 +557,11 @@ import HyprIPC
   private func direct(_ first: StageState) {
     director = Director(
       first, clock: timers, voice: voices,
-      equipment: { [weak self] in (self?.settings.lights ?? LightTable(), self?.desk.addons ?? [:])
+      equipment: { [weak self] in
+        (
+          self?.settings.lights ?? LightTable(), self?.desk.addons ?? [:],
+          { [weak self] in self?.desk.recording($0) }
+        )
       },
       present: { [weak self] in self?.arrive($0) },
       play: { [weak self] in self?.play($0?.wav) })

@@ -37,7 +37,10 @@ extension AddonCalls {
     self = addon.manifest.functions.mapValues { AddonCall($0.defaults) }
   }
 
-  package mutating func play(_ name: String, _ values: String, of addon: Addon) throws {
+  /// A call that follows a visible one of the same function is always a new one.
+  package mutating func play(
+    _ name: String, _ values: String, of addon: Addon, after visible: Self? = nil
+  ) throws {
     guard var function = addon.manifest.functions[name], var call = self[name] else {
       throw CommandError("\(addon.manifest.id) has no function \(name)")
     }
@@ -58,7 +61,17 @@ extension AddonCalls {
       }
     }
     call.play(next)
+    if let last = visible?[name] { call.follow(last) }
     self[name] = call
+  }
+
+  /// Show the values of an earlier state without playing its calls again. One of them may continue what another has
+  /// started, so all of them rest if anything has changed.
+  package mutating func settle(after visible: Self) {
+    guard self != visible else { return }
+    for (name, call) in self where visible[name] != nil {
+      self[name]?.reset(call.values, after: visible[name])
+    }
   }
 
   /// The calls for another version of the add-on. Values that no longer fit start again.

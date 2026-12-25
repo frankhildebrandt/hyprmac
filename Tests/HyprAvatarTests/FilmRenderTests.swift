@@ -57,7 +57,7 @@ import Testing
     for args in commands { try stage.apply(args, lights: lights, addons: store.addons) }
     let talk = FilmTalk(
       deck: try DeckPlan(deck).deck(pages: [], side: .right) { $0 }.film(), stage: stage,
-      voice: voice, lights: lights, addons: store.addons)
+      voice: voice, lights: lights, addons: store.addons, recording: { _ in nil })
     try await talk.waitForVoice()
     let studio = FilmStudio(
       files: URL(filePath: try #require(stageFiles)), addons: addons, pictures: folder)

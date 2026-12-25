@@ -149,7 +149,7 @@ export function stage(canvas, report, measured) {
     scenery.update(scenery.calls(time), time)
     /** The display does not follow a figure that is still on its way back to it. */
     const anchor = step.isRoaming ? new Vector3(home.x, 0, home.z) : mark.position
-    screen.draw(time, anchor, height,
+    screen.draw(time, anchor, { height, reach: actor.item.reach },
       { aspect, sight: limit && sight(limit, aspect), isCropped, room: scenery.space, projector: scenery.item?.projector })
     furniture.draw(time)
     const boxes = furniture.boxes(), { reach } = actor.item, own = body({ ...step, reach }, height)

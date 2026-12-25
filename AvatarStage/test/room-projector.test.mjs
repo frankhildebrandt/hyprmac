@@ -13,7 +13,7 @@ async function stage() {
   const scene = new Scene(), screen = display(scene, assert.fail, load)
   screen.set(slide)
   await screen.settled()
-  const draw = (projector, time = 2, aspect = 1.7, space) => screen.draw(time, new Vector3(), 1.5, { aspect, room: space, projector })
+  const draw = (projector, time = 2, aspect = 1.7, space) => screen.draw(time, new Vector3(), { height: 1.5 }, { aspect, room: space, projector })
   draw(undefined, 0)
   return { draw, screen, find: name => scene.getObjectByName(name) }
 }

@@ -28,6 +28,8 @@ struct FilmScript {
   let voice: VoiceDesk
   let lights: LightTable
   let addons: [String: Addon]
+  /// The sound and the words of a recorded figure.
+  let recording: (String) -> TakeSound?
 
   /// Everything the figures say aloud.
   var words: [Passage] { deck.words() }
@@ -47,8 +49,10 @@ struct FilmScript {
       sources.formUnion(state.sources.compactMap(\.source))
       cues.append(cue(state, clock))
     }
+    var stage = stage
+    if let take = deck.take { stage.bring(take, (lights, addons, recording)) }
     let show = Director(
-      stage, clock: clock, voice: voice, equipment: { (lights, addons) },
+      stage, clock: clock, voice: voice, equipment: { (lights, addons, recording) },
       present: present, play: { sound.play($0, at: clock.seconds) })
     director = show
     show.start()

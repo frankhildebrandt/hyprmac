@@ -23,6 +23,8 @@ package struct Deck: Codable, Equatable, Sendable {
     package let cut: Bool?
     /// Direct the light, the figure and the props when the slide appears.
     package internal(set) var commands: [[String]]?
+    /// The seconds of every step in a talk that follows a recording.
+    var beats: [Double]?
   }
 
   package static let limit = 200
@@ -36,9 +38,14 @@ package struct Deck: Codable, Equatable, Sendable {
   package private(set) var isPlaying: Bool
   /// The first slide follows the last one.
   private let loop: Bool?
+  /// The figure whose recording gives the talk its times.
+  package let take: String?
 
-  package init(_ slides: [Slide], isPlaying: Bool = false, loop: Bool = false) {
+  package init(
+    _ slides: [Slide], isPlaying: Bool = false, loop: Bool = false, take: String? = nil
+  ) {
     self.slides = slides
+    self.take = take
     self.isPlaying = isPlaying
     self.loop = loop ? true : nil
   }
@@ -47,7 +54,15 @@ package struct Deck: Codable, Equatable, Sendable {
 
   /// The time of the current step. A slide without its own time waits for its timer or movie, for the words or for a quick reader. lengths holds the seconds of recorded sentences.
   package func duration(_ lengths: [Line: Double] = [:]) -> Double {
-    slide.pace(lengths) + (isAtEnd ? Self.farewell : 0)
+    (slide.beats?[beat] ?? slide.pace(lengths)) + (isAtEnd ? Self.farewell : 0)
+  }
+
+  /// The number of the current step within its slide, counted from 0.
+  private var beat: Int { step - (steps.firstIndex { $0.slide == index } ?? step) }
+
+  /// The seconds from the beginning of the recording to the current step.
+  package var position: Double {
+    slides.flatMap { $0.beats ?? [] }.prefix(step).reduce(0, +)
   }
 
   /// The time of the whole talk when it plays by itself.
@@ -111,7 +126,7 @@ package struct Deck: Codable, Equatable, Sendable {
   package func film(from slide: Int = 1) throws -> Deck {
     var slides = slides
     if let openingProjection, !slides.isEmpty { slides[0].display?.projection = openingProjection }
-    var film = Deck(slides, isPlaying: true)
+    var film = Deck(slides, isPlaying: true, take: take)
     try film.go(String(slide))
     return film
   }
@@ -146,9 +161,10 @@ package struct Deck: Codable, Equatable, Sendable {
 extension Deck.Slide {
   /// A slide without a display is one step.
   fileprivate var steps: [Display?] { display?.steps ?? [nil] }
+  var stepCount: Int { steps.count }
 
   fileprivate func duration(_ lengths: [Line: Double]) -> Double {
-    pace(lengths) * Double(steps.count)
+    beats?.reduce(0, +) ?? pace(lengths) * Double(steps.count)
   }
 
   /// The time of each step in seconds.

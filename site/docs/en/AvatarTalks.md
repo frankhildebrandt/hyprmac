@@ -583,6 +583,7 @@ hyprmacctl avatar deck open '{ "projection": "unfold", "transition": "slide", "s
 | `cut` | `true` turns the change to this slide into a [hard cut](#hard-cut). |
 | `commands` | Up to 12 stage commands for a slide, run when it appears. |
 | `autoplay` | `true` turns the pages by itself. |
+| `take` | The ID of a figure from a recording that [gives the talk](#a-talk-for-a-recording). `at` of each slide tells the place. |
 | `slide` | Number of the slide to begin with, for example to go on after a correction. Light, camera and props are then as the slides before leave them. |
 | `loop` | `true` begins again after the last slide, for example at a stand. |
 | `seconds` | How long a slide stays when the talk runs by itself, 0.5 to 600. Applies to all slides without `say`, a countdown or a movie and can be set per slide. Points that appear one by one share the time. |
@@ -677,6 +678,39 @@ bind("pagedown", "avatar.deck.go", "next")
 
 Inside the stage window, keys also work without a modifier. Most presenter remotes
 send `pagedown` and `pageup`.
+
+### A talk for a recording
+
+A [recording of you](HyprAvatar.md#recording-as-a-figure) can give the talk itself. You speak in the movie,
+and the slides appear with your words:
+
+```sh
+hyprmacctl avatar deck open '{ "take": "speaker", "slides": [
+  { "card": { "title": "Unser Jahr" } },
+  { "card": { "title": "Zwei Ziele", "items": ["Schneller", "Einfacher"] }, "shown": 1,
+    "at": ["Zuerst werden wir schneller", "danach einfacher"] },
+  { "card": { "title": "Danke" }, "at": 24.5 }] }'
+```
+
+`take` is the ID of the figure. It comes on the stage and speaks with its own sound and with subtitles.
+`at` tells when a slide appears:
+
+- A text is the first words to which it belongs, exactly as in `avatar.take.transcript`. Punctuation and
+  case do not matter. HyprAvatar searches for them after the place of the slide before.
+- A number is the second of the recording.
+- With `"shown": 1`, a list gives the place of every entry that appears one after the other.
+
+The first slide begins with the recording and needs no `at`, the last one stays until its end. Two places are
+at least half a second apart. The talk always turns its own pages, and it has no `say` or `seconds`. If
+HyprAvatar does not find the words, the error names the slide.
+
+If you turn the pages yourself, the recording follows. `pause` stops both, `play` goes on from the beginning of
+the current slide. Live, put the figure on the stage with `avatar.use` beforehand, otherwise its sound begins while it
+still appears. A film shows it from the beginning. For a talk without subtitles, put
+`"commands": [["avatar.addon.call", "speaker", "subtitles", { "shown": false }]]` into the first slide. You export
+it as a [film](#film) like any other talk.
+
+Ask an agent, for example: “Read the transcript of speaker and build matching slides.”
 
 ## Film
 

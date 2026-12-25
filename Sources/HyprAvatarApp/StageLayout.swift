@@ -22,13 +22,13 @@ extension StageState {
 
   /// Props whose position nobody has chosen leave the space of the display.
   mutating func makeWay() {
-    guard let space = display?.space(beside: avatar) else { return }
+    guard let space = display.map(space(of:)) else { return }
     for index in props.indices where props[index].body?.overlaps(space) == true { free(index) }
   }
 
   private mutating func free(_ index: Int) {
     let others = props.indices.filter { $0 != index }.compactMap { props[$0].body }
-    let taken = others + [body] + [display?.space(beside: avatar)].compactMap(\.self)
+    let taken = others + [body] + [display.map(space(of:))].compactMap(\.self)
     props[index].move(to: FreeSpot(beside: avatar.x, in: place.space, taken: taken))
   }
 
@@ -37,16 +37,25 @@ extension StageState {
 
   /// The ground that props take on this side, or their number as long as nobody has measured them.
   private func crowd(on side: Display.Side) -> Double {
-    let space = Display(source: "", side: side).space(beside: avatar)
+    let space = space(of: Display(source: "", side: side))
     return props.reduce(0) { sum, prop in
       let isHere = (prop.x < 0) == (side == .left)
       return sum + (prop.body?.sharedGround(with: space) ?? (isHere ? 1 : 0))
     }
   }
 
+  /// How far the figure reaches to its sides, as soon as the stage has measured it.
+  private var reach: Double {
+    figure.box.map { max(abs($0.x.lowerBound), abs($0.x.upperBound)) } ?? 0
+  }
+
+  /// The display stands further away from a figure with a desk.
+  private func space(of display: Display) -> Box {
+    display.space(beside: avatar, further: max(0, reach - Display.usualReach))
+  }
+
   /// The figure with its arms, or with the furniture that it brings along.
   private var body: Box {
-    let reach = figure.box.map { max(abs($0.x.lowerBound), abs($0.x.upperBound)) } ?? 0
     return Box(
       x: avatar.x, y: 0, z: avatar.z, width: max(1, 2 * reach), height: 1.6, depth: 0.6)
   }
@@ -63,16 +72,20 @@ extension StageState {
 }
 
 extension Display {
+  /// A figure that reaches further moves the display.
+  fileprivate static let usualReach = 0.52
+
   /// The display and everything in front of it, so that nothing hides the slide. This is its place in a wide window. In
   /// a tall one it hangs above the figure, but props would jump if their place depended on the size of the window. The
   /// numbers follow sizes in AvatarStage/src/display/layout.mjs.
-  fileprivate func space(beside figure: StageState.Presenter) -> Box {
-    let (width, back) =
+  fileprivate func space(beside figure: StageState.Presenter, further: Double) -> Box {
+    let (usual, back) =
       switch size ?? .normal {
       case .normal: (2.9, 0.4)
       case .large: (5.2, 1.1)
       case .cinema: (8.0, 1.8)
       }
+    let width = usual + further
     let middle = figure.x + (side == .left ? -width : width) / 2
     return Box(x: middle, y: 0, z: figure.z + 5 - back, width: width, height: 5, depth: 10)
   }

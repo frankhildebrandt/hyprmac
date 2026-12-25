@@ -34,3 +34,16 @@ private func levels(_ sound: Soundtrack, _ range: Range<Int>) -> [UInt8] {
   let sound = Soundtrack()
   #expect(sound.rate == 24000 && sound.samples(0..<5) == Data(count: 10))
 }
+
+/// A recording has more samples than a voice from the cloud. The film keeps the better sound.
+@Test func recordingsWithDifferentRatesFitTogether() {
+  var sound = Soundtrack()
+  sound.play(tone(1, 1), at: 0)
+  let fine = Recording(samples: Data(repeating: 2, count: 40), rate: 20)
+  sound.play(fine, at: 1)
+  #expect(sound.rate == 20 && sound.parts[1].recording == fine)
+  #expect(
+    levels(sound, 0..<42) == Array(repeating: 1, count: 20) + Array(repeating: 2, count: 20) + [
+      0, 0,
+    ])
+}

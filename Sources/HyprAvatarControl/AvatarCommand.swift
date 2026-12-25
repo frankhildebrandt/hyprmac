@@ -70,6 +70,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case removeAddon = "avatar.addon.remove"
   case callAddon = "avatar.addon.call"
   case importTake = "avatar.take.import"
+  case readTake = "avatar.take.transcript"
   case picture = "avatar.picture"
   case activate = "avatar.activate"
   case console = "avatar.console"
@@ -105,7 +106,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .removeNotice: [.name("notice", ScenePatch.idPattern)]
     case .light: [.name("light", ScenePatch.idPattern)]
     case .watch: [.name("project", ScenePatch.idPattern)]
-    case .use: [.name("addon", AddonManifest.idPattern)]
+    case .use, .readTake: [.name("addon", AddonManifest.idPattern)]
     case .removeProp: [.name("prop", ScenePatch.idPattern)]
     case .callProp: [.name("prop", ScenePatch.idPattern), .function, .values]
     case .callAddon: [.name("addon", AddonManifest.idPattern), .function, .values]

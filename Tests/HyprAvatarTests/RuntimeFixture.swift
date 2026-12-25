@@ -61,7 +61,7 @@ func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -
   private let eleven: FakeEleven
   private let listen: VoiceDesk.Listener
   private let limit: Int
-  private let mask: PersonMask
+  private let tools: TakeTools
   let github: FakeService
   private(set) lazy var runtime = launch()
 
@@ -84,7 +84,7 @@ func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -
         let shoot = Shoot(talk: talk, progress: progress)
         self?.shoots.append(shoot)
         try await shoot.wait()
-      }, mask: mask)
+      }, takeTools: tools)
   }
 
   /// Quit and launch a new app on the same files. The caller starts it.
@@ -99,10 +99,12 @@ func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -
     limit: Int = 256 << 20,
     github: FakeService = FakeService(),
     listen: @escaping VoiceDesk.Listener = { _, _ in [] },
-    mask: @escaping PersonMask = { _ in nil }
+    mask: @escaping PersonMask = { _ in nil },
+    hear: @escaping TakeTools.Listener = { _, _ in [] }
   ) throws {
     (self.google, self.sound, self.eleven, self.github) = (google, sound, eleven, github)
-    (self.limit, self.listen, self.mask) = (limit, listen, mask)
+    (self.limit, self.listen) = (limit, listen)
+    tools = TakeTools(mask: mask, hear: hear)
     environment = try AvatarEnvironment(sessionID: UUID().uuidString)
     if let config { try write(config) }
   }

@@ -28,7 +28,7 @@ struct WheelShow {
 
   @MainActor func director(_ clock: FilmClock) throws -> Director {
     Director(
-      stage, clock: clock, voice: try spokenVoice(), equipment: { (lights, addons) },
+      stage, clock: clock, voice: try spokenVoice(), equipment: { (lights, addons, { _ in nil }) },
       present: { _ in }, play: { _ in })
   }
 }

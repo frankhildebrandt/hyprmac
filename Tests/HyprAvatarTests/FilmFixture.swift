@@ -14,8 +14,10 @@ import HyprAvatarControl
   let voice = try spokenVoice(isSilent: isSilent)
   let talk = try DeckPlan(deck).deck(pages: [], side: .right) { $0 }.film()
   try voice.prepare(talk.words(), patience: .seconds(10))
-  return FilmTalk(deck: talk, stage: stage, voice: voice, lights: lights, addons: addons)
-    .script(sizes)
+  return FilmTalk(
+    deck: talk, stage: stage, voice: voice, lights: lights, addons: addons, recording: { _ in nil }
+  )
+  .script(sizes)
 }
 
 /// Directs an empty stage whose time only passes when the test moves its clock.
@@ -23,7 +25,8 @@ import HyprAvatarControl
   let lights = LightTable()
   return Director(
     try StageState(light: "day", camera: .auto, lights: lights), clock: clock,
-    voice: try spokenVoice(), equipment: { (lights, [:]) }, present: { _ in }, play: { _ in })
+    voice: try spokenVoice(), equipment: { (lights, [:], { _ in nil }) }, present: { _ in },
+    play: { _ in })
 }
 
 /// A talk whose voice is still missing.
@@ -32,7 +35,7 @@ import HyprAvatarControl
   return FilmTalk(
     deck: try DeckPlan(deck).deck(pages: [], side: .right) { $0 }.film(),
     stage: try StageState(light: "day", camera: .auto, lights: lights),
-    voice: try spokenVoice(google), lights: lights, addons: [:])
+    voice: try spokenVoice(google), lights: lights, addons: [:], recording: { _ in nil })
 }
 
 func spokenVoice(isSilent: Bool = false, _ google: FakeGoogle = FakeGoogle()) throws -> VoiceDesk {

@@ -27,6 +27,10 @@ package struct Speech: Codable, Equatable, Sendable {
 
   package var seconds: Double { phrases.last?.end ?? 0 }
 
+  init(serial: Int, phrases: [Phrase], subtitles: Bool?) {
+    (self.serial, self.phrases, self.subtitles) = (serial, phrases, subtitles)
+  }
+
   /// A recorded sentence takes its real length and the times of its words, the others the usual pace.
   package init(
     _ text: String, after last: Speech?, lengths: [Line: Double] = [:],
@@ -72,7 +76,7 @@ package struct Speech: Codable, Equatable, Sendable {
   }
 
   /// Break a long sentence after a comma if one is near the end, otherwise between two words.
-  private static func parts(_ sentence: String) -> [String] {
+  static func parts(_ sentence: String) -> [String] {
     var parts: [String] = []
     var line: [Substring] = []
     var length = 0
