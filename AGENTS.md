@@ -14,20 +14,20 @@
   Ohne aktive Lua-Bindings bleiben alle Tasten frei. In Swift gibt es keine
   Standard- oder Ersatzbelegung.
 
-## Testgetriebene Entwicklung
+## Tests
 
-**TDD ist für Features und Fehlerkorrekturen verbindlich.** Nutze Swift Testing
-und prüfe beobachtbares Verhalten über öffentliche Schnittstellen.
+Nutze Swift Testing und prüfe beobachtbares Verhalten über öffentliche
+Schnittstellen.
 
-1. Schreibe einen Test für genau ein Verhalten. Führe ihn aus und prüfe,
-   dass er aus dem erwarteten Grund fehlschlägt.
-2. Implementiere die einfachste Lösung, die den Test bestehen lässt.
-3. Vereinfache den Code bei grünen Tests. Wiederhole den Ablauf für das
-   nächste Verhalten.
-
-Die Ausnahme gilt nur für experimentelle Prototypen, solange sie unbekanntes
-Verhalten von macOS-APIs untersuchen. Halte die Beobachtungen fest. Für die
-Übernahme des Verhaltens in den Produktivcode gilt wieder TDD.
+- **Schreibe bei Logik und Fehlerkorrekturen den Test zuerst.** Prüfe, dass er
+  aus dem erwarteten Grund fehlschlägt, und implementiere dann die einfachste
+  Lösung, die ihn bestehen lässt.
+- Bei Optik, Texten, Konfiguration und Prototypen brauchst du keinen Test
+  vorab. Prüfe das Ergebnis so, wie es zur Änderung passt, zum Beispiel an einem
+  gerenderten Bild. Halte bei Prototypen die Beobachtungen fest.
+- Nutzt eine Änderung einen externen Dienst, probiere sie vor dem Merge mit dem
+  echten Dienst aus. Frage Frank vorher, wenn der Lauf Geld kostet oder ein
+  Konto verändert. Fehlt der Probelauf, schreibe das in den PR.
 
 ## Umsetzung und Prüfung
 
@@ -49,7 +49,7 @@ Verhalten von macOS-APIs untersuchen. Halte die Beobachtungen fest. Für die
 ## JavaScript in AvatarStage
 
 - Die Bühne von HyprAvatar liegt als eigenes npm-Paket in `AvatarStage/`. Swift
-  besitzt den Zustand, die Bühne zeichnet ihn nur. TDD, kleine Dateien und
+  besitzt den Zustand, die Bühne zeichnet ihn nur. Die Testregeln, kleine Dateien und
   englische Kommentare gelten auch hier.
 - `bash scripts/check-avatar-stage.sh` testet und bündelt die Bühne und rendert
   ein Bild ohne Fenster. Führe das Skript bei Änderungen in `AvatarStage/` aus.
@@ -58,7 +58,7 @@ Verhalten von macOS-APIs untersuchen. Halte die Beobachtungen fest. Für die
 
 - HyprKeepr liegt als eigenständiges Cargo-Paket in `Keepr/`. Der Swift-Build
   und der Cargo-Build dürfen nicht voneinander abhängen.
-- TDD, kleine Dateien und englische Kommentare gelten auch hier. Führe in
+- Die Testregeln, kleine Dateien und englische Kommentare gelten auch hier. Führe in
   `Keepr/` vor jedem Commit `cargo fmt --check`,
   `cargo clippy --all-targets -- -D warnings` und `cargo test` aus.
 - Tests verwenden nur temporäre Git-Repositories und ein Ersatzprogramm für
