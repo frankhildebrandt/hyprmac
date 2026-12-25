@@ -116,7 +116,10 @@ import Carbon
       writableSelection: field.writable(kAXSelectedTextAttribute),
       webEditor: web,
       insertionPoint: field.attribute(kAXInsertionPointLineNumberAttribute) as? Int != nil)
-    guard focus.matches(focusedField()) || isReachable, !Task.isCancelled else { return false }
+    guard method != .manual, focus.matches(focusedField()) || isReachable, !Task.isCancelled else {
+      return false
+    }
+    let text = spaced(text)
     return await method.deliver {
       AXUIElementSetAttributeValue(field, kAXSelectedTextAttribute as CFString, text as CFString)
     } paste: {

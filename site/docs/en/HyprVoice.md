@@ -658,7 +658,11 @@ keeps you signed in.
 ## Insertion and cancellation
 
 HyprVoice checks the app, window, text field and available selection
-without reading surrounding text. Recognition follows the separate rules
+without reading surrounding text. Only when inserting, HyprVoice or HyprMac
+reads the one character before the caret and adds a space if needed, so that two
+dictations in a row do not run together. The character is neither stored nor
+passed on, and it is read even with field context turned off. If the app does not
+report it, the text stays unchanged. Recognition follows the separate rules
 for [text before the cursor](#text-before-the-cursor). Recognized secure
 fields block recording.
 
