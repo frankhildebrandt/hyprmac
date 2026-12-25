@@ -19,7 +19,7 @@ enum WordListener {
     ) { try await words(in: file, language: language) }
   }
 
-  private static func words(in file: URL, language: String) async throws -> [HeardWord] {
+  @Sendable static func words(in file: URL, language: String) async throws -> [HeardWord] {
     guard SpeechTranscriber.isAvailable,
       let locale = await SpeechTranscriber.supportedLocale(
         equivalentTo: Locale(identifier: language)),

@@ -101,6 +101,8 @@ typealias AddonConsent =
     try finish(store.take(folder))
   }
 
+  func recording(_ id: String) -> TakeSound? { store.recording(id) }
+
   func remove(_ id: String) throws {
     try store.remove(id)
     changed()

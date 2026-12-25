@@ -11,14 +11,22 @@ struct TakeFolder {
   let root: URL
   let id: String
   let name: String
+  let language: String
 
   /// Cut the person out and write all files. This takes a while.
   func fill(
-    from movie: URL, _ mask: @escaping PersonMask, progress: @MainActor (Double) -> Void
+    from movie: URL, _ tools: TakeTools, progress: @MainActor (Double) -> Void
   ) async throws {
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     let draft = root.appending(path: "draft.mp4")
-    let outline = try await TakeCutter(mask: mask).cut(movie, to: draft, progress: progress)
+    let outline = try await withTaskExecutorPreference(BlockingExecutor()) {
+      async let sound: Void = TakeSound.fill(
+        root, from: movie, language: language, hear: tools.hear)
+      let outline = try await TakeCutter(mask: tools.mask).cut(
+        movie, to: draft, progress: progress)
+      try await sound
+      return outline
+    }
     let clip = try await MovieClip.read(draft)
     try FileManager.default.removeItem(at: draft)
     try clip.encoded.write(to: root.appending(path: Self.clip))
@@ -40,10 +48,19 @@ struct TakeFolder {
     try Wire.encode([
       "format": 1, "id": id, "name": name, "kind": "avatar", "main": Self.main,
       "prompt":
-        "The recording of a real person that lasts \(Int(seconds.rounded())) seconds. It waits at its first picture until play starts it.",
+        "The recording of a real person that lasts \(Int(seconds.rounded())) seconds. It waits at its first picture until play starts it with its sound. avatar.take.transcript tells its words.",
       "gestures": [String](), "moods": [String](),
       "functions": [
         "play": ["description": "Play the recording from the beginning"],
+        "seek": [
+          "description": "Play the recording from this second on",
+          "parameters": ["at": ["type": "number", "default": 0, "minimum": 0, "maximum": seconds]],
+        ],
+        "pause": ["description": "Stop the recording at its current picture"],
+        "subtitles": [
+          "description": "Show or hide the spoken words from the next start on",
+          "parameters": ["shown": ["type": "boolean", "default": true]],
+        ],
         "look": [
           "description": "Show the person in natural colours or as a projection of the holodeck",
           "parameters": [

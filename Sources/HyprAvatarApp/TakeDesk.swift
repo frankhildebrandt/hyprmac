@@ -13,16 +13,16 @@ import HyprIPC
   }
 
   private let addons: AddonDesk
-  private let mask: PersonMask
+  private let tools: TakeTools
   /// Called with the reason if there is no figure.
   private let ended: (_ name: String, _ error: String?) -> Void
   private var job: Job?
   private var task: Task<Void, Never>?
 
   init(
-    addons: AddonDesk, mask: @escaping PersonMask, ended: @escaping (String, String?) -> Void
+    addons: AddonDesk, tools: TakeTools, ended: @escaping (String, String?) -> Void
   ) {
-    (self.addons, self.mask, self.ended) = (addons, mask, ended)
+    (self.addons, self.tools, self.ended) = (addons, tools, ended)
   }
 
   var status: Message? {
@@ -35,8 +35,8 @@ import HyprIPC
     return message
   }
 
-  /// Answers with the ID of the figure that will be there soon.
-  func start(_ plan: TakePlan) throws -> String {
+  /// Answers with the ID of the figure that will be there soon. The person speaks this language.
+  func start(_ plan: TakePlan, in language: String) throws -> String {
     guard job?.phase != .running else {
       throw CommandError("HyprAvatar is already preparing a recording. See avatar.status.")
     }
@@ -46,13 +46,13 @@ import HyprIPC
     let id = plan.id(avoiding: addons.taken)
     try addons.checkRecording(id)
     job = Job(addon: id)
-    task = Task { await make(plan, id) }
+    task = Task { await make(plan, id, language) }
     return id
   }
 
   func stop() { task?.cancel() }
 
-  private func make(_ plan: TakePlan, _ id: String) async {
+  private func make(_ plan: TakePlan, _ id: String, _ language: String) async {
     let activity = ProcessInfo.processInfo.beginActivity(
       options: .userInitiated, reason: "Preparing a recording")
     defer { ProcessInfo.processInfo.endActivity(activity) }
@@ -60,8 +60,8 @@ import HyprIPC
     defer { try? FileManager.default.removeItem(at: root) }
     var error: String?
     do {
-      try await TakeFolder(root: root, id: id, name: plan.name)
-        .fill(from: URL(filePath: plan.file), mask) { job?.progress = $0 }
+      try await TakeFolder(root: root, id: id, name: plan.name, language: language)
+        .fill(from: URL(filePath: plan.file), tools) { job?.progress = $0 }
       try Task.checkCancellation()
       try addons.add(recording: root, id)
     } catch let failure { error = failure.localizedDescription }

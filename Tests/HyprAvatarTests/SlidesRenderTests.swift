@@ -18,7 +18,7 @@ func aTalkBecomesADocumentWithSearchableSlides() async throws {
   ).deck(pages: [], side: .right) { $0 }
   let talk = FilmTalk(
     deck: deck, stage: try StageState(light: "day", camera: .auto, lights: lights),
-    voice: try spokenVoice(isSilent: true), lights: lights, addons: [:])
+    voice: try spokenVoice(isSilent: true), lights: lights, addons: [:], recording: { _ in nil })
   let studio = FilmStudio(
     files: URL(filePath: try #require(stageFiles)), addons: folder, pictures: folder)
   var progress: [Double] = []

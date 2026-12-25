@@ -7,6 +7,8 @@ package struct TakePlan: Equatable, Sendable {
   /// An earlier recording with this ID is replaced. Without an ID the file gives the figure a new one.
   package let id: String?
   package let name: String
+  /// The spoken language with its region, such as de-DE.
+  package let language: String?
 
   private static let nameLimit = 60
 
@@ -22,6 +24,10 @@ package struct TakePlan: Equatable, Sendable {
     name = try fields.text("name", limit: Self.nameLimit) ?? String(title.prefix(Self.nameLimit))
     guard ScenePatch.matches(name, "^[^\\p{Cc}]+$") else {
       throw CommandError("Expected name of take without line breaks")
+    }
+    language = try fields.text("language", limit: 6)
+    guard language.map({ ScenePatch.matches($0, Voice.languagePattern) }) != false else {
+      throw CommandError("Expected language of take with its region, such as de-DE")
     }
     try fields.finish()
   }
@@ -64,6 +70,11 @@ extension TakePlan {
       "name": [
         "type": "string", "minLength": 1, "maxLength": nameLimit,
         "description": "The name in the menu, by default that of the file",
+      ],
+      "language": [
+        "type": "string", "pattern": Voice.languagePattern,
+        "description":
+          "The language that the person speaks, such as de-DE. By default it is that of the voice of the figure on the stage. avatar_take_transcript tells which one was used.",
       ],
     ])
     schema["required"] = ["file"]

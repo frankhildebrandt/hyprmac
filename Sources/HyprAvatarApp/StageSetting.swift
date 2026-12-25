@@ -103,7 +103,9 @@ extension StageState {
 
   private mutating func restore(_ opening: StageSetting, _ addons: [String: Addon]) {
     let visible = props
+    let last = figure
     setting = opening
+    if figure.addon == last.addon { figure.calls?.settle(after: last.calls ?? [:]) }
     refresh(addons)
     settleProps(after: visible, addons: addons)
   }

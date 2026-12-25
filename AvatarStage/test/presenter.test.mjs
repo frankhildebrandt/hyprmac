@@ -42,7 +42,8 @@ async function recorded({ hasDesk = true } = {}) {
   let fail
   const item = await presenter('take.clip', { top: .1, bottom: hasDesk ? 1 : .9, center: .5, hasDesk }, async (_, report) => { fail = report; return texture })
   const natural = { values: { style: 'natural' }, previous: { style: 'natural' }, since: Infinity }
-  const at = (time, since, more) => item.update({ step: { yaw: 0 }, calls: { play: { since }, look: natural }, ...more }, time)
+  const calls = since => ({ play: { since }, seek: { since: Infinity, values: { at: 0 } }, pause: { since: Infinity }, look: natural })
+  const at = (time, since, more) => item.update({ step: { yaw: 0 }, ...more, calls: { ...calls(since), ...more?.calls } }, time)
   return { item, texture, at, fail: error => fail(error) }
 }
 
@@ -78,10 +79,35 @@ test('a recording that starts with a hard cut begins with its first picture', as
   assert.equal(texture.shown, 0)
 })
 
+test('the recording goes to a chosen second and plays from there', async () => {
+  const { texture, at } = await recorded()
+  const seek = since => ({ calls: { seek: { since, values: { at: 6 } } } })
+  at(10, 5, seek(1))
+  assert.equal(texture.shown, 7)
+  at(12, 1, seek(3))
+  assert.equal(texture.shown, 1, 'a later play begins again')
+  at(20, Infinity, seek(9))
+  assert.equal(texture.shown, 10)
+})
+
+test('a pause keeps the picture until the next start', async () => {
+  const { item, texture, at } = await recorded()
+  const paused = (since, seek = Infinity) => ({ calls: { pause: { since }, seek: { since: seek, values: { at: 6 } } } })
+  at(8, 8, paused(5))
+  assert.equal(texture.shown, 3)
+  item.postpone(4)
+  at(30, 30, paused(27))
+  assert.equal(texture.shown, 3, 'a hard cut changes nothing')
+  at(31, 31, paused(1, 1))
+  assert.equal(texture.shown, 6, 'both at once show the chosen picture')
+  at(33, 33, paused(3, 2))
+  assert.equal(texture.shown, 8, 'the next start goes on')
+})
+
 test('the look changes softly', async () => {
   const { item, at } = await recorded()
   const { hologram } = item.root.getObjectByName('Person').material.uniforms
-  const look = since => ({ calls: { play: { since: Infinity }, look: { values: { style: 'hologram' }, previous: { style: 'natural' }, since } } })
+  const look = since => ({ calls: { look: { values: { style: 'hologram' }, previous: { style: 'natural' }, since } } })
   at(0, Infinity)
   assert.equal(hologram.value, 0)
   at(1, Infinity, look(.4))

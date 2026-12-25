@@ -9,7 +9,8 @@ import Testing
   return FilmTalk(
     deck: try deck.film(from: start),
     stage: try StageState(light: "day", camera: .auto, lights: lights),
-    voice: try spokenVoice(isSilent: true), lights: lights, addons: [:]
+    voice: try spokenVoice(isSilent: true), lights: lights, addons: [:],
+    recording: { _ in nil }
   ).pages.map(\.slide)
 }
 

@@ -13,7 +13,8 @@ struct AddonFolder {
   ]
   /// A movie that HyprAvatar has prepared. It may be larger than everything else together.
   private static let clip = "clip"
-  private static let documents: Set = ["md", "txt"]
+  /// Files that only HyprAvatar itself or a reader uses.
+  private static let documents: Set = ["md", "txt", "wav"]
   private static let maxFiles = 256
   private static let maxBytes = 64 << 20
 

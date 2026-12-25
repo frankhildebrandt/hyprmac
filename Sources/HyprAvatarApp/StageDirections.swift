@@ -24,6 +24,12 @@ extension StageState {
     return problems.filter { seen.insert($0).inserted }
   }
 
+  /// The page has to know the figure of a recorded talk before the recording starts.
+  mutating func bring(_ take: String, _ equipment: Director.Equipment) {
+    let use = [AvatarCommand.use.rawValue, take]
+    try? apply(use, lights: equipment.lights, addons: equipment.addons)
+  }
+
   /// Run the commands of a slide. The answer names the ones that fail, they do not hold up the talk.
   mutating func direct(
     _ commands: [[String]], on index: Int, lights: LightTable, addons: [String: Addon], now: Date,

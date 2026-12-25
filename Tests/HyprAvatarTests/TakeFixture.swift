@@ -1,7 +1,8 @@
-import CoreGraphics
-import CoreVideo
+import AVFoundation
 import Foundation
+import HyprAvatarControl
 import HyprIPC
+import Testing
 
 @testable import HyprAvatarApp
 
@@ -49,4 +50,52 @@ extension RuntimeFixture {
     try content.write(to: file)
     return file.path
   }
+}
+
+/// The red and blue movie with a constant sound that begins later and lasts until its end.
+func movieWithSound(from start: Double) async throws -> Data {
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: folder) }
+  let (picture, sound) = (folder.appending(path: "a.mp4"), folder.appending(path: "a.wav"))
+  try redThenBlue.write(to: picture)
+  let samples = [Int16](repeating: 8000, count: Int((2 - start) * 24000))
+  try Recording(samples: samples.withUnsafeBytes { Data($0) }, rate: 24000).wav.write(to: sound)
+  let movie = AVMutableComposition()
+  for (file, type, start) in [(picture, AVMediaType.video, 0), (sound, .audio, start)] {
+    let asset = AVURLAsset(url: file)
+    let track = try #require(try await asset.loadTracks(withMediaType: type).first)
+    let target = movie.addMutableTrack(
+      withMediaType: type, preferredTrackID: kCMPersistentTrackID_Invalid)
+    try target?.insertTimeRange(
+      try await track.load(.timeRange), of: track,
+      at: CMTime(seconds: start, preferredTimescale: 24000))
+  }
+  let export = try #require(
+    AVAssetExportSession(asset: movie, presetName: AVAssetExportPresetPassthrough))
+  let file = folder.appending(path: "a.mov")
+  try await export.export(to: file, as: .mov)
+  return try Data(contentsOf: file)
+}
+
+/// Somebody says these words, each of them for a quarter of a second.
+func hears(_ text: String, from start: Double = 0) -> TakeTools.Listener {
+  { _, _ in
+    text.split(separator: " ").enumerated().map { index, word in
+      let time = start + 0.25 * Double(index)
+      return HeardWord(text: " \(word)", span: Span(start: time, end: time + 0.25))
+    }
+  }
+}
+
+/// A stage with the figure "speaker", whose recording lasts two seconds.
+@MainActor func stageWithSpeaker(_ hear: @escaping TakeTools.Listener) async throws
+  -> RuntimeFixture
+{
+  let fixture = try RuntimeFixture(mask: person(in: bust), hear: hear)
+  try fixture.runtime.start()
+  let movie = try await fixture.file("speaker.mov", movieWithSound(from: 0.5))
+  _ = try await fixture.importTake(["file": movie, "language": "de-DE"])
+  try #require(fixture.take?["error"] == nil)
+  return fixture
 }
