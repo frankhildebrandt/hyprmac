@@ -65,7 +65,8 @@ struct FloorPlan {
   }
 
   private static func prop(_ prop: Prop, _ stage: StageActions) -> Piece {
-    let title = stage.addons.first { $0.id == prop.addon }?.title(for: prop.id) ?? prop.id
+    let title =
+      stage.addons.first { $0.id == prop.addon }?.title(for: prop.id, stage.text) ?? prop.id
     return Piece(id: prop.id, title: title, x: prop.x, z: prop.z, yaw: prop.yaw) { x, z in
       [AvatarCommand.setProp.rawValue, #"{"id":"\#(prop.id)","x":\#(x),"z":\#(z)}"#]
     }

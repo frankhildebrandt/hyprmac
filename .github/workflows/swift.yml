@@ -13,6 +13,7 @@ on:
       - 'scripts/**'
       - '*/Localizable.xcstrings'
       - AvatarStage/test/contract.json
+      - 'AvatarStage/addons/**'
       - Docs/AvatarAddons.md
       - Docs/AvatarTalks.md
       - Docs/BrowserGettingStarted.md

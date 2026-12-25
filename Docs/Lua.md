@@ -587,7 +587,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.recap"` | Der [Rückblick](HyprAvatar.md#rückblick) auf das beobachtete Projekt. |
 | `"avatar.watch", "teashop"` | Ein [Projekt beobachten](HyprAvatar.md#ein-projekt-beobachten), mit `"off"` damit aufhören. |
 | `"avatar.use", "axo"` | Installierte Figur, Raum oder Firmendesign zeigen. Eingebaut sind `"axo"`, `"construct"` und `"hologram"`. |
-| `"avatar.prop.list"` | Requisiten mit Prompt und Funktionen lesen. |
+| `"avatar.prop.list"` | Requisiten mit Prompt und Funktionen lesen. Eingebaut ist `"open-points"`. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Eine [Requisite](HyprAvatar.md#add-ons) aufstellen oder verschieben. |
 | `"avatar.prop.call", "lucky-wheel", "spin", '{"field":3}'` | Eine Funktion einer Requisite aufrufen. |
 | `"avatar.prop.remove", "lucky-wheel"` | Eine Requisite von der Bühne nehmen. |

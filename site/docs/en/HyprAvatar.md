@@ -107,7 +107,7 @@ for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |
 | `avatar.camera <shot>` | Choose a framing: `auto`, `full`, `half`, `close`, `wide` or `side`. |
 | `avatar.use <addon>` | Show an installed figure, room or [company design](AvatarAddons.md#a-company-design). `axo`, `construct` and `hologram` are built in. |
-| `avatar.prop.list` | Read all props with a short prompt, functions, values and the IDs on the stage. |
+| `avatar.prop.list` | Read all props with a short prompt, functions, values and the IDs on the stage. [`open-points`](#open-points) is built in. |
 | `avatar.prop.set <prop>` | Place or move a prop. |
 | `avatar.prop.call <prop> <function> <values>` | Call a function of a prop. |
 | `avatar.prop.remove <prop>` | Take a prop off the stage. |
@@ -499,6 +499,37 @@ They are available while the figure or room is on the stage:
 hyprmacctl avatar use tin-robot
 hyprmacctl avatar addon call tin-robot glow '{ "level": 0.2 }'
 ```
+
+### Open points
+
+The hologram `open-points` is built in and keeps showing what waits for somebody, also while
+the slides change. A column of light stands above a projector in the floor. Every open point
+floats in it with a large number and a keyword. The **Stage** menu calls it **Hologram for
+Open Points**. There is nothing to install, and you cannot uninstall it.
+
+![Four open points in every built-in light](../../../assets/avatar-open-points.jpg)
+
+```sh
+hyprmacctl avatar prop set '{ "id": "open-points" }'
+hyprmacctl avatar prop call open-points show '{"entries":"1 Colour\n2 Room\n3 Date"}'
+hyprmacctl avatar prop call open-points show '{"entries":"1 Colour\n2 ✓ Room\n3 Date"}'
+```
+
+![A decided point turns green and dissolves, below it the hologram with nothing open and beside a display](../../../assets/avatar-open-points-states.jpg)
+
+`show` always replaces the whole list, with one point per line:
+
+- A point that gets a `✓` is decided: it turns green, dissolves after a good second, and the
+  others close the gap. Mark several decided ones in one call, because the next call ends a
+  running movement.
+- A point that is only missing from the new list fades without turning green. Without its `✓`,
+  a decided one comes back.
+- An empty text means that nothing is open. A calm glow stays.
+- Keywords of up to about 14 characters appear large, longer ones smaller and at some length cut off.
+  There is room for 6 open points. If there are more, the last line counts the rest, such as `+3`.
+
+Use the same numbers as on the slide with your [decisions](AvatarTalks.md#decisions). Beside a large
+display a larger scale helps, such as `"scale": 1.4`.
 
 ### Props for agents
 

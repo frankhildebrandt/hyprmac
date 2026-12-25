@@ -51,13 +51,13 @@ private let talk = [
 @MainActor @Test func aPropIsPlacedAndTakenOffAgain() throws {
   let addons = [("lamp", "prop")]
   let empty = try actions(addons: addons)
-  #expect(empty.props == [StageAction("lamp", .setProp, #"{"id":"lamp"}"#)])
+  #expect(empty.props.prefix(1) == [StageAction("lamp", .setProp, #"{"id":"lamp"}"#)])
   let placed = try actions(
     after: [["avatar.prop.set", #"{"id":"lamp"}"#]] + [
       ["avatar.prop.set", #"{"id":"left","addon":"lamp"}"#]
     ], addons: addons)
   #expect(
-    placed.props == [
+    placed.props.prefix(2) == [
       StageAction("lamp", .removeProp, "lamp", isOn: true),
       StageAction("lamp (left)", .removeProp, "left", isOn: true),
     ])

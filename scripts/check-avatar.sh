@@ -9,6 +9,7 @@ otool -L "$bundle/Contents/MacOS/HyprAvatar" | grep 'WebKit.framework/' >/dev/nu
 for file in index.html stage.css stage.js Three.txt; do
   cmp ".build/avatar-stage/$file" "$bundle/Contents/Resources/Stage/$file"
 done
+diff -r AvatarStage/addons "$bundle/Contents/Resources/Stage/addons"
 # Without this text macOS ends the app as soon as it asks for the microphone.
 [[ -n "$(plutil -extract NSMicrophoneUsageDescription raw -o - "$bundle/Contents/Info.plist")" ]]
 for language in en de fr es it; do

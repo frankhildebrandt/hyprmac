@@ -554,7 +554,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.recap"` | [Look back](HyprAvatar.md#looking-back) at the watched project. |
 | `"avatar.watch", "teashop"` | [Watch a project](HyprAvatar.md#watch-a-project), `"off"` ends it. |
 | `"avatar.use", "axo"` | Show an installed figure, room or company design. `"axo"`, `"construct"` and `"hologram"` are built in. |
-| `"avatar.prop.list"` | Read the props with their prompts and functions. |
+| `"avatar.prop.list"` | Read the props with their prompts and functions. `"open-points"` is built in. |
 | `"avatar.prop.set", '{"id":"lucky-wheel","x":1.2}'` | Place or move a [prop](HyprAvatar.md#add-ons). |
 | `"avatar.prop.call", "lucky-wheel", "spin", '{"field":3}'` | Call a function of a prop. |
 | `"avatar.prop.remove", "lucky-wheel"` | Take a prop off the stage. |

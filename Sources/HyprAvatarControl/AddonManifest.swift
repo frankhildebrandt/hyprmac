@@ -4,7 +4,9 @@ import HyprIPC
 package struct AddonManifest: Equatable, Sendable {
   package enum Kind: String, CaseIterable, Sendable { case avatar, room, prop, design }
 
-  package static let builtIn = ["axo", "construct", "hologram"]
+  /// Complete add-ons that HyprAvatar brings along. Their folders lie next to the page of the stage.
+  package static let bundled = ["open-points"]
+  package static let builtIn = ["axo", "construct", "hologram"] + bundled
   static let idPattern = "^[a-z0-9][a-z0-9-]{0,47}$"
   static let filePattern = "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.m?js$"
   static let maxFunctions = 32
@@ -32,7 +34,8 @@ package struct AddonManifest: Equatable, Sendable {
   package let light: Room?
   private let json: String
 
-  package init(_ json: String) throws {
+  /// Only the app itself may use a reserved ID.
+  package init(_ json: String, isBundled: Bool = false) throws {
     guard json.utf8.count <= 65_536 else {
       throw CommandError("Expected addon.json of up to 64 KiB")
     }
@@ -40,7 +43,9 @@ package struct AddonManifest: Equatable, Sendable {
     try ObjectFields.expect(fields, only: Self.fields, in: "addon.json")
     guard fields["format"] as? Int == 1 else { throw CommandError("Expected format 1") }
     id = try Self.text("id", in: fields, matching: Self.idPattern)
-    guard !Self.builtIn.contains(id) else { throw CommandError("The id \(id) is reserved") }
+    guard isBundled || !Self.builtIn.contains(id) else {
+      throw CommandError("The id \(id) is reserved")
+    }
     name = try Self.text("name", in: fields, matching: "^[^\\p{Cc}]{1,60}$")
     prompt = try Self.text("prompt", in: fields, matching: "^[^\\p{Cc}]{1,400}$")
     guard let kind = Kind(rawValue: fields["kind"] as? String ?? "") else {

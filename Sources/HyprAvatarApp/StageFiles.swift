@@ -1,7 +1,9 @@
 import Foundation
+import HyprAvatarControl
 import WebKit
 
-/// Serves the bundled stage, the installed add-ons and the shown pictures to WebKit. Nothing else is reachable.
+/// Serves the bundled stage with its own add-ons, the installed add-ons and the shown pictures to WebKit. Nothing else
+/// is reachable.
 @MainActor final class StageFiles: NSObject, WKURLSchemeHandler {
   static let scheme = "avatar"
   static let page = URL(string: "avatar://stage/index.html")
@@ -12,6 +14,9 @@ import WebKit
   private let directory: URL
   private let addons: URL?
   private let pictures: URL?
+
+  /// The add-ons that come with a stage.
+  static func bundledAddons(of stage: URL) -> URL { stage.appending(path: "addons") }
 
   init(directory: URL, addons: URL?, pictures: URL?) {
     self.directory = directory
@@ -54,7 +59,9 @@ import WebKit
     {
       return (pictures.appending(path: parts.joined(separator: "/")), type)
     }
-    guard let addons, parts.count > 3, parts[0] == "addons", let type = AddonFolder.served[kind]
+    guard parts.count > 3, parts[0] == "addons", let type = AddonFolder.served[kind],
+      let addons = AddonManifest.bundled.contains(parts[1])
+        ? Self.bundledAddons(of: directory) : addons
     else { return nil }
     let file = ([parts[1]] + parts.dropFirst(3)).joined(separator: "/")
     return (addons.appending(path: file), type)

@@ -27,6 +27,7 @@ import HyprWindowing
 @MainActor final class AvatarHost: NSObject, NSApplicationDelegate, HotKeyReceiver {
   let keys = HotKeys()
   private let environment: AvatarEnvironment
+  private let files: URL
   private let window: AvatarWindow
   private let studio: FilmStudio
   private lazy var console = Console { [weak self] in self?.runtime.run($0, failed: $1) }
@@ -52,7 +53,8 @@ import HyprWindowing
     self?.consoleWindow.applyTiles($0)
   }
   private lazy var runtime = AvatarRuntime(
-    environment: environment, voice: VoiceDesk(send: Connection.send, listen: WordListener.hear),
+    environment: environment, stage: files,
+    voice: VoiceDesk(send: Connection.send, listen: WordListener.hear),
     service: { try WorkTool().ask($0, $1) },
     play: { [weak self] in self?.loudspeaker.play($0) },
     register: { [weak self] in try self?.keys.replace($0) },
@@ -66,6 +68,7 @@ import HyprWindowing
 
   init(environment: AvatarEnvironment, files: URL) {
     self.environment = environment
+    self.files = files
     studio = FilmStudio(files: files, addons: environment.addons, pictures: environment.root)
     window = AvatarWindow(
       files: files, addons: environment.addons, pictures: environment.root,

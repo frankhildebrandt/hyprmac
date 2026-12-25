@@ -13,5 +13,7 @@ await build({
   outfile: fileURLToPath(new URL('stage.js', output)),
   bundle: true, format: 'iife', minify: true, target: 'safari26',
 })
-for (const file of ['index.html', 'stage.css']) await cp(new URL(file, here), new URL(file, output))
+for (const file of ['index.html', 'stage.css', 'addons']) {
+  await cp(new URL(file, here), new URL(file, output), { recursive: true })
+}
 await cp(new URL('node_modules/three/LICENSE', here), new URL('Three.txt', output))

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "open-points",
+  "name": "Hologram for Open Points",
+  "kind": "prop",
+  "main": "main.mjs",
+  "prompt": "Hologram that keeps showing what waits for somebody, also while slides change. Every open point floats in a column of light with a large number and a keyword. Send the whole list with show, e.g. {\"entries\":\"1 Colour\\n2 ✓ Room\\n3 Date\"}. A point with ✓ is decided, turns green and dissolves. Nothing open leaves a calm glow. Use the numbers of your decisions slide.",
+  "functions": {
+    "show": {
+      "description": "Replace the whole list, open and decided points alike. A point that gets a ✓ turns green and dissolves within 3 seconds. Mark several decided ones in one call. A point that is left out only fades. An empty text means that nothing is open.",
+      "parameters": {
+        "entries": {
+          "type": "string",
+          "default": "",
+          "description": "One line per point: number, a ✓ once it is decided, keyword of up to 14 characters. Shows 6 open points, more end in a count. Up to 500 bytes."
+        }
+      }
+    }
+  }
+}
