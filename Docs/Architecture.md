@@ -97,6 +97,12 @@ Aus einer [Aufnahme](HyprAvatar.md#aufnahme-als-figur) macht `TakeDesk` eine gew
 erzeugte Add-on enthält nur dieses Video und den Umriss der Person. Gezeichnet wird sie mit
 `src/presenter/` aus der Bühne, deshalb gelten Verbesserungen auch für ältere Aufnahmen.
 
+Die [Live-Kamera](HyprAvatar.md#live-kamera) nutzt dieselbe Darstellung. BetterCam sendet Farben und Maske als H.264
+über einen Unix-Socket im gemeinsamen App-Gruppen-Ordner. `LiveCamera` reicht die Bytes unverändert unter
+`avatar://stage/live` weiter, `src/movie/feed.mjs` dekodiert sie mit WebCodecs. Die Verbindung ist zugleich der
+Bedarf: Solange sie besteht, lässt BetterCam die Kamera an. BetterCam prüft Bundle-ID, Team und Hardened
+Runtime des Empfängers, deshalb signiert `scripts/build.sh` HyprAvatar mit `Avatar/HyprAvatar.entitlements`.
+
 Swift holt auch die optionale [Stimme](AvatarTalks.md#stimme) bei Google Cloud,
 der Gemini API oder ElevenLabs. Die Schlüssel liegen im Schlüsselbund.
 [Eigene Stimmen](AvatarTalks.md#eigene-stimmen) kommen über den App-Server von Codex, der

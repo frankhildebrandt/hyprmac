@@ -142,7 +142,7 @@ Zustand: Ein Häkchen zeigt, was gerade gilt, und was gerade nicht geht, ist gra
 | --- | --- |
 | **HyprAvatar** | Add-ons installieren, Konfiguration, Beenden. |
 | **Bühne** | [Regie](#regie), Licht, Kamera, Raum, Requisiten, Effekte, [Projekte](#ein-projekt-beobachten), Foto und Zurücksetzen. Eine Requisite mit Häkchen steht auf der Bühne, ein Klick nimmt sie wieder weg. |
-| **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, [Aufnahme als Figur](#aufnahme-als-figur), Mikrofon und Sprechen beenden. |
+| **Figur** | Aussehen, Stimmung, Gesten, Blickrichtung, [Live-Kamera](#live-kamera), [Aufnahme als Figur](#aufnahme-als-figur), Mikrofon und Sprechen beenden. |
 | **Stimme** | [Modell, Sprache und Stimme](AvatarTalks.md#stimme) wählen, Schlüssel eingeben. |
 | **Vortrag** | Öffnen, blättern, abspielen, beenden, einzelne Folien, Design und Export. |
 
@@ -594,6 +594,38 @@ kein KI-Modell.
 - Fehlt macOS das Sprachmodell dafür, entsteht die Figur ohne Worte. Lade die Sprache in
   [HyprVoice](HyprVoice.md) und importiere das Video noch einmal.
 - Namen und Fachwörter versteht macOS manchmal falsch. Sie stehen dann auch so im Untertitel.
+
+### Live-Kamera
+
+Du stehst selbst auf der Bühne: [BetterCam](https://github.com/frankhildebrandt/better-cam-filter)
+schneidet dich live aus deinem Kamerabild aus, und HyprAvatar setzt dich hinter ein Pult. Wähle **Figur →
+Aussehen → Live-Kamera** oder den Befehl:
+
+```sh
+hyprmacctl avatar use live
+hyprmacctl avatar addon call live align '{}'
+hyprmacctl avatar addon call live look '{ "style": "hologram" }'
+```
+
+- BetterCam muss laufen, und dort muss eine Kamera gewählt sein. Fehlt das Bild, erscheint
+  nach einigen Sekunden ein Hinweis.
+- Die Figur `live` ist eingebaut. Die Bühne sucht beim Start deinen Kopf und wählt danach Größe und Platz.
+  Hast du Stuhl oder Kamera verschoben, richtet `align` dich neu aus.
+- `look` wechselt zwischen `natural` und `hologram`.
+- `liveCamera` in `avatar.status` ist `waiting`, solange die Verbindung zu BetterCam fehlt, und `running`,
+  sobald Bilder angekommen sind.
+- Mikrofon und Ton gehören nicht dazu. In einer Videokonferenz teilst du das Fenster von HyprAvatar und sprichst
+  über dein gewohntes Mikrofon.
+- Ist das Fenster ganz verdeckt, zeichnet macOS es unter Umständen nicht weiter. Lass beim Teilen einen Teil sichtbar.
+
+Deine Kamera ist nur an, solange die Figur auf der Bühne und das Fenster offen ist. Etwa drei Sekunden nach
+einem Wechsel der Figur geht sie aus, nach einem Neustart steht wieder Axo da. Stoppst du die Kamera in
+BetterCam, verschwindest du nach einer Sekunde auch von der Bühne. In einem [Film](AvatarTalks.md#film)
+steht Axo an deiner Stelle.
+
+Die Bilder bleiben auf deinem Mac. BetterCam gibt sie nur an ein HyprAvatar, das vom selben Entwicklerteam
+signiert ist. Eine selbst gebaute App ohne Signatur zeigt deshalb kein Live-Bild. Auch dein Zimmer
+wird übertragen und erst auf der Bühne ausgeblendet, gespeichert wird nichts.
 
 ### Requisiten für Agents
 

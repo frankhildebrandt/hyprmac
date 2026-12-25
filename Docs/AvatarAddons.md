@@ -157,7 +157,7 @@ Konflikte stehen mit Foliennummer und Grund in [`problems`](AvatarTalks.md#eigen
 | Feld | Bedeutung |
 | --- | --- |
 | `format` | Immer `1`. |
-| `id` | Kleinbuchstaben, Ziffern und `-`, bis 48 Zeichen. Bleibt bei neuen Versionen gleich. `axo`, `construct`, `hologram` und `open-points` gehören HyprAvatar. |
+| `id` | Kleinbuchstaben, Ziffern und `-`, bis 48 Zeichen. Bleibt bei neuen Versionen gleich. `axo`, `construct`, `hologram`, `live` und `open-points` gehören HyprAvatar. |
 | `name` | Name für Menschen, bis 60 Zeichen. |
 | `kind` | `prop`, `avatar`, `room` oder `design`. |
 | `behavior` | Optional. `wheel` aktiviert die Regeln des Glücksrads für eine Requisite. |
