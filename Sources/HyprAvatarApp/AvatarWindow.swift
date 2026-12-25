@@ -5,16 +5,18 @@ import HyprIPC
 import HyprWindowing
 
 /// The single stage window. HyprMac may tile it, then the stage fills the title bar as well.
-@MainActor final class AvatarWindow {
+@MainActor final class AvatarWindow: NSObject, NSWindowDelegate {
   let stage: StageView
   private let window: NSWindow
 
-  init(files: URL, addons: URL, pictures: URL, remembersFrame: Bool) {
-    stage = StageView(files: files, addons: addons, pictures: pictures)
+  init(files: URL, addons: URL, pictures: URL, camera: URL?, remembersFrame: Bool) {
+    stage = StageView(files: files, addons: addons, pictures: pictures, camera: camera)
     window = NSWindow(
       contentRect: CGRect(x: 0, y: 0, width: 960, height: 640),
       styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
     )
+    super.init()
+    window.delegate = self
     window.title = "HyprAvatar"
     window.isReleasedWhenClosed = false
     window.contentMinSize = CGSize(width: 240, height: 240)
@@ -31,11 +33,17 @@ import HyprWindowing
       "visible": window.isVisible && !window.isMiniaturized && !NSApp.isHidden,
     ]
     message["stageError"] = stage.problem
+    message["liveCamera"] = stage.camera.phase?.rawValue
     message["addonErrors"] = stage.addonErrors
     return message
   }
 
-  func show() { window.makeKeyAndOrderFront(nil) }
+  func show() {
+    window.makeKeyAndOrderFront(nil)
+    stage.isOpen = true
+  }
+
+  func windowWillClose(_ notification: Notification) { stage.isOpen = false }
 
   func activate() {
     if window.isMiniaturized { window.deminiaturize(nil) }

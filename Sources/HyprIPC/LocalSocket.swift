@@ -5,7 +5,9 @@ package enum LocalSocket {
   /// The longest line that a reader accepts, so no sender may exceed it.
   package static let messageLimit = 1_048_576
 
-  static func open(_ path: String, listening: Bool, deadline: ContinuousClock.Instant? = nil)
+  package static func open(
+    _ path: String, listening: Bool, deadline: ContinuousClock.Instant? = nil
+  )
     throws -> Int32
   {
     var address = sockaddr_un()
@@ -41,7 +43,7 @@ package enum LocalSocket {
     return fd
   }
 
-  static func configure(_ fd: Int32) {
+  package static func configure(_ fd: Int32) {
     var enabled: Int32 = 1
     var timeout = timeval(tv_sec: 5, tv_usec: 0)
     setsockopt(

@@ -479,6 +479,20 @@ import HyprIPC
     notify(.error, title, reason, id: "microphone")
   }
 
+  /// Without BetterCam the live figure is only an empty desk, so a notice tells what is missing until pictures arrive.
+  func cameraChanged(_ isThere: Bool) {
+    let id = "live-camera"
+    if isThere {
+      guard state?.notices?.contains(where: { $0.id == id }) == true else { return }
+      log { try execute([AvatarCommand.removeNotice.rawValue, id]) }
+    } else {
+      let text = AppText(settings.language)
+      notify(
+        .warning, text("The camera picture is missing"),
+        text("Open BetterCam and choose your camera there."), id: id)
+    }
+  }
+
   /// The stage has built an add-on and knows its size.
   func measured(_ source: String, _ box: Box) {
     director?.measured(source, box)
