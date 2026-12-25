@@ -100,11 +100,11 @@ extension AvatarCommand {
       restores the default look.
       """
     case .listProps:
-      "Find installed props by purpose. For a writable board or a gauge, check the available "
+      "Find built-in and installed props by purpose. For a writable board or a gauge, check the available "
         + "functions, parameters and units before choosing one. Place it with avatar.prop.set. "
         + "onStage lists instance IDs to use with avatar.prop.call."
     case .setProp:
-      "Place an installed prop or move one that is already on the stage. Without x and z a new prop finds a free spot beside the figure and makes way for the display. avatar.status lists overlaps, for example after your own positions."
+      "Place a prop or move one that is already on the stage. Without x and z a new prop finds a free spot beside the figure and makes way for the display. avatar.status lists overlaps, for example after your own positions."
     case .removeProp: "Take a prop off the stage"
     case .callProp:
       "Call a function on a placed prop using its instance ID. See avatar.prop.list for functions "

@@ -20,13 +20,14 @@ struct AddonFolder {
   let manifest: AddonManifest
 
   /// Hidden files are left out, and all that a design does not name. Links could lead out of the folder and are refused.
-  init(_ url: URL) throws {
+  init(_ url: URL, isBundled: Bool = false) throws {
     root = url.resolvingSymlinksInPath()
     let found = try Self.list(root)
     guard found.contains("addon.json") else {
       throw CommandError("Expected addon.json in " + root.path)
     }
-    manifest = try AddonManifest(Self.text(of: root.appending(path: "addon.json")))
+    manifest = try AddonManifest(
+      Self.text(of: root.appending(path: "addon.json")), isBundled: isBundled)
     if let missing = manifest.files.first(where: { !found.contains($0) }) {
       throw CommandError("Missing " + missing)
     }

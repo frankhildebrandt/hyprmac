@@ -3,8 +3,9 @@ extension RPC {
   private static let avatarInstructions = """
     HyprAvatar's presenter can point at lists, KPIs, charts, flowcharts, project plans, \
     tables or images. See avatar_display_set for available formats. Before presenting, \
-    read avatar_prop_list once to check what props like a writable board, gauge or spinning \
-    wheel can do. Place props with avatar_prop_set and operate them with avatar_prop_call. \
+    read avatar_prop_list once to check what props like the hologram for open points, a writable \
+    board, gauge or spinning wheel can do. Place props with avatar_prop_set and operate them \
+    with avatar_prop_call. \
     Find figures, rooms and designs with avatar_addon_list. Use avatar_addon_call for figure \
     and room functions. avatar_use sets a card design. Pass hologram for the default. \
     avatar_status shows the scene and design. avatar_scene_reset restores both from Lua. \

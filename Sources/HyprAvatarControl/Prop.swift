@@ -97,12 +97,14 @@ package struct Prop: Codable, Equatable, Sendable {
     }
   }
 
-  /// The same prop with another version of the add-on. Values that no longer fit start again.
+  /// The same prop with another version of the add-on. Values that no longer fit start again. A bundled add-on keeps
+  /// its address in a newer app, so the values of a saved scene also tell whether anything has changed.
   package func updated(to addon: Addon) -> Prop {
-    guard addon.source != source else { return self }
+    let calls = calls.carried(to: addon)
+    guard addon.source != source || calls != self.calls else { return self }
     var next = Prop(id: id, addon: addon)
     for field in Self.numbers { next[keyPath: field.path] = self[keyPath: field.path] }
-    next.calls = calls.carried(to: addon)
+    next.calls = calls
     next.isLoose = isLoose
     return next
   }

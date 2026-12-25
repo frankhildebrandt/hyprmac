@@ -2,7 +2,7 @@ import Foundation
 import HyprAvatarControl
 import HyprIPC
 
-/// The installed add-ons on disk. Every one lives in a folder named after its ID.
+/// The add-ons of the app and the installed ones on disk. Every one lives in a folder named after its ID.
 struct AddonStore {
   /// A checked copy that is not installed yet.
   struct Delivery {
@@ -14,10 +14,15 @@ struct AddonStore {
   /// Why an installed add-on cannot be used, by the name of its folder.
   private(set) var damaged: [String: String] = [:]
   private let directory: URL
+  /// The folders that come with the app.
+  private let bundled: URL?
   private var revision = 0
   private var files: FileManager { .default }
 
-  init(_ directory: URL) { self.directory = directory }
+  init(_ directory: URL, bundled: URL? = nil) {
+    self.directory = directory
+    self.bundled = bundled
+  }
 
   private static let waiting = ".waiting-"
 
@@ -25,7 +30,7 @@ struct AddonStore {
   mutating func load() throws -> [Delivery] {
     var deliveries: [String: Delivery] = [:]
     try files.createDirectory(at: directory, withIntermediateDirectories: true)
-    (addons, damaged) = ([:], [:])
+    (addons, damaged) = (try own(), [:])
     for name in try files.contentsOfDirectory(atPath: directory.path).sorted() {
       let folder = directory.appending(path: name)
       if name.hasPrefix(Self.waiting), let manifest = try? AddonFolder(folder).manifest,
@@ -41,6 +46,15 @@ struct AddonStore {
       }
     }
     return Array(deliveries.values)
+  }
+
+  private func own() throws -> [String: Addon] {
+    guard let bundled else { return [:] }
+    return try Dictionary(
+      uniqueKeysWithValues: AddonManifest.bundled.map { id in
+        let folder = try AddonFolder(bundled.appending(path: id), isBundled: true)
+        return (id, Addon(manifest: folder.manifest, revision: 0))
+      })
   }
 
   private func installed(_ name: String) throws -> Addon {

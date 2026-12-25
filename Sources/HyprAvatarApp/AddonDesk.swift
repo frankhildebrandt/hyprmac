@@ -19,10 +19,10 @@ typealias AddonConsent =
   private let failed: (AddonManifest, _ reason: String) -> Void
 
   init(
-    directory: URL, confirm: @escaping AddonConsent, changed: @escaping () -> Void,
+    directory: URL, bundled: URL, confirm: @escaping AddonConsent, changed: @escaping () -> Void,
     failed: @escaping (AddonManifest, _ reason: String) -> Void
   ) {
-    store = AddonStore(directory)
+    store = AddonStore(directory, bundled: bundled)
     self.confirm = confirm
     self.changed = changed
     self.failed = failed
@@ -31,15 +31,16 @@ typealias AddonConsent =
   var addons: [String: Addon] { store.addons }
   var pending: [String] { Set((asked + waiting).map(\.manifest.id)).sorted() }
 
-  /// Read what is installed and what an earlier run left open.
+  /// Read what the app brings along, what is installed and what an earlier run left open.
   func load() throws { waiting = try store.load() }
 
   var sorted: [Addon] { addons.values.sorted { $0.manifest.id < $1.manifest.id } }
 
-  /// Every add-on with its prompt. Figures and rooms also describe their functions here, a room also where the figure
-  /// can stand.
+  /// Every installed add-on with its prompt. Figures and rooms also describe their functions here, a room also where
+  /// the figure can stand.
   func list(on stage: [String]) throws -> Message {
-    let addons = try sorted.map(\.manifest).map { addon in
+    let installed = sorted.map(\.manifest).filter { !AddonManifest.bundled.contains($0.id) }
+    let addons = try installed.map { addon in
       var message = addon.introduction
       message["kind"] = addon.kind.rawValue
       message["gestures"] = addon.gestures?.map(\.rawValue)

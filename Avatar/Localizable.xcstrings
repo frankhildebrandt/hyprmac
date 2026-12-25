@@ -1156,6 +1156,41 @@
         }
       }
     },
+    "Hologram for Open Points": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hologram for Open Points"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hologramm für offene Punkte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hologramme des points ouverts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holograma de puntos pendientes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ologramma dei punti aperti"
+          }
+        }
+      }
+    },
     "Show Slide…": {
       "extractionState": "manual",
       "localizations": {

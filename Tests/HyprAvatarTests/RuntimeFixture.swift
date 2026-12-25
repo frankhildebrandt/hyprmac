@@ -4,6 +4,10 @@ import HyprIPC
 
 @testable import HyprAvatarApp
 
+/// The sources of the stage hold the same add-ons as the app.
+let stageSources = URL(filePath: #filePath).deletingLastPathComponent()
+  .appending(path: "../../AvatarStage").standardized
+
 /// The least that describes an add-on. More fields begin with a comma.
 func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -> String {
   #"{"format":1,"id":"\#(id)","name":"\#(id)","kind":"\#(kind)","main":"main.js","prompt":"A \#(id)"\#(more)}"#
@@ -61,7 +65,7 @@ func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -
   private func launch() -> AvatarRuntime {
     let (google, github) = (google, github)
     return AvatarRuntime(
-      environment: environment,
+      environment: environment, stage: stageSources,
       voice: VoiceDesk(limit: limit, send: { try google.send($0) }, listen: listen),
       service: { try github.ask($1) },
       play: { [weak self] in self?.sounds.append($0) }, register: { _ in },

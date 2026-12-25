@@ -53,15 +53,15 @@ extension StageActions {
     Effect.allCases.map { StageAction(text($0.rawValue.capitalized), .effect, $0.rawValue) }
   }
 
-  /// Every installed prop, or each of its copies on the stage to take it off again.
+  /// Every prop, or each of its copies on the stage to take it off again.
   var props: [StageAction] {
     addons.filter { $0.kind == .prop }.flatMap { addon in
       let copies = state.props.filter { $0.addon == addon.id }
       guard !copies.isEmpty else {
-        return [StageAction(addon.name, .setProp, #"{"id":"\#(addon.id)"}"#)]
+        return [StageAction(addon.title(for: addon.id, text), .setProp, #"{"id":"\#(addon.id)"}"#)]
       }
       return copies.map {
-        StageAction(addon.title(for: $0.id), .removeProp, $0.id, isOn: true)
+        StageAction(addon.title(for: $0.id, text), .removeProp, $0.id, isOn: true)
       }
     }
   }

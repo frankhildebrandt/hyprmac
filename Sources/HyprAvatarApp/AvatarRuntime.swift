@@ -6,6 +6,8 @@ import HyprIPC
 /// Owns the scene, the control socket and the configuration. It needs neither a window nor WebKit.
 @MainActor final class AvatarRuntime {
   private let environment: AvatarEnvironment
+  /// The folder of the page, which also holds the add-ons of the app.
+  private let stage: URL
   private let register: ([String: [String]]) throws -> Void
   private let present: (StageState) -> Void
   private let perform: (AvatarCommand) -> Void
@@ -26,7 +28,7 @@ import HyprIPC
   private var state: StageState? { director?.state }
   private var configError: String?
   private lazy var desk = AddonDesk(
-    directory: environment.addons, confirm: confirm,
+    directory: environment.addons, bundled: StageFiles.bundledAddons(of: stage), confirm: confirm,
     changed: { [weak self] in self?.addonsChanged() },
     failed: { [weak self] addon, reason in
       guard let self else { return }
@@ -65,7 +67,7 @@ import HyprIPC
   }
 
   init(
-    environment: AvatarEnvironment, voice: VoiceDesk,
+    environment: AvatarEnvironment, stage: URL, voice: VoiceDesk,
     service: @escaping WorkSource.Service,
     play: @escaping @MainActor (Data?) -> Void,
     register: @escaping ([String: [String]]) throws -> Void,
@@ -74,6 +76,7 @@ import HyprIPC
     picture: @escaping @MainActor () async throws -> Data, shoot: @escaping FilmShoot
   ) {
     self.environment = environment
+    self.stage = stage
     voices = voice
     self.service = service
     self.play = play

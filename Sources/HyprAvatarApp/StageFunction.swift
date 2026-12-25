@@ -79,6 +79,9 @@ extension String {
 }
 
 extension AddonManifest {
-  /// Its name. A copy with an ID of its own also shows that.
-  func title(for id: String) -> String { id == self.id ? name : "\(name) (\(id))" }
+  /// Its name, translated if it belongs to the app. A copy with an ID of its own also shows that.
+  func title(for id: String, _ text: AppText) -> String {
+    let name = Self.bundled.contains(self.id) ? text(name) : name
+    return id == self.id ? name : "\(name) (\(id))"
+  }
 }

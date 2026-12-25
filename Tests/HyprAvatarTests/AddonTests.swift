@@ -192,7 +192,7 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   try fixture.runtime.execute(["avatar.prop.set", #"{"id":"left","addon":"lucky-wheel"}"#])
   let reply = try await fixture.call("avatar.prop.list")
   let props = try #require((reply["result"] as? Message)?["props"] as? [Message])
-  #expect(props.count == 1)
+  #expect(props.compactMap { $0["addon"] as? String } == ["lucky-wheel", "open-points"])
   let wheel = try #require(props.first)
   #expect(wheel["addon"] as? String == "lucky-wheel" && wheel["onStage"] as? [String] == ["left"])
   let prompt = try #require(wheel["prompt"] as? String)
@@ -289,7 +289,7 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
     error?.message
       == "foo is installed as avatar. Remove it first or choose another ID for the room."
   )
-  #expect(fixture.runtime.addons.map(\.kind) == [.avatar])
+  #expect(fixture.runtime.addons.filter { $0.id == "foo" }.map(\.kind) == [.avatar])
 }
 
 @MainActor @Test func aRoomTellsWhereTheFigureCanStand() throws {
@@ -313,7 +313,7 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   try fixture.runtime.execute(["avatar.addon.install", fixture.addon("foo", "avatar")])
   try fixture.runtime.execute(["avatar.addon.install", fixture.addon("foo", "room")])
   fixture.questions.removeFirst().answer(true)
-  #expect(fixture.runtime.addons.map(\.kind) == [.avatar])
+  #expect(fixture.runtime.addons.filter { $0.id == "foo" }.map(\.kind) == [.avatar])
   let notice = try #require(fixture.shown.last?.notices?.first)
   #expect(notice.kind == .error && notice.title.contains("foo"))
   #expect(notice.text?.contains("installed as avatar") == true)

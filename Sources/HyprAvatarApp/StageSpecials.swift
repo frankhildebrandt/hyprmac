@@ -59,7 +59,7 @@ extension StageActions {
       }
     }
     return StageSpecials(
-      kind: addon.kind, id: id, owner: addon.title(for: id),
+      kind: addon.kind, id: id, owner: addon.title(for: id, text),
       groups: (buttons.isEmpty ? [] : [StageSpecials.Group(title: nil, actions: buttons)])
         + choices,
       forms: functions.filter { $0.choice == nil && $0.button(text) == nil })
