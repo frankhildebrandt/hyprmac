@@ -60,10 +60,11 @@ import HyprIPC
   /// The voices of all figures. Missing until the first scene is there.
   var cast: VoiceCast? { state.map(cast) }
 
-  /// The services whose keys the app uses. Without voices from ElevenLabs macOS has nothing to ask for them.
+  /// The services whose keys the app uses. Without an account at ElevenLabs macOS has nothing to ask for it.
   var neededServices: Set<VoiceService> {
     Set(cast?.all.compactMap(\.service) ?? [])
-      .union(elevenVoices.list.isEmpty ? [] : [.elevenLabs])
+      .union(
+        elevenVoices.isConnected || settings.voiceKeys[.elevenLabs] != nil ? [.elevenLabs] : [])
   }
 
   /// A key that the app only cannot read is not missing.
@@ -154,7 +155,7 @@ import HyprIPC
     let words = AvatarCommand.words(args)
     if args == [AvatarCommand.listVoices.rawValue] {
       ownVoices.saved.load()
-      return elevenVoices.load()
+      return loadElevenVoices()
     }
     guard AvatarCommand.mayBringFiles(args) || !words.isEmpty else {
       return attempt(args, failed) { try execute(args) }
@@ -180,7 +181,18 @@ import HyprIPC
   /// The user has entered or removed a key. One for ElevenLabs shows which voices there are.
   func enterVoiceKey(_ key: String?, for service: VoiceService) {
     useVoiceKey(key.map(VoiceKey.known), for: service)
-    if key != nil, service == .elevenLabs { elevenVoices.load() }
+    guard key != nil, service == .elevenLabs else { return }
+    elevenVoices.connect()
+    loadElevenVoices()
+  }
+
+  /// Without the voices their menu stays empty, so a notice names the reason. Whoever does not use ElevenLabs gets none.
+  private func loadElevenVoices() {
+    guard neededServices.contains(.elevenLabs) else { return }
+    let title = AppText(settings.language)("The voices could not be loaded")
+    elevenVoices.load { [weak self] reason in
+      DispatchQueue.main.async { self?.notify(.error, title, reason, id: "voices") }
+    }
   }
 
   /// The keychain may answer late. A key that the user has entered or removed meanwhile counts.

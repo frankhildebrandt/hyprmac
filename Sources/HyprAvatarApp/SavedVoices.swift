@@ -6,7 +6,8 @@ import Synchronization
 /// The voices in one account of the user. The file keeps them for the menu of the next launch.
 final class SavedVoices: Sendable {
   private struct State {
-    var list: [OwnVoice] = []
+    /// Missing until the user has connected the account.
+    var list: [OwnVoice]?
     var failure: String?
     var isLoading = false
   }
@@ -20,28 +21,42 @@ final class SavedVoices: Sendable {
     let list = (try? Data(contentsOf: file)).flatMap {
       try? JSONDecoder().decode([OwnVoice].self, from: $0)
     }
-    state.withLock { $0.list = list ?? [] }
+    state.withLock { $0.list = list }
   }
 
-  var list: [OwnVoice] { state.withLock { $0.list } }
+  var list: [OwnVoice] { state.withLock { $0.list ?? [] } }
+
+  var isConnected: Bool { state.withLock { $0.list != nil } }
+
+  /// The next launch remembers the account, even if its voices cannot be read now.
+  func connect() {
+    let isNew = state.withLock { state in
+      defer { state.list = state.list ?? [] }
+      return state.list == nil
+    }
+    if isNew { save([]) }
+  }
 
   /// The part of avatar.voice.list under this name. After a failure the voices of the other accounts still count.
   func message(as name: String) -> Message {
     state.withLock { state in
-      var message: Message = [name: state.list.map(\.message)]
+      var message: Message = [name: (state.list ?? []).map(\.message)]
       message[name + "Error"] = state.failure
       if state.isLoading { message[name + "Note"] = "Still loading. Ask again in a few seconds." }
       return message
     }
   }
 
-  /// Read the list anew in the background.
-  func load() {
+  /// Read the list anew in the background. failed gets the reason if that does not work.
+  func load(failed: @escaping @Sendable (String) -> Void = { _ in }) {
     let isFirst = state.withLock { state in
       defer { state.isLoading = true }
       return !state.isLoading
     }
-    if isFirst { DispatchQueue.global(qos: .userInitiated).async { [self] in update() } }
+    guard isFirst else { return }
+    DispatchQueue.global(qos: .userInitiated).async { [self] in
+      do { try update() } catch { failed(error.localizedDescription) }
+    }
   }
 
   /// It goes on loading if that takes longer.
@@ -54,12 +69,13 @@ final class SavedVoices: Sendable {
   func add(_ voice: OwnVoice) {
     save(
       state.withLock {
-        $0.list.insert(voice, at: 0)
-        return $0.list
+        let list = [voice] + ($0.list ?? [])
+        $0.list = list
+        return list
       })
   }
 
-  private func update() {
+  private func update() throws {
     let result = Result { try fetch() }
     state.withLock { state in
       state.isLoading = false
@@ -68,7 +84,7 @@ final class SavedVoices: Sendable {
       case .failure(let error): state.failure = error.localizedDescription
       }
     }
-    if case .success(let list) = result { save(list) }
+    try save(result.get())
   }
 
   private func save(_ list: [OwnVoice]) {

@@ -912,6 +912,7 @@ The first command asks on the Mac for the [key](#keys), in the menu that is **Vo
 ElevenLabs…**. Then your voices are in the menu under **Voice → ElevenLabs** and in
 `avatar.voice.list` under `elevenLabsVoices`. After you have added a voice at ElevenLabs,
 **Reload Own Voices** or `avatar.voice.list` brings it over.
+If loading them from the menu fails, a notice on the stage names the reason, such as a missing permission of the key.
 
 - A voice of ElevenLabs speaks with `eleven_v4` until you give it the other model. Name the
   model and the voice together for that.

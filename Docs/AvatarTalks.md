@@ -932,6 +932,8 @@ Der erste Befehl fragt am Mac nach dem [Schlüssel](#schlüssel), im Menü ist d
 Schlüssel für ElevenLabs …**. Danach stehen deine Stimmen im Menü unter **Stimme →
 ElevenLabs** und in `avatar.voice.list` unter `elevenLabsVoices`. Fügst du bei ElevenLabs eine
 Stimme hinzu, holt **Eigene Stimmen neu laden** oder `avatar.voice.list` sie herüber.
+Klappt das Laden aus dem Menü nicht, nennt ein Hinweis auf der Bühne den Grund, zum Beispiel ein fehlendes
+Recht des Schlüssels.
 
 - Eine Stimme von ElevenLabs spricht mit `eleven_v4`, bis du ihr das andere Modell gibst. Nenne
   dafür Modell und Stimme zusammen.
