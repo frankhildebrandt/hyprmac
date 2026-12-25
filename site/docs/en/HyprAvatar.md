@@ -142,7 +142,7 @@ mark shows what is on, and what is not possible right now is grey.
 | --- | --- |
 | **HyprAvatar** | Install add-ons, configuration, quit. |
 | **Stage** | [Director’s console](#directors-console), light, camera, room, props, effects, [projects](#watch-a-project), photo and reset. A prop with a check mark is on the stage, a click takes it off again. |
-| **Figure** | Appearance, mood, gestures, direction, [recording as a figure](#recording-as-a-figure), microphone and stop speaking. |
+| **Figure** | Appearance, mood, gestures, direction, [live camera](#live-camera), [recording as a figure](#recording-as-a-figure), microphone and stop speaking. |
 | **Voice** | Choose the [model, language and voice](AvatarTalks.md#voice), enter the key. |
 | **Presentation** | Open, turn pages, play, end, single slides, design and export. |
 
@@ -584,6 +584,37 @@ model for that.
 - If macOS lacks the speech model for it, the figure comes without words. Load the language in
   [HyprVoice](HyprVoice.md) and import the movie again.
 - macOS sometimes misunderstands names and technical terms. The subtitles then show them that way too.
+
+### Live camera
+
+You stand on the stage yourself: [BetterCam](https://github.com/frankhildebrandt/better-cam-filter) cuts you out
+of your camera picture live, and HyprAvatar puts you behind a desk. Choose **Figure → Appearance →
+Live Camera** or use the command:
+
+```sh
+hyprmacctl avatar use live
+hyprmacctl avatar addon call live align '{}'
+hyprmacctl avatar addon call live look '{ "style": "hologram" }'
+```
+
+- BetterCam has to be running with a camera chosen there. If the picture is missing, a notice
+  appears after a few seconds.
+- The figure `live` is built in. The stage first looks for your head and then chooses size and place.
+  After you have moved your chair or camera, `align` puts you in place again.
+- `look` switches between `natural` and `hologram`.
+- `liveCamera` in `avatar.status` is `waiting` while there is no connection to BetterCam, and `running` once
+  pictures have arrived.
+- Microphone and sound are not part of it. In a video call you share the window of HyprAvatar and speak through
+  your usual microphone.
+- If the window is covered completely, macOS may stop drawing it. Keep a part of it visible while you share it.
+
+Your camera is only on while the figure is on the stage and the window is open. It turns off about three seconds
+after the figure changes, and after a restart Axo is back. If you stop the camera in BetterCam, you
+leave the stage as well after a second. In a [film](AvatarTalks.md#film) Axo takes your place.
+
+The pictures stay on your Mac. BetterCam only gives them to a HyprAvatar signed by the same developer team, so an
+app that you built without a signature shows no live picture. Your room is transferred too and
+only hidden on the stage. Nothing is stored.
 
 ### Props for agents
 

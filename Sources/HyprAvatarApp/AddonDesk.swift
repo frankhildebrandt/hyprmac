@@ -36,10 +36,12 @@ typealias AddonConsent =
 
   var sorted: [Addon] { addons.values.sorted { $0.manifest.id < $1.manifest.id } }
 
-  /// Every installed add-on with its prompt. Figures and rooms also describe their functions here, a room also where
-  /// the figure can stand.
+  /// Every installed add-on and the live figure with its prompt. The props of the app stand in a list of their own.
+  /// Figures and rooms also describe their functions here, a room also where the figure can stand.
   func list(on stage: [String]) throws -> Message {
-    let installed = sorted.map(\.manifest).filter { !AddonManifest.bundled.contains($0.id) }
+    let installed = sorted.map(\.manifest).filter {
+      $0.kind != .prop || !AddonManifest.bundled.contains($0.id)
+    }
     let addons = try installed.map { addon in
       var message = addon.introduction
       message["kind"] = addon.kind.rawValue

@@ -2,8 +2,8 @@ import Foundation
 import HyprAvatarControl
 import WebKit
 
-/// Serves the bundled stage with its own add-ons, the installed add-ons and the shown pictures to WebKit. Nothing else
-/// is reachable.
+/// Serves the bundled stage with its own add-ons, the installed add-ons, the shown pictures and the live camera to
+/// WebKit. Nothing else is reachable.
 @MainActor final class StageFiles: NSObject, WKURLSchemeHandler {
   static let scheme = "avatar"
   static let page = URL(string: "avatar://stage/index.html")
@@ -14,17 +14,20 @@ import WebKit
   private let directory: URL
   private let addons: URL?
   private let pictures: URL?
+  let camera: LiveCamera
 
   /// The add-ons that come with a stage.
   static func bundledAddons(of stage: URL) -> URL { stage.appending(path: "addons") }
 
-  init(directory: URL, addons: URL?, pictures: URL?) {
+  init(directory: URL, addons: URL?, pictures: URL?, camera: URL? = nil) {
+    self.camera = LiveCamera(socket: camera)
     self.directory = directory
     self.addons = addons
     self.pictures = pictures
   }
 
   func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+    if task.request.url?.path == "/live" { return camera.start(task) }
     guard let url = task.request.url, let (data, type) = content(of: url),
       let response = HTTPURLResponse(
         url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": type])
@@ -34,7 +37,7 @@ import WebKit
     task.didFinish()
   }
 
-  func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+  func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) { camera.stop(task) }
 
   /// A QR code is drawn on demand, everything else is a file.
   func content(of url: URL) -> (data: Data, type: String)? {

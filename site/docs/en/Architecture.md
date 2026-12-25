@@ -88,6 +88,12 @@ only paints the cards, and `SlideDocument` lays their words invisibly over each 
 one. The generated add-on only holds this movie and the outline of the person. `src/presenter/`
 in the stage draws it, so improvements also reach older recordings.
 
+The [live camera](HyprAvatar.md#live-camera) is drawn in the same way. BetterCam sends colours and mask as H.264
+through a Unix socket in the shared app group folder. `LiveCamera` passes the bytes on unchanged at
+`avatar://stage/live`, and `src/movie/feed.mjs` decodes them with WebCodecs. The connection is also the
+demand: BetterCam keeps the camera on for as long as it lasts. BetterCam checks the bundle ID, team and hardened
+runtime of the receiver, so `scripts/build.sh` signs HyprAvatar with `Avatar/HyprAvatar.entitlements`.
+
 Swift also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud, the
 Gemini API or ElevenLabs. The keys stay in the keychain. [Own voices](AvatarTalks.md#own-voices) come through
 the app server of Codex, which has its own sign-in. To [watch a project](HyprAvatar.md#watch-a-project),

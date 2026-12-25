@@ -170,9 +170,11 @@ struct StageState: Codable, Equatable, Sendable {
     enter()
   }
 
-  /// Bring a saved scene up to date with the lights and add-ons of today. The microphone waits until somebody turns it on again.
+  /// Bring a saved scene up to date with the lights and add-ons of today. The microphone and the camera wait until
+  /// somebody turns them on again.
   mutating func restore(_ lights: LightTable, _ addons: [String: Addon]) {
     (notices, speech, microphone) = (nil, nil, nil)
+    if figure.addon == AddonManifest.live { figure = .axo }
     if let voice { (voices, self.voice) = ([figure.addon: voice], nil) }
     takeDownWall()
     if let name = light, let current = try? lights.room(name) { room = current }

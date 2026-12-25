@@ -154,7 +154,9 @@ func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -
 
   func installed() throws -> [String] {
     let list = try runtime.execute(["avatar.addon.list"])["addons"] as? [Message]
-    return (list ?? []).compactMap { $0["addon"] as? String }
+    return (list ?? []).compactMap { $0["addon"] as? String }.filter {
+      !AddonManifest.bundled.contains($0)
+    }
   }
 
   func close() {

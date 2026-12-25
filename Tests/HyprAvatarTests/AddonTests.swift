@@ -214,7 +214,9 @@ func aFolderThatIsNotAnAddonNamesTheReason(_ files: [String: String], _ reason: 
   try fixture.install(from: example("tin-robot"))
   func listed() async throws -> Message? {
     let reply = try await fixture.call("avatar.addon.list")
-    return ((reply["result"] as? Message)?["addons"] as? [Message])?.first
+    return ((reply["result"] as? Message)?["addons"] as? [Message])?.first {
+      $0["addon"] as? String == "tin-robot"
+    }
   }
   let hidden = try #require(try await listed())
   #expect(hidden["onStage"] as? Bool == false)

@@ -36,6 +36,19 @@ test('whoever is visible down to the feet stands on the floor without a desk', (
 })
 
 /** A recording of ten seconds that remembers which moment it shows. */
+test('only somebody behind a desk fades out at the lower end', () => {
+  const place = { top: .1, bottom: .8, center: .5, aspect: 1.5 }
+  const { fade: [from, to], height } = stand({ ...place, hasDesk: true })
+  near(from, .2)
+  near((to - from) * height, .07)
+  assert.ok(stand({ ...place, hasDesk: false }).fade[1] <= 0)
+})
+
+test('the person hides the lights behind them that are drawn later', async () => {
+  const shield = (await recorded()).item.root.getObjectByName('Shield')
+  assert.ok(shield.material.depthWrite && !shield.material.colorWrite)
+})
+
 async function recorded({ hasDesk = true } = {}) {
   const texture = Object.assign(new Texture(), { image: { width: 1500, height: 2000 }, seconds: 10, settled: async () => true })
   texture.play = time => { texture.shown = time }

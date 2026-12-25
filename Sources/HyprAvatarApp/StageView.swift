@@ -19,6 +19,7 @@ import WebKit
   }
 
   let view: WKWebView
+  private let files: StageFiles
   private(set) var phase = Phase.loading
   private let problems = StageProblems()
   private let sizes = StageSizes()
@@ -27,12 +28,17 @@ import WebKit
   private var unheard: [String: Double]?
   private var isHearing = false
 
-  init(files: URL, addons: URL? = nil, pictures: URL? = nil) {
+  /// Whether somebody can see the stage. The camera of the live figure is off without it.
+  var isOpen = true { didSet { followCamera() } }
+
+  init(files: URL, addons: URL? = nil, pictures: URL? = nil, camera: URL? = nil) {
+    self.files = StageFiles(
+      directory: files, addons: addons, pictures: pictures, camera: camera)
     let configuration = WKWebViewConfiguration()
+    // A covered stage would otherwise fall behind the live camera.
+    configuration.preferences.inactiveSchedulingPolicy = .none
     configuration.websiteDataStore = .nonPersistent()
-    configuration.setURLSchemeHandler(
-      StageFiles(directory: files, addons: addons, pictures: pictures),
-      forURLScheme: StageFiles.scheme)
+    configuration.setURLSchemeHandler(self.files, forURLScheme: StageFiles.scheme)
     configuration.userContentController.addUserScript(
       WKUserScript(
         source: StageProblems.isolation, injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -63,8 +69,16 @@ import WebKit
   /// Why shown add-ons failed, by their ID.
   var addonErrors: [String: String] { problems.current(in: current) }
 
+  /// Passes on the pictures of BetterCam for the live figure.
+  var camera: LiveCamera { files.camera }
+
+  private func followCamera() {
+    camera.want(isOpen && current?.figure.addon == AddonManifest.live)
+  }
+
   func show(_ state: StageState) {
     current = state
+    followCamera()
     guard phase == .ready else { return }
     Task { await send(state) }
   }

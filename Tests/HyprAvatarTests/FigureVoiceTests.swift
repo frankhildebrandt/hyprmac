@@ -123,7 +123,8 @@ private func spoken(_ google: FakeGoogle) -> [String] {
   let fixture = try ship(FakeGoogle())
   defer { fixture.close() }
   let list = try fixture.runtime.execute(["avatar.voice.list"])["figures"] as? [String: Message]
-  #expect(list?.mapValues { $0["voice"] as? String } == ["axo": "Kore", "captain": "Puck"])
+  let voices = list?.compactMapValues { $0["voice"] as? String }
+  #expect(voices?["axo"] == "Kore" && voices?["captain"] == "Puck")
 }
 
 @MainActor @Test func aFilmHearsAllItsFigures() async throws {

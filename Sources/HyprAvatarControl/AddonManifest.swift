@@ -5,7 +5,9 @@ package struct AddonManifest: Equatable, Sendable {
   package enum Kind: String, CaseIterable, Sendable { case avatar, room, prop, design }
 
   /// Complete add-ons that HyprAvatar brings along. Their folders lie next to the page of the stage.
-  package static let bundled = ["open-points"]
+  package static let bundled = [live, "open-points"]
+  /// The figure for the live camera picture of the user.
+  package static let live = "live"
   package static let builtIn = ["axo", "construct", "hologram"] + bundled
   static let idPattern = "^[a-z0-9][a-z0-9-]{0,47}$"
   static let filePattern = "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.m?js$"

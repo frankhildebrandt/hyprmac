@@ -15,7 +15,7 @@ const vertexShader = `
 const fragmentShader = `
   varying vec2 v;
   uniform sampler2D movie;
-  uniform vec2 size;
+  uniform vec2 size, fade;
   uniform float hologram, time;
   const vec3 cyan = vec3(.08, .62, .95);
 
@@ -35,11 +35,17 @@ const fragmentShader = `
     return smoothstep(0., .75, 1. - around / 12.);
   }
 
+  /** What leaves the picture at its sides or beside the desk fades out instead of ending in a straight line. */
+  float visible() {
+    float sides = smoothstep(0., .14, v.x) * smoothstep(0., .02, 1. - v.x);
+    return opacity(v) * sides * smoothstep(fade.x, fade.y, v.y);
+  }
+
   void main() {
-    float alpha = opacity(v);
-    if (alpha < .004) discard;
+    float alpha = visible();
+    if (alpha < THRESHOLD) discard;
     vec3 seen = color(v);
-    float edge = alpha * rim(), light = dot(seen, vec3(.2126, .7152, .0722));
+    float edge = opacity(v) * rim(), light = dot(seen, vec3(.2126, .7152, .0722));
     vec3 natural = seen * vec3(.93, .98, 1.04) + .35 * edge * cyan;
 
     float lines = .5 + .5 * sin(.9 * v.y * size.y - 5. * time);
@@ -47,8 +53,6 @@ const fragmentShader = `
     projected = projected * (.8 + .2 * lines) + 1.3 * edge * cyan;
     float shimmer = (.9 + .03 * sin(23. * time) + .03 * sin(7.3 * time)) * (.86 + .1 * lines);
 
-    // What leaves the picture at its sides fades out instead of ending in a straight line.
-    alpha *= smoothstep(0., .14, v.x) * smoothstep(0., .02, 1. - v.x);
     gl_FragColor = vec4(mix(natural, projected, hologram), alpha * mix(1., shimmer, hologram));
     #include <colorspace_fragment>
   }`
@@ -56,19 +60,35 @@ const fragmentShader = `
 /** The waves of the shimmer lose their shape in very large numbers. */
 const longest = 1000
 
-export function person(movie, { x, y, width, height }) {
+const material = (uniforms, threshold, options) => new ShaderMaterial({
+  vertexShader, fragmentShader, uniforms, defines: { THRESHOLD: threshold }, transparent: true, toneMapped: false, ...options,
+})
+
+/** Lights behind the person are often drawn later. This invisible copy keeps them from shining through. */
+function shield(geometry, uniforms) {
+  const mesh = new Mesh(geometry, material(uniforms, '.9', { colorWrite: false }))
+  mesh.name = 'Shield'
+  return mesh
+}
+
+export function person(movie) {
   const size = new Vector2(movie.image.width, movie.image.height / 2)
-  const uniforms = { movie: { value: movie }, size: { value: size }, hologram: { value: 0 }, time: { value: 0 } }
-  const mesh = new Mesh(new PlaneGeometry(width, height), new ShaderMaterial({
-    vertexShader, fragmentShader, uniforms, transparent: true, depthWrite: false, toneMapped: false,
-  }))
+  const uniforms = { movie: { value: movie }, size: { value: size }, fade: { value: new Vector2(-1, 0) }, hologram: { value: 0 }, time: { value: 0 } }
+  const mesh = new Mesh(new PlaneGeometry(1, 1), material(uniforms, '.004', { depthWrite: false }))
   mesh.name = 'Person'
-  mesh.position.set(x, y + height / 2, 0)
+  mesh.add(shield(mesh.geometry, uniforms))
+
+  /** The middle and the lower edge of the picture, its size in metres and where its lower end fades. */
+  function place({ x, y, width, height, fade }) {
+    mesh.position.set(x, y + height / 2, 0)
+    mesh.scale.set(width, height, 1)
+    uniforms.fade.value.set(...fade)
+  }
 
   /** hologram goes from 0 for the natural look to 1. */
   function draw(hologram, time) {
     uniforms.hologram.value = hologram
     uniforms.time.value = time % longest
   }
-  return { mesh, draw }
+  return { mesh, place, draw }
 }
