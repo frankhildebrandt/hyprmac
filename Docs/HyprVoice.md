@@ -67,8 +67,10 @@ das Eingabefeld für ein Diktat. HyprVoice erhält die Ziel-App sowie die
 Position der Schreibmarke und die Fenstermaße, soweit die App sie meldet.
 HyprMac erhält kein Audio. Zum Einfügen sendet HyprVoice den
 fertigen Text über einen privaten lokalen Kanal an HyprMac. HyprMac prüft
-Fenster, Feld und Auswahl erneut. Bei einem Wechsel bietet HyprVoice
-**Kopieren** an. Beendest du HyprMac während der Aufnahme, bricht sie ab.
+Fenster, Feld und Auswahl erneut und fügt den Text auch dann
+[in das ursprüngliche Feld](#das-diktat-bleibt-bei-seinem-feld) ein, wenn inzwischen
+ein anderes Fenster den Fokus hat. Sonst bietet HyprVoice **Kopieren** an.
+Beendest du HyprMac während der Aufnahme, bricht sie ab.
 
 ## Tastatur und Vorschau
 
@@ -475,7 +477,7 @@ app("com.example.mail", { model = "groq-whisper-large-v3", locale = "de-DE" })
 app("com.example.team", { model = "groq-whisper-large-v3-turbo", locale = "de-DE" })
 ```
 
-Die Vorschau entsteht lokal. Beim Loslassen prüft HyprVoice das Eingabefeld
+Die Vorschau entsteht lokal. Beim Loslassen prüft HyprVoice, ob das Eingabefeld noch erreichbar ist,
 und sendet die Aufnahme sowie gegebenenfalls [freigegebene Schreibweisen](#einzelne-schreibweisen-freigeben)
 an Groq. Der Sprachhinweis entfällt, wenn der
 Sprachcode mehr als zwei Buchstaben hat. Nur bei separater Freigabe für diese
@@ -561,12 +563,33 @@ in den ChatGPT-Einstellungen. **Zurück zu Lua** meldet dich nicht ab.
 ## Einfügen und Abbrechen
 
 HyprVoice prüft App, Fenster, Eingabefeld und die verfügbare Textauswahl.
-Diese Fokusprüfung liest keinen umgebenden Text. Für die Erkennung gelten
+Diese Prüfung liest keinen umgebenden Text. Für die Erkennung gelten
 die Regeln für [Text vor dem Cursor](#text-vor-dem-cursor). Geschützte Felder
-sperren die Aufnahme. Wechselt der Fokus, wird nichts automatisch eingefügt.
-Bei `openai` und den Groq-Modellen verhindert ein abweichendes Ziel den Versand. Bei `openai-live`
-prüft HyprVoice das Ziel vor jedem Audiopaket und beim Abschluss. Bei einem
-Wechsel bricht die Übertragung ab. Bereits gesendetes Audio lässt sich nicht zurückholen.
+sperren die Aufnahme.
+
+### Das Diktat bleibt bei seinem Feld
+
+Ein Diktat gehört zu dem Feld, in dem es begonnen hat. Bekommt während des
+Sprechens oder der Verarbeitung ein anderes Fenster den Fokus, landet der
+Text trotzdem im ursprünglichen Feld. Es gelten weiter die Regeln der App,
+in der du begonnen hast, auch für Cloud-Modelle.
+
+- Native Textfelder erhalten den Text im Hintergrund. Dein aktuelles Fenster
+  behält den Fokus.
+- Webeditoren und Electron-Apps brauchen zum Einfügen kurz den Fokus.
+  HyprVoice holt ihr Fenster nach vorn, fügt ein und kehrt zu deinem
+  Fenster zurück. Tippst du gerade, wartet es bis zu 1,2 Sekunden auf eine
+  Pause. Ohne Pause bleibt dein Fenster vorn und der Text zum Kopieren bereit.
+
+HyprVoice bietet **Kopieren** an, wenn das Feld geschlossen oder seine
+Textauswahl verändert wurde oder ein Passwortfeld den Fokus hat. Der Hinweis
+erscheint auf dem Monitor, auf dem du gerade arbeitest.
+Ist das Feld nicht mehr erreichbar, senden `openai` und die Groq-Modelle
+nichts und das Diktat endet mit einer Fehlermeldung. Bei `openai-live` prüft
+HyprVoice das Feld vor jedem Audiopaket und beim Abschluss. Fehlt es, bricht
+die Übertragung ab. Bereits gesendetes Audio lässt sich nicht zurückholen.
+
+### So fügt HyprVoice ein
 
 HyprVoice fügt das fertige Diktat automatisch ein. In Electron-Apps fordert
 es bei Bedarf über [Electron](https://www.electronjs.org/docs/latest/tutorial/accessibility)
