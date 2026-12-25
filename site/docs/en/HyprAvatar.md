@@ -103,6 +103,7 @@ for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.voice.set <voice>` | Choose the model, the [voice](AvatarTalks.md#voice), the language and the usual manner of speaking of a figure. |
 | `avatar.voice.create <voice>` | Describe an [own voice](AvatarTalks.md#own-voices) and save it in ChatGPT. |
 | `avatar.voice.key` | Ask on the Mac for the [key](AvatarTalks.md#keys) of the chosen model. |
+| `avatar.voice.connect <service>` | Ask for the key of `cloud`, `gemini` or `elevenlabs`, also before one of its voices speaks. |
 | `avatar.effect <effect>` | Play an [effect](#effects) once. |
 | `avatar.move <x> <z>` | Walk to a mark. A room can limit the area. |
 | `avatar.turn <yaw>` | Turn the figure in degrees. `0` faces the audience, `90` faces right. |

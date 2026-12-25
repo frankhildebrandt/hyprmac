@@ -11,6 +11,7 @@ package struct Voice: Codable, Hashable, Sendable {
 
   package static let usualSpeaker = "Kore"
   static let ownPattern = "^voice_[A-Za-z0-9_-]{1,250}$"
+  static let elevenPattern = "^[A-Za-z0-9]{20,64}$"
   static let languagePattern = "^[a-z]{2,3}-[A-Z]{2}$"
 
   /// The usual voice in this language.
@@ -33,6 +34,11 @@ package struct Voice: Codable, Hashable, Sendable {
 
   /// Whether this is the ID of a voice in OpenAI Sound.
   package static func isOwn(_ speaker: String) -> Bool { ScenePatch.matches(speaker, ownPattern) }
+
+  /// Whether this is the ID of a voice in ElevenLabs. The names of Google are shorter.
+  package static func isEleven(_ speaker: String) -> Bool {
+    ScenePatch.matches(speaker, elevenPattern)
+  }
 
   /// The name of a voice of Google Cloud.
   package var name: String { "\(language)-\(model.rawValue)-\(speaker)" }

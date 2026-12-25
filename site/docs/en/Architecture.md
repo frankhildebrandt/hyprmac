@@ -77,8 +77,8 @@ clock. A second stage without a window draws and compresses the pictures, and
 `FilmFile` puts them into the MP4 together with the sound. For a PDF, the same stage
 only paints the cards, and `SlideDocument` lays their words invisibly over each page.
 
-Swift also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud or the
-Gemini API. The keys stay in the keychain. [Own voices](AvatarTalks.md#own-voices) come through
+Swift also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud, the
+Gemini API or ElevenLabs. The keys stay in the keychain. [Own voices](AvatarTalks.md#own-voices) come through
 the app server of Codex, which has its own sign-in. To [watch a project](HyprAvatar.md#watch-a-project),
 Swift asks through `gh` and `acli`. The sign-ins stay there, and HyprAvatar only reads.
 

@@ -58,18 +58,20 @@ func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -
   var shoots: [Shoot] = []
   private let google: FakeGoogle
   private let sound: FakeSound
+  private let eleven: FakeEleven
   private let listen: VoiceDesk.Listener
   private let limit: Int
   let github: FakeService
   private(set) lazy var runtime = launch()
 
   private func launch() -> AvatarRuntime {
-    let (google, github, sound) = (google, github, sound)
+    let (google, github, sound, eleven) = (google, github, sound, eleven)
     return AvatarRuntime(
       environment: environment, stage: stageSources,
       voice: VoiceDesk(
-        limit: limit, send: { try google.send($0) }, sound: { try sound.call($0, $1) },
-        listen: listen),
+        limit: limit,
+        send: { $0.url?.host() == FakeEleven.host ? eleven.send($0) : try google.send($0) },
+        sound: { try sound.call($0, $1) }, listen: listen),
       ownVoices: OwnVoices(file: environment.ownVoices, sound: { try sound.call($0, $1) }),
       service: { try github.ask($1) },
       play: { [weak self] in self?.sounds.append($0) }, register: { _ in },
@@ -92,11 +94,12 @@ func addonManifest(_ id: String, _ kind: String = "prop", _ more: String = "") -
 
   init(
     config: String? = nil, google: FakeGoogle = FakeGoogle(), sound: FakeSound = FakeSound(),
+    eleven: FakeEleven = FakeEleven(),
     limit: Int = 256 << 20,
     github: FakeService = FakeService(),
     listen: @escaping VoiceDesk.Listener = { _, _ in [] }
   ) throws {
-    (self.google, self.sound, self.github) = (google, sound, github)
+    (self.google, self.sound, self.eleven, self.github) = (google, sound, eleven, github)
     (self.limit, self.listen) = (limit, listen)
     environment = try AvatarEnvironment(sessionID: UUID().uuidString)
     if let config { try write(config) }

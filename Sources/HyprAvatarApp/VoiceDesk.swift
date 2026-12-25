@@ -68,6 +68,9 @@ final class VoiceDesk: Sendable {
     }
   }
 
+  /// Ask ElevenLabs for the voices in the account of the user.
+  func elevenVoices() throws -> [OwnVoice] { try booth.elevenVoices() }
+
   /// Whether a figure can speak, usually the one on the stage.
   func outlook(of figure: String? = nil) -> VoiceOutlook {
     outlook { [$0.voice(of: figure ?? $0.figure)] }

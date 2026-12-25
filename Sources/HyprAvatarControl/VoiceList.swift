@@ -47,7 +47,7 @@ package enum VoiceList {
 
   package static var message: Message {
     [
-      "models": (VoiceModel.offered + [.sound]).map {
+      "models": VoiceProvider.allCases.flatMap(\.models).map {
         [
           "model": $0.rawValue, "prompt": $0.prompt, "followsDirections": $0.followsDirections,
         ] as Message

@@ -142,7 +142,9 @@ func anUnknownChoiceIsRejected(_ choice: String) {
   let list = try fixture.runtime.execute(["avatar.voice.list"])
   let models = try #require(list["models"] as? [Message])
   #expect(
-    models.compactMap { $0["model"] as? String } == (VoiceModel.offered + [.sound]).map(\.rawValue))
+    models.compactMap { $0["model"] as? String }
+      == VoiceProvider.allCases.flatMap(\.models)
+      .map(\.rawValue))
   #expect((list["voices"] as? [Message])?.count == 30)
   let languages = try #require(list["languages"] as? [String])
   #expect(languages.contains("de-DE"))

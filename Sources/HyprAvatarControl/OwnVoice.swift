@@ -1,17 +1,26 @@
 import HyprIPC
 
-/// A voice that the user has described in words and saved in ChatGPT.
+/// A voice in an account of the user, described in words and saved in ChatGPT or collected at ElevenLabs.
 package struct OwnVoice: Codable, Equatable, Sendable {
   package let id: String
+  /// ChatGPT has none.
+  package let name: String?
   package let description: String
 
-  package init(id: String, description: String) { (self.id, self.description) = (id, description) }
+  package init(id: String, name: String? = nil, description: String) {
+    (self.id, self.name, self.description) = (id, name, description)
+  }
 
-  package var message: Message { ["voice": id, "description": description] }
+  package var message: Message {
+    var message = ["voice": id, "description": description]
+    message["name"] = name
+    return message
+  }
 
-  /// The first words of the description, because the voice has no name.
+  /// The name, or the first words of the description.
   package var title: String {
-    description.count > 60 ? description.prefix(59) + "…" : description
+    let title = name ?? description
+    return title.count > 60 ? title.prefix(59) + "…" : title
   }
 }
 

@@ -802,8 +802,8 @@ quits. It also ends without a microphone or permission, and a notice names the r
 
 ## Voice
 
-The figure speaks with a speech model of Google or with an
-[own voice](#own-voices) from OpenAI. Choose the model, the voice and the language
+The figure speaks with a speech model of Google, with a voice from your account at
+[ElevenLabs](#elevenlabs) or with an [own voice](#own-voices) from OpenAI. Choose the model, the voice and the language
 in the **Voice** menu, by command or in the Lua file:
 
 | Model | Character | Key |
@@ -812,6 +812,8 @@ in the **Voice** menu, by command or in the Lua file:
 | `gemini-3.8-flash-tts` | Follows [directions](#directions) with the most expressive acting. | Gemini API |
 | `gemini-3.8-flash-lite-tts` | Also follows directions, faster and cheaper. | Gemini API |
 | `openai-sound` | Speaks with [voices that you describe yourself](#own-voices) and follows directions. | None, uses your ChatGPT plan |
+| `eleven_v4` | The most expressive model of [ElevenLabs](#elevenlabs), follows directions. | ElevenLabs |
+| `eleven_flash_v2_5` | Faster and cheaper, but always speaks in the same manner. | ElevenLabs |
 
 ```sh
 hyprmacctl avatar voice list
@@ -822,10 +824,10 @@ hyprmacctl avatar voice set '{ "language": "en-GB", "style": "ruhig und freundli
 | Field | Meaning |
 | --- | --- |
 | `figure` | The figure that gets this voice, such as `axo`. Without it, the one on the stage. |
-| `model` | One of the four models. |
-| `voice` | One of 30 voices that all Google models share, or the ID of an own one. An own voice also chooses its model. `avatar.voice.list` names all of them with their character. |
+| `model` | One of the six models. |
+| `voice` | One of 30 voices that all Google models share, or the ID of an own one or of one from ElevenLabs. An ID also chooses its model. `avatar.voice.list` names all of them with their character. |
 | `language` | A language with its region, such as `en-GB`. The text is not translated. |
-| `style` | The usual manner of speaking in a few words, for Gemini and own voices. An empty text removes it. |
+| `style` | The usual manner of speaking in a few words, for Gemini, Eleven v4 and own voices. An empty text removes it. |
 
 Omitted values stay. The choice survives a restart and lasts until `avatar.scene.reset` or
 until you change the voice in the Lua file. If you choose in the menu, the figure speaks a
@@ -894,9 +896,33 @@ HyprAvatar calls the tool “Sound” through the app server of Codex, and no mo
 OpenAI calls this interface experimental, so an update of Codex may change it. HyprAvatar does
 not start your other plugins and MCP servers for it.
 
+### ElevenLabs
+
+At [ElevenLabs](https://elevenlabs.io), the voices speak that you have collected, designed or
+cloned in your account there. HyprAvatar does not bring any of them along.
+
+```sh
+hyprmacctl avatar voice connect elevenlabs
+hyprmacctl avatar voice list
+hyprmacctl avatar voice set '{ "voice": "21m00Tcm4TlvDq8ikWAM", "language": "de-DE" }'
+hyprmacctl avatar voice set '{ "model": "eleven_flash_v2_5", "voice": "21m00Tcm4TlvDq8ikWAM" }'
+```
+
+The first command asks on the Mac for the [key](#keys), in the menu that is **Voice → Key for
+ElevenLabs…**. Then your voices are in the menu under **Voice → ElevenLabs** and in
+`avatar.voice.list` under `elevenLabsVoices`. After you have added a voice at ElevenLabs,
+**Reload Own Voices** or `avatar.voice.list` brings it over.
+
+- A voice of ElevenLabs speaks with `eleven_v4` until you give it the other model. Name the
+  model and the voice together for that.
+- With a free account, the API does not offer the voices of the Voice Library. ElevenLabs turns
+  off its old default voices on December 31, 2026.
+- HyprAvatar fetches at most two sentences at once, because the smallest plan allows no more. So
+  a long talk takes a little longer when it opens for the first time.
+
 ### Directions
 
-With a Gemini model or an own voice, the text itself tells how the figure speaks. That works wherever it
+With a Gemini model, Eleven v4 or an own voice, the text itself tells how the figure speaks. That works wherever it
 speaks: in `avatar.say`, in `say` of a slide and in Markdown with `<!-- say: … -->`.
 
 ```sh
@@ -910,13 +936,13 @@ hyprmacctl avatar say '[flüsternd, geheimnisvoll] Ich verrate euch etwas. [bege
   understands them best in English, whatever the language of the text. A sound needs a
   sentence to which it belongs.
 
-The subtitles show neither. Chirp leaves out the directions and speaks only the text, and the
+The subtitles show neither. Chirp and Eleven Flash leave out the directions and speak only the text, and the
 reply says so in `note`. Brackets without letters such as `[1]`, right after a word or in
 front of a link remain part of the text.
 
 ### Keys
 
-Each of the two services of Google needs its own API key. Own voices need none, because Codex
+ElevenLabs and each of the two services of Google need their own API key. Own voices need none, because Codex
 is signed in there.
 
 - **Google Cloud** for Chirp: a project with the Text-to-Speech API enabled. Restrict the key
@@ -924,9 +950,14 @@ is signed in there.
 - **Gemini API** for the Gemini models: a key from
   [Google AI Studio](https://aistudio.google.com/apikey). Without a billing account, Google may
   use the texts to improve its products.
+- **ElevenLabs** for the Eleven models: a key from the
+  [settings of your account](https://elevenlabs.io/app/settings/api-keys). If you restrict it, it
+  needs Text to Speech and reading the voices. You can also set a limit there.
 
 1. Choose the model, then **Voice → Key for the Voice…** in the menu or call
    `hyprmacctl avatar voice key`. It asks for the key of the chosen model.
+   `hyprmacctl avatar voice connect` asks for the one of `cloud`, `gemini` or `elevenlabs`
+   instead.
 2. Paste the key. It stays in the keychain of this Mac unless you write it into the Lua file
    yourself. There is no command that takes it, on purpose.
 3. The figure introduces itself with its voice. If that fails, a notice names the reason.
@@ -939,6 +970,7 @@ keychain and the menu:
 ```lua
 option("voice_key", "AIza...") -- Google Cloud
 option("gemini_key", "AQ....") -- Gemini API
+option("elevenlabs_key", "sk_...") -- ElevenLabs
 ```
 
 There it is readable text. Protect the file with
@@ -947,9 +979,10 @@ The key appears neither in the status nor in error messages.
 
 ### Costs and timing
 
-**Everything the figure says goes to Google or OpenAI and may cost money.** Own voices use the
-allowance of your ChatGPT plan, and OpenAI keeps finished sentences in your private history. A
-sentence takes about ten seconds there, with Google mostly just one. Each sentence is fetched
+**Everything the figure says goes to Google, ElevenLabs or OpenAI and may cost money.** Own voices use the
+allowance of your ChatGPT plan, and OpenAI keeps finished sentences in your private history. ElevenLabs
+charges by the character and also keeps the sentences in its history. A sentence takes about ten
+seconds with OpenAI, with Google mostly just one. Each sentence is fetched
 only once while HyprAvatar is running and the voice stays the same. A talk fetches the
 sentences of all slides when it opens, so that nothing stalls later. If that takes longer than
 four seconds, the reply asks for the same command again. If the voice fails, the figure goes on
@@ -957,7 +990,7 @@ without sound but with subtitles, and `avatar.status` names the error in `voice`
 happens when a long talk exceeds the requests per minute of your Gemini account. Send the
 command again a little later, finished sentences are kept.
 
-None of the services tells when each word is spoken. So macOS listens to every sentence once on
+HyprAvatar gets only the sound from the services, not the time of each word. So macOS listens to every sentence once on
 your Mac before the figure says it. Subtitles and lips then follow the real words and
 pauses. The sound waits for this for half a second at most. On a slower Mac, or without a
 matching Apple speech model, HyprAvatar estimates the time of each word from its length.

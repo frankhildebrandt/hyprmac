@@ -534,6 +534,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.voice.set", '{"voice":"Puck"}'` | Choose the [voice](AvatarTalks.md#voice), model, language or manner of speaking of the figure. |
 | `"avatar.voice.create", '{"description":"A calm old captain","sample":"Cast off, the wind is fair and the sea is waiting for us!"}'` | Save an [own voice](AvatarTalks.md#own-voices) in ChatGPT. |
 | `"avatar.voice.key"` | Ask for the key of the [voice](AvatarTalks.md#voice). |
+| `"avatar.voice.connect", "elevenlabs"` | Ask for the key of [ElevenLabs](AvatarTalks.md#elevenlabs), `cloud` or `gemini`. |
 | `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` and `"surprise"`. |
 | `"avatar.mood", "happy"` | Choose a lasting [mood](HyprAvatar.md#mood). Other values are `"curious"`, `"serious"`, `"sad"`, `"sleepy"` and `"neutral"`. |
 | `"avatar.camera", "half"` | Choose a framing. Other values are `"auto"`, `"full"`, `"close"`, `"wide"` and `"side"`. |

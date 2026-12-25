@@ -96,6 +96,7 @@ func anInvalidConfigurationIsRejected(_ source: String) {
     "option('\(secret)', 1)", "option('camera', '\(secret)')", "option('light', '\(secret)')",
     "option('language', '\(secret)')", "option('voice', '\(secret)')",
     "option('voice_key', '\(secret) x')", "option('gemini_key', '\(secret) x')",
+    "option('elevenlabs_key', '\(secret) x')",
     "option('avatar', '\(secret)x')", "option('room', '\(secret)')",
     "option('design', '\(secret)x')",
     "light('\(secret) x', { ambient = 1 })", "light('x', { \(secret) = 1 })",

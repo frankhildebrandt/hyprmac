@@ -86,6 +86,10 @@ import HyprWindowing
         text(
           "The figure speaks with the Gemini API of Google. Everything it says goes to Google and may cost money. The key stays in the keychain of this Mac."
         )
+      case .elevenLabs:
+        text(
+          "The figure speaks with ElevenLabs. Everything it says goes to ElevenLabs and may cost money. The key stays in the keychain of this Mac."
+        )
       }
     alert.accessoryView = field
     for title in ["Save", "Cancel", "Remove Key"] { alert.addButton(withTitle: text(title)) }

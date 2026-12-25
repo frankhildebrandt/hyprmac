@@ -1,4 +1,5 @@
 import Foundation
+import HyprAvatarControl
 import HyprIPC
 import Security
 
@@ -10,6 +11,7 @@ enum VoiceKeychain {
       switch service {
       case .cloud: "google-text-to-speech"
       case .gemini: "google-gemini"
+      case .elevenLabs: "elevenlabs"
       }
     return [
       kSecClass as String: kSecClassGenericPassword,

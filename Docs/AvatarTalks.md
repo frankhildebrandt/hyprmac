@@ -820,8 +820,8 @@ Grund. Ein [Film](#film) bewegt die Lippen nur zu den Worten seiner Folien.
 
 ## Stimme
 
-Die Figur spricht mit einem Sprachmodell von Google oder mit einer
-[eigenen Stimme](#eigene-stimmen) von OpenAI. Modell, Stimme und Sprache wählst du im Menü **Stimme**, per Befehl oder in der Lua-Datei:
+Die Figur spricht mit einem Sprachmodell von Google, mit einer Stimme aus deinem Konto bei
+[ElevenLabs](#elevenlabs) oder mit einer [eigenen Stimme](#eigene-stimmen) von OpenAI. Modell, Stimme und Sprache wählst du im Menü **Stimme**, per Befehl oder in der Lua-Datei:
 
 | Modell | Eigenschaften | Schlüssel |
 | --- | --- | --- |
@@ -829,6 +829,8 @@ Die Figur spricht mit einem Sprachmodell von Google oder mit einer
 | `gemini-3.8-flash-tts` | Folgt [Regieanweisungen](#regieanweisungen) und spielt am ausdrucksvollsten. | Gemini API |
 | `gemini-3.8-flash-lite-tts` | Folgt ebenfalls Regieanweisungen, ist schneller und günstiger. | Gemini API |
 | `openai-sound` | Spricht mit [Stimmen, die du selbst beschreibst](#eigene-stimmen), und folgt Regieanweisungen. | Keiner, nutzt dein ChatGPT-Abo |
+| `eleven_v4` | Das ausdrucksvollste Modell von [ElevenLabs](#elevenlabs), folgt Regieanweisungen. | ElevenLabs |
+| `eleven_flash_v2_5` | Schneller und günstiger, spricht aber immer gleich. | ElevenLabs |
 
 ```sh
 hyprmacctl avatar voice list
@@ -839,10 +841,10 @@ hyprmacctl avatar voice set '{ "language": "en-GB", "style": "ruhig und freundli
 | Feld | Bedeutung |
 | --- | --- |
 | `figure` | Die Figur, die diese Stimme bekommt, etwa `axo`. Ohne Angabe die auf der Bühne. |
-| `model` | Eines der vier Modelle. |
-| `voice` | Eine von 30 Stimmen, die alle Google-Modelle kennen, oder die ID einer eigenen. Eine eigene Stimme wählt ihr Modell gleich mit. `avatar.voice.list` nennt alle mit ihrem Charakter. |
+| `model` | Eines der sechs Modelle. |
+| `voice` | Eine von 30 Stimmen, die alle Google-Modelle kennen, oder die ID einer eigenen oder einer von ElevenLabs. Eine ID wählt ihr Modell gleich mit. `avatar.voice.list` nennt alle mit ihrem Charakter. |
 | `language` | Sprache mit Region, etwa `de-DE`. Der Text wird nicht übersetzt. |
-| `style` | Die gewohnte Sprechweise in wenigen Worten, für Gemini und eigene Stimmen. Ein leerer Text entfernt sie. |
+| `style` | Die gewohnte Sprechweise in wenigen Worten, für Gemini, Eleven v4 und eigene Stimmen. Ein leerer Text entfernt sie. |
 
 Was du weglässt, bleibt. Die Wahl übersteht einen Neustart und gilt bis `avatar.scene.reset`
 oder bis du die Stimme in der Lua-Datei änderst. Wählst du im Menü, spricht die Figur gleich
@@ -914,9 +916,33 @@ HyprAvatar ruft das Werkzeug „Sound“ über den App-Server von Codex auf, ohn
 mitliest. OpenAI bezeichnet diese Schnittstelle als experimentell, ein Update von Codex kann
 sie also ändern. Deine übrigen Plugins und MCP-Server startet HyprAvatar dabei nicht.
 
+### ElevenLabs
+
+Bei [ElevenLabs](https://elevenlabs.io) sprechen die Stimmen, die du dort in deinem Konto
+gesammelt, entworfen oder geklont hast. HyprAvatar bringt selbst keine davon mit.
+
+```sh
+hyprmacctl avatar voice connect elevenlabs
+hyprmacctl avatar voice list
+hyprmacctl avatar voice set '{ "voice": "21m00Tcm4TlvDq8ikWAM", "language": "de-DE" }'
+hyprmacctl avatar voice set '{ "model": "eleven_flash_v2_5", "voice": "21m00Tcm4TlvDq8ikWAM" }'
+```
+
+Der erste Befehl fragt am Mac nach dem [Schlüssel](#schlüssel), im Menü ist das **Stimme →
+Schlüssel für ElevenLabs …**. Danach stehen deine Stimmen im Menü unter **Stimme →
+ElevenLabs** und in `avatar.voice.list` unter `elevenLabsVoices`. Fügst du bei ElevenLabs eine
+Stimme hinzu, holt **Eigene Stimmen neu laden** oder `avatar.voice.list` sie herüber.
+
+- Eine Stimme von ElevenLabs spricht mit `eleven_v4`, bis du ihr das andere Modell gibst. Nenne
+  dafür Modell und Stimme zusammen.
+- Mit einem kostenlosen Konto sind die Stimmen aus der Voice Library über die API gesperrt.
+  Die alten Standardstimmen schaltet ElevenLabs am 31. Dezember 2026 ab.
+- HyprAvatar holt höchstens zwei Sätze zugleich, weil der kleinste Tarif nicht mehr erlaubt.
+  Ein langer Vortrag braucht deshalb beim ersten Öffnen etwas länger.
+
 ### Regieanweisungen
 
-Mit einem Gemini-Modell oder einer eigenen Stimme bestimmst du im Text selbst, wie die Figur spricht. Das geht überall,
+Mit einem Gemini-Modell, Eleven v4 oder einer eigenen Stimme bestimmst du im Text selbst, wie die Figur spricht. Das geht überall,
 wo sie spricht: in `avatar.say`, im Feld `say` einer Folie und in Markdown mit
 `<!-- say: … -->`.
 
@@ -931,13 +957,13 @@ hyprmacctl avatar say '[flüsternd, geheimnisvoll] Ich verrate euch etwas. [bege
   versteht sie in jeder Sprache am besten auf Englisch. Ein Laut braucht einen Satz, zu dem
   er gehört.
 
-Die Untertitel zeigen beides nicht. Chirp lässt die Anweisungen weg und spricht nur den Text,
+Die Untertitel zeigen beides nicht. Chirp und Eleven Flash lassen die Anweisungen weg und sprechen nur den Text,
 die Antwort weist dann mit `note` darauf hin. Klammern ohne Buchstaben wie `[1]`, direkt nach
 einem Wort oder vor einem Link bleiben Teil des Textes.
 
 ### Schlüssel
 
-Jeder der beiden Dienste von Google braucht einen eigenen API-Schlüssel. Eigene Stimmen
+ElevenLabs und jeder der beiden Dienste von Google brauchen einen eigenen API-Schlüssel. Eigene Stimmen
 brauchen keinen, dort ist Codex angemeldet.
 
 - **Google Cloud** für Chirp: ein Projekt, in dem die Text-to-Speech API aktiv ist. Beschränke
@@ -945,9 +971,14 @@ brauchen keinen, dort ist Codex angemeldet.
 - **Gemini API** für die Gemini-Modelle: ein Schlüssel aus
   [Google AI Studio](https://aistudio.google.com/apikey). Ohne Abrechnungskonto darf Google die
   Texte zur Verbesserung seiner Produkte verwenden.
+- **ElevenLabs** für die Eleven-Modelle: ein Schlüssel aus den
+  [Einstellungen deines Kontos](https://elevenlabs.io/app/settings/api-keys). Beschränkst du ihn,
+  braucht er Text to Speech und das Lesen der Stimmen. Dort kannst du auch ein Limit setzen.
 
 1. Wähle das Modell und dann im Menü **Stimme → Schlüssel für die Stimme …** oder rufe
    `hyprmacctl avatar voice key` auf. Gefragt wird nach dem Schlüssel des gewählten Modells.
+   `hyprmacctl avatar voice connect` fragt stattdessen nach dem von `cloud`, `gemini` oder
+   `elevenlabs`.
 2. Füge den Schlüssel ein. Er bleibt im Schlüsselbund dieses Macs, falls du ihn nicht
    selbst in die Lua-Datei schreibst. Einen Befehl, der ihn entgegennimmt, gibt es
    absichtlich nicht.
@@ -961,6 +992,7 @@ Er gilt dann statt des Schlüssels aus dem Schlüsselbund und aus dem Menü:
 ```lua
 option("voice_key", "AIza...") -- Google Cloud
 option("gemini_key", "AQ....") -- Gemini API
+option("elevenlabs_key", "sk_...") -- ElevenLabs
 ```
 
 Dort liegt er als lesbarer Text. Schütze die Datei mit
@@ -969,9 +1001,10 @@ heraus. Im Status und in Fehlermeldungen erscheint der Schlüssel nicht.
 
 ### Kosten und Zeiten
 
-**Alles, was die Figur sagt, geht an Google oder OpenAI und kann Geld kosten.** Eigene Stimmen
+**Alles, was die Figur sagt, geht an Google, ElevenLabs oder OpenAI und kann Geld kosten.** Eigene Stimmen
 verbrauchen das Kontingent deines ChatGPT-Tarifs, und OpenAI behält fertige Sätze in deinem
-privaten Verlauf. Ein Satz braucht dort etwa zehn Sekunden, bei Google meist nur eine. Jeder Satz wird nur
+privaten Verlauf. ElevenLabs berechnet die Zeichen und behält die Sätze ebenfalls im Verlauf.
+Ein Satz braucht bei OpenAI etwa zehn Sekunden, bei Google meist nur eine. Jeder Satz wird nur
 einmal geholt, solange HyprAvatar läuft und die Stimme dieselbe bleibt. Ein Vortrag holt beim
 Öffnen die Sätze aller Folien, damit später nichts stockt. Dauert das länger als vier Sekunden,
 bittet die Antwort darum, denselben Befehl gleich noch einmal zu senden. Fällt die Stimme aus,
@@ -980,7 +1013,7 @@ Fehler. Das passiert auch, wenn ein langer Vortrag die Anfragen pro Minute deine
 Gemini-Kontos überschreitet. Sende den Befehl dann etwas später noch einmal, fertige Sätze
 bleiben erhalten.
 
-Keiner der Dienste nennt, wann welches Wort fällt. Deshalb hört macOS jeden Satz einmal auf
+HyprAvatar bekommt von den Diensten nur den Ton, nicht die Zeit jedes Wortes. Deshalb hört macOS jeden Satz einmal auf
 deinem Mac ab, bevor die Figur ihn spricht. Untertitel und Lippen folgen dann den echten
 Wörtern und Pausen. Der Ton wartet darauf höchstens eine halbe Sekunde. Auf einem
 langsameren Mac oder ohne passendes Apple-Sprachmodell schätzt HyprAvatar die Zeit der

@@ -10,20 +10,19 @@ package struct VoicePatch: Equatable, Sendable {
   private let style: String?
 
   private static let styleLimit = 400
-  private static let models = VoiceModel.offered + [.sound]
+  private static let models = VoiceProvider.allCases.flatMap(\.models)
 
   package init(_ json: String) throws {
     var fields = try ObjectFields(ObjectFields.decode(json), in: "voice")
     figure = try fields.take("figure").map(Self.figure)
-    let named = try fields.take("model").map(Self.model)
+    model = try fields.take("model").map(Self.model)
     language = try fields.take("language").map(Self.language)
     speaker = try fields.take("voice").map(Self.speaker)
-    let isOwn = speaker.map(Voice.isOwn) ?? false
-    if let named, (named == .sound) != isOwn, isOwn || named == .sound {
+    let provider = speaker.flatMap(VoiceProvider.init) ?? .google
+    if let model, !provider.models.contains(model) {
       throw CommandError(
-        "Only \(VoiceModel.sound.rawValue) speaks with own voices. avatar.voice.list names them.")
+        "\(model.rawValue) needs one of its own voices in voice. avatar.voice.list names them.")
     }
-    model = isOwn ? .sound : named
     style = try fields.take("style").map(Self.style)
     try fields.finish()
     guard model != nil || language != nil || speaker != nil || style != nil else {
@@ -31,17 +30,16 @@ package struct VoicePatch: Equatable, Sendable {
     }
   }
 
+  /// A model or a voice of another provider replaces both, and so it does with an older voice of Google Cloud.
   package func applied(to voice: Voice) -> Voice {
     var next = voice
     next.language = language ?? voice.language
-    next.model = model ?? voice.model
-    next.speaker = speaker ?? voice.speaker
     next.style = style.map { $0.isEmpty ? nil : $0 } ?? voice.style
-    /// Older voices share neither their names nor their models with the offered ones.
-    if !VoiceModel.offered.contains(voice.model), model != nil || speaker != nil {
-      next.model = model ?? .chirp
-      next.speaker = speaker ?? Voice.usualSpeaker
-    }
+    guard model != nil || speaker != nil else { return next }
+    let models = (speaker.flatMap(VoiceProvider.init) ?? .google).models
+    let isShared = models.contains(voice.model)
+    next.model = model ?? (isShared ? voice.model : models[0])
+    next.speaker = speaker ?? (isShared ? voice.speaker : Voice.usualSpeaker)
     return next
   }
 
@@ -68,11 +66,11 @@ package struct VoicePatch: Equatable, Sendable {
   }
 
   private static func speaker(_ value: Any) throws -> String {
-    guard let name = value as? String,
-      Voice.isOwn(name) || Speaker.all.contains(where: { $0.name == name })
-    else {
+    guard let name = value as? String, VoiceProvider(speaker: name) != nil else {
       let names = Speaker.all.map(\.name).joined(separator: ", ")
-      throw CommandError("Expected voice as the ID of an own voice or one of \(names)")
+      throw CommandError(
+        "Expected voice as the ID of an own voice, the ID of a voice of ElevenLabs or one of \(names)"
+      )
     }
     return name
   }
@@ -100,8 +98,10 @@ package struct VoicePatch: Equatable, Sendable {
         "anyOf": [
           ["type": "string", "enum": Speaker.all.map(\.name)],
           ["type": "string", "pattern": Voice.ownPattern],
+          ["type": "string", "pattern": Voice.elevenPattern],
         ] as [Message],
-        "description": "A shared voice or the ID of an own one, which also chooses its model",
+        "description":
+          "A shared voice of Google or the ID of an own one or of one from ElevenLabs. An ID also chooses its model.",
       ],
       "style": [
         "type": "string", "maxLength": styleLimit,

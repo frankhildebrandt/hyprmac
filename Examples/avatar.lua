@@ -5,14 +5,17 @@
 -- Light and camera at the first launch and after avatar.scene.reset. Later launches
 -- continue with the last scene.
 option("light", "holodeck") -- holodeck, day, studio, evening, stage, night or an own light
--- The voice. avatar.voice.list names all models, voices and languages. Gemini follows directions.
+-- The voice. avatar.voice.list names all models, voices and languages.
+-- Gemini and Eleven v4 follow directions.
 -- An own voice from ChatGPT needs no key: voice({ voice = "voice_...", language = "de-DE" })
 -- voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE", style = "calm" })
+-- A voice from your ElevenLabs account: voice({ voice = "21m00Tcm4TlvDq8ikWAM", language = "de-DE" })
 -- A figure with a voice of its own: voice({ figure = "tin-robot", voice = "Fenrir" })
 -- option("voice", "off") -- or the full name of a Google Cloud voice, such as de-DE-Neural2-B
 -- The API keys as plain text instead of in the keychain, run chmod 600 on this file.
 -- option("voice_key", "...") -- Google Cloud Text-to-Speech
 -- option("gemini_key", "...") -- Gemini API
+-- option("elevenlabs_key", "...") -- ElevenLabs
 option("camera", "auto") -- auto (figure and props), full, half, close, wide or side
 
 -- Installed add-ons that belong to this first scene.
