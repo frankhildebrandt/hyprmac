@@ -16,7 +16,7 @@ package enum VoiceCommand: String, CaseIterable, Sendable {
     allCases.map { Action($0.rawValue, [], $0.summary) } + [
       Action(
         "voice.preference", ["setting", "value"],
-        "Request a temporary model, locale, punctuation, rewrite, mode (off, proofread, mail, shorten, english or a mode from Lua), language, playback (off, lower, pause) or playback_volume (0–1) setting. Requires local confirmation."
+        "Request a temporary model, locale, punctuation, rewrite, mode (off, proofread, english or a mode from Lua), activation (on, off), language, playback (off, lower, pause) or playback_volume (0–1) setting. Requires local confirmation."
       ),
       Action(
         "voice.word.set", ["target", "spelling", "variants", "sharing"],
