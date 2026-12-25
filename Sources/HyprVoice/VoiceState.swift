@@ -12,6 +12,7 @@ import Observation
   package internal(set) var mode: VoiceMode?
   package var canChangeMode: Bool { dictation.phase == .listening && !modes.isEmpty }
   package var usingChatGPT: Bool { mode?.engine == .chatgpt }
+  package internal(set) var awaitsWord = false
   package internal(set) var target: Target?
   package internal(set) var trace = VoiceTrace()
   package internal(set) var profile: VoiceProfile?

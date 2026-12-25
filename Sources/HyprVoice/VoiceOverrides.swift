@@ -50,6 +50,7 @@ package struct VoiceOverrides: Sendable, Equatable {
   package var language: AppLanguage?
   package var rewrite: Bool?
   package var mode: String?
+  package var activation: Bool?
   package var playback: PlaybackMode?
   package var playbackVolume: Double?
   package var chatModel: String?

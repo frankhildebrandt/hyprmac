@@ -6,7 +6,8 @@ work="$(mktemp -d .build/voice-mock.XXXXXX)"
 trap 'rm -rf -- "$work"' EXIT
 xcrun clang -Wall -Wextra -Werror -I "$sdk" -c VoiceEngine/Tests/Mock.c -o "$work/mock.o"
 xcrun swiftc -swift-version 6 -package-name HyprVoice -import-objc-header "$sdk/c-api.h" \
-  Sources/HyprVoice/OfflineAudio.swift VoiceEngine/main.swift "$work/mock.o" -o "$work/mock"
+  Sources/HyprVoice/OfflineAudio.swift VoiceEngine/ActivationWord.swift VoiceEngine/main.swift \
+  "$work/mock.o" -o "$work/mock"
 (
   cd "$work"
   ./mock whisper de audio.wav first.txt encoder decoder tokens.txt
@@ -15,5 +16,8 @@ xcrun swiftc -swift-version 6 -package-name HyprVoice -import-objc-header "$sdk/
   cmp first.txt second.txt
   if ./mock whisper de missing.wav failed.txt encoder decoder tokens.txt; then exit 1; fi
   test ! -f failed.txt
+  head -c 9600 /dev/zero | ./mock listen encoder decoder joiner tokens.txt
+  if head -c 6400 /dev/zero | ./mock listen encoder decoder joiner tokens.txt; then exit 1; fi
+  if ./mock listen encoder decoder </dev/null; then exit 1; fi
 )
-echo "Verified Whisper and Parakeet argument order and long audio against the mock C API."
+echo "Verified Whisper, Parakeet, long audio and the activation word against the mock C API."

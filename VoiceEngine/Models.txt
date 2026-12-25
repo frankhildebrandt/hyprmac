@@ -5,7 +5,11 @@ Copyright Xiaomi Corporation and the sherpa-onnx contributors
 ONNX Runtime 1.28.2 • Microsoft Corporation
 Licenses and third-party notices are in this directory.
 
-Model downloads are optional. The app ships without weights.
+Model downloads are optional. The app only ships the model for the activation word.
+
+Zipformer keyword spotter zh-en 3M (2025-12-20)
+sherpa-onnx project, Apache License 2.0 (sherpa-onnx.txt)
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/kws-models
 
 Whisper (Tiny, Base, Small)
 OpenAI, https://github.com/openai/whisper • MIT (whisper.txt)

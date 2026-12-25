@@ -24,8 +24,11 @@ test -x "$helper" || { echo "Missing local speech engine" >&2; exit 1; }
 codesign --verify --strict "$helper"
 test -s "$resources/VoiceLicenses/onnxruntime-notices.txt"
 test -s "$resources/VoiceLicenses/Models.txt"
-if find "$bundle" -name '*.onnx' | grep -q .; then
-  echo "Model weights do not belong in the app" >&2
+for file in encoder.onnx decoder.onnx joiner.onnx tokens.txt; do
+  test -s "$resources/ActivationWord/$file"
+done
+if find "$bundle" -name '*.onnx' -not -path '*/ActivationWord/*' | grep -q .; then
+  echo "Only the activation word model belongs in the app" >&2
   exit 1
 fi
 otool -L "$binary" | grep 'Speech.framework/' >/dev/null

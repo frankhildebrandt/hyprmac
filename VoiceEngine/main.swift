@@ -2,7 +2,7 @@ import Foundation
 
 /// A private, one-shot worker. The parent supplies verified local model paths,
 /// enforces the deadline and owns the temporary audio and result directory.
-private enum Failure: Error { case arguments, audio, configuration, decoding }
+enum Failure: Error { case arguments, audio, configuration, decoding }
 
 private func recognizer() throws -> OpaquePointer {
   let args = CommandLine.arguments
@@ -72,4 +72,11 @@ private func transcribe() throws {
   try Data(text.utf8).write(to: URL(fileURLWithPath: args[4]), options: .withoutOverwriting)
 }
 
-do { try transcribe() } catch { exit(1) }
+do {
+  let args = CommandLine.arguments
+  if args.dropFirst().first == "listen" {
+    try ActivationWord.listen(args.dropFirst(2))
+  } else {
+    try transcribe()
+  }
+} catch { exit(1) }
