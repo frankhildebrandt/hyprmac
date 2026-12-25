@@ -29,6 +29,9 @@ struct FilmScript {
   let lights: LightTable
   let addons: [String: Addon]
 
+  /// Everything the figures say aloud.
+  var words: [Passage] { deck.words() }
+
   /// Direct the talk like the live one, but with a clock that jumps from one event to the next. A prop finds its
   /// free spot as soon as its size is known. The film ends with the last slide and does not tidy up.
   func script(_ sizes: [String: Box] = [:]) -> FilmScript {

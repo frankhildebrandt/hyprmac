@@ -70,7 +70,7 @@ typealias FilmShoot =
     guard plan.replace || !FileManager.default.fileExists(atPath: file.path) else {
       throw CommandError("\(file.path) already exists. Choose another name or set replace.")
     }
-    let (last, hadKey) = (task, talk.voice.hasKey)
+    let (last, hadKey) = (task, talk.voice.outlook(for: talk.words).hasKey)
     job = Job(talk, file)
     task = Task {
       await last?.value
@@ -123,24 +123,24 @@ typealias FilmShoot =
 }
 
 extension FilmTalk {
-  /// Wait for the key, for every sentence and for the times of its words, however long that takes. If the voice fails,
-  /// half of the film would be silent. The same happens if there was a key and somebody has removed it.
+  /// Wait for the keys, for every sentence and for the times of its words, however long that takes. If the voice of a
+  /// figure fails, a part of the film would be silent. The same happens without its key or if somebody removes one.
   func waitForVoice(hadKey: Bool = false) async throws {
     defer { voice.stop() }
-    guard !deck.words.isEmpty else { return }
-    while voice.awaitsKey { try await Task.sleep(for: .milliseconds(200)) }
-    if !voice.hasKey, let failure = voice.failure { throw CommandError(failure) }
-    guard hadKey || !voice.lacksKey else { return }
-    while voice.lacks(deck.words) {
+    while voice.outlook(for: words).awaitsKey { try await Task.sleep(for: .milliseconds(200)) }
+    let outlook = voice.outlook(for: words)
+    guard hadKey || outlook.hasKey || outlook.failure != nil else { return }
+    while voice.lacks(words) {
       try Task.checkCancellation()
-      if voice.lacksKey {
-        throw CommandError("The key for the voice was removed during the export")
+      let outlook = voice.outlook(for: words)
+      if let failure = outlook.failure { throw CommandError(failure) }
+      if let silent = outlook.withoutKey {
+        throw CommandError("There is no key for the voice \(silent.speaker) of the talk")
       }
-      voice.fetch(deck.words)
+      voice.fetch(words)
       try await Task.sleep(for: .milliseconds(200))
-      if let failure = voice.failure { throw CommandError(failure) }
     }
-    voice.fetch(deck.words)
-    while voice.isListening(to: deck.words) { try await Task.sleep(for: .milliseconds(200)) }
+    voice.fetch(words)
+    while voice.isListening(to: words) { try await Task.sleep(for: .milliseconds(200)) }
   }
 }

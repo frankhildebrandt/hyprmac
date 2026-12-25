@@ -55,10 +55,8 @@ package struct DeckPlan {
     _ = try deck(pages: [""], side: .right) { $0 }
   }
 
-  /// Everything the figure says aloud.
-  var words: [String] {
-    slides.map(\.directions).filter { $0.silent != true }.compactMap(\.say)
-  }
+  /// Everything the figures say aloud.
+  var words: [Passage] { Passage.all(in: slides.map(\.directions)) }
 
   /// The pictures, movies and songs of all slides.
   var files: [String] { slides.flatMap { $0.patch?.files ?? [] } }

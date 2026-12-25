@@ -129,11 +129,11 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     }
   }
 
-  /// The texts that the figure will speak because of this command. A film waits for its own words.
-  package static func words(_ args: [String]) -> [String] {
+  /// The texts that the figures will speak because of this command. A film waits for its own words.
+  package static func words(_ args: [String]) -> [Passage] {
     guard args.count == 2 else { return [] }
     return switch Self(rawValue: args[0]) {
-    case .say: [args[1]]
+    case .say: [Passage(args[1])]
     case .openDeck: (try? DeckPlan(args[1]))?.words ?? []
     default: []
     }

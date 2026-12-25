@@ -239,9 +239,9 @@ func aVoiceNeedsItsFullName(_ name: String) {
 
 @Test func theVoiceFollowsTheConfiguration() throws {
   let off = try AvatarSettings.read(from: #"option("voice", "off")"#)
-  #expect(off.voice == nil)
+  #expect(off.voice() == nil)
   #expect(
-    try AvatarSettings.read(from: #"option("language", "it")"#).voice
+    try AvatarSettings.read(from: #"option("language", "it")"#).voice()
       == Voice("it-IT-Chirp3-HD-Kore"))
   #expect(throws: CommandError.self) { try AvatarSettings.read(from: #"option("voice", "Kore")"#) }
 }

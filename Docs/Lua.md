@@ -563,7 +563,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.console", "toggle"` | Die [Regie](HyprAvatar.md#regie) öffnen oder schließen. Weitere Werte sind `"on"` und `"off"`. |
 | `"avatar.microphone", "toggle"` | Die Lippen der [Stimme im Mikrofon](AvatarTalks.md#selbst-durch-die-figur-sprechen) folgen lassen oder damit aufhören. Weitere Werte sind `"on"` und `"off"`. |
 | `"avatar.voice.list"` | Modelle, Stimmen und Sprachen lesen. |
-| `"avatar.voice.set", '{"voice":"Puck"}'` | [Stimme](AvatarTalks.md#stimme), Modell, Sprache oder Sprechweise wählen. |
+| `"avatar.voice.set", '{"voice":"Puck"}'` | [Stimme](AvatarTalks.md#stimme), Modell, Sprache oder Sprechweise der Figur wählen. |
 | `"avatar.voice.create", '{"description":"A calm old captain","sample":"Cast off, the wind is fair and the sea is waiting for us!"}'` | Eine [eigene Stimme](AvatarTalks.md#eigene-stimmen) in ChatGPT anlegen. |
 | `"avatar.voice.key"` | Nach dem Schlüssel für die [Stimme](AvatarTalks.md#stimme) fragen. |
 | `"avatar.gesture", "wave"` | Geste abspielen. Weitere Werte sind `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` und `"surprise"`. |
