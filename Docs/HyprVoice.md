@@ -627,7 +627,12 @@ in den ChatGPT-Einstellungen. **Zurück zu Lua** meldet dich nicht ab.
 ## Einfügen und Abbrechen
 
 HyprVoice prüft App, Fenster, Eingabefeld und die verfügbare Textauswahl.
-Diese Prüfung liest keinen umgebenden Text. Für die Erkennung gelten
+Diese Prüfung liest keinen umgebenden Text. Erst beim Einfügen liest HyprVoice
+oder HyprMac das eine Zeichen vor der Einfügemarke und setzt bei Bedarf ein
+Leerzeichen davor, damit zwei Diktate hintereinander nicht zusammenkleben. Es
+speichert das Zeichen nicht und gibt es nicht weiter, liest es aber auch bei
+abgeschaltetem Feldkontext. Meldet die App es nicht, bleibt der Text
+unverändert. Für die Erkennung gelten
 die Regeln für [Text vor dem Cursor](#text-vor-dem-cursor). Geschützte Felder
 sperren die Aufnahme.
 
