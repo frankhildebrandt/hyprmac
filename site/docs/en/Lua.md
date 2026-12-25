@@ -530,7 +530,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.console", "toggle"` | Open or close the [director’s console](HyprAvatar.md#directors-console). Other values are `"on"` and `"off"`. |
 | `"avatar.microphone", "toggle"` | Let the lips follow [the voice in the microphone](AvatarTalks.md#speak-through-the-figure) or stop that. Other values are `"on"` and `"off"`. |
 | `"avatar.voice.list"` | Read the models, voices and languages. |
-| `"avatar.voice.set", '{"voice":"Puck"}'` | Choose the [voice](AvatarTalks.md#voice), model, language or manner of speaking. |
+| `"avatar.voice.set", '{"voice":"Puck"}'` | Choose the [voice](AvatarTalks.md#voice), model, language or manner of speaking of the figure. |
 | `"avatar.voice.create", '{"description":"A calm old captain","sample":"Cast off, the wind is fair and the sea is waiting for us!"}'` | Save an [own voice](AvatarTalks.md#own-voices) in ChatGPT. |
 | `"avatar.voice.key"` | Ask for the key of the [voice](AvatarTalks.md#voice). |
 | `"avatar.gesture", "wave"` | Play a gesture. Other values are `"nod"`, `"shake"`, `"present"`, `"think"`, `"cheer"`, `"bow"`, `"welcome"`, `"clap"`, `"shrug"` and `"surprise"`. |

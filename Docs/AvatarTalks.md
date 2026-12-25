@@ -838,6 +838,7 @@ hyprmacctl avatar voice set '{ "language": "en-GB", "style": "ruhig und freundli
 
 | Feld | Bedeutung |
 | --- | --- |
+| `figure` | Die Figur, die diese Stimme bekommt, etwa `axo`. Ohne Angabe die auf der Bühne. |
 | `model` | Eines der vier Modelle. |
 | `voice` | Eine von 30 Stimmen, die alle Google-Modelle kennen, oder die ID einer eigenen. Eine eigene Stimme wählt ihr Modell gleich mit. `avatar.voice.list` nennt alle mit ihrem Charakter. |
 | `language` | Sprache mit Region, etwa `de-DE`. Der Text wird nicht übersetzt. |
@@ -857,6 +858,29 @@ voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE", styl
 Andere [Stimmen von Google Cloud](https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types)
 nennst du dort mit vollem Namen, etwa `option("voice", "de-DE-Neural2-B")`.
 
+### Eine Stimme je Figur
+
+Jede Figur hat ihre eigene Stimme. Das Menü und `avatar.voice.set` ändern nur die Figur, die
+gerade auf der Bühne steht, mit `figure` auch jede andere:
+
+```sh
+hyprmacctl avatar voice set '{ "figure": "axo", "voice": "Puck" }'
+```
+
+In der Lua-Datei gilt `voice({ … })` ohne `figure` für alle. Ein Eintrag mit `figure` ändert
+davon nur, was er nennt:
+
+```lua
+voice({ model = "gemini-3.8-flash-tts", voice = "Puck", language = "de-DE" })
+voice({ figure = "tin-robot", voice = "Fenrir", style = "blechern und knapp" })
+```
+
+Wechselt eine Folie mit `["avatar.use", "tin-robot"]` die Figur, spricht ab dort deren Stimme,
+live und im [Film](#film). So führen zwei Figuren ein Gespräch. HyprAvatar holt alle Sätze
+schon vor dem Vortrag in der richtigen Stimme. Brauchen die Stimmen verschiedene
+[Schlüssel](#schlüssel), muss für einen Film jeder davon da sein. `avatar.voice.list` nennt
+unter `figures`, wer wie spricht.
+
 ### Eigene Stimmen
 
 Mit OpenAI Sound beschreibst du eine Stimme in Worten und gibst einer Figur damit ihren
@@ -875,7 +899,8 @@ hyprmacctl avatar voice set '{ "voice": "voice_abc123", "language": "de-DE" }'
 `description` beschreibt Alter, Klang, Tempo und Temperament einer erfundenen Person und
 nennt die Sprache. `sample` ist ein Satz, den sie sagen würde, in ihrer Sprache und mit etwa
 25 bis 30 Wörtern. Das Anlegen dauert bis zu einer Minute. Danach meldet sich ein Hinweis auf
-der Bühne, und die Figur spricht mit der neuen Stimme.
+der Bühne, und die Figur, die beim Befehl auf der Bühne stand,
+spricht mit der neuen Stimme.
 
 - **Gespeichert wird die Stimme in deinem ChatGPT-Konto.** HyprAvatar kann sie dort nicht
   löschen.

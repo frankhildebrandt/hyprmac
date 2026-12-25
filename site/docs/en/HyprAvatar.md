@@ -100,7 +100,7 @@ for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.silence` | Stop speaking. |
 | `avatar.microphone <mode>` | `on` lets the lips follow [your voice in the microphone](AvatarTalks.md#speak-through-the-figure), `off` ends that. `toggle` switches. |
 | `avatar.voice.list` | Read the models, voices and languages, and how to write [directions](AvatarTalks.md#directions). |
-| `avatar.voice.set <voice>` | Choose the model, the [voice](AvatarTalks.md#voice), the language and the usual manner of speaking. |
+| `avatar.voice.set <voice>` | Choose the model, the [voice](AvatarTalks.md#voice), the language and the usual manner of speaking of a figure. |
 | `avatar.voice.create <voice>` | Describe an [own voice](AvatarTalks.md#own-voices) and save it in ChatGPT. |
 | `avatar.voice.key` | Ask on the Mac for the [key](AvatarTalks.md#keys) of the chosen model. |
 | `avatar.effect <effect>` | Play an [effect](#effects) once. |
@@ -576,7 +576,8 @@ With `option("avatar", "tin-robot")`, `option("room", "gallery")`, `option("desi
 `prop("lucky-wheel", { x = 1.2 })`, installed add-ons are part of the first scene. It
 applies at the first launch and after `avatar.scene.reset`.
 
-`voice({ … })` chooses the [model, voice, language and manner of speaking](AvatarTalks.md#voice).
+`voice({ … })` chooses the [model, voice, language and manner of speaking](AvatarTalks.md#voice),
+with `figure` [for a single figure](AvatarTalks.md#a-voice-for-every-figure).
 
 `watch("teashop", { … })` names a [project to watch](#watch-a-project).
 
