@@ -32,6 +32,7 @@ import Testing
   let voice = VoiceRuntime()
   voice.trusted = { true }
   voice.target = { focus() }
+  voice.reachable = { _ in false }
   voice.capture = { _ in
     let (audio, feed) = AsyncThrowingStream<Data, any Error>.makeStream()
     feed.yield(Data([0, 60]))

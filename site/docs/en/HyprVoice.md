@@ -67,7 +67,9 @@ for one dictation. HyprVoice receives the target app, the insertion point
 and the window bounds when the app provides them.
 HyprMac receives no audio. HyprVoice sends the final text over a private local
 channel to HyprMac for insertion. HyprMac checks the window, field and selection
-again. When the target changes, HyprVoice offers **Copy**. Quitting HyprMac
+again. It inserts the text into
+[the original field](#the-dictation-stays-with-its-field) even if another window
+has the focus by then. Otherwise, HyprVoice offers **Copy**. Quitting HyprMac
 during recording cancels the recording.
 
 ## Keyboard and preview
@@ -546,10 +548,29 @@ HyprVoice checks the app, window, text field and available selection
 without reading surrounding text. Recognition follows the separate rules
 for [text before the cursor](#text-before-the-cursor). Recognized secure
 fields block recording.
-When focus changes, nothing is inserted automatically. With `openai` and Groq, a target
-mismatch prevents the upload. With `openai-live`, HyprVoice checks the target
-before every chunk and at the end of the dictation. A change stops further
-transmission. Audio already sent cannot be recalled.
+
+### The dictation stays with its field
+
+A dictation belongs to the field where it began. If another window takes the
+focus while you speak or while HyprVoice processes the text, the text still
+goes into the original field. The rules of the app where you began keep
+applying, including those for cloud models.
+
+- Native text fields receive the text in the background. Your current window
+  keeps the focus.
+- Web editors and Electron apps need the focus for a moment. HyprVoice brings
+  their window to the front, inserts the text and returns to your window. If
+  you are typing, it waits up to 1.2 seconds for a pause. Without a pause, your
+  window stays in front and the text is ready to copy.
+
+HyprVoice offers **Copy** if the field was closed, its selection changed or a
+password field has the focus. The notice appears on the display where you are
+working. If the field is no longer available, `openai` and the Groq models send
+nothing and the dictation ends with an error. With `openai-live`, HyprVoice
+checks the field before every chunk and at the end of the dictation. If the
+field is gone, it stops transmitting. Audio already sent cannot be recalled.
+
+### How HyprVoice inserts text
 
 HyprVoice inserts the finished dictation automatically. In Electron apps it
 requests access to the focused control through

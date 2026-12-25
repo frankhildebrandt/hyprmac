@@ -31,7 +31,9 @@ Einträge und Lua-Regeln beim Start eines Diktats im Profil der Ziel-App
 zusammen. Vor dem Versand an einen Cloud-Sprachanbieter beschränkt
 HyprVoice die anfangs freigegebenen Schreibweisen auf die weiterhin
 erlaubten. Bei ungültigen Dateien entfallen die Hinweise. Der MainActor
-prüft das Ziel vor dem Einfügen erneut.
+prüft das Ziel vor dem Einfügen erneut. `FieldLock` fragt dafür das
+ursprüngliche Feld selbst ab, wenn ein anderes Fenster den Fokus hat.
+Braucht das Einfügen den Fokus, leiht `FocusLoan` ihn kurz aus.
 Der eigene IPC-Server nimmt keine Audiodaten oder Schlüssel an und liefert
 keine Transkripte oder Wörterbucheinträge aus. Änderungen am Wörterbuch
 erfordern eine lokale Bestätigung. Für die optional gemeinsam genutzten Bedienungshilfen

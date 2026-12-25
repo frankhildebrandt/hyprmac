@@ -68,7 +68,7 @@ func correctionRunsOnceBeforePrivateReplacementsForOptedInAppsOnly() async throw
 }
 
 @Test(.timeLimit(.minutes(1))) @MainActor
-func theTargetMustStillMatchBeforeSendingAnyDictationText() async throws {
+func theTargetMustStillBeAvailableBeforeSendingAnyDictationText() async throws {
   let voice = runtime()
   voice.settings = try config("option('rewrite','chatgpt')")
   voice.proofreader = {

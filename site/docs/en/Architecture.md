@@ -28,7 +28,9 @@ The [dictionary](HyprVoice.md#personal-dictionary) combines personal entries and
 Lua rules in the target app’s profile when dictation starts. Before sending hints
 to a cloud speech provider, HyprVoice narrows the original set of approved
 spellings to those still allowed. Invalid files suspend hints. The main actor
-checks the target again before insertion.
+checks the target again before insertion. `FieldLock` asks the original field
+itself when another window has the focus. If inserting needs the focus,
+`FocusLoan` borrows it for a moment.
 The dedicated IPC server accepts no audio or keys and never
 returns transcripts or dictionary entries. Dictionary changes require
 local confirmation. For optional shared Accessibility access, both apps check

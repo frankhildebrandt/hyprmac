@@ -17,8 +17,10 @@ import SwiftUI
     func convert(_ bounds: CGRect) -> CGRect {
       OverlayPlacement.appKitRect(bounds, primaryHeight: main.frame.height)
     }
-    let anchor = state.target?.anchor.map(convert)
-    let target = state.target?.windowBounds.map(convert)
+    let field = state.overlayTarget(
+      frontmost: NSWorkspace.shared.frontmostApplication?.processIdentifier)
+    let anchor = field?.anchor.map(convert)
+    let target = field?.windowBounds.map(convert)
     let screen =
       (anchor ?? target).flatMap { rect in
         NSScreen.screens.first { $0.frame.contains(CGPoint(x: rect.midX, y: rect.midY)) }

@@ -5,7 +5,7 @@ import Synchronization
 import Testing
 
 @Test(.timeLimit(.minutes(1))) @MainActor
-func confidentialTargetsBlockCaptureAndMovedFocusOffersLocalCopyOnly() async throws {
+func confidentialTargetsBlockCaptureAndALostFieldOffersLocalCopyOnly() async throws {
   let secure = runtime()
   let input = secure.capture
   var starts = 0

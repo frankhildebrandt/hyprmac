@@ -25,6 +25,7 @@ package struct FieldTicket: Codable, Sendable {
   package let teams = TeamsFocus()
   package var current: () -> Target? = { Target.current() }
   package var trusted: () -> Bool = { AXIsProcessTrusted() }
+  package var reachable: (Target) -> Bool = { $0.isReachable }
   package var insert: (Target, String) async -> Bool = { await $0.insert($1) }
   private var active: (id: UUID, field: Target, until: ContinuousClock.Instant)?
   private var contextCancelled = false
@@ -51,11 +52,10 @@ package struct FieldTicket: Codable, Sendable {
       windowBounds: field.windowBounds, supportsPrecedingText: true)
   }
 
+  /// The ticket stays valid while its field exists, no matter which window has the focus.
   package func matches(_ id: UUID) -> Bool {
-    guard let active, active.id == id, .now < active.until, trusted(), let now = current(),
-      now.bundle == active.field.bundle
-    else { return false }
-    return active.field.focus.matches(now.focus)
+    guard let active, active.id == id, .now < active.until, trusted() else { return false }
+    return active.field.remainsAvailable(focused: current(), reachable: reachable)
   }
 
   func precedingText(_ id: UUID, bundle: String) -> String? {
