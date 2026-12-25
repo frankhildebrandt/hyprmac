@@ -52,7 +52,8 @@ struct MenuSection: Equatable {
         .choice(text("Gestures"), stage.gestures),
         .choice(text("Direction"), stage.directions),
       ] + specials(stage, .avatar) + [
-        .separator, .action(stage.microphone), .action(stage.silence),
+        .separator, .action(stage.importTake), .separator, .action(stage.microphone),
+        .action(stage.silence),
       ])
   }
 

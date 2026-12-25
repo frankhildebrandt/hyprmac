@@ -102,6 +102,10 @@ extension StageActions {
       + installed(.avatar, instead: state.figure.addon)
   }
 
+  var importTake: StageAction {
+    StageAction(text("Recording as Figure…"), .importTake, panel: .recording)
+  }
+
   /// The own moods of the figure and the shared ones that suit it.
   var moods: [StageAction] {
     own("mood")

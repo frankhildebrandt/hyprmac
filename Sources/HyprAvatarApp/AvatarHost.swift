@@ -66,7 +66,7 @@ import HyprWindowing
     picture: { [weak self] in
       guard let self else { throw CommandError("HyprAvatar is stopping") }
       return try await self.window.stage.picture()
-    }, shoot: studio.make)
+    }, shoot: studio.make, mask: ForegroundMask.find)
 
   init(environment: AvatarEnvironment, files: URL) {
     self.environment = environment

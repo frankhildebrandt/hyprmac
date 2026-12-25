@@ -12,6 +12,8 @@ struct StageSource: Codable, Equatable, Sendable {
 
   /// The walls that a room declares.
   private(set) var space: RoomSpace?
+  /// The size of a figure, as soon as the stage has measured it.
+  var box: Box?
 
   init(addon: String, source: String? = nil) {
     self.addon = addon
@@ -30,6 +32,7 @@ struct StageSource: Codable, Equatable, Sendable {
     guard let addon = addons[addon] else { return nil }
     var next = StageSource(addon)
     next.calls = calls?.carried(to: addon) ?? next.calls
+    if next.source == source { next.box = box }
     return next
   }
 }

@@ -126,6 +126,8 @@ extension AvatarCommand {
     case .installAddon:
       "Install or update an add-on from a local folder. The user confirms a new one on the Mac. A design for the cards of a company holds no code and needs no confirmation. It consists of addon.json with colours, background and fonts, and a logo. "
         + "Guide: https://frankhildebrandt.github.io/hyprmac/en/agents/avatar-addons.md"
+    case .importTake:
+      "Turn a movie of a person into a figure. HyprAvatar cuts the person out of the background on this Mac, which takes up to as long as the movie lasts, and puts whoever is not visible down to the feet behind a desk. The reply names the new addon at once, avatar.status shows take with its state and progress, and a notice tells when it is ready. Then show it with avatar.use. Its function play starts the recording and look switches between natural and hologram, both with avatar.addon.call. The recording has no sound yet."
     case .removeAddon: "Uninstall an add-on and take it off the stage"
     case .picture:
       "Save the current picture of the stage as PNG and return its path. It replaces the last one. Wait two seconds after a change, because everything arrives with an animation."

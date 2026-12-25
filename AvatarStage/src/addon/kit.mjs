@@ -1,6 +1,7 @@
 /** Everything an add-on receives. File names are relative to the folder of its main module. */
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { presenter } from '../presenter/presenter.mjs'
 import * as shape from '../shape.mjs'
 import { loadTexture } from '../texture.mjs'
 import { breath } from './breath.mjs'
@@ -18,6 +19,8 @@ export function kit(source) {
   const url = file => new URL(file, new URL(source, globalThis.location?.href ?? 'avatar://stage/')).href
   return {
     THREE, shape, ease, pause: breath,
+    /** The figure for a recording that HyprAvatar has prepared. */
+    presenter: (file, outline) => presenter(url(file), outline),
     load: {
       model: file => new GLTFLoader().loadAsync(url(file)).then(shaded),
       texture: file => loadTexture(url(file)),

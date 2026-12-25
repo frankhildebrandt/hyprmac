@@ -41,7 +41,7 @@ struct MovieClip: Sendable {
   /// One line of JSON, then the frames.
   var encoded: Data { get throws { try JSONEncoder().encode(header) + Data([10]) + data } }
 
-  private static func read(_ movie: URL) async throws -> MovieClip {
+  static func read(_ movie: URL) async throws -> MovieClip {
     let asset = AVURLAsset(url: movie)
     guard let track = try await asset.loadTracks(withMediaType: .video).first,
       let format = try await track.load(.formatDescriptions).first

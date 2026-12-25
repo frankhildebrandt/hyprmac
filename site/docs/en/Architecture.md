@@ -83,6 +83,11 @@ clock. A second stage without a window draws and compresses the pictures, and
 `FilmFile` puts them into the MP4 together with the sound. For a PDF, the same stage
 only paints the cards, and `SlideDocument` lays their words invisibly over each page.
 
+`TakeDesk` turns a [recording](HyprAvatar.md#recording-as-a-figure) into an ordinary figure.
+`TakeCutter` writes a movie with the colours in its upper half and the mask from Vision in the lower
+one. The generated add-on only holds this movie and the outline of the person. `src/presenter/`
+in the stage draws it, so improvements also reach older recordings.
+
 Swift also fetches the optional [voice](AvatarTalks.md#voice) from Google Cloud, the
 Gemini API or ElevenLabs. The keys stay in the keychain. [Own voices](AvatarTalks.md#own-voices) come through
 the app server of Codex, which has its own sign-in. To [watch a project](HyprAvatar.md#watch-a-project),

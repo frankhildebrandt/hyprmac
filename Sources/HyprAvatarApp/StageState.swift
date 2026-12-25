@@ -112,7 +112,7 @@ struct StageState: Codable, Equatable, Sendable {
       .setDisplay,
       .removeDisplay, .watch, .recap,
       .openDeck, .goDeck, .closeDeck, .exportFilm, .cancelFilm, .listProps,
-      .listAddons, .installAddon,
+      .listAddons, .installAddon, .importTake,
       .removeAddon, .picture, .activate, .reload, .quit:
       break
     }

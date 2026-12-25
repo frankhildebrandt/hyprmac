@@ -117,6 +117,7 @@ for one command, e.g. `{"commands":[["avatar.light","stage"]]}`.
 | `avatar.addon.call <addon> <function> <values>` | Call a function of the figure or room on the stage. |
 | `avatar.addon.install <folder>` | Install or update an add-on from a folder. |
 | `avatar.addon.remove <addon>` | Remove an add-on from the stage and the Mac. |
+| `avatar.take.import <take>` | Turn a movie of a person into a [figure](#recording-as-a-figure). |
 | `avatar.picture` | Save the current picture as PNG and return the path. |
 | `avatar.activate` | Open the stage window and bring it to the front. |
 | `avatar.console <mode>` | `on` opens the [director’s console](#directors-console) and brings it to the front, `off` closes it. `toggle` switches. |
@@ -140,7 +141,7 @@ mark shows what is on, and what is not possible right now is grey.
 | --- | --- |
 | **HyprAvatar** | Install add-ons, configuration, quit. |
 | **Stage** | [Director’s console](#directors-console), light, camera, room, props, effects, [projects](#watch-a-project), photo and reset. A prop with a check mark is on the stage, a click takes it off again. |
-| **Figure** | Appearance, mood, gestures, direction, microphone and stop speaking. |
+| **Figure** | Appearance, mood, gestures, direction, [recording as a figure](#recording-as-a-figure), microphone and stop speaking. |
 | **Voice** | Choose the [model, language and voice](AvatarTalks.md#voice), enter the key. |
 | **Presentation** | Open, turn pages, play, end, single slides, design and export. |
 
@@ -533,6 +534,39 @@ hyprmacctl avatar prop call open-points show '{"entries":"1 Colour\n2 ✓ Room\n
 Use the same numbers as on the slide with your [decisions](AvatarTalks.md#decisions). Beside a large
 display a larger scale helps, such as `"scale": 1.4`.
 
+### Recording as a figure
+
+A movie of a person becomes a figure: HyprAvatar cuts the person out of the background and puts
+them on the stage. Choose **Figure → Recording as Figure…** or let an agent import it:
+
+```sh
+hyprmacctl avatar take import '{ "file": "/Users/me/talk.mov", "id": "speaker" }'
+hyprmacctl avatar status
+hyprmacctl avatar use speaker
+hyprmacctl avatar addon call speaker play '{}'
+hyprmacctl avatar addon call speaker look '{ "style": "hologram" }'
+```
+
+- If the person is not visible down to the feet, they sit behind a desk that hides the lower
+  edge. Otherwise they stand freely on the floor.
+- The import takes at most about as long as the movie lasts. `take` in `avatar.status` tells its state and
+  progress, and a notice appears at the end. The stage does not change the figure by itself.
+- `play` starts the recording from the beginning. Before that you see the first picture, afterwards the last one stays.
+- `look` switches between `natural`, the usual appearance, and `hologram`.
+- Without an `id` it follows from the name of the file. The ID of an earlier recording replaces
+  that one, other add-ons are protected. `name` is the name in the menu.
+- `avatar.addon.remove` deletes the figure again.
+
+Cut the movie yourself beforehand. It may be up to five minutes long, because the stage keeps all of it
+in memory. Everything in the foreground stays, so a microphone does too. Even light and some
+distance to the wall give the best result.
+
+The person is cut out on your Mac, and nothing is uploaded. Afterwards the background is only
+invisible: The file of the figure still contains it. So only pass its folder on if others may
+see your room.
+
+The recording is still silent, and its words do not control any slides yet.
+
 ### Props for agents
 
 When a model connects, the MCP server tells it that props exist.
@@ -606,4 +640,5 @@ Neither opens a window.
 
 ## Still to come
 
+- Sound and transcript of a [recording](#recording-as-a-figure), slides that follow its words
 - Updates and inclusion in the shared DMG

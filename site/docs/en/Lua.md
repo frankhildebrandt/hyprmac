@@ -564,6 +564,7 @@ bind("ctrl+alt+cmd+a", "avatar.activate")
 | `"avatar.addon.list"` | Read the installed add-ons. |
 | `"avatar.addon.install", "/Users/me/lucky-wheel"` | Install or update an add-on. |
 | `"avatar.addon.remove", "lucky-wheel"` | Remove an add-on. |
+| `"avatar.take.import", '{"file":"/Users/me/talk.mov"}'` | Turn a movie of a person into a [figure](HyprAvatar.md#recording-as-a-figure). |
 | `"avatar.addon.call", "tin-robot", "glow", '{"level":0.2}'` | Call a function of the figure or room. |
 | `"avatar.picture"` | Save the current picture as PNG. |
 | `"avatar.reload"` | Reload the HyprAvatar Lua configuration. |

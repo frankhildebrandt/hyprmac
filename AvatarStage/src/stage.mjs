@@ -152,16 +152,16 @@ export function stage(canvas, report, measured) {
     screen.draw(time, anchor, height,
       { aspect, sight: limit && sight(limit, aspect), isCropped, room: scenery.space, projector: scenery.item?.projector })
     furniture.draw(time)
-    const boxes = furniture.boxes()
+    const boxes = furniture.boxes(), { reach } = actor.item, own = body({ ...step, reach }, height)
     const seen = [...boxes, ...screen.boxes()]
     tall.go(height, time)
     const around = step.isRoaming ? [{ id: 'way', box: surroundings(home, wandering(), height) }] : []
-    frame.place(step.isRoaming ? home : mark.position, time, aspect, tall.at(time), [...seen, ...around], Boolean(photo), covered(time, aspect))
+    frame.place({ ...(step.isRoaming ? home : step), reach }, time, aspect, tall.at(time), [...seen, ...around], Boolean(photo), covered(time, aspect))
     cube.draw(step.seat, time)
     news.draw(time, camera, screen.side === 'right' ? 'left' : 'right', isAuto && seen.length > 0)
-    captions.draw(words?.isCaptioned ? words : undefined, camera, across(body(mark.position, height), camera), time)
+    captions.draw(words?.isCaptioned ? words : undefined, camera, across(own, camera), time)
     actor.update({ ...present(step, pose, busy, height), calls: actor.calls(time) }, time)
-    const shades = [body(mark.position, height), scenery.shade, ...boxes.map(({ box }) => box)]
+    const shades = [own, scenery.shade, ...boxes.map(({ box }) => box)]
     const subject = { mark: mark.position, height }
     special.draw(time, camera, subject, canvas.height, screen.space)
     const render = () => set.draw(time, shades.filter(shade => !shade.isEmpty()), {
@@ -181,11 +181,12 @@ export function stage(canvas, report, measured) {
   }
 
   /** Wait until every requested add-on and picture is there or has failed. The answer tells whether a movie needs another picture. */
-  const settled = async () => (await Promise.all([addons.settled(), set.settled(), screen.settled()])).some(Boolean)
+  const settled = async () => (await Promise.all([addons.settled(), set.settled(), screen.settled(), actor.item.settled?.()])).some(Boolean)
 
   /** The movies on the stage do not move on with its time. */
   function postpone(seconds) {
     for (const place of [set, screen]) place.postpone(seconds)
+    actor.item.postpone?.(seconds)
   }
 
   /** Build an add-on before it is needed and tell its size. */

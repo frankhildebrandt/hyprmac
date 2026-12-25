@@ -29,7 +29,7 @@ const decoderOf = ({ codec, description }, fail) => output => {
   }
 }
 
-/** A texture that shows the movie at the time that play receives. */
+/** A texture that shows the movie at the time that play receives. seconds tells how long it runs. */
 export async function loadClip(url, fail) {
   const response = await fetch(url)
   if (!response.ok) throw new Error('Cannot load the movie')
@@ -42,6 +42,7 @@ export async function loadClip(url, fail) {
     context.drawImage(frame, 0, 0, width, height)
     texture.needsUpdate = true
   }, decoderOf(clip, fail))
+  texture.seconds = seconds
   texture.play = (time, isLoop) => movie.show(isLoop ? time % seconds : time)
   texture.settled = movie.settled
   texture.addEventListener('dispose', movie.dispose)

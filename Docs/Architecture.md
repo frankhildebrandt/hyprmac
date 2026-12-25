@@ -92,6 +92,11 @@ Bilder, `FilmFile` legt sie mit dem Ton in das MP4. Für ein PDF malt dieselbe
 Bühne nur die Karten, und `SlideDocument` legt ihre Wörter unsichtbar über
 jede Seite.
 
+Aus einer [Aufnahme](HyprAvatar.md#aufnahme-als-figur) macht `TakeDesk` eine gewöhnliche Figur.
+`TakeCutter` schreibt ein Video, das oben die Farben und unten die Maske von Vision zeigt. Das
+erzeugte Add-on enthält nur dieses Video und den Umriss der Person. Gezeichnet wird sie mit
+`src/presenter/` aus der Bühne, deshalb gelten Verbesserungen auch für ältere Aufnahmen.
+
 Swift holt auch die optionale [Stimme](AvatarTalks.md#stimme) bei Google Cloud,
 der Gemini API oder ElevenLabs. Die Schlüssel liegen im Schlüsselbund.
 [Eigene Stimmen](AvatarTalks.md#eigene-stimmen) kommen über den App-Server von Codex, der
