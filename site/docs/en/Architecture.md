@@ -38,6 +38,12 @@ the peer's audit token and code signature on the separate socket
 `~/.hyprmac/voice/control.sock`. HyprMac alone keeps the AX objects. A single-use
 identifier binds insertion to the captured field.
 
+For the [activation word](HyprVoice.md#activation-word), `ActivationListener` passes
+the sound to the local speech process, which ends when it hears the word. Only
+then does the dictation open its own microphone. `PhraseSounds` turns the spelling
+into the sounds of the model. `SpeechPause` replaces the
+release of the key.
+
 A [mode](HyprVoice.md#modes-for-the-finished-text) edits the finished transcript
 with Foundation Models, Translation or ChatGPT. HyprVoice fixes the available
 models when dictation starts. After any failure, the spoken text remains.

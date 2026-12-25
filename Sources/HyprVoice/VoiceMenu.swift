@@ -17,7 +17,8 @@ import HyprIPC
     let icon =
       switch phase {
       case .idle:
-        setup.faultyPage != nil ? "exclamationmark.triangle" : "waveform"
+        setup.faultyPage != nil
+          ? "exclamationmark.triangle" : state.awaited != nil ? "waveform.badge.mic" : "waveform"
       case .listening: "mic.fill"
       case .transcribing: "waveform.circle"
       }

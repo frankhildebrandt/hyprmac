@@ -23,6 +23,8 @@ import SwiftUI
   var connecting: Task<Void, Never>?
   var linkedKeys: [Bool]?
   var translating: Task<Void, Never>?
+  let activation = ActivationListener()
+  var awake = true
   var firstLaunch = true
   var hold = HoldKey()
   var deferredReload = false
@@ -54,6 +56,7 @@ import SwiftUI
         self?.prepareTranslations(settings)
         self?.present()
       }
+      prepareActivation()
       setup.reload = { [weak self] in self?.refresh() }
       try keys.install { [weak self] args in self?.binding(args, pressed: false) }
       try watch.start(setup.config) { [weak self] in self?.refresh() }
@@ -66,6 +69,12 @@ import SwiftUI
         NSWorkspace.sessionDidResignActiveNotification,
       ] {
         workspace.addObserver(self, selector: #selector(suspend), name: signal, object: nil)
+      }
+      for signal in [
+        NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification,
+        NSWorkspace.sessionDidBecomeActiveNotification,
+      ] {
+        workspace.addObserver(self, selector: #selector(resume), name: signal, object: nil)
       }
       workspace.addObserver(
         self, selector: #selector(started(_:)), name: NSWorkspace.didLaunchApplicationNotification,
@@ -97,6 +106,7 @@ import SwiftUI
   func applicationWillTerminate(_ notification: Notification) {
     NSWorkspace.shared.notificationCenter.removeObserver(self)
     runtime.changed = {}
+    activation.update(nil)
     connecting?.cancel()
     setup.cancelDownload()
     runtime.link?.ended = {}
@@ -116,6 +126,13 @@ import SwiftUI
     }
     hold = HoldKey()
     monitor?.reset()
+    awake = false
+    present()
+  }
+
+  @objc private func resume() {
+    awake = true
+    present()
   }
 
   func finishSetup() {
@@ -168,6 +185,7 @@ import SwiftUI
       refresh()
       return
     }
+    updateActivation()
     menu.update(runtime.state, setup: setup)
     if panel == nil, runtime.state.visible { panel = DictationPanel() }
     panel?.show(runtime.state, text: setup.text) { [weak self] in self?.perform($0) }

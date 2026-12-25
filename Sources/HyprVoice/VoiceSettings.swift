@@ -70,6 +70,7 @@ package struct VoiceSettings: Sendable {
 
   private var names: [String: [String: String]] = [:]
   package internal(set) var modes = VoiceMode.builtIn
+  package internal(set) var activation: ActivationPhrase?
   package internal(set) var words: [VoiceWord] = []
   var sharingPaused = false
   private(set) var contextApps: Set<String> = []
@@ -151,6 +152,7 @@ package struct VoiceSettings: Sendable {
       if row[1] == "mode" { try settings.requireMode(row[2]) }
       switch row[1] {
       case "language": settings.language = try AppLanguage(row[2])
+      case "activation": settings.activation = try Self.activation(row[2])
       case "context" where row[2] == "cloud":
         throw CommandError("Cloud context requires an explicit app rule")
       case "whisper_size":
@@ -251,6 +253,14 @@ extension VoiceSettings {
   func unavailableShortcut(_ error: CommandError) -> CommandError {
     let line = bindingLines.first { error.message.hasSuffix(" " + $0.key) }?.value
     return LuaFault.at(line, "Shortcut unavailable")
+  }
+
+  private static func activation(_ value: String) throws -> ActivationPhrase? {
+    switch value {
+    case "off": nil
+    case "on": .standard
+    default: try ActivationPhrase(value)
+    }
   }
 
   static let modeKeyName = "rightalt+shift"

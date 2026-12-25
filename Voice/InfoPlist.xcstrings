@@ -7,31 +7,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HyprVoice uses your microphone for dictation. OpenAI or Groq receives audio only if you select that provider in Settings or Lua."
+            "value" : "HyprVoice uses your microphone for dictation and, if you turn it on, to wait for the activation word on this Mac. OpenAI or Groq receives audio only if you select that provider in Settings or Lua."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HyprVoice nutzt dein Mikrofon zum Diktieren. OpenAI oder Groq erhält Audio nur, wenn du den jeweiligen Anbieter in den Einstellungen oder in Lua auswählst."
+            "value" : "HyprVoice nutzt dein Mikrofon zum Diktieren und wartet damit auf diesem Mac auf das Aktivierungswort, falls du es einschaltest. OpenAI oder Groq erhält Audio nur, wenn du den jeweiligen Anbieter in den Einstellungen oder in Lua auswählst."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HyprVoice utilise votre micro pour la dictée. OpenAI ou Groq reçoit l’audio uniquement si vous choisissez ce fournisseur dans les réglages ou dans Lua."
+            "value" : "HyprVoice utilise votre micro pour la dictée et, si vous l’activez, pour attendre le mot d’activation sur ce Mac. OpenAI ou Groq reçoit l’audio uniquement si vous choisissez ce fournisseur dans les réglages ou dans Lua."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HyprVoice usa el micrófono para el dictado. OpenAI o Groq solo recibe audio si eliges ese proveedor en Ajustes o en Lua."
+            "value" : "HyprVoice usa el micrófono para el dictado y, si la activas, para esperar la palabra de activación en este Mac. OpenAI o Groq solo recibe audio si eliges ese proveedor en Ajustes o en Lua."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HyprVoice usa il microfono per la dettatura. OpenAI o Groq riceve l’audio solo se scegli il relativo fornitore nelle impostazioni o in Lua."
+            "value" : "HyprVoice usa il microfono per la dettatura e, se la attivi, per attendere la parola di attivazione su questo Mac. OpenAI o Groq riceve l’audio solo se scegli il relativo fornitore nelle impostazioni o in Lua."
           }
         }
       }

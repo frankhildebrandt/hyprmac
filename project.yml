@@ -51,7 +51,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: de.frankhildebrandt.HyprVoice
         PRODUCT_MODULE_NAME: HyprVoiceApp
         INFOPLIST_KEY_LSUIElement: YES
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "HyprVoice uses your microphone for dictation. OpenAI or Groq receives audio only if you select that provider in Settings or Lua."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "HyprVoice uses your microphone for dictation and, if you turn it on, to wait for the activation word on this Mac. OpenAI or Groq receives audio only if you select that provider in Settings or Lua."
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
   HyprAvatar:

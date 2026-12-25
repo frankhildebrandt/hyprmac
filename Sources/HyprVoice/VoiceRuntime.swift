@@ -14,6 +14,8 @@ import HyprIPC
   package var link: VoiceLink?
   var opening: Task<Void, Never>?
   var heldDuringOpen = false
+  var pause: SpeechPause?
+  package var clock: () -> Double = { ProcessInfo.processInfo.systemUptime }
   package var limit: Duration = .seconds(Recording.seconds)
   package var transcriptionLimit: Duration = .seconds(100)
   package var trusted: () -> Bool = { AXIsProcessTrusted() }
@@ -130,7 +132,7 @@ import HyprIPC
       do {
         try await input.collect(into: take) { level in
           guard self?.state.dictation.id == id else { return }
-          self?.state.trace.record(level, at: ProcessInfo.processInfo.systemUptime)
+          self?.record(level)
         }
         guard self?.state.dictation.id == id, self?.state.dictation.phase == .transcribing
         else { return }
@@ -252,6 +254,7 @@ import HyprIPC
     state.modes = []
     state.mode = nil
     owner = nil
+    pause = nil
     state.trace = VoiceTrace()
   }
 }

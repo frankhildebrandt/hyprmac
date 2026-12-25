@@ -41,6 +41,12 @@ prüfen beide Apps am separaten Socket `~/.hyprmac/voice/control.sock` die
 Audit-Tokens und Codesignaturen der Gegenstelle. Nur HyprMac hält die
 AX-Objekte. Eine einmalige Kennung bindet das Einfügen an das erfasste Feld.
 
+Für das [Aktivierungswort](HyprVoice.md#aktivierungswort) reicht `ActivationListener`
+den Ton an den lokalen Sprachprozess weiter, der sich beim Treffer beendet. Erst
+danach öffnet das Diktat sein eigenes Mikrofon. `PhraseSounds` übersetzt die
+Schreibweise in die Laute des Modells. `SpeechPause` ersetzt das Loslassen
+der Taste.
+
 Ein [Modus](HyprVoice.md#modi-für-den-fertigen-text) überarbeitet das fertige
 Transkript mit Foundation Models, Translation oder ChatGPT. HyprVoice legt die
 verfügbaren Modelle beim Start des Diktats fest. Bei jedem Fehler bleibt es

@@ -16,6 +16,7 @@ extension VoiceRuntime {
     }
     switch command {
     case .start:
+      pause = nil
       return try start(remote: remote, held: held)
     case .stop:
       try release()

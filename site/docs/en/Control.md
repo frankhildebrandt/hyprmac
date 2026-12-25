@@ -173,7 +173,8 @@ Both Groq models and `openai` send audio on release. `openai-live` streams
 audio as you speak. Enter the keys for OpenAI and Groq only in the app settings.
 Other settings are `locale` (such as `de-DE`), `punctuation` (`keep`,
 `sentence`, `trim`), `rewrite` (`off`, `chatgpt`),
-`mode` (`off`, `proofread`, `english` or your own mode) and `language` (`de`, `en`, `fr`, `es`, `it`).
+`mode` (`off`, `proofread`, `english` or your own mode),
+`activation` (`on`, `off`) and `language` (`de`, `en`, `fr`, `es`, `it`).
 For [playback during dictation](HyprVoice.md#music-and-videos-during-recording),
 use `playback` (`off`, `lower`, `pause`) and `playback_volume` (`0` to `1`,
 default `0.4`). This level also applies if player status is unclear in `pause` mode.

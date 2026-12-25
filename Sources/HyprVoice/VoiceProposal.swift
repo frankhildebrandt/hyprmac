@@ -119,6 +119,7 @@ extension VoiceOverrides {
     case "playback_volume": playbackVolume = try PlaybackMode.volume(value)
     case "rewrite" where ["off", "chatgpt"].contains(value): rewrite = value == "chatgpt"
     case "mode": mode = value
+    case "activation" where ["on", "off"].contains(value): activation = value == "on"
     default: throw CommandError("Invalid temporary voice setting")
     }
   }

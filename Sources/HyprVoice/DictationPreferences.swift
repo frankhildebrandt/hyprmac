@@ -63,6 +63,15 @@ struct DictationPreferences: View {
           }
         }
         Divider()
+        field(text("Activation word")) {
+          Picker("", selection: $setup.overrides.activation) {
+            Text(verbatim: "Lua · " + (setup.settings.activation.map(quoted) ?? text("Off")))
+              .tag(Bool?.none)
+            Text(verbatim: quoted(setup.settings.activation ?? .standard)).tag(Optional(true))
+            Text(verbatim: text("Off")).tag(Optional(false))
+          }
+        }
+        Divider()
         field(text("App language")) {
           Picker("", selection: $setup.overrides.language) {
             Text(verbatim: "Lua · " + (setup.settings.language?.rawValue ?? "macOS")).tag(
@@ -79,6 +88,14 @@ struct DictationPreferences: View {
         }
       }
       .padding(.horizontal, 15).preferenceCard()
+      if setup.effective.activation != nil {
+        Text(
+          verbatim: text(
+            "HyprVoice keeps the microphone open and listens on this Mac. A pause ends the dictation."
+          )
+        )
+        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      }
       if profile.modes.contains(where: { setup.rewriter($0, profile) == nil }) {
         Text(
           verbatim: text(
@@ -111,6 +128,8 @@ struct DictationPreferences: View {
       }
     }
   }
+
+  private func quoted(_ phrase: ActivationPhrase) -> String { text("“%@”", phrase.text) }
 
   private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content)
     -> some View

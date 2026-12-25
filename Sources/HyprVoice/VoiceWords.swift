@@ -83,7 +83,9 @@ extension VoiceState {
   }
 
   package func menuDescription(_ text: AppText) -> String {
-    guard dictation.phase != .idle else { return "HyprVoice" }
+    guard dictation.phase != .idle else {
+      return awaited.map { "HyprVoice · " + text("Waiting for “%@”", $0.text) } ?? "HyprVoice"
+    }
     return [heading(text), target?.name, modelDescription(text)]
       .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
   }
