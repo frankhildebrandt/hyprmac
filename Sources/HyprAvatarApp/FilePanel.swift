@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 /// Lets the user choose the file or folder that a command needs as its last value.
 enum FilePanel: Equatable {
-  case medium, talk, addon, film, slides
+  case medium, recording, talk, addon, film, slides
 
   /// The value for the command, or nil if the user cancels.
   @MainActor func choose() -> String? {
@@ -18,7 +18,7 @@ enum FilePanel: Equatable {
   func value(_ url: URL) throws -> String {
     switch self {
     case .addon: url.path
-    case .medium, .talk: try Wire.encode(["file": url.path])
+    case .medium, .recording, .talk: try Wire.encode(["file": url.path])
     case .film, .slides: try Wire.encode(["file": url.path, "replace": true])
     }
   }
@@ -26,6 +26,7 @@ enum FilePanel: Equatable {
   @MainActor private var panel: NSSavePanel {
     switch self {
     case .medium: Self.open([.image, .movie])
+    case .recording: Self.open([.movie])
     case .talk: Self.open([.pdf] + TalkFile.types.compactMap { UTType(filenameExtension: $0) })
     case .addon: Self.openFolder()
     case .film: Self.save(.mpeg4Movie)

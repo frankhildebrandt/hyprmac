@@ -69,6 +69,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
   case installAddon = "avatar.addon.install"
   case removeAddon = "avatar.addon.remove"
   case callAddon = "avatar.addon.call"
+  case importTake = "avatar.take.import"
   case picture = "avatar.picture"
   case activate = "avatar.activate"
   case console = "avatar.console"
@@ -96,6 +97,7 @@ package enum AvatarCommand: String, CaseIterable, Sendable {
     case .createVoice: [CommandField("voice", VoicePlan.schema) { _ = try VoicePlan($0) }]
     case .connectVoices: [.choice("service", of: VoiceService.self)]
     case .setProp: [CommandField("prop", PropPatch.schema) { _ = try PropPatch($0) }]
+    case .importTake: [CommandField("take", TakePlan.schema) { _ = try TakePlan($0) }]
     case .goDeck: [.slide]
     case .say: [.words]
     case .installAddon: [.folder]

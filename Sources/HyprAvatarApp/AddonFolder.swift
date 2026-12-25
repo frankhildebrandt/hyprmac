@@ -9,8 +9,10 @@ struct AddonFolder {
     "js": "text/javascript", "mjs": "text/javascript", "json": "application/json",
     "glb": "model/gltf-binary", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
     "webp": "image/webp", "svg": "image/svg+xml", "woff2": "font/woff2", "woff": "font/woff",
-    "ttf": "font/ttf", "otf": "font/otf",
+    "ttf": "font/ttf", "otf": "font/otf", clip: "application/octet-stream",
   ]
+  /// A movie that HyprAvatar has prepared. It may be larger than everything else together.
+  private static let clip = "clip"
   private static let documents: Set = ["md", "txt"]
   private static let maxFiles = 256
   private static let maxBytes = 64 << 20
@@ -78,7 +80,7 @@ struct AddonFolder {
         throw CommandError("An add-on cannot contain " + name)
       }
       files.append(name)
-      bytes += values.fileSize ?? 0
+      if type != clip { bytes += values.fileSize ?? 0 }
       guard files.count <= maxFiles, bytes <= maxBytes else {
         throw CommandError("An add-on has up to \(maxFiles) files and 64 MiB")
       }

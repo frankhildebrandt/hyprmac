@@ -45,6 +45,16 @@ import HyprIPC
     ended: { [weak self] in
       self?.announce($0, $1)
     })
+  private let mask: PersonMask
+  private lazy var takes = TakeDesk(
+    addons: desk, mask: mask,
+    ended: { [weak self] name, error in
+      guard let self else { return }
+      let text = AppText(settings.language)
+      let title =
+        error == nil ? text("The recording is ready") : text("The recording could not be prepared")
+      notify(error == nil ? .success : .error, title, error ?? name, id: "take")
+    })
   private let files: FileDesk
   private var scene: SavedScene { SavedScene(url: environment.scene) }
   private(set) var settings = AvatarSettings()
@@ -90,7 +100,8 @@ import HyprIPC
     register: @escaping ([String: [String]]) throws -> Void,
     present: @escaping (StageState) -> Void, perform: @escaping (AvatarCommand) -> Void,
     activity: @escaping () -> Message, confirm: @escaping AddonConsent,
-    picture: @escaping @MainActor () async throws -> Data, shoot: @escaping FilmShoot
+    picture: @escaping @MainActor () async throws -> Data, shoot: @escaping FilmShoot,
+    mask: @escaping PersonMask
   ) {
     self.environment = environment
     self.stage = stage
@@ -107,6 +118,7 @@ import HyprIPC
     self.confirm = confirm
     self.picture = picture
     self.shoot = shoot
+    self.mask = mask
   }
 
   func start() throws {
@@ -142,6 +154,7 @@ import HyprIPC
     watch?.stop()
     timers.cancelAll()
     films.stop()
+    takes.stop()
     play(nil)
     server?.stop()
     server = nil
@@ -343,6 +356,12 @@ import HyprIPC
     case .listProps: return try desk.props(on: next.props)
     case .installAddon: return try desk.install(args[1])
     case .removeAddon: try desk.remove(args[1])
+    case .importTake:
+      let id = try takes.start(TakePlan(args[1]))
+      return [
+        "accepted": true, "addon": id,
+        "note": "A notice tells when the figure is ready. Then show it with avatar.use.",
+      ]
     case .picture: throw CommandError("A picture is only available over the socket")
     case .setScene, .light, .gesture, .mood, .effect, .move, .turn, .camera, .use, .setProp,
       .removeProp,
@@ -590,6 +609,7 @@ import HyprIPC
     message["lights"] = settings.lights.names
     message["voice"] = voiceStatus(of: state.figure.addon)
     message["film"] = films.status
+    message["take"] = takes.status
     message["console"] = isConsoleOpen
     message["watch"] = watch?.status
     message["watches"] = settings.watches.isEmpty ? nil : settings.watches.map(\.name)

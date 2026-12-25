@@ -96,6 +96,11 @@ struct AddonStore {
     damaged[id] = nil
   }
 
+  /// Whether this folder holds a person that the app has cut out of a recording.
+  func isRecording(_ id: String) -> Bool {
+    files.fileExists(atPath: directory.appending(path: id + "/" + TakeFolder.clip).path)
+  }
+
   mutating func remove(_ id: String) throws {
     guard addons[id] != nil || damaged[id] != nil else {
       throw CommandError("Unknown add-on " + id)

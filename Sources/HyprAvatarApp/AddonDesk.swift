@@ -85,6 +85,22 @@ typealias AddonConsent =
     return ["accepted": true, "addon": id, "confirmationRequired": !isHarmless]
   }
 
+  /// Every ID that a new add-on cannot have.
+  var taken: Set<String> { Set(addons.keys).union(store.damaged.keys).union(pending) }
+
+  /// A new recording only takes the place of an earlier one.
+  func checkRecording(_ id: String) throws {
+    guard !taken.contains(id) || store.isRecording(id) else {
+      throw CommandError("\(id) is another add-on. Choose a different id for the recording.")
+    }
+  }
+
+  /// The app has made this figure itself, so it asks nobody.
+  func add(recording folder: URL, _ id: String) throws {
+    try checkRecording(id)
+    try finish(store.take(folder))
+  }
+
   func remove(_ id: String) throws {
     try store.remove(id)
     changed()
