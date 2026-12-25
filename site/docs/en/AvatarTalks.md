@@ -874,9 +874,9 @@ uses your ChatGPT plan instead of an API key. You need:
   and a sign-in with `codex login`
 
 ```sh
-hyprmacctl avatar voice create '{ "description": "Old captain with a deep, creaky voice. Speaks slowly and drily, British English.", "sample": "Cast off, you landlubbers! The wind is fair, and whoever is still ashore by now will simply have to swim along behind us." }'
+hyprmacctl avatar voice create '{ "description": "Alter Kapitän mit tiefer, knarzender Stimme. Spricht langsam und trocken, norddeutsches Hochdeutsch.", "sample": "Klar zum Ablegen, ihr Landratten! Der Wind steht günstig, und wer jetzt noch an Land ist, der schwimmt uns eben hinterher." }'
 hyprmacctl avatar voice list
-hyprmacctl avatar voice set '{ "voice": "voice_abc123", "language": "en-GB" }'
+hyprmacctl avatar voice set '{ "voice": "voice_abc123", "language": "de-DE" }'
 ```
 
 `description` tells the age, timbre, pace and temperament of a fictional person and names the
