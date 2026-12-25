@@ -1,16 +1,10 @@
 /** A figure made of the recording of a real person, who sits behind a desk or stands on the floor. */
-import { Group, MathUtils } from 'three'
-import { body } from '../camera.mjs'
+import { MathUtils } from 'three'
 import { loadClip } from '../movie/clip.mjs'
-import { desk, reach } from './desk.mjs'
-import { person } from './person.mjs'
+import { booth } from './booth.mjs'
 import { stand } from './stand.mjs'
 
-const { clamp, degToRad, lerp, smoothstep } = MathUtils
-const tall = 1.5
-/** Seconds from one look to the other. */
-const change = .8
-const isHologram = ({ style }) => Number(style === 'hologram')
+const { clamp } = MathUtils
 
 /** The last start of the recording: play begins with its first picture and seek with a chosen one. */
 const startOf = ({ play, seek }) => seek.since <= play.since ? { since: seek.since, from: seek.values.at } : { since: play.since, from: 0 }
@@ -35,22 +29,14 @@ function playhead(seconds) {
 export async function presenter(url, outline, load = loadClip) {
   let fault
   const movie = await load(url, error => { fault = error })
-  const { width, height } = movie.image, place = stand({ ...outline, aspect: width / (height / 2) })
-  const root = new Group(), front = new Group(), { mesh, draw } = person(movie, place), head = playhead(movie.seconds)
-  front.name = 'Front'
-  front.add(mesh)
-  if (place.hasDesk) front.add(desk())
-  root.add(front)
-  const wide = place.hasDesk ? reach : undefined
-  root.userData.space = body({ x: 0, z: 0, reach: wide }, tall)
+  const { width, height } = movie.image, { hasDesk } = outline, head = playhead(movie.seconds)
+  const { place, update, root, height: tall, reach } = booth(movie, { hasDesk })
+  place(stand({ ...outline, aspect: width / (height / 2) }))
 
-  /** A picture has only one side, so it does not turn with the figure. */
-  function update({ step, calls }, time) {
+  function show(input, time) {
     if (fault) throw fault
-    const { look } = calls
-    front.rotation.y = -degToRad(step.yaw)
-    movie.play(head.at(time, calls))
-    draw(lerp(isHologram(look.previous), isHologram(look.values), smoothstep(look.since, 0, change)), time)
+    movie.play(head.at(time, input.calls))
+    update(input, time)
   }
-  return { root, update, height: tall, reach: wide, settled: movie.settled, postpone: head.postpone }
+  return { root, update: show, height: tall, reach, settled: movie.settled, postpone: head.postpone }
 }

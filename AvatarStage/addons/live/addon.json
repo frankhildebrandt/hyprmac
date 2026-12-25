@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "live",
+  "name": "Live Camera",
+  "kind": "avatar",
+  "main": "main.mjs",
+  "prompt": "The user in person, live from the camera behind a desk. BetterCam cuts them out of their room and has to be running. Their camera is on as long as this figure is on the stage, so choose it only if the user asks for it. The user speaks and moves themselves, so gestures, moods and avatar.say do not suit it. Not for films.",
+  "gestures": [],
+  "moods": [],
+  "functions": {
+    "look": {
+      "description": "Show the person in natural colours or as a projection of the holodeck",
+      "parameters": {
+        "style": { "type": "string", "enum": ["natural", "hologram"], "default": "natural" }
+      }
+    },
+    "align": {
+      "description": "Find the head again and put the person in the right size behind the middle of the desk, for example after they have moved their chair or camera"
+    }
+  }
+}

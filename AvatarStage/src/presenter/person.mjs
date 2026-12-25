@@ -56,19 +56,24 @@ const fragmentShader = `
 /** The waves of the shimmer lose their shape in very large numbers. */
 const longest = 1000
 
-export function person(movie, { x, y, width, height }) {
+export function person(movie) {
   const size = new Vector2(movie.image.width, movie.image.height / 2)
   const uniforms = { movie: { value: movie }, size: { value: size }, hologram: { value: 0 }, time: { value: 0 } }
-  const mesh = new Mesh(new PlaneGeometry(width, height), new ShaderMaterial({
+  const mesh = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial({
     vertexShader, fragmentShader, uniforms, transparent: true, depthWrite: false, toneMapped: false,
   }))
   mesh.name = 'Person'
-  mesh.position.set(x, y + height / 2, 0)
+
+  /** The middle and the lower edge of the picture and its size in metres. */
+  function place({ x, y, width, height }) {
+    mesh.position.set(x, y + height / 2, 0)
+    mesh.scale.set(width, height, 1)
+  }
 
   /** hologram goes from 0 for the natural look to 1. */
   function draw(hologram, time) {
     uniforms.hologram.value = hologram
     uniforms.time.value = time % longest
   }
-  return { mesh, draw }
+  return { mesh, place, draw }
 }

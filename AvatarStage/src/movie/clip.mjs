@@ -1,6 +1,6 @@
 /** Load a movie that HyprAvatar has prepared: one line of JSON, then the compressed frames. */
-import { liveTexture } from '../live.mjs'
 import { player } from './player.mjs'
+import { screen } from './screen.mjs'
 
 const decoded = text => Uint8Array.from(atob(text), letter => letter.charCodeAt(0))
 const micro = 1e6
@@ -34,14 +34,8 @@ export async function loadClip(url, fail) {
   const response = await fetch(url)
   if (!response.ok) throw new Error('Cannot load the movie')
   const clip = parse(await response.arrayBuffer()), { width, height, seconds } = clip
-  const canvas = Object.assign(document.createElement('canvas'), { width, height }), context = canvas.getContext('2d')
-  const texture = liveTexture(canvas, { isOpaque: true })
-  texture.generateMipmaps = false
-  texture.minFilter = texture.magFilter
-  const movie = player(clip, ({ frame }) => {
-    context.drawImage(frame, 0, 0, width, height)
-    texture.needsUpdate = true
-  }, decoderOf(clip, fail))
+  const { texture, paint } = screen(width, height)
+  const movie = player(clip, ({ frame }) => paint(frame), decoderOf(clip, fail))
   texture.seconds = seconds
   texture.play = (time, isLoop) => movie.show(isLoop ? time % seconds : time)
   texture.settled = movie.settled

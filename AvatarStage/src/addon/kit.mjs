@@ -1,6 +1,7 @@
 /** Everything an add-on receives. File names are relative to the folder of its main module. */
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { presence } from '../presenter/live.mjs'
 import { presenter } from '../presenter/presenter.mjs'
 import * as shape from '../shape.mjs'
 import { loadTexture } from '../texture.mjs'
@@ -21,6 +22,8 @@ export function kit(source) {
     THREE, shape, ease, pause: breath,
     /** The figure for a recording that HyprAvatar has prepared. */
     presenter: (file, outline) => presenter(url(file), outline),
+    /** The figure for the live camera picture that HyprAvatar passes on. */
+    live: () => presence(url('/live')),
     load: {
       model: file => new GLTFLoader().loadAsync(url(file)).then(shaded),
       texture: file => loadTexture(url(file)),
