@@ -30,6 +30,8 @@ extension AvatarCommand {
     case .silence: "Stop the figure in the middle of its speech"
     case .microphone:
       "Let the figure move its lips to the voice that the microphone of this Mac hears, until it is turned off. The user speaks through the figure, so turn it on only when the user asks for it. The sound is neither recorded nor sent. macOS asks the user the first time. The reply tells whether it is on, and a notice appears if there is no microphone or no permission."
+    case .mirror:
+      "Let the figure do what the user does in front of the camera, like in a mirror: head, blinking and smile. It lasts until it is turned off. BetterCam has to run and turns the camera on for that time, so turn it on only when the user asks for it. BetterCam sends numbers and no picture. The first second is the usual posture, so the user should look straight ahead. Arms, gestures and lips stay with the figure, avatar.microphone moves the lips. The reply tells whether it is on, and a notice appears if there is no camera."
     case .listVoices:
       "Read the models, voices and languages for the figure and how to direct the manner of speaking. ownVoices are those that the user has saved in ChatGPT, elevenLabsVoices those in the ElevenLabs account of the user."
     case .setVoice:

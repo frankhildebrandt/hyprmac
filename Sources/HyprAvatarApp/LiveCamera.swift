@@ -4,31 +4,32 @@ import HyprIPC
 import Security
 import WebKit
 
-/// Passes the live pictures of BetterCam on to the page. BetterCam turns the camera on for as long as this connection
-/// lasts, so it only exists while the live figure is on a stage that somebody can see.
+/// Passes on to the page what BetterCam makes of the camera: the pictures for the live figure or the movements of a face.
+/// BetterCam turns the camera on for as long as this connection lasts, so it only exists while a stage that somebody can
+/// see needs it.
 @MainActor final class LiveCamera {
   enum Phase: String { case waiting, running }
 
   /// Attempts of the page, one each second, before somebody has to look for the reason.
   private static let patience = 3
-  /// The figure still leaves the stage in its beam of light.
+  /// The live figure still leaves the stage in its beam of light.
   private static let farewell = Duration.seconds(3)
 
   /// Missing while nobody wants to see the camera.
   private(set) var phase: Phase?
-  /// Tells whether pictures arrive. BetterCam gets some time before the answer is no.
+  /// Tells whether anything arrives. BetterCam gets some time before the answer is no.
   var changed: (_ isThere: Bool) -> Void = { _ in }
   private let socket: URL?
   private var isWanted = false
   private var attempts = 0
   private var reader: (task: any WKURLSchemeTask, source: any DispatchSourceRead)?
-  /// The page has asked for pictures and the socket is not open yet.
+  /// The page has asked for the camera and the socket is not open yet.
   private var opening: (any WKURLSchemeTask)?
 
   /// Without a socket there is no camera, for example on the stage of a film.
   init(socket: URL?) { self.socket = socket }
 
-  /// The figure on the stage has changed, or the window was opened or closed.
+  /// The scene has changed, or the window was opened or closed.
   func want(_ isWanted: Bool) {
     guard isWanted != self.isWanted else { return }
     self.isWanted = isWanted
@@ -40,7 +41,7 @@ import WebKit
     }
   }
 
-  /// The page asks for pictures. It comes back a second after every failure.
+  /// The page asks for the camera. It comes back a second after every failure.
   func start(_ task: any WKURLSchemeTask) {
     guard isWanted, let socket else { return refuse(task) }
     opening = task
@@ -129,12 +130,12 @@ import WebKit
 }
 
 extension LiveCamera {
-  /// BetterCam offers its pictures in the container that both apps share. Only a signed app belongs to it.
+  /// BetterCam offers its sockets in the container that both apps share. Only a signed app belongs to it.
   static var betterCam: URL? {
     signingTeam.flatMap {
       FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: $0 + ".de.bettercam.camera")
-    }?.appending(path: "stage.sock")
+    }
   }
 
   private static var signingTeam: String? {

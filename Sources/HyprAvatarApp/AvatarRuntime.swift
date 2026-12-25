@@ -346,6 +346,11 @@ import HyprIPC
       next.microphone = isOn ? true : nil
       show(next)
       return ["accepted": true, "on": isOn]
+    case .mirror:
+      let isOn = SwitchMode(rawValue: args[1])?.applied(to: next.mirror == true) == true
+      next.mirror = isOn ? true : nil
+      show(next)
+      return ["accepted": true, "on": isOn]
     case .console:
       isConsoleOpen = SwitchMode(rawValue: args[1])?.applied(to: isConsoleOpen) == true
       perform(command)
@@ -479,7 +484,7 @@ import HyprIPC
     notify(.error, title, reason, id: "microphone")
   }
 
-  /// Without BetterCam the live figure is only an empty desk, so a notice tells what is missing until pictures arrive.
+  /// Without BetterCam the live figure is only an empty desk and no figure can mirror anybody, so a notice tells what is missing until pictures arrive.
   func cameraChanged(_ isThere: Bool) {
     let id = "live-camera"
     if isThere {

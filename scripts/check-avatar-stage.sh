@@ -9,5 +9,5 @@ npm --prefix AvatarStage ci --no-audit --no-fund
 npm --prefix AvatarStage test
 npm --prefix AvatarStage run build
 HYPRAVATAR_STAGE="$stage" swift test --filter "StageRenderTests|AddonRenderTests|FilmRenderTests|SlidesRenderTests|DesignRenderTests|TakeRenderTests|LiveRenderTests"
-# On their own, because these large pictures would slow down the tests above that watch the clock.
-HYPRAVATAR_STAGE="$stage" swift test --skip-build --filter "OpenPointsRenderTests"
+# On their own, because their large pictures and further stages would slow down the tests above that watch the clock.
+HYPRAVATAR_STAGE="$stage" swift test --skip-build --filter "OpenPointsRenderTests|MirrorRenderTests"

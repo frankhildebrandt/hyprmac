@@ -14,20 +14,25 @@ import WebKit
   private let directory: URL
   private let addons: URL?
   private let pictures: URL?
+  /// The pictures for the live figure.
   let camera: LiveCamera
+  /// The movements of the person whom the figure mirrors.
+  let face: LiveCamera
 
   /// The add-ons that come with a stage.
   static func bundledAddons(of stage: URL) -> URL { stage.appending(path: "addons") }
 
-  init(directory: URL, addons: URL?, pictures: URL?, camera: URL? = nil) {
-    self.camera = LiveCamera(socket: camera)
+  /// The folder with the sockets of BetterCam is missing where nobody should be seen, for example in a film.
+  init(directory: URL, addons: URL?, pictures: URL?, betterCam: URL? = nil) {
+    camera = LiveCamera(socket: betterCam?.appending(path: "stage.sock"))
+    face = LiveCamera(socket: betterCam?.appending(path: "face.sock"))
     self.directory = directory
     self.addons = addons
     self.pictures = pictures
   }
 
   func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
-    if task.request.url?.path == "/live" { return camera.start(task) }
+    if let feed = feed(for: task) { return feed.start(task) }
     guard let url = task.request.url, let (data, type) = content(of: url),
       let response = HTTPURLResponse(
         url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": type])
@@ -37,7 +42,17 @@ import WebKit
     task.didFinish()
   }
 
-  func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) { camera.stop(task) }
+  func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {
+    feed(for: task)?.stop(task)
+  }
+
+  private func feed(for task: any WKURLSchemeTask) -> LiveCamera? {
+    switch task.request.url?.path {
+    case "/live": camera
+    case "/face": face
+    default: nil
+    }
+  }
 
   /// A QR code is drawn on demand, everything else is a file.
   func content(of url: URL) -> (data: Data, type: String)? {

@@ -107,3 +107,8 @@ private let talk = [
   let (off, on) = (try actions(), try actions(after: [["avatar.microphone", "on"]]))
   #expect(!off.microphone.isOn && on.microphone.isOn)
 }
+
+@MainActor @Test func theMirrorActionShowsWhetherItIsOn() throws {
+  let (off, on) = (try actions(), try actions(after: [["avatar.mirror", "on"]]))
+  #expect(!off.mirror.isOn && on.mirror.isOn)
+}
