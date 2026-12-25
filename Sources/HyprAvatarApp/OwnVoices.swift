@@ -3,66 +3,19 @@ import HyprAvatarControl
 import HyprIPC
 import Synchronization
 
-/// The voices that the user has saved in ChatGPT. The file keeps them for the menu of the next launch.
+/// The voices that the user has saved in ChatGPT.
 final class OwnVoices: Sendable {
-  private struct State {
-    var list: [OwnVoice] = []
-    var failure: String?
-    var isLoading = false
-    var isCreating = false
-  }
-
-  private let file: URL
+  let saved: SavedVoices
   private let sound: SoundTool
-  private let state = Mutex(State())
+  private let isCreating = Mutex(false)
 
   init(file: URL, sound: @escaping SoundTool) {
-    (self.file, self.sound) = (file, sound)
-    let list = (try? Data(contentsOf: file)).flatMap {
-      try? JSONDecoder().decode([OwnVoice].self, from: $0)
-    }
-    state.withLock { $0.list = list ?? [] }
-  }
-
-  var list: [OwnVoice] { state.withLock { $0.list } }
-
-  /// The part of avatar.voice.list. Without Codex the other voices still count.
-  var message: Message {
-    state.withLock { state in
-      var message: Message = ["ownVoices": state.list.map(\.message)]
-      message["ownVoicesError"] = state.failure
-      if state.isLoading { message["ownVoicesNote"] = "Still loading. Ask again in a few seconds." }
-      return message
-    }
-  }
-
-  /// Read the list anew and wait a moment for it. It goes on loading if that takes longer.
-  func load(patience: Duration = .zero) {
-    let isFirst = state.withLock { state in
-      defer { state.isLoading = true }
-      return !state.isLoading
-    }
-    if isFirst { DispatchQueue.global(qos: .userInitiated).async { [self] in fetch() } }
-    let deadline = ContinuousClock.now + patience
-    while ContinuousClock.now < deadline, state.withLock({ $0.isLoading }) {
-      Thread.sleep(forTimeInterval: 0.02)
-    }
-  }
-
-  private func fetch() {
-    let result = Result { try all() }
-    state.withLock { state in
-      state.isLoading = false
-      switch result {
-      case .success(let list): (state.list, state.failure) = (list, nil)
-      case .failure(let error): state.failure = error.localizedDescription
-      }
-    }
-    if case .success(let list) = result { save(list) }
+    self.sound = sound
+    saved = SavedVoices(file: file) { try Self.all(sound) }
   }
 
   /// ChatGPT returns them page by page.
-  private func all() throws -> [OwnVoice] {
+  private static func all(_ sound: SoundTool) throws -> [OwnVoice] {
     var (list, after) = ([OwnVoice](), String?.none)
     repeat {
       let page = try SoundVoice.checked(
@@ -82,11 +35,11 @@ final class OwnVoices: Sendable {
   func create(
     _ plan: VoicePlan, done: @escaping @Sendable (Result<OwnVoice, any Error>) -> Void
   ) throws {
-    try state.withLock { state in
-      guard !state.isCreating else {
+    try isCreating.withLock {
+      guard !$0 else {
         throw CommandError("ChatGPT is still saving another voice. Wait for its notice.")
       }
-      state.isCreating = true
+      $0 = true
     }
     DispatchQueue.global(qos: .userInitiated).async { [self] in
       let result = Result {
@@ -96,12 +49,8 @@ final class OwnVoices: Sendable {
         }
         return OwnVoice(id: id, description: plan.description)
       }
-      let list = state.withLock { state in
-        state.isCreating = false
-        if case .success(let voice) = result { state.list.insert(voice, at: 0) }
-        return state.list
-      }
-      if case .success = result { save(list) }
+      if case .success(let voice) = result { saved.add(voice) }
+      isCreating.withLock { $0 = false }
       done(result)
     }
   }
@@ -112,12 +61,6 @@ final class OwnVoices: Sendable {
       ?? SoundVoice.texts(in: answer).lazy
       .compactMap { $0.firstMatch(of: /voice_[A-Za-z0-9_\-]+/).map { String($0.output) } }
       .first { $0 != "voice_id" }
-  }
-
-  private func save(_ list: [OwnVoice]) {
-    do { try JSONEncoder().encode(list).write(to: file, options: .atomic) } catch {
-      NSLog("%@", error.localizedDescription)
-    }
   }
 }
 

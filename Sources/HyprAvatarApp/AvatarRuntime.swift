@@ -15,6 +15,7 @@ import HyprIPC
   private let picture: @MainActor () async throws -> Data
   private let voices: VoiceDesk
   private let ownVoices: OwnVoices
+  private let elevenVoices: SavedVoices
   /// The keys from the keychain or the menu.
   private var enteredKeys: [VoiceService: VoiceKey] = [:]
   private let service: WorkSource.Service
@@ -50,11 +51,20 @@ import HyprIPC
   /// The window follows this, also when the user closes it. It stays closed after a restart.
   private(set) var isConsoleOpen = false
 
+  /// The service whose key the window asks for.
+  private(set) var askedService = VoiceService.cloud
+
   /// Who speaks at the moment. Missing if the figure stays silent.
   var voice: Voice? { cast?.voice }
 
   /// The voices of all figures. Missing until the first scene is there.
   var cast: VoiceCast? { state.map(cast) }
+
+  /// The services whose keys the app uses. Without voices from ElevenLabs macOS has nothing to ask for them.
+  var neededServices: Set<VoiceService> {
+    Set(cast?.all.compactMap(\.service) ?? [])
+      .union(elevenVoices.list.isEmpty ? [] : [.elevenLabs])
+  }
 
   /// A key that the app only cannot read is not missing.
   var lacksVoiceKey: Bool { voices.outlook().withoutKey != nil }
@@ -65,7 +75,8 @@ import HyprIPC
   var actions: StageActions? {
     state.map {
       StageActions(
-        state: $0, settings: settings, addons: addons, voice: voice, ownVoiceList: ownVoices.list,
+        state: $0, settings: settings, addons: addons, voice: voice,
+        ownVoiceList: ownVoices.saved.list, elevenVoiceList: elevenVoices.list,
         isExporting: films.isRunning, isConsoleOpen: isConsoleOpen)
     }
   }
@@ -84,6 +95,7 @@ import HyprIPC
     self.stage = stage
     voices = voice
     self.ownVoices = ownVoices
+    elevenVoices = SavedVoices(file: environment.elevenVoices, fetch: voice.elevenVoices)
     self.service = service
     self.play = play
     files = FileDesk(environment)
@@ -97,13 +109,16 @@ import HyprIPC
   }
 
   func start() throws {
-    let (files, voice, ownVoices) = (files, voices, ownVoices)
+    let (files, voice, accounts) = (files, voices, [ownVoices.saved, elevenVoices])
     server = try LocalServer(directory: environment.root) { [weak self] line in
       Wire.reply(line, commands: AvatarCommand.actions, app: .avatar) { args in
         guard let self else { throw CommandError("HyprAvatar is stopping") }
         if args == [AvatarCommand.picture.rawValue] { return try self.savedPicture() }
-        if args == [AvatarCommand.listVoices.rawValue] { ownVoices.load(patience: .seconds(4)) }
         let start = ContinuousClock.now
+        if args == [AvatarCommand.listVoices.rawValue] {
+          for account in accounts { account.load() }
+          for account in accounts { account.wait(until: start + .seconds(4)) }
+        }
         let args = try files.prepare(args)
         try voice.prepare(
           AvatarCommand.words(args), patience: .seconds(4) - (ContinuousClock.now - start))
@@ -137,7 +152,10 @@ import HyprIPC
     _ args: [String], failed: @escaping @MainActor (String) -> Void = { _ in }
   ) {
     let words = AvatarCommand.words(args)
-    if args == [AvatarCommand.listVoices.rawValue] { return ownVoices.load() }
+    if args == [AvatarCommand.listVoices.rawValue] {
+      ownVoices.saved.load()
+      return elevenVoices.load()
+    }
     guard AvatarCommand.mayBringFiles(args) || !words.isEmpty else {
       return attempt(args, failed) { try execute(args) }
     }
@@ -157,6 +175,12 @@ import HyprIPC
     enteredKeys[service] = key
     unlockVoice()
     voices.fetch(state?.words ?? [])
+  }
+
+  /// The user has entered or removed a key. One for ElevenLabs shows which voices there are.
+  func enterVoiceKey(_ key: String?, for service: VoiceService) {
+    useVoiceKey(key.map(VoiceKey.known), for: service)
+    if key != nil, service == .elevenLabs { elevenVoices.load() }
   }
 
   /// The keychain may answer late. A key that the user has entered or removed meanwhile counts.
@@ -222,7 +246,11 @@ import HyprIPC
         throw CommandError(
           "An own voice needs no key. Codex speaks for it, so sign in with codex login.")
       }
+      askedService = voice?.service ?? .cloud
       perform(command)
+    case .connectVoices:
+      askedService = VoiceService(rawValue: args[1]) ?? .cloud
+      perform(.askForVoiceKey)
     case .activate, .quit: perform(command)
     case .reload: try reload()
     case .resetScene:
@@ -268,7 +296,8 @@ import HyprIPC
       var list = VoiceList.message
       list["voice"] = voiceStatus(of: next.figure.addon)
       list["figures"] = cast(of: next).message
-      list.merge(ownVoices.message) { $1 }
+      list.merge(ownVoices.saved.message(as: "ownVoices")) { $1 }
+      list.merge(elevenVoices.message(as: "elevenLabsVoices")) { $1 }
       return list
     case .setVoice:
       let patch = try VoicePatch(args[1])

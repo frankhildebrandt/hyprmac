@@ -5,6 +5,17 @@ import HyprAvatarControl
 extension StageActions {
   var voiceModels: [StageAction] {
     VoiceModel.offered.map { choice($0.title, "model", $0.rawValue, isOn: $0 == voice?.model) }
+      + elevenModels
+  }
+
+  /// They need a voice of ElevenLabs, so they appear together with one.
+  private var elevenModels: [StageAction] {
+    guard let voice, voice.service == .elevenLabs else { return [] }
+    return VoiceProvider.elevenLabs.models.map {
+      StageAction(
+        $0.title, .setVoice, #"{"model":"\#($0.rawValue)","voice":"\#(voice.speaker)"}"#,
+        isOn: $0 == voice.model)
+    }
   }
 
   /// In the alphabet of the reader.
@@ -23,8 +34,13 @@ extension StageActions {
   }
 
   /// The voices that the user has saved in ChatGPT.
-  var ownVoices: [StageAction] {
-    ownVoiceList.map { choice($0.title, "voice", $0.id, isOn: $0.id == voice?.speaker) }
+  var ownVoices: [StageAction] { choices(ownVoiceList) }
+
+  /// The voices in the ElevenLabs account of the user.
+  var elevenVoices: [StageAction] { choices(elevenVoiceList) }
+
+  private func choices(_ list: [OwnVoice]) -> [StageAction] {
+    list.map { choice($0.title, "voice", $0.id, isOn: $0.id == voice?.speaker) }
   }
 
   var reloadOwnVoices: StageAction { StageAction(text("Reload Own Voices"), .listVoices) }

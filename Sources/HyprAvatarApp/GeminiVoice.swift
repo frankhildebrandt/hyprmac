@@ -9,7 +9,7 @@ enum GeminiVoice {
     if let style = line.direction ?? voice.style {
       words["annotations"] = [["type": "speech_metadata", "style": style]]
     }
-    return try VoiceService.request(
+    return try VoiceService.gemini.request(
       "https://generativelanguage.googleapis.com/v1beta/interactions",
       [
         "model": voice.model.rawValue, "store": false,

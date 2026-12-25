@@ -38,7 +38,7 @@ enum SoundVoice {
   }
 
   static func order(for line: Line, by voice: Voice) -> Message {
-    let text = script(of: line, in: voice.language)
+    let text = SpokenNumbers(language: voice.language).words(for: line.bracketed)
     let end = Self.start + min(max(Double(text.count) * pace, 1), limit)
     let language = Locale(identifier: "en").localizedString(forIdentifier: voice.language)
     return [
@@ -56,13 +56,6 @@ enum SoundVoice {
         ] as Message
       ],
     ]
-  }
-
-  /// Directions and sounds stand in square brackets. Those of the text itself must not become directions.
-  private static func script(of line: Line, in language: String) -> String {
-    let text = line.script.replacing("[", with: "(").replacing("]", with: ")")
-      .replacing(/<([A-Za-z][A-Za-z \-]+)>/) { "[\($0.1)]" }
-    return SpokenNumbers(language: language).words(for: text)
   }
 
   private static func tenths(_ seconds: Double) -> Double { (seconds * 10).rounded(.up) / 10 }

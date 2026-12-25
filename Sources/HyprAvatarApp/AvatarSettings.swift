@@ -97,6 +97,7 @@ struct AvatarSettings: Equatable, Sendable {
     case language, light, avatar, room, design, camera, voice
     case cloudKey = "voice_key"
     case geminiKey = "gemini_key"
+    case elevenLabsKey = "elevenlabs_key"
   }
 
   private mutating func setOption(_ name: String, _ value: String) throws {
@@ -113,6 +114,7 @@ struct AvatarSettings: Equatable, Sendable {
     case .voice: (isSilent, namedVoice) = value == "off" ? (true, nil) : (false, try Voice(value))
     case .cloudKey: voiceKeys[.cloud] = try VoiceKeychain.validated(value)
     case .geminiKey: voiceKeys[.gemini] = try VoiceKeychain.validated(value)
+    case .elevenLabsKey: voiceKeys[.elevenLabs] = try VoiceKeychain.validated(value)
     case nil:
       let names = Option.allCases.map(\.rawValue).joined(separator: ", ")
       throw CommandError("Unknown option. Expected one of " + names)

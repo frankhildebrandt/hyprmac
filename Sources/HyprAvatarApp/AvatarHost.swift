@@ -103,7 +103,7 @@ import HyprWindowing
   /// ask, until a reload finds it gone or another voice needs another key.
   private func unlockVoice() {
     guard environment.session == nil else { return }
-    for service in Set(runtime.cast?.all.compactMap(\.service) ?? [])
+    for service in runtime.neededServices
     where runtime.settings.voiceKeys[service] == nil && unlocked.insert(service).inserted {
       unlock(service)
     }
@@ -144,8 +144,8 @@ import HyprWindowing
       } else {
         try VoiceKeychain.remove(service)
       }
-      runtime.useVoiceKey(key.map(VoiceKey.known), for: service)
-      if key != nil { tryVoice() }
+      runtime.enterVoiceKey(key, for: service)
+      if key != nil, runtime.voice?.service == service { tryVoice() }
     } catch { NSAlert(error: error).runModal() }
   }
 
@@ -202,7 +202,7 @@ import HyprWindowing
     case .activate: window.activate()
     case .console: runtime.isConsoleOpen ? consoleWindow.show() : consoleWindow.hide()
     case .askForVoiceKey:
-      let service = runtime.voice?.service ?? .cloud
+      let service = runtime.askedService
       window.askForVoiceKey(AppText(runtime.settings.language), of: service) { [weak self] in
         self?.changeVoiceKey($0, for: service)
       }

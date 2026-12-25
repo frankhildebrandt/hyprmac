@@ -8,6 +8,7 @@ struct StageActions {
   let addons: [AddonManifest]
   let voice: Voice?
   let ownVoiceList: [OwnVoice]
+  let elevenVoiceList: [OwnVoice]
   let isExporting: Bool
   let isConsoleOpen: Bool
 
@@ -26,6 +27,9 @@ extension StageActions {
   var askForVoiceKey: StageAction {
     StageAction(
       text("Key for the Voice…"), .askForVoiceKey, isEnabled: voice?.model != .sound)
+  }
+  var connectElevenLabs: StageAction {
+    StageAction(text("Key for ElevenLabs…"), .connectVoices, VoiceService.elevenLabs.rawValue)
   }
   var reload: StageAction { StageAction(text("Reload Configuration"), .reload) }
   var quit: StageAction { StageAction(text("Quit HyprAvatar"), .quit) }

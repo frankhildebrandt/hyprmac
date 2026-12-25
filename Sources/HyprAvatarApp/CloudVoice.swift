@@ -5,7 +5,7 @@ import HyprIPC
 /// Google Cloud Text-to-Speech. It speaks only the words.
 enum CloudVoice {
   static func request(for line: Line, by voice: Voice, key: String) throws -> URLRequest {
-    try VoiceService.request(
+    try VoiceService.cloud.request(
       "https://texttospeech.googleapis.com/v1/text:synthesize",
       [
         "input": ["text": line.text],

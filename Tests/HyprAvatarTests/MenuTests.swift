@@ -43,7 +43,7 @@ private func translated() throws -> Set<String> {
 @MainActor @Test func everyMenuTitleIsTranslated() throws {
   let sections = try plan()
   let voices = sections.flatMap(\.actions).filter { $0.args[0] == AvatarCommand.setVoice.rawValue }
-  let names = Set(["HyprAvatar", "Axo"] + voices.map(\.title))
+  let names = Set(["HyprAvatar", "Axo", "ElevenLabs"] + voices.map(\.title))
   #expect(try Set(sections.flatMap(\.titles)).subtracting(names).subtracting(translated()) == [])
 }
 

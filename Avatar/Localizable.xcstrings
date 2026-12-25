@@ -2311,6 +2311,41 @@
         }
       }
     },
+    "Key for ElevenLabs…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key for ElevenLabs…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlüssel für ElevenLabs …"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé pour ElevenLabs…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de ElevenLabs…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiave per ElevenLabs…"
+          }
+        }
+      }
+    },
     "Key for the voice": {
       "extractionState": "manual",
       "localizations": {
@@ -3637,6 +3672,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "Regolazione fine"
+          }
+        }
+      }
+    },
+    "The figure speaks with ElevenLabs. Everything it says goes to ElevenLabs and may cost money. The key stays in the keychain of this Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The figure speaks with ElevenLabs. Everything it says goes to ElevenLabs and may cost money. The key stays in the keychain of this Mac."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Figur spricht mit ElevenLabs. Alles, was sie sagt, geht an ElevenLabs und kann Geld kosten. Der Schlüssel bleibt im Schlüsselbund dieses Macs."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le personnage parle avec ElevenLabs. Tout ce qu’il dit est envoyé à ElevenLabs et peut être payant. La clé reste dans le trousseau de ce Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El personaje habla con ElevenLabs. Todo lo que dice se envía a ElevenLabs y puede costar dinero. La clave permanece en el llavero de este Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il personaggio parla con ElevenLabs. Tutto ciò che dice va a ElevenLabs e può avere un costo. La chiave resta nel portachiavi di questo Mac."
           }
         }
       }

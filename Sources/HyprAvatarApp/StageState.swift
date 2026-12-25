@@ -105,7 +105,7 @@ struct StageState: Codable, Equatable, Sendable {
     case .removeNotice:
       guard dismiss(args[1]) else { throw CommandError("There is no notice " + args[1]) }
     case .status, .say, .silence, .microphone, .console, .listVoices, .setVoice, .createVoice,
-      .askForVoiceKey,
+      .askForVoiceKey, .connectVoices,
       .resetScene,
       .setPhoto,
       .removePhoto,
