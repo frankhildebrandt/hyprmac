@@ -714,6 +714,44 @@ the field first to avoid pasting twice. Select **×** to dismiss the preview.
 If the text is missing, select **Copy** to replace the clipboard contents
 with the dictation. HyprVoice never retries an ambiguous write.
 
+### Diagnosing missing text
+
+HyprVoice keeps the last **100 dictation attempts** in
+`~/.hyprvoice/diagnostics.json` across restarts. Each attempt adds one
+entry when it ends, including failed starts and cancellations. The newest
+entry appears last. These commands show the latest attempt and the last
+five failures or offers to copy.
+
+```sh
+jq '.[-1]' ~/.hyprvoice/diagnostics.json
+jq 'map(select(.outcome == "failed" or .outcome == "copyOffered")) | .[-5:]' ~/.hyprvoice/diagnostics.json
+```
+
+- `startedAt` gives the start time in UTC. `durationMs`, `processingMs`
+  and `insertionMs` measure the total time, processing after release and
+  insertion in milliseconds. `stage` gives the last phase reached.
+- `access` tells you whether HyprVoice (`local`) or HyprMac (`hyprMac`)
+  checked the field. `field.bundle` identifies the target app when available.
+  In a browser, you only see the browser's bundle ID.
+- `field.focus` distinguishes a missing field (`missingField`) from a
+  changed selection (`selectionChanged`). `field.context` describes the
+  optional request for text before the cursor. `notRequested` means that
+  no request was made. Insertion can still succeed.
+- `field.method` distinguishes a direct write (`direct`), a menu command
+  (`menu`), a keyboard shortcut (`shortcut`) and manual delivery (`manual`).
+  `paste` indicates preparation for a clipboard paste.
+- `outcome` gives the result. For `failed`, check `failure`. For
+  `copyOffered`, check `field.issue` for a reason. With `unconfirmed`,
+  HyprVoice invoked Paste. `field.checks` counts the caret checks and
+  `field.confirmation` gives the last result. Check the field before
+  pasting manually.
+
+Only your account has access to the file (`0600`) in the private directory
+(`0700`). The log excludes audio, transcripts, field and clipboard contents,
+window titles and URLs. CLI and MCP do not expose it. Older versions of
+HyprMac may omit some technical details. If you delete the file, HyprVoice
+recreates it on the next attempt.
+
 ## Commands
 
 ```sh

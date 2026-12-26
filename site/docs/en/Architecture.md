@@ -38,6 +38,12 @@ the peer's audit token and code signature on the separate socket
 `~/.hyprmac/voice/control.sock`. HyprMac alone keeps the AX objects. A single-use
 identifier binds insertion to the captured field.
 
+For [local diagnostics](HyprVoice.md#diagnosing-missing-text), `FieldDiagnostics`
+collects the results of existing checks. With shared Accessibility access,
+HyprMac includes these details in its replies on request. Unknown diagnostic
+values leave the action's result intact. Only HyprVoice writes the last
+100 attempts to a private JSON file.
+
 For the [activation word](HyprVoice.md#activation-word), `ActivationListener` passes
 the sound to the local speech process, which ends when it hears the word. Only
 then does the dictation open its own microphone. `PhraseSounds` turns the spelling
