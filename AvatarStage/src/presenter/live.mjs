@@ -1,6 +1,6 @@
 /** A figure made of the live camera picture of a person, who sits behind a desk. */
 import { feed } from '../movie/feed.mjs'
-import { screen } from '../movie/screen.mjs'
+import { frames } from '../movie/frames.mjs'
 import { booth } from './booth.mjs'
 import { outlineOf, usual } from './outline.mjs'
 import { stand } from './stand.mjs'
@@ -13,21 +13,18 @@ const looks = 5, distance = 6
 /** Milliseconds without a new picture before the person leaves, so nobody stays frozen when the camera stops. */
 const patience = 1000
 
-/** Reads how opaque the person is in the picture that the canvas shows. */
-function reader(canvas) {
-  const small = Object.assign(document.createElement('canvas'), { width: matteWidth, height: matteHeight })
+/** Reads how opaque the person is in a picture. WebKit cannot cut a part out of a decoded picture, so it draws all. */
+function reader() {
+  const small = Object.assign(document.createElement('canvas'), { width: matteWidth, height: 2 * matteHeight })
   const context = small.getContext('2d', { willReadFrequently: true })
-  return () => {
-    context.drawImage(canvas, 0, height / 2, width, height / 2, 0, 0, matteWidth, matteHeight)
-    const { data } = context.getImageData(0, 0, matteWidth, matteHeight)
+  return frame => {
+    context.drawImage(frame, 0, 0, matteWidth, 2 * matteHeight)
+    const { data } = context.getImageData(0, matteHeight, matteWidth, matteHeight)
     return { width: matteWidth, values: data.filter((_, i) => i % 4 === 0) }
   }
 }
 
-const live = () => {
-  const { canvas, texture, paint } = screen(width, height)
-  return { texture, paint, matte: reader(canvas) }
-}
+const live = () => ({ ...frames(width, height), matte: reader() })
 
 /** Nobody appears before the head has been found, so the person never jumps into place. */
 export function presence(url, { texture, paint, matte } = live(), watch = feed, now = () => performance.now()) {
@@ -35,8 +32,8 @@ export function presence(url, { texture, paint, matte } = live(), watch = feed, 
   let seen = [], isPlaced = false, isSearching = true, count = 0, since = Infinity, shown = -Infinity
   mesh.visible = false
 
-  function search() {
-    const outline = outlineOf(matte())
+  function search(frame) {
+    const outline = outlineOf(matte(frame))
     if (outline) seen.push(outline)
     if (seen.length < looks) return
     place(stand({ ...usual(seen), bottom: 1, hasDesk: true, aspect }))
@@ -47,7 +44,7 @@ export function presence(url, { texture, paint, matte } = live(), watch = feed, 
 
   function show(frame) {
     paint(frame)
-    if (isSearching && count++ % distance === 0) search()
+    if (isSearching && count++ % distance === 0) search(frame)
     shown = now()
   }
 

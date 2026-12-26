@@ -2,7 +2,7 @@
  * The picture of a recorded person. The upper half of the movie holds the colours, the lower half how opaque they
  * are. The person looks natural or like a projection of the holodeck.
  */
-import { Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three'
+import { Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace, Vector2 } from 'three'
 
 const vertexShader = `
   varying vec2 v;
@@ -11,7 +11,7 @@ const vertexShader = `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
   }`
 
-/** The graphics card has decoded the colours, but the opacity was never a colour. */
+/** The graphics card has decoded the colours of a canvas, but not those of a video. The opacity was never a colour. */
 const fragmentShader = `
   varying vec2 v;
   uniform sampler2D movie;
@@ -20,10 +20,15 @@ const fragmentShader = `
   const vec3 cyan = vec3(.08, .62, .95);
 
   float inside(float y) { return clamp(y, 1.5 / size.y, 1. - 1.5 / size.y); }
-  vec3 color(vec2 p) { return texture2D(movie, vec2(p.x, .5 + .5 * inside(p.y))).rgb; }
-  float opacity(vec2 p) {
-    return smoothstep(.35, .9, pow(texture2D(movie, vec2(p.x, .5 * inside(p.y))).r, 1. / 2.2));
-  }
+  #ifdef IS_VIDEO
+    vec3 decoded(vec4 texel) { return sRGBTransferEOTF(texel).rgb; }
+    float encoded(float value) { return value; }
+  #else
+    vec3 decoded(vec4 texel) { return texel.rgb; }
+    float encoded(float value) { return pow(value, 1. / 2.2); }
+  #endif
+  vec3 color(vec2 p) { return decoded(texture2D(movie, vec2(p.x, .5 + .5 * inside(p.y)))); }
+  float opacity(vec2 p) { return smoothstep(.35, .9, encoded(texture2D(movie, vec2(p.x, .5 * inside(p.y))).r)); }
 
   /** Strong along the outline and 0 within the person. */
   float rim() {
@@ -61,7 +66,8 @@ const fragmentShader = `
 const longest = 1000
 
 const material = (uniforms, threshold, options) => new ShaderMaterial({
-  vertexShader, fragmentShader, uniforms, defines: { THRESHOLD: threshold }, transparent: true, toneMapped: false, ...options,
+  vertexShader, fragmentShader, uniforms, transparent: true, toneMapped: false, ...options,
+  defines: { THRESHOLD: threshold, ...uniforms.movie.value.colorSpace === SRGBColorSpace && { IS_VIDEO: '' } },
 })
 
 /** Lights behind the person are often drawn later. This invisible copy keeps them from shining through. */
