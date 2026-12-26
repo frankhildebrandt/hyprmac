@@ -41,6 +41,12 @@ prüfen beide Apps am separaten Socket `~/.hyprmac/voice/control.sock` die
 Audit-Tokens und Codesignaturen der Gegenstelle. Nur HyprMac hält die
 AX-Objekte. Eine einmalige Kennung bindet das Einfügen an das erfasste Feld.
 
+Für die [lokale Diagnose](HyprVoice.md#diagnose-bei-fehlendem-text) sammelt
+`FieldDiagnostics` die Ergebnisse der ohnehin nötigen Prüfungen. Bei geteilten
+Bedienungshilfen liefert HyprMac die Angaben auf Anfrage mit der jeweiligen
+Antwort. Unbekannte Diagnosewerte lassen das Ergebnis der Aktion unberührt.
+Nur HyprVoice schreibt die letzten 100 Versuche als private JSON-Datei.
+
 Für das [Aktivierungswort](HyprVoice.md#aktivierungswort) reicht `ActivationListener`
 den Ton an den lokalen Sprachprozess weiter, der sich beim Treffer beendet. Erst
 danach öffnet das Diktat sein eigenes Mikrofon. `PhraseSounds` übersetzt die

@@ -737,6 +737,44 @@ du die Vorschau. Fehlt der Text, kannst du ihn über **Kopieren** übernehmen.
 Das ersetzt den Inhalt der Zwischenablage. HyprVoice wiederholt das Einfügen
 bei unklarer Antwort nicht.
 
+### Diagnose bei fehlendem Text
+
+HyprVoice hält die letzten **100 Diktatversuche** in
+`~/.hyprvoice/diagnostics.json` fest, auch über einen Neustart hinweg.
+Pro Versuch entsteht am Ende ein Eintrag, auch wenn schon der Start scheitert
+oder du abbrichst. Der neueste steht zuletzt. Diese Befehle zeigen den
+letzten Versuch und die letzten fünf Fehler oder Kopierangebote.
+
+```sh
+jq '.[-1]' ~/.hyprvoice/diagnostics.json
+jq 'map(select(.outcome == "failed" or .outcome == "copyOffered")) | .[-5:]' ~/.hyprvoice/diagnostics.json
+```
+
+- `startedAt` gibt den Start in UTC an. `durationMs`, `processingMs` und
+  `insertionMs` messen die Gesamtdauer, die Verarbeitung nach dem Loslassen
+  und das Einfügen in Millisekunden. `stage` nennt die zuletzt erreichte Phase.
+- `access` zeigt, ob HyprVoice (`local`) oder HyprMac (`hyprMac`) das Feld
+  geprüft hat. `field.bundle` enthält die Bundle-ID der Ziel-App, soweit
+  verfügbar. Im Browser siehst du die App, keine besuchten Seiten.
+- `field.focus` unterscheidet etwa ein fehlendes Feld (`missingField`) und
+  eine geänderte Auswahl (`selectionChanged`). `field.context` beschreibt
+  den optionalen Abruf von Text vor dem Cursor. `notRequested` bedeutet,
+  dass kein Abruf stattfand. Das Einfügen kann trotzdem gelingen.
+- `field.method` unterscheidet direktes Schreiben (`direct`), den
+  Menübefehl (`menu`), das Tastenkürzel (`shortcut`) und die manuelle
+  Übergabe (`manual`). `paste` steht für die Vorbereitung der Zwischenablage.
+- `outcome` nennt das Ergebnis. Bei `failed` hilft `failure` weiter.
+  Bei `copyOffered` zeigt `field.issue` gegebenenfalls den Grund. Steht dort
+  `unconfirmed`, hat HyprVoice den Einfügebefehl ausgelöst. `field.checks`
+  zählt die Cursorprüfungen, `field.confirmation` enthält das letzte Ergebnis.
+  Prüfe das Feld vor dem manuellen Einfügen.
+
+Nur dein Benutzerkonto hat Zugriff auf die Datei (`0600`) im privaten
+Ordner (`0700`). Das Protokoll enthält weder Audio noch Diktate, Feldinhalte,
+Zwischenablage, Fenstertitel oder URLs. CLI und MCP geben es nicht aus.
+Bei älteren HyprMac-Versionen können technische Angaben fehlen.
+Du kannst die Datei löschen. HyprVoice legt sie beim nächsten Versuch neu an.
+
 ## Steuerung
 
 ```sh

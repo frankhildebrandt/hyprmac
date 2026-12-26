@@ -4,6 +4,7 @@ import Carbon
 /// Capture only identity and geometry. Reading preceding text requires a separate request.
 @MainActor package struct Target {
   package let reader = FieldReader()
+  package internal(set) var diagnostics: FieldDiagnostics?
   package let name: String
   package let bundle: String
   package let focus: Focus
@@ -110,20 +111,24 @@ import Carbon
     let web = isWebEditor(
       role: { $0.attribute(kAXRoleAttribute) as? String },
       parent: { $0.element(kAXParentAttribute) })
-    let method = Insertion.method(
+    let method = insertion(
       role: field.attribute(kAXRoleAttribute) as? String ?? "",
       editable: field.attribute("AXEditable") as? Bool,
       writableSelection: field.writable(kAXSelectedTextAttribute),
       webEditor: web,
       insertionPoint: field.attribute(kAXInsertionPointLineNumberAttribute) as? Int != nil)
-    guard method != .manual, focus.matches(focusedField()) || isReachable, !Task.isCancelled else {
+    guard method != .manual else { return false }
+    let check = focus.check(focusedField())
+    guard check == .matched || isReachable, !Task.isCancelled else {
+      diagnostics?.report.focus = check
+      diagnostics?.report.issue = .focusChanged
       return false
     }
     let text = spaced(text)
-    return await method.deliver {
+    return await method.deliver(diagnostics: diagnostics) {
       AXUIElementSetAttributeValue(field, kAXSelectedTextAttribute as CFString, text as CFString)
     } paste: {
-      await FocusLoan(original: focus, current: focusedField).paste {
+      await FocusLoan(original: focus, current: focusedField).paste(diagnostics: diagnostics) {
         await paste(text, web: web)
       }
     }
@@ -132,12 +137,17 @@ import Carbon
   private func paste(_ text: String, web: Bool) async -> Bool {
     if web {
       return await Paste.intoEditor(
-        text, on: .general, original: focus, current: focusedField,
+        text, on: .general, original: focus, current: focusedField, diagnostics: diagnostics,
         press: Paste.menuAction(in: focus.pid), shortcut: sendShortcut)
     }
-    guard focus.matches(focusedField()), !Task.isCancelled else { return false }
-    return await Paste.deliver(text, on: .general) {
-      focus.matches(focusedField()) && !Task.isCancelled && sendShortcut()
+    guard focus.verify(focusedField(), diagnostics: diagnostics), !Task.isCancelled else {
+      return false
+    }
+    return await Paste.deliver(text, on: .general, diagnostics: diagnostics) {
+      guard focus.verify(focusedField(), diagnostics: diagnostics), !Task.isCancelled else {
+        return false
+      }
+      return Paste.shortcut(sendShortcut, diagnostics: diagnostics)
     }
   }
 

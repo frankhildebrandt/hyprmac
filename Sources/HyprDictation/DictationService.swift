@@ -5,13 +5,13 @@ enum DictationPacket: Codable, Sendable {
   /// `modes` is only sent when Shift changes the mode. Then HyprMac may answer with `mode`.
   case configure(rightOption: Bool, modes: Bool?)
   case ready(Bool)
-  case capture
-  case target(FieldTicket?)
+  case capture(diagnostics: Bool?)
+  case target(FieldTicket?, report: FieldFeedback?)
   case check(UUID)
   case precedingText(id: UUID, bundle: String)
-  case context(id: UUID, bundle: String, text: String?)
+  case context(id: UUID, bundle: String, text: String?, report: FieldFeedback?)
   case insert(UUID, String)
-  case result(Bool)
+  case result(Bool, report: FieldFeedback?)
   case discard
   case start, stop, cancel, mode
 }
@@ -80,11 +80,23 @@ extension LocalChannel {
           }
         }
       }
-    case .capture: peer.post(.target(await access.capture()))
-    case .check(let id): peer.post(.result(access.matches(id)))
+    case .capture(let requested):
+      let diagnostics = requested == true ? FieldDiagnostics() : nil
+      let ticket = await access.capture(diagnostics: diagnostics)
+      peer.post(.target(ticket, report: ticket == nil ? diagnostics?.feedback : nil))
+    case .check(let id):
+      let matches = access.matches(id)
+      peer.post(.result(matches, report: matches ? nil : access.diagnostics(for: id)?.feedback))
     case .precedingText(let id, let bundle):
-      peer.post(.context(id: id, bundle: bundle, text: access.precedingText(id, bundle: bundle)))
-    case .insert(let id, let words): peer.post(.result(await access.deliver(words, id: id)))
+      let text = access.precedingText(id, bundle: bundle)
+      peer.post(
+        .context(
+          id: id, bundle: bundle, text: text,
+          report: access.diagnostics(for: id, bundle: bundle)?.feedback))
+    case .insert(let id, let words):
+      let diagnostics = access.diagnostics(for: id)
+      let delivered = await access.deliver(words, id: id)
+      peer.post(.result(delivered, report: diagnostics?.feedback))
     case .discard: access.discard()
     default: peer.close()
     }

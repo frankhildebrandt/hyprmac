@@ -72,12 +72,18 @@ import HyprIPC
     }
   }
 
-  package func capture() async -> Target? {
+  package func capture(diagnostics: FieldDiagnostics? = nil) async -> Target? {
     permission = .capturing
-    guard case .target(let handle?) = await ask(.capture), case .capturing = permission,
+    let request = DictationPacket.capture(diagnostics: diagnostics == nil ? nil : true)
+    guard case .target(let handle, let report) = await ask(request), case .capturing = permission,
       !Task.isCancelled
     else {
       permission = nil
+      return nil
+    }
+    guard let handle else {
+      permission = nil
+      diagnostics?.receive(report)
       return nil
     }
     let available = handle.supportsPrecedingText == true && handle.pid > 0 && !handle.bundle.isEmpty
@@ -86,28 +92,43 @@ import HyprIPC
   }
 
   /// Request once after a confirmed start. Older peers would close on an unknown packet.
-  package func precedingText(_ id: UUID) async -> String? {
+  package func precedingText(_ id: UUID, diagnostics: FieldDiagnostics? = nil) async -> String? {
+    diagnostics?.report.context = .unavailable
     guard case .available(id, let bundle) = permission else { return nil }
     permission = .requested(id)
     guard
-      case .context(id, bundle, let text?) = await ask(.precedingText(id: id, bundle: bundle)),
+      case .context(id, bundle, let text, let report) = await ask(
+        .precedingText(id: id, bundle: bundle)),
       case .requested(id) = permission, !Task.isCancelled
     else { return nil }
-    return FieldReader.validated(text)
+    diagnostics?.receive(report)
+    guard let text, let valid = FieldReader.validated(text) else { return nil }
+    diagnostics?.report.context = .read
+    return valid
   }
 
-  package func matches(_ id: UUID) async -> Bool {
-    guard case .result(true) = await ask(.check(id)) else { return false }
-    return true
+  package func matches(_ id: UUID, diagnostics: FieldDiagnostics? = nil) async -> Bool {
+    await result(.check(id), diagnostics: diagnostics)
   }
 
-  package func deliver(_ text: String, to id: UUID) async -> Bool {
+  package func deliver(_ text: String, to id: UUID, diagnostics: FieldDiagnostics? = nil) async
+    -> Bool
+  {
     switch permission {
     case .available(id, _), .requested(id): permission = nil
     default: break
     }
-    guard case .result(true) = await ask(.insert(id, text)) else { return false }
-    return true
+    return await result(.insert(id, text), diagnostics: diagnostics)
+  }
+
+  private func result(_ request: DictationPacket, diagnostics: FieldDiagnostics?) async -> Bool {
+    guard case .result(let accepted, let report) = await ask(request) else {
+      if closed { diagnostics?.disconnected() }
+      return false
+    }
+    diagnostics?.receive(report)
+    if !accepted && report?.value == nil { diagnostics?.report.issue = .desktopRefused }
+    return accepted
   }
 
   package func discard() {
