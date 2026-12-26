@@ -13,6 +13,9 @@ const looks = 5, distance = 6
 /** Milliseconds without a new picture before the person leaves, so nobody stays frozen when the camera stops. */
 const patience = 1000
 
+/** Tells the page about a new picture, which a camera wants to show without delay. */
+export const arrival = 'livepicture'
+
 /** Reads how opaque the person is in a picture. WebKit cannot cut a part out of a decoded picture, so it draws all. */
 function reader() {
   const small = Object.assign(document.createElement('canvas'), { width: matteWidth, height: 2 * matteHeight })
@@ -46,6 +49,7 @@ export function presence(url, { texture, paint, matte } = live(), watch = feed, 
     paint(frame)
     if (isSearching && count++ % distance === 0) search(frame)
     shown = now()
+    globalThis.dispatchEvent?.(new Event(arrival))
   }
 
   texture.addEventListener('dispose', watch(url, show))

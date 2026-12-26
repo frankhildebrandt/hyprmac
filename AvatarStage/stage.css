@@ -8,6 +8,12 @@ canvas {
   overflow: hidden;
 }
 
+/* As the picture of a camera, the stage keeps its shape in every window. */
+canvas {
+  object-fit: contain;
+  background: #000;
+}
+
 /* Tiles of the holodeck. Only opacity and transform move, so WebKit goes on while the page is busy. */
 #loading {
   position: fixed;

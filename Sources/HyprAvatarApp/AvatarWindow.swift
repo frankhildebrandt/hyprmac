@@ -35,6 +35,7 @@ import HyprWindowing
     message["stageError"] = stage.problem
     message["liveCamera"] = stage.camera.phase?.rawValue
     message["mirrorCamera"] = stage.face.phase?.rawValue
+    message["cameraOutput"] = stage.output.phase?.rawValue
     message["addonErrors"] = stage.addonErrors
     return message
   }
