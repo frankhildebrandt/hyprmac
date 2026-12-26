@@ -1,14 +1,21 @@
 import Darwin
 import Foundation
 
-/// A private JSON document: owner-only, size-limited, strictly parsed and replaced atomically.
+/// A private JSON document: owner-only, size-limited and replaced atomically.
 struct VoiceRulesFile {
   private static let byteLimit = 1_048_576
   let file: URL
 
-  func read<Value: Decodable>(default empty: Value, fieldCount: (Value) -> Int) throws -> Value {
+  func checkDirectory() throws {
+    var info = stat()
+    guard lstat(file.deletingLastPathComponent().path, &info) == 0,
+      info.st_uid == getuid(), info.st_mode & S_IFMT == S_IFDIR, info.st_mode & 0o777 == 0o700
+    else { throw CocoaError(.fileReadNoPermission) }
+  }
+
+  func data() throws -> Data? {
     let fd = open(file.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW)
-    if fd < 0 && errno == ENOENT { return empty }
+    if fd < 0 && errno == ENOENT { return nil }
     guard fd >= 0 else { throw CocoaError(.fileReadNoPermission) }
     defer { close(fd) }
     var info = stat()
@@ -16,9 +23,14 @@ struct VoiceRulesFile {
       info.st_mode & 0o077 == 0
     else { throw CocoaError(.fileReadNoPermission) }
     let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
-    guard let data = try handle.read(upToCount: Self.byteLimit + 1),
-      data.count == info.st_size, data.count <= Self.byteLimit
+    let data = try handle.read(upToCount: Self.byteLimit + 1) ?? Data()
+    guard data.count == info.st_size, data.count <= Self.byteLimit
     else { throw CocoaError(.fileReadCorruptFile) }
+    return data
+  }
+
+  func read<Value: Decodable>(default empty: Value, fieldCount: (Value) -> Int) throws -> Value {
+    guard let data = try data() else { return empty }
     let value = try JSONDecoder().decode(Value.self, from: data)
     guard Self.unambiguous(data, expected: fieldCount(value)) else {
       throw CocoaError(.fileReadCorruptFile)
@@ -57,8 +69,8 @@ struct VoiceRulesFile {
     return fields == expected
   }
 
-  func write(_ updated: some Encodable) throws {
-    let data = try JSONEncoder().encode(updated)
+  func write(_ updated: some Encodable, using encoder: JSONEncoder = JSONEncoder()) throws {
+    let data = try encoder.encode(updated)
     guard data.count <= Self.byteLimit else { throw CocoaError(.fileWriteOutOfSpace) }
     let directory = file.deletingLastPathComponent()
     try FileManager.default.createDirectory(

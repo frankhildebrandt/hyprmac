@@ -93,7 +93,7 @@ extension VoiceRuntime {
       narrow()
       if profile.usesFieldContext {
         if let ticket = app.ticket {
-          excerpt = await link?.precedingText(ticket)
+          excerpt = await link?.precedingText(ticket, diagnostics: app.diagnostics)
         } else {
           excerpt = app.precedingText()
         }

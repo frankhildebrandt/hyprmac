@@ -1,6 +1,6 @@
 import Foundation
 
-package enum VoiceFailure: Error, Equatable {
+package enum VoiceFailure: String, Error, Codable {
   case accessibility, protectedField, noTarget, microphone, tooLong, speechUnavailable,
     invalidAudio
   case missingModel, recognizer, key, service, groqLimit, timeout

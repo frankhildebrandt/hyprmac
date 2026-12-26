@@ -2,15 +2,16 @@ import Foundation
 import HyprConfig
 import HyprIPC
 
-/// Detect replacements, in-place writes and permission changes while a target check is in flight.
+/// Detect replacements, in-place writes and permission changes without reading file contents.
 struct VoiceRuleVersion: Equatable {
   private let inode: ino_t
   private let seconds: time_t
   private let nanoseconds: Int
 
-  init?(_ url: URL) {
+  init?(_ url: URL, followLinks: Bool = true) {
     var file = stat()
-    guard stat(url.path, &file) == 0 || errno == ENOENT else { return nil }
+    let result = followLinks ? stat(url.path, &file) : lstat(url.path, &file)
+    guard result == 0 || errno == ENOENT else { return nil }
     inode = file.st_ino
     seconds = file.st_ctimespec.tv_sec
     nanoseconds = file.st_ctimespec.tv_nsec
@@ -19,14 +20,25 @@ struct VoiceRuleVersion: Equatable {
 
 extension VoiceSetup {
   package func watchDictionary() throws -> ConfigWatch {
-    let watch = ConfigWatch(privateFile: true)
-    try watch.start(dictionary.file) { [weak self] in self?.dictionary.reload() }
-    return watch
+    try watchRules(dictionary.file) { [weak self] in self?.dictionary.reload() }
   }
 
   package func watchContexts() throws -> ConfigWatch {
+    try watchRules(contexts.file) { [weak self] in self?.contexts.reload() }
+  }
+
+  /// Directory events also include every diagnostic write. Reload only the affected rules.
+  private func watchRules(_ file: URL, reload: @escaping @MainActor () -> Void) throws
+    -> ConfigWatch
+  {
     let watch = ConfigWatch(privateFile: true)
-    try watch.start(contexts.file) { [weak self] in self?.contexts.reload() }
+    var previous = VoiceRuleVersion(file, followLinks: false)
+    try watch.start(file) {
+      let current = VoiceRuleVersion(file, followLinks: false)
+      guard current == nil || current != previous else { return }
+      previous = current
+      reload()
+    }
     return watch
   }
 

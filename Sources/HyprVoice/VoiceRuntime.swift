@@ -8,6 +8,8 @@ import HyprIPC
     @MainActor (String, @escaping @MainActor () async -> Bool) async throws -> String
   package var rewriter: (VoiceMode, VoiceProfile) -> Rewriter? = { _, _ in nil }
   package let state = VoiceState()
+  package var diagnostics: VoiceDiagnostics?
+  var attempt: VoiceAttempt?
   package var settings = VoiceSettings()
   package let playback = Playback()
   package let teams = TeamsFocus()
@@ -62,7 +64,7 @@ import HyprIPC
     } else if action == .mode {
       if owner != nil, owner == state.dictation.id { try execute(.mode) }
     } else if heldDuringOpen, opening != nil {
-      abortOpen()
+      finishAttempt()
     } else if let owner, owner == state.dictation.id, state.dictation.phase == .listening {
       self.owner = nil
       try execute(action)
@@ -71,6 +73,7 @@ import HyprIPC
 
   func release() throws {
     guard let id = state.dictation.release() else { throw CommandError("No recording") }
+    attempt?.released()
     state.stopped = Date()
     expire(id, after: transcriptionLimit, with: .timeout)
     stop?()
@@ -94,6 +97,7 @@ import HyprIPC
       input.stop()
       return
     }
+    attempt?.recording()
     let restore = playback.begin(profile)
     self.stop = {
       input.stop()
@@ -118,9 +122,7 @@ import HyprIPC
         Task { @MainActor in
           guard let self, self.state.dictation.id == id else { return }
           if profile.model.streamsFinalText {
-            self.clear()
-            self.state.failure = profile.model.appleSpeech == nil ? failure : .speechUnavailable
-            self.changed()
+            self.fail(profile.model.appleSpeech == nil ? failure : .speechUnavailable)
           } else {
             self.state.missingPreview = true
           }
@@ -155,9 +157,7 @@ import HyprIPC
         try await self?.complete(text, for: app, id: id, versions: versions)
       } catch {
         guard self?.state.dictation.id == id else { return }
-        self?.clear()
-        self?.state.failure = error as? VoiceFailure ?? .recognizer
-        self?.changed()
+        self?.fail(error as? VoiceFailure ?? .recognizer)
       }
     }
   }
@@ -199,8 +199,14 @@ import HyprIPC
 
   /// The field that started the dictation keeps it, even while another window has the focus.
   func stillAvailable(_ original: Target) async -> Bool {
-    if let id = original.ticket { return await link?.matches(id) == true }
-    return trusted() && original.remainsAvailable(focused: target(), reachable: reachable)
+    if let id = original.ticket {
+      return await link?.matches(id, diagnostics: original.diagnostics) == true
+    }
+    guard trusted() else {
+      original.diagnostics?.lostAccess()
+      return false
+    }
+    return original.remainsAvailable(focused: target(), reachable: reachable)
   }
 
   private func complete(_ text: String, for app: Target, id: UUID, versions: [VoiceRuleVersion]?)
@@ -208,14 +214,17 @@ import HyprIPC
   {
     guard state.dictation.id == id else { return }
     var finished = state.dictation
+    var outcome = VoiceReport.Outcome.empty
     if let words = try finished.complete(text, for: id) {
+      attempt?.inserting()
       let delivered: Bool
       if let ticket = app.ticket {
-        delivered = await link?.deliver(words, to: ticket) == true
+        delivered = await link?.deliver(words, to: ticket, diagnostics: app.diagnostics) == true
       } else {
         delivered = await stillAvailable(app) ? await insert(app, words) : false
       }
       guard state.dictation.id == id else { return }
+      outcome = delivered ? .delivered : .copyOffered
       if delivered {
         deadline?.cancel()
         await recordUsage(words, for: app, versions: versions)
@@ -224,7 +233,7 @@ import HyprIPC
         state.pending = words
       }
     }
-    clear()
+    clear(outcome)
     changed()
   }
 
@@ -233,14 +242,18 @@ import HyprIPC
     deadline = Task { [weak self] in
       do { try await Task.sleep(for: delay) } catch { return }
       guard let self, self.state.dictation.id == id else { return }
-      self.clear()
-      self.state.failure = failure
-      self.changed()
+      self.fail(failure)
     }
   }
 
-  func clear() {
-    abortOpen()
+  func fail(_ failure: VoiceFailure) {
+    clear(.failed, failure: failure)
+    state.failure = failure
+    changed()
+  }
+
+  func clear(_ outcome: VoiceReport.Outcome = .cancelled, failure: VoiceFailure? = nil) {
+    finishAttempt(outcome, failure: failure)
     deadline?.cancel()
     deadline = nil
     state.confirmation = nil

@@ -7,10 +7,11 @@ extension VoiceRuntime {
     desktop.ended = { [weak self, weak desktop] in
       guard let self, let desktop, self.link === desktop else { return }
       self.link = nil
+      self.attempt?.field.disconnected()
       if self.opening != nil || self.state.confirmation == .start
         || self.state.dictation.phase == .listening
       {
-        self.clear()
+        self.clear(.failed, failure: .accessibility)
         self.state.failure = .accessibility
       }
       disconnected()
@@ -18,7 +19,11 @@ extension VoiceRuntime {
     }
   }
 
-  func abortOpen() {
+  func finishAttempt(_ outcome: VoiceReport.Outcome = .cancelled, failure: VoiceFailure? = nil) {
+    if let attempt {
+      diagnostics?.record(attempt.report(outcome, failure: failure))
+      self.attempt = nil
+    }
     opening?.cancel()
     opening = nil
     heldDuringOpen = false
@@ -31,12 +36,12 @@ extension VoiceRuntime {
       guard let self else { return nil }
       if state.confirmation == .start {
         guard let original = state.target, let ticket = original.ticket,
-          await desktop.matches(ticket), desktop === link,
+          await desktop.matches(ticket, diagnostics: original.diagnostics), desktop === link,
           state.profile == settings.profile(for: original.bundle)
         else { return nil }
         return original
       }
-      let field = await desktop.capture()
+      let field = await desktop.capture(diagnostics: attempt?.field)
       return desktop === link ? field : nil
     }
   }
@@ -66,7 +71,7 @@ extension VoiceRuntime {
   }
 
   private func failedOpen(_ failure: VoiceFailure) {
-    abortOpen()
+    finishAttempt(.failed, failure: failure)
     state.confirmation = nil
     state.failure = failure
     changed()

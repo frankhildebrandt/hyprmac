@@ -24,20 +24,13 @@ struct WordUsage {
     digest(([word.bundle, word.spelling] + word.variants).joined(separator: "\0"))
   }
 
-  private func checkDirectory() throws {
-    var info = stat()
-    guard lstat(storage.file.deletingLastPathComponent().path, &info) == 0,
-      info.st_uid == getuid(), info.st_mode & S_IFMT == S_IFDIR, info.st_mode & 0o777 == 0o700
-    else { throw CocoaError(.fileReadNoPermission) }
-  }
-
   func reset() throws {
-    try checkDirectory()
+    try storage.checkDirectory()
     try storage.write(Counts())
   }
 
   private func read() throws -> Counts {
-    try checkDirectory()
+    try storage.checkDirectory()
     let counts = try storage.read(default: Counts()) { counts in
       counts.values.reduce(counts.count) { $0 + $1.count }
     }

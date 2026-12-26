@@ -39,6 +39,7 @@ import SwiftUI
   func applicationDidFinishLaunching(_ notification: Notification) {
     do {
       server = try runtime.listen(session: nil)
+      runtime.diagnostics = VoiceDiagnostics(directory: Endpoint.voice.directory(session: nil))
       runtime.playback.dampen = OutputDamping.begin
       runtime.playback.output = SystemOutput.current
       runtime.playback.transport = .system
@@ -112,6 +113,7 @@ import SwiftUI
     runtime.link?.ended = {}
     runtime.link?.close()
     runtime.clear()
+    runtime.diagnostics?.flush()
     watch.stop()
     dictionaryWatch?.stop()
     contextWatch?.stop()

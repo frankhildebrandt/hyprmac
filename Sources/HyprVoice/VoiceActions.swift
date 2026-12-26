@@ -8,7 +8,7 @@ extension VoiceRuntime {
     -> Message
   {
     if command == .stop && opening != nil && !remote {
-      abortOpen()
+      finishAttempt()
       return ["phase": state.dictation.phase.rawValue]
     }
     if remote && [.stop, .copy, .mode].contains(command) {
@@ -38,7 +38,7 @@ extension VoiceRuntime {
         throw CommandError("Finish the current dictation first")
       }
       if opening != nil || state.confirmation == .start {
-        abortOpen()
+        finishAttempt()
         state.confirmation = nil
       }
       try application(command)
@@ -55,6 +55,7 @@ extension VoiceRuntime {
     if state.confirmation == nil {
       state.target = nil
       state.profile = nil
+      if diagnostics != nil { attempt = VoiceAttempt(linked: link != nil) }
     }
     if let link { return open(link, remote: remote, held: held) }
     do {
@@ -62,10 +63,11 @@ extension VoiceRuntime {
       guard let app = target() else { throw VoiceFailure.noTarget }
       guard !app.focus.secure else { throw VoiceFailure.protectedField }
       if state.confirmation == .start {
-        guard state.target?.focus.matches(app.focus) == true,
-          state.target?.bundle == app.bundle, state.profile == settings.profile(for: app.bundle)
+        guard state.target?.hasFocus(app) == true,
+          state.profile == settings.profile(for: app.bundle)
         else { throw VoiceFailure.noTarget }
       } else if TeamsFocus.needed(for: app) {
+        attempt?.field.observe(app)
         return prepare(remote: remote, held: held) { [weak self] in
           guard let self else { return nil }
           return await teams.recover(app) { trusted() && link == nil ? target() : nil }
@@ -74,12 +76,13 @@ extension VoiceRuntime {
       return try accept(app, remote: remote, held: held)
     } catch {
       state.confirmation = nil
-      abortOpen()
+      finishAttempt(.failed, failure: error as? VoiceFailure)
       throw error
     }
   }
 
   func accept(_ field: Target, remote: Bool, held: Bool) throws -> Message {
+    let field = attempt?.field.track(field) ?? field
     if remote { return try request(.start, captured: field) }
     try begin(field)
     if held { owner = state.dictation.id }
