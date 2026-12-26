@@ -615,8 +615,8 @@ hyprmacctl avatar addon call live look '{ "style": "hologram" }'
 - `look` wechselt zwischen `natural` und `hologram`.
 - `liveCamera` in `avatar.status` ist `waiting`, solange die Verbindung zu BetterCam fehlt, und `running`,
   sobald Bilder angekommen sind.
-- Mikrofon und Ton gehören nicht dazu. In einer Videokonferenz teilst du das Fenster von HyprAvatar und sprichst
-  über dein gewohntes Mikrofon.
+- Mikrofon und Ton gehören nicht dazu. In einer Videokonferenz zeigst du die Bühne [als Kamera](#bühne-als-kamera)
+  oder teilst das Fenster von HyprAvatar und sprichst über dein gewohntes Mikrofon.
 - Ist das Fenster ganz verdeckt, zeichnet macOS es unter Umständen nicht weiter. Lass beim Teilen einen Teil sichtbar.
 
 Deine Kamera ist nur an, solange die Figur auf der Bühne und das Fenster offen ist. Etwa drei Sekunden nach
@@ -627,6 +627,22 @@ steht Axo an deiner Stelle.
 Die Bilder bleiben auf deinem Mac. BetterCam gibt sie nur an ein HyprAvatar, das vom selben Entwicklerteam
 signiert ist. Eine selbst gebaute App ohne Signatur zeigt deshalb kein Live-Bild. Auch dein Zimmer
 wird übertragen und erst auf der Bühne ausgeblendet, gespeichert wird nichts.
+
+### Bühne als Kamera
+
+Video-Apps können die ganze Bühne statt deiner Webcam zeigen, mit jeder Figur und jeder Folie. Schalte im
+Hauptfenster von [BetterCam](https://github.com/frankhildebrandt/better-cam-filter) **HyprAvatar-Bühne als Kamera**
+ein und wähle in der Video-App wie gewohnt die Kamera **BetterCam**.
+
+- Beide Apps müssen laufen, und das Fenster von HyprAvatar muss offen sein. Es darf verdeckt sein. Ohne
+  Bühne sehen die anderen das Abwesenheitsbild von BetterCam, nie deine Webcam.
+- Das Bild hat 1920 × 1080 Pixel. Solange es übertragen wird, zeigt auch das Fenster die Bühne im Format 16:9.
+- Mit der [Live-Kamera](#live-kamera) stehst du selbst im Bild. Der Weg von BetterCam über die Bühne und zurück
+  dauert im Test auf einem Mac etwa 30 Millisekunden.
+- Übertragen wird nur das Bild. Die Stimme der Figur hören die anderen darüber nicht.
+- `cameraOutput` in `avatar.status` ist `waiting`, solange keine Video-App die Bühne zeigt, und sonst `running`.
+
+Die Bilder bleiben auf deinem Mac und gehen nur an BetterCam. Beide Apps müssen vom selben Entwicklerteam signiert sein.
 
 ### Mach mich nach
 
