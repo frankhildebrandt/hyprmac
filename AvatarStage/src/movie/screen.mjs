@@ -11,5 +11,5 @@ export function screen(width, height) {
     context.drawImage(frame, 0, 0, width, height)
     texture.needsUpdate = true
   }
-  return { canvas, texture, paint }
+  return { texture, paint }
 }

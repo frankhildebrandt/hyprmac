@@ -20,20 +20,28 @@ import WebKit
 
   let view: WKWebView
   private let files: StageFiles
-  private(set) var phase = Phase.loading
+  private(set) var phase = Phase.loading { didSet { output.offer(isOpen && phase == .ready) } }
   private let problems = StageProblems()
   private let sizes = StageSizes()
+  /// Gives the stage to BetterCam as the picture of a camera.
+  let output: CameraOutput
   private var current: StageState?
   /// Mouth shapes for which the page has had no time yet.
   private var unheard: [String: Double]?
   private var isHearing = false
 
   /// Whether somebody can see the stage. The camera is off without it.
-  var isOpen = true { didSet { followCamera() } }
+  var isOpen = true {
+    didSet {
+      followCamera()
+      output.offer(isOpen && phase == .ready)
+    }
+  }
 
   init(files: URL, addons: URL? = nil, pictures: URL? = nil, betterCam: URL? = nil) {
     self.files = StageFiles(
       directory: files, addons: addons, pictures: pictures, betterCam: betterCam)
+    output = CameraOutput(socket: betterCam?.appending(path: "output.sock"))
     let configuration = WKWebViewConfiguration()
     // A covered stage would otherwise fall behind the live camera.
     configuration.preferences.inactiveSchedulingPolicy = .none
@@ -44,10 +52,14 @@ import WebKit
         source: StageProblems.isolation, injectionTime: .atDocumentStart, forMainFrameOnly: false))
     configuration.userContentController.add(problems, name: StageProblems.name)
     configuration.userContentController.add(sizes, name: StageSizes.name)
+    configuration.userContentController.addScriptMessageHandler(
+      output, contentWorld: .page, name: CameraOutput.name)
     view = StageWebView(
       frame: CGRect(x: 0, y: 0, width: 960, height: 640), configuration: configuration)
     super.init()
     view.navigationDelegate = self
+    output.ordered = { [weak self] in self?.broadcast($0) }
+    output.due = { [weak self] in self?.view.evaluateJavaScript("avatar.output.tick()") }
     load()
   }
 
@@ -101,6 +113,17 @@ import WebKit
           "avatar.hear(visemes)", arguments: ["visemes": visemes], contentWorld: .page)
       }
       isHearing = false
+    }
+  }
+
+  /// Draw for BetterCam in this format until there is none.
+  private func broadcast(_ format: Message?) {
+    let script = format == nil ? "avatar.output.stop()" : "avatar.output.start(format)"
+    Task {
+      do {
+        _ = try await view.callAsyncJavaScript(
+          script, arguments: format.map { ["format": $0] } ?? [:], contentWorld: .page)
+      } catch { output.end() }
     }
   }
 

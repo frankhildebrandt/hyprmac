@@ -6,6 +6,8 @@ import { film } from './film/film.mjs'
 import { pages } from './film/page.mjs'
 import { loadingSign } from './loading.mjs'
 import { faces } from './motion/faces.mjs'
+import { output } from './output.mjs'
+import { arrival } from './presenter/live.mjs'
 import { stage } from './stage.mjs'
 
 const canvas = document.querySelector('canvas'), waitFor = loadingSign(document.querySelector('#loading'))
@@ -34,7 +36,10 @@ const now = () => performance.now() / 1000 + skipped
 /** The movements of the person whom the figure mirrors. They are not part of the state, because they change all the time. */
 const face = faces('avatar://stage/face', movement => live.follow(movement, now()))
 
-const fit = () => live.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2))
+/** The window shows the whole picture of the camera while there is one. */
+function fit() {
+  if (!onAir.isRunning) live.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2))
+}
 
 /** An add-on that never arrives may hold up a cut only for this time. */
 const patience = 5
@@ -49,13 +54,31 @@ function draw(time) {
   live.draw(time)
 }
 
-/** The next picture is due even if this one fails. A film has its own clock. */
-function loop() {
-  if (!globalThis.avatar.running) return
-  requestAnimationFrame(loop)
+/** Draw what is due now. The last picture stays during a cut or after a fault. */
+function refresh() {
   if (cutting) return
   try { draw(now()) } catch (error) { fail(scene, error) }
 }
+
+/** The next picture is due even if this one fails. A film and a camera have their own clocks. */
+function loop() {
+  if (!globalThis.avatar.running) return
+  requestAnimationFrame(loop)
+  if (!onAir.isRunning) refresh()
+}
+
+const passOn = message => webkit.messageHandlers.output.postMessage(message)
+
+/** The picture for BetterCam. HyprAvatar answers when it has passed a packet on. */
+const onAir = output(canvas, {
+  draw: refresh,
+  send: ({ setup, isKey, data }) => passOn({ setup: setup?.toBase64(), isKey, data: data.toBase64() }),
+  fail(error) {
+    fit()
+    passOn({ fault: String(error?.message ?? error) }).catch(() => {})
+  },
+})
+addEventListener(arrival, onAir.arrive)
 
 /** A movie needs a moment to find the picture of this time. */
 async function complete(time) {
@@ -130,6 +153,18 @@ globalThis.avatar = {
     fit()
     this.running = true
     loop()
+  },
+  output: {
+    /** Send a picture of this size for every tick until stop. */
+    start(format) {
+      live.resize(format.width, format.height)
+      onAir.start(format)
+    },
+    tick: onAir.tick,
+    stop() {
+      onAir.stop()
+      fit()
+    },
   },
   /** The current picture as a PNG data URL. */
   async picture() {
