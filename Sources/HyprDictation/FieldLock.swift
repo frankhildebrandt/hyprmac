@@ -3,13 +3,19 @@ import Carbon
 
 /// A dictation belongs to the field where it began, not to the field that has the focus now.
 extension Target {
+  package func hasFocus(_ focused: Target?) -> Bool {
+    var check = focus.check(focused?.focus)
+    if check == .matched && focused?.bundle != bundle { check = .appChanged }
+    diagnostics?.report.focus = check
+    return check == .matched
+  }
+
   /// A protected field in front blocks the delivery, because the user may be entering a password.
   package func remainsAvailable(focused: Target?, reachable: (Target) -> Bool) -> Bool {
-    if let focused {
-      if focused.focus.secure { return false }
-      if focused.bundle == bundle && focus.matches(focused.focus) { return true }
-    }
-    return reachable(self)
+    if hasFocus(focused) { return true }
+    guard focused?.focus.secure != true, reachable(self) else { return false }
+    diagnostics?.report.focus = .background
+    return true
   }
 
   package var isReachable: Bool {

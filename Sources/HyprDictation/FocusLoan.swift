@@ -24,13 +24,22 @@ import AppKit
     self.raise = raise
   }
 
-  package func paste(_ deliver: () async -> Bool) async -> Bool {
+  package func paste(
+    diagnostics: FieldDiagnostics? = nil, _ deliver: () async -> Bool
+  ) async -> Bool {
     if original.matches(current()) { return await deliver() }
-    guard await typingPaused() else { return false }
+    guard await typingPaused() else {
+      if !Task.isCancelled { diagnostics?.report.issue = .typing }
+      return false
+    }
     let last = previous()
     raise(original)
     defer { if current() != nil, let last { raise(last) } }
-    guard await focused() else { return false }
+    guard await focused() else {
+      if !Task.isCancelled { diagnostics?.report.issue = .focusNotRestored }
+      return false
+    }
+    diagnostics?.report.focus = .restored
     return await deliver()
   }
 

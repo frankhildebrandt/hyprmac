@@ -32,10 +32,14 @@ package struct FieldTicket: Codable, Sendable {
 
   package init() {}
 
-  package func capture() async -> FieldTicket? {
+  package func capture(diagnostics: FieldDiagnostics? = nil) async -> FieldTicket? {
     discard()
     contextCancelled = false
-    guard trusted(), let first = current(), first.bundle != VoicePeer.voice.rawValue else {
+    guard trusted() else {
+      diagnostics?.lostAccess()
+      return nil
+    }
+    guard let first = current(), first.bundle != VoicePeer.voice.rawValue else {
       return nil
     }
     let candidate =
@@ -44,7 +48,11 @@ package struct FieldTicket: Codable, Sendable {
       : await teams.recover(first) {
         trusted() ? current() : nil
       }
-    guard let field = candidate else { return nil }
+    guard let candidate else {
+      diagnostics?.observe(first)
+      return nil
+    }
+    let field = diagnostics?.track(candidate) ?? candidate
     let id = UUID()
     active = (id, field, .now + (first.identified ? Self.ticketLifetime : teams.lifetime))
     return FieldTicket(
@@ -52,9 +60,24 @@ package struct FieldTicket: Codable, Sendable {
       windowBounds: field.windowBounds, supportsPrecedingText: true)
   }
 
+  func diagnostics(for id: UUID, bundle: String? = nil) -> FieldDiagnostics? {
+    guard let active, active.id == id, bundle == nil || bundle == active.field.bundle else {
+      return nil
+    }
+    return active.field.diagnostics
+  }
+
   /// The ticket stays valid while its field exists, no matter which window has the focus.
   package func matches(_ id: UUID) -> Bool {
-    guard let active, active.id == id, .now < active.until, trusted() else { return false }
+    guard let active, active.id == id else { return false }
+    guard .now < active.until else {
+      active.field.diagnostics?.report.issue = .expired
+      return false
+    }
+    guard trusted() else {
+      active.field.diagnostics?.lostAccess()
+      return false
+    }
     return active.field.remainsAvailable(focused: current(), reachable: reachable)
   }
 

@@ -3,22 +3,41 @@ import AppKit
 extension Paste {
   package static func intoEditor(
     _ text: String, on board: NSPasteboard, original: Focus, current: @escaping () -> Focus?,
-    press: (() -> AXError)?, shortcut: () -> Bool
+    diagnostics: FieldDiagnostics? = nil, press: (() -> AXError)?, shortcut: () -> Bool
   ) async -> Bool {
-    guard !Task.isCancelled, original.matches(current()) else { return false }
+    guard !Task.isCancelled, original.verify(current(), diagnostics: diagnostics) else {
+      return false
+    }
     return await deliver(
-      text, on: board,
+      text, on: board, diagnostics: diagnostics,
       confirm: {
-        original.confirmsPaste(text, in: current())
+        let result = original.confirmation(text, in: current())
+        diagnostics?.report.confirmation = result
+        diagnostics?.report.checks += 1
+        return result == .confirmed
       },
       send: {
-        guard !Task.isCancelled, original.matches(current()) else { return false }
-        if let press {
-          let result = press()
-          return result == .success || result == .cannotComplete
+        guard !Task.isCancelled, original.verify(current(), diagnostics: diagnostics) else {
+          return false
         }
-        return shortcut()
+        if let press {
+          diagnostics?.report.method = .menu
+          let result = press()
+          if result == .success { return true }
+          diagnostics?.report.axError = result.rawValue
+          if result == .cannotComplete { return true }
+          diagnostics?.report.issue = .menuRejected
+          return false
+        }
+        return Self.shortcut(shortcut, diagnostics: diagnostics)
       })
+  }
+
+  static func shortcut(_ send: () -> Bool, diagnostics: FieldDiagnostics?) -> Bool {
+    diagnostics?.report.method = .shortcut
+    let sent = send()
+    if !sent { diagnostics?.report.issue = .shortcutFailed }
+    return sent
   }
 
   /// AX uses Command by default. Any additional bit changes the shortcut.

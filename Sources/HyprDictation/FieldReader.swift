@@ -28,21 +28,47 @@ import AppKit
   func read(_ target: Target, current: () -> Target?, while authorized: () -> Bool) -> String? {
     guard !requested else { return nil }
     requested = true
+    let diagnostics = target.diagnostics
+    diagnostics?.report.context = .unavailable
     let focus = target.focus
-    guard focus.pid > 0, !target.bundle.isEmpty, let field = focus.field, let window = focus.window,
-      let selection = focus.selection, selection.length == 0,
-      selection.location > 0, selection.location != NSNotFound
+    guard focus.pid > 0, !target.bundle.isEmpty, let field = focus.field, let window = focus.window
     else { return nil }
+    guard let selection = focus.selection, selection.location >= 0,
+      selection.location != NSNotFound
+    else {
+      diagnostics?.report.context = .noCaret
+      return nil
+    }
+    guard selection.length == 0, selection.location > 0 else {
+      diagnostics?.report.context = selection.length == 0 ? .startOfField : .selection
+      return nil
+    }
     // Keep this optional read well inside the private channel's four-second timeout.
     let deadline = now() + .milliseconds(500)
     guard AXUIElementSetMessagingTimeout(field, Self.messageTimeout) == .success else { return nil }
-    defer { AXUIElementSetMessagingTimeout(field, 0) }
+    defer {
+      if let diagnostics, diagnostics.report.context != .read, now() >= deadline {
+        diagnostics.report.context = .timeout
+      }
+      AXUIElementSetMessagingTimeout(field, 0)
+    }
 
-    func valid() -> Bool { !Task.isCancelled && now() < deadline && authorized() }
+    func valid() -> Bool {
+      now() < deadline && !Task.isCancelled && authorized()
+    }
     func allowed() -> Bool {
-      guard valid(), let live = current(), live.bundle == target.bundle,
-        focus.matches(live.focus), valid(), editable(field, in: window, selection: selection)
-      else { return false }
+      guard valid() else { return false }
+      guard let live = current(), live.bundle == target.bundle, focus.matches(live.focus) else {
+        diagnostics?.report.context = .focusChanged
+        return false
+      }
+      guard valid() else { return false }
+      if let reason = contextRefusal(
+        field, in: window, selection: selection, diagnostics: diagnostics)
+      {
+        diagnostics?.report.context = reason
+        return false
+      }
       return valid()
     }
 
@@ -52,7 +78,9 @@ import AppKit
       let raw = parameterized(field, kAXStringForRangeParameterizedAttribute, value) as? NSString,
       raw.length == length, allowed()
     else { return nil }
-    return Self.validated(raw as String)
+    let text = Self.validated(raw as String)
+    diagnostics?.report.context = text == nil ? .filtered : .read
+    return text
   }
 
   static func validated(_ text: String) -> String? {

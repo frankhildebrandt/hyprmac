@@ -10,26 +10,39 @@ extension FieldReader {
   ]
 
   /// A web editor can be a focused group. A document or a caret alone is never sufficient.
-  func editable(_ field: AXUIElement, in window: AXUIElement, selection: NSRange) -> Bool {
-    guard let info = metadata(field), let role = info[kAXRoleAttribute] as? String,
-      [kAXTextAreaRole, kAXTextFieldRole, kAXComboBoxRole, kAXGroupRole].contains(role),
-      info[kAXFocusedAttribute] === kCFBooleanTrue, info[kAXEnabledAttribute] === kCFBooleanTrue,
-      let count = info[kAXNumberOfCharactersAttribute], CFGetTypeID(count) == CFNumberGetTypeID(),
-      let length = count as? Int, length >= selection.location, length != NSNotFound,
-      field.range(from: info[kAXSelectedTextRangeAttribute]) == selection
-    else { return false }
-    if let owner = info[kAXWindowAttribute], !CFEqual(owner, window) { return false }
-    if let raw = info[kAXSubroleAttribute] {
-      guard let subrole = raw as? String, subrole != kAXSecureTextFieldSubrole else { return false }
+  func contextRefusal(
+    _ field: AXUIElement, in window: AXUIElement, selection: NSRange,
+    diagnostics: FieldDiagnostics?
+  ) -> FieldReport.Context? {
+    guard let info = metadata(field), let role = info[kAXRoleAttribute] as? String else {
+      return .metadataUnavailable
     }
-    if let value = info[Self.protected], value !== kCFBooleanFalse { return false }
+    diagnostics?.report.role = FieldReport.Role(rawValue: role) ?? .other
+    guard [kAXTextAreaRole, kAXTextFieldRole, kAXComboBoxRole, kAXGroupRole].contains(role)
+    else { return .ineligible }
+    guard info[kAXFocusedAttribute] === kCFBooleanTrue else { return .focusChanged }
+    guard info[kAXEnabledAttribute] === kCFBooleanTrue else { return .disabled }
+    guard let count = info[kAXNumberOfCharactersAttribute],
+      CFGetTypeID(count) == CFNumberGetTypeID(),
+      let length = count as? Int, length >= selection.location, length != NSNotFound
+    else { return .invalidLength }
+    guard field.range(from: info[kAXSelectedTextRangeAttribute]) == selection else {
+      return .selectionChanged
+    }
+    if let owner = info[kAXWindowAttribute], !CFEqual(owner, window) { return .focusChanged }
+    if let raw = info[kAXSubroleAttribute] {
+      guard let subrole = raw as? String else { return .metadataUnavailable }
+      if subrole == kAXSecureTextFieldSubrole { return .protectedField }
+    }
+    if let value = info[Self.protected], value !== kCFBooleanFalse { return .protectedField }
     if let raw = info[kAXSelectedTextRangesAttribute] {
       guard let ranges = raw as? [CFTypeRef], ranges.count == 1,
         field.range(from: ranges[0]) == selection
-      else { return false }
+      else { return .selectionChanged }
     }
     let editable = [info["AXEditable"], info[kAXIsEditableAttribute]].compactMap { $0 }
-    return editable.isEmpty ? writable(field) : editable.allSatisfy { $0 === kCFBooleanTrue }
+    let allowed = editable.isEmpty ? writable(field) : editable.allSatisfy { $0 === kCFBooleanTrue }
+    return allowed ? nil : .notEditable
   }
 
   /// AX can report unsupported optional attributes as either CFNull or an embedded error.
